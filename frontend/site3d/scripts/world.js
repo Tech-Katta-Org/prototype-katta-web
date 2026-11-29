@@ -8,6 +8,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { kindColours } from './palette.js';
 import { registerWorld } from './feedback-hold.js';
+import { parseQuality, newWatch, judge } from './quality.js';
 
 // Tech Katta's own look: soft matte models, one pastel per kind of part, taken from the app's six section colours
 // (sky, lilac, peach, mint, lemon, rose), with marigold indicator lights. Status: a coral-red glow when a part fails,
@@ -47,17 +48,21 @@ function glowTexture() {
 const GEO = {};
 function geo(key, make) { return GEO[key] || (GEO[key] = make()); }
 
-// Quality (owner: "Our website loads slow on other people's phone who have a bit slow processor"). Three levels:
+// Quality (owner: "Our website loads slow on other people's phone who have a bit slow processor"; and on 2026-11-29 "the 3d scroll is not smooth"). Four levels:
 //   0 full: soft shadows on a 2048 map, antialiasing, up to 2x pixels
-//   1 light: hard shadows on a 1024 map, no frosted-glass blur on the page
-// Sharpness is never traded (owner: "The animations are just too blur"): every level keeps phones at 1.5x pixels and
-// smooth edges, which phone GPUs do cheaply; the savings come from shadows, the frame rate and the glass blur.
-//   2 lighter: no shadows, and the 3D draws at 30 fps
-// A phone with few cores or little memory (or Data Saver on) starts light; any device that cannot hold about 45 fps
-// steps down by itself, and remembers it, so the next page and the next visit start where it settled.
+//   1 light: hard shadows on a 1024 map, up to 1.5x pixels, no frosted-glass blur on the page
+//   2 lighter: no shadows, up to 1.25x pixels (a steady 60 fps with no shadows looks smoother than 30 with them)
+//   3 lowest: no shadows, 1x pixels and the 3D draws at 30 fps: the last resort
+// Sharpness is traded last (owner: "The animations are just too blur"): every level keeps antialiasing, and the first levels give up shadows, then pixels, then frame rate.
+// A phone with few cores or little memory (or Data Saver on) starts light. A device that cannot hold about 45 fps steps down by itself, and steps back up when
+// frames have been fast for a while, so one slow moment (a page still loading, a busy tab) does not leave it low. What it settled at is remembered for the next
+// page, but only for 12 hours (the value carries its time; an older bare value from before is ignored).
 const Q_KEY = 'tk-r3d-q';
-let quality = (() => {
-  try { const v = localStorage.getItem(Q_KEY); if (v !== null) return Math.max(0, Math.min(2, +v || 0)); } catch { /* storage blocked */ }
+const readQuality = () => {
+  try { const v = localStorage.getItem(Q_KEY), q = parseQuality(v); if (q === null && v !== null) localStorage.removeItem(Q_KEY); return q; } catch { return null; } // storage blocked
+};
+const saveQuality = (q) => { try { localStorage.setItem(Q_KEY, `${q}@${Date.now()}`); } catch { /* storage blocked */ } };
+let quality = readQuality() ?? (() => {
   const n = navigator; return (n.hardwareConcurrency || 8) <= 4 || (n.deviceMemory || 8) <= 4 || n.connection?.saveData ? 1 : 0;
 })();
 const worlds = new Set();
@@ -66,12 +71,10 @@ let held = 0;
 export const holdWorlds = () => { held++; let done = false; return () => { if (!done) { done = true; held--; } }; };
 const markLite = () => document.documentElement.classList.toggle('lite', quality >= 1);
 markLite();
-function stepDown() {
-  if (quality >= 2) return;
-  quality++; markLite();
-  try { localStorage.setItem(Q_KEY, String(quality)); } catch { /* storage blocked */ }
-  worlds.forEach((f) => f());
-}
+let lastChange = 0;
+function setQuality(q) { quality = q; lastChange = performance.now(); markLite(); saveQuality(q); worlds.forEach((f) => f()); }
+const stepDown = () => { if (quality < 3) setQuality(quality + 1); };
+const stepUp = () => { if (quality > 0) setQuality(quality - 1); };
 
 // One frame, as a canvas, for the Report screenshot (feedback-capture.js): drawn again and read in the same task, so the browser has not yet cleared the buffer
 // and the renderer does not have to keep it (preserveDrawingBuffer costs a copy per frame on a tile-based phone GPU). Keyed by canvas: the 3D pages, the 3D
@@ -283,7 +286,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   let W = 1, H = 1;
   function resize() {
     W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W <= 760 ? 1.5 : quality >= 1 ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality >= 3 ? 1 : quality === 2 ? 1.25 : W <= 760 || quality === 1 ? 1.5 : 2));
     renderer.setSize(W, H, false); camera.aspect = W / H;
   }
   addEventListener('resize', resize);
@@ -446,10 +449,11 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   // ---- the loop ----
   const lerp = (a, b, k) => a + (b - a) * k;
   let last = performance.now(), running = true, raf = 0, dead = false;
-  // the watchdog: after a short warm-up, it times about 2 s of frames; slower than 22 ms a frame on average (about
-  // 45 fps) twice in a row steps down a level (once could be the page still loading). Timed, not counted, so the
-  // slowest phones are caught as fast as the rest.
-  let wFrames = 0, wSum = 0, lastDraw = 0, slow = 0;
+  // the watchdog: it times about 2 s of frames at a time. Slower than 22 ms a frame on average (about 45 fps) twice in a row steps down a level; faster than 17.5 ms
+  // (about 57 fps) for three readings in a row (6 s), and not within 15 s of a change, steps back up. The first 4 s after the world is made and the first 2 s after the tab
+  // comes back are not counted: the page is still loading, or the browser is waking up, and that says nothing about the device. Timed, not counted, so the slowest phones
+  // are caught as fast as the rest.
+  let wFrames = 0, wSum = 0, lastDraw = 0; const watch = newWatch(); const born = performance.now(); let wokeAt = born;
   const applyQuality = () => {
     renderer.shadowMap.type = quality === 0 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     renderer.shadowMap.enabled = sun.castShadow = quality < 2;
@@ -462,10 +466,17 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   function loop(now) {
     if (!running) return;
     if (held) { last = now; raf = requestAnimationFrame(loop); return; } // a screenshot is being taken: the page's CPU is for that
-    if (quality >= 2 && now - lastDraw < 31) { raf = requestAnimationFrame(loop); return; }
+    if (quality >= 3 && now - lastDraw < 31) { raf = requestAnimationFrame(loop); return; }
     const gap = now - last;
-    if (quality < 2 && gap < 1000 && !document.hidden) {
-      if (++wFrames > 8) { wSum += gap; if (wSum > 2000) { slow = wSum / (wFrames - 8) > 22 ? slow + 1 : 0; if (slow >= 2) { slow = 0; stepDown(); } wFrames = 0; wSum = 0; } }
+    if (gap < 1000 && !document.hidden && now - born > 4000 && now - wokeAt > 2000) {
+      if (++wFrames > 8) {
+        wSum += gap;
+        if (wSum > 2000) {
+          const verdict = judge(watch, wSum / (wFrames - 8), quality, now - lastChange);
+          if (verdict === 'down') stepDown(); else if (verdict === 'up') stepUp();
+          wFrames = 0; wSum = 0;
+        }
+      }
     }
     lastDraw = now;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -536,6 +547,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   let onScreen = true;
   const onVis = () => {
     if (dead) return;
+    if (!document.hidden) { wokeAt = performance.now(); wFrames = 0; wSum = 0; }
     const want = !document.hidden && onScreen;
     if (!want) running = false; else if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   };

@@ -9,6 +9,10 @@
 import { createWorld } from './world-lazy.js';
 import { layout } from './sim.js';
 
+// How tightly the picture follows the scroll. The scroll position already drives the camera and the blend, so the picture should be where the finger (or an iOS momentum
+// scroll) is, not trailing behind it and catching up after: a short ease (about 100 ms to close 90%) only smooths the steps of a mouse wheel. It was 7 and 9, a rubber band of
+// about 0.4 s that made every scroll look late.
+export const CAM_RATE = 24, STATE_RATE = 24;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => x * x * (3 - 2 * x);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -60,15 +64,24 @@ export function mountStory(root, steps, { reduced, onStep, intro = false, label 
   function system(key, design) { if (key !== sysKey && world) { sysKey = key; world.setSystem(design); } }
   const union = (a, b) => { const A = sysOf(a), B = sysOf(b); return { parts: { ...A.parts, ...B.parts }, paths: { ...A.paths, ...B.paths } }; };
 
+  let tops = null;
+  const measure = () => { const y = scrollY; tops = els.map((el) => el.getBoundingClientRect().top + y); };
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { tops = null; onScroll(); }) : null; ro?.observe(root); ro?.observe(document.documentElement);
+  // style writes only when the value changed: an unchanged custom property still makes the browser check what it affects
+  const setVar = (el, name, v) => { const key = `__${name}`; if (el[key] !== v) { el[key] = v; el.style.setProperty(name, v); } };
   let raf = 0, lastStep = -1;
   function update() {
     raf = 0;
     const vh = innerHeight;
     // which step is animating or showing: the last one whose section has started to come in
     let i = 0, a = 1, t = 1;
+    // where each section is comes from a cache of their page positions (measured when the page's size changes), never from a layout read per frame: asking the browser for
+    // a section's box right after the style writes of the last frame made it lay the page out again on every scroll frame
+    if (!tops) measure();
+    const sy = scrollY;
     for (let k = 1; k < els.length; k++) {
-      const r = els[k].getBoundingClientRect();
-      if (r.top < vh) { i = k; a = clamp((vh - r.top) / (vh * 1.0)); t = clamp((vh * 0.22 - r.top) / (vh * 0.42)); }
+      const top = tops[k] - sy;
+      if (top < vh) { i = k; a = clamp((vh - top) / (vh * 1.0)); t = clamp((vh * 0.22 - top) / (vh * 0.42)); }
     }
     root.classList.toggle('at-hero', i === 0);
     world?.setLabelBand?.(0.94); // labels fade out with --read once the words come in
@@ -79,8 +92,8 @@ export function mountStory(root, steps, { reduced, onStep, intro = false, label 
     els.forEach((el, k) => {
       if (k === 0) return;
       const tin = k === i ? ease(t) : k < i ? 1 : 0, out = k === i - 1 ? clamp((a - 0.35) * 2.4) : k < i - 1 ? 1 : 0;
-      el.style.setProperty('--t', tin.toFixed(3)); el.style.setProperty('--o', out.toFixed(3));
-      el.classList.toggle('live', k === i && t > 0.5);
+      setVar(el, '--t', tin.toFixed(3)); setVar(el, '--o', out.toFixed(3));
+      const live = k === i && t > 0.5; if (el.__live !== live) { el.__live = live; el.classList.toggle('live', live); }
     });
     if (world) {
       const cur = steps[i], prev = steps[Math.max(0, i - 1)];
@@ -94,19 +107,19 @@ export function mountStory(root, steps, { reduced, onStep, intro = false, label 
         const gap = Math.min(0.09, 0.45 / Math.max(1, fresh.length));
         fresh.forEach((id, n) => { reveal[id] = clamp((a - 0.15 - n * gap) / 0.35); });
         for (const id of Object.keys(before)) if (!after[id]) reveal[id] = 1 - clamp(a / 0.5);
-        world.setState({ ...cur.state, avoid: 0 }, { from: prev.state, mix: m, reveal, rate: 9 });
-        world.setCamera(lerpCam(cams[i - 1].side ? cams[i - 1].aside : cams[i - 1].centre, cams[i].centre, m), { rate: 7 });
-        (world?.canvas || canvas).style.setProperty('--side', ((1 - m) * (cams[i - 1].side && i - 1 > 0 ? 1 : 0)).toFixed(3));
+        world.setState({ ...cur.state, avoid: 0 }, { from: prev.state, mix: m, reveal, rate: STATE_RATE });
+        world.setCamera(lerpCam(cams[i - 1].side ? cams[i - 1].aside : cams[i - 1].centre, cams[i].centre, m), { rate: CAM_RATE });
+        setVar(world?.canvas || canvas, '--side', ((1 - m) * (cams[i - 1].side && i - 1 > 0 ? 1 : 0)).toFixed(3));
         // the system comes forward as soon as the scroll starts the change
-        stage.style.setProperty('--read', (i - 1 > 0 ? 1 - clamp(a / 0.25) : 0).toFixed(3));
+        setVar(stage, '--read', (i - 1 > 0 ? 1 - clamp(a / 0.25) : 0).toFixed(3));
       } else {
         // phase 2: this step, while its words come in; the scene slides aside
         system(`s${i}`, sysOf(cur));
         const k = i === 0 ? 0 : ease(t), side = cams[i].side && i > 0;
-        world.setState({ ...cur.state, avoid: side && k > 0.5 ? 0.47 : 0 }, { rate: 9 });
-        world.setCamera(i === 0 ? cams[0].centre : lerpCam(cams[i].centre, cams[i].aside, k), { rate: 7 });
-        (world?.canvas || canvas).style.setProperty('--side', (side ? k : 0).toFixed(3));
-        stage.style.setProperty('--read', k.toFixed(3));
+        world.setState({ ...cur.state, avoid: side && k > 0.5 ? 0.47 : 0 }, { rate: STATE_RATE });
+        world.setCamera(i === 0 ? cams[0].centre : lerpCam(cams[i].centre, cams[i].aside, k), { rate: CAM_RATE });
+        setVar(world?.canvas || canvas, '--side', (side ? k : 0).toFixed(3));
+        setVar(stage, '--read', k.toFixed(3));
       }
     }
     const frac = i === 0 ? 0 : i - 1 + (a < 1 ? a * 0.5 : 0.5 + t * 0.5);
@@ -115,7 +128,9 @@ export function mountStory(root, steps, { reduced, onStep, intro = false, label 
   }
   const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll);
+  const onResize = () => { tops = null; onScroll(); };
+  addEventListener('resize', onResize);
+  addEventListener('load', () => { tops = null; onScroll(); }, { once: true });
   if (world) { system('s0', sysOf(steps[0])); world.setState(steps[0].state); world.setCamera(cams[0].centre, { instant: true }); }
   let introRaf = 0;
   const startIntro = () => {
@@ -134,7 +149,7 @@ export function mountStory(root, steps, { reduced, onStep, intro = false, label 
   // the opening builds itself: parts rise out of the floor one by one, from the users to the database (when the engine has arrived: until then the page shows its poster)
   if (world?.lazy) world.onReady(startIntro); else startIntro();
   update();
-  return { world, destroy() { cancelAnimationFrame(raf); cancelAnimationFrame(introRaf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); world?.destroy(); } };
+  return { world, destroy() { cancelAnimationFrame(raf); cancelAnimationFrame(introRaf); removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); ro?.disconnect(); world?.destroy(); } };
 }
 
 /** the stage markup (sticky, spans the story) */

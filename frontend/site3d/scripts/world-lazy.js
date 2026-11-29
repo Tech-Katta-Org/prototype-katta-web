@@ -36,6 +36,8 @@ function hasWebGL() {
   return probed;
 }
 
+// (Tried: fetching the engine's files with modulepreload 1.5 s after load, so the first scroll would not wait for the network. The browser's compile of 676 KB then fell
+// inside the first view's blocking window (perf-first-view), so the engine is fetched only when it is started.)
 const afterFirstView = (fn) => {
   const go = () => { const left = IDLE_AT - performance.now(); if (left > 0) setTimeout(go, left); else if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 4000 }); else setTimeout(fn, 200); };
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
