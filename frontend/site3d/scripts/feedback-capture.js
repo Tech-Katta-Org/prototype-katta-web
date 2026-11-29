@@ -98,7 +98,7 @@ function makeFilter(used) {
     if (n.nodeType !== 1) { if (bare.has(n.parentNode)) return false; if (n.nodeType === 3) for (const ch of n.data) used.chars.add(ch); return true; }
     if (bare.has(n.parentNode)) return false;
     const c = n.classList;
-    if (c && (c.contains('tk-report') || c.contains('tk-report-pop') || c.contains('tk-probe'))) return false; // the button, the popup and our own probe frame are not part of the page
+    if (c && (c.contains('tk-report') || c.contains('tk-report-pop') || c.contains('tk-probe'))) return false; // the popup and our own probe frame are not part of the page; the Feedback tab is left out of the clone too and drawn by drawTab from how it looked at the press
     const tag = n.tagName;
     if (tag === 'SCRIPT' || tag === 'NOSCRIPT' || tag === 'TEMPLATE') return false;
     if (n.namespaceURI !== 'http://www.w3.org/1999/xhtml' || n.firstChild === null) return true; // svg is cloned as a whole; an empty element costs nothing
@@ -140,6 +140,26 @@ export function privateRects() {
 /** solid blocks over the covered places: the picture itself has nothing under them, so nothing underneath can be read from it or recovered from the PNG */
 function paintRedactions(g, boxes) { g.fillStyle = '#1f2328'; for (const b of boxes) g.fillRect(b.x, b.y, b.w, b.h); }
 
+/** the Feedback tab, drawn where it was on the screen at the press (the popup that opens over it, or a page that moves it, does not matter); k = picture pixels per screen pixel */
+export function drawTab(g, t, k) {
+  if (!t || !(t.w > 0) || !(t.h > 0)) return;
+  const x = t.x * k, y = t.y * k, w = t.w * k, h = t.h * k, r = Math.min(10 * k, w);
+  g.save();
+  g.beginPath(); g.moveTo(x + w, y); g.lineTo(x + r, y); g.arcTo(x, y, x, y + r, r); g.lineTo(x, y + h - r); g.arcTo(x, y + h, x + r, y + h, r); g.lineTo(x + w, y + h);
+  g.fillStyle = t.bg; g.lineTo(x + w, y); g.fill(); g.lineWidth = Math.max(1, k); g.strokeStyle = t.border; g.stroke();
+  g.translate(x + w / 2, y + h / 2); g.rotate(Math.PI / 2); // vertical text reads top to bottom
+  g.fillStyle = t.color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${t.weight} ${t.size * k}px ${t.family}`;
+  try { const ls = parseFloat(t.ls); if (ls > 0 && 'letterSpacing' in g) g.letterSpacing = `${ls * k}px`; } catch { /* no letter spacing in this browser */ }
+  g.fillText(t.text, 0, 0);
+  g.restore();
+}
+
+/** the colour of the page behind everything (body, else the root), white when both are clear */
+function pageColor() {
+  for (const el of [document.body, document.documentElement]) { const c = getComputedStyle(el).backgroundColor; if (c && !/^rgba\(.*,\s*0\)$|^transparent$/.test(c)) return c; }
+  return '#ffffff';
+}
+
 /** { canvas, width, height }; throws an Error whose message says why when the page could not be drawn. `canvas` holds the picture; encodePng(shot) makes the PNG. */
 export async function capturePage({ geometry, grabbed, alive = () => true } = {}) {
   const perf = (window.__tkReportPerf = {}); const t0 = now(); let t = t0;
@@ -170,8 +190,10 @@ export async function capturePage({ geometry, grabbed, alive = () => true } = {}
     const img = new Image(); img.decoding = 'async'; img.src = svg;
     await img.decode(); lap('rasterize');
     const canvas = document.createElement('canvas'); canvas.width = out.width; canvas.height = out.height;
-    const g = canvas.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, out.width, out.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, out.width, out.height);
+    const g = canvas.getContext('2d'); g.fillStyle = pageColor(); g.fillRect(0, 0, out.width, out.height);// under the picture: the page's own colour, so where the page is shorter than the screen (a phone's bar sliding away) the picture has no white band
+    g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, out.width, out.height);
     paintRedactions(g, redactBoxes(covered, { x: sx, y: sy, w: W, h: H }, { x: scrollX, y: scrollY }, out.width / W));
+    drawTab(g, geometry?.tab, out.width / W);
     lap('draw'); restore(); restore = () => {}; perf.total = Math.round(now() - t0);
     return { canvas, width: out.width, height: out.height };
   } catch (e) {

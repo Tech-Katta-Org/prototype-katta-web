@@ -1,4 +1,4 @@
-// What is done in the very task of a press on Report (feedback.js), before the popup's code or anything else runs:
+// What is done in the very task of a press on the Feedback button (feedback.js), before the popup's code or anything else runs:
 //  - hold(): the page's 3D worlds stop drawing while the popup is up and its screenshot is taken (the popup covers them). On a slow phone the drawing and the screenshot
 //    would share one CPU, and a frame of a busy 3D page can take longer than the whole screenshot.
 //  - grab(): each visible 3D canvas is drawn once more and copied, in this same task (a WebGL canvas can only be read in the task that drew it; and one that has not been drawn
@@ -27,4 +27,10 @@ export function grab(pr) {
     } catch { /* this one is read later, or left blank */ }
   }
   return got;
+}
+
+/** how the Feedback tab looks at the moment it is pressed (its box, colours and type), read by feedback.js before anything else changes */
+export function tabLook(b) {
+  const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+  return { x: r.left, y: r.top, w: r.width, h: r.height, bg: cs.backgroundColor, border: cs.borderTopColor, color: cs.color, weight: cs.fontWeight, size: parseFloat(cs.fontSize) || 12, family: cs.fontFamily, ls: cs.letterSpacing, text: b.textContent || 'Feedback' };
 }

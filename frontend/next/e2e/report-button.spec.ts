@@ -280,7 +280,7 @@ test("when the worker refuses or cannot be reached: a prefilled GitHub issue and
   await page.locator("[data-msg]").fill("It broke on the policy page");
   await sendNow(page);
   const fall = page.locator(".tk-rp-done");
-  await expect(fall).toContainText("We could not send your report from here.");
+  await expect(fall).toContainText("We could not send your feedback from here.");
   const href = (await fall.locator("a.main").getAttribute("href")) ?? "";
   expect(href).toContain("https://github.com/yashbhoomkar/tech-katta-feedback/issues/new");
   const u = new URL(href);
@@ -288,13 +288,13 @@ test("when the worker refuses or cannot be reached: a prefilled GitHub issue and
   expect(u.searchParams.get("body")).toContain("/privacy");
   await fall.getByRole("button", { name: "Copy details" }).click();
   await expect(fall.locator(".tk-rp-note")).toContainText("Copied");
-  await fall.getByRole("button", { name: "Back to my report" }).click();
+  await fall.getByRole("button", { name: "Back to my feedback" }).click();
   await expect(page.locator("[data-msg]")).toHaveValue("It broke on the policy page");
   // the service blocked altogether (an ad blocker): the same way out
   await page.unroute(WORKER);
   await page.route(WORKER, (r) => r.abort());
   await sendNow(page);
-  await expect(page.locator(".tk-rp-done")).toContainText("We could not send your report from here.");
+  await expect(page.locator(".tk-rp-done")).toContainText("We could not send your feedback from here.");
 });
 
 test("the popup says reports are public, above Send, on both tabs", async ({ page }) => {
@@ -304,7 +304,7 @@ test("the popup says reports are public, above Send, on both tabs", async ({ pag
   for (const tab of ["quick", "visual"]) {
     await page.locator(`[data-tab=${tab}]`).click();
     const note = page.locator(".tk-rp-public");
-    await expect(note).toHaveText("Reports are public on GitHub. Don't include personal details.");
+    await expect(note).toHaveText("Feedback is public on GitHub. Don't include personal details.");
     expect(await page.evaluate(() => { const n = document.querySelector(".tk-rp-public"), b = document.querySelector("[data-send]"); return !!n && !!b && !!(n.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }), "above Send").toBe(true);
   }
 });
@@ -331,7 +331,7 @@ test("Quick feedback needs 10 characters; 10 reports a day per browser; a report
   await page.locator(".tk-report").click();
   await page.locator("[data-msg]").fill("the eleventh report today");
   await sendNow(page);
-  await expect(page.locator("[data-status]")).toContainText(/10 reports today/);
+  await expect(page.locator("[data-status]")).toContainText(/10 messages today/);
   expect(got).toHaveLength(0);
   // a day later it is open again
   await page.evaluate(() => localStorage.setItem("tk-report-log", JSON.stringify(Array.from({ length: 10 }, (_, i) => Date.now() - 25 * 3_600_000 - i * 60_000))));
@@ -581,5 +581,40 @@ test("the Report button and Send are the same accessible blue with white text, i
     await page.locator("[data-msg]").fill("x".repeat(10));
     expect((await rgb("[data-send]"))[0]).toBe(bg);
     await page.locator(".tk-rp-x").click();
+  }
+});
+
+// The picture shows the Feedback tab, as it was on the screen at the press (the owner asked, tech-katta-feedback#12). The popup stays out.
+test.describe("an iPhone-size screen: 402×674", () => {
+  test.use({ viewport: { width: 402, height: 674 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  for (const theme of ["dark", "light"] as const) {
+    test(`Visual feedback draws the Feedback tab where it was at the press, ${theme} @phone`, async ({ page }) => {
+      await setup(page, theme);
+      await worker(page);
+      await page.goto("/learn/concepts/caching");
+      await expect(page.locator(".tk-report")).toBeVisible();
+      await expect(page.locator(".tk-report")).toHaveText("Feedback");
+      await expect(page.locator(".tk-report")).toHaveAttribute("aria-label", "Send feedback");
+      await page.waitForFunction(() => performance.getEntriesByName("tk-report:ready").length > 0, null, { timeout: 30_000 });
+      const tab = await page.evaluate(() => { const r = (document.querySelector(".tk-report") as HTMLElement).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+      await page.locator(".tk-report").click();
+      await page.locator("[data-tab=visual]").click();
+      await expect(page.locator(".tk-mk-stage canvas")).toBeVisible({ timeout: 60_000 });
+      const r = await page.evaluate((t) => {
+        const c = document.querySelector(".tk-mk-stage canvas") as HTMLCanvasElement, g = c.getContext("2d") as CanvasRenderingContext2D, k = c.width / innerWidth;
+        const d = g.getImageData(Math.round(t.x * k), Math.round(t.y * k), Math.round(t.w * k), Math.round(t.h * k)).data;
+        let blue = 0, white = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { n++; if (d[i] < 70 && d[i + 1] < 110 && d[i + 2] > 170) blue++; else if (d[i] > 230 && d[i + 1] > 230 && d[i + 2] > 230) white++; }
+        // the strip just left of the tab is the page, not the tab
+        return { blue: blue / n, white: white / n, picW: c.width, picH: c.height, bottomRow: Array.from(g.getImageData(Math.round(c.width / 2), c.height - 2, 1, 1).data) };
+      }, tab);
+      const page_ = await analyse(page, null);
+      expect(page_?.all ?? 0, "the page itself is in the picture, not only the tab").toBeGreaterThan(12);
+      expect(r.blue, "the tab's blue is in the picture, in place").toBeGreaterThan(0.5);
+      expect(r.white, "its white letters are in the picture").toBeGreaterThan(0.02);
+      expect(r.picH / r.picW, "the picture has the screen's shape").toBeCloseTo(674 / 402, 2);
+      // the bottom row of the picture is the page, not a blank band
+      if (theme === "dark") expect(r.bottomRow[0], "no white band at the foot").toBeLessThan(120);
+    });
   }
 });

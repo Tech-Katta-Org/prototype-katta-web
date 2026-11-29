@@ -3,7 +3,7 @@
 // the GitHub issue in yashbhoomkar/tech-katta-feedback. BugDrop's own script is no longer loaded. On for everyone by default (owner, 2026-11-26);
 // ?feedback=off hides the button in this browser, ?feedback=on shows it again. Not drawn in automated browsers (navigator.webdriver) unless a test says it is not one.
 import { feedbackParam, feedbackWanted } from './feedback-core.js';
-import { hold, grab } from './feedback-hold.js';
+import { hold, grab, tabLook } from './feedback-hold.js';
 import { pixelRatioFor } from './feedback-core.js';
 export { feedbackParam, feedbackWanted };
 const KEY = 'tk-feedback';
@@ -12,7 +12,7 @@ const loadUi = () => (uiLoad ||= import('./feedback-ui.js').then((m) => (uiMod =
 
 const CSS = `
 :root { --tk-blue: #1d4ed8; } /* white on this blue is 6.7:1; on the dark pages it is the one bright thing at the screen's edge */
-.tk-report { position: fixed; z-index: 70; right: 0; left: auto; top: min(57%, calc(100% - 200px)); width: 20px; height: 92px; margin: 0; padding: 0; border: 1px solid var(--line-2, rgb(128 128 128 / .5)); border-right: 0; border-radius: 10px 0 0 10px;
+.tk-report { position: fixed; z-index: 70; right: 0; left: auto; top: min(57%, calc(100% - 216px)); width: 20px; height: 108px; margin: 0; padding: 0; border: 1px solid var(--line-2, rgb(128 128 128 / .5)); border-right: 0; border-radius: 10px 0 0 10px;
   background: var(--tk-blue, #1d4ed8); color: #fff; font: 600 12px/1 var(--font, system-ui, sans-serif); letter-spacing: .04em; writing-mode: vertical-rl; cursor: pointer; box-shadow: var(--shadow-2, 0 2px 10px rgb(0 0 0 / .18)); -webkit-tap-highlight-color: transparent; }
 /* the owner chose the blue tab on the right edge (tech-katta-feedback#11, #399): at most 20 px wide, so it sits in the 16 px page margin (a few px of a text box at most), flush to the edge, at about 57 % of the height:
    clear of the top bar and the tab bar. Its target grows up and down only, never further into the page. */
@@ -76,10 +76,10 @@ export function startFeedback() {
   // not in automated browsers (the end-to-end tests say they are not one): a report there would only add noise
   if (navigator.webdriver || !feedbackWanted(location.search, stored) || document.querySelector('.tk-report')) return;
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'tk-report'; b.textContent = 'Report'; b.setAttribute('aria-label', 'Report a problem');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'tk-report'; b.textContent = 'Feedback'; b.setAttribute('aria-label', 'Send feedback');
   b.addEventListener('click', async () => {
     performance.mark('tk-report:tap');
-    const geometry = { w: innerWidth, h: innerHeight, x: scrollX, y: scrollY }; // what the person is looking at
+    const geometry = { w: innerWidth, h: innerHeight, x: scrollX, y: scrollY, tab: tabLook(b) }; // what the person is looking at, and the tab as it is now (the screenshot draws it)
     const grabbed = grab(pixelRatioFor(devicePixelRatio)); // first: the 3D canvases are copied, while they are fresh
     const held = hold(); // then the page's 3D stops drawing, so what follows is not stuck behind its frames
     try {
@@ -93,7 +93,7 @@ export function startFeedback() {
   const CONTROLS = 'a, button, input, select, textarea, [role=button], [tabindex]:not([tabindex="-1"]), .progress, .hud, .alerts'; // and the story pages' step counter and the figures' readouts, which sit at the right edge
   const INERT = /^(ASIDE|SECTION|DIV|MAIN|ARTICLE|NAV|HEADER|FOOTER|PRE|UL|OL|TABLE|SPAN|P)$/; // a scrolling panel made focusable is not a control
   const rest = () => {
-    const W = innerWidth, H = innerHeight, tw = b.offsetWidth || 20, th = b.offsetHeight || 92;
+    const W = innerWidth, H = innerHeight, tw = b.offsetWidth || 20, th = b.offsetHeight || 108;
     const shown = (q) => { const e = document.querySelector(q); if (!e || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return r.height ? r : null; };
     const top = shown('.top'), bar = shown('.tabbar');
     const lo = Math.max(top && top.top < 1 ? top.bottom + 8 : 0, H * 0.3), hi = Math.max(lo, (bar ? bar.top : H) - th - 8);
@@ -114,7 +114,7 @@ export function startFeedback() {
   new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
   addEventListener('transitionend', soon, true); addEventListener('animationend', soon, true); addEventListener('load', soon);
   try { document.fonts?.addEventListener('loadingdone', soon); document.fonts?.ready.then(soon); } catch { /* no font events */ } // a font that arrives late moves the text and the counters with it: // a step counter or readout that fades or slides into place after the page is drawn (slower on a slow device) is looked at too
-  // when the browser is idle: load the popup and the screenshot code, and work out the fonts once, so pressing Report has nothing left to fetch
+  // when the browser is idle: load the popup and the screenshot code, and work out the fonts once, so pressing Feedback has nothing left to fetch
   const warm = () => {
     // the mark 'tk-report:ready' says all of it is loaded and the fonts are worked out (the speed tests wait for it)
     Promise.all([loadUi(), import('./feedback-capture.js').then((m) => { capMod = m; return m.preload(); })]).then(() => performance.mark('tk-report:ready')).catch(() => {});

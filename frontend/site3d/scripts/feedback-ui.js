@@ -3,11 +3,11 @@
 // yashbhoomkar/tech-katta-feedback. If that cannot be done (blocked, offline, refused) the popup offers a prefilled GitHub issue and Copy details.
 // Loaded the first time the Report button is pressed (feedback.js). The page's own sheets stay where they are: this one sits above them.
 import { createEditor } from './feedback-markup.js';
-import { hold, grab } from './feedback-hold.js';
+import { hold, grab, tabLook } from './feedback-hold.js';
 import { pixelRatioFor, ENDPOINT, REPO, GAP_MS, titleOf, categoryOf, descriptionOf, detailsText, payloadOf, canSend, cleanUrl, issueUrl, quickOk, MIN_QUICK, DAILY_MAX, dailyCap, logReport, tooSoon } from './feedback-core.js';
 
 const TAB_KEY = 'tk-report-tab', LAST_KEY = 'tk-report-at', LOG_KEY = 'tk-report-log';
-const PUBLIC_NOTE = 'Reports are public on GitHub. Don\'t include personal details.';
+const PUBLIC_NOTE = 'Feedback is public on GitHub. Don\'t include personal details.';
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* blocked */ } } };
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -61,11 +61,11 @@ export function openReport(opener, held, capMod, first) {
   const paint = () => {
     root.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === state.tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
     root.querySelector('.tk-rp-tabs').hidden = state.view !== 'form';
-    if (state.view === 'sent') { body.innerHTML = '<div class="tk-rp-done"><b>Sent, thank you.</b><p>We read every report.</p><button type="button" class="tk-rp-act main" data-close>Close</button></div>'; body.querySelector('[data-close]').addEventListener('click', close); body.querySelector('[data-close]').focus(); return; }
+    if (state.view === 'sent') { body.innerHTML = '<div class="tk-rp-done"><b>Sent, thank you.</b><p>We read all feedback.</p><button type="button" class="tk-rp-act main" data-close>Close</button></div>'; body.querySelector('[data-close]').addEventListener('click', close); body.querySelector('[data-close]').focus(); return; }
     if (state.view === 'fallback') {
       const url = issueUrl(state.sent);
-      body.innerHTML = `<div class="tk-rp-done"><b>We could not send your report from here.</b><p>${esc(state.msg)} You can still tell us in one of these ways.</p>
-        <a class="tk-rp-act main" target="_blank" rel="noopener" href="${esc(url)}">Open a GitHub issue</a><button type="button" class="tk-rp-act" data-copy>Copy details</button><button type="button" class="tk-rp-act quiet" data-back>Back to my report</button><p class="tk-rp-note" role="status" aria-live="polite"></p></div>`;
+      body.innerHTML = `<div class="tk-rp-done"><b>We could not send your feedback from here.</b><p>${esc(state.msg)} You can still tell us in one of these ways.</p>
+        <a class="tk-rp-act main" target="_blank" rel="noopener" href="${esc(url)}">Open a GitHub issue</a><button type="button" class="tk-rp-act" data-copy>Copy details</button><button type="button" class="tk-rp-act quiet" data-back>Back to my feedback</button><p class="tk-rp-note" role="status" aria-live="polite"></p></div>`;
       body.querySelector('[data-copy]').addEventListener('click', async () => {
         const text = `${state.sent.title}\n\n${state.sent.description}`; let ok = false;
         try { await navigator.clipboard.writeText(text); ok = true; } catch {
@@ -79,7 +79,7 @@ export function openReport(opener, held, capMod, first) {
     }
     const hp = '<input class="tk-rp-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">';
     if (state.tab === 'quick') {
-      body.innerHTML = `<div class="tk-rp-chips" role="radiogroup" aria-label="Kind of report"><button type="button" role="radio" data-chip="bug" aria-checked="${state.chip === 'bug'}">Bug</button><button type="button" role="radio" data-chip="idea" aria-checked="${state.chip === 'idea'}">Idea</button></div>
+      body.innerHTML = `<div class="tk-rp-chips" role="radiogroup" aria-label="Kind of feedback"><button type="button" role="radio" data-chip="bug" aria-checked="${state.chip === 'bug'}">Bug</button><button type="button" role="radio" data-chip="idea" aria-checked="${state.chip === 'idea'}">Idea</button></div>
         <label class="tk-rp-f"><span>What happened?</span><textarea rows="5" maxlength="2000" data-msg placeholder="Tell us what you saw, or what you would like to see."></textarea></label>${hp}
         <p class="tk-rp-small tk-rp-public">${PUBLIC_NOTE}</p>
         <div class="tk-rp-foot"><p class="tk-rp-note" role="status" aria-live="polite" data-status></p><button type="button" class="tk-rp-act main" data-send disabled>Send</button></div>`;
@@ -114,7 +114,7 @@ export function openReport(opener, held, capMod, first) {
   let firstRead = first;
   async function capture() {
     const mine = ++token; state.capturing = true; state.shot = null; ed = null; state.shotErr = ''; state.msg = ''; if (state.tab === 'visual') paint();
-    const { geometry, grabbed } = firstRead || { geometry: { w: innerWidth, h: innerHeight, x: scrollX, y: scrollY }, grabbed: grab(pixelRatioFor(devicePixelRatio)) }; firstRead = null; // what the person was looking at when they asked
+    const { geometry, grabbed } = firstRead || { geometry: { w: innerWidth, h: innerHeight, x: scrollX, y: scrollY, tab: tabLook(opener) }, grabbed: grab(pixelRatioFor(devicePixelRatio)) }; firstRead = null; // what the person was looking at when they asked
     if (!holds.length) holds.push(hold());
     try {
       const cap = capMod || await import('./feedback-capture.js'); performance.mark('tk-report:capture-start');
@@ -131,9 +131,9 @@ export function openReport(opener, held, capMod, first) {
     if (root.querySelector('.tk-rp-hp')?.value) { state.view = 'sent'; paint(); return; } // a bot filled the hidden field: it is told it worked
     if (tooSoon(openedAt)) { state.view = 'sent'; paint(); return; } // under 2 s after opening: a script, told it worked like the hidden field's
     const rl = canSend(store.get(LAST_KEY), Date.now(), GAP_MS);
-    if (!rl.ok) { state.msg = `Please wait ${rl.wait} s before sending another report.`; status(); return; }
+    if (!rl.ok) { state.msg = `Please wait ${rl.wait} s before sending more feedback.`; status(); return; }
     const cap = dailyCap(store.get(LOG_KEY));
-    if (!cap.ok) { state.msg = `You have sent ${DAILY_MAX} reports today. Please try again in ${cap.hours} h.`; status(); return; }
+    if (!cap.ok) { state.msg = `You have sent ${DAILY_MAX} messages today. Please try again in ${cap.hours} h.`; status(); return; }
     const visual = state.tab === 'visual', text = visual ? state.note : state.quick;
     if (!visual && !quickOk(text)) { state.msg = `Please write at least ${MIN_QUICK} characters.`; status(); return; }
     const meta = pageMeta(), title = titleOf(text, meta.url), category = visual ? 'bug' : categoryOf(state.chip);
