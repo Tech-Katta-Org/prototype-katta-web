@@ -102,3 +102,64 @@ test("replay: the HUD shows the minute and Break it yourself is a row of choices
   await expect(page.locator(".sv-hud div")).toHaveCount(4);
   expect(await count(page, ".sv-fault")).toBeGreaterThanOrEqual(4);
 });
+
+// Phones ran out of graphics memory (owner's phone, 2026-11-25): the canvas asked for a new WebGL context every time it drew (23 on one problem page and one Submit; Chrome drops the
+// oldest past 16). These count the contexts the page really creates.
+const countContexts = (page: Page) =>
+  page.addInitScript(() => {
+    const seen = new WeakSet<object>();
+    (window as unknown as { __gl: number }).__gl = 0;
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      const ctx = (real as (...a: unknown[]) => unknown).call(this, type, ...rest);
+      if (ctx && /^(experimental-)?webgl2?$/.test(type) && !seen.has(this)) { seen.add(this); (window as unknown as { __gl: number }).__gl++; }
+      return ctx;
+    } as typeof real;
+  });
+const contexts = (page: Page) => page.evaluate(() => (window as unknown as { __gl: number }).__gl);
+
+test("one problem page, a part added and one Submit create only a handful of WebGL contexts @3d", async ({ page }) => {
+  test.slow();
+  await signedIn(page);
+  await lite3d(page);
+  await countContexts(page);
+  await page.goto("/problems/url-shortener");
+  await expect(page.locator(".ws-host .solve")).toBeVisible({ timeout: 40_000 });
+  await page.getByRole("button", { name: /Submit/ }).first().click();
+  await expect(page.locator(".sv-console")).toContainText(/tests passed|Wrong design|Accepted/, { timeout: 30_000 });
+  const n = await contexts(page);
+  console.log(`WEBGL_CONTEXTS ${n}`);
+  // before the fix this was 20 or more; the design world, the one hidden world for the part pictures and the one probe are what is left
+  expect(n).toBeLessThanOrEqual(5);
+});
+
+test("a phone with 4 GB or less starts the canvas in 2D, and a saved 3D choice still wins @3d", async ({ page }) => {
+  test.slow();
+  await signedIn(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { get: () => 4 }));
+  await page.goto("/problems/sandbox");
+  await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator(".d3")).toHaveCount(0);
+  // the learner chooses 3D: it is remembered and wins over the memory guess
+  await page.evaluate(() => localStorage.setItem("tk-design-view", "3d"));
+  await lite3d(page);
+  await page.reload();
+  await expect(page.locator(".d3 canvas")).toBeVisible({ timeout: 40_000 });
+});
+
+test("when the 3D canvas loses its graphics context the design falls back to 2D @3d", async ({ page }) => {
+  test.slow();
+  await signedIn(page);
+  await lite3d(page);
+  await page.goto("/problems/sandbox");
+  const cv = page.locator(".d3 canvas");
+  await expect(cv).toBeVisible({ timeout: 30_000 });
+  // the canvas shows before the 3D engine has attached its listener (slower on a busy runner), so the browser's "context lost" is sent until the page has taken it
+  await expect
+    .poll(async () => {
+      await page.locator(".d3 canvas").evaluate((c) => c.dispatchEvent(new Event("webglcontextlost", { cancelable: true }))).catch(() => {});
+      return page.locator(".d3").count();
+    }, { timeout: 30_000 })
+    .toBe(0);
+  await expect(page.locator(".react-flow__node").first()).toBeVisible();
+});

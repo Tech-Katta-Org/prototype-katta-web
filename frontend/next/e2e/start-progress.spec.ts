@@ -72,6 +72,6 @@ test("an article says when it was updated; /changelog lists dated changes", asyn
   await expect(page.locator(".meta").first()).toContainText(/Updated \d+ \w+ 2026/);
   await page.goto("/changelog");
   await expect(page).toHaveTitle(/What's new/);
-  await expect(page.locator(".log > li").first()).toContainText("28 Nov 2026");
+  await expect(page.locator(".log > li").first()).toContainText(/\d{1,2} [A-Z][a-z]{2} 20\d\d/);
   expect(await page.locator(".log > li").count()).toBeGreaterThanOrEqual(4);
 });
