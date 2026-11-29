@@ -128,6 +128,8 @@ main.leaving { opacity: 0; }
 .feat .muted { color: #C0BAD0; }
 .foot { display: grid; grid-template-columns: auto 1fr auto; gap: 20px 40px; align-items: center; padding-top: 40px; padding-bottom: 50px; border-top: 1px solid var(--line); font-size: 14px; }
 .foot nav { display: flex; gap: 20px; } .foot nav a { color: var(--ink-2); text-decoration: none; } .foot nav a:hover { color: var(--accent); }
+/* tablets and small laptops: three columns left the blurb in a column 70 px wide; the links take their own row below the logo and the blurb */
+@media (min-width: 761px) and (max-width: 1299px) { .foot { grid-template-columns: auto minmax(0, 1fr); } .foot nav { grid-column: 1 / -1; } }
 
 /* charts */
 .spark { display: block; width: 100%; height: auto; overflow: visible; }

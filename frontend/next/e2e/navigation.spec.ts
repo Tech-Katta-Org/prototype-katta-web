@@ -100,3 +100,20 @@ test("the top bar groups search, theme and Sign in on the right below 1000 px; t
   expect((d.theme?.l ?? 0) - (d.search?.r ?? 0), "desktop: the gap between search and theme is the usual one").toBeLessThanOrEqual(32);
   expect((d.search?.l ?? 0) - (d.logo?.r ?? 0), "desktop: the links sit between the logo and search").toBeGreaterThan(300);
 });
+
+// The footer's blurb was squeezed into a column 70 px wide between 761 and 1300 px (three columns); it now has the row to itself, with the links below.
+test("the footer keeps its blurb readable on tablets and small laptops (drills, guides)", async ({ page }) => {
+  await open(page, "out");
+  for (const path of ["/drills", "/guides"]) {
+    for (const [w, h] of [[768, 900], [1024, 768], [1280, 800]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(path);
+      await expect(page.locator(".foot p")).toBeVisible();
+      // The page can swap its footer once while it loads, so each reading looks the footer up again; a footer that was swapped out reads as 0 wide.
+      const blurb = () => page.evaluate(() => { const p = document.querySelector(".foot p"); if (!p) return { w: 0, lines: 99 }; return { w: p.getBoundingClientRect().width, lines: Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)) }; });
+      await expect.poll(async () => (await blurb()).w, { message: `${path} at ${w}: the blurb is wide enough to read` }).toBeGreaterThan(300);
+      expect((await blurb()).lines, `${path} at ${w}: and short`).toBeLessThanOrEqual(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} at ${w}: no sideways scroll`).toBe(true);
+    }
+  }
+});
