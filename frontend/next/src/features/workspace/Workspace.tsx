@@ -107,14 +107,14 @@ class LegacyBoundary extends Component<{ children: ReactNode }, { failed: boolea
     const clean = (t: string) => t.replace(/[^\w.:/ -]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
     const where = clean((info.componentStack || "").split("\n").map((l) => l.trim()).find((l) => l.startsWith("at ")) || "");
     let view = "3d";
-    try { view = localStorage.getItem("tk-design-view") || "3d"; } catch { /* storage blocked */ }
+    try { view = localStorage.getItem("tk-view-2d") === "1" ? "2d" : localStorage.getItem("tk-design-view") || "3d"; } catch { /* storage blocked */ }
     const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     track("canvas_error", { msg: clean(`${err?.name || "Error"}: ${err?.message || ""}`), where, view, ...(typeof mem === "number" ? { mem } : {}) });
   }
   override render() {
     // Open in 2D: the 3D canvas needs graphics memory a phone may not have; the 2D canvas edits the same design
     const in2d = () => {
-      try { localStorage.setItem("tk-design-view", "2d"); } catch { /* storage blocked */ }
+      try { localStorage.setItem("tk-design-view", "2d"); localStorage.setItem("tk-replay-view", "2d"); } catch { /* storage blocked */ }
       window.location.reload();
     };
     return this.state.failed ? (

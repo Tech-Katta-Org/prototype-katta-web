@@ -3,26 +3,27 @@
 // world that keeps what the page tells it (the system, the state, the camera, the labels) and replays it on the real engine the moment that arrives, so the callers
 // (story.js, the pages) did not have to change. Until then the stage shows its poster: an image of the same scene, already drawn.
 //
+// 3D is the default everywhere (owner, 2026-11-29). It starts in 2D only when:
+//   · the browser cannot draw WebGL, or the WebGL context is lost;
+//   · the reader chose 2D ("Try it in 2D", remembered in tk-view-2d, view-pref.js);
+//   · the reader asked for less motion (prefers-reduced-motion: an accessibility setting, so 3D waits for a tap there).
+// A weak phone or Data Saver does not stop it any more: world.js starts those at a lighter quality level instead.
+//
 // When the engine loads (the trade-off, measured in e2e/perf-first-view.spec.ts):
-//   · reading the page comes first: nothing loads before the first view is painted and the page has been left alone for a while (IDLE_AT), so a tap on a link in the
-//     first seconds is answered at once; then the engine loads in an idle moment;
-//   · sooner when the reader asks for it: a tap on the picture, "Play in 3D", or the first scroll of a page that is a scroll story (the scroll is what drives it);
-//   · a card that scrolls into view (a list's preview, an article's figure) loads it then, never before it can be seen;
-//   · never by itself on a weak device (a phone with 4 or fewer cores or 4 GB or less, Data Saver on, a device that was measured too slow), or when the reader asks for
-//     less motion: the poster stays and "Play in 3D" is offered. The canvas and the Replay still work on demand.
-const IDLE_AT = 6000; // ms after the navigation started: the earliest the engine starts by itself (a tap in the first seconds is answered, nothing competes with the first view)
-const Q_KEY = 'tk-r3d-q', PLAY_KEY = 'tk-3d-played';
+//   · reading the page comes first: nothing loads before the first view is painted (IDLE_AT, then an idle moment), so a tap on a link in the first moments is answered;
+//   · sooner when the reader asks for it: a tap on the picture, or the first scroll of a page that is a scroll story (the scroll is what drives it: it starts at once, in the next idle moment);
+//   · a card that scrolls into view (a list's preview, an article's figure) loads it then, never before it can be seen.
+// On the 3D scene a "Try it in 2D" button gives the context back and shows the flat picture; in 2D, "Try it in 3D" brings it back.
+const IDLE_AT = 6000; // (tried 2500: LCP unchanged and 3D live at 4.2 s instead of 7.9 s, but the engine's parsing then lands inside perf-first-view's 6 s blocking window, 1.9 s of it; kept) ms after the navigation started: the earliest the engine starts by itself (a tap in the first seconds is answered, nothing competes with the first view)
+const PLAY_KEY = 'tk-3d-played';
+import { view2d, setView2d } from './view-pref.js';
+export { view2d, setView2d };
 
 export const reducedMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-const phoneClass = () => { try { return matchMedia('(pointer: coarse)').matches || innerWidth <= 760; } catch { return false; } };
-/** why this device should not start 3D by itself ('' when it can) */
-export function whyNotAuto() {
-  const n = navigator;
-  if (reducedMotion()) return 'reduced-motion';
-  if (n.connection?.saveData) return 'save-data';
-  try { if (localStorage.getItem(Q_KEY) === '2') return 'slow-frames'; } catch { /* storage blocked */ } // world.js measured it too slow to hold 45 fps
-  try { if (sessionStorage.getItem(PLAY_KEY)) return ''; } catch { /* storage blocked */ } // the reader pressed Play in 3D on this visit: the other pages follow
-  if (phoneClass() && ((n.hardwareConcurrency || 8) <= 4 || (n.deviceMemory || 8) <= 4)) return 'weak-device';
+/** why this visit should not start 3D by itself ('' when it can); the two reasons are less motion asked for, and a reader who chose 2D */
+export function whyNotAuto({ ignore2d = false } = {}) {
+  if (reducedMotion()) { try { if (sessionStorage.getItem(PLAY_KEY)) return ''; } catch { /* storage blocked */ } return 'reduced-motion'; } // "Try it in 3D" on one page: the other pages follow for this visit
+  if (!ignore2d && view2d()) return 'view-2d';
   return '';
 }
 
@@ -41,19 +42,26 @@ const afterFirstView = (fn) => {
 };
 
 /**
- * createWorld(canvas, overlay, { reduced, still, label, start })  →  the same object world.js gives, plus ready, play(), onReady(fn)
+ * createWorld(canvas, overlay, { reduced, still, label, start, button, allow2d, to2d, onFail, onRestore })  →  the same object world.js gives, plus ready, canvas, play(), onReady(fn)
  *   start: 'idle' (default; the stage the page is about) · 'visible' (a card: when it scrolls into view) · 'scroll' (a scroll story: also on the first scroll) · 'manual'
+ *   button: false for a decorative card (aria-hidden): it gets no buttons; where 3D is off it shows its flat look (onFail)
+ *   allow2d: false where there is no flat look at all (the simulator): the reader's 2D choice is not followed there
+ *   to2d: the page's own flat version, run when "Try it in 2D" is pressed (an article story turns to Text reading); without it, the stage's poster is the 2D view
+ *   onRestore: the page undoes its flat look when "Try it in 3D" is pressed
  */
 export function createWorld(canvas, overlay, opts = {}) {
-  const { start = 'idle', label = '', button = true } = opts; // button: false for a decorative card (aria-hidden): where 3D will not start by itself, it stays without
+  const { start = 'idle', label = '', button = true, allow2d = true } = opts;
+  let cv = canvas; // the canvas changes when the live 3D is given back: a canvas whose context was released cannot draw again
   const host = canvas.parentElement;
-  if (label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label); }
+  if (label) { cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', label); }
   let real = null, dead = false, started = false, failed = false, btn = null, io = null; const ready = [], undo = [];
   const kept = { system: null, state: null, camera: null, band: null, top: null, minX: null, mode: null, pick: null };
   const setHost = (s) => { if (host) host.dataset.three = s; };
-  const why = whyNotAuto();
+  const can2d = () => !!(host && allow2d && button && (opts.to2d || host.querySelector('img.poster')));
+  const why = whyNotAuto({ ignore2d: !allow2d });
   setHost('poster');
 
+  const onLost = (e) => { e.preventDefault?.(); if (real) back2d(); }; // the browser took the graphics context (a phone short of memory): the flat picture, for this visit only
   const run = async () => {
     if (started || dead) return; started = true;
     btn?.remove(); btn = null; undo.forEach((f) => f()); undo.length = 0; setHost('loading');
@@ -61,9 +69,10 @@ export function createWorld(canvas, overlay, opts = {}) {
       if (!hasWebGL()) throw new Error('no webgl');
       const m = await loadEngine();
       if (dead) return;
-      real = m.createWorld(canvas, overlay, { reduced: opts.reduced, still: opts.still }) || null;
+      real = m.createWorld(cv, overlay, { reduced: opts.reduced, still: opts.still }) || null;
       if (!real) throw new Error('no world');
     } catch { failed = true; setHost('none'); opts.onFail?.(); return; }
+    cv.addEventListener('webglcontextlost', onLost);
     // what the page said so far, in the order it matters; the camera is set where it was (no flight from the default)
     if (kept.system) real.setSystem(kept.system.a, kept.system.o);
     if (kept.state) real.setState(kept.state.a, kept.state.o);
@@ -73,30 +82,47 @@ export function createWorld(canvas, overlay, opts = {}) {
     if (kept.mode !== null) real.setLabelMode(kept.mode);
     if (kept.pick) real.onPick(kept.pick);
     if (kept.camera) real.setCamera(kept.camera.a, { ...(kept.camera.o || {}), instant: true });
-    setHost('on'); ready.splice(0).forEach((f) => f(real));
+    setHost('on'); if (can2d()) offer2d(); ready.splice(0).forEach((f) => f(real));
   };
 
-  // a button is offered where the 3D will not start by itself
-  const offer = () => {
-    if (!host || btn || started) return;
-    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'play3d'; btn.textContent = 'Play in 3D';
-    btn.setAttribute('aria-label', 'Play in 3D: draw this scene live');
-    btn.addEventListener('click', (e) => { e.stopPropagation(); try { sessionStorage.setItem(PLAY_KEY, '1'); } catch { /* storage blocked */ } run(); });
-    host.appendChild(btn);
+  const put = (text, aria, cls, onClick) => {
+    if (!host || btn) return;
+    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'play3d' + cls; btn.textContent = text; btn.setAttribute('aria-label', aria);
+    btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    // a full-screen stage (the landing, an article story, Home) sits behind the words, so its button is pinned to the screen, above them
+    if (host.matches('.stage, .dash-stage')) { btn.classList.add('pin'); document.body.appendChild(btn); } else host.appendChild(btn);
   };
+  /** "Try it in 3D": where the 3D is off (the reader chose 2D, or asked for less motion) */
+  const offer3d = () => put('Try it in 3D', 'Try it in 3D: draw this scene live', '', () => {
+    setView2d(false); try { sessionStorage.setItem(PLAY_KEY, '1'); } catch { /* storage blocked */ }
+    opts.onRestore?.(); started = false; run();
+  });
+  /** "Try it in 2D": on the live scene */
+  const offer2d = () => put('Try it in 2D', 'Try it in 2D: show the flat picture and stop the 3D', ' to2d', () => { setView2d(true); if (opts.to2d) opts.to2d(); else back2d(); });
+  /** give the graphics context back and show the flat picture (the poster) */
+  function back2d() {
+    btn?.remove(); btn = null;
+    cv.removeEventListener('webglcontextlost', onLost);
+    if (real) { try { real.destroy(); } catch { /* gone */ } real = null; }
+    const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh; // the old canvas keeps its released context; a new one is made if 3D is asked for again
+    started = false;
+    if (host?.querySelector('img.poster')) { setHost('poster'); if (button) offer3d(); } else { failed = true; setHost('none'); opts.onFail?.(); } // no poster (the simulator): its own flat look
+  }
 
-  if (start === 'manual' || why) { if (button) offer(); else { setHost('none'); opts.onFail?.(); } }
+  // 3D stays off only where a reason says so; a button brings it back where there is a flat picture to show meanwhile
+  if (start === 'manual' || (why === 'reduced-motion') || (why && can2d())) { if (button) offer3d(); else { setHost('none'); opts.onFail?.(); } }
+  else if (why) { setHost('none'); opts.onFail?.(); }
   else if (start === 'visible') {
     if (typeof IntersectionObserver === 'undefined') afterFirstView(run);
-    else { io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); afterFirstView(run); } }, { rootMargin: '200px' }); io.observe(host || canvas); }
+    else { io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); afterFirstView(run); } }, { rootMargin: '200px' }); io.observe(host || cv); }
   } else {
     afterFirstView(run);
     if (start === 'scroll') {
-      const onScroll = () => { if (scrollY > 40) { removeEventListener('scroll', onScroll); afterFirstView(run); } };
+      const onScroll = () => { if (scrollY > 40) { removeEventListener('scroll', onScroll); if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1200 }); else setTimeout(run, 100); } }; // the reader scrolls: the story needs the 3D now, not at IDLE_AT
       addEventListener('scroll', onScroll, { passive: true }); undo.push(() => removeEventListener('scroll', onScroll));
     }
     // a press on the picture asks for it at once
-    const press = () => run(); canvas.addEventListener('pointerdown', press, { once: true }); undo.push(() => canvas.removeEventListener('pointerdown', press));
+    const press = () => run(); cv.addEventListener('pointerdown', press, { once: true }); undo.push(() => cv.removeEventListener('pointerdown', press));
   }
 
   const keep = (k) => (a, o) => { kept[k] = { a, o }; real?.[{ system: 'setSystem', state: 'setState', camera: 'setCamera' }[k]](a, o); };
@@ -109,7 +135,7 @@ export function createWorld(canvas, overlay, opts = {}) {
     return { t: [(x0 + x1) / 2, (z0 + z1) / 2], dist: (Math.max(x1 - x0, z1 - z0, 4) * 2.2 + 12) * pad };
   };
   const api = {
-    get ready() { return !!real; }, get failed() { return failed; }, get lazy() { return true; },
+    get ready() { return !!real; }, get failed() { return failed; }, get lazy() { return true; }, get canvas() { return cv; },
     play: run, onReady: (fn) => { if (real) fn(real); else ready.push(fn); },
     setSystem: keep('system'), setState: keep('state'), setCamera: keep('camera'), frame,
     setLabelBand: (y) => { kept.band = y; real?.setLabelBand(y); }, setLabelTop: (v) => { kept.top = v; real?.setLabelTop(v); },
@@ -118,7 +144,7 @@ export function createWorld(canvas, overlay, opts = {}) {
     pickAt: (...a) => (real ? real.pickAt(...a) : null), groundAt: (...a) => (real ? real.groundAt(...a) : null),
     getCamera: () => (real ? real.getCamera() : { ...(kept.camera?.a || {}), t: [...(kept.camera?.a?.t || [0, 0])] }),
     screenOf: (id) => (real ? real.screenOf(id) : null), snapshot: (w) => (real ? real.snapshot?.(w) : null),
-    destroy() { dead = true; io?.disconnect(); undo.forEach((f) => f()); btn?.remove(); if (real) { try { real.destroy(); } catch { /* gone */ } real = null; } setHost('poster'); },
+    destroy() { dead = true; io?.disconnect(); undo.forEach((f) => f()); btn?.remove(); cv.removeEventListener('webglcontextlost', onLost); if (real) { try { real.destroy(); } catch { /* gone */ } real = null; } setHost('poster'); },
   };
   return api;
 }

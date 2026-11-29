@@ -8,11 +8,21 @@ let engine=null;const load=()=>engine||=Promise.all([import(/* @vite-ignore */BA
 /** how much of the canvas's left the problem card and the parts column cover, as the screen fraction where the design should be centred */
 const sxOf=el=>{const r=el.getBoundingClientRect();if(r.width<50)return .5;const lx=Math.max(0,...(document.querySelector(".solve.ph")?[]:[".sv-q",".sv-tabs",".lab-pal"]).map(q=>{const e=document.querySelector(q),b=e&&e.getBoundingClientRect();return b&&b.width>0&&b.height>0&&b.right>r.left&&b.left<r.left+r.width/2?b.right-r.left+8:0}));return (lx+(r.width-lx)/2)/r.width};
 // a card's size (shared.jsx): the centre of a part is its card's centre
-// 3D unless the learner chose 2D; a phone with little memory (Chrome's navigator.deviceMemory, in GB, 4 or less) starts
-// in 2D, since the 3D canvas and its part models can run it out of graphics memory; the 3D | 2D switch still offers 3D
-export const lowMemory=()=>{try{const m=navigator.deviceMemory;return typeof m==="number"&&m<=4}catch{return false}};
-export const mode3dWanted=()=>{try{const v=localStorage.getItem("tk-design-view");return v?v!=="2d":!lowMemory()}catch{return !lowMemory()}};
-export const saveMode3d=on=>{try{localStorage.setItem("tk-design-view",on?"3d":"2d")}catch{}};
+// 3D unless the learner chose 2D (owner, 2026-11-29: 3D is the default everywhere). The choice is one key for the whole site, tk-view-2d (the 3D site's
+// scripts/view-pref.js has the same few lines), plus this canvas's own tk-design-view and Replay's tk-replay-view, which the 3D | 2D switch writes together.
+// A phone with little memory (Chrome's navigator.deviceMemory, in GB, 4 or less): LOW_MEMORY_2D says whether it still starts in 2D (see the numbers in the PR).
+const LOW_MEMORY_2D=false;
+export const lowMemory=()=>{try{const m=navigator.deviceMemory;return LOW_MEMORY_2D&&typeof m==="number"&&m<=4}catch{return false}};
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+let kept2d=false;
+/** the reader chose 2D somewhere (a story's "Try it in 2D", this canvas's or Replay's switch) */
+export const view2d=()=>get("tk-view-2d")==="1"||kept2d;
+/** write the choice for the whole site: the stories, this canvas and Replay agree */
+export const setView2d=on=>{kept2d=!!on;try{if(on)localStorage.setItem("tk-view-2d","1");else localStorage.removeItem("tk-view-2d");localStorage.setItem("tk-design-view",on?"2d":"3d");localStorage.setItem("tk-replay-view",on?"2d":"3d")}catch{}};
+/** asked for less motion (an accessibility setting): 2D to start with, unless the learner picked 3D */
+export const reducedMotion=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch{return false}};
+export const mode3dWanted=()=>{if(view2d())return false;const v=get("tk-design-view");return v?v!=="2d":!reducedMotion()&&!lowMemory()};
+export const saveMode3d=on=>setView2d(!on);
 export const host3d=()=>typeof window!=="undefined"&&typeof window.tkGo==="function";
 
 export function Design3D({nodes,edges,names,api,onMove,onSelect,onConnect,onRemove,onFail}){

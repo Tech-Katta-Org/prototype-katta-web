@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import { localApi } from "./api";
 
 // The first view on a budget Android phone (task C): 360×740 at 3x, touch, the CPU slowed 4x (CDP), the network 1.6 Mbps down / 750 kbps up / 150 ms latency, the cache off.
@@ -123,7 +123,7 @@ test("a tap on a link in the first seconds navigates within 300 ms (the landing,
 // ---- 3D is asked for, not started: reduced motion, weak devices ----
 async function gl(page: Page) { return page.evaluate(() => (window as unknown as { __gl: number }).__gl); }
 
-test("reduced motion: no WebGL context on the landing, Home or an article until it is asked for; the poster shows and Play in 3D starts it", async ({ browser }) => {
+test("reduced motion: no WebGL context on the landing, Home or an article until it is asked for; the poster shows and Try it in 3D starts it", async ({ browser }) => {
   test.setTimeout(120_000);
   const ctx = await browser.newContext({ baseURL: "http://localhost:4173", viewport: { width: 1366, height: 900 }, reducedMotion: "reduce" });
   const page = await ctx.newPage();
@@ -132,12 +132,12 @@ test("reduced motion: no WebGL context on the landing, Home or an article until 
   try {
     await page.goto("/");
     await expect(page.locator("img.poster")).toBeVisible();
-    await expect(page.locator(".stage .play3d")).toBeVisible();
+    await expect(page.locator(".play3d")).toBeVisible();
     await page.waitForTimeout(8000); // longer than the time after which the engine would start by itself
     expect(await gl(page), "landing: nothing started by itself").toBe(0);
     expect(await page.evaluate(() => performance.getEntriesByType("resource").some((r) => /three\.module/.test(r.name))), "three.js was not even fetched").toBe(false);
     await page.goto("/home");
-    await expect(page.locator(".dash-stage .play3d")).toBeVisible();
+    await expect(page.locator(".play3d")).toBeVisible();
     await page.waitForTimeout(7000);
     expect(await gl(page), "Home: nothing started by itself").toBe(0);
     await page.goto("/learn/concepts/caching");
@@ -147,29 +147,45 @@ test("reduced motion: no WebGL context on the landing, Home or an article until 
     expect(await gl(page), "article: nothing started by itself").toBe(0);
     // on demand it works
     await page.goto("/");
-    await page.locator(".stage .play3d").click();
+    await page.locator(".play3d").click();
     await expect(page.locator(".stage[data-three='on']")).toBeVisible({ timeout: 30_000 });
-    expect(await gl(page), "Play in 3D draws").toBeGreaterThan(0);
+    expect(await gl(page), "Try it in 3D draws").toBeGreaterThan(0);
   } finally { await ctx.close(); }
 });
 
-test("a weak phone (4 cores) keeps the poster and offers Play in 3D, on the landing and Home @phone", async ({ browser }) => {
-  test.setTimeout(120_000);
-  const ctx = await browser.newContext({ baseURL: "http://localhost:4173", viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+test("a weak phone (4 cores, iPhone-like) starts the 3D by itself, and Try it in 2D then Try it in 3D switch @phone", async ({ browser }) => {
+  test.setTimeout(150_000);
+  // Changed by the owner on 2026-11-29 ("The default should be 3d"): a weak device used to keep the poster and offer Play in 3D; it now starts in 3D at a lighter quality level
+  const ctx = await browser.newContext({ ...devices["iPhone 13"], baseURL: "http://localhost:4173" });
   const page = await ctx.newPage();
   await visitor(page);
-  await page.addInitScript(() => Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 4 }));
+  await page.addInitScript(() => { Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 4 }); Object.defineProperty(navigator, "deviceMemory", { get: () => 4 }); });
   await page.addInitScript(countGl);
   try {
-    await page.goto("/");
-    await expect(page.locator(".stage .play3d")).toBeVisible();
-    await expect(page.locator("img.poster")).toBeVisible();
-    await page.waitForTimeout(8000);
-    expect(await gl(page)).toBe(0);
     await page.goto("/home");
-    await expect(page.locator(".dash-stage .play3d")).toBeVisible();
-    await page.locator(".dash-stage .play3d").click();
-    await expect(page.locator(".dash-stage[data-three='on']")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".dash-stage[data-three='on']")).toBeVisible({ timeout: 40_000 });
+    expect(await gl(page), "Home drew 3D by itself").toBeGreaterThan(0);
+    // Try it in 2D: the picture, the context given back, the choice kept
+    await page.locator(".play3d.to2d").click();
+    await expect(page.locator(".dash-stage[data-three='poster']")).toBeVisible();
+    await expect(page.locator(".dash-stage canvas")).toHaveCount(1);
+    expect(await page.evaluate(() => localStorage.getItem("tk-view-2d"))).toBe("1");
+    await expect(page.locator(".play3d")).toHaveText("Try it in 3D");
+    // the other pages follow: the landing keeps the poster and starts nothing
+    const before = await gl(page);
+    await page.goto("/");
+    await expect(page.locator("img.poster")).toBeVisible();
+    await expect(page.locator(".play3d")).toHaveText("Try it in 3D");
+    await page.waitForTimeout(8000);
+    expect(await gl(page), "the landing started nothing").toBe(0);
+    await page.evaluate(() => scrollTo(0, 900)); // on a phone the button shows once the story has started (the first screen has its own hint)
+    await expect(page.locator(".play3d")).toBeVisible();
+    expect(before).toBeGreaterThan(0);
+    // back to 3D
+    await page.locator(".play3d").click();
+    await expect(page.locator(".stage[data-three='on']")).toBeVisible({ timeout: 40_000 });
+    expect(await page.evaluate(() => localStorage.getItem("tk-view-2d"))).toBeNull();
+    await expect(page.locator(".play3d")).toHaveText("Try it in 2D");
   } finally { await ctx.close(); }
 });
 

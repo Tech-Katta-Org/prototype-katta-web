@@ -133,18 +133,17 @@ test("one problem page, a part added and one Submit create only a handful of Web
   expect(n).toBeLessThanOrEqual(5);
 });
 
-test("a phone with 4 GB or less starts the canvas in 2D, and a saved 3D choice still wins @3d", async ({ page }) => {
+test("a phone with 4 GB or less starts the canvas in 3D too, and a saved 2D choice (tk-view-2d) wins @3d", async ({ page }) => {
   test.slow();
   await signedIn(page);
+  await lite3d(page);
   await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { get: () => 4 }));
   await page.goto("/problems/sandbox");
+  await expect(page.locator(".d3 canvas")).toBeVisible({ timeout: 40_000 }); // 2026-11-29: measured safe (4 contexts in a whole session on a Pixel 7 and iPhone 13), so 3D is the default there too
+  await page.evaluate(() => localStorage.setItem("tk-view-2d", "1"));
+  await page.reload();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 40_000 });
   await expect(page.locator(".d3")).toHaveCount(0);
-  // the learner chooses 3D: it is remembered and wins over the memory guess
-  await page.evaluate(() => localStorage.setItem("tk-design-view", "3d"));
-  await lite3d(page);
-  await page.reload();
-  await expect(page.locator(".d3 canvas")).toBeVisible({ timeout: 40_000 });
 });
 
 test("when the 3D canvas loses its graphics context the design falls back to 2D @3d", async ({ page }) => {
@@ -164,7 +163,7 @@ test("when the 3D canvas loses its graphics context the design falls back to 2D 
   await expect(page.locator(".react-flow__node").first()).toBeVisible();
 });
 
-// Replay and Watch open in 3D unless the learner chose 2D (the 2D | 3D switch remembers it) or the phone has 4 GB or less (the same rule as the design canvas).
+// Replay and Watch open in 3D unless the learner chose 2D (the 2D | 3D switch remembers it, as does a story's Try it in 2D).
 async function openReplay(page: Page) {
   await page.goto("/problems/url-shortener");
   await expect(page.locator(".ws-host .solve")).toBeVisible({ timeout: 40_000 });
@@ -185,15 +184,14 @@ test("the replay opens in 3D by default @3d", async ({ page }) => {
   await expect(page.locator(".sv-3d canvas")).toBeVisible({ timeout: 40_000 });
 });
 
-test("a replay on a phone with 4 GB or less opens in 2D, and the switch still offers 3D @3d", async ({ page }) => {
+test("a replay on a phone with 4 GB or less opens in 3D too @3d", async ({ page }) => {
   test.slow();
   await signedIn(page);
   await lite3d(page);
   await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { get: () => 4 }));
   await openReplay(page);
-  await expect(replayView(page)).toHaveText("2D");
-  await expect(page.locator(".sv-3d")).toHaveCount(0);
-  await expect(page.locator('.sv-seg button:has-text("3D")')).toBeEnabled();
+  await expect(replayView(page)).toHaveText("3D");
+  await expect(page.locator(".sv-3d canvas")).toBeVisible({ timeout: 40_000 });
 });
 
 test("a saved 2D choice wins over the 3D default @3d", async ({ page }) => {

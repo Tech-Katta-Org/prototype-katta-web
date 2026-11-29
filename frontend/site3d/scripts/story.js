@@ -26,11 +26,11 @@ function frameOf(step) {
   return { t: [(x0 + x1) / 2, (z0 + z1) / 2], dist: span * 2.2 + 12 };
 }
 
-export function mountStory(root, steps, { reduced, onStep, intro = false, label = '', start = 'scroll' } = {}) {
+export function mountStory(root, steps, { reduced, onStep, intro = false, label = '', start = 'scroll', to2d } = {}) {
   const stage = root.querySelector('.stage');
   const canvas = stage.querySelector('canvas'), overlay = stage.querySelector('.overlay');
   let world = null;
-  try { world = createWorld(canvas, overlay, { reduced, label, start, onFail: () => root.classList.add('flat') }); } catch { world = null; }
+  try { world = createWorld(canvas, overlay, { reduced, label, start, to2d, onFail: () => root.classList.add('flat') }); } catch { world = null; }
   root.classList.toggle('flat', !world);
   const els = [...root.querySelectorAll('[data-step]')];
   // every step after the opening: pin its words so they can wait for the animation
@@ -96,7 +96,7 @@ export function mountStory(root, steps, { reduced, onStep, intro = false, label 
         for (const id of Object.keys(before)) if (!after[id]) reveal[id] = 1 - clamp(a / 0.5);
         world.setState({ ...cur.state, avoid: 0 }, { from: prev.state, mix: m, reveal, rate: 9 });
         world.setCamera(lerpCam(cams[i - 1].side ? cams[i - 1].aside : cams[i - 1].centre, cams[i].centre, m), { rate: 7 });
-        canvas.style.setProperty('--side', ((1 - m) * (cams[i - 1].side && i - 1 > 0 ? 1 : 0)).toFixed(3));
+        (world?.canvas || canvas).style.setProperty('--side', ((1 - m) * (cams[i - 1].side && i - 1 > 0 ? 1 : 0)).toFixed(3));
         // the system comes forward as soon as the scroll starts the change
         stage.style.setProperty('--read', (i - 1 > 0 ? 1 - clamp(a / 0.25) : 0).toFixed(3));
       } else {
@@ -105,7 +105,7 @@ export function mountStory(root, steps, { reduced, onStep, intro = false, label 
         const k = i === 0 ? 0 : ease(t), side = cams[i].side && i > 0;
         world.setState({ ...cur.state, avoid: side && k > 0.5 ? 0.47 : 0 }, { rate: 9 });
         world.setCamera(i === 0 ? cams[0].centre : lerpCam(cams[i].centre, cams[i].aside, k), { rate: 7 });
-        canvas.style.setProperty('--side', (side ? k : 0).toFixed(3));
+        (world?.canvas || canvas).style.setProperty('--side', (side ? k : 0).toFixed(3));
         stage.style.setProperty('--read', k.toFixed(3));
       }
     }

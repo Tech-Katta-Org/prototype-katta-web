@@ -213,7 +213,7 @@ export function mount(view, [section, slug], { reduced }) {
 
     const root = view.querySelector('.story');
     const n = root.querySelector('.progress .n'), segs = [...root.querySelectorAll('.segs i')];
-    if (!text) story = mountStory(root, steps, { reduced, intro: true, label: `${t1}, as a 3D system that changes as you scroll. The words beside it say the same.`, onStep: (i) => { n.textContent = `0${i} / 0${steps.length - 1}`; segs.forEach((s, k) => s.classList.toggle('on', k < i)); } });
+    if (!text) story = mountStory(root, steps, { reduced, intro: true, label: `${t1}, as a 3D system that changes as you scroll. The words beside it say the same.`, onStep: (i) => { n.textContent = `0${i} / 0${steps.length - 1}`; segs.forEach((s, k) => s.classList.toggle('on', k < i)); }, to2d: () => { setReading('text'); window.tkRefresh?.(); scrollTo(0, 0); } }); // "Try it in 2D": the article's flat version is Text reading
     // Reading: Story | Text, remembered; the page is drawn again in the other mode
     view.querySelectorAll('[data-reading]').forEach((b) => b.addEventListener('click', () => { if ((b.dataset.reading === 'text') === text) return; setReading(b.dataset.reading); window.tkRefresh?.(); scrollTo(0, 0); }));
     const go = (top) => scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });

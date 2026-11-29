@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState}from"react";import{lowMemory}from"../lab/design3d.jsx";
+import React,{useEffect,useRef,useState}from"react";import{lowMemory,view2d,setView2d,reducedMotion}from"../lab/design3d.jsx";
 // The replay (and ▶ Watch) in 3D: the learner's own design as the 3D models of the landing and the simulator, coloured by the replay's state at the
 // minute on the scrubber. Only on the 3D site (tech.katta.cc): the engine is the page's own, /3d/scripts/world.js, loaded at run time, not bundled
 // twice. Without WebGL, or off that site, the 2D canvas stays and the "3D" choice is off. The functions that turn a design and a minute into a
@@ -15,10 +15,10 @@ export const can3d=()=>typeof window!=="undefined"&&typeof window.tkGo==="functi
 /** 2D | 3D, in the replay's and the watch's header; 3D is off, with its reason, where there is no WebGL */
 export function ViewToggle({view,set}){const ok=webgl();return <span className="sv-seg" role="radiogroup" aria-label="View">{["2d","3d"].map(v=><button key={v} type="button" role="radio" aria-checked={view===v} className={view===v?"on":""} disabled={v==="3d"&&!ok} title={v==="3d"&&!ok?"3D needs WebGL":v==="3d"?"Watch your design as 3D models":"The canvas"} onClick={()=>{set(v);saveView(v)}}>{v.toUpperCase()}</button>)}</span>}
 const KEY="tk-replay-view";
-// What the replay and ▶ Watch open in: what the learner chose last (the 2D | 3D switch remembers it), else 3D, except on a phone with 4 GB or less (the same
-// rule as the design canvas, lab/design3d.jsx lowMemory) or where the browser has no WebGL: those start in 2D, and the switch still offers 3D where it can.
-export const readView=()=>{try{const v=localStorage.getItem(KEY);if(v==="2d"||v==="3d")return v}catch{}return!lowMemory()&&webgl()?"3d":"2d"};
-export const saveView=v=>{try{localStorage.setItem(KEY,v)}catch{}};
+// What the replay and ▶ Watch open in: 3D, unless the learner chose 2D (the 2D | 3D switch remembers it, and so does a story's "Try it in 2D": one choice for the
+// whole site, lab/design3d.jsx setView2d) or asked for less motion, or the browser has no WebGL; the switch still offers 3D where it can.
+export const readView=()=>{if(view2d())return"2d";try{const v=localStorage.getItem(KEY);if(v==="2d"||v==="3d")return v}catch{}return!reducedMotion()&&!lowMemory()&&webgl()?"3d":"2d"};
+export const saveView=v=>setView2d(v==="2d");
 
 /** a view of the design over the canvas area. `at`: replayAt(...) for a replay; `hop`: the step of a watched request. */
 export function Replay3D({design,nameOf,at,hop,minute,label,onFail}){

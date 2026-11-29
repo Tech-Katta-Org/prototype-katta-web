@@ -1736,9 +1736,13 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 .stage[data-three="on"] .poster, .stage[data-three="none"] .poster, .dash-stage[data-three="on"] .poster, .dash-stage[data-three="none"] .poster { opacity: 0 !important; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
 .stage[data-three="on"] canvas, .dash-stage[data-three="on"] canvas { animation: tk-fade-in .5s ease; }
 @keyframes tk-fade-in { from { opacity: 0; } }
-/* "Play in 3D": where the 3D does not start by itself (a weak phone, Data Saver, less motion asked for) */
+/* "Try it in 3D" (where 3D is off: 2D chosen, less motion asked for) and "Try it in 2D" (on the live scene, .to2d) */
 .play3d { position: absolute; right: 14px; bottom: 14px; z-index: 3; pointer-events: auto; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line, rgb(128 128 150 / .4)); background: color-mix(in srgb, var(--page) 82%, transparent); color: var(--ink, inherit); font: 600 14px/1 var(--sans, inherit); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .play3d::before { content: "▶"; font-size: 11px; margin-right: 8px; }
+.play3d.to2d::before { content: none; }
+/* .pin: the button of a full-screen stage (it sits behind the words), fixed to the screen above them; on a phone it rides above the tab bar and waits out the landing's first screen (its hint pill is there) */
+.play3d.pin { position: fixed; z-index: 45; }
+@media (max-width: 760px) { .play3d.pin { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); } body:has(.at-hero) .play3d.pin { visibility: hidden; } }
 .play3d:hover { border-color: var(--ink-3, currentColor); }
 .play3d:focus-visible { outline: 2px solid var(--focus, #6d7bff); outline-offset: 2px; }
 html.lite .stage .poster { transition: none; }

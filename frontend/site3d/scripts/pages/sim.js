@@ -90,7 +90,7 @@ function play(view, [id], { reduced, go }) {
   const $ = (s) => view.querySelector(s);
   const sim = $('.sim'), stage = $('.sim-stage');
   let world = null;
-  try { world = createWorld(stage.querySelector('canvas'), stage.querySelector('.overlay'), { reduced, still: true, onFail: () => sim.classList.add('flat') }); } catch { world = null; }
+  try { world = createWorld(stage.querySelector('canvas'), stage.querySelector('.overlay'), { reduced, still: true, allow2d: false, onFail: () => sim.classList.add('flat') }); } catch { world = null; }
   sim.classList.toggle('flat', !world);
   const phone = () => innerWidth <= 760;
   const phase = (p) => { sim.dataset.phase = p; reframe(); };
