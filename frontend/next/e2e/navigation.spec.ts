@@ -73,3 +73,30 @@ test("Interview guides: every problem's answer has Solve and Read", async ({ pag
   await expect(first.locator(".solve-go")).toHaveAttribute("href", /\/problems\/[\w-]+$/);
   await expect(first.locator("a.lesson")).toHaveAttribute("href", /\/learn\/interview-questions\/[\w-]+$/);
 });
+
+// tech-katta-feedback#8: on phones and tablets the logo had search beside it and a wide gap before theme and Sign in. Search, theme and Sign in now sit together on the right.
+test("the top bar groups search, theme and Sign in on the right below 1000 px; the desktop bar is as it was", async ({ page }) => {
+  await open(page, "out");
+  const edges = () =>
+    page.evaluate(() => {
+      const q = (s: string) => { const e = document.querySelector(s) as HTMLElement | null; const r = e?.getBoundingClientRect(); return r && r.width ? { l: r.left, r: r.right } : null; };
+      return { logo: q(".top .logo"), search: q(".top .search-btn"), theme: q(".top #theme"), signin: q(".top .top-signin"), sw: document.documentElement.scrollWidth, iw: innerWidth };
+    });
+  for (const [w, h] of [[320, 579], [360, 740], [402, 674], [768, 900]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("/");
+    await expect(page.locator(".top #theme")).toBeVisible();
+    const e = await edges();
+    expect(e.search && e.theme && e.signin && e.logo, `${w}: all four are drawn`).toBeTruthy();
+    expect((e.theme?.l ?? 0) - (e.search?.r ?? 0), `${w}: theme is right beside search (the bar's own gap: 8 to 28 px; it was up to 368)`).toBeLessThanOrEqual(32);
+    expect((e.signin?.l ?? 0) - (e.theme?.r ?? 0), `${w}: Sign in is right beside theme`).toBeLessThanOrEqual(40);
+    expect(e.sw, `${w}: no sideways scroll`).toBeLessThanOrEqual(e.iw);
+    if (w >= 360) expect((e.search?.l ?? 0) - (e.logo?.r ?? 0), `${w}: search is away from the logo`).toBeGreaterThan(20);
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".top .links")).toBeVisible();
+  const d = await edges();
+  expect((d.theme?.l ?? 0) - (d.search?.r ?? 0), "desktop: the gap between search and theme is the usual one").toBeLessThanOrEqual(32);
+  expect((d.search?.l ?? 0) - (d.logo?.r ?? 0), "desktop: the links sit between the logo and search").toBeGreaterThan(300);
+});
