@@ -163,3 +163,45 @@ test("when the 3D canvas loses its graphics context the design falls back to 2D 
     .toBe(0);
   await expect(page.locator(".react-flow__node").first()).toBeVisible();
 });
+
+// Replay and Watch open in 3D unless the learner chose 2D (the 2D | 3D switch remembers it) or the phone has 4 GB or less (the same rule as the design canvas).
+async function openReplay(page: Page) {
+  await page.goto("/problems/url-shortener");
+  await expect(page.locator(".ws-host .solve")).toBeVisible({ timeout: 40_000 });
+  await page.getByRole("button", { name: /Submit/ }).first().click();
+  await expect(page.locator(".sv-console")).toContainText(/tests passed|Wrong design|Accepted/, { timeout: 30_000 });
+  await page.locator(".sv-console summary", { hasText: "Test 7" }).first().click();
+  await page.locator(".sv-console details[open]").getByText(/Replay this test/).first().click();
+  await expect(page.locator(".sv-player")).toBeVisible();
+}
+const replayView = (page: Page) => page.locator('.sv-seg [aria-checked="true"]');
+
+test("the replay opens in 3D by default @3d", async ({ page }) => {
+  test.slow();
+  await signedIn(page);
+  await lite3d(page);
+  await openReplay(page);
+  await expect(replayView(page)).toHaveText("3D");
+  await expect(page.locator(".sv-3d canvas")).toBeVisible({ timeout: 40_000 });
+});
+
+test("a replay on a phone with 4 GB or less opens in 2D, and the switch still offers 3D @3d", async ({ page }) => {
+  test.slow();
+  await signedIn(page);
+  await lite3d(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { get: () => 4 }));
+  await openReplay(page);
+  await expect(replayView(page)).toHaveText("2D");
+  await expect(page.locator(".sv-3d")).toHaveCount(0);
+  await expect(page.locator('.sv-seg button:has-text("3D")')).toBeEnabled();
+});
+
+test("a saved 2D choice wins over the 3D default @3d", async ({ page }) => {
+  test.slow();
+  await signedIn(page);
+  await lite3d(page);
+  await page.addInitScript(() => { try { localStorage.setItem("tk-replay-view", "2d"); } catch { /* blocked */ } });
+  await openReplay(page);
+  await expect(replayView(page)).toHaveText("2D");
+  await expect(page.locator(".sv-3d")).toHaveCount(0);
+});
