@@ -28,6 +28,13 @@ const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<'
 const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
 const FILTERS = [['problems', 'Problems'], ['challenges', 'Challenges'], ['warm-ups', 'Warm-ups']];
 const filterNow = () => (location.hash === '#challenges' ? 'challenges' : location.hash === '#warm-ups' ? 'warm-ups' : 'problems');
+let islandsPrefetched = false;
+const prefetchIslands = () => {
+  if (islandsPrefetched || navigator.connection?.saveData) return;
+  islandsPrefetched = true;
+  const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = '/3d/islands/islands.js';
+  document.head.appendChild(l);
+};
 
 export function mount(view, _p, { reduced }) {
   ensureStories(!!accountState().user); // signed in: the 3D previews get their words (never sent to anyone else)
@@ -152,13 +159,15 @@ export function mount(view, _p, { reduced }) {
       world.setState({ ...s.state, avoid: 0 });
     }
     const rows = [...view.querySelectorAll('[data-preview]')];
-    rows.forEach((el) => { const f = () => preview(el.dataset.preview); el.addEventListener('pointerenter', f); el.addEventListener('focus', f); });
+    rows.forEach((el) => { const f = () => { prefetchIslands(); preview(el.dataset.preview); }; el.addEventListener('pointerenter', f); el.addEventListener('focus', f); });
     preview((next && next.slug) || rows[0]?.dataset.preview);
   };
   draw(listNow(), labNow());
   Promise.all([listArticles(), lab()]).then(([l, labData]) => { labTried = true; if (alive) draw(l, labData); });
-  // the canvas's record can change in another tab (a solve): redraw with it
+  // the canvas's record can change in another tab (a solve) or in the same tab (tk-progress): redraw with it
   const onStorage = (e) => { if (alive && (e.key === 'tk-progress-v1' || e.key === 'tk-subs-v1')) draw(listNow(), labNow()); };
+  const onProgress = () => { if (alive) draw(listNow(), labNow()); };
   addEventListener('storage', onStorage);
-  return () => { alive = false; removeEventListener('storage', onStorage); cleanup.forEach((f) => f()); world?.destroy(); };
+  addEventListener('tk-progress', onProgress);
+  return () => { alive = false; removeEventListener('storage', onStorage); removeEventListener('tk-progress', onProgress); cleanup.forEach((f) => f()); world?.destroy(); };
 }

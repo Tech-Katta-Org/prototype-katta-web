@@ -1537,7 +1537,7 @@ body.modal-open { overflow: hidden; }
 button.side-row { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 
 /* ---- the workspace pages: an island (the canvas and the judge, React) fills the page area (phase 1 of 49) ---- */
-.ws { position: fixed; z-index: 1; inset: var(--ws-top, 0px) 0 var(--ws-bottom, 0px) 0; }
+.ws { position: fixed; z-index: 1; inset: var(--ws-top, 0px) 0 var(--ws-bottom, env(safe-area-inset-bottom, 0px)) 0; }
 .ws-host { position: absolute; inset: 0; }
 .ws-host.ws-pending { visibility: hidden; } /* the canvas draws here while the problem's brief (.ws-brief) is what the reader sees */
 .ws-brief { position: absolute; inset: 0; overflow: auto; }
@@ -1565,6 +1565,11 @@ body.ws-page { overflow: hidden; }
 .search-back { position: fixed; inset: 0; z-index: 95; display: grid; align-items: start; justify-items: center; padding: 12vh 16px 16px; background: rgb(0 0 0 / .5); }
 .search { width: min(620px, 100%); max-height: 70vh; display: flex; flex-direction: column; border-radius: 24px; overflow: hidden; background-color: var(--card); background-image: linear-gradient(rgb(255 255 255 / .09), transparent 40%); }
 .search input { height: 56px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: 400 16px var(--sans); outline: none; }
+.search-filters { display: flex; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.search-filters button { padding: 4px 10px; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: var(--ink-2); font: 600 12px var(--sans); cursor: pointer; white-space: nowrap; }
+.search-filters button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.search mark { background: color-mix(in srgb, var(--sky) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.search-foot { display: flex; gap: 14px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-2); }
 .search ul { list-style: none; margin: 0; padding: 8px; overflow: auto; }
 .search li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; min-height: 52px; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
 .search li b { font-weight: 600; font-size: 16px; } .search li small { grid-column: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1802,3 +1807,12 @@ html.lite .stage .poster { transition: none; }
 @media (max-width: 999px) { .inside-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .counts { grid-template-columns: repeat(2, 1fr); } .lab-sections .page { padding-top: 40px; } }
 .shelf { list-style: none; margin: 24px 0 0; padding: 0; } .shelf li { border-top: 1px solid var(--line); } .shelf a { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; min-height: 44px; padding: 12px 0; color: var(--ink); text-decoration: none; font-weight: 500; } .shelf a:hover b { text-decoration: underline; text-underline-offset: 3px; } .shelf .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); }
+
+/* ---- keyboard part chips on Home + shared focus ring ---- */
+.dash-parts { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 14px 0 18px; padding: 0; }
+.part-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; transition: border-color .15s var(--out), background-color .15s var(--out); }
+.part-chip:hover { border-color: var(--ink-2); }
+.part-chip.ok { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.part-chip.warn { border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
+.part-chip .mono { font-size: 11px; color: var(--ink-2); }
+.part-chip:focus-visible, .search-filters button:focus-visible, .search li:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
