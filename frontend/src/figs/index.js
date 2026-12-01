@@ -1,7 +1,7 @@
 // Every figure an article can show, by id: { C: the component, ar: its aspect ratio, title: n => the heading
 // (n is the example system's name). Each sub-tab (site.json dashboard.groups) that has figures owns one module,
 // figs/<tab>/<sub-tab>.jsx, exporting FIGS, and one list of the same ids in the backend,
-// backend/src/content/figs/<tab>/<sub-tab>.js. A new sub-tab adds both files (and a line to the backend's
+// backend/src/services/content/figs/<tab>/<sub-tab>.js. A new sub-tab adds both files (and a line to the backend's
 // index); a backend test checks that each pair has the same ids.
 // The modules load on demand, each as its own small script: an article page loads the ones its figures are
 // in (usually its own sub-tab's), not all 262 figures. Which module draws which figure comes from the

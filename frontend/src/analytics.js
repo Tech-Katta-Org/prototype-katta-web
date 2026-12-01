@@ -1,5 +1,5 @@
 // Usage events for analysis, sent to our own API (/v1/events; the server keeps only known events and
-// fields, see backend/src/auth/events.js). No cookies are added: a visitor is a random id kept in this
+// fields, see backend/src/services/events.service.js). No cookies are added: a visitor is a random id kept in this
 // browser's storage; when signed in, the API adds the account from the existing session. Events wait in
 // a small queue and go out every few seconds, and when the page is hidden or closed. Browsers asking not
 // to be tracked (Global Privacy Control or Do Not Track) send nothing; nor do automated browsers.

@@ -23,6 +23,7 @@
   --glass-bg: rgb(22 21 30 / .92); --glass-edge: rgb(255 255 255 / .14); --glass-hl: linear-gradient(rgb(255 255 255 / .09), transparent 40%);
   --glass-shadow: 0 24px 60px -20px rgb(0 0 0 / .75);
 }
+.tk-island :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 
 /* ---- the legacy token names, mapped (the doubled class outranks legacy-scope.css and figureTokens' .tokens.tokens) ---- */
 .tk-island .tk-legacy.tk-legacy,

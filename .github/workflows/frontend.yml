@@ -5,10 +5,10 @@ name: Frontend
 # the judge's calibration test checks every problem's tests against its reference and wrong designs.
 on:
   pull_request:
-    paths: ['frontend/**', 'content/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', 'packages/engine/**', 'content/**', '.github/workflows/frontend.yml']
   push:
     branches: [main]
-    paths: ['frontend/**', 'content/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', 'packages/engine/**', 'content/**', '.github/workflows/frontend.yml']
 
 permissions:
   contents: read

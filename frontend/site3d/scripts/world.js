@@ -543,23 +543,34 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
   }
-  // draw only while it can be seen: a hidden tab, or a canvas scrolled off screen, costs no GPU time or battery
+  // draw only while it can be seen: a hidden tab, modal-covered page, or canvas scrolled off screen, costs no GPU time or battery
   let onScreen = true;
   const onVis = () => {
     if (dead) return;
-    if (!document.hidden) { wokeAt = performance.now(); wFrames = 0; wSum = 0; }
-    const want = !document.hidden && onScreen;
+    const modal = document.body.classList.contains('modal-open');
+    if (!document.hidden && !modal) { wokeAt = performance.now(); wFrames = 0; wSum = 0; }
+    const want = !document.hidden && onScreen && !modal;
     if (!want) running = false; else if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   };
+  const onContextLost = (e) => {
+    e.preventDefault?.();
+    if (dead) return;
+    running = false; cancelAnimationFrame(raf);
+    canvas.closest('.stage, .dash-stage')?.setAttribute('data-three', 'none');
+  };
   const seen = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onVis(); }, { rootMargin: '120px' }) : null;
+  const bodyObs = typeof MutationObserver !== 'undefined' ? new MutationObserver(onVis) : null;
+  bodyObs?.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   seen?.observe(canvas);
+  canvas.addEventListener('webglcontextlost', onContextLost);
   document.addEventListener('visibilitychange', onVis);
   raf = requestAnimationFrame(loop);
 
   function destroy() {
-    worlds.delete(applyQuality); dead = true; running = false; cancelAnimationFrame(raf); seen?.disconnect();
+    worlds.delete(applyQuality); dead = true; running = false; cancelAnimationFrame(raf); seen?.disconnect(); bodyObs?.disconnect();
     removeEventListener('resize', resize); ro?.disconnect(); themeObs.disconnect();
     document.removeEventListener('visibilitychange', onVis);
+    canvas.removeEventListener('webglcontextlost', onContextLost);
     canvas.removeEventListener('click', onClick); canvas.removeEventListener('pointermove', onMove);
     for (const p of parts.values()) disposePart(p);
     for (const p of paths.values()) disposePath(p);

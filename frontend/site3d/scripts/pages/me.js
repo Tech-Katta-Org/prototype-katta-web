@@ -38,6 +38,14 @@ const SYSTEM = {
     s: ['db', 'shards'], r: ['db', 'rep'], k: ['a2', 'kafka'], w: ['kafka', 'workers'], x: ['workers', 'special'] },
 };
 const pd = (kind) => `<i class="pdot" style="--c:var(--${KIND_PASTEL[kind]})" aria-hidden="true"></i>`;
+const drillsSeen = () => { try { const v = JSON.parse(localStorage.getItem('tk-drills-v1') || '{}'); return Array.isArray(v.seen) ? v.seen.filter((x) => typeof x === 'string').length : 0; } catch { return 0; } };
+let islandsPrefetched = false;
+const prefetchIslands = () => {
+  if (islandsPrefetched || navigator.connection?.saveData) return;
+  islandsPrefetched = true;
+  const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = '/3d/islands/islands.js';
+  document.head.appendChild(l);
+};
 
 export function mount(view, _p, { reduced, go }) {
   let world = null, alive = true, offWire = null, offGate = null; let offTheme = null;
@@ -63,9 +71,10 @@ export function mount(view, _p, { reduced, go }) {
     const incidentCard = `<a class="solve-card incident-card" href="/simulator/${esc(inc.id)}"><span class="mono">This week's incident · week ${wk.week}${incBest?.passed ? ' · survived' : ''}</span><b>${esc(inc.title)}</b><span class="muted">${esc(inc.brief)}</span><span class="go">${incBest?.passed ? 'Try again' : 'Fix it'} →</span></a><p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>`;
     // your progress, from this browser only: problems solved, best scores, articles read, what to do next, and the test you fail most
     const pg = locked ? null : summary(list, { read, chosen: chosenPath() });
+    const drillsDone = locked ? 0 : drillsSeen();
     const progPanel = !pg || !pg.total ? '' : `<section class="prog-panel" aria-label="Your progress">
         <dl class="prog-stats"><div><dt class="mono">Problems solved</dt><dd><b>${pg.solved}</b> of ${pg.total}</dd></div><div><dt class="mono">Articles read</dt><dd><b>${pg.read}</b> of ${pg.articles}</dd></div>
-          <div><dt class="mono">Best score${pg.best.length > 1 ? 's' : ''}</dt><dd>${pg.best.length ? pg.best.slice(0, 3).map((b) => `<a href="/problems/${esc(b.a.slug)}" title="${esc(splitTitle(b.a.title)[0])}"><b>${b.score}</b></a>`).join(' · ') : '<span class="muted">none yet</span>'}</dd></div></dl>
+          <div><dt class="mono">Best score${pg.best.length > 1 ? 's' : ''}</dt><dd>${pg.best.length ? pg.best.slice(0, 3).map((b) => `<a href="/problems/${esc(b.a.slug)}" title="${esc(splitTitle(b.a.title)[0])}"><b>${b.score}</b></a>`).join(' · ') : '<span class="muted">none yet</span>'}</dd></div>${drillsDone ? `<div><dt class="mono">Drills seen</dt><dd><a href="/drills"><b>${drillsDone}</b></a></dd></div>` : ''}</dl>
         ${pg.next ? `<p class="prog-row"><span class="mono">Next recommended</span><a href="${pg.next.a.section === 'interview-questions' && pg.next.a.group !== 'start' ? `/problems/${esc(pg.next.a.slug)}` : `/learn/${esc(pg.next.a.section)}/${esc(pg.next.a.slug)}`}"><b>${esc(splitTitle(pg.next.a.title)[0])}</b></a><span class="muted">${esc(pg.next.why)}</span></p>` : ''}
         ${pg.weakest ? `<p class="prog-row"><span class="mono">Weakest area</span><a href="/problems/${esc(pg.weakest.slug)}"><b>${esc(pg.weakest.name)}</b></a><span class="muted">failed in ${pg.weakest.count} of your latest submission${pg.weakest.count === 1 ? '' : 's'}</span></p>` : ''}
         ${pg.path ? '' : '<p class="prog-row"><a href="/start"><b>Not sure where to start?</b></a><span class="muted">Pick a path by experience</span></p>'}
@@ -80,6 +89,7 @@ export function mount(view, _p, { reduced, go }) {
         ${incidentCard}
         ${progPanel}
         ${locked ? `<div class="dash-body"><p class="lead">Every part here is taught by a concept. Sign in and it turns amber as you start its concepts and green when you have finished them all.</p>${signInCard('dashboard')}</div>` : `<div class="dash-body"><p class="lead">Every part here is taught by a concept. It turns amber when you start its concepts and green when you have finished them all. Tap a part to open its next concept. Progress is saved on this device.</p>
+        <ul class="dash-parts" aria-label="System parts and concepts">${rowsIds.map((id) => { const m = MAP[id], { cs, r, tone } = partInfo(id), target = cs.find((x) => !isRead(x)) || cs[0]; return target ? `<li><a class="part-chip ${tone}" href="/learn/concepts/${esc(target.slug)}">${pd(m.kind)}<span>${esc(m.name)}</span><span class="mono">${r}/${cs.length}</span></a></li>` : ''; }).join('')}</ul>
         ${nextConcept ? `<a class="next-card" href="/learn/concepts/${nextConcept.slug}"><span class="mono">${conceptsRead ? 'Continue' : 'Start here'} · Concept ${(nextConcept.no.match(/\d+/) || [''])[0]}</span><b>${esc(splitTitle(nextConcept.title)[0])}</b><span class="muted">${esc(nextConcept.dek)}</span><span class="go">Start →</span></a>`
           : `<a class="next-card" href="/learn/components"><span class="mono">All concepts done</span><b>Components next</b><span class="muted">The tools interviewers name, and when to pick each.</span><span class="go">Open →</span></a>`}</div>`}
       </div>
@@ -102,6 +112,8 @@ export function mount(view, _p, { reduced, go }) {
     </section>`}
     ${footer()}`;
     if (locked) offWire = wireSignInCard(view);
+    view.querySelector('.solve-card:not(.incident-card)')?.addEventListener('pointerenter', prefetchIslands, { once: true });
+    view.querySelector('.solve-card:not(.incident-card)')?.addEventListener('focus', prefetchIslands, { once: true });
 
     const resetBtn = view.querySelector('.reset');
     let armTimer = 0;
@@ -137,6 +149,8 @@ export function mount(view, _p, { reduced, go }) {
   const first = listNow();
   draw(first);
   listArticles().then((l) => { if (alive && JSON.stringify(l) !== JSON.stringify(first)) draw(l); });
+  const onProgress = () => { if (alive) draw(listNow()); };
+  addEventListener('tk-progress', onProgress);
   offGate = watchGate('personal', () => { if (alive) window.tkRefresh?.(); });
-  return () => { alive = false; offGate?.(); offWire?.(); offTheme?.(); world?.destroy(); };
+  return () => { alive = false; removeEventListener('tk-progress', onProgress); offGate?.(); offWire?.(); offTheme?.(); world?.destroy(); };
 }

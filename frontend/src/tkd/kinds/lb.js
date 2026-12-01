@@ -1,2 +1,2 @@
-import { managed } from './managed.js';
-export default managed('lb', 'edge');
+export { default } from '../../../../packages/engine/src/tkd/kinds/lb.js';
+export * from '../../../../packages/engine/src/tkd/kinds/lb.js';

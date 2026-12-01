@@ -9,7 +9,6 @@ import { useLegacySite } from "@/features/legacy/site";
 import { paths } from "@/content/sections";
 import { Skeleton, StateMessage, Button } from "@/components/ui";
 import tokens from "@/features/reader/figureTokens.module.css";
-import { useDocTheme } from "@/features/reader/useDocTheme";
 import "./legacy-scope.css";
 import s from "./workspace.module.css";
 
@@ -52,14 +51,12 @@ function useHashRoutes(slug?: string) {
 setShareBase(`${import.meta.env.BASE_URL.startsWith("/3d/islands") ? "/" : import.meta.env.BASE_URL}problems/shared#problems/shared/`);
 
 export function Frame({ children, slug }: { children: ReactNode; slug?: string }) {
-  const theme = useDocTheme();
   useHashRoutes(slug);
   return (
     <div className={`tk-legacy ${tokens.tokens} ${s.frame}`}>
       <LegacyBoundary>
         <Suspense fallback={<div className={s.loading}><Skeleton height={28} width="40%" /><Skeleton height={16} /><Skeleton height={360} /></div>}>
-          {/* keyed by theme: the canvas reads its colours when it draws */}
-          <div key={theme} className={s.fill}>{children}</div>
+          <div className={s.fill}>{children}</div>
         </Suspense>
       </LegacyBoundary>
     </div>
