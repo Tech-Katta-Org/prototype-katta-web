@@ -1,2 +1,2 @@
-import { managed } from './managed.js';
-export default managed('idgen', 'helper');
+export { default } from '../../../../packages/engine/src/tkd/kinds/idgen.js';
+export * from '../../../../packages/engine/src/tkd/kinds/idgen.js';

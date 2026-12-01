@@ -1,2 +1,2 @@
-import { managed } from './managed.js';
-export default managed('objectstore', 'store');
+export { default } from '../../../../packages/engine/src/tkd/kinds/objectstore.js';
+export * from '../../../../packages/engine/src/tkd/kinds/objectstore.js';
