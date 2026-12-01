@@ -1,4 +1,4 @@
-// The practice API (backend/src/practice/routes.js). Every call carries the session cookie; errors become
+// The practice API (backend/src/controllers/practice.controller.js). Every call carries the session cookie; errors become
 // {status, code, message}.
 import { API } from "../api.js";
 async function call(path, { method = "GET", body, timeout = 15000 } = {}) {

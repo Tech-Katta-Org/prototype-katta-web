@@ -47,7 +47,7 @@ test('the API gives the same pages as the content folder', async () => {
 });
 
 test('an article page holds its public part (2 paragraphs, section names), never the locked text, and Article markup with paywall data', async () => {
-  const { publicParagraphs } = await import('../../backend/src/content/public.js');
+  const { publicParagraphs } = await import('../../backend/src/services/content/public.js');
   const fs = await import('node:fs');
   const a = JSON.parse(fs.readFileSync(path.join(content, 'articles', 'concepts', 'consistent-hashing.json'), 'utf8'));
   const page = pagesFrom(content).find((p) => p.key === 'concepts/consistent-hashing');

@@ -4,7 +4,7 @@
 // (src/routes.js).
 // For search engines (tech-katta-context 52) each page's <div id="root"> also holds plain HTML the app replaces when it
 // starts: an article's title, summary and public part (its first 2 paragraphs and the names of its sections: the same
-// part the API gives a signed-out reader, backend/src/content/public.js), a problem's title, difficulty and the first lines
+// part the API gives a signed-out reader, backend/src/services/content/public.js), a problem's title, difficulty and the first lines
 // of its brief, links to its neighbours and to every section; a section's list of articles; on the home page every section
 // and article. A gated article never has its locked text here (the preview above is all the page carries). The free sample
 // (articles with access "free": content/public.js isFree) is the exception: its page holds the full text, as the API serves it to
@@ -12,7 +12,7 @@
 // (isAccessibleForFree, hasPart + cssSelector) so a preview is not mistaken for cloaking.
 import fs from "node:fs";
 import path from "node:path";
-import { publicParagraphs, sectionNames, briefLines, isFree } from "../backend/src/content/public.js";
+import { publicParagraphs, sectionNames, briefLines, isFree } from "../backend/src/services/content/public.js";
 
 export const SITE = "https://tech.katta.cc";
 export const OG_IMAGE = SITE + "/og-2026-11.png";
