@@ -36,7 +36,10 @@ function hasWebGL2(): boolean {
 }
 
 /** Reduced motion, Save-Data and no WebGL all keep the still picture. */
+// The 3D world is off while it is redesigned (owner, 2026-12-04): readers get the still pictures. To turn it on, add
+// data-three-d="on" to the [data-zone] element in src/pages/index.astro.
 function wants3D(): boolean {
+  if (zone?.dataset.threeD !== 'on') return false;
   return !motionQuery.matches && !saveData() && hasWebGL2();
 }
 
