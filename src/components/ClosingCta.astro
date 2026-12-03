@@ -1,0 +1,17 @@
+---
+// The last screen: one line and the same button as the hero.
+interface Props {
+  startHref?: string;
+}
+
+const { startHref } = Astro.props;
+---
+
+<section class="wrap section closing" aria-labelledby="closing-h">
+  <h2 id="closing-h">Start with one command.</h2>
+  {startHref && (
+    <a class="btn btn-primary" href={startHref} data-home-continue>
+      Start with lesson 1
+    </a>
+  )}
+</section>

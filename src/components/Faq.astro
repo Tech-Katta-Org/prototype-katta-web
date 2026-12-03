@@ -1,0 +1,40 @@
+---
+// Questions people ask first. Native <details>: it works without JavaScript.
+const questions = [
+  {
+    q: 'Is it free?',
+    a: 'All lessons are free to read while Tech Katta is in beta.',
+  },
+  {
+    q: 'Do I need an account?',
+    a: 'No. Sign in with Google only if you want your progress kept across devices.',
+  },
+  {
+    q: 'Who is it for?',
+    a: 'Engineers at every level: if you have never used a terminal, start at lesson 1; if you have, jump to the course or lesson you need.',
+  },
+  {
+    q: 'Does it work on a phone?',
+    a: 'Yes. Every lesson is written to read on a phone; the 3D turns into a still picture on phones that cannot draw it.',
+  },
+  {
+    q: 'What is coming next?',
+    a: 'System Design, with the same 3D pictures.',
+  },
+];
+---
+
+<section class="wrap section" aria-labelledby="faq-h">
+  <div class="section-head">
+    <p class="label">Questions</p>
+    <h2 id="faq-h">Before you start</h2>
+  </div>
+  <div class="faq">
+    {questions.map(({ q, a }) => (
+      <details>
+        <summary>{q}</summary>
+        <p>{a}</p>
+      </details>
+    ))}
+  </div>
+</section>

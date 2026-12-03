@@ -1,0 +1,107 @@
+---
+// A still picture of one or more stretches of the world, from above: the SVG that readers get without 3D.
+import { SCENE, STRETCHES, type StretchId } from '../scenes/landing';
+import { stillOf } from '../scenes/still';
+
+interface Props {
+  stretches: StretchId[];
+  /** SVG units per world unit: bigger draws bigger parts and labels. */
+  unit?: number;
+  /** Names of the stretches and of the parts. */
+  labels?: boolean;
+}
+
+const { stretches, unit = 14, labels = false } = Astro.props;
+const groups = STRETCHES.filter((s) => stretches.includes(s.id)).map((s) => ({ name: s.name, ids: s.parts }));
+const still = stillOf(SCENE, groups, { unit, labels });
+---
+
+<svg class="still" viewBox={`0 0 ${still.width} ${still.height}`} role="presentation" focusable="false">
+  {still.groups.map((g) => (
+    <g class="plate">
+      <rect x={g.x} y={g.y} width={g.w} height={g.h} rx="10" />
+      {labels && (
+        <text class="plate-name" x={g.x + 10} y={g.y + 16}>
+          {g.name}
+        </text>
+      )}
+    </g>
+  ))}
+  <g class="wires">
+    {still.lines.map((l) => (
+      <path d={`M${l.x1} ${l.y1}L${l.x2} ${l.y2}`} />
+    ))}
+  </g>
+  {still.lines.map(
+    (l) =>
+      l.marker && (
+        <circle class="marker" cx={l.marker.x} cy={l.marker.y} r="4.5" style={`--c: var(${l.marker.token})`} />
+      ),
+  )}
+  {still.parts.map((p) => (
+    <g class="part" style={`--c: var(${p.token})`}>
+      <rect
+        x={p.x}
+        y={p.y}
+        width={p.w}
+        height={p.h}
+        rx={p.round ? Math.min(p.w, p.h) / 2 : Math.min(p.w, p.h) * 0.24}
+      />
+      {p.label && (
+        <text class="part-name" x={p.x + p.w / 2} y={p.y + p.h + 12}>
+          {p.label}
+        </text>
+      )}
+    </g>
+  ))}
+</svg>
+
+<style>
+  .still {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .plate rect {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+  .plate-name {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    fill: var(--faint);
+  }
+  .wires path {
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 5;
+    fill: none;
+  }
+  .marker {
+    fill: var(--c);
+    stroke: var(--surface);
+    stroke-width: 1.5;
+  }
+  .part rect {
+    fill: color-mix(in srgb, var(--c) 22%, var(--surface));
+    stroke: var(--c);
+    stroke-width: 1.5;
+  }
+  /* Bright pastels are fills on a light page; outlines get darker so every part stays visible. */
+  :root[data-theme='light'] .part rect {
+    fill: color-mix(in srgb, var(--c) 45%, var(--surface));
+    stroke: color-mix(in srgb, var(--c) 55%, var(--fg));
+  }
+  .part-name {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: var(--muted);
+    text-anchor: middle;
+  }
+</style>

@@ -1,0 +1,21 @@
+---
+// The stage the 3D world is drawn on: a canvas and a layer of HTML pills (labels and tags) that stay crisp.
+// It sits behind the hero and the chapters and is only shown once the 3D is running (src/scripts/landing.ts).
+// The still SVG in the hero is what everyone else sees, so the canvas is decoration.
+import { CHAPTERS } from '../scenes/landing';
+---
+
+<div class="stage" data-stage aria-hidden="true">
+  <canvas class="stage-canvas" data-canvas></canvas>
+  <div class="stage-overlay" data-overlay></div>
+</div>
+<!-- Above the words, so taps on a part open its card; everything else lets the pointer through. -->
+<div class="stage-ui" data-stage-ui>
+  <ol class="rail" data-rail aria-hidden="true">
+    {CHAPTERS.map((_c, i) => (
+      <li data-rail-item={i}>
+        <span class="rail-no">{String(i + 1).padStart(2, '0')}</span>
+      </li>
+    ))}
+  </ol>
+</div>

@@ -145,3 +145,17 @@ export function formatMinutes(minutes: number): string {
   const m = minutes % 60;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+export function countLessons(detail: CourseDetail): number {
+  return detail.modules.reduce((n, m) => n + m.lessons.length, 0);
+}
+
+/** Every lesson of a course by slug, with its number (1 for the first lesson of the first module, and so on). */
+export function lessonsBySlug(detail: CourseDetail): Map<string, { lesson: LessonListItem; number: number }> {
+  const out = new Map<string, { lesson: LessonListItem; number: number }>();
+  let number = 0;
+  for (const m of detail.modules) {
+    for (const lesson of m.lessons) out.set(lesson.slug, { lesson, number: ++number });
+  }
+  return out;
+}

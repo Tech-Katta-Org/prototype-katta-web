@@ -16,6 +16,8 @@
   --btn: #f4f3f0;
   --btn-ink: #111116;
   --signal: #ff5b4f;
+  /* Coral means "look here" (the hint dot, the tap ring). It is never a part colour and never means failure. */
+  --beacon: #ff4a3d;
   --ok: #5cd08f;
   --note: #7fb0ff;
   --warn: #f5c04a;

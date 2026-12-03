@@ -1,0 +1,30 @@
+---
+// The colour dot of a kind of part, for the words that name it ("● terminal").
+import { KIND_TOKEN } from '../scenes/landing';
+import type { Kind } from '../scenes/types';
+
+interface Props {
+  kind: Kind;
+}
+
+const { kind } = Astro.props;
+---
+
+<span class="part-dot" style={`--c: var(${KIND_TOKEN[kind]})`} aria-hidden="true"></span>
+
+<style>
+  .part-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 7px;
+    border-radius: 99px;
+    background: var(--c);
+    vertical-align: baseline;
+    position: relative;
+    top: 0.5px;
+  }
+  :root[data-theme='light'] .part-dot {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, var(--fg));
+  }
+</style>

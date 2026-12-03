@@ -1,0 +1,59 @@
+---
+// The first screen: what Tech Katta is, two buttons, and the stage's still picture (the 3D world takes its place).
+import { countLabel } from '../lib/text';
+import StretchStill from './StretchStill.astro';
+
+interface Props {
+  courses: number;
+  lessons: number;
+  /** The link to lesson 1; the button is left out when the API has no lesson yet. */
+  startHref?: string;
+}
+
+const { courses, lessons, startHref } = Astro.props;
+---
+
+<section class="hero" data-hero>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="label hero-kicker">
+        {countLabel(courses, 'course')} · {countLabel(lessons, 'lesson')} · free to read
+      </p>
+      <h1>Learn how real software works, one part at a time.</h1>
+      <p class="lede">
+        Short lessons on the tools and systems behind real software, from your first shell command to systems that serve
+        millions. For every level, written to read on your phone.
+      </p>
+      <div class="hero-actions">
+        {startHref && (
+          <a class="btn btn-primary" href={startHref} data-home-continue>
+            Start with lesson 1
+          </a>
+        )}
+        <a class="btn" href="#courses">
+          Browse courses{' '}
+          <span class="arrow" aria-hidden="true">
+            →
+          </span>
+        </a>
+      </div>
+      <p class="hint glass" data-hint hidden>
+        <span class="beacon" aria-hidden="true"></span>
+        <span>Tap any part to see what it does</span>
+        <span class="hint-scroll">
+          <span aria-hidden="true">↓</span> Scroll to play
+        </span>
+      </p>
+    </div>
+
+    <!-- The picture for everyone who does not get the 3D. The 3D world stands over it and it fades out. -->
+    <figure
+      class="hero-art"
+      data-hero-slot
+      role="img"
+      aria-label="A small system: a laptop, a terminal, a Git history, a server and, later, a whole system"
+    >
+      <StretchStill stretches={['machine', 'history', 'ship']} unit={19} labels />
+    </figure>
+  </div>
+</section>
