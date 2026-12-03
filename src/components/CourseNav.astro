@@ -1,0 +1,185 @@
+---
+// The course's contents for the app shell's sidebar: overview, then every module and lesson, numbered.
+// Ticks for finished lessons are added in the browser (data-lesson-link).
+import { courseUrl, formatMinutes, lessonUrl, totalMinutes, type CourseDetail } from '../lib/api';
+import { inline } from '../lib/markdown';
+
+interface Props {
+  detail: CourseDetail;
+  /** The lesson being read, or undefined on the course page. */
+  current?: string;
+}
+
+const { detail, current } = Astro.props;
+const { course, modules } = detail;
+const count = modules.reduce((n, m) => n + m.lessons.length, 0);
+let n = 0;
+---
+
+<nav class="cnav" aria-label={`${course.title}: contents`}>
+  <div class="cnav-head">
+    <span class="label">Course</span>
+    <a class="cnav-course" href={courseUrl(course.slug)} set:html={inline(course.title)} />
+    <span class="label cnav-stats">
+      {count} lessons · {formatMinutes(totalMinutes(detail))}
+    </span>
+  </div>
+
+  <a class="cnav-overview" href={courseUrl(course.slug)} aria-current={current ? undefined : 'page'}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 11.5 12 5l8 6.5V20H4z"></path>
+    </svg>
+    Overview
+  </a>
+
+  <p class="label cnav-section">Curriculum</p>
+  <ol class="cnav-modules">
+    {modules.map((m) => (
+      <li class="cnav-module">
+        <details open={!current || m.lessons.some((l) => l.slug === current) || modules.length === 1}>
+          <summary>
+            <span class="cnav-num">{String(m.position).padStart(2, '0')}</span>
+            <span class="cnav-mtitle" set:html={inline(m.title)} />
+            <span class="cnav-count">{m.lessons.length}</span>
+          </summary>
+          <ol class="cnav-lessons">
+            {m.lessons.map((l) => {
+              n += 1;
+              return (
+                <li>
+                  <a
+                    href={lessonUrl(course.slug, l.slug)}
+                    aria-current={l.slug === current ? 'page' : undefined}
+                    data-lesson-link={l.slug}
+                  >
+                    <span class="cnav-ln" aria-hidden="true">
+                      {String(n).padStart(2, '0')}
+                    </span>
+                    <span set:html={inline(l.title)} />
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </details>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style is:global>
+  .cnav {
+    padding: 18px 12px 40px;
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  .cnav-head {
+    display: grid;
+    gap: 4px;
+    padding: 4px 10px 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 10px;
+  }
+  .cnav-course {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    line-height: 1.25;
+  }
+  .cnav-stats {
+    font-size: 11px;
+  }
+  .cnav-overview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .cnav-overview svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+  }
+  .cnav-overview:hover,
+  .cnav-overview[aria-current='page'] {
+    background: var(--raised);
+    color: var(--fg);
+  }
+  .cnav-section {
+    margin: 18px 10px 6px;
+    font-size: 11px;
+  }
+  .cnav-modules,
+  .cnav-lessons {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .cnav-module summary {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+  }
+  .cnav-module summary::-webkit-details-marker {
+    display: none;
+  }
+  .cnav-module summary:hover {
+    background: var(--raised);
+  }
+  .cnav-num,
+  .cnav-count,
+  .cnav-ln {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .cnav-lessons {
+    margin: 2px 0 8px 22px;
+    border-left: 1px solid var(--line);
+  }
+  .cnav-lessons a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px 10px 6px 12px;
+    margin-left: -1px;
+    border-left: 1px solid transparent;
+    text-decoration: none;
+    color: var(--muted);
+  }
+  .cnav-lessons a:hover {
+    color: var(--fg);
+  }
+  .cnav-lessons a[aria-current='page'] {
+    color: var(--fg);
+    border-left-color: var(--fg);
+    background: linear-gradient(90deg, var(--raised), transparent);
+    font-weight: 500;
+  }
+  .cnav-lessons a.is-done .cnav-ln {
+    color: var(--ok);
+  }
+  .cnav-lessons a.is-done .cnav-ln::before {
+    content: '✓';
+    position: absolute;
+    left: 12px;
+    background: var(--bg);
+    width: 18px;
+  }
+</style>

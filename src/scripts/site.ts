@@ -1,13 +1,20 @@
-// On every page: colour theme toggle, the account button, sign-in error messages, reading progress bar.
+// On every page: colour theme toggle, the account button, sign-in error messages, reading progress bar,
+// the course drawer on small screens, and the search palette.
 import { currentUser, showNotice, signIn, type User } from './client';
+import './palette';
 
-// Theme: system by default; the toggle flips to the opposite of what is showing and remembers it.
+// Theme: dark unless the reader picked light; the toggle flips it and remembers the choice.
 const root = document.documentElement;
+// The browser's own bar follows the page background.
+const setThemeColor = () =>
+  document
+    .querySelector('meta[data-theme-color]')
+    ?.setAttribute('content', root.dataset.theme === 'light' ? '#f6f5f2' : '#111116');
+setThemeColor();
 document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.addEventListener('click', () => {
-  const showingDark =
-    root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-  const next = showingDark ? 'light' : 'dark';
+  const next = root.dataset.theme === 'light' ? 'dark' : 'light';
   root.dataset.theme = next;
+  setThemeColor();
   try {
     localStorage.setItem('tk-theme', next);
   } catch {
@@ -63,6 +70,41 @@ document.querySelectorAll<HTMLElement>('[data-sign-in]').forEach((el) =>
   }),
 );
 void currentUser().then(renderAccount);
+
+// Course contents drawer (below 1024px wide the sidebar slides in from the left).
+const side = document.querySelector<HTMLElement>('[data-side]');
+const scrim = document.querySelector<HTMLElement>('[data-side-scrim]');
+const menu = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+if (side && scrim && menu) {
+  const setOpen = (open: boolean) => {
+    side.classList.toggle('is-open', open);
+    // While the drawer is open, the page behind it can't be tabbed to or scrolled.
+    document.querySelectorAll<HTMLElement>('.app-main, .foot, .top').forEach((el) => (el.inert = open));
+    document.body.style.overflow = open ? 'hidden' : '';
+    scrim.hidden = !open;
+    menu.setAttribute('aria-expanded', String(open));
+    // Focus the page being read (not the first link), without undoing the scroll set below.
+    if (open)
+      (side.querySelector<HTMLElement>('a[aria-current="page"]') ?? side.querySelector('a'))?.focus({
+        preventScroll: true,
+      });
+    else if (side.contains(document.activeElement)) menu.focus();
+  };
+  menu.addEventListener('click', () => setOpen(!side.classList.contains('is-open')));
+  // Widening past the drawer size shows the sidebar in place: close the drawer so nothing stays inert.
+  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+    if (e.matches && side.classList.contains('is-open')) setOpen(false);
+  });
+  scrim.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && side.classList.contains('is-open')) {
+      setOpen(false);
+    }
+  });
+  // Keep the current lesson in view inside the sidebar (without scrolling the page itself).
+  const current = side.querySelector<HTMLElement>('a[aria-current="page"]');
+  if (current) side.scrollTop = Math.max(0, current.offsetTop - side.clientHeight / 2);
+}
 
 // Reading progress bar, on pages that have an article.
 const article = document.querySelector<HTMLElement>('[data-article]');

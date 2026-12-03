@@ -11,15 +11,24 @@ interface Props {
   /** Hide from search engines (search results, account, 404). */
   noindex?: boolean;
   type?: 'website' | 'article';
+  /** 'site' for the home page and simple pages; 'app' adds the course sidebar (slot "sidebar"). */
+  shell?: 'site' | 'app';
 }
 
-const { title, description = DESCRIPTION, path = Astro.url.pathname, noindex = false, type = 'website' } = Astro.props;
+const {
+  title,
+  description = DESCRIPTION,
+  path = Astro.url.pathname,
+  noindex = false,
+  type = 'website',
+  shell = 'site',
+} = Astro.props;
 const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME}: ${TAGLINE}`;
 const canonical = new URL(cleanPath(path), Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="en" data-api={API_URL}>
+<html lang="en" data-api={API_URL} data-shell={shell}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,8 +36,7 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     <meta name="description" content={description} />
     {!noindex && <link rel="canonical" href={canonical} />}
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#111116" data-theme-color />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title ?? SITE_NAME} />
@@ -45,24 +53,47 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     <a class="skip-link" href="#main">
       Skip to content
     </a>
-    <header class="site-header">
-      <div class="wrap header-row">
+    <header class="top">
+      <div class="top-row">
+        {shell === 'app' && (
+          <button
+            class="icon-btn menu-btn"
+            type="button"
+            data-menu-toggle
+            aria-label="Course contents"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h10" />
+            </svg>
+          </button>
+        )}
         <a class="brand" href="/" aria-label="Tech Katta home">
-          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="2" y="13" width="20" height="4" rx="1.5"></rect>
-            <rect x="4" y="17" width="3" height="5" rx="1"></rect>
-            <rect x="17" y="17" width="3" height="5" rx="1"></rect>
-            <circle cx="8" cy="7" r="3"></circle>
-            <circle cx="16" cy="7" r="3"></circle>
+          <svg class="brand-mark" viewBox="0 0 28 20" aria-hidden="true">
+            <rect class="bm-a" x="1" y="1" width="16" height="7" rx="2.5"></rect>
+            <rect class="bm-b" x="11" y="12" width="16" height="7" rx="2.5"></rect>
+            <circle class="bm-dot" cx="5" cy="4.5" r="1.6"></circle>
+            <circle class="bm-dot2" cx="15" cy="15.5" r="1.6"></circle>
           </svg>
-          <span>Tech Katta</span>
+          <span>tech katta</span>
         </a>
-        <nav class="header-nav" aria-label="Main">
-          <a class="icon-btn" href="/search" aria-label="Search lessons" title="Search">
+        <nav class="top-nav" aria-label="Main">
+          <a href="/#courses">Courses</a>
+        </nav>
+        <div class="top-actions">
+          <a
+            class="search-btn"
+            href="/search"
+            data-palette-open
+            aria-label="Search lessons"
+            aria-keyshortcuts="Control+K Meta+K"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7"></circle>
               <path d="m20 20-3.5-3.5"></path>
             </svg>
+            <span class="search-text">Search lessons</span>
+            <kbd class="search-kbd">⌘K</kbd>
           </a>
           <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme" title="Theme">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -70,23 +101,35 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
             </svg>
           </button>
           <div class="account" data-account>
-            <a class="btn btn-quiet sign-in" href="#" data-sign-in>
+            <a class="btn btn-primary sign-in" href="#" data-sign-in>
               Sign in
             </a>
           </div>
-        </nav>
+        </div>
       </div>
       <div class="read-progress" data-read-progress aria-hidden="true"></div>
     </header>
 
-    <main id="main">
-      <slot />
-    </main>
+    {shell === 'app' ? (
+      <div class="app">
+        <aside class="side" id="course-contents" data-side aria-label="Course contents">
+          <slot name="sidebar" />
+        </aside>
+        <div class="side-scrim" data-side-scrim hidden />
+        <main id="main" class="app-main">
+          <slot />
+        </main>
+      </div>
+    ) : (
+      <main id="main">
+        <slot />
+      </main>
+    )}
 
-    <footer class="site-footer">
-      <div class="wrap footer-row">
+    <footer class="foot">
+      <div class="wrap foot-row">
         <p>
-          <strong>Tech Katta</strong> · Free lessons on how real software works.
+          <span class="label">tech katta</span> <span class="muted">· free lessons on how real software works</span>
         </p>
         <nav aria-label="Footer">
           <a href="/">Home</a>
@@ -95,82 +138,156 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
         </nav>
       </div>
     </footer>
+
+    <dialog class="palette" data-palette aria-label="Search lessons">
+      <form method="dialog" class="palette-form" role="search" data-palette-form>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <label for="palette-q" class="visually-hidden">
+          Search lessons
+        </label>
+        <input
+          id="palette-q"
+          type="search"
+          placeholder="Search lessons: chmod, rebase, ssh…"
+          autocomplete="off"
+          maxlength="100"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="palette-results"
+          aria-autocomplete="list"
+          data-palette-input
+        />
+        <kbd>esc</kbd>
+      </form>
+      <p class="palette-status label" data-palette-status role="status"></p>
+      <ol class="palette-results" id="palette-results" role="listbox" aria-label="Lessons" data-palette-results></ol>
+    </dialog>
+
     <script>
       import '../scripts/site';
     </script>
   </body>
 </html>
 
-<style>
-  .site-header {
+<style is:global>
+  .top {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: saturate(1.4) blur(10px);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(1.3) blur(12px);
+    -webkit-backdrop-filter: saturate(1.3) blur(12px);
     border-bottom: 1px solid var(--line);
   }
-  .header-row {
-    height: var(--header-h);
+  .top-row {
+    height: var(--top-h);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 14px;
+    padding: 0 var(--gutter);
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  [data-shell='app'] .top-row {
+    max-width: none;
   }
   .brand {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-weight: 750;
+    font-weight: 650;
     font-size: 18px;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     text-decoration: none;
+    white-space: nowrap;
     min-height: 44px;
   }
-  .brand:hover {
+  .brand-mark {
+    width: 28px;
+    height: 20px;
+  }
+  .bm-a,
+  .bm-b {
+    fill: var(--fg);
+  }
+  .bm-dot {
+    fill: var(--part-server);
+  }
+  .bm-dot2 {
+    fill: var(--signal);
+  }
+  .top-nav {
+    display: none;
+    gap: 22px;
+    margin-left: 18px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .top-nav a {
+    text-decoration: none;
+    color: var(--muted);
+  }
+  .top-nav a:hover {
     color: var(--fg);
   }
-  .brand-mark {
-    width: 26px;
-    height: 26px;
-    fill: var(--accent);
+  @media (min-width: 720px) {
+    .top-nav {
+      display: flex;
+    }
   }
-  .header-nav {
+  .top-actions {
+    margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
   }
-  .icon-btn {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    border: 0;
-    background: transparent;
+  .search-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+  }
+  .search-btn:hover {
+    border-color: var(--line-strong);
     color: var(--fg);
-    cursor: pointer;
   }
-  .icon-btn:hover {
-    background: var(--code-bg);
-    color: var(--fg);
-  }
-  .icon-btn svg {
-    width: 21px;
-    height: 21px;
+  .search-btn svg {
+    width: 18px;
+    height: 18px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
     stroke-linecap: round;
-    stroke-linejoin: round;
   }
-  .account {
-    margin-left: 4px;
-    min-width: 44px;
+  .search-text,
+  .search-kbd {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .search-btn {
+      width: 240px;
+    }
+    .search-text {
+      display: inline;
+    }
+    .search-kbd {
+      display: inline;
+      margin-left: auto;
+    }
   }
   .sign-in {
-    padding: 0 14px;
+    min-height: 40px;
+    padding: 0 16px;
   }
   .read-progress {
     position: absolute;
@@ -180,33 +297,179 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     width: 100%;
     transform-origin: 0 50%;
     transform: scaleX(0);
-    background: var(--accent);
+    background: var(--fg);
     pointer-events: none;
   }
-  .site-footer {
-    margin-top: 72px;
+
+  /* App shell: the course's contents on the left, the page on the right. */
+  .app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    position: fixed;
+    z-index: 70;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(320px, 86vw);
+    background: var(--bg);
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(-100%);
+    transition: transform 240ms var(--ease);
+    visibility: hidden;
+  }
+  .side.is-open {
+    transform: none;
+    visibility: visible;
+  }
+  .side-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    background: var(--scrim);
+  }
+  .menu-btn {
+    flex: none;
+  }
+  @media (min-width: 1024px) {
+    .app {
+      grid-template-columns: var(--side-w) minmax(0, 1fr);
+    }
+    .side {
+      position: sticky;
+      top: var(--top-h);
+      height: calc(100vh - var(--top-h));
+      width: auto;
+      transform: none;
+      visibility: visible;
+      z-index: auto;
+    }
+    .side-scrim,
+    .menu-btn {
+      display: none !important;
+    }
+  }
+  .app-main {
+    min-width: 0;
+  }
+
+  .foot {
+    margin-top: 96px;
     border-top: 1px solid var(--line);
     padding: 28px 0 96px;
     font-size: 15px;
-    color: var(--muted);
   }
-  .footer-row {
+  .foot-row {
     display: flex;
     flex-wrap: wrap;
     gap: 12px 24px;
     justify-content: space-between;
     align-items: center;
   }
-  .footer-row p {
+  .foot-row p {
     margin: 0;
   }
-  .footer-row nav {
+  .foot-row nav {
     display: flex;
     gap: 4px 18px;
     flex-wrap: wrap;
   }
-  .footer-row nav a {
+  .foot-row nav a {
     display: inline-block;
     padding: 10px 0;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .foot-row nav a:hover {
+    color: var(--fg);
+  }
+
+  /* Search palette (Ctrl/Cmd K). */
+  .palette {
+    width: min(640px, calc(100% - 24px));
+    margin: 12vh auto auto;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+    max-height: 72vh;
+    overflow: hidden;
+  }
+  .palette[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .palette::backdrop {
+    background: var(--scrim);
+    backdrop-filter: blur(2px);
+  }
+  .palette-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .palette-form svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .palette-form input {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    font-size: 17px;
+    outline: none;
+  }
+  .palette-status {
+    margin: 0;
+    padding: 10px 16px 0;
+  }
+  .palette-status:empty {
+    display: none;
+  }
+  .palette-results {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+  }
+  .palette-results a {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    text-decoration: none;
+  }
+  .palette-results a:hover,
+  .palette-results a[aria-selected='true'] {
+    background: var(--raised);
+  }
+  .palette-results .r-title {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .palette-results .r-snippet {
+    font-size: 14px;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 </style>

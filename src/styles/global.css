@@ -1,66 +1,77 @@
-/* Tech Katta: a calm, Swiss-style reading surface with one warm accent. Phone first. */
+/* Tech Katta: dark by default, Instrument Sans for reading, Geist Mono for labels and numbers.
+   Colour lives in the parts of a system (servers, databases, queues), never in the chrome. */
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/geist-mono';
 
 :root {
-  color-scheme: light;
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --fg: #17150f;
-  --muted: #625d53;
-  --faint: #736d62;
-  --line: #e6e1d6;
-  --accent: #b4440d;
-  --accent-ink: #ffffff;
-  --accent-soft: #fbe9dd;
-  --code-bg: #f3f0e8;
-  --mark: #fde7b0;
-  --ok: #1f7a4d;
-  --note: #2b5ea7;
-  --warn: #9a5a00;
-
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
-  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-
-  --measure: 68ch;
-  --gutter: 16px;
-  --header-h: 56px;
-  --radius: 10px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #121110;
-    --surface: #1a1917;
-    --fg: #ece8e0;
-    --muted: #a8a194;
-    --faint: #8c867a;
-    --line: #2c2a26;
-    --accent: #f0894a;
-    --accent-ink: #1a0d04;
-    --accent-soft: #3a2416;
-    --code-bg: #1d1c19;
-    --mark: #5a4512;
-    --ok: #5cc28f;
-    --note: #7fb0ff;
-    --warn: #f2b25c;
-  }
-}
-:root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #121110;
-  --surface: #1a1917;
-  --fg: #ece8e0;
-  --muted: #a8a194;
-  --faint: #8c867a;
-  --line: #2c2a26;
-  --accent: #f0894a;
-  --accent-ink: #1a0d04;
-  --accent-soft: #3a2416;
-  --code-bg: #1d1c19;
-  --mark: #5a4512;
-  --ok: #5cc28f;
+  --bg: #111116;
+  --surface: #18181e;
+  --raised: #1f1f27;
+  --fg: #f4f3f0;
+  --muted: #a9a8b2;
+  --faint: #8b8a96;
+  --line: #2a2a33;
+  --line-strong: #3a3a46;
+  --btn: #f4f3f0;
+  --btn-ink: #111116;
+  --signal: #ff5b4f;
+  --ok: #5cd08f;
   --note: #7fb0ff;
-  --warn: #f2b25c;
+  --warn: #f5c04a;
+  --code-bg: #15151b;
+  --mark: #4a3d10;
+  --scrim: rgb(0 0 0 / 0.6);
+  --glow: 0 0 0 1px var(--line), 0 20px 50px -20px rgb(0 0 0 / 0.6);
+
+  /* The parts of a system. Each kind of part always has the same colour, in figures and in 3D. */
+  --part-client: #9a99a6;
+  --part-server: #3d9bff;
+  --part-cache: #b48cff;
+  --part-db: #ff4d4d;
+  --part-queue: #f5b400;
+  --part-worker: #c6e83a;
+  --part-edge: #2fd3c4;
+
+  --sans: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --measure: 70ch;
+  --gutter: 16px;
+  --top-h: 60px;
+  --side-w: 288px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --raised: #fbfaf8;
+  --fg: #141318;
+  --muted: #5b5965;
+  --faint: #6c6a76;
+  --line: #e3e1db;
+  --line-strong: #cfccc4;
+  --btn: #141318;
+  --btn-ink: #ffffff;
+  --signal: #d6372b;
+  --ok: #17804a;
+  --note: #2459b8;
+  --warn: #8f5c00;
+  --code-bg: #f1efea;
+  --mark: #fde7a6;
+  --scrim: rgb(20 19 24 / 0.35);
+  --glow: 0 0 0 1px var(--line), 0 18px 40px -24px rgb(20 19 24 / 0.25);
+  --part-client: #6c6a76;
+  --part-server: #1f78e0;
+  --part-cache: #7a4fd6;
+  --part-db: #d92f2f;
+  --part-queue: #c98a00;
+  --part-worker: #6f9a00;
+  --part-edge: #0e9c90;
 }
 
 *,
@@ -77,7 +88,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-h) + 16px);
+  scroll-padding-top: calc(var(--top-h) + 20px);
 }
 
 body {
@@ -89,26 +100,21 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: break-word;
-}
-
-@media (min-width: 900px) {
-  body {
-    font-size: 19px;
-  }
+  font-feature-settings: 'ss01';
 }
 
 a {
   color: inherit;
-  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 3px;
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: 1px;
 }
 a:hover {
-  color: var(--accent);
+  text-decoration-color: currentColor;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--fg);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -132,21 +138,31 @@ pre {
 }
 
 :not(pre) > code {
-  font-size: 0.86em;
-  background: var(--code-bg);
+  font-size: 0.84em;
+  background: var(--raised);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.08em 0.35em;
   overflow-wrap: anywhere;
 }
 
+kbd {
+  font-size: 12px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--muted);
+}
+
 h1,
 h2,
 h3,
 h4 {
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   margin: 0;
+  font-weight: 600;
 }
 
 .skip-link {
@@ -154,8 +170,8 @@ h4 {
   left: -9999px;
   top: 8px;
   z-index: 100;
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--btn);
+  color: var(--btn-ink);
   padding: 8px 12px;
   border-radius: 6px;
 }
@@ -174,18 +190,58 @@ h4 {
 
 .wrap {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
 
 @media (min-width: 640px) {
   :root {
-    --gutter: 24px;
+    --gutter: 28px;
   }
 }
 
-/* Buttons: at least 44px tall, so they are easy to tap. */
+/* Mono labels: the small uppercase counters that make a large curriculum easy to scan. */
+.label {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.tag-ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--signal);
+  display: inline-block;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Buttons: 44px tall. The primary one is the ink colour (white on dark), as solid as a key. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -193,87 +249,117 @@ h4 {
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--fg);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    transform 160ms var(--ease),
+    background 160ms var(--ease),
+    border-color 160ms var(--ease);
 }
 .btn:hover {
-  border-color: var(--fg);
-  color: var(--fg);
+  border-color: var(--muted);
+}
+.btn:active {
+  transform: translateY(1px);
 }
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--btn);
+  border-color: var(--btn);
+  color: var(--btn-ink);
 }
 .btn-primary:hover {
-  background: color-mix(in srgb, var(--accent) 88%, var(--fg));
-  border-color: transparent;
-  color: var(--accent-ink);
+  border-color: var(--btn);
+  background: color-mix(in srgb, var(--btn) 88%, var(--bg));
 }
 .btn-quiet {
   background: transparent;
   border-color: transparent;
 }
 .btn-quiet:hover {
-  border-color: var(--line);
+  border-color: var(--line-strong);
 }
 .btn[disabled] {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: default;
 }
-
-.eyebrow {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
+.btn .arrow {
+  transition: transform 160ms var(--ease);
+}
+.btn:hover .arrow {
+  transform: translateX(3px);
 }
 
-.muted {
-  color: var(--muted);
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  border-color: var(--line-strong);
+}
+.icon-btn svg,
+.btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* Inputs */
 .input {
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--fg);
   font: inherit;
   font-size: 17px;
 }
 .input:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--fg);
   outline-offset: 0;
   border-color: transparent;
+}
+
+/* A panel: the one card style. */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
 /* A small message that appears at the top, e.g. after a failed sign-in. */
 .notice {
   position: fixed;
   left: 50%;
-  top: calc(var(--header-h) + 12px);
+  top: calc(var(--top-h) + 12px);
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: 80;
   max-width: calc(100% - 32px);
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--btn);
+  color: var(--btn-ink);
   padding: 10px 16px;
-  border-radius: 999px;
+  border-radius: 10px;
   font-size: 15px;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -281,14 +367,22 @@ h4 {
     scroll-behavior: smooth;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 
-/* The signed-in reader's picture or initial in the header (added by a script). */
+/* The signed-in reader's picture or initial in the top bar (added by a script). */
 .avatar {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   text-decoration: none;
 }
 .avatar img,
@@ -297,11 +391,12 @@ h4 {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: 99px;
 }
 .avatar-initial {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
 }

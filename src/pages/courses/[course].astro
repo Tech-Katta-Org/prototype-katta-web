@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import CourseNav from '../../components/CourseNav.astro';
 import {
   formatMinutes,
   getCourse,
@@ -26,68 +27,97 @@ const { course, modules } = detail;
 const lessons = modules.flatMap((m) => m.lessons);
 const freeCount = lessons.filter((l) => l.isFree).length;
 const first = lessons[0];
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-<Base title={plain(course.title)} description={plain(course.summary)}>
-  <div class="wrap course-page" data-course-page data-course={course.slug}>
+<Base title={plain(course.title)} description={plain(course.summary)} shell="app">
+  <CourseNav slot="sidebar" detail={detail} />
+
+  <div class="course-page" data-course-page data-course={course.slug}>
     <header class="course-head">
-      <p class="eyebrow">Course</p>
+      <p class="label">
+        Course · {pad(modules.length)} {modules.length === 1 ? 'module' : 'modules'} · {pad(lessons.length)} lessons
+      </p>
       <h1 set:html={inline(course.title)} />
       <p class="course-summary" set:html={inline(course.summary)} />
-      <p class="course-stats">
-        {modules.length}
-        {modules.length === 1 ? 'module' : 'modules'} · {lessons.length} lessons · about{' '}
-        {formatMinutes(totalMinutes(detail))}
-        {freeCount === lessons.length ? ' · all free' : ` · ${freeCount} free`}
-      </p>
-      <div class="course-actions">
+      <dl class="course-stats">
+        <div>
+          <dt class="label">Modules</dt>
+          <dd>{modules.length}</dd>
+        </div>
+        <div>
+          <dt class="label">Lessons</dt>
+          <dd>{lessons.length}</dd>
+        </div>
+        <div>
+          <dt class="label">Reading time</dt>
+          <dd>{formatMinutes(totalMinutes(detail))}</dd>
+        </div>
+        <div>
+          <dt class="label">Price</dt>
+          <dd>{freeCount === lessons.length ? 'Free' : `${freeCount} free`}</dd>
+        </div>
+      </dl>
+
+      <div class="progress-panel panel">
+        <div class="progress-text">
+          <p class="label">Your progress</p>
+          <p class="muted note-text" data-progress-summary>
+            <a href="#" data-sign-in>
+              Sign in
+            </a>{' '}
+            to track which lessons you have finished.
+          </p>
+          <div class="bar" data-progress-bar hidden>
+            <span data-progress-fill></span>
+          </div>
+        </div>
         {first && (
           <a class="btn btn-primary" href={lessonUrl(course.slug, first.slug)} data-continue>
             Start with lesson 1
           </a>
         )}
-        <p class="muted small" data-progress-summary>
-          <a href="#" data-sign-in>
-            Sign in
-          </a>{' '}
-          to track which lessons you have finished.
-        </p>
       </div>
     </header>
 
-    {modules.map((m) => {
-      let n = lessons.findIndex((l) => l.slug === m.lessons[0]?.slug);
-      return (
-        <section class="module" aria-labelledby={`module-${m.position}`}>
-          <div class="module-head">
-            <span class="module-num">{String(m.position).padStart(2, '0')}</span>
-            <div>
-              <h2 id={`module-${m.position}`} set:html={inline(m.title)} />
+    <h2 class="label section-label">Curriculum</h2>
+    <div class="modules">
+      {modules.map((m) => {
+        let n = lessons.findIndex((l) => l.slug === m.lessons[0]?.slug);
+        const minutes = m.lessons.reduce((t, l) => t + l.readingMinutes, 0);
+        return (
+          <section class="module panel" aria-labelledby={`module-${m.position}`}>
+            <header class="module-head">
+              <span class="module-num label">Module {pad(m.position)}</span>
+              <h3 id={`module-${m.position}`} set:html={inline(m.title)} />
               {m.summary && <p class="muted" set:html={inline(m.summary)} />}
-            </div>
-          </div>
-          <ol class="lesson-list">
-            {m.lessons.map((l) => {
-              n += 1;
-              return (
-                <li>
-                  <a href={lessonUrl(course.slug, l.slug)} data-lesson-row={l.slug}>
-                    <span class="lesson-n" aria-hidden="true">
-                      {n}
-                    </span>
-                    <span class="lesson-text">
-                      <span class="lesson-title" set:html={inline(l.title)} />
-                      {l.summary && <span class="lesson-sum" set:html={inline(l.summary)} />}
-                    </span>
-                    <span class="lesson-min">{l.readingMinutes} min</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      );
-    })}
+              <p class="label module-meta">
+                {m.lessons.length} {m.lessons.length === 1 ? 'lesson' : 'lessons'} · {formatMinutes(minutes)}
+              </p>
+            </header>
+            <ol class="lesson-list">
+              {m.lessons.map((l) => {
+                n += 1;
+                return (
+                  <li>
+                    <a href={lessonUrl(course.slug, l.slug)} data-lesson-row={l.slug}>
+                      <span class="lesson-n" aria-hidden="true">
+                        {pad(n)}
+                      </span>
+                      <span class="lesson-text">
+                        <span class="lesson-title" set:html={inline(l.title)} />
+                        {l.summary && <span class="lesson-sum" set:html={inline(l.summary)} />}
+                      </span>
+                      <span class="lesson-min">{l.readingMinutes} min</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+    </div>
   </div>
   <script>
     import '../../scripts/course';
@@ -96,88 +126,165 @@ const first = lessons[0];
 
 <style>
   .course-page {
-    max-width: 860px;
-    padding-top: 36px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px var(--gutter) 0;
   }
   .course-head {
-    margin-bottom: 40px;
+    margin-bottom: 48px;
+  }
+  .course-head > .label {
+    font-size: 11.5px;
   }
   h1 {
-    font-size: clamp(32px, 7vw, 52px);
-    letter-spacing: -0.03em;
-    margin: 8px 0 14px;
+    font-size: clamp(36px, 7vw, 60px);
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    margin: 14px 0 16px;
   }
   .course-summary {
-    font-size: 1.1em;
+    font-size: 1.12em;
     color: var(--muted);
-    margin: 0 0 12px;
+    margin: 0 0 28px;
     max-width: 60ch;
   }
   .course-stats {
-    font-size: 15px;
-    color: var(--muted);
-    margin: 0 0 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin: 0 0 16px;
+    overflow: hidden;
   }
-  .course-actions {
+  .course-stats div {
+    padding: 14px 16px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .course-stats div:nth-child(2n) {
+    border-right: 0;
+  }
+  .course-stats div:nth-child(n + 3) {
+    border-bottom: 0;
+  }
+  @media (min-width: 640px) {
+    .course-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .course-stats div {
+      border-bottom: 0;
+      border-right: 1px solid var(--line);
+    }
+    .course-stats div:nth-child(2n) {
+      border-right: 1px solid var(--line);
+    }
+    .course-stats div:last-child {
+      border-right: 0;
+    }
+  }
+  .course-stats dt {
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .course-stats dd {
+    margin: 4px 0 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .progress-panel {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 18px;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 18px;
   }
-  .course-actions p {
+  .progress-text {
+    flex: 1 1 260px;
+    display: grid;
+    gap: 6px;
+  }
+  .progress-text p {
     margin: 0;
   }
-  .small {
+  .progress-text .label {
+    font-size: 11px;
+  }
+  .note-text {
     font-size: 15px;
+  }
+  .bar {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--raised);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--ok);
+    border-radius: inherit;
+    transition: width 400ms var(--ease);
+  }
+  .section-label {
+    font-size: 11.5px;
+    margin: 0 0 14px;
+  }
+  .modules {
+    display: grid;
+    gap: 16px;
   }
   .module {
-    margin-bottom: 36px;
+    overflow: hidden;
   }
   .module-head {
-    display: flex;
-    gap: 16px;
-    align-items: baseline;
-    border-bottom: 2px solid var(--fg);
-    padding-bottom: 10px;
-    margin-bottom: 4px;
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--line);
   }
   .module-num {
-    font-family: var(--mono);
-    font-size: 15px;
-    color: var(--accent);
-    font-weight: 700;
+    font-size: 11px;
+    color: var(--part-server);
   }
-  .module h2 {
-    font-size: 24px;
+  .module-head h3 {
+    font-size: 1.3em;
+    margin: 6px 0 4px;
   }
   .module-head p {
-    margin: 4px 0 0;
+    margin: 0;
     font-size: 16px;
+  }
+  .module-head .module-meta {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--faint);
   }
   .lesson-list {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 6px;
   }
   .lesson-list a {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: 4px 12px;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 10px;
     align-items: baseline;
-    padding: 14px 4px;
-    border-bottom: 1px solid var(--line);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
     text-decoration: none;
   }
-  .lesson-list a:hover .lesson-title {
-    color: var(--accent);
+  .lesson-list a:hover {
+    background: var(--raised);
   }
-  .lesson-n {
+  .lesson-n,
+  .lesson-min {
     font-family: var(--mono);
-    font-size: 14px;
+    font-size: 12.5px;
     color: var(--faint);
     font-variant-numeric: tabular-nums;
   }
-  .lesson-list a.is-done .lesson-n {
+  .is-done .lesson-n {
     color: var(--ok);
   }
   .lesson-text {
@@ -193,9 +300,12 @@ const first = lessons[0];
     color: var(--muted);
     line-height: 1.45;
   }
-  .lesson-min {
-    font-size: 14px;
-    color: var(--faint);
-    white-space: nowrap;
+  @media (max-width: 520px) {
+    .lesson-min {
+      display: none;
+    }
+    .lesson-list a {
+      grid-template-columns: 30px minmax(0, 1fr);
+    }
   }
 </style>

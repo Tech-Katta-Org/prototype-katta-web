@@ -7,6 +7,8 @@ const course = page?.dataset.course ?? '';
 const cta = document.querySelector<HTMLAnchorElement>('[data-continue]');
 const summary = document.querySelector<HTMLElement>('[data-progress-summary]');
 const rows = [...document.querySelectorAll<HTMLAnchorElement>('[data-lesson-row]')];
+const bar = document.querySelector<HTMLElement>('[data-progress-bar]');
+const fill = document.querySelector<HTMLElement>('[data-progress-fill]');
 
 function continueTo(slug: string, label: string) {
   const row = rows.find((r) => r.dataset.lessonRow === slug);
@@ -30,6 +32,10 @@ void (async () => {
     return;
   }
   let done = 0;
+  // Ticks in the sidebar too.
+  document.querySelectorAll<HTMLAnchorElement>('[data-lesson-link]').forEach((a) => {
+    a.classList.toggle('is-done', progress.get(a.dataset.lessonLink ?? '') === 'completed');
+  });
   for (const row of rows) {
     const isDone = progress.get(row.dataset.lessonRow ?? '') === 'completed';
     row.classList.toggle('is-done', isDone);
@@ -43,6 +49,10 @@ void (async () => {
     }
   }
   if (summary) summary.textContent = `${done} of ${rows.length} lessons done.`;
+  if (bar && fill && rows.length) {
+    bar.hidden = false;
+    fill.style.width = `${Math.round((done / rows.length) * 100)}%`;
+  }
   const nextRow = rows.find((r) => progress.get(r.dataset.lessonRow ?? '') !== 'completed');
   if (done === 0) return;
   if (nextRow) continueTo(nextRow.dataset.lessonRow ?? '', 'Continue');

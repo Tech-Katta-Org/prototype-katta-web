@@ -17,84 +17,158 @@ const details = await mapLimit(courses, 4, (c) => getCourse(c.slug));
 const latest = await getLatest(6);
 const firstCourse = details[0];
 const firstLesson = firstCourse?.modules[0]?.lessons[0];
+const pad = (n: number) => String(n).padStart(2, '0');
+const lessonCount = details.reduce((t, d) => t + d.modules.reduce((n, m) => n + m.lessons.length, 0), 0);
 ---
 
 <Base>
-  <section class="hero wrap">
-    <h1>Read how real software works.</h1>
-    <p class="lede">
-      Short, clear lessons on the tools and systems behind real software: the Linux shell, Git, servers and, next,
-      system design. Free, and written to read on your phone.
-    </p>
-    <div class="hero-actions">
-      {firstCourse && firstLesson && (
-        <a class="btn btn-primary" href={lessonUrl(firstCourse.course.slug, firstLesson.slug)} data-home-continue>
-          Start with lesson 1
-        </a>
-      )}
-      <form class="hero-search" action="/search" method="get" role="search">
-        <label for="home-q" class="visually-hidden">
-          Search lessons
-        </label>
-        <input
-          id="home-q"
-          class="input"
-          type="search"
-          name="q"
-          placeholder="Search: chmod, rebase, ssh…"
-          minlength="2"
-          maxlength="100"
-        />
-      </form>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="label hero-kicker">
+          <span class="dot"></span>
+          {pad(details.length)} courses · {pad(lessonCount)} lessons · free to read
+        </p>
+        <h1>Learn how real software works, one part at a time.</h1>
+        <p class="lede">
+          Short, clear lessons on the tools and systems behind real software: the Linux shell, Git, servers and, next,
+          system design. Written to read on your phone.
+        </p>
+        <div class="hero-actions">
+          {firstCourse && firstLesson && (
+            <a class="btn btn-primary" href={lessonUrl(firstCourse.course.slug, firstLesson.slug)} data-home-continue>
+              Start with lesson 1
+            </a>
+          )}
+          <a class="btn" href="#courses">
+            Browse courses{' '}
+            <span class="arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+        </div>
+      </div>
+
+      <!-- A still picture of a small system. Phase 2 puts a 3D scene here; this stays as its fallback. -->
+      <figure class="hero-art" data-hero-scene aria-hidden="true">
+        <svg viewBox="0 0 480 380" role="presentation">
+          <defs>
+            <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M24 0H0V24" fill="none" class="grid-line"></path>
+            </pattern>
+          </defs>
+          <rect width="480" height="380" fill="url(#grid)"></rect>
+          <g class="wires">
+            <path d="M84 190H164"></path>
+            <path d="M236 190H300"></path>
+            <path d="M336 160V96"></path>
+            <path d="M336 220V284"></path>
+            <path d="M372 190H420"></path>
+          </g>
+          <g class="pkt">
+            <circle r="4" cx="124" cy="190"></circle>
+            <circle r="4" cx="268" cy="190"></circle>
+            <circle r="4" cx="336" cy="250"></circle>
+          </g>
+          <g class="part" style="--c: var(--part-client)">
+            <rect x="28" y="160" width="56" height="60" rx="10"></rect>
+            <text x="56" y="244">
+              client
+            </text>
+          </g>
+          <g class="part" style="--c: var(--part-edge)">
+            <rect x="164" y="160" width="72" height="60" rx="10"></rect>
+            <text x="200" y="244">
+              edge
+            </text>
+          </g>
+          <g class="part" style="--c: var(--part-server)">
+            <rect x="300" y="160" width="72" height="60" rx="10"></rect>
+            <text x="336" y="244">
+              server
+            </text>
+          </g>
+          <g class="part" style="--c: var(--part-cache)">
+            <rect x="300" y="40" width="72" height="56" rx="10"></rect>
+            <text x="336" y="30">
+              cache
+            </text>
+          </g>
+          <g class="part" style="--c: var(--part-db)">
+            <rect x="300" y="284" width="72" height="56" rx="10"></rect>
+            <text x="336" y="364">
+              database
+            </text>
+          </g>
+          <g class="part" style="--c: var(--part-queue)">
+            <rect x="420" y="168" width="40" height="44" rx="8"></rect>
+            <text x="440" y="232">
+              queue
+            </text>
+          </g>
+        </svg>
+      </figure>
     </div>
   </section>
 
-  <section class="wrap section" aria-labelledby="courses-h">
-    <h2 id="courses-h" class="eyebrow">
-      Courses
-    </h2>
+  <section class="wrap section" id="courses" aria-labelledby="courses-h">
+    <div class="section-head">
+      <p class="label">Courses</p>
+      <h2 id="courses-h">Start anywhere. Each course stands on its own.</h2>
+    </div>
     <div class="courses">
-      {details.map((d) => {
+      {details.map((d, i) => {
         const count = d.modules.reduce((n, m) => n + m.lessons.length, 0);
         return (
-          <a class="course-card" href={courseUrl(d.course.slug)}>
+          <a class="course-card panel" href={courseUrl(d.course.slug)}>
+            <span class="label course-card-meta">
+              <span class="course-card-no">{pad(i + 1)}</span>
+              {pad(d.modules.length)} modules · {pad(count)} lessons · {formatMinutes(totalMinutes(d))}
+            </span>
             <span class="course-card-title" set:html={inline(d.course.title)} />
             <span class="course-card-sum" set:html={inline(d.course.summary)} />
-            <span class="course-card-meta">
-              {count} lessons · about {formatMinutes(totalMinutes(d))}
-            </span>
             <ol class="course-card-modules">
               {d.modules.map((m) => (
                 <li>
-                  <span class="mono">{String(m.position).padStart(2, '0')}</span> <span set:html={inline(m.title)} />
+                  <span class="mono">{pad(m.position)}</span> <span set:html={inline(m.title)} />
                 </li>
               ))}
             </ol>
+            <span class="course-card-go">
+              Open course{' '}
+              <span class="arrow" aria-hidden="true">
+                →
+              </span>
+            </span>
           </a>
         );
       })}
-      <div class="course-card soon" aria-label="Coming soon">
+      <div class="course-card panel soon">
+        <span class="label course-card-meta">
+          <span class="course-card-no">{pad(details.length + 1)}</span>
+          Coming soon
+        </span>
         <span class="course-card-title">System Design</span>
         <span class="course-card-sum">
           How real systems handle many users: latency, caching, databases, queues and scaling.
         </span>
-        <span class="course-card-meta">Coming soon</span>
       </div>
     </div>
   </section>
 
   {latest.length > 0 && (
     <section class="wrap section" aria-labelledby="latest-h">
-      <h2 id="latest-h" class="eyebrow">
-        New lessons
-      </h2>
+      <div class="section-head">
+        <p class="label">Recently published</p>
+        <h2 id="latest-h">New lessons</h2>
+      </div>
       <ol class="latest">
         {latest.map((item) => (
           <li>
             <a href={lessonUrl(item.course.slug, item.lesson.slug)}>
               <span class="latest-title" set:html={inline(item.lesson.title)} />
-              <span class="latest-meta">
-                {item.course.title} · {item.lesson.readingMinutes} min
+              <span class="label latest-meta">
+                <span set:html={inline(item.course.title)} /> · {item.lesson.readingMinutes} min
               </span>
             </a>
           </li>
@@ -109,93 +183,209 @@ const firstLesson = firstCourse?.modules[0]?.lessons[0];
 
 <style>
   .hero {
-    padding-top: clamp(40px, 9vw, 96px);
-    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(
+      60% 80% at 80% 30%,
+      color-mix(in srgb, var(--part-server) 10%, transparent),
+      transparent 70%
+    );
+  }
+  .hero-grid {
+    display: grid;
+    gap: 40px;
+    padding-top: clamp(40px, 8vw, 96px);
+    padding-bottom: clamp(40px, 8vw, 88px);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    }
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    margin: 0 0 22px;
   }
   h1 {
-    font-size: clamp(38px, 9vw, 76px);
-    line-height: 1.02;
-    letter-spacing: -0.04em;
-    max-width: 14ch;
+    font-size: clamp(40px, 7.5vw, 76px);
+    line-height: 1;
+    letter-spacing: -0.045em;
+    max-width: 13ch;
   }
   .lede {
-    font-size: clamp(18px, 2.4vw, 21px);
+    font-size: clamp(18px, 2.2vw, 21px);
     color: var(--muted);
-    max-width: 56ch;
-    margin: 20px 0 28px;
+    max-width: 50ch;
+    margin: 24px 0 32px;
   }
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
+    gap: 10px;
   }
-  .hero-search {
-    flex: 1 1 260px;
-    max-width: 420px;
+  .hero-art {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
   }
+  .hero-art svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .grid-line {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .wires path {
+    stroke: var(--line-strong);
+    stroke-width: 2;
+    stroke-dasharray: 4 5;
+    fill: none;
+  }
+  .pkt circle {
+    fill: var(--fg);
+  }
+  .part rect {
+    fill: color-mix(in srgb, var(--c) 22%, var(--surface));
+    stroke: var(--c);
+    stroke-width: 1.5;
+  }
+  .part text {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    fill: var(--muted);
+    text-anchor: middle;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pkt circle {
+      animation: blink 2.4s var(--ease) infinite;
+    }
+    .pkt circle:nth-child(2) {
+      animation-delay: 0.8s;
+    }
+    .pkt circle:nth-child(3) {
+      animation-delay: 1.6s;
+    }
+    @keyframes blink {
+      0%,
+      100% {
+        opacity: 0.15;
+      }
+      40% {
+        opacity: 1;
+      }
+    }
+  }
+
   .section {
-    margin-top: 48px;
+    padding-top: clamp(56px, 8vw, 96px);
   }
-  .section > h2 {
-    margin-bottom: 14px;
+  .section-head {
+    margin-bottom: 28px;
+  }
+  .section-head .label {
+    font-size: 11.5px;
+    margin: 0 0 10px;
+  }
+  .section-head h2 {
+    font-size: clamp(26px, 4vw, 36px);
+    letter-spacing: -0.03em;
+    max-width: 24ch;
   }
   .courses {
     display: grid;
     gap: 16px;
   }
-  @media (min-width: 820px) {
+  @media (min-width: 760px) {
     .courses {
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1100px) {
+    .courses {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   .course-card {
-    display: grid;
-    gap: 8px;
-    align-content: start;
-    padding: 24px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px;
     text-decoration: none;
+    transition:
+      border-color 160ms var(--ease),
+      transform 160ms var(--ease);
   }
   a.course-card:hover {
-    border-color: var(--accent);
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+  .course-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .course-card-no {
     color: var(--fg);
+    padding: 1px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
   }
   .course-card-title {
     font-size: 24px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
-    line-height: 1.2;
+    line-height: 1.15;
   }
   .course-card-sum {
     color: var(--muted);
-  }
-  .course-card-meta {
-    font-size: 15px;
-    color: var(--accent);
-    font-weight: 600;
+    font-size: 16px;
+    line-height: 1.5;
   }
   .course-card-modules {
     list-style: none;
-    padding: 12px 0 0;
     margin: 4px 0 0;
+    padding: 12px 0 0;
     border-top: 1px solid var(--line);
-    font-size: 16px;
+    display: grid;
+    gap: 4px;
+    font-size: 15px;
+    color: var(--muted);
   }
   .mono {
     font-family: var(--mono);
-    font-size: 14px;
+    font-size: 12px;
     color: var(--faint);
+    margin-right: 6px;
+  }
+  .course-card-go {
+    margin-top: auto;
+    padding-top: 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .course-card-go .arrow {
+    display: inline-block;
+    transition: transform 160ms var(--ease);
+  }
+  a.course-card:hover .course-card-go .arrow {
+    transform: translateX(3px);
   }
   .soon {
-    background: transparent;
     border-style: dashed;
+    background: transparent;
   }
-  .soon .course-card-meta {
-    color: var(--muted);
-  }
+
   .latest {
     list-style: none;
     margin: 0;
@@ -203,21 +393,24 @@ const firstLesson = firstCourse?.modules[0]?.lessons[0];
     border-top: 1px solid var(--line);
   }
   .latest a {
-    display: grid;
-    gap: 2px;
-    padding: 14px 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 16px;
+    padding: 16px 4px;
     border-bottom: 1px solid var(--line);
     text-decoration: none;
   }
   .latest a:hover .latest-title {
-    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .latest-title {
     font-weight: 600;
-    line-height: 1.35;
   }
   .latest-meta {
-    font-size: 14px;
-    color: var(--muted);
+    font-size: 11px;
+    color: var(--faint);
   }
 </style>
