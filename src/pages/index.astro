@@ -256,6 +256,12 @@ const lessonCount = details.reduce((t, d) => t + d.modules.reduce((n, m) => n + 
     stroke: var(--c);
     stroke-width: 1.5;
   }
+  /* Bright pastels are fills on a light page; outlines get darker so every part stays visible. */
+  :root[data-theme='light'] .part rect {
+    fill: color-mix(in srgb, var(--c) 45%, var(--surface));
+    stroke: color-mix(in srgb, var(--c) 55%, var(--fg));
+    stroke-width: 1.5;
+  }
   .part text {
     font-family: var(--mono);
     font-size: 11px;

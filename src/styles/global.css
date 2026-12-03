@@ -24,14 +24,17 @@
   --scrim: rgb(0 0 0 / 0.6);
   --glow: 0 0 0 1px var(--line), 0 20px 50px -20px rgb(0 0 0 / 0.6);
 
-  /* The parts of a system. Each kind of part always has the same colour, in figures and in 3D. */
-  --part-client: #9a99a6;
-  --part-server: #3d9bff;
-  --part-cache: #b48cff;
-  --part-db: #ff4d4d;
-  --part-queue: #f5b400;
-  --part-worker: #c6e83a;
-  --part-edge: #2fd3c4;
+  /* The parts of a system: one pastel per kind, the same in figures and in 3D (owner, 2026-11-18). Status never
+     replaces a part's colour, except failure (--signal): busy adds an amber halo (--warn), healthy a green one. */
+  --part-client: #8b8898; /* users: mist */
+  --part-server: #3db5ff; /* app servers: sky */
+  --part-lb: #c98bff; /* load balancer: lilac */
+  --part-cache: #ffa24d; /* cache: peach */
+  --part-db: #3ddc97; /* databases: mint */
+  --part-queue: #ffd43b; /* queues and logs: lemon */
+  --part-worker: #a3e635; /* consumers and workers: lime */
+  --part-edge: #ff7ac6; /* CDN and edge: rose */
+  --ink-server: #3db5ff; /* the server colour when it is text: passes 4.5:1 on the page */
 
   --sans: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -65,13 +68,15 @@
   --mark: #fde7a6;
   --scrim: rgb(20 19 24 / 0.35);
   --glow: 0 0 0 1px var(--line), 0 18px 40px -24px rgb(20 19 24 / 0.25);
-  --part-client: #6c6a76;
-  --part-server: #1f78e0;
-  --part-cache: #7a4fd6;
-  --part-db: #d92f2f;
-  --part-queue: #c98a00;
-  --part-worker: #6f9a00;
-  --part-edge: #0e9c90;
+  --part-client: #d9d6e4;
+  --part-server: #3db5ff;
+  --part-lb: #c98bff;
+  --part-cache: #ffa24d;
+  --part-db: #3ddc97;
+  --part-queue: #ffd43b;
+  --part-worker: #a3e635;
+  --part-edge: #ff7ac6;
+  --ink-server: #0b6fb8;
 }
 
 *,
