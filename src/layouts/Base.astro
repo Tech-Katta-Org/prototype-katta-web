@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { API_URL, DESCRIPTION, SITE_NAME, TAGLINE } from '../lib/config';
+import { cleanPath } from '../lib/url';
 
 interface Props {
   title?: string;
@@ -14,7 +15,7 @@ interface Props {
 
 const { title, description = DESCRIPTION, path = Astro.url.pathname, noindex = false, type = 'website' } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME}: ${TAGLINE}`;
-const canonical = new URL(path, Astro.site).href;
+const canonical = new URL(cleanPath(path), Astro.site).href;
 ---
 
 <!doctype html>
@@ -24,7 +25,7 @@ const canonical = new URL(path, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {!noindex && <link rel="canonical" href={canonical} />}
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
@@ -32,7 +33,7 @@ const canonical = new URL(path, Astro.site).href;
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title ?? SITE_NAME} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {!noindex && <meta property="og:url" content={canonical} />}
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href={API_URL} crossorigin="use-credentials" />

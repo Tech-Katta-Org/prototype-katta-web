@@ -21,10 +21,14 @@ Worker code: Cloudflare serves the files in `dist/`, with `dist/_headers` adding
 (Content-Security-Policy with `script-src 'self'`) and caching (hashed files in `/_astro/` for a year, pages always
 revalidated). `404.html` is served for unknown paths.
 
-| Host               | What                                                               |
-| ------------------ | ------------------------------------------------------------------ |
-| `tech-v2.katta.cc` | The new site while it is being finished                            |
-| `tech.katta.cc`    | Moves from the old site to this one at launch, with owner sign-off |
+| Host               | What                                                    |
+| ------------------ | ------------------------------------------------------- |
+| `tech.katta.cc`    | The site (moved from the old Vercel site on 2026-12-03) |
+| `tech-v2.katta.cc` | Same site, a second address kept for testing            |
+
+Both are Workers custom domains on the `katta.cc` zone. To roll back to the old site, remove the
+`tech.katta.cc` custom domain and add back a DNS-only CNAME, `tech` → `fd6163fe67632484.vercel-dns-017.com` (the old
+Vercel project still has the domain).
 
 ## How the site talks to the API
 
