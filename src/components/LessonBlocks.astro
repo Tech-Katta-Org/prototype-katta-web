@@ -1,0 +1,130 @@
+---
+// Renders a lesson's compiled blocks (docs/api.md, "Block types"). Inline Markdown is rendered with
+// lib/markdown, which escapes raw HTML and drops unsafe links. Code is highlighted at build time.
+import { Code } from 'astro:components';
+import type { Block } from '../lib/api';
+import { inline, safeHref } from '../lib/markdown';
+
+interface Props {
+  blocks: Block[];
+}
+
+const { blocks } = Astro.props;
+const CALLOUT_LABEL: Record<string, string> = { note: 'Note', tip: 'Tip', warning: 'Warning' };
+// Shiki knows these names; anything else is shown as plain text instead of failing the build.
+const LANG_ALIASES: Record<string, string> = {
+  sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
+  console: 'bash',
+  text: 'plaintext',
+};
+const KNOWN_LANGS = new Set([
+  'bash',
+  'plaintext',
+  'json',
+  'yaml',
+  'ini',
+  'toml',
+  'diff',
+  'javascript',
+  'typescript',
+  'python',
+  'go',
+  'sql',
+  'nginx',
+  'dockerfile',
+  'html',
+  'css',
+  'markdown',
+  'git-commit',
+  'git-rebase',
+  'http',
+  'c',
+  'rust',
+  'java',
+]);
+const langOf = (lang: string) => {
+  const lower = lang.toLowerCase();
+  const l = LANG_ALIASES[lower] ?? lower;
+  return KNOWN_LANGS.has(l) ? l : 'plaintext';
+};
+const LANG_LABEL: Record<string, string> = { bash: 'Shell', plaintext: 'Text' };
+---
+
+{blocks.map((b) => {
+  switch (b.type) {
+    case 'paragraph':
+      return <p set:html={inline(String(b.text))} />;
+    case 'heading': {
+      const level = Number(b.level);
+      const Tag = level === 3 ? 'h3' : level === 4 ? 'h4' : 'h2';
+      const id = String(b.id);
+      return (
+        <Tag id={id} class="lesson-heading">
+          <span set:html={inline(String(b.text))} />
+          <a class="anchor" href={`#${id}`} aria-label="Link to this section">
+            #
+          </a>
+        </Tag>
+      );
+    }
+    case 'code': {
+      const lang = langOf(String(b.lang));
+      return (
+        <figure class="code" data-code>
+          <figcaption>
+            <span>{LANG_LABEL[lang] ?? lang}</span>
+            <button type="button" class="copy" data-copy>
+              Copy
+            </button>
+          </figcaption>
+          <Code
+            code={String(b.code)}
+            lang={lang as 'bash'}
+            themes={{ light: 'github-light', dark: 'github-dark' }}
+            defaultColor={false}
+          />
+        </figure>
+      );
+    }
+    case 'callout': {
+      const kind = ['note', 'tip', 'warning'].includes(String(b.kind)) ? String(b.kind) : 'note';
+      return (
+        <aside class={`callout callout-${kind}`}>
+          <strong class="callout-label">{CALLOUT_LABEL[kind]}</strong>
+          <div set:html={inline(String(b.text))} />
+        </aside>
+      );
+    }
+    case 'image': {
+      const src = safeHref(String(b.src));
+      if (!src) return null;
+      return (
+        <figure class="figure">
+          <img src={src} alt={String(b.alt ?? '')} loading="lazy" decoding="async" />
+          {b.alt ? <figcaption>{String(b.alt)}</figcaption> : null}
+        </figure>
+      );
+    }
+    case 'list': {
+      const items = Array.isArray(b.items) ? (b.items as unknown[]).map(String) : [];
+      return b.ordered ? (
+        <ol>
+          {items.map((i) => (
+            <li set:html={inline(i)} />
+          ))}
+        </ol>
+      ) : (
+        <ul>
+          {items.map((i) => (
+            <li set:html={inline(i)} />
+          ))}
+        </ul>
+      );
+    }
+    default:
+      // Block types this site does not know yet (quizzes, trade-offs) are skipped, not fatal.
+      return null;
+  }
+})}

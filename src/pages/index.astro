@@ -1,0 +1,223 @@
+---
+import Base from '../layouts/Base.astro';
+import {
+  courseUrl,
+  formatMinutes,
+  getCourse,
+  getLatest,
+  getReadableCourses,
+  lessonUrl,
+  mapLimit,
+  totalMinutes,
+} from '../lib/api';
+import { inline } from '../lib/markdown';
+
+const courses = await getReadableCourses();
+const details = await mapLimit(courses, 4, (c) => getCourse(c.slug));
+const latest = await getLatest(6);
+const firstCourse = details[0];
+const firstLesson = firstCourse?.modules[0]?.lessons[0];
+---
+
+<Base>
+  <section class="hero wrap">
+    <h1>Read how real software works.</h1>
+    <p class="lede">
+      Short, clear lessons on the tools and systems behind real software: the Linux shell, Git, servers and, next,
+      system design. Free, and written to read on your phone.
+    </p>
+    <div class="hero-actions">
+      {firstCourse && firstLesson && (
+        <a class="btn btn-primary" href={lessonUrl(firstCourse.course.slug, firstLesson.slug)} data-home-continue>
+          Start with lesson 1
+        </a>
+      )}
+      <form class="hero-search" action="/search" method="get" role="search">
+        <label for="home-q" class="visually-hidden">
+          Search lessons
+        </label>
+        <input
+          id="home-q"
+          class="input"
+          type="search"
+          name="q"
+          placeholder="Search: chmod, rebase, ssh…"
+          minlength="2"
+          maxlength="100"
+        />
+      </form>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="courses-h">
+    <h2 id="courses-h" class="eyebrow">
+      Courses
+    </h2>
+    <div class="courses">
+      {details.map((d) => {
+        const count = d.modules.reduce((n, m) => n + m.lessons.length, 0);
+        return (
+          <a class="course-card" href={courseUrl(d.course.slug)}>
+            <span class="course-card-title" set:html={inline(d.course.title)} />
+            <span class="course-card-sum" set:html={inline(d.course.summary)} />
+            <span class="course-card-meta">
+              {count} lessons · about {formatMinutes(totalMinutes(d))}
+            </span>
+            <ol class="course-card-modules">
+              {d.modules.map((m) => (
+                <li>
+                  <span class="mono">{String(m.position).padStart(2, '0')}</span> <span set:html={inline(m.title)} />
+                </li>
+              ))}
+            </ol>
+          </a>
+        );
+      })}
+      <div class="course-card soon" aria-label="Coming soon">
+        <span class="course-card-title">System Design</span>
+        <span class="course-card-sum">
+          How real systems handle many users: latency, caching, databases, queues and scaling.
+        </span>
+        <span class="course-card-meta">Coming soon</span>
+      </div>
+    </div>
+  </section>
+
+  {latest.length > 0 && (
+    <section class="wrap section" aria-labelledby="latest-h">
+      <h2 id="latest-h" class="eyebrow">
+        New lessons
+      </h2>
+      <ol class="latest">
+        {latest.map((item) => (
+          <li>
+            <a href={lessonUrl(item.course.slug, item.lesson.slug)}>
+              <span class="latest-title" set:html={inline(item.lesson.title)} />
+              <span class="latest-meta">
+                {item.course.title} · {item.lesson.readingMinutes} min
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+  <script>
+    import '../scripts/home';
+  </script>
+</Base>
+
+<style>
+  .hero {
+    padding-top: clamp(40px, 9vw, 96px);
+    padding-bottom: 32px;
+  }
+  h1 {
+    font-size: clamp(38px, 9vw, 76px);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    max-width: 14ch;
+  }
+  .lede {
+    font-size: clamp(18px, 2.4vw, 21px);
+    color: var(--muted);
+    max-width: 56ch;
+    margin: 20px 0 28px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .hero-search {
+    flex: 1 1 260px;
+    max-width: 420px;
+  }
+  .section {
+    margin-top: 48px;
+  }
+  .section > h2 {
+    margin-bottom: 14px;
+  }
+  .courses {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 820px) {
+    .courses {
+      grid-template-columns: 1.4fr 1fr;
+    }
+  }
+  .course-card {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    text-decoration: none;
+  }
+  a.course-card:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .course-card-title {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .course-card-sum {
+    color: var(--muted);
+  }
+  .course-card-meta {
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .course-card-modules {
+    list-style: none;
+    padding: 12px 0 0;
+    margin: 4px 0 0;
+    border-top: 1px solid var(--line);
+    font-size: 16px;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--faint);
+  }
+  .soon {
+    background: transparent;
+    border-style: dashed;
+  }
+  .soon .course-card-meta {
+    color: var(--muted);
+  }
+  .latest {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .latest a {
+    display: grid;
+    gap: 2px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .latest a:hover .latest-title {
+    color: var(--accent);
+  }
+  .latest-title {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .latest-meta {
+    font-size: 14px;
+    color: var(--muted);
+  }
+</style>

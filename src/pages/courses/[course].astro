@@ -1,0 +1,201 @@
+---
+import Base from '../../layouts/Base.astro';
+import {
+  formatMinutes,
+  getCourse,
+  getReadableCourses,
+  lessonUrl,
+  mapLimit,
+  totalMinutes,
+  type CourseDetail,
+} from '../../lib/api';
+import { inline, plain } from '../../lib/markdown';
+
+export async function getStaticPaths() {
+  const courses = await getReadableCourses();
+  const details = await mapLimit(courses, 4, (c) => getCourse(c.slug));
+  return details.map((detail) => ({ params: { course: detail.course.slug }, props: { detail } }));
+}
+
+interface Props {
+  detail: CourseDetail;
+}
+
+const { detail } = Astro.props;
+const { course, modules } = detail;
+const lessons = modules.flatMap((m) => m.lessons);
+const freeCount = lessons.filter((l) => l.isFree).length;
+const first = lessons[0];
+---
+
+<Base title={plain(course.title)} description={plain(course.summary)}>
+  <div class="wrap course-page" data-course-page data-course={course.slug}>
+    <header class="course-head">
+      <p class="eyebrow">Course</p>
+      <h1 set:html={inline(course.title)} />
+      <p class="course-summary" set:html={inline(course.summary)} />
+      <p class="course-stats">
+        {modules.length}
+        {modules.length === 1 ? 'module' : 'modules'} · {lessons.length} lessons · about{' '}
+        {formatMinutes(totalMinutes(detail))}
+        {freeCount === lessons.length ? ' · all free' : ` · ${freeCount} free`}
+      </p>
+      <div class="course-actions">
+        {first && (
+          <a class="btn btn-primary" href={lessonUrl(course.slug, first.slug)} data-continue>
+            Start with lesson 1
+          </a>
+        )}
+        <p class="muted small" data-progress-summary>
+          <a href="#" data-sign-in>
+            Sign in
+          </a>{' '}
+          to track which lessons you have finished.
+        </p>
+      </div>
+    </header>
+
+    {modules.map((m) => {
+      let n = lessons.findIndex((l) => l.slug === m.lessons[0]?.slug);
+      return (
+        <section class="module" aria-labelledby={`module-${m.position}`}>
+          <div class="module-head">
+            <span class="module-num">{String(m.position).padStart(2, '0')}</span>
+            <div>
+              <h2 id={`module-${m.position}`} set:html={inline(m.title)} />
+              {m.summary && <p class="muted" set:html={inline(m.summary)} />}
+            </div>
+          </div>
+          <ol class="lesson-list">
+            {m.lessons.map((l) => {
+              n += 1;
+              return (
+                <li>
+                  <a href={lessonUrl(course.slug, l.slug)} data-lesson-row={l.slug}>
+                    <span class="lesson-n" aria-hidden="true">
+                      {n}
+                    </span>
+                    <span class="lesson-text">
+                      <span class="lesson-title" set:html={inline(l.title)} />
+                      {l.summary && <span class="lesson-sum" set:html={inline(l.summary)} />}
+                    </span>
+                    <span class="lesson-min">{l.readingMinutes} min</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      );
+    })}
+  </div>
+  <script>
+    import '../../scripts/course';
+  </script>
+</Base>
+
+<style>
+  .course-page {
+    max-width: 860px;
+    padding-top: 36px;
+  }
+  .course-head {
+    margin-bottom: 40px;
+  }
+  h1 {
+    font-size: clamp(32px, 7vw, 52px);
+    letter-spacing: -0.03em;
+    margin: 8px 0 14px;
+  }
+  .course-summary {
+    font-size: 1.1em;
+    color: var(--muted);
+    margin: 0 0 12px;
+    max-width: 60ch;
+  }
+  .course-stats {
+    font-size: 15px;
+    color: var(--muted);
+    margin: 0 0 20px;
+  }
+  .course-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+  }
+  .course-actions p {
+    margin: 0;
+  }
+  .small {
+    font-size: 15px;
+  }
+  .module {
+    margin-bottom: 36px;
+  }
+  .module-head {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    border-bottom: 2px solid var(--fg);
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+  }
+  .module-num {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .module h2 {
+    font-size: 24px;
+  }
+  .module-head p {
+    margin: 4px 0 0;
+    font-size: 16px;
+  }
+  .lesson-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lesson-list a {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: baseline;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .lesson-list a:hover .lesson-title {
+    color: var(--accent);
+  }
+  .lesson-n {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .lesson-list a.is-done .lesson-n {
+    color: var(--ok);
+  }
+  .lesson-text {
+    display: grid;
+    gap: 2px;
+  }
+  .lesson-title {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .lesson-sum {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .lesson-min {
+    font-size: 14px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+</style>
