@@ -1,26 +1,8 @@
-// On every page: colour theme toggle, the account button, sign-in error messages, reading progress bar,
-// the course drawer on small screens, and the search palette.
+// On every page: the header's "Start lesson 1 / Continue" button, the account link, sign-in error messages,
+// the reading progress bar, the course drawer on small screens, and the search palette.
 import { currentUser, showNotice, signIn, type User } from './client';
+import './home';
 import './palette';
-
-// Theme: dark unless the reader picked light; the toggle flips it and remembers the choice.
-const root = document.documentElement;
-// The browser's own bar follows the page background.
-const setThemeColor = () =>
-  document
-    .querySelector('meta[data-theme-color]')
-    ?.setAttribute('content', root.dataset.theme === 'light' ? '#f6f5f2' : '#111116');
-setThemeColor();
-document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.addEventListener('click', () => {
-  const next = root.dataset.theme === 'light' ? 'dark' : 'light';
-  root.dataset.theme = next;
-  setThemeColor();
-  try {
-    localStorage.setItem('tk-theme', next);
-  } catch {
-    // ignore
-  }
-});
 
 // After a failed sign-in the API sends the reader back with ?auth_error=<reason>.
 const AUTH_ERRORS: Record<string, string> = {
@@ -36,31 +18,11 @@ if (authError) {
   history.replaceState(history.state, '', url.pathname + url.search + url.hash);
 }
 
-// Account button: "Sign in", or the reader's initial linking to /account.
+// When signed in, a small "Account" link appears in the header. Nothing about signing in is shown there:
+// reading is free, and sign-in is offered inside lessons as a way to save progress.
 function renderAccount(user: User | null) {
-  const slot = document.querySelector<HTMLElement>('[data-account]');
-  if (!slot || !user) return;
-  const name = user.name ?? user.email ?? 'Your account';
-  const a = document.createElement('a');
-  a.href = '/account';
-  a.className = 'avatar';
-  a.title = name;
-  a.setAttribute('aria-label', `Account: ${name}`);
-  if (user.avatarUrl && /^https:\/\//.test(user.avatarUrl)) {
-    const img = document.createElement('img');
-    img.src = user.avatarUrl;
-    img.alt = '';
-    img.width = 32;
-    img.height = 32;
-    img.referrerPolicy = 'no-referrer';
-    a.append(img);
-  } else {
-    const initial = document.createElement('span');
-    initial.className = 'avatar-initial';
-    initial.textContent = name.trim().charAt(0).toUpperCase() || '·';
-    a.append(initial);
-  }
-  slot.replaceChildren(a);
+  const link = document.querySelector<HTMLElement>('[data-account]');
+  if (link && user) link.hidden = false;
 }
 
 document.querySelectorAll<HTMLElement>('[data-sign-in]').forEach((el) =>

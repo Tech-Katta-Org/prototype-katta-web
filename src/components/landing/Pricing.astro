@@ -1,0 +1,166 @@
+---
+// The dark pricing band. Beta is free today; Pro is priced but not on sale yet, so it says "Coming soon".
+import { LIBRARY } from '../../lib/library';
+
+interface Props {
+  startHref: string;
+}
+
+const { startHref } = Astro.props;
+---
+
+<section class="pricing" id="pricing" aria-labelledby="pricing-h">
+  <div class="wrap pricing-inner">
+    <div class="pricing-head">
+      <h2 id="pricing-h">
+        <span class="price-mark">Simple pricing,</span> for every engineer.
+      </h2>
+      <p>Every lesson is free to read while Tech Katta is in beta.</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3>Beta</h3>
+        <p class="plan-price">Free</p>
+        <p class="plan-line">Everything that is live today.</p>
+        <ul>
+          <li>Every live lesson</li>
+          <li>Search across the library</li>
+          <li>Progress saved with Google</li>
+        </ul>
+        <a class="btn btn-ghost-dark" href={startHref}>
+          Start lesson 1
+        </a>
+      </div>
+      <div class="plan plan-pro">
+        <h3>
+          Pro <span class="soon">Coming soon</span>
+        </h3>
+        <p class="plan-price">
+          ₹399 <span>/ month</span>
+        </p>
+        <p class="plan-line">Every track, and every track we open next.</p>
+        <ul>
+          <li>All {LIBRARY.length} tracks as they open</li>
+          <li>Interactive models and checkpoints</li>
+          <li>Cancel any time</li>
+        </ul>
+        <a class="btn btn-light" href={startHref}>
+          Start free today
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pricing {
+    background: var(--ink);
+    color: #fff;
+  }
+  .pricing-inner {
+    padding-top: 104px;
+    padding-bottom: 104px;
+  }
+  .pricing-head {
+    text-align: center;
+  }
+  .pricing h2 {
+    color: #fff;
+    font-size: clamp(30px, 4vw, 44px);
+  }
+  .price-mark {
+    text-decoration: underline;
+    text-decoration-color: var(--signal);
+    text-decoration-thickness: 6px;
+    text-underline-offset: 8px;
+  }
+  .pricing-head p {
+    margin: 18px 0 0;
+    font-size: 18px;
+    color: #94a3b8;
+  }
+  .plans {
+    max-width: 880px;
+    margin: 56px auto 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .plan {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 32px;
+    border: 1px solid #334155;
+    border-radius: 24px;
+  }
+  .plan h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font-size: 20px;
+  }
+  .soon {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .plan-price {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 44px;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+  }
+  .plan-price span {
+    font-family: var(--sans);
+    font-size: 16px;
+    letter-spacing: 0;
+    color: var(--on-signal);
+  }
+  .plan-line {
+    margin: 0;
+    color: #94a3b8;
+  }
+  .plan ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+    font-size: 15px;
+    color: #cbd5e1;
+  }
+  .plan li::before {
+    content: '✓';
+    margin-right: 10px;
+    color: var(--signal-soft);
+  }
+  .plan .btn {
+    margin-top: auto;
+  }
+  .plan-pro {
+    border-color: var(--signal);
+    background: var(--signal);
+  }
+  .plan-pro .plan-line,
+  .plan-pro ul {
+    color: var(--on-signal);
+  }
+  .plan-pro li::before {
+    color: #fff;
+  }
+  .btn-ghost-dark {
+    background: transparent;
+    border-color: #475569;
+    color: #fff;
+  }
+  .btn-ghost-dark:hover {
+    border-color: #94a3b8;
+  }
+</style>

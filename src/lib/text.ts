@@ -8,6 +8,11 @@ export function countLabel(n: number, one: string, many = `${one}s`): string {
   return `${pad2(n)} ${n === 1 ? one : many}`;
 }
 
+/** A count with its noun, singular for exactly one: 1 → "1 module", 23 → "23 lessons". */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 /** A lesson title without its list of topics: "Pipes and redirection: stdin, stdout, …" → "Pipes and redirection". */
 export function shortTitle(title: string): string {
   const head = title.split(': ')[0].trim();

@@ -69,32 +69,31 @@ let n = 0;
 
 <style is:global>
   .cnav {
-    padding: 18px 12px 40px;
-    font-size: 14.5px;
+    padding: 24px 16px 40px;
+    font-size: 14px;
     line-height: 1.4;
   }
   .cnav-head {
     display: grid;
     gap: 4px;
-    padding: 4px 10px 16px;
+    padding: 0 8px 16px;
     border-bottom: 1px solid var(--line);
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .cnav-course {
     font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--ink);
     text-decoration: none;
     line-height: 1.25;
-  }
-  .cnav-stats {
-    font-size: 11px;
   }
   .cnav-overview {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 10px;
+    min-height: 40px;
+    padding: 8px;
     border-radius: 8px;
     text-decoration: none;
     color: var(--muted);
@@ -110,12 +109,11 @@ let n = 0;
   }
   .cnav-overview:hover,
   .cnav-overview[aria-current='page'] {
-    background: var(--raised);
-    color: var(--fg);
+    background: var(--wash);
+    color: var(--ink);
   }
   .cnav-section {
-    margin: 18px 10px 6px;
-    font-size: 11px;
+    margin: 18px 8px 6px;
   }
   .cnav-modules,
   .cnav-lessons {
@@ -128,58 +126,73 @@ let n = 0;
     grid-template-columns: 26px minmax(0, 1fr) auto;
     gap: 8px;
     align-items: baseline;
-    padding: 8px 10px;
+    min-height: 40px;
+    padding: 8px;
     border-radius: 8px;
     cursor: pointer;
     list-style: none;
     font-weight: 600;
+    color: var(--ink);
   }
   .cnav-module summary::-webkit-details-marker {
     display: none;
   }
   .cnav-module summary:hover {
-    background: var(--raised);
+    background: var(--wash);
   }
   .cnav-num,
   .cnav-count,
   .cnav-ln {
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: 12px;
+    font-weight: 400;
     color: var(--faint);
     font-variant-numeric: tabular-nums;
   }
   .cnav-lessons {
-    margin: 2px 0 8px 22px;
-    border-left: 1px solid var(--line);
+    margin: 2px 0 8px;
+    border-top: 1px solid var(--line);
   }
+  .cnav-lessons li {
+    border-bottom: 1px solid var(--line);
+  }
+  /* A lesson: a marker (a dot for the one being read, a check for finished ones), its number, its title. */
   .cnav-lessons a {
-    position: relative;
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr);
-    gap: 6px;
-    padding: 6px 10px 6px 12px;
-    margin-left: -1px;
-    border-left: 1px solid transparent;
+    grid-template-columns: 14px 24px minmax(0, 1fr);
+    gap: 4px;
+    align-items: baseline;
+    min-height: 40px;
+    padding: 9px 8px;
     text-decoration: none;
     color: var(--muted);
   }
   .cnav-lessons a:hover {
-    color: var(--fg);
+    color: var(--ink);
+    background: var(--wash);
   }
-  .cnav-lessons a[aria-current='page'] {
-    color: var(--fg);
-    border-left-color: var(--fg);
-    background: linear-gradient(90deg, var(--raised), transparent);
-    font-weight: 500;
+  .cnav-lessons a::before {
+    content: '';
+    justify-self: center;
+    align-self: center;
   }
-  .cnav-lessons a.is-done .cnav-ln {
+  .cnav-lessons a.is-done::before {
+    content: '✓';
+    align-self: baseline;
+    font-size: 12px;
+    font-weight: 700;
     color: var(--ok);
   }
-  .cnav-lessons a.is-done .cnav-ln::before {
-    content: '✓';
-    position: absolute;
-    left: 12px;
-    background: var(--bg);
-    width: 18px;
+  .cnav-lessons a[aria-current='page'] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .cnav-lessons a[aria-current='page']::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    align-self: center;
+    border-radius: 50%;
+    background: var(--signal);
   }
 </style>

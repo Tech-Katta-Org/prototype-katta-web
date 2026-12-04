@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { API_URL, DESCRIPTION, SITE_NAME, TAGLINE } from '../lib/config';
+import { getStartLesson } from '../lib/api';
 import { cleanPath } from '../lib/url';
 
 interface Props {
@@ -25,6 +26,9 @@ const {
 } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME}: ${TAGLINE}`;
 const canonical = new URL(cleanPath(path), Astro.site).href;
+// The header's one strong button: lesson 1 (a script turns it into "Continue" for readers who have started).
+const start = await getStartLesson();
+const startHref = start?.href ?? '/#courses';
 ---
 
 <!doctype html>
@@ -36,7 +40,7 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     <meta name="description" content={description} />
     {!noindex && <link rel="canonical" href={canonical} />}
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#111116" data-theme-color />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title ?? SITE_NAME} />
@@ -45,8 +49,6 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href={API_URL} crossorigin="use-credentials" />
-    <!-- Sets the colour theme before the first paint, so a dark-mode reader never sees a white flash. -->
-    <script is:inline src="/theme.js"></script>
     <slot name="head" />
   </head>
   <body>
@@ -55,30 +57,18 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     </a>
     <header class="top">
       <div class="top-row">
-        {shell === 'app' && (
-          <button
-            class="icon-btn menu-btn"
-            type="button"
-            data-menu-toggle
-            aria-label="Course contents"
-            aria-expanded="false"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h10" />
-            </svg>
-          </button>
-        )}
         <a class="brand" href="/" aria-label="Tech Katta home">
-          <svg class="brand-mark" viewBox="0 0 28 20" aria-hidden="true">
-            <rect class="bm-a" x="1" y="1" width="16" height="7" rx="2.5"></rect>
-            <rect class="bm-b" x="11" y="12" width="16" height="7" rx="2.5"></rect>
-            <circle class="bm-dot" cx="5" cy="4.5" r="1.6"></circle>
-            <circle class="bm-dot2" cx="15" cy="15.5" r="1.6"></circle>
+          <svg class="brand-mark" viewBox="0 0 30 26" aria-hidden="true">
+            <rect x="0" y="18" width="30" height="8" rx="3" class="bm-base"></rect>
+            <rect x="5" y="9" width="20" height="6" rx="3" class="bm-mid"></rect>
+            <rect x="10" y="1" width="10" height="5" rx="2.5" class="bm-top"></rect>
           </svg>
-          <span>tech katta</span>
+          tech katta
         </a>
         <nav class="top-nav" aria-label="Main">
-          <a href="/#courses">Courses</a>
+          <a href="/#how">How it works</a>
+          <a href="/#courses">Tracks</a>
+          <a href="/#pricing">Pricing</a>
         </nav>
         <div class="top-actions">
           <a
@@ -92,19 +82,16 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
               <circle cx="11" cy="11" r="7"></circle>
               <path d="m20 20-3.5-3.5"></path>
             </svg>
-            <span class="search-text">Search lessons</span>
+            <span class="search-text">Search</span>
             <kbd class="search-kbd">⌘K</kbd>
           </a>
-          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme" title="Theme">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>
-            </svg>
-          </button>
-          <div class="account" data-account>
-            <a class="btn btn-primary sign-in" href="#" data-sign-in>
-              Sign in
-            </a>
-          </div>
+          <a class="top-link" href="/account" data-account hidden>
+            Account
+          </a>
+          <a class="btn btn-accent top-cta" href={startHref} data-home-continue>
+            <span class="cta-long">Start lesson 1</span>
+            <span class="cta-short">Start</span>
+          </a>
         </div>
       </div>
       <div class="read-progress" data-read-progress aria-hidden="true"></div>
@@ -128,11 +115,21 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
 
     <footer class="foot">
       <div class="wrap foot-row">
-        <p>
-          <span class="label">tech katta</span> <span class="muted">· free lessons on how real software works</span>
-        </p>
+        <div class="foot-brand">
+          <a class="brand brand-sm" href="/">
+            <svg class="brand-mark" viewBox="0 0 30 26" aria-hidden="true">
+              <rect x="0" y="18" width="30" height="8" rx="3" class="bm-base"></rect>
+              <rect x="5" y="9" width="20" height="6" rx="3" class="bm-mid"></rect>
+              <rect x="10" y="1" width="10" height="5" rx="2.5" class="bm-top"></rect>
+            </svg>
+            tech katta
+          </a>
+          <p>Systems and AI, explained by building.</p>
+        </div>
         <nav aria-label="Footer">
-          <a href="/">Home</a>
+          <a href="/#how">How it works</a>
+          <a href="/#courses">Tracks</a>
+          <a href="/#pricing">Pricing</a>
           <a href="/search">Search</a>
           <a href="/account">Account</a>
         </nav>
@@ -177,61 +174,78 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
     backdrop-filter: saturate(1.3) blur(12px);
     -webkit-backdrop-filter: saturate(1.3) blur(12px);
     border-bottom: 1px solid var(--line);
+  }
+  [data-shell='site'] .top {
+    border-bottom-color: transparent;
   }
   .top-row {
     height: var(--top-h);
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     padding: 0 var(--gutter);
-    max-width: 1240px;
+    max-width: 1180px;
     margin: 0 auto;
   }
   [data-shell='app'] .top-row {
     max-width: none;
   }
+  /* The logo: a katta (a raised platform where people gather) of three stacked bars, then the word. */
   .brand {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-weight: 650;
-    font-size: 18px;
+    color: var(--ink);
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 19px;
     letter-spacing: -0.02em;
     text-decoration: none;
     white-space: nowrap;
     min-height: 44px;
   }
   .brand-mark {
-    width: 28px;
-    height: 20px;
+    width: 30px;
+    height: 26px;
+    flex: none;
   }
-  .bm-a,
-  .bm-b {
-    fill: var(--fg);
+  .bm-base {
+    fill: var(--ink);
   }
-  .bm-dot {
-    fill: var(--part-server);
-  }
-  .bm-dot2 {
+  .bm-mid {
     fill: var(--signal);
+  }
+  .bm-top {
+    fill: var(--signal-soft);
+  }
+  .brand-sm {
+    font-size: 17px;
+    min-height: 0;
+  }
+  .brand-sm .brand-mark {
+    width: 24px;
+    height: 21px;
   }
   .top-nav {
     display: none;
-    gap: 22px;
-    margin-left: 18px;
-    font-size: 15px;
+    gap: 4px;
+    margin-left: 28px;
+    font-size: 14px;
     font-weight: 500;
   }
   .top-nav a {
+    padding: 8px 12px;
+    border-radius: 8px;
     text-decoration: none;
     color: var(--muted);
   }
   .top-nav a:hover {
-    color: var(--fg);
+    color: var(--ink);
+    background: var(--sunk);
   }
   @media (min-width: 720px) {
     .top-nav {
@@ -242,24 +256,27 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    min-width: 0;
   }
   .search-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
-    height: 40px;
-    padding: 0 10px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    color: var(--muted);
+    border-radius: 999px;
+    background: var(--wash);
+    color: var(--faint);
     text-decoration: none;
-    font-size: 14px;
+    font-size: 13px;
+    font-weight: 500;
   }
   .search-btn:hover {
     border-color: var(--line-strong);
-    color: var(--fg);
+    color: var(--ink);
   }
   .search-btn svg {
     width: 18px;
@@ -273,31 +290,75 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
   .search-kbd {
     display: none;
   }
-  @media (min-width: 900px) {
+  .search-kbd {
+    border: 0;
+    padding: 0;
+    font-size: 11px;
+  }
+  @media (min-width: 720px) {
     .search-btn {
-      width: 240px;
+      width: auto;
+      padding: 0 12px;
     }
     .search-text {
       display: inline;
     }
     .search-kbd {
       display: inline;
-      margin-left: auto;
+      margin-left: 8px;
+    }
+    .search-btn svg {
+      display: none;
     }
   }
-  .sign-in {
-    min-height: 40px;
+  .top-link {
+    display: none;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .top-link:hover {
+    color: var(--ink);
+  }
+  @media (min-width: 720px) {
+    .top-link:not([hidden]) {
+      display: inline-flex;
+    }
+  }
+  .top-cta {
+    min-width: 0;
     padding: 0 16px;
+    font-size: 14px;
+  }
+  .top-cta span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cta-long {
+    display: none;
+    max-width: 260px;
+  }
+  @media (min-width: 720px) {
+    .cta-long {
+      display: block;
+    }
+    .cta-short {
+      display: none;
+    }
   }
   .read-progress {
     position: absolute;
     left: 0;
-    bottom: -1px;
-    height: 2px;
+    top: 100%;
+    height: 3px;
     width: 100%;
     transform-origin: 0 50%;
     transform: scaleX(0);
-    background: var(--fg);
+    background: var(--signal);
     pointer-events: none;
   }
 
@@ -331,9 +392,6 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     z-index: 65;
     background: var(--scrim);
   }
-  .menu-btn {
-    flex: none;
-  }
   @media (min-width: 1024px) {
     .app {
       grid-template-columns: var(--side-w) minmax(0, 1fr);
@@ -347,8 +405,7 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
       visibility: visible;
       z-index: auto;
     }
-    .side-scrim,
-    .menu-btn {
+    .side-scrim {
       display: none !important;
     }
   }
@@ -357,10 +414,11 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
   }
 
   .foot {
-    margin-top: 96px;
+    margin-top: 0;
     border-top: 1px solid var(--line);
-    padding: 28px 0 96px;
-    font-size: 15px;
+    padding: 36px 0 56px;
+    font-size: 14px;
+    color: var(--faint);
   }
   .foot-row {
     display: flex;
@@ -369,22 +427,28 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     justify-content: space-between;
     align-items: center;
   }
-  .foot-row p {
+  .foot-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  .foot-brand p {
     margin: 0;
   }
   .foot-row nav {
     display: flex;
-    gap: 4px 18px;
+    gap: 4px 20px;
     flex-wrap: wrap;
   }
   .foot-row nav a {
     display: inline-block;
     padding: 10px 0;
-    color: var(--muted);
+    color: var(--faint);
     text-decoration: none;
   }
   .foot-row nav a:hover {
-    color: var(--fg);
+    color: var(--ink);
   }
 
   /* Search palette (Ctrl/Cmd K). */
@@ -393,10 +457,10 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     margin: 12vh auto auto;
     padding: 0;
     border: 1px solid var(--line-strong);
-    border-radius: 14px;
-    background: var(--surface);
-    color: var(--fg);
-    box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+    border-radius: 16px;
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: 0 24px 60px rgb(17 17 17 / 0.22);
     max-height: 72vh;
     overflow: hidden;
   }
@@ -412,7 +476,7 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 14px;
+    padding: 0 16px;
     border-bottom: 1px solid var(--line);
   }
   .palette-form svg {
@@ -420,7 +484,7 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     height: 20px;
     flex: none;
     fill: none;
-    stroke: var(--muted);
+    stroke: var(--faint);
     stroke-width: 1.8;
     stroke-linecap: round;
   }
@@ -430,7 +494,7 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     height: 56px;
     border: 0;
     background: transparent;
-    color: var(--fg);
+    color: var(--ink);
     font: inherit;
     font-size: 17px;
     outline: none;
@@ -452,16 +516,17 @@ const canonical = new URL(cleanPath(path), Astro.site).href;
     display: grid;
     gap: 2px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 8px;
     text-decoration: none;
   }
   .palette-results a:hover,
   .palette-results a[aria-selected='true'] {
-    background: var(--raised);
+    background: var(--sunk);
   }
   .palette-results .r-title {
     font-weight: 600;
     font-size: 16px;
+    color: var(--ink);
   }
   .palette-results .r-snippet {
     font-size: 14px;

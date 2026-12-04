@@ -1,3 +1,5 @@
+> Superseded by [redesign.md](redesign.md) (issue #14): the 3D landing page described here was replaced.
+
 # The 3D landing page
 
 Spec for issue #9. Owner decisions behind it (context repo, `05-DECISIONS.md`, 2026-12-03): the site is 3D like the

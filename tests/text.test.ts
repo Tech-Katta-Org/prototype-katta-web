@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLabel, pad2, shortTitle } from '../src/lib/text';
+import { countLabel, pad2, plural, shortTitle } from '../src/lib/text';
 
 describe('countLabel', () => {
   it('uses the singular for exactly one', () => {
@@ -34,5 +34,14 @@ describe('shortTitle', () => {
     expect(shortTitle('Inside .git: blobs, trees')).toBe('Inside .git');
     expect(shortTitle('a:b')).toBe('a:b');
     expect(shortTitle(': odd')).toBe(': odd');
+  });
+});
+
+describe('plural', () => {
+  it('uses the singular for exactly one, without padding', () => {
+    expect(plural(1, 'module')).toBe('1 module');
+    expect(plural(0, 'module')).toBe('0 modules');
+    expect(plural(23, 'lesson')).toBe('23 lessons');
+    expect(plural(2, 'track', 'tracks!')).toBe('2 tracks!');
   });
 });

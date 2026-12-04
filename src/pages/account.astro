@@ -75,8 +75,8 @@ import Base from '../layouts/Base.astro';
     padding-top: 36px;
   }
   h1 {
-    font-size: clamp(30px, 6vw, 44px);
-    margin: 10px 0 18px;
+    font-size: clamp(32px, 4.4vw, 44px);
+    margin: 12px 0 20px;
   }
   .who {
     font-size: 18px;
@@ -91,11 +91,12 @@ import Base from '../layouts/Base.astro';
   }
   .confirm {
     width: min(440px, calc(100% - 32px));
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--surface);
-    color: var(--fg);
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    background: var(--bg);
+    color: var(--text);
     padding: 24px;
+    box-shadow: 0 24px 60px rgb(17 17 17 / 0.22);
   }
   .confirm::backdrop {
     background: var(--scrim);
@@ -111,13 +112,13 @@ import Base from '../layouts/Base.astro';
     margin-top: 16px;
   }
   .btn-danger {
-    background: #b3261e;
-    border-color: #b3261e;
+    background: var(--error);
+    border-color: var(--error);
     color: #fff;
   }
   .btn-danger:hover {
     color: #fff;
-    border-color: #b3261e;
+    border-color: var(--error);
   }
   .small {
     font-size: 15px;
@@ -126,6 +127,6 @@ import Base from '../layouts/Base.astro';
     display: none;
   }
   .error {
-    color: var(--signal);
+    color: var(--error);
   }
 </style>

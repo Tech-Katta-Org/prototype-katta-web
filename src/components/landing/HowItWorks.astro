@@ -1,0 +1,400 @@
+---
+// The violet "How a lesson works" band: four tabs over one example lesson. The example is from System Design, which is
+// still being written, and the band says so. The queue model's starting state is rendered here; scripts/how.ts redraws it.
+import { BAR_LOADS, barHeight, CAPACITY, formatStats, HOT, START_LOAD } from '../../lib/queue';
+
+const ways = [
+  { id: 'read', title: 'Read the idea', line: 'One concept per lesson, explained plainly from first principles.' },
+  { id: 'model', title: 'Change the model', line: 'Push the slider and watch the system respond, live.' },
+  { id: 'decide', title: 'Make the call', line: 'A real decision with real costs, like a design review.' },
+  { id: 'check', title: 'Prove it', line: 'Short checkpoints that tell you what to revisit.' },
+];
+const choices = ['Add more web servers', 'Put payments behind a queue', 'Cache the checkout page'];
+const answers = [
+  { text: '36%', right: false },
+  { text: '90%', right: true },
+  { text: '50%', right: false },
+  { text: '100%', right: false },
+];
+const startStats = formatStats(START_LOAD);
+const bars = BAR_LOADS.map((load) => {
+  const on = load <= START_LOAD;
+  const hot = load / CAPACITY >= HOT;
+  return { height: barHeight(load), cls: on ? (hot ? 'hot' : 'on') : undefined };
+});
+const copy = {
+  howLede:
+    'The tracks we are writing now teach each idea four ways: you read it, change it, decide with it and prove you know it. Here is an example from System Design.',
+  readOne:
+    'A server that is busy half the time barely makes anyone wait. At 90% the same server makes requests wait nine times longer. The curve is not a straight line, which is why a healthy system falls over during a small spike.',
+  readTwo: 'In this lesson you see the curve, find the cliff and learn the two ways out: add capacity or shed load.',
+  modelNote: `One server that handles ${CAPACITY} requests a second, with requests arriving at random.`,
+  decide: 'Checkout slows to 4 seconds on sale day. What do you do first?',
+  why: 'Put payments behind a queue. The order page answers at once, payments drain at the rate the provider allows, and nothing is lost during the spike.',
+  check: `A server handles ${CAPACITY} requests a second. How busy is it at 36 requests a second?`,
+};
+---
+
+<section class="band" id="how" aria-labelledby="how-h">
+  <div class="wrap band-inner">
+    <div class="band-head">
+      <h2 id="how-h">Everything you need to reason like a senior engineer.</h2>
+      <p>{copy.howLede}</p>
+    </div>
+    <div class="how" data-how>
+      <div class="how-tabs" role="tablist" aria-label="How a lesson teaches">
+        {ways.map((w, i) => (
+          <button
+            class="how-tab"
+            type="button"
+            role="tab"
+            id={`how-tab-${w.id}`}
+            aria-controls={`how-panel-${w.id}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+            data-how-tab
+          >
+            <span class="how-tab-title">{w.title}</span>
+            <span class="how-tab-line">{w.line}</span>
+          </button>
+        ))}
+      </div>
+      <div class="how-window">
+        <div class="how-bar">
+          <span class="dots" aria-hidden="true"></span>
+          <span class="label">Example · System Design · Queues</span>
+        </div>
+        <div class="how-body">
+          <div class="how-panel" role="tabpanel" id="how-panel-read" aria-labelledby="how-tab-read">
+            <h3>Why queues explode near 100%</h3>
+            <p>{copy.readOne}</p>
+            <p>{copy.readTwo}</p>
+            <span class="chip">4 min read</span>
+          </div>
+          <div class="how-panel" role="tabpanel" id="how-panel-model" aria-labelledby="how-tab-model" hidden>
+            <div class="model-row">
+              <label for="how-load">Traffic</label>
+              <output for="how-load" data-model-lam>
+                {START_LOAD} req/s
+              </output>
+            </div>
+            <input id="how-load" type="range" min="4" max={CAPACITY - 1} step="1" value={START_LOAD} data-model-input />
+            <div class="model-bars" aria-hidden="true">
+              {bars.map((b) => (
+                <span class={b.cls} style={`height: ${b.height}%`} data-bar></span>
+              ))}
+            </div>
+            <dl class="model-stats">
+              <div>
+                <dt>Busy</dt>
+                <dd data-model-util>{startStats.util}</dd>
+              </div>
+              <div>
+                <dt>Waiting</dt>
+                <dd data-model-queue>{startStats.queue}</dd>
+              </div>
+              <div>
+                <dt>Time in queue</dt>
+                <dd data-model-wait>{startStats.wait}</dd>
+              </div>
+            </dl>
+            <p class="model-note">{copy.modelNote}</p>
+          </div>
+          <div class="how-panel" role="tabpanel" id="how-panel-decide" aria-labelledby="how-tab-decide" hidden>
+            <h3>{copy.decide}</h3>
+            <div class="choices">
+              {choices.map((c, i) => (
+                <button class="choice" type="button" data-choice={i === 1 ? 'right' : 'wrong'}>
+                  {c}
+                </button>
+              ))}
+            </div>
+            <p class="choice-why" data-choice-why hidden>
+              {copy.why}
+            </p>
+          </div>
+          <div class="how-panel" role="tabpanel" id="how-panel-check" aria-labelledby="how-tab-check" hidden>
+            <span class="label">Checkpoint · 3 of 5</span>
+            <h3>{copy.check}</h3>
+            <ul class="answers">
+              {answers.map((a) => (
+                <li class={a.right ? 'answer-right' : undefined}>{a.right ? `${a.text} ✓` : a.text}</li>
+              ))}
+            </ul>
+            <div class="check-progress" aria-hidden="true">
+              <span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../../scripts/how';
+</script>
+
+<style>
+  .band {
+    position: relative;
+    overflow: hidden;
+    background: var(--signal);
+    color: #fff;
+  }
+  .band::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(40% 60% at 15% 20%, rgb(255 255 255 / 0.18), transparent 70%),
+      radial-gradient(45% 55% at 90% 85%, rgb(217 70 239 / 0.3), transparent 70%);
+    pointer-events: none;
+  }
+  .band-inner {
+    position: relative;
+    padding-top: 96px;
+    padding-bottom: 104px;
+  }
+  .band h2 {
+    color: #fff;
+    font-size: clamp(30px, 4vw, 44px);
+  }
+  .band-head {
+    max-width: 720px;
+  }
+  .band-head p {
+    margin: 18px 0 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--on-signal);
+  }
+
+  .how {
+    margin-top: 48px;
+    display: grid;
+    gap: 28px;
+  }
+  @media (min-width: 960px) {
+    .how {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      align-items: start;
+    }
+  }
+  .how-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  @media (min-width: 960px) {
+    .how-tabs {
+      flex-direction: column;
+      overflow: visible;
+    }
+  }
+  .how-tab {
+    flex: none;
+    display: grid;
+    gap: 6px;
+    min-width: 220px;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .how-tab:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+  .how-tab[aria-selected='true'] {
+    background: rgb(255 255 255 / 0.16);
+  }
+  .how-tab:focus-visible {
+    outline-color: #fff;
+  }
+  .how-tab-title {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .how-tab-line {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--on-signal);
+  }
+  .how-window {
+    min-width: 0;
+    background: #fff;
+    color: var(--ink);
+    border-radius: 18px;
+    box-shadow: 0 30px 80px rgb(15 23 42 / 0.35);
+    overflow: hidden;
+  }
+  .how-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--wash);
+  }
+  .dots {
+    width: 10px;
+    height: 10px;
+    margin-right: 36px;
+    border-radius: 50%;
+    background: var(--line-strong);
+    box-shadow:
+      18px 0 var(--line-strong),
+      36px 0 var(--line-strong);
+  }
+  .how-body {
+    padding: 24px;
+    min-height: 360px;
+  }
+  .how-panel {
+    display: grid;
+    gap: 14px;
+    max-width: 600px;
+  }
+  .how-panel h3 {
+    font-size: 22px;
+  }
+  .how-panel p {
+    margin: 0;
+    color: var(--text);
+  }
+  .chip {
+    justify-self: start;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--signal);
+    background: var(--signal-tint);
+    border-radius: 999px;
+    padding: 4px 11px;
+  }
+  .model-row {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+  }
+  .model-row output {
+    font-family: var(--mono);
+  }
+  .how-panel input[type='range'] {
+    width: 100%;
+    accent-color: var(--signal);
+  }
+  .model-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 150px;
+    padding: 10px;
+    background: var(--wash);
+    border-radius: 12px;
+  }
+  .model-bars span {
+    flex: 1;
+    height: 4%;
+    border-radius: 4px 4px 0 0;
+    background: var(--line-strong);
+  }
+  .model-bars span.on {
+    background: var(--signal);
+  }
+  .model-bars span.hot {
+    background: #ea580c;
+  }
+  .model-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+  .model-stats div {
+    background: var(--wash);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .model-stats dt {
+    font-size: 13px;
+    color: var(--faint);
+  }
+  .model-stats dd {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .model-note {
+    font-size: 14px;
+  }
+  .choices {
+    display: grid;
+    gap: 10px;
+  }
+  .choice {
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+  .choice:hover {
+    border-color: var(--line-strong);
+  }
+  .choice.is-right {
+    border-color: var(--signal);
+    background: var(--signal-tint);
+  }
+  .choice.is-wrong {
+    border-color: #ea580c;
+    background: #fff7ed;
+  }
+  .choice-why {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--signal-tint);
+  }
+  .answers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .answers li {
+    padding: 14px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    font-weight: 500;
+  }
+  .answers .answer-right {
+    border-color: var(--signal);
+    background: var(--signal-tint);
+    font-weight: 600;
+  }
+  .check-progress {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--line);
+  }
+  .check-progress span {
+    display: block;
+    width: 60%;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--signal);
+  }
+</style>

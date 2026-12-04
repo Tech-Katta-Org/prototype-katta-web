@@ -51,7 +51,7 @@ if (tocLinks.size > 0 && 'IntersectionObserver' in window) {
 
 // Progress: signed-in readers get "started" when they open a lesson and can mark it done.
 const doneBtn = document.querySelector<HTMLButtonElement>('[data-mark-done]');
-const doneHint = document.querySelector<HTMLElement>('[data-done-hint]');
+const saveCard = document.querySelector<HTMLElement>('[data-save-card]');
 const doneBadge = document.querySelector<HTMLElement>('[data-done-badge]');
 
 function showStatus(status: ProgressStatus | undefined) {
@@ -70,13 +70,19 @@ function markNav(progress: Map<string, ProgressStatus>) {
   });
 }
 
-// Both start hidden in the HTML, so nothing flashes: the hint appears for signed-out readers and the
-// button only once it works.
+// Both start hidden in the HTML, so nothing flashes. Signed out, the button is there and the "Save your progress" card
+// sits right under it (the only sign-in prompt on a lesson page); a click on the button takes the reader to that card.
 void (async () => {
   if (!doneBtn || !course || !lesson) return;
   const user = await currentUser();
   if (!user) {
-    if (doneHint) doneHint.hidden = false;
+    if (saveCard) saveCard.hidden = false;
+    doneBtn.addEventListener('click', () => {
+      const signIn = saveCard?.querySelector<HTMLElement>('[data-sign-in]');
+      saveCard?.scrollIntoView({ block: 'nearest' });
+      signIn?.focus();
+    });
+    doneBtn.hidden = false;
     return;
   }
   let status: ProgressStatus | undefined;

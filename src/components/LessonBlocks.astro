@@ -50,6 +50,12 @@ const langOf = (lang: string) => {
   return KNOWN_LANGS.has(l) ? l : 'plaintext';
 };
 const LANG_LABEL: Record<string, string> = { bash: 'Shell', plaintext: 'Text' };
+// One small line drawing for each kind of callout.
+const CALLOUT_ICON: Record<string, string> = {
+  note: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8h.01M11 12h1v5',
+  tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  warning: 'M12 3l10 18H2zM12 10v5M12 18h.01',
+};
 ---
 
 {blocks.map((b) => {
@@ -72,7 +78,7 @@ const LANG_LABEL: Record<string, string> = { bash: 'Shell', plaintext: 'Text' };
     case 'code': {
       const lang = langOf(String(b.lang));
       return (
-        <figure class="code" data-code>
+        <figure class={lang === 'bash' ? 'code code-shell' : 'code'} data-code>
           <figcaption>
             <span>{LANG_LABEL[lang] ?? lang}</span>
             <button type="button" class="copy" data-copy>
@@ -92,8 +98,13 @@ const LANG_LABEL: Record<string, string> = { bash: 'Shell', plaintext: 'Text' };
       const kind = ['note', 'tip', 'warning'].includes(String(b.kind)) ? String(b.kind) : 'note';
       return (
         <aside class={`callout callout-${kind}`}>
-          <strong class="callout-label">{CALLOUT_LABEL[kind]}</strong>
-          <div set:html={inline(String(b.text))} />
+          <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={CALLOUT_ICON[kind]} />
+          </svg>
+          <div>
+            <strong class="callout-label">{CALLOUT_LABEL[kind]}</strong>
+            <div set:html={inline(String(b.text))} />
+          </div>
         </aside>
       );
     }

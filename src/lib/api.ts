@@ -2,6 +2,7 @@
 // once per build and kept in memory, so pages that share data (a course and its lessons) do not
 // fetch it again.
 import { API_URL } from './config';
+import { liveCourseSlugs } from './library';
 
 export interface CourseSummary {
   slug: string;
@@ -158,4 +159,35 @@ export function lessonsBySlug(detail: CourseDetail): Map<string, { lesson: Lesso
     for (const lesson of m.lessons) out.set(lesson.slug, { lesson, number: ++number });
   }
   return out;
+}
+
+/** Average reading time of a lesson across the given courses, in whole minutes (0 when there are no lessons). */
+export function averageMinutes(details: CourseDetail[]): number {
+  let minutes = 0;
+  let lessons = 0;
+  for (const d of details) {
+    minutes += totalMinutes(d);
+    lessons += countLessons(d);
+  }
+  return lessons === 0 ? 0 : Math.round(minutes / lessons);
+}
+
+export interface StartLesson {
+  course: CourseDetail;
+  lesson: LessonListItem;
+  href: string;
+}
+
+/**
+ * Lesson 1 of the first readable course that the library marks live: where "Start lesson 1" goes. A course the API
+ * opens before the library lists it as live is skipped, so the button never leads into a "Coming soon" track. Null
+ * when no live course has a lesson yet.
+ */
+export async function getStartLesson(): Promise<StartLesson | null> {
+  const live = new Set(liveCourseSlugs());
+  const first = (await getReadableCourses()).find((c) => live.has(c.slug));
+  if (!first) return null;
+  const course = await getCourse(first.slug);
+  const lesson = course.modules.flatMap((m) => m.lessons)[0];
+  return lesson ? { course, lesson, href: lessonUrl(course.course.slug, lesson.slug) } : null;
 }
