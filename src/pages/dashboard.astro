@@ -1,8 +1,10 @@
 ---
-// The reader's dashboard: what to read next, a few numbers, every live lesson with its state, recent activity and
-// what opens next. There is no sign-in: the page is built with the lessons, and scripts/dashboard.ts fills in the
-// progress kept on this device. Without JavaScript it still lists every lesson and starts at lesson 1.
+// The reader's dashboard, in the app shell: a sidebar (components/DashNav.astro), a top bar, then what to read next,
+// a few numbers, every live lesson with its state, recent activity and what opens next. There is no sign-in: the page
+// is built with the lessons, and scripts/dashboard.ts fills in the progress kept on this device. Without JavaScript it
+// still lists every lesson and starts at lesson 1.
 import Base from '../layouts/Base.astro';
+import DashNav from '../components/DashNav.astro';
 import Glyph from '../components/Glyph.astro';
 import { formatMinutes, getCourse, getCourses, lessonUrl } from '../lib/api';
 import { LIBRARY, resolveTracks } from '../lib/library';
@@ -30,146 +32,178 @@ if (!first || !firstCourse) throw new Error('The dashboard needs a live course w
 const total = live.reduce((sum, c) => sum + c.count, 0);
 
 const copy = {
-  head: 'Your progress is saved in this browser, on this device. There is nothing to sign in to.',
+  head: 'Saved in this browser, on this device. There is nothing to sign in to.',
   firstMeta: `Lesson 1 · ${first.readingMinutes} min`,
   foot: 'Progress lives in this browser. Clearing your browser data, or using another device, starts it fresh.',
 };
 let n = 0;
 ---
 
-<Base title="Dashboard" noindex>
-  <div class="wrap dash" data-dash>
-    <header class="dash-head">
-      <p class="label">Dashboard</p>
-      <h1>Your learning</h1>
-      <p class="dash-lede">{copy.head}</p>
+<Base title="Dashboard" noindex shell="app" sideLabel="Dashboard menu">
+  <DashNav slot="sidebar" tracks={tracks} counts={Object.fromEntries(live.map((c) => [c.slug, c.count]))} />
+
+  <div class="dash" data-dash>
+    <header class="dash-bar">
+      <button
+        type="button"
+        class="btn dash-menu"
+        data-menu-toggle
+        aria-expanded="false"
+        aria-controls="course-contents"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16"></path>
+          <path d="M4 12h16"></path>
+          <path d="M4 17h16"></path>
+        </svg>
+        Menu
+      </button>
+      <div class="dash-bar-title">
+        <h1>Your learning</h1>
+        <p class="dash-lede">{copy.head}</p>
+      </div>
+      <div class="dash-bar-tools">
+        <p class="label dash-today" data-dash-today hidden></p>
+        <div class="ring" data-dash-ring role="img" aria-label="Overall progress" hidden>
+          <span class="ring-value" data-dash-percent aria-hidden="true"></span>
+        </div>
+      </div>
     </header>
 
-    <div class="dash-top">
-      <section class="continue" aria-labelledby="continue-h">
-        <p class="continue-label" data-dash-label>
-          Start here
-        </p>
-        <h2 id="continue-h" data-dash-next-title>
-          {plain(first.title)}
-        </h2>
-        <p class="continue-meta" data-dash-next-meta>
-          {copy.firstMeta}
-        </p>
-        <a class="btn btn-light btn-lg" href={lessonUrl(firstCourse, first.slug)} data-dash-next>
-          <span data-dash-next-cta>Start lesson 1</span>
-        </a>
-      </section>
-      <ul class="stats" aria-label="Your numbers">
-        <li>
-          <span class="stat-value" data-dash-done>
-            0
-          </span>
-          <span class="stat-label">of {total} lessons done</span>
-        </li>
-        <li>
-          <span class="stat-value" data-dash-minutes>
-            0
-          </span>
-          <span class="stat-label">minutes read</span>
-        </li>
-        <li>
-          <span class="stat-value" data-dash-streak>
-            0
-          </span>
-          <span class="stat-label" data-dash-streak-label>
-            day streak
-          </span>
-        </li>
-      </ul>
-    </div>
-
-    {live.map((c) => (
-      <section class="track-panel" aria-labelledby={`track-${c.slug}`} data-dash-track={c.slug}>
-        <header class="track-head">
-          <span class="track-icon" aria-hidden="true">
-            <Glyph name={c.track.glyph} />
-          </span>
-          <div class="track-text">
-            <h2 id={`track-${c.slug}`}>{c.track.title}</h2>
-            <p>{c.track.line}</p>
-          </div>
-          <a class="btn" href={`/courses/${c.slug}`}>
-            Course page
-          </a>
-        </header>
-        <div class="track-progress">
-          <div class="bar" aria-hidden="true">
-            <span data-dash-fill></span>
-          </div>
-          <p class="track-progress-text" data-dash-track-text>
-            {`0 of ${plural(c.count, 'lesson')} done · ${formatMinutes(c.minutes)} to go`}
+    <div class="dash-body">
+      <section id="overview" class="dash-top" tabindex="-1" aria-label="Overview" data-dash-section>
+        <div class="continue">
+          <p class="continue-label" data-dash-label>
+            Start here
           </p>
+          <h2 data-dash-next-title>{plain(first.title)}</h2>
+          <p class="continue-meta" data-dash-next-meta>
+            {copy.firstMeta}
+          </p>
+          <a class="btn btn-light btn-lg" href={lessonUrl(firstCourse, first.slug)} data-dash-next>
+            <span data-dash-next-cta>Start lesson 1</span>
+          </a>
         </div>
-        {c.modules.map((m) => (
-          <div class="module">
-            <h3>{`${pad2(m.position)} · ${plain(m.title)}`}</h3>
-            <ol class="lessons">
-              {m.lessons.map((l) => {
-                n += 1;
-                return (
-                  <li>
-                    <a
-                      class="lesson"
-                      href={lessonUrl(c.slug, l.slug)}
-                      data-dash-lesson
-                      data-course={c.slug}
-                      data-slug={l.slug}
-                      data-title={plain(l.title)}
-                      data-minutes={l.readingMinutes}
-                      data-n={n}
-                    >
-                      <span class="lesson-state" aria-hidden="true"></span>
-                      <span class="lesson-n">{pad2(n)}</span>
-                      <span class="lesson-title" set:html={inline(l.title)} />
-                      <span class="lesson-min">{`${l.readingMinutes} min`}</span>
-                      <span class="visually-hidden" data-dash-state-text></span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ))}
-      </section>
-    ))}
-
-    <section class="recent" aria-labelledby="recent-h" data-dash-recent hidden>
-      <h2 id="recent-h">Recent activity</h2>
-      <ol class="recent-list" data-dash-recent-list></ol>
-    </section>
-
-    {soon.length > 0 && (
-      <section class="soon" aria-labelledby="soon-h">
-        <h2 id="soon-h">Coming next</h2>
-        <ul class="soon-list">
-          {soon.map((t) => (
-            <li class="soon-card">
-              <span class="track-icon track-icon-soft" aria-hidden="true">
-                <Glyph name={t.glyph} />
-              </span>
-              <div>
-                <h3>{t.title}</h3>
-                <p>{t.line}</p>
-              </div>
-              <span class="chip">Coming soon</span>
-            </li>
-          ))}
+        <ul class="stats" aria-label="Your numbers">
+          <li>
+            <span class="stat-value" data-dash-done>
+              0
+            </span>
+            <span class="stat-label">of {total} lessons done</span>
+          </li>
+          <li>
+            <span class="stat-value" data-dash-minutes>
+              0
+            </span>
+            <span class="stat-label">minutes read</span>
+          </li>
+          <li>
+            <span class="stat-value" data-dash-streak>
+              0
+            </span>
+            <span class="stat-label" data-dash-streak-label>
+              day streak
+            </span>
+          </li>
         </ul>
       </section>
-    )}
 
-    <footer class="dash-foot">
-      <p>{copy.foot}</p>
-      <button type="button" class="btn" data-dash-reset>
-        Clear my progress
-      </button>
-    </footer>
+      <div class="dash-grid">
+        <section id="lessons" class="dash-main" tabindex="-1" aria-label="Lessons" data-dash-section>
+          {live.map((c) => (
+            <section class="track-panel" aria-labelledby={`track-${c.slug}`} data-dash-track={c.slug}>
+              <header class="track-head">
+                <span class="track-icon" aria-hidden="true">
+                  <Glyph name={c.track.glyph} />
+                </span>
+                <div class="track-text">
+                  <h2 id={`track-${c.slug}`}>{c.track.title}</h2>
+                  <p>{c.track.line}</p>
+                </div>
+                <a class="btn" href={`/courses/${c.slug}`}>
+                  Course page
+                </a>
+              </header>
+              <div class="track-progress">
+                <div class="bar" aria-hidden="true">
+                  <span data-dash-fill></span>
+                </div>
+                <p class="track-progress-text" data-dash-track-text>
+                  {`0 of ${plural(c.count, 'lesson')} done · ${formatMinutes(c.minutes)} to go`}
+                </p>
+              </div>
+              {c.modules.map((m) => (
+                <div class="module">
+                  <h3>{`${pad2(m.position)} · ${plain(m.title)}`}</h3>
+                  <ol class="lessons">
+                    {m.lessons.map((l) => {
+                      n += 1;
+                      return (
+                        <li>
+                          <a
+                            class="lesson"
+                            href={lessonUrl(c.slug, l.slug)}
+                            data-dash-lesson
+                            data-course={c.slug}
+                            data-slug={l.slug}
+                            data-title={plain(l.title)}
+                            data-minutes={l.readingMinutes}
+                            data-n={n}
+                          >
+                            <span class="lesson-state" aria-hidden="true"></span>
+                            <span class="lesson-n">{pad2(n)}</span>
+                            <span class="lesson-title" set:html={inline(l.title)} />
+                            <span class="lesson-min">{`${l.readingMinutes} min`}</span>
+                            <span class="visually-hidden" data-dash-state-text></span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              ))}
+            </section>
+          ))}
+        </section>
+
+        <div class="dash-side">
+          <section id="activity" class="recent" tabindex="-1" aria-labelledby="recent-h" data-dash-section>
+            <h2 id="recent-h">Recent activity</h2>
+            <p class="recent-empty" data-dash-recent-empty>
+              The lessons you open or finish on this device show up here.
+            </p>
+            <ol class="recent-list" data-dash-recent-list hidden></ol>
+          </section>
+
+          {soon.length > 0 && (
+            <section id="soon" class="soon" tabindex="-1" aria-labelledby="soon-h" data-dash-section>
+              <h2 id="soon-h">Coming next</h2>
+              <ul class="soon-list">
+                {soon.map((t) => (
+                  <li class="soon-card">
+                    <span class="track-icon track-icon-soft" aria-hidden="true">
+                      <Glyph name={t.glyph} />
+                    </span>
+                    <div>
+                      <h3>{t.title}</h3>
+                      <p>{t.line}</p>
+                    </div>
+                    <span class="chip">Coming soon</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <footer class="dash-foot">
+        <p>{copy.foot}</p>
+        <button type="button" class="btn" data-dash-reset>
+          Clear my progress
+        </button>
+      </footer>
+    </div>
   </div>
   <script>
     import '../scripts/dashboard';
@@ -177,22 +211,122 @@ let n = 0;
 </Base>
 
 <style>
-  .dash {
-    padding-top: 40px;
-    padding-bottom: 72px;
+  /* Top bar: under the site header, sticky beside the sidebar on wide screens. On phones the "Menu" button and the
+     progress ring share the first row and the title takes the second. */
+  .dash-bar {
     display: grid;
-    gap: 32px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'menu . tools'
+      'title title title';
+    align-items: center;
+    gap: 16px;
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: saturate(1.3) blur(12px);
+    -webkit-backdrop-filter: saturate(1.3) blur(12px);
   }
-  .dash-head h1 {
-    margin: 8px 0 0;
-    font-size: clamp(36px, 5vw, 52px);
+  @media (min-width: 720px) {
+    .dash-bar {
+      grid-template-areas: 'menu title tools';
+      gap: 20px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .dash-bar {
+      position: sticky;
+      top: var(--top-h);
+      z-index: 40;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'title tools';
+      padding: 18px 40px;
+    }
+    .dash-menu {
+      display: none;
+    }
+  }
+  .dash-menu {
+    grid-area: menu;
+    justify-self: start;
+  }
+  .dash-bar-title {
+    grid-area: title;
+    min-width: 0;
+  }
+  .dash-bar h1 {
+    font-size: clamp(26px, 3vw, 32px);
     letter-spacing: -0.035em;
   }
   .dash-lede {
-    margin: 12px 0 0;
-    max-width: 60ch;
-    font-size: 17px;
+    margin: 4px 0 0;
+    font-size: 14px;
     color: var(--muted);
+  }
+  .dash-bar-tools {
+    grid-area: tools;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  @media (max-width: 719px) {
+    .dash-today {
+      display: none;
+    }
+  }
+  .dash-today {
+    margin: 0;
+    white-space: nowrap;
+  }
+  /* Overall progress: a violet arc on violet tint, the percent inside. */
+  .ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    flex: none;
+    border-radius: 50%;
+    background: conic-gradient(var(--signal) calc(var(--p, 0) * 1%), var(--signal-tint) 0);
+  }
+  .ring::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+  .ring-value {
+    position: relative;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dash-body {
+    display: grid;
+    gap: 32px;
+    max-width: 1320px;
+    padding: 28px var(--gutter) 72px;
+  }
+  @media (min-width: 1024px) {
+    .dash-body {
+      padding: 32px 40px 80px;
+    }
+  }
+  /* Sections the sidebar links to: land below the sticky top bar, and take focus without a ring. */
+  [data-dash-section] {
+    scroll-margin-top: 0;
+  }
+  @media (min-width: 1024px) {
+    [data-dash-section] {
+      scroll-margin-top: var(--dash-bar-h, 96px);
+    }
+  }
+  [data-dash-section]:focus {
+    outline: none;
   }
 
   .dash-top {
@@ -203,6 +337,27 @@ let n = 0;
     .dash-top {
       grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     }
+  }
+
+  /* The lessons, with recent activity and "Coming next" in a column beside them on wide screens. */
+  .dash-grid {
+    display: grid;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 1280px) {
+    .dash-grid {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+  }
+  .dash-main,
+  .dash-side {
+    display: grid;
+    gap: 24px;
+    min-width: 0;
+  }
+  .dash-side {
+    gap: 32px;
   }
   .continue {
     position: relative;
@@ -414,6 +569,14 @@ let n = 0;
   .recent h2,
   .soon h2 {
     font-size: 24px;
+  }
+  .recent-empty {
+    margin: 16px 0 0;
+    padding: 18px 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 20px;
+    font-size: 15px;
+    color: var(--muted);
   }
   .recent-list {
     list-style: none;

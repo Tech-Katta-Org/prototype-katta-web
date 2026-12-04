@@ -43,6 +43,7 @@ src/
     TrackCard.astro           one track: drawing, title, line, "Live · N lessons" or "Coming soon"
     Faq.astro                 three columns of questions; answers derived from the library where they can be
     CourseNav.astro           the course contents beside a lesson
+    DashNav.astro             the dashboard's sidebar: sections, tracks with progress, shortcuts
     LessonBlocks.astro        draws a lesson's blocks (paragraph, heading, code, callout, image, list)
     Glyph.astro               small one-colour drawings for tracks
   lib/                      code that runs at build time, and pure code shared with the browser
@@ -54,7 +55,7 @@ src/
     text.ts, url.ts, config.ts
   scripts/                  browser scripts, bundled (no inline scripts)
     client.ts                 progress, last lesson and active days in localStorage; the API base URL
-    site.ts                   every page: header button, course drawer, reading progress bar, palette
+    site.ts                   every page: header button, sidebar drawer, reading progress bar, palette
     home.ts                   "Start lesson 1" becomes "Continue: <lesson>" for a returning reader
     how.ts                    the landing page's tabs, slider and decision
     course.ts, lesson.ts      progress on the course and lesson pages
@@ -124,6 +125,13 @@ Some consequences of this:
 lists the lessons and starts at lesson 1. `src/scripts/dashboard.ts` then reads this device's progress and fills in
 the rest. The sums are in `src/lib/dashboard.ts`, and they are tested in `tests/dashboard.test.ts`.
 
+- **Layout:** the app shell, like a lesson page. A sidebar on the left (`src/components/DashNav.astro`, a drawer
+  opened by "Menu" below 1024px) and a top bar over the content.
+  - **Sidebar:** links to Overview, Lessons, Activity and Coming next, with the section in view marked as you scroll;
+    each track, a live one with "done/total" and a thin bar, a coming-soon one greyed with "Soon"; and the shortcuts
+    Search lessons (the ⌘K palette) and All tracks. Choosing a section in the drawer closes it.
+  - **Top bar:** "Your learning", the line about progress staying on this device, today's date and a ring with the
+    overall percent done. It stays in view on wide screens.
 - **The continue card** shows the last lesson opened, if it is not finished. Otherwise it shows the first lesson not
   finished. A new reader sees "Start here" and lesson 1. A reader who has finished everything sees "All done".
 - **The numbers:**
@@ -134,7 +142,8 @@ the rest. The sums are in `src/lib/dashboard.ts`, and they are tested in `tests/
 - **The track panel** shows a progress bar and "N of M lessons done · X to go". Under it, each module lists its
   lessons. Each lesson shows an empty ring when not started, a violet dot when opened, and a violet tick when done.
   The next lesson is highlighted. Screen readers hear "Opened" or "Done".
-- **Recent activity** lists the last five lessons opened or finished, with "Today", "Yesterday" or a date.
+- **Recent activity** lists the last five lessons opened or finished, with "Today", "Yesterday" or a date. Until
+  there is some, it says so.
 - **Coming next** shows the tracks that are not live yet.
 - **Clear my progress** takes two clicks. It removes all three keys.
 

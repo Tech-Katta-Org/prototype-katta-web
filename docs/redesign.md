@@ -75,9 +75,9 @@ All fonts are self-hosted with `@fontsource-variable`.
 - **Footer:** the logo, "Systems, explained by building.", and links to How it works, Tracks, Pricing, Search and
   Dashboard.
 - **Two shells:**
-  - `site`: home, course, dashboard, search and 404. The header and the page.
-  - `app`: lesson pages. It adds the course navigation, which becomes a drawer below 1024px, and a reading progress
-    bar under the header.
+  - `site`: home, course, search and 404. The header and the page.
+  - `app`: lesson pages and the dashboard. It adds a sidebar, which becomes a drawer below 1024px: the course
+    navigation on a lesson (with a reading progress bar under the header), the dashboard's menu on the dashboard.
 - **No sign-in anywhere.** There is no account link, sign-in button or "save your progress" card.
 
 ## 3. Landing (`src/pages/index.astro`), top to bottom
@@ -161,8 +161,20 @@ All fonts are self-hosted with `@fontsource-variable`.
 The behaviour, the numbers and the storage are described in the README (Dashboard; Progress, without sign-in). The
 look:
 
-- **Head:** a "Dashboard" label, the h1 "Your learning", and one line saying that progress is saved in this browser,
-  on this device.
+- **Shell:** `app`, so it reads like the lesson pages: the site header, a sidebar on the left and the page beside it.
+- **Sidebar** (`src/components/DashNav.astro`), with the course sidebar's measures (14px text, 40px rows, 8px
+  corners, a `--wash` fill for the current row):
+  - a head: "Dashboard" label, "Your learning", "Saved on this device"
+  - the sections: Overview, Lessons, Activity, Coming next, each with a small line icon. The one in view has the
+    wash, bold text and a violet icon.
+  - **Tracks:** a live track has its violet icon, its title over a 4px violet bar, and "done/total" in mono. A
+    coming-soon track is grey with a "Soon" chip.
+  - **Shortcuts:** Search lessons (with ⌘K) and All tracks.
+- **Top bar**, under the header, with a hairline under it and the header's frosted white. It stays in view from
+  1024px. It holds the h1 "Your learning" (26–32px) over one line saying that progress is saved in this browser, on
+  this device; then, on the right, today's date in mono and a 52px ring (violet arc on violet tint, the percent in
+  mono inside). Below 1024px a "Menu" outline button opens the sidebar; on phones the button and the ring share the
+  first row and the title takes the second, and the date is hidden.
 - **Top row:**
   - **Continue card:** violet, with the band's glow. It holds a small label ("Start here", "Continue where you
     stopped" or "All done"), the lesson title in Lexend, "Lesson N · M min", and a white `.btn-light` button.
@@ -176,8 +188,10 @@ look:
   - **Lessons:** each module has a washed header, then one row per lesson: the state, the number in violet mono, the
     title and the minutes. The state is an empty ring if not started, a violet dot if opened, and a violet tick if
     done. Done titles turn grey, and the next lesson's row is tinted violet.
+- **From 1280px**, the track panel takes the main column, and recent activity and "Coming next" stack in a 340px
+  column beside it. Below that they follow the panel.
 - **Recent activity:** a bordered list of the last five lessons, each with "Finished" or "Opened" and "Today",
-  "Yesterday" or a date. It is hidden until there is some.
+  "Yesterday" or a date. Until there is some, a dashed box says "Nothing yet."
 - **Coming next:** a dashed card for each track not live yet, with its grey icon and a "Coming soon" chip.
 - **Foot:** a note that clearing browser data clears progress, and "Clear my progress". The button takes two clicks
   and is hidden until there is something to clear.

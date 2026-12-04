@@ -12,8 +12,11 @@ interface Props {
   /** Hide from search engines (search results, dashboard, 404). */
   noindex?: boolean;
   type?: 'website' | 'article';
-  /** 'site' for the home page and simple pages; 'app' adds the course sidebar (slot "sidebar"). */
+  /** 'site' for the home page and simple pages; 'app' adds a sidebar (slot "sidebar"): a lesson's course, or the
+   *  dashboard's menu. */
   shell?: 'site' | 'app';
+  /** The sidebar's accessible name, in the app shell. */
+  sideLabel?: string;
 }
 
 const {
@@ -23,6 +26,7 @@ const {
   noindex = false,
   type = 'website',
   shell = 'site',
+  sideLabel = 'Course contents',
 } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME}: ${TAGLINE}`;
 const canonical = new URL(cleanPath(path), Astro.site).href;
@@ -99,7 +103,7 @@ const startHref = start?.href ?? '/#courses';
 
     {shell === 'app' ? (
       <div class="app">
-        <aside class="side" id="course-contents" data-side aria-label="Course contents">
+        <aside class="side" id="course-contents" data-side aria-label={sideLabel}>
           <slot name="sidebar" />
         </aside>
         <div class="side-scrim" data-side-scrim hidden />
@@ -357,7 +361,7 @@ const startHref = start?.href ?? '/#courses';
     pointer-events: none;
   }
 
-  /* App shell: the course's contents on the left, the page on the right. */
+  /* App shell: a sidebar on the left (a lesson's course, or the dashboard's menu), the page on the right. */
   .app {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

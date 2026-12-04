@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { dayLabel, dayNumber, streakDays, summarize, type DashLesson, type Progress } from '../src/lib/dashboard';
+import {
+  wholePercent,
+  dayLabel,
+  dayNumber,
+  streakDays,
+  summarize,
+  type DashLesson,
+  type Progress,
+} from '../src/lib/dashboard';
 
 const DAY = 24 * 60 * 60 * 1000;
 // 2026-12-04 12:00 in India (UTC+05:30): Date#getTimezoneOffset gives -330 there.
@@ -74,6 +82,21 @@ describe('summarize', () => {
     const s = summarize(lessons, all, { now, offsetMinutes: IST });
     expect(s.next).toBeUndefined();
     expect(s.percent).toBe(100);
+  });
+
+  it('gives the percent rounded down', () => {
+    const lessons = ['a', 'b', 'c'].map((slug) => ({ course: 'f', slug, title: slug, minutes: 5 }));
+    const done = { status: 'completed' as const, at: 0 };
+    expect(summarize(lessons, { f: { a: done, b: done } }, { now: 0, offsetMinutes: 0 }).percent).toBe(66);
+  });
+
+  it('rounds the percent down, so it reads 100 only when everything is done and 1 once anything is', () => {
+    expect(wholePercent(0, 3)).toBe(0);
+    expect(wholePercent(2, 3)).toBe(66);
+    expect(wholePercent(199, 200)).toBe(99);
+    expect(wholePercent(1, 300)).toBe(1);
+    expect(wholePercent(3, 3)).toBe(100);
+    expect(wholePercent(0, 0)).toBe(0);
   });
 
   it('counts as begun with only a last lesson opened, and continues it', () => {

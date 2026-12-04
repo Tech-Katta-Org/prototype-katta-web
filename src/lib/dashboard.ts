@@ -28,7 +28,7 @@ export interface Activity {
 export interface Summary {
   total: number;
   done: number;
-  /** Whole percent, 0 to 100. */
+  /** Whole percent, 0 to 100, rounded down: 100 only when every lesson is done, and at least 1 once one is. */
   percent: number;
   minutesRead: number;
   minutesLeft: number;
@@ -59,6 +59,12 @@ export function streakDays(times: number[], now: number, offsetMinutes: number):
     day -= 1;
   }
   return streak;
+}
+
+export function wholePercent(done: number, total: number): number {
+  if (!total || !done) return 0;
+  if (done >= total) return 100;
+  return Math.max(1, Math.floor((done * 100) / total));
 }
 
 export function summarize(
@@ -93,7 +99,7 @@ export function summarize(
   return {
     total: lessons.length,
     done: done.length,
-    percent: lessons.length ? Math.round((done.length / lessons.length) * 100) : 0,
+    percent: wholePercent(done.length, lessons.length),
     minutesRead,
     minutesLeft: minutesTotal - minutesRead,
     streak: streakDays([...(options.activity ?? []), ...touched.map((a) => a.at)], options.now, options.offsetMinutes),
