@@ -1,4 +1,5 @@
-> Superseded by [redesign.md](redesign.md) (issue #14): the 3D landing page described here was replaced.
+> **History only.** Superseded by [redesign.md](redesign.md) (issue #14, PR #15): the 3D landing page described here
+> was switched off (PR #13) and its code removed (PR #15). Nothing in it describes the current site.
 
 # The 3D landing page
 
