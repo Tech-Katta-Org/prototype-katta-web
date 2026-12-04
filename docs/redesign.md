@@ -28,13 +28,13 @@ about systems under load, trade-offs and design reviews, not "your first command
 
 ## 2. Shared shell (`src/layouts/Base.astro`)
 
-Header: logo, nav (How it works, Tracks, Pricing), the search button (opens the ⌘K palette), and the violet
-"Start lesson 1" pill, which becomes "Continue: <lesson>" when this device has read something (`src/scripts/home.ts`).
+Header: logo, nav (How it works, Tracks, Pricing), the search button (opens the ⌘K palette), a Dashboard link, and the
+violet "Start lesson 1" pill, which becomes "Continue: <lesson>" when this device has read something (`src/scripts/home.ts`).
 Footer: logo, one line, links. Lesson pages use the app shell (the course sidebar, a drawer below 1024px) and the reading progress bar.
 
 ## 3. Landing (`src/pages/index.astro`), top to bottom
 
-1. **Hero**, centred: "Systems and AI, explained _by building_" (the phrase in `.signal-mark`), the lede, "Start
+1. **Hero**, centred: "Systems, explained _by building_" (the phrase in `.signal-mark`), the lede, "Start
    lesson 1, free" and "See how a lesson works", then a row of track names.
 2. **How a lesson works** (`#how`), a violet band with a soft glow: four tabs (Read the idea, Change the model, Make
    the call, Prove it) switching a browser-window panel. The example is labelled as one from System Design. "Change
@@ -52,9 +52,17 @@ Footer: logo, one line, links. Lesson pages use the app shell (the course sideba
 ## 4. Course and lesson pages
 
 Same tokens: modules are rounded cards with a washed header, lesson rows highlight in violet tint, progress bars are
-violet, the "next lesson" link and the save-progress card are violet.
+violet, and the "next lesson" link is violet.
 
 ## 5. Copy rules
 
 Plain sentences, sentence case. No promises about features that are not built: Pro and every track but Foundations
 say "Coming soon". No testimonials, customer logos or numbers we cannot show.
+
+## 6. Two tracks, no sign-in, a dashboard (owner, 2026-12-04)
+
+- **Two tracks for now:** Software Engineering Foundations (live) and System Design (coming soon). Foundations offers the
+  Linux commands lessons; the Git lessons are unpublished until Git is offered (API issue #43).
+- **No sign-in:** no Google sign-in, account page or "save your progress" card. Progress stays in the browser.
+- **Dashboard** (`/dashboard`): see the README. Same look: a violet "continue" card, white stat tiles, a track panel
+  with module headers and one row per lesson (an empty ring, a violet dot when opened, a violet tick when done).

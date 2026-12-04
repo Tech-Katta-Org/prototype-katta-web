@@ -2,14 +2,16 @@
 // Questions people ask first, in three columns. Every answer is short and true today.
 import { LIBRARY } from '../lib/library';
 
+const names = (titles: string[]) => titles.join(' and ');
 const live = LIBRARY.filter((t) => t.status === 'live').map((t) => t.title);
-const soon = LIBRARY.length - live.length;
+const soon = LIBRARY.filter((t) => t.status === 'soon').map((t) => t.title);
+const is = (titles: string[]) => (titles.length === 1 ? 'is' : 'are');
 
 const columns = [
   [
     {
       q: 'Is it free?',
-      a: 'Yes, while Tech Katta is in beta. Every live lesson is free to read, with or without an account.',
+      a: 'Yes, while Tech Katta is in beta. Every live lesson is free to read, and there is no account to create.',
     },
     {
       q: 'What will Pro cost?',
@@ -22,14 +24,14 @@ const columns = [
       a: 'Working engineers who want to understand the systems they run: how they behave under load, where they fail and why.',
     },
     {
-      q: 'Do I need an account?',
-      a: 'No. Sign in with Google only if you want your progress kept across devices.',
+      q: 'Where is my progress saved?',
+      a: 'On this device. Your dashboard shows the lessons you have finished and where to pick up.',
     },
   ],
   [
     {
       q: 'What is live today?',
-      a: `${live.join(', ')} ${live.length === 1 ? 'is' : 'are'} live. The other ${soon} are being written and open one at a time.`,
+      a: `${names(live)} ${is(live)} live, starting with Linux commands. ${names(soon)} ${is(soon)} being written now.`,
     },
     {
       q: 'Does it work on a phone?',

@@ -31,28 +31,8 @@ describe('the library', () => {
     expect(LIBRARY.filter((t) => t.status === 'soon').length).toBe(LIBRARY.length - 1);
   });
 
-  it('names the tracks the owner listed', () => {
-    const titles = LIBRARY.map((t) => t.title);
-    for (const title of [
-      'Software Engineering Foundations',
-      'System Design',
-      'AI Engineering',
-      'Inference Engineering',
-      'AI Research',
-      'ML Maths',
-      'LLM Training',
-      'LLM Fine-tuning',
-      'Reinforcement Learning',
-      'Diffusion Models',
-      'AI Agents',
-      'AI Safety and Security',
-      'Forward-Deployed Engineering',
-      'Robotics',
-      'Build a Robot Arm',
-    ]) {
-      expect(titles).toContain(title);
-    }
-    expect(LIBRARY).toHaveLength(15);
+  it('offers the two tracks the owner chose: Foundations and System Design', () => {
+    expect(LIBRARY.map((t) => t.title)).toEqual(['Software Engineering Foundations', 'System Design']);
   });
 });
 
@@ -93,7 +73,7 @@ describe('resolveTracks', () => {
     const track: Track = {
       title: 'X',
       line: 'A line about X.',
-      group: 'AI',
+      group: 'Foundations',
       glyph: 'spark',
       status: 'soon',
       course: 'x',

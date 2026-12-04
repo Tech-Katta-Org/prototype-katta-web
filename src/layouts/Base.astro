@@ -9,7 +9,7 @@ interface Props {
   description?: string;
   /** Path of this page, for the canonical URL. Defaults to the current path. */
   path?: string;
-  /** Hide from search engines (search results, account, 404). */
+  /** Hide from search engines (search results, dashboard, 404). */
   noindex?: boolean;
   type?: 'website' | 'article';
   /** 'site' for the home page and simple pages; 'app' adds the course sidebar (slot "sidebar"). */
@@ -85,8 +85,8 @@ const startHref = start?.href ?? '/#courses';
             <span class="search-text">Search</span>
             <kbd class="search-kbd">⌘K</kbd>
           </a>
-          <a class="top-link" href="/account" data-account hidden>
-            Account
+          <a class="top-link" href="/dashboard">
+            Dashboard
           </a>
           <a class="btn btn-accent top-cta" href={startHref} data-home-continue>
             <span class="cta-long">Start lesson 1</span>
@@ -124,14 +124,14 @@ const startHref = start?.href ?? '/#courses';
             </svg>
             tech katta
           </a>
-          <p>Systems and AI, explained by building.</p>
+          <p>Systems, explained by building.</p>
         </div>
         <nav aria-label="Footer">
           <a href="/#how">How it works</a>
           <a href="/#courses">Tracks</a>
           <a href="/#pricing">Pricing</a>
           <a href="/search">Search</a>
-          <a href="/account">Account</a>
+          <a href="/dashboard">Dashboard</a>
         </nav>
       </div>
     </footer>
@@ -312,7 +312,7 @@ const startHref = start?.href ?? '/#courses';
     }
   }
   .top-link {
-    display: none;
+    display: inline-flex;
     align-items: center;
     min-height: 44px;
     padding: 0 4px;
@@ -323,11 +323,6 @@ const startHref = start?.href ?? '/#courses';
   }
   .top-link:hover {
     color: var(--ink);
-  }
-  @media (min-width: 720px) {
-    .top-link:not([hidden]) {
-      display: inline-flex;
-    }
   }
   .top-cta {
     min-width: 0;

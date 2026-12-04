@@ -119,15 +119,6 @@ const description = plain(lesson.summary) || `${plain(lesson.title)}: a lesson i
             Mark as done
           </button>
         </div>
-        <div class="save-card" data-save-card hidden>
-          <div class="save-text">
-            <p class="save-title">Save your progress</p>
-            <p>Sign in with Google to keep track of the lessons you finish, on any device.</p>
-          </div>
-          <a class="btn" href="#" data-sign-in>
-            Sign in with Google
-          </a>
-        </div>
 
         <nav class="pager" aria-label="Previous and next lesson">
           {data.previous ? (
@@ -521,28 +512,6 @@ const description = plain(lesson.summary) || `${plain(lesson.title)}: a lesson i
   }
   .done-row:not(:has(:not([hidden]))) {
     display: none;
-  }
-  .save-card {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px 24px;
-    padding: 24px;
-    border: 1px solid var(--signal-soft);
-    border-radius: 24px;
-    background: var(--signal-tint);
-  }
-  .save-text p {
-    margin: 0;
-    font-size: 15px;
-    color: var(--muted);
-  }
-  .save-text .save-title {
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: var(--ink);
   }
   .pager {
     display: grid;

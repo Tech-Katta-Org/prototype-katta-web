@@ -17,8 +17,8 @@ const start = await getStartLesson();
 if (!start) throw new Error('The home page links lesson 1, but the API has no readable lesson yet.');
 const startHref = start.href;
 
-// The names under the hero: the tracks people come for, live or not.
-const highlights = ['System Design', 'AI Engineering', 'Inference', 'AI Agents', 'ML Maths', 'Robotics'];
+// The topics under the hero: what Foundations covers today.
+const highlights = ['The shell', 'Pipes', 'Permissions', 'Processes', 'Services', 'Shell scripts'];
 
 const keep = [
   {
@@ -31,7 +31,7 @@ const keep = [
     glyph: '✓',
     kicker: 'Progress',
     title: 'Pick up exactly where you stopped.',
-    line: 'Sign in with Google and your progress follows you to every device.',
+    line: 'Your dashboard keeps what you finished on this device, with no account to create.',
   },
   {
     glyph: '⌕',
@@ -43,11 +43,11 @@ const keep = [
 
 // Longer copy lives here so the markup below stays short.
 const copy = {
-  lede: 'Short, hands-on lessons on how real software and AI systems work, from the shell to how models are served. Written for engineers who want the why, not just the how.',
+  lede: 'Short, hands-on lessons on how real servers and systems work, from the Linux shell to designing for scale. Written for engineers who want the why, not just the how.',
   keepLede: 'Tracks run in the order you need them, your place is saved, and every idea is one search away.',
-  tracksLede: `${plural(liveCount, 'track')} live today with ${plural(lessonCount, 'lesson')}. The rest open one at a time, and you get each the day it ships.`,
-  tracksHead: `${plural(LIBRARY.length, 'track')}, one library.`,
-  trackNames: `${plural(LIBRARY.length, 'track')}, from distributed systems to how models are served`,
+  tracksLede: `${plural(liveCount, 'track')} live today with ${plural(lessonCount, 'lesson')}. System Design is being written and opens next.`,
+  tracksHead: 'Start with Linux. Then design systems.',
+  trackNames: 'Live today: Linux commands for real servers',
   cta: `Lesson 1 takes about ${start.lesson.readingMinutes} minutes. No sign-up needed.`,
 };
 ---
@@ -55,7 +55,7 @@ const copy = {
 <Base>
   <section class="hero wrap">
     <h1>
-      Systems and AI, explained <span class="signal-mark">by building</span>
+      Systems, explained <span class="signal-mark">by building</span>
     </h1>
     <p class="lede">{copy.lede}</p>
     <div class="hero-actions">

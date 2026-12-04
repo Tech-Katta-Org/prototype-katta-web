@@ -3,6 +3,6 @@
 export const API_URL: string = (import.meta.env.PUBLIC_API_URL || 'https://api-v2.katta.cc').replace(/\/+$/, '');
 
 export const SITE_NAME = 'Tech Katta';
-export const TAGLINE = 'systems and AI, explained by building';
+export const TAGLINE = 'systems, explained by building';
 export const DESCRIPTION =
-  'Short, hands-on lessons on how real software and AI systems work, for senior engineers: foundations, system design, AI engineering, inference, ML maths and more.';
+  'Short, hands-on lessons on how real servers and systems work, for senior engineers: Linux commands today, system design next.';

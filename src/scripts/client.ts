@@ -1,106 +1,88 @@
-// Browser-side helpers for the signed-in features. Public endpoints are called without credentials
-// (they answer with CORS "*"); /v1/auth and /v1/me are called with the session cookie.
+// Browser-side helpers. There is no sign-in for now: progress and the last lesson read are kept on this device only
+// (localStorage). Public API endpoints (search, feedback) are called without credentials.
 
 export const API: string = document.documentElement.dataset.api ?? 'https://api-v2.katta.cc';
 
-export interface User {
-  id: string;
-  email: string | null;
-  name: string | null;
-  avatarUrl: string | null;
-}
-
 export type ProgressStatus = 'started' | 'completed';
 
-// Who is signed in, asked once per page and shared by every script on it.
-// The answer is also kept for this tab for a few minutes, so moving between lessons does not
-// ask the API again each time. Signing in or out clears it.
-const USER_KEY = 'tk-user';
-const USER_TTL_MS = 5 * 60 * 1000;
-let userPromise: Promise<User | null> | null = null;
+const SLUG = /^[a-z0-9-]+$/;
 
-function readCachedUser(): { user: User | null } | null {
+// Progress on this device: course → lesson → status and when it last changed.
+const PROGRESS_KEY = 'tk-progress';
+export interface ProgressEntry {
+  status: ProgressStatus;
+  /** When the status last changed, in milliseconds since 1970. */
+  at: number;
+}
+export type ProgressStore = Record<string, Record<string, ProgressEntry>>;
+
+function isEntry(v: unknown): v is ProgressEntry {
+  const e = v as Partial<ProgressEntry> | null;
+  return !!e && (e.status === 'started' || e.status === 'completed') && typeof e.at === 'number';
+}
+
+/** Everything this device has recorded, with anything malformed left out. */
+export function allProgress(): ProgressStore {
   try {
-    const raw = sessionStorage.getItem(USER_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { at: number; user: User | null };
-    if (Date.now() - parsed.at > USER_TTL_MS) return null;
-    return { user: parsed.user };
+    const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '{}') as unknown;
+    const out: ProgressStore = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [course, lessons] of Object.entries(raw)) {
+      if (!SLUG.test(course) || !lessons || typeof lessons !== 'object') continue;
+      for (const [lesson, entry] of Object.entries(lessons as Record<string, unknown>)) {
+        if (SLUG.test(lesson) && isEntry(entry)) (out[course] ??= {})[lesson] = entry;
+      }
+    }
+    return out;
   } catch {
-    return null;
+    return {};
   }
 }
 
-function writeCachedUser(user: User | null) {
+export function getProgress(course: string): Map<string, ProgressStatus> {
+  const lessons = allProgress()[course] ?? {};
+  return new Map(Object.entries(lessons).map(([lesson, e]) => [lesson, e.status]));
+}
+
+export function setProgress(course: string, lesson: string, status: ProgressStatus): boolean {
+  if (!SLUG.test(course) || !SLUG.test(lesson)) return false;
+  const store = allProgress();
+  (store[course] ??= {})[lesson] = { status, at: Date.now() };
   try {
-    sessionStorage.setItem(USER_KEY, JSON.stringify({ at: Date.now(), user }));
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(store));
+    return true;
   } catch {
-    // Storage can be unavailable (private mode); the next page simply asks again.
+    return false;
   }
 }
 
-export function forgetUser() {
-  userPromise = null;
+// The moments the reader opened or finished a lesson, at most one per day, for the dashboard's day streak. Progress
+// keeps only the latest change per lesson, so it cannot say which days were active.
+const ACTIVITY_KEY = 'tk-activity';
+const ACTIVITY_MAX = 400;
+
+export function activity(): number[] {
   try {
-    sessionStorage.removeItem(USER_KEY);
+    const raw = JSON.parse(localStorage.getItem(ACTIVITY_KEY) ?? '[]') as unknown;
+    return Array.isArray(raw) ? raw.filter((t): t is number => typeof t === 'number' && Number.isFinite(t)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Records today as an active day (once per local day). */
+export function recordActivity(now = Date.now()) {
+  const day = (t: number) => new Date(t).toDateString();
+  const times = activity();
+  if (times.length && day(times[times.length - 1]) === day(now)) return;
+  try {
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify([...times, now].slice(-ACTIVITY_MAX)));
   } catch {
     // ignore
   }
 }
 
-export function currentUser(): Promise<User | null> {
-  if (userPromise) return userPromise;
-  const cached = readCachedUser();
-  if (cached) {
-    userPromise = Promise.resolve(cached.user);
-    return userPromise;
-  }
-  userPromise = fetch(`${API}/v1/me`, { credentials: 'include' })
-    .then(async (res) => {
-      // Only a definite answer is remembered: 200 (signed in) or 401 (signed out).
-      if (res.status === 401) {
-        writeCachedUser(null);
-        return null;
-      }
-      if (!res.ok) return null;
-      const user = ((await res.json()) as { user: User }).user;
-      writeCachedUser(user);
-      return user;
-    })
-    .catch(() => null);
-  return userPromise;
-}
-
-export function signIn() {
-  forgetUser();
-  const url = new URL(location.href);
-  url.searchParams.delete('auth_error');
-  location.assign(`${API}/v1/auth/google/start?returnTo=${encodeURIComponent(url.href)}`);
-}
-
-export async function signOut() {
-  await fetch(`${API}/v1/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => undefined);
-  forgetUser();
-}
-
-export async function getProgress(course: string): Promise<Map<string, ProgressStatus>> {
-  const res = await fetch(`${API}/v1/me/progress?course=${encodeURIComponent(course)}`, { credentials: 'include' });
-  if (!res.ok) throw new Error(`progress ${res.status}`);
-  const body = (await res.json()) as { lessons: { lesson: string; status: ProgressStatus }[] };
-  return new Map(body.lessons.map((l) => [l.lesson, l.status]));
-}
-
-export async function setProgress(course: string, lesson: string, status: ProgressStatus): Promise<boolean> {
-  const res = await fetch(`${API}/v1/me/progress/${encodeURIComponent(course)}/${encodeURIComponent(lesson)}`, {
-    method: 'PUT',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status }),
-  }).catch(() => null);
-  return !!res?.ok;
-}
-
-// The last lesson this browser opened, for "Continue reading". Kept on this device only.
+// The last lesson this browser opened, for "Continue reading".
 const LAST_KEY = 'tk-last-lesson';
 export interface LastLesson {
   course: string;
@@ -121,7 +103,11 @@ export function lastLesson(): LastLesson | null {
     const raw = localStorage.getItem(LAST_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as Partial<LastLesson>;
-    return typeof v.course === 'string' && typeof v.lesson === 'string' && typeof v.title === 'string'
+    return typeof v.course === 'string' &&
+      typeof v.lesson === 'string' &&
+      typeof v.title === 'string' &&
+      SLUG.test(v.course) &&
+      SLUG.test(v.lesson)
       ? { course: v.course, lesson: v.lesson, title: v.title }
       : null;
   } catch {
@@ -129,11 +115,13 @@ export function lastLesson(): LastLesson | null {
   }
 }
 
-export function showNotice(text: string, ms = 5000) {
-  const el = document.createElement('div');
-  el.className = 'notice';
-  el.setAttribute('role', 'status');
-  el.textContent = text;
-  document.body.append(el);
-  setTimeout(() => el.remove(), ms);
+/** Forgets every lesson finished or opened on this device. */
+export function clearProgress() {
+  try {
+    localStorage.removeItem(PROGRESS_KEY);
+    localStorage.removeItem(LAST_KEY);
+    localStorage.removeItem(ACTIVITY_KEY);
+  } catch {
+    // ignore
+  }
 }

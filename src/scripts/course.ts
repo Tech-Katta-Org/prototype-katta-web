@@ -1,8 +1,7 @@
-// Course page: for readers who are signed in, "Done" and "Up next" on the lessons, a thin progress bar and a
-// "Continue" button; for everyone else, "Continue" points at the last lesson opened on this device, and a quiet line
-// offers to save progress.
+// Course page, from the progress kept on this device: "Done" and "Up next" on the lessons, a progress bar, and a
+// "Continue" button that points at the next lesson (or the last one opened, before anything is done).
 import { shortTitle } from '../lib/text';
-import { currentUser, getProgress, lastLesson } from './client';
+import { getProgress, lastLesson } from './client';
 
 const page = document.querySelector<HTMLElement>('[data-course]');
 const course = page?.dataset.course ?? '';
@@ -11,7 +10,6 @@ const rows = [...document.querySelectorAll<HTMLAnchorElement>('[data-lesson-row]
 const box = document.querySelector<HTMLElement>('[data-progress]');
 const fill = document.querySelector<HTMLElement>('[data-progress-fill]');
 const text = document.querySelector<HTMLElement>('[data-progress-text]');
-const note = document.querySelector<HTMLElement>('.signin-note');
 
 function continueTo(row: HTMLAnchorElement | undefined, label: string) {
   if (!cta || !row) return;
@@ -25,25 +23,14 @@ const show = (row: HTMLElement, selector: string) => {
   if (el) el.hidden = false;
 };
 
-void (async () => {
-  if (!course) return;
+if (course) {
   const last = lastLesson();
   if (last && last.course === course) {
     const row = rows.find((r) => r.dataset.lessonRow === last.lesson);
     continueTo(row, last.title ? `Continue: ${shortTitle(last.title)}` : 'Continue reading');
   }
 
-  const user = await currentUser();
-  if (!user) {
-    if (note) note.hidden = false;
-    return;
-  }
-  let progress: Map<string, string>;
-  try {
-    progress = await getProgress(course);
-  } catch {
-    return;
-  }
+  const progress = getProgress(course);
   let done = 0;
   for (const row of rows) {
     if (progress.get(row.dataset.lessonRow ?? '') === 'completed') {
@@ -59,7 +46,8 @@ void (async () => {
     fill.style.width = `${Math.round((done / rows.length) * 100)}%`;
     text.textContent = `${done} of ${rows.length} done`;
   }
-  if (done === 0) return;
-  if (nextRow) continueTo(nextRow, `Continue: ${titleOf(nextRow)}`);
-  else continueTo(rows[0], 'Read again from lesson 1');
-})();
+  if (done > 0) {
+    if (nextRow) continueTo(nextRow, `Continue: ${titleOf(nextRow)}`);
+    else continueTo(rows[0], 'Read again from lesson 1');
+  }
+}

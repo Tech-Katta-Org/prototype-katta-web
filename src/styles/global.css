@@ -380,22 +380,6 @@ h4 {
   border-radius: var(--radius);
 }
 
-/* A small message that appears at the top, e.g. after a failed sign-in. */
-.notice {
-  position: fixed;
-  left: 50%;
-  top: calc(var(--top-h) + 12px);
-  transform: translateX(-50%);
-  z-index: 80;
-  max-width: calc(100% - 32px);
-  background: var(--ink);
-  color: #fff;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-size: 15px;
-  box-shadow: 0 10px 30px rgb(17 17 17 / 0.25);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;

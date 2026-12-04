@@ -7,7 +7,7 @@ import { cloudflareHeaders, DEFAULT_API_URL } from './build/headers.mjs';
 const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
 
 // Every page is built ahead of time from the API (static output), and served by Cloudflare.
-// Signed-in features (progress, account) run in the browser against the API. See README.md.
+// Progress is kept in the browser (localStorage); there is no sign-in for now. See README.md.
 export default defineConfig({
   site: env.SITE_URL || 'https://tech.katta.cc',
   output: 'static',

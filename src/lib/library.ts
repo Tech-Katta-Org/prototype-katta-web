@@ -3,7 +3,7 @@
 // and promises no date.
 import type { CourseSummary } from './api';
 
-export const GROUPS = ['Foundations', 'AI', 'Robotics'] as const;
+export const GROUPS = ['Foundations'] as const;
 export type Group = (typeof GROUPS)[number];
 
 /** The drawing on a track's card (see components/Glyph.astro). */
@@ -36,7 +36,7 @@ export const COURSE_SLUG = 'foundations';
 export const LIBRARY: Track[] = [
   {
     title: 'Software Engineering Foundations',
-    line: 'The shell, Git and shipping to a server: from your first command to a deployed app.',
+    line: 'The Linux commands you use on real servers: files, pipes, permissions, processes, services and scripts.',
     group: 'Foundations',
     glyph: 'prompt',
     status: 'live',
@@ -49,97 +49,6 @@ export const LIBRARY: Track[] = [
     glyph: 'grid',
     status: 'soon',
     course: 'system-design',
-  },
-  {
-    title: 'AI Engineering',
-    line: 'Build with models, retrieval and agents.',
-    group: 'AI',
-    glyph: 'spark',
-    status: 'soon',
-  },
-  {
-    title: 'Inference Engineering',
-    line: 'Serve models fast and cheap: latency, batching, KV cache, quantization.',
-    group: 'AI',
-    glyph: 'bolt',
-    status: 'soon',
-  },
-  {
-    title: 'AI Research',
-    line: 'From the maths to transformers and landmark papers.',
-    group: 'AI',
-    glyph: 'sigma',
-    status: 'soon',
-  },
-  {
-    title: 'ML Maths',
-    line: 'Linear algebra, calculus and probability for machine learning.',
-    group: 'AI',
-    glyph: 'matrix',
-    status: 'soon',
-  },
-  {
-    title: 'LLM Training',
-    line: 'Pretraining, then post-training: RLHF and DPO.',
-    group: 'AI',
-    glyph: 'layers',
-    status: 'soon',
-  },
-  {
-    title: 'LLM Fine-tuning',
-    line: 'Pick the data, train a LoRA, prove it improved.',
-    group: 'AI',
-    glyph: 'sliders',
-    status: 'soon',
-  },
-  {
-    title: 'Reinforcement Learning',
-    line: 'Agents, rewards and policies from scratch.',
-    group: 'AI',
-    glyph: 'loop',
-    status: 'soon',
-  },
-  {
-    title: 'Diffusion Models',
-    line: 'How image models turn noise into pictures.',
-    group: 'AI',
-    glyph: 'noise',
-    status: 'soon',
-  },
-  {
-    title: 'AI Agents',
-    line: 'The agent loop: tools, context and permissions.',
-    group: 'AI',
-    glyph: 'nodes',
-    status: 'soon',
-  },
-  {
-    title: 'AI Safety and Security',
-    line: 'Prompt injection, jailbreaks and defences that hold.',
-    group: 'AI',
-    glyph: 'shield',
-    status: 'soon',
-  },
-  {
-    title: 'Forward-Deployed Engineering',
-    line: 'Shipping AI inside real companies.',
-    group: 'AI',
-    glyph: 'plane',
-    status: 'soon',
-  },
-  {
-    title: 'Robotics',
-    line: 'ROS 2, simulation, control and perception.',
-    group: 'Robotics',
-    glyph: 'robot',
-    status: 'soon',
-  },
-  {
-    title: 'Build a Robot Arm',
-    line: 'A real arm on your desk, taught by showing.',
-    group: 'Robotics',
-    glyph: 'arm',
-    status: 'soon',
   },
 ];
 

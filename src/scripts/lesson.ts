@@ -1,5 +1,5 @@
 // Lesson page: copy buttons, "on this page" highlighting, progress, feedback.
-import { API, currentUser, getProgress, rememberLastLesson, setProgress, type ProgressStatus } from './client';
+import { API, getProgress, recordActivity, rememberLastLesson, setProgress, type ProgressStatus } from './client';
 
 const article = document.querySelector<HTMLElement>('[data-article]');
 const course = article?.dataset.course ?? '';
@@ -7,6 +7,7 @@ const lesson = article?.dataset.lesson ?? '';
 
 if (article && course && lesson) {
   rememberLastLesson({ course, lesson, title: article.dataset.title ?? '' });
+  recordActivity();
 }
 
 // Copy buttons on code blocks.
@@ -49,9 +50,8 @@ if (tocLinks.size > 0 && 'IntersectionObserver' in window) {
   });
 }
 
-// Progress: signed-in readers get "started" when they open a lesson and can mark it done.
+// Progress, kept on this device: opening a lesson marks it "started", and the button marks it done (or undoes that).
 const doneBtn = document.querySelector<HTMLButtonElement>('[data-mark-done]');
-const saveCard = document.querySelector<HTMLElement>('[data-save-card]');
 const doneBadge = document.querySelector<HTMLElement>('[data-done-badge]');
 
 function showStatus(status: ProgressStatus | undefined) {
@@ -70,53 +70,24 @@ function markNav(progress: Map<string, ProgressStatus>) {
   });
 }
 
-// Both start hidden in the HTML, so nothing flashes. Signed out, the button is there and the "Save your progress" card
-// sits right under it (the only sign-in prompt on a lesson page); a click on the button takes the reader to that card.
-void (async () => {
-  if (!doneBtn || !course || !lesson) return;
-  const user = await currentUser();
-  if (!user) {
-    if (saveCard) saveCard.hidden = false;
-    doneBtn.addEventListener('click', () => {
-      const signIn = saveCard?.querySelector<HTMLElement>('[data-sign-in]');
-      saveCard?.scrollIntoView({ block: 'nearest' });
-      signIn?.focus();
-    });
-    doneBtn.hidden = false;
-    return;
-  }
-  let status: ProgressStatus | undefined;
-  try {
-    const progress = await getProgress(course);
-    status = progress.get(lesson);
-    markNav(progress);
-  } catch {
-    return;
-  }
-  // "started" is recorded in the background; a click waits for it, so the two writes never race.
-  let pending: Promise<unknown> = Promise.resolve();
-  if (!status) {
-    pending = setProgress(course, lesson, 'started').then((ok) => {
-      if (ok && !status) status = 'started';
-    });
-  }
-
-  doneBtn.addEventListener('click', async () => {
-    doneBtn.disabled = true;
-    await pending;
+if (doneBtn && course && lesson) {
+  const progress = getProgress(course);
+  let status = progress.get(lesson);
+  if (!status && setProgress(course, lesson, 'started')) status = 'started';
+  markNav(progress);
+  doneBtn.addEventListener('click', () => {
     const next: ProgressStatus = status === 'completed' ? 'started' : 'completed';
-    if (await setProgress(course, lesson, next)) {
-      status = next;
-      showStatus(status);
-      document
-        .querySelector<HTMLAnchorElement>(`[data-lesson-link="${CSS.escape(lesson)}"]`)
-        ?.classList.toggle('is-done', next === 'completed');
-    }
-    doneBtn.disabled = false;
+    if (!setProgress(course, lesson, next)) return;
+    recordActivity();
+    status = next;
+    showStatus(status);
+    document
+      .querySelector<HTMLAnchorElement>(`[data-lesson-link="${CSS.escape(lesson)}"]`)
+      ?.classList.toggle('is-done', next === 'completed');
   });
   showStatus(status);
   doneBtn.hidden = false;
-})();
+}
 
 // Feedback: "helpful" is sent at once; "unclear" and "mistake" ask for an optional note first.
 const form = document.querySelector<HTMLFormElement>('[data-feedback]');

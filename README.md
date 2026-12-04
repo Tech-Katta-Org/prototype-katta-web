@@ -1,14 +1,14 @@
 # tech-katta-web
 
-The Tech Katta website: courses and lessons to read, search, and (signed in with Google) progress ticks. It reads
-everything from the API at `api-v2.katta.cc` ([tech-katta-api](https://github.com/Tech-Katta-Org/tech-katta-api)).
+The Tech Katta website: courses and lessons to read, search, and a dashboard of the reader's progress (kept on their
+device). It reads everything from the API at `api-v2.katta.cc` ([tech-katta-api](https://github.com/Tech-Katta-Org/tech-katta-api)).
 
 ## Stack
 
 - **[Astro](https://astro.build), static output.** Every page is built ahead of time from the public API, so readers
   get plain HTML from a CDN: fast on a phone, nothing to run on a server, nothing to fall over. Each API response is
   fetched once per build and reused by every page that needs it.
-- **TypeScript** in small browser scripts (`src/scripts/`) for what depends on the reader: sign-in state, progress,
+- **TypeScript** in small browser scripts (`src/scripts/`) for what depends on the reader: progress on this device,
   search (the page and the Ctrl/Cmd K palette), feedback, the lesson drawer and the home page's lesson tabs and queue model. No
   UI framework; the pages work without JavaScript except those features.
 - **Code highlighting** at build time (Shiki, built into Astro).
@@ -17,8 +17,8 @@ everything from the API at `api-v2.katta.cc` ([tech-katta-api](https://github.co
 
 ## Design
 
-Tech Katta is a library of tracks for senior software and AI engineers. Foundations is live; the other tracks are
-listed as "Coming soon" (`src/lib/library.ts`). The spec is `docs/redesign.md` (look O, violet).
+Tech Katta offers two tracks for now (`src/lib/library.ts`): Software Engineering Foundations, live with the Linux
+commands lessons, and System Design, listed as "Coming soon". The spec is `docs/redesign.md` (look O, violet).
 
 - **Light only.** White pages, slate ink, one accent: violet `--signal`. All colours are tokens in
   `src/styles/global.css`.
@@ -26,10 +26,14 @@ listed as "Coming soon" (`src/lib/library.ts`). The spec is `docs/redesign.md` (
 - **Landing:** a centred hero, a violet "How a lesson works" band with four tabs and a live queue model
   (`src/lib/queue.ts`, drawn by `src/scripts/how.ts`), the tracks, a dark pricing band (Pro ₹399/month, coming soon)
   and a three-column FAQ.
-- **Shells** (`src/layouts/Base.astro`): `site` (home, course, search, account, 404) is the header and the page; `app`
+- **Shells** (`src/layouts/Base.astro`): `site` (home, course, dashboard, search, 404) is the header and the page; `app`
   (lesson pages) adds the course navigation (`src/components/CourseNav.astro`), a drawer below 1024px.
-- **Lesson page:** a reading progress bar, the "In this lesson" box, the text, code on dark cards, then Mark as done, a
-  "Save your progress" card for signed-out readers, previous and next, and feedback.
+- **Lesson page:** a reading progress bar, the "In this lesson" box, the text, code on dark cards, then Mark as done,
+  previous and next, and feedback.
+- **Dashboard** (`/dashboard`, `src/pages/dashboard.astro`): a "continue" card, lessons done, minutes read and a day
+  streak, every live lesson with its state, recent activity, what opens next, and "Clear my progress". The page is
+  built with the lessons; `src/scripts/dashboard.ts` fills in this device's progress, with the sums in
+  `src/lib/dashboard.ts` (tested).
 - **Copy:** plain sentences, sentence case, no promises about features that are not built.
 
 ## Hosting
@@ -56,12 +60,10 @@ The browser calls the API directly; there is no proxy in between.
   `/v1/lessons/latest` and `/v1/sitemap`. Only published, public data. A failed request fails the build, so a broken
   API never ships empty pages.
 - **In the browser, public:** `GET /v1/search` and `POST /v1/feedback`, without credentials.
-- **In the browser, signed in:** `GET /v1/me`, `GET /v1/me/progress`, `PUT /v1/me/progress/:course/:lesson`, `POST /v1/auth/logout`, `DELETE /v1/me`, all
-  with `credentials: 'include'`. The session cookie belongs to `api-v2.katta.cc` and is `SameSite=Lax`; the site and
-  the API are the same site (`katta.cc`), so the browser sends it. The site's origin must be listed in the API's
-  `CORS_ORIGINS`.
-- **Sign-in** is a plain link to `https://api-v2.katta.cc/v1/auth/google/start?returnTo=<page>`. The API handles
-  Google and sends the reader back to the page they were on.
+- **No sign-in for now** (owner, 2026-12-04). Progress (`tk-progress`), the last lesson opened (`tk-last-lesson`)
+  and the days the reader was active (`tk-activity`, for the streak) are kept in `localStorage` by
+  `src/scripts/client.ts`, so they stay on one device. The API's sign-in and progress endpoints exist but the site
+  does not call them.
 
 Set `PUBLIC_API_URL` at build time to use another API (for example `http://localhost:5100`). The CSP in `_headers`
 follows it.
@@ -74,8 +76,6 @@ npm ci
 npm run dev      # http://localhost:4321, pages built from the live API
 npm run format && npm run lint && npm run check && npm test && npm run build
 ```
-
-Signed-in features only work locally against a local API, because the live API does not allow `localhost` origins.
 
 ## Deploying
 

@@ -1,6 +1,5 @@
 ---
 // The dark pricing band. Beta is free today; Pro is priced but not on sale yet, so it says "Coming soon".
-import { LIBRARY } from '../../lib/library';
 
 interface Props {
   startHref: string;
@@ -25,7 +24,7 @@ const { startHref } = Astro.props;
         <ul>
           <li>Every live lesson</li>
           <li>Search across the library</li>
-          <li>Progress saved with Google</li>
+          <li>A dashboard of your progress</li>
         </ul>
         <a class="btn btn-ghost-dark" href={startHref}>
           Start lesson 1
@@ -40,7 +39,7 @@ const { startHref } = Astro.props;
         </p>
         <p class="plan-line">Every track, and every track we open next.</p>
         <ul>
-          <li>All {LIBRARY.length} tracks as they open</li>
+          <li>Every track as it opens</li>
           <li>Interactive models and checkpoints</li>
           <li>Cancel any time</li>
         </ul>

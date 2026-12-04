@@ -1,37 +1,7 @@
-// On every page: the header's "Start lesson 1 / Continue" button, the account link, sign-in error messages,
-// the reading progress bar, the course drawer on small screens, and the search palette.
-import { currentUser, showNotice, signIn, type User } from './client';
+// On every page: the header's "Start lesson 1 / Continue" button, the course drawer on small screens, the reading
+// progress bar and the search palette.
 import './home';
 import './palette';
-
-// After a failed sign-in the API sends the reader back with ?auth_error=<reason>.
-const AUTH_ERRORS: Record<string, string> = {
-  expired: 'That sign-in took too long. Try again.',
-  denied: 'Sign-in was cancelled.',
-  failed: 'Sign-in did not work. Please try again.',
-};
-const url = new URL(location.href);
-const authError = url.searchParams.get('auth_error');
-if (authError) {
-  showNotice(AUTH_ERRORS[authError] ?? AUTH_ERRORS.failed);
-  url.searchParams.delete('auth_error');
-  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-}
-
-// When signed in, a small "Account" link appears in the header. Nothing about signing in is shown there:
-// reading is free, and sign-in is offered inside lessons as a way to save progress.
-function renderAccount(user: User | null) {
-  const link = document.querySelector<HTMLElement>('[data-account]');
-  if (link && user) link.hidden = false;
-}
-
-document.querySelectorAll<HTMLElement>('[data-sign-in]').forEach((el) =>
-  el.addEventListener('click', (e) => {
-    e.preventDefault();
-    signIn();
-  }),
-);
-void currentUser().then(renderAccount);
 
 // Course contents drawer (below 1024px wide the sidebar slides in from the left).
 const side = document.querySelector<HTMLElement>('[data-side]');
