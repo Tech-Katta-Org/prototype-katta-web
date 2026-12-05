@@ -37,7 +37,7 @@ for (const tag of ["", " @phone"]) {
   });
 }
 
-test("Home shows the progress panel from this browser's record", async ({ page }) => {
+test("Home shows progress in one line and one Continue block, from this browser's record", async ({ page }) => {
   await visitor(page);
   const T = (name: string, ok: boolean) => ({ id: name, name, ok });
   await seed(page, {
@@ -47,22 +47,25 @@ test("Home shows the progress panel from this browser's record", async ({ page }
     "tk-path": "beginner",
   });
   await page.goto("/home");
-  const panel = page.locator(".prog-panel");
-  await expect(panel).toBeVisible();
-  await expect(panel.locator("dd").nth(0)).toContainText(`1 of ${await questionCount()}`);
-  await expect(panel.locator("dd").nth(1)).toContainText("2 of");
-  await expect(panel.locator("dd").nth(2)).toContainText("88");
-  await expect(panel.locator("dd").nth(2)).toContainText("40");
-  await expect(panel).toContainText("Next recommended");
-  await expect(panel).toContainText("Next on your Beginner path");
-  await expect(panel.locator(".prog-row", { hasText: "Weakest area" })).toContainText("Cache failure");
+  const line = page.locator(".prog-line");
+  await expect(line).toBeVisible();
+  await expect(page.locator(".dash .headline")).toContainText(/2 of \d+ concepts done/); // said once, in the headline
+  await expect(line).not.toContainText("concepts");
+  await expect(line).toContainText(`1 of ${await questionCount()} problems`);
+  await expect(line).toContainText("Weakest: Cache failure");
+  // the chosen path's next step stands in the Continue block, once: no second "Next recommended" card
+  await expect(page.locator(".continue-box")).toContainText("Next on your Beginner path");
+  await expect(page.getByText("Next recommended")).toHaveCount(0);
+  // at most three boxed blocks, and clearing progress lives on /me only
+  await expect(page.locator(".solve-card, .next-card, .prog-panel, .place")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /clear/i })).toHaveCount(0);
 });
 
-test("Home with nothing done points to Start here", async ({ page }) => {
+test("Home with nothing done offers a path, once", async ({ page }) => {
   await visitor(page);
   await page.goto("/home");
-  await expect(page.locator(".prog-panel")).toContainText("Not sure where to start?");
-  await page.locator(".prog-panel a", { hasText: "Not sure where to start?" }).click();
+  await expect(page.getByText("Not sure where to start?")).toHaveCount(0);
+  await page.locator(".prog-line a", { hasText: "New here? Pick a path" }).click();
   await expect(page).toHaveURL(/\/start$/);
 });
 

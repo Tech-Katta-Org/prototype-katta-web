@@ -121,7 +121,7 @@ main.leaving { opacity: 0; }
 .way { display: flex; flex-direction: column; gap: 12px; min-height: 260px; padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: var(--shadow); text-decoration: none; transition: transform .25s var(--out), box-shadow .25s; }
 .way h3 { font-size: 28px; }
 .way p { color: var(--ink-2); }
-@media (hover: hover) and (pointer: fine) { .way:hover, .inc:hover, .next-card:hover, .feat:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); } }
+@media (hover: hover) and (pointer: fine) { .way:hover, .inc:hover, .feat:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); } }
 .feat { display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px; align-items: center; padding: 36px; border-radius: 28px; text-decoration: none; color: #ECE9F5; background: #17141F; box-shadow: var(--shadow-lg); transition: transform .25s var(--out), box-shadow .25s; }
 [data-theme="dark"] .feat { background: #1F1B2A; }
 .feat h3 { font-size: clamp(26px, 3vw, 38px); margin-bottom: 12px; }
@@ -162,11 +162,6 @@ a.lesson:hover b { color: var(--accent-ink); }
 .preview-card.flat { display: none; }
 .preview-cap { position: absolute; left: 22px; bottom: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: 0; }
 .cap-t { color: var(--accent); } .cap-s { color: var(--ink-3); letter-spacing: .06em; }
-.next-card { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 18px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); text-decoration: none; transition: transform .25s var(--out), box-shadow .25s; }
-.next-card .mono { font-size: 12px; letter-spacing: 0; color: var(--accent); }
-.next-card b { font-size: 22px; letter-spacing: -.02em; }
-.next-card .muted { font-size: 14px; }
-.next-card .go { font-weight: 600; color: var(--accent-ink); }
 
 /* ---------- incidents ---------- */
 .filters { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: var(--sunken); }
@@ -382,12 +377,12 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.025em; }
 .segs i.on { width: 2px; height: 26px; background: var(--ink); }
 .scroll-cue i { background: linear-gradient(var(--ink), transparent); }
 /* cards and panels: solid, hairline border */
-.way, .inc, .next-card, .me-stats > div, .preview-card { border-radius: 16px; border-color: var(--line); }
+.way, .inc, .me-stats > div, .preview-card { border-radius: 16px; border-color: var(--line); }
 .way:nth-child(1) { background: linear-gradient(180deg, color-mix(in srgb, var(--sky) 45%, var(--card)), var(--card) 60%); }
 .way:nth-child(2) { background: linear-gradient(180deg, color-mix(in srgb, var(--peach) 45%, var(--card)), var(--card) 60%); }
 .way:nth-child(3) { background: linear-gradient(180deg, color-mix(in srgb, var(--mint) 45%, var(--card)), var(--card) 60%); }
-.way-n, .next-card .mono, .cap-t { color: var(--ink-2); }
-.way-go, .next-card .go, .why a { color: var(--accent); }
+.way-n, .cap-t { color: var(--ink-2); }
+.way-go, .why a { color: var(--accent); }
 .feat { border-radius: 16px; background: #17161A; }
 [data-theme="dark"] .feat { background: #222220; }
 .feat .kicker { background: transparent; border-color: rgba(255, 255, 255, .25); color: #CAC7C0; } .feat .kicker span { color: #fff; }
@@ -778,9 +773,6 @@ a.lesson:hover b { color: var(--ink); }
 .dash-copy { position: relative; z-index: 1; max-width: 470px; }
 .dash .headline { font-size: clamp(38px, 4.2vw, 60px); }
 .dash .lead { color: var(--ink); font-size: 18px; }
-.dash .next-card { background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-.next-card .mono { letter-spacing: 0; font-size: 12px; color: var(--ink-2); }
-.next-card b { color: var(--ink); } .next-card .go { color: var(--ink); }
 .dash-more { padding-top: 70px; }
 .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
 .dash-more .sub-h { font-size: 28px; margin: 0 0 18px; }
@@ -893,17 +885,6 @@ html[data-rail] .side-foot .theme { width: 100%; padding: 0; font-size: 12px; }
   animation: rise .6s var(--out) both; transition: border-color .2s, transform .25s var(--out); }
 .continue:hover { border-color: var(--line-2); transform: translateY(-2px); }
 .deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.place { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); text-decoration: none; color: var(--ink);
-  animation: rise .55s var(--out) both; animation-delay: calc(var(--i) * 70ms + 120ms); transition: transform .25s var(--out), border-color .2s; }
-.place:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 70%, transparent); }
-.place-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 6px; border-radius: 12px; background: color-mix(in srgb, var(--c) 24%, transparent); color: var(--ink); }
-.place-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
-.place-icon .sq { width: 16px; height: 16px; border-radius: 5px; }
-.place b { font-size: 18px; letter-spacing: -.015em; }
-.place .muted { font-size: 14px; color: var(--ink-2); flex: 1; }
-.place-bar { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
-.place-bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); transition: width .8s var(--out); }
-.place-meta { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-dots { display: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
 @media (max-width: 1100px) { .deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -914,7 +895,6 @@ html[data-rail] .side-foot .theme { width: 100%; padding: 0; font-size: 12px; }
   .continue-copy { padding: 18px 18px 20px; }
   .deck { display: flex; gap: 12px; margin: 0 -16px; padding: 4px 16px 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .deck::-webkit-scrollbar { display: none; }
-  .place { flex: 0 0 80%; scroll-snap-align: start; scroll-margin-left: 16px; min-height: 230px; animation-name: slide-in; }
   .deck-dots { display: flex; justify-content: center; gap: 6px; margin: 14px 0 0; }
   .deck-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line-2); transition: width .3s var(--out), background-color .3s; }
   .deck-dots i.on { width: 18px; background: var(--ink); }
@@ -932,7 +912,7 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 @keyframes vt-in { from { opacity: 0; transform: translateX(28px); } }
 @keyframes vt-out-back { to { opacity: 0; transform: translateX(28px); } }
 @keyframes vt-in-back { from { opacity: 0; transform: translateX(-28px); } }
-@media (prefers-reduced-motion: reduce) { .place, .continue { animation: none; } ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .continue { animation: none; } ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
 /* phones in the app: the bottom bar has four places */
 @media (max-width: 760px) { .tabbar a { min-width: 72px; padding-left: 8px; padding-right: 8px; } body.in-app .top-cta { display: none !important; } }
 
@@ -1064,9 +1044,9 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 body .step.hero .headline, body .article-story .step.hero .headline { font-size: var(--h-hero); }
 body .dash .headline, body .learn .headline, body .missing .headline, body .reader-wait .headline, body .home-app .headline { font-size: var(--h-app); }
 /* radii */
-.btn, .tool-btn, .seg, .tabs a, .side-row, .side-btn, .theme, .stepper button, .part, .toc, .phone-toc, .tbl-scroll, .code pre, .try-lab, .fig-note, .more, .opt, .parts-map li, .topic-card, .page-link, .cprog, .rail-cta, .next-card, .place, .example, .end-card { border-radius: var(--r-s); }
+.btn, .tool-btn, .seg, .tabs a, .side-row, .side-btn, .theme, .stepper button, .part, .toc, .phone-toc, .tbl-scroll, .code pre, .try-lab, .fig-note, .more, .opt, .parts-map li, .topic-card, .page-link, .cprog, .rail-cta, .example, .end-card { border-radius: var(--r-s); }
 .seg button, .seg-pill, .kicker { border-radius: 8px; }
-.cprog, .opt, .more, .try-lab, .fig-note, .toc, .phone-toc, .tbl-scroll, .code pre, .parts-map li, .topic-card, .page-link, .rail-cta, .next-card, .place, .example { border-radius: var(--r-m); }
+.cprog, .opt, .more, .try-lab, .fig-note, .toc, .phone-toc, .tbl-scroll, .code pre, .parts-map li, .topic-card, .page-link, .rail-cta, .example { border-radius: var(--r-m); }
 .preview-card, .fig-card, .card, .brief, .verdict, .dock, .hud, .tabbar, .continue { border-radius: var(--r-l); }
 .tip, .alert-toast, .toast { border-radius: var(--r-m); }
 .tabs a, .jump a, .chip-done, .done-chip, .p3 { border-radius: 999px; }
@@ -1082,7 +1062,7 @@ body .dash .headline, body .learn .headline, body .missing .headline, body .read
 .top .theme .lbl-t { display: none; }
 .side-foot .theme { width: 100%; justify-content: flex-start; padding: 0 12px; }
 /* labels */
-.mono, .kicker, .crumbs, .place-meta, .l-n, .l-tag, .chip-done, .side-row small, .side-head, .fig-cap, .cap-t, .cap-n, .rd-meta, .progress, .scroll-cue, .hud small, .cost small, .page-link small, .rail-cta small, .opt-head .mono, .analogy .mono, .toc .mono, .ex-kind, .brief .back { font-size: var(--label); letter-spacing: 0; text-transform: none; }
+.mono, .kicker, .crumbs, .l-n, .l-tag, .chip-done, .side-row small, .side-head, .fig-cap, .cap-t, .cap-n, .rd-meta, .progress, .scroll-cue, .hud small, .cost small, .page-link small, .rail-cta small, .opt-head .mono, .analogy .mono, .toc .mono, .ex-kind, .brief .back { font-size: var(--label); letter-spacing: 0; text-transform: none; }
 .kicker, .kicker span { font-size: var(--label); }
 /* separators: one middle dot in every tag */
 .kicker i { width: auto; height: auto; border-radius: 0; background: none; }
@@ -1097,9 +1077,9 @@ body .dash .headline, body .learn .headline, body .missing .headline, body .read
 .done-chip .tk { width: 4px; height: 8px; }
 /* cards: one hover (a 2 px lift and a firmer edge); rows tint instead */
 @media (hover: hover) {
-  .place:hover, .topic-card:hover, .page-link:hover, .continue:hover, .next-card:hover, .rail-cta:hover { transform: translateY(-2px); border-color: var(--mute); box-shadow: none; }
+ .topic-card:hover, .page-link:hover, .continue:hover, .rail-cta:hover { transform: translateY(-2px); border-color: var(--mute); box-shadow: none; }
 }
-.place, .topic-card, .page-link, .next-card, .rail-cta { transition: transform .25s var(--out), border-color .2s; }
+.topic-card, .page-link, .rail-cta { transition: transform .25s var(--out), border-color .2s; }
 /* glass only floats over the 3D: it is not for a plain page section */
 /* panels over the 3D use the one glass recipe (the older .glass was a different blur, edge and shadow) */
 .glass, .brief, .hud, .dock, .verdict, .tip { background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
@@ -1212,25 +1192,7 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 /* Dashboard "Everything here" (owner: "the cards scrollable horizontal should be listed vertically for mobile, and for
    desktop think for it"): phones a vertical list of rows; tablets two columns of rows; wide screens one row of five
    progress cards, an overview at a glance (the sidebar already carries the same names) */
-.places { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: 1fr; }
-.places > li { animation: rise .5s var(--out) both; animation-delay: calc(var(--i) * 60ms); }
-.places .place { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "icon main prog" "icon meta meta"; align-items: center; gap: 2px 14px; min-height: 0; height: 100%; padding: 14px 16px; }
-.places .place-icon { grid-area: icon; width: 40px; height: 40px; margin: 0; align-self: start; }
-.place-main { grid-area: main; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.place-main b { font-size: 18px; }
-.place-main .muted { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
-.place-prog { grid-area: prog; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: 84px; }
-.place-prog .place-bar { width: 100%; margin: 0; }
-.place-count { color: var(--ink-2); }
-.places .place-meta { grid-area: meta; margin-top: 6px; }
-@media (max-width: 480px) { .place-main .muted { display: none; } }
-@media (min-width: 761px) and (max-width: 1199px) { .places { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1200px) {
-  .places { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
-  .places .place { grid-template-columns: 1fr; grid-template-areas: "icon" "main" "prog" "meta"; align-content: start; gap: 10px; padding: 18px; }
-  .place-prog { width: 100%; align-items: stretch; flex-direction: column-reverse; }
-  .place-main .muted { min-height: 2.8em; }
-  .places .place-meta { margin-top: 0; }
 }
 .dash-recent { margin-top: 48px; max-width: 720px; }
 .deck-dots { display: none !important; }
@@ -1657,13 +1619,9 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 @media (max-width: 900px) { .lessons li.ans .l-tag { display: none; } }
 
 /* doc 53 phase 1: Home's solve card sits under the headline (phones: before the 3D picture); problem articles lead with Solve */
-.solve-card { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; padding: 22px 24px; border-radius: var(--r-m); text-decoration: none; color: var(--ink); background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); transition: transform .25s var(--out), border-color .2s; }
-.solve-card .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); } .solve-card b { font-size: 22px; letter-spacing: -.02em; color: var(--ink); } .solve-card .muted { font-size: 14px; } .solve-card .go { font-weight: 600; color: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .solve-card:hover { transform: translateY(-2px); border-color: var(--mute); } }
-@media (max-width: 760px) { .dash .solve-card { order: 0; position: relative; z-index: 1; margin: 6px 0 14px; } .actions .skip-wide { display: none; } .track-head { flex-wrap: wrap; } .track-head .chip-done { white-space: normal; max-width: 100%; } }
+@media (max-width: 760px) { .actions .skip-wide { display: none; } .track-head { flex-wrap: wrap; } .track-head .chip-done { white-space: normal; max-width: 100%; } }
 /* Home's "Everything here" rows on phones: they rise in with their row (li), not slide in sideways like the swipe deck's cards (the 40px start
    offset made the page scroll sideways until they played) */
-@media (max-width: 760px) { .places .place { animation: none; } }
 
 /* doc 53 phase 3: a problem on a phone is a focus screen: the site's top and bottom bars step aside (the workspace has its own header and switch) */
 @media (max-width: 900px) { body.ws-phone .top, body.ws-phone .tabbar { display: none !important; } body.ws-phone main { padding-bottom: 0; } }
@@ -1704,14 +1662,6 @@ html.lite .stage .poster { transition: none; }
 .fig-card .fig-svg svg { width: 100%; height: auto; max-height: 100%; }
 
 /* ---------- progress panel (Home), learning paths (/start), sources, changelog ---------- */
-.prog-panel { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 18px; padding: 16px 20px; border-radius: var(--r-m); background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-.prog-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; margin: 0; }
-.prog-stats dt { font-size: var(--label); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-bottom: 2px; }
-.prog-stats dd { margin: 0; font-size: 14px; color: var(--ink-2); } .prog-stats dd b { font-size: 22px; color: var(--ink); letter-spacing: -.02em; }
-.prog-stats a { color: inherit; text-decoration: none; }
-.prog-row { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 0; font-size: 14px; }
-.prog-row .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); } .prog-row a { color: var(--ink); text-decoration: none; } .prog-row a b { font-size: 16px; } .prog-row a:hover b { text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 760px) { .dash .prog-panel { order: 0; position: relative; z-index: 1; margin: 0 0 14px; padding: 14px 16px; } }
 .paths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 32px; align-items: start; }
 .path { padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--shadow); }
 .path.chosen { border-color: var(--accent); }
@@ -1826,3 +1776,45 @@ body.past-story .play3d { visibility: hidden; }
   .cv-bar { padding-left: 12px; } .cv-btn { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .cv-ghost { animation: none; } }
+
+/* Home (/home), 2026-12-05 review: one Continue block (read next, solve next, this week's incident), progress in one line, plain lists below (DASHBOARD-REVIEW.md) */
+.prog-line { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 4px; font-size: 14px; color: var(--ink-2); }
+.prog-line b { color: var(--ink); font-size: 16px; }
+.prog-line a { color: var(--ink); text-underline-offset: 3px; display: inline-block; min-height: 24px; }
+.dash-signin { margin: 14px 0 6px; }
+.continue-box { display: flex; flex-direction: column; margin: 14px 0 10px; border-radius: var(--r-m); background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); overflow: hidden; }
+.cb-pair { display: flex; flex-direction: column; }
+.cb-item, .cb-inc { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; color: var(--ink); transition: background .2s; }
+.cb-item + .cb-item, .cb-inc { border-top: 1px solid var(--glass-edge); }
+.cb-item .mono, .cb-inc .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); }
+.cb-item b { font-size: 20px; letter-spacing: -.02em; }
+.cb-item .go, .cb-inc .go { font-weight: 600; font-size: 14px; }
+.cb-inc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 12px 20px; }
+.cb-inc .mono { grid-column: 1 / -1; }
+.cb-inc b { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .cb-item:hover, .cb-inc:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
+.cb-item:focus-visible, .cb-inc:focus-visible { outline: 2px solid var(--focus, var(--sky)); outline-offset: -2px; }
+.dash-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; max-width: 1000px; }
+.dash-cols .dash-recent { margin-top: 0; }
+.place-list { list-style: none; margin: 0; padding: 0; }
+.place-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.place-list .pdot { margin: 0; }
+.place-list b { flex: 1; font-weight: 600; }
+.place-list .mono { font-size: 13px; color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) { .place-list a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.dash-more .dash-links { margin-top: 16px; }
+.dash-more .dash-links a { display: inline-block; padding: 10px 0; }
+/* Home's 2D/3D button sits in the figure's top corner: never under the words that overlap the figure's foot on phones, never below the fold */
+.dash-stage > .play3d { top: 96px; bottom: auto; }
+@media (max-width: 760px) { .dash-stage > .play3d { top: 14px; } }
+/* tablets (761-999 px) stack the dashboard full width and the Report tab there is 20 px wide: a 24 px side margin keeps it clear of the Continue block's links */
+@media (min-width: 761px) and (max-width: 999px) { .dash { padding-left: 24px; padding-right: 24px; } .dash-stage { margin-left: -24px; margin-right: -24px; } }
+@media (max-width: 900px) { .dash-cols { grid-template-columns: 1fr; gap: 36px; } }
+@media (max-width: 760px) {
+  .dash .dash-signin, .dash .continue-box { order: 0; position: relative; z-index: 1; }
+  .dash .continue-box { margin: 6px 0 14px; }
+  .dash.locked .dash-stage { height: 36svh; min-height: 260px; }
+}
+/* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */
+.you-legal a { display: inline-block; padding: 12px 4px; }
+@media (hover: none) and (pointer: coarse) { .you-keys { display: none; } }
