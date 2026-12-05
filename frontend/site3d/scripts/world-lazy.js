@@ -11,7 +11,8 @@
 //
 // When the engine loads (the trade-off, measured in e2e/perf-first-view.spec.ts):
 //   · reading the page comes first: nothing loads before the first view is painted (IDLE_AT, then an idle moment), so a tap on a link in the first moments is answered;
-//   · sooner when the reader asks for it: a tap on the picture, or the first scroll of a page that is a scroll story (the scroll is what drives it: it starts at once, in the next idle moment);
+//   · sooner when the reader asks for it: a tap on the picture, or the first scroll of a page that is a scroll story (the scroll is what drives it: it starts at once);
+//   · its files are downloaded (not run) as soon as the page has loaded, so that start waits for the work, not the network, and they are then requested all at once (warmEngine, loadEngine);
 //   · a card that scrolls into view (a list's preview, an article's figure) loads it then, never before it can be seen.
 // On the 3D scene a "Try it in 2D" button gives the context back and shows the flat picture; in 2D, "Try it in 3D" brings it back.
 const IDLE_AT = 6000; // (tried 2500: LCP unchanged and 3D live at 4.2 s instead of 7.9 s, but the engine's parsing then lands inside perf-first-view's 6 s blocking window, 1.9 s of it; kept) ms after the navigation started: the earliest the engine starts by itself (a tap in the first seconds is answered, nothing competes with the first view)
@@ -28,7 +29,27 @@ export function whyNotAuto({ ignore2d = false } = {}) {
 }
 
 let engine = null; // the import, once started (world.js and three.js are fetched once for the whole visit)
-const loadEngine = () => engine || (engine = import('./world.js'));
+// world.js and every module it imports. When the reader asks for the 3D (a scroll of a scroll story, a tap on the
+// picture), all of them are requested together, so they arrive in one round trip instead of a chain (world.js first, then
+// three.js and the rest once it has been read). The start at IDLE_AT keeps the chain: it lands later, after the first view.
+const ENGINE_FILES = ['./world.js', './vendor/three.module.min.js', './vendor/RoomEnvironment.js', './palette.js', './quality.js', './feedback-hold.js']
+  .map((f) => new URL(f, import.meta.url).href);
+const loadEngine = (asked) => {
+  if (engine) return engine;
+  if (asked) for (const href of ENGINE_FILES.slice(1)) {
+    const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = href; document.head.appendChild(l); // fetched and parsed now; run when world.js asks
+  }
+  return (engine = import('./world.js'));
+};
+// The engine's files, downloaded once the page has loaded but not run (fetch only fills the cache: nothing is parsed, so
+// the first view costs the same). A reader who scrolls at once then waits for the engine to start, not for 690 KB
+// (173 KB compressed) to arrive. Every browser, Safari included (it has no rel=prefetch).
+let warmed = false;
+function warmEngine() {
+  if (warmed) return; warmed = true;
+  const go = () => { if (!engine) for (const href of ENGINE_FILES) fetch(href, { priority: 'low', credentials: 'same-origin' }).catch(() => {}); };
+  if (document.readyState === 'complete') setTimeout(go, 0); else addEventListener('load', () => setTimeout(go, 0), { once: true });
+}
 let probed = null;
 /** can this browser draw WebGL at all (a throw-away canvas, once, only when 3D is about to start) */
 function hasWebGL() {
@@ -64,12 +85,12 @@ export function createWorld(canvas, overlay, opts = {}) {
   setHost('poster');
 
   const onLost = (e) => { e.preventDefault?.(); if (real) back2d(); }; // the browser took the graphics context (a phone short of memory): the flat picture, for this visit only
-  const run = async () => {
+  const run = async (asked = false) => { // asked: the reader asked for it (a scroll, a tap): its files are requested all at once
     if (started || dead) return; started = true;
     btn?.remove(); btn = null; undo.forEach((f) => f()); undo.length = 0; setHost('loading');
     try {
       if (!hasWebGL()) throw new Error('no webgl');
-      const m = await loadEngine();
+      const m = await loadEngine(asked === true);
       if (dead) return;
       real = m.createWorld(cv, overlay, { reduced: opts.reduced, still: opts.still }) || null;
       if (!real) throw new Error('no world');
@@ -119,12 +140,13 @@ export function createWorld(canvas, overlay, opts = {}) {
     else { io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); afterFirstView(run); } }, { rootMargin: '200px' }); io.observe(host || cv); }
   } else {
     afterFirstView(run);
+    warmEngine();
     if (start === 'scroll') {
-      const onScroll = () => { if (scrollY > 40) { removeEventListener('scroll', onScroll); if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1200 }); else setTimeout(run, 100); } }; // the reader scrolls: the story needs the 3D now, not at IDLE_AT
+      const onScroll = () => { if (scrollY > 40) { removeEventListener('scroll', onScroll); run(true); } }; // the reader scrolls: the story needs the 3D now, not at IDLE_AT (run only starts the import; the work comes when it arrives)
       addEventListener('scroll', onScroll, { passive: true }); undo.push(() => removeEventListener('scroll', onScroll));
     }
     // a press on the picture asks for it at once
-    const press = () => run(); cv.addEventListener('pointerdown', press, { once: true }); undo.push(() => cv.removeEventListener('pointerdown', press));
+    const press = () => run(true); cv.addEventListener('pointerdown', press, { once: true }); undo.push(() => cv.removeEventListener('pointerdown', press));
   }
 
   const keep = (k) => (a, o) => { kept[k] = { a, o }; real?.[{ system: 'setSystem', state: 'setState', camera: 'setCamera' }[k]](a, o); };
