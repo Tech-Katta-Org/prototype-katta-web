@@ -9,7 +9,7 @@ const hint = (path) => apiHints('https://prototype-api.katta.cc').transformIndex
 
 test('the landing page preloads /v1/site, the dashboard also /v1/articles', () => {
   const landing = hint('/index.html'), dash = hint('/dashboard/index.html');
-  assert.match(landing, /<link rel="preload" as="fetch" href="https:\/\/tech-api\.katta\.cc\/v1\/site" crossorigin="anonymous"\/>/);
+  assert.match(landing, /<link rel="preload" as="fetch" href="https:\/\/prototype-api\.katta\.cc\/v1\/site" crossorigin="anonymous"\/>/);
   assert.doesNotMatch(landing, /\/v1\/articles/);
   for (const p of FIRST['/dashboard/index.html']) assert.ok(dash.includes(`href="https://prototype-api.katta.cc${p}" crossorigin="anonymous"`), p);
   // one connection without cookies (content) and one with them (account calls)
