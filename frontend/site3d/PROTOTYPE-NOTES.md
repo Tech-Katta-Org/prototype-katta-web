@@ -305,3 +305,5 @@ same problem. Eight findings, all agreed by the owner and fixed together. `SITE-
   3D/2D stay in view and the rest sit in a Design menu. The how-to is folded.
 - One name, "Warm-ups". The theme switch lives in the sidebar and top bar only. The "Revising?" line shows on
   Concepts only.
+- "Ask the interviewer" is off until it launches (owner: "We will launch it later"): `ASK_ON` in
+  `frontend/src/practice/review.jsx` hides it everywhere; turning it on is that one line.

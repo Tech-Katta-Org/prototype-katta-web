@@ -25,13 +25,17 @@ export function ReviewCard({ data }) {
 
 // The interviewer's button sits with Run and Submit (practice/page.jsx, solve.jsx); its review shows in the result area.
 // review: null | {busy} | {data} | {err}. The credit line comes from GET /me/credits, refreshed by each review.
+/** "Ask the interviewer" is off until it launches (owner, 2026-12-05: "Remove the ask interviewer feature. We will launch it
+ *  later"). Off, the button renders nothing and the credits are not fetched; the review code stays for the launch. */
+export const ASK_ON = false;
 export function useCredits(review) {
   const [credits, setCredits] = useState(null);
-  useEffect(() => { let live = true; api.aiCredits().then((c) => { if (live) setCredits(c); }, () => {}); return () => { live = false; }; }, []);
+  useEffect(() => { if (!ASK_ON) return undefined; let live = true; api.aiCredits().then((c) => { if (live) setCredits(c); }, () => {}); return () => { live = false; }; }, []);
   useEffect(() => { if (review?.data?.credits) setCredits((c) => ({ ...(c || {}), ...review.data.credits })); }, [review]);
   return credits;
 }
 export function AskButton({ className, busy, disabled, onClick, credits }) {
+  if (!ASK_ON) return null;
   const on = credits?.enabled !== false, left = credits?.month?.left;
   return <button type="button" className={className} disabled={disabled || busy} onClick={onClick}
     title={Number.isFinite(left) ? S.reviewsLeft(left, credits.month.total) : S.askInterviewer}>

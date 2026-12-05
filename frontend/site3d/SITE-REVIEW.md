@@ -100,8 +100,8 @@ The Description also opened with a long how-to paragraph.
 
 **Changed.**
 
-- **Top bar:** Run and Submit stay in view. Bookmark, Guided steps, Mock interview, the timer, Ask the
-  interviewer and Reset are in one **More** menu.
+- **Top bar:** Run and Submit stay in view. Bookmark, Guided steps, Mock interview, the timer and Reset
+  are in one **More** menu.
   - A running timer and a running mock interview still show in the bar.
 - **Canvas bar:** the name and 3D/2D stay in view. Present, Tidy up, Keyboard shortcuts, Export and
   Import are in one **Design** menu.
@@ -134,6 +134,11 @@ The Description also opened with a long how-to paragraph.
 **Changed.** It shows on Concepts only. Home keeps its own links to drills and guides.
 
 ## Decisions taken while fixing
+
+- **"Ask the interviewer" is off until it launches** (owner, the same day: "Remove the ask interviewer feature. We
+  will launch it later"). One switch, `ASK_ON` in `frontend/src/practice/review.jsx`, hides the button on the problem
+  page, its phone menu and the practice pages, and stops the credits request. The review code and the API stay, so
+  launching it is that one line.
 
 - **Challenges are hidden, not deleted.** Their pages, the API (/v1/lab) and saved stars stay, so a
   link someone kept still works.

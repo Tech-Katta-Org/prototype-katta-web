@@ -132,10 +132,10 @@ test("search finds a problem (Ctrl K)", async ({ page }) => {
 
 test("the theme switch persists across pages", async ({ page }) => {
   await visitor(page, "in");
-  await page.goto("/me");
-  await page.locator("[data-theme-pref='light']").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.goto("/home");
+  await page.locator("aside.side [data-theme-btn]").click(); // the sidebar's switch (/me has none since SITE-REVIEW.md): Dark, then Light
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.goto("/learn/concepts");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
