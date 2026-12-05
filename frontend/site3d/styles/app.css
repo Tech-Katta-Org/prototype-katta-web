@@ -1567,6 +1567,8 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 .si-card .si-terms a { text-decoration: underline; text-underline-offset: 3px; }
 .si-card .si-g { min-height: 44px; transition: opacity .2s; }
 .si-card .si-g.is-off { opacity: .4; filter: grayscale(.4); }
+/* Google's button is a light-scheme frame: on a dark page the browser paints an opaque backdrop behind it unless the frame's scheme matches, which showed as a grey box once faded */
+.si-g iframe { color-scheme: light; }
 .si-card .si-hint, .si-card .si-unavailable { font-size: 14px; margin: 0; }
 .si-card .si-err { font-size: 14px; color: var(--alert); margin: 0; }
 .si-card .si-unavailable { color: var(--ink); padding: 12px 14px; border-radius: var(--r-s); background: var(--sunken); }
@@ -1785,7 +1787,7 @@ body.past-story .play3d { visibility: hidden; }
 .continue-box { display: flex; flex-direction: column; margin: 14px 0 10px; border-radius: var(--r-m); background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); overflow: hidden; }
 .cb-pair { display: flex; flex-direction: column; }
 .cb-item, .cb-inc { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; color: var(--ink); transition: background .2s; }
-.cb-item + .cb-item, .cb-inc { border-top: 1px solid var(--glass-edge); }
+.cb-item + .cb-item, .cb-inc { border-top: 1px solid var(--line); }
 .cb-item .mono, .cb-inc .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); }
 .cb-item b { font-size: 20px; letter-spacing: -.02em; }
 .cb-item .go, .cb-inc .go { font-weight: 600; font-size: 14px; }
@@ -1814,6 +1816,15 @@ body.past-story .play3d { visibility: hidden; }
   .dash .dash-signin, .dash .continue-box { order: 0; position: relative; z-index: 1; }
   .dash .continue-box { margin: 6px 0 14px; }
   .dash.locked .dash-stage { height: 36svh; min-height: 260px; }
+}
+.dash-fold > summary { display: none; }
+@media (max-width: 760px) {
+  .dash-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; }
+  .dash-fold > summary::-webkit-details-marker { display: none; }
+  .dash-fold > summary::after { content: "+"; font-weight: 400; font-size: 20px; color: var(--ink-2); }
+  .dash-fold[open] > summary::after { content: "−"; }
+  .dash-fold > summary .mono { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+  .dash-fold[open] .dash-parts { margin-top: 12px; }
 }
 /* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */
 .you-legal a { display: inline-block; padding: 12px 4px; }

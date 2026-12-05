@@ -195,6 +195,18 @@ app.css); drawn tick; icon theme button; tablets get the bottom bar; 83 dead rul
   - **Smaller changes:**
     - Home's "Try it in 2D" button stays in the corner of the 3D figure, no longer pinned over the page.
     - /me hides the keyboard shortcuts on touch devices.
+- **Follow-ups to the dashboard (2026-12-05, owner: "Do all of them"):**
+  - **Light mode:** the Continue block's dividers use the page's line colour; on white they had vanished.
+  - **Google button:** its frame gets `color-scheme: light`. On a dark page the browser had painted an opaque backdrop
+    behind it, which showed as a grey box while the button was faded.
+  - **Phones:** the part chips fold behind one "All parts · N of 11 started" line, so /home is shorter.
+  - **After sign-in you stay where you are** (decision). Google's button works in a popup, the page unlocks in place, and
+    the sign-in dialog closes and puts focus back on the button you pressed. Only the landing sends you to /home.
+  - **Continue resumes a problem:** a design drawn on the canvas counts as started (`solving.js drawn`, from
+    `tk-lab-v1`). Continue opens the started problem worked on most recently, by design save or submission.
+  - **The Solution tab's article is styled.** Its stylesheets (`src/dashboard/article.css`, `blocks.css`, `topics.css`)
+    only loaded with the old dashboard. `next/scripts/article-scope.mjs` now writes them scoped to `.tk-legacy` for
+    the island. Run it after those files change; its test fails until you do.
 - **Tour removed (2026-12-05, owner approved the landing review):** the first-visit popup and the "Take the tour" and
   "Scroll to play" items in the hero hint are gone; the hint is one line, "Tap any part to see what it does". What
   follows is what the tour was.

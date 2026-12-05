@@ -34,6 +34,8 @@ test("every problem's Solution tab opens, with the article's own example system"
     if (a.body.some((b) => b.t === "example") && a.example) {
       withExample++;
       await expect(article.locator(".a-ex-mini summary b"), slug).toHaveText(a.example.name);
+      // styled: the article's own stylesheets reach the island (scripts/article-scope.mjs); unstyled, the summary is a plain list item
+      await expect(article.locator(".a-ex-mini > summary"), slug).toHaveCSS("list-style-type", "none");
     }
     expect(errs, slug).toEqual([]);
   }
