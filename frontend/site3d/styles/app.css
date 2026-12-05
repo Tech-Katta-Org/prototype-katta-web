@@ -1807,6 +1807,8 @@ body.past-story .play3d { visibility: hidden; }
 /* Home's 2D/3D button sits in the figure's top corner: never under the words that overlap the figure's foot on phones, never below the fold */
 .dash-stage > .play3d { top: 96px; bottom: auto; }
 @media (max-width: 760px) { .dash-stage > .play3d { top: 14px; } }
+/* tablets (761-999 px) stack the dashboard full width and the Report tab there is 20 px wide: a 24 px side margin keeps it clear of the Continue block's links */
+@media (min-width: 761px) and (max-width: 999px) { .dash { padding-left: 24px; padding-right: 24px; } .dash-stage { margin-left: -24px; margin-right: -24px; } }
 @media (max-width: 900px) { .dash-cols { grid-template-columns: 1fr; gap: 36px; } }
 @media (max-width: 760px) {
   .dash .dash-signin, .dash .continue-box { order: 0; position: relative; z-index: 1; }
