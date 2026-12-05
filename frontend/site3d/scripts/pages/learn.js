@@ -8,7 +8,8 @@ import { PLACES } from '../shell.js';
 // a row's tag shows only when it adds something: not when it repeats the title (Caching, "caching"), and never on the answer rows
 // (each would say the same thing), since 2026-12-05, SITE-REVIEW.md round 2
 const words = (t = '') => new Set(t.toLowerCase().match(/[a-z]{4,}/g)?.map((w) => w.replace(/s$/, '')) || []);
-const tagFor = (a, h) => { if (!a.tag) return ''; const t = a.tag.toLowerCase(), hw = words(h); return h.toLowerCase().includes(t) || [...words(a.tag)].some((w) => hw.has(w)) ? '' : tagText(a.tag); };
+const whole = (t, h) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`).test(h); // the tag as whole words of the title (AI is not in "availability")
+const tagFor = (a, h) => { if (!a.tag) return ''; const hw = words(h); return whole(a.tag.toLowerCase(), h.toLowerCase()) || [...words(a.tag)].some((w) => hw.has(w)) ? '' : tagText(a.tag); };
 const tagText = (t = '') => t.toLowerCase().replace(/^./, (c) => c.toUpperCase()).replace(/\b(cap|cdc|api|sql|ai|cdn)\b/gi, (w) => w.toUpperCase());
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

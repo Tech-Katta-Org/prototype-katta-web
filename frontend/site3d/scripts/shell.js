@@ -6,7 +6,7 @@
 import { listNow, listArticles, SECTIONS } from './articles.js';
 import { INCIDENTS } from './sim.js';
 import { store } from './store.js';
-import { accountState, onAccount } from './account.js';
+import { accountState, onAccount, signInUnavailable } from './account.js';
 import { openSignIn } from './signin.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -130,7 +130,7 @@ export function updateShell(nav, path) {
     if (you) { const mark = () => { const u = accountState().user, t = (u?.name || u?.email || '').trim().charAt(0).toUpperCase(); you.classList.toggle('has-i', !!t); you.querySelector('i').dataset.i = t; }; mark(); onAccount(mark); }
     // the top bar's "Sign in" (phones, and the landing on wide screens): always there while signed out
     const topIn = document.querySelector('.top-signin');
-    if (topIn) { topIn.addEventListener('click', () => openSignIn()); const sync = () => { topIn.hidden = !!accountState().user; }; sync(); onAccount(sync); }
+    if (topIn) { topIn.addEventListener('click', () => openSignIn()); const sync = () => { topIn.hidden = !!accountState().user || signInUnavailable(); }; /* not offered when sign-in is down (the sidebar row then says You) */ sync(); onAccount(sync); }
   }
   if (app) { draw(); applyRail(); }
 }

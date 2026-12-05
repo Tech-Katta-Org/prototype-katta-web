@@ -1720,6 +1720,5 @@ body.past-story .play3d { visibility: hidden; }
   .dash .dash-signin, .dash .continue-box { order: 0; position: relative; z-index: 1; }
   .dash .continue-box { margin: 6px 0 14px; }
 }
-}
 /* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */
 @media (hover: none) and (pointer: coarse) { .you-keys { display: none; } }

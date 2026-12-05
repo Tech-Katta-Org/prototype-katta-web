@@ -172,7 +172,7 @@ test("a weak phone (4 cores, iPhone-like) starts the 3D by itself, and Try it in
     // Try it in 2D: the picture, the context given back, the choice kept
     await page.locator(".play3d.to2d").click();
     await expect(page.locator(".stage[data-three='poster']")).toBeVisible();
-    await expect(page.locator(".stage canvas")).toHaveCount(1); // the canvas is kept, so 3D comes back without a rebuild
+    await expect(page.locator(".stage canvas")).toHaveCount(1); // the stage keeps one (fresh) canvas for when 3D comes back
     expect(await page.evaluate(() => localStorage.getItem("tk-view-2d"))).toBe("1");
     await expect(page.locator(".play3d")).toHaveText("Try it in 3D");
     // the next visit keeps the poster and starts nothing

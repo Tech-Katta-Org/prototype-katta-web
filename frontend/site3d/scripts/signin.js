@@ -14,7 +14,7 @@ let open = null;
 export function signInCard(kind = 'article', { id = '' } = {}) {
   // where signing in is optional (tech.katta.cc) everything is already open, so the card says what signing in adds instead
   const c0 = CARD[kind] || CARD.page, acc = accountCopy() || {};
-  const c = accountState().required === false ? { title: kind === 'action' ? c0.title : 'Sign in to keep your progress', text: OPTIONAL_TEXT } : c0;
+  const c = accountState().required === false ? { title: kind === 'action' || kind === 'problem' ? c0.title : 'Sign in to keep your progress', text: OPTIONAL_TEXT } : c0;
   return `<aside class="gate-card si-card" data-si="${esc(kind)}"${id ? ` id="${esc(id)}"` : ''} aria-label="${esc(c.title)}">
     <h2>${esc(c.title)}</h2><p class="si-text">${esc(c.text)}</p>
     <div class="si-body">
