@@ -25,6 +25,9 @@ for (const path of ["/learn/concepts/networking-essentials", "/learn/components/
     // the full text: many sections, not the two-paragraph preview
     // (the server-rendered text is visible first and has no headings yet: wait for the real article, then count)
     await expect.poll(() => page.locator(".rd-full h2").count(), { timeout: 30_000 }).toBeGreaterThan(3);
+    // one way to read: the full text, with no Full text | Cards switch
+    await expect(page.getByRole("radio", { name: "Cards" })).toHaveCount(0);
+    await expect(page.locator(".rd-cards, .topic-card")).toHaveCount(0);
     expect(errs).toEqual([]);
   });
 }
