@@ -1,4 +1,4 @@
-// Shapes of the public content API (tech-api.katta.cc/v1). Only the fields the app reads are typed;
+// Shapes of the public content API (prototype-api.katta.cc/v1). Only the fields the app reads are typed;
 // the API may send more. Kept in one place so a backend change shows up as a type error, not a blank page.
 
 export type SectionId = "concepts" | "components" | "interview-questions" | "real-systems" | "quick-notes";

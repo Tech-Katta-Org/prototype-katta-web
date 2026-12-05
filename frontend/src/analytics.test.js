@@ -27,7 +27,7 @@ test('events are batched with a stable visitor id, the device, the page and thei
   pending();
   assert.equal(sent.length, 1);
   const { url, body, credentials } = sent[0];
-  assert.equal(url, 'https://tech-api.katta.cc/v1/events');
+  assert.equal(url, 'https://prototype-api.katta.cc/v1/events');
   assert.equal(credentials, 'include', 'a signed-in visitor is recognised by the API');
   assert.equal(body.visitor, v); assert.equal(body.device, 'phone');
   assert.deepEqual(body.events.map((e) => [e.name, e.page]), [['lab_open', '/dashboard/#lab'], ['component_add', '/dashboard/#lab']]);

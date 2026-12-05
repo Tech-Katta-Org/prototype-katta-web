@@ -5,16 +5,16 @@ import assert from 'node:assert/strict';
 import { apiHints, FIRST } from '../vite.config.js';
 
 const page = '<!doctype html><html><head><meta charset="UTF-8"/><title>Tech Katta</title><link rel="icon" href="/favicon.svg"></head><body></body></html>';
-const hint = (path) => apiHints('https://tech-api.katta.cc').transformIndexHtml(page, { path });
+const hint = (path) => apiHints('https://prototype-api.katta.cc').transformIndexHtml(page, { path });
 
 test('the landing page preloads /v1/site, the dashboard also /v1/articles', () => {
   const landing = hint('/index.html'), dash = hint('/dashboard/index.html');
-  assert.match(landing, /<link rel="preload" as="fetch" href="https:\/\/tech-api\.katta\.cc\/v1\/site" crossorigin="anonymous"\/>/);
+  assert.match(landing, /<link rel="preload" as="fetch" href="https:\/\/prototype-api\.katta\.cc\/v1\/site" crossorigin="anonymous"\/>/);
   assert.doesNotMatch(landing, /\/v1\/articles/);
-  for (const p of FIRST['/dashboard/index.html']) assert.ok(dash.includes(`href="https://tech-api.katta.cc${p}" crossorigin="anonymous"`), p);
+  for (const p of FIRST['/dashboard/index.html']) assert.ok(dash.includes(`href="https://prototype-api.katta.cc${p}" crossorigin="anonymous"`), p);
   // one connection without cookies (content) and one with them (account calls)
-  assert.ok(dash.includes('<link rel="preconnect" href="https://tech-api.katta.cc" crossorigin/>'));
-  assert.ok(dash.includes('<link rel="preconnect" href="https://tech-api.katta.cc"/>'));
+  assert.ok(dash.includes('<link rel="preconnect" href="https://prototype-api.katta.cc" crossorigin/>'));
+  assert.ok(dash.includes('<link rel="preconnect" href="https://prototype-api.katta.cc"/>'));
   assert.ok(dash.indexOf('rel="preload"') < dash.indexOf('rel="icon"'), 'in the head, early');
 });
 

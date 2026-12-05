@@ -1,6 +1,6 @@
 import type { ArticleSummary, SiteResponse, ArticleResponse } from "@/lib/api/types";
 
-// Small, realistic fixtures in the API's shape (trimmed copies of tech-api.katta.cc/v1 answers).
+// Small, realistic fixtures in the API's shape (trimmed copies of prototype-api.katta.cc/v1 answers).
 
 const article = (section: ArticleSummary["section"], slug: string, group: string, title: string, extra: Partial<ArticleSummary> = {}): ArticleSummary => ({
   section, slug, group, title, no: "CONCEPT // 01", tag: "FOUNDATIONS", access: "paid", date: "9 Nov 2026", dek: `About ${title}.`, ...extra,

@@ -7,7 +7,7 @@ const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-c
 for (const path of ["/home", "/learn/concepts", "/problems", "/me", "/privacy"]) {
   test(`${path} has no serious accessibility violations`, async ({ page }) => {
     await localApi(page, false);
-    await page.route("https://tech-api.katta.cc/v1/auth/config", (r) => r.fulfill({ json: { enabled: false }, headers: CORS }));
+    await page.route("https://prototype-api.katta.cc/v1/auth/config", (r) => r.fulfill({ json: { enabled: false }, headers: CORS }));
     await page.goto(path);
     await expect(page.locator("#view")).toBeAttached();
     await page.waitForTimeout(1500);

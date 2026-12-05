@@ -7,7 +7,7 @@ import { localApi } from "./api";
 //   warm: Report is pressed, one second passes, then Visual is pressed: the picture is there within 500 ms (it was taken while the popup opened)
 //   cold: Report is pressed and Visual in the same task in which the popup appears (an in-page click: the quickest anyone could be): within 1500 ms
 // A busy shared runner gets 1.5x more (process.env.CI), never a laptop. The numbers are printed ("REPORT SPEED ...") and kept as annotations.
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const BUDGET = { warm: 500, cold: 1500 }, SLACK = process.env.CI ? 1.5 : 1, RUNS = 3, RATE = Number(process.env.PERF_RATE || 4); // PERF_RATE=6 or 1 to see another rate: then nothing is asserted
 const PAGES = ["/problems", "/home", "/problems/sandbox"];
 

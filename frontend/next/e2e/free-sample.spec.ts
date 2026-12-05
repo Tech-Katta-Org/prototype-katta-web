@@ -4,7 +4,7 @@ import { localApi } from "./api";
 // The free sample (content access "free"): one article per Learn section and the URL shortener's canvas open to everyone, signed out, in full.
 // Everything else stays behind the sign-in. The API is the gated one (production's behaviour): no session.
 
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 async function signedOut(page: Page) {
   await localApi(page, false);

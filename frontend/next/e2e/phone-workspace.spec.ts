@@ -5,7 +5,7 @@ import { lite3d } from "./lite3d";
 // The phone workspace (tech-katta-context 53 §5, phase 3): one header, Problem · Design · Results, a parts sheet, a bar for the selected part, settings as a
 // sheet. Touch is real here: Input.dispatchTouchEvent over CDP (touchStart, touchMove steps, touchEnd), because clicks and synthetic scrolls missed two
 // bugs a real Android phone showed (a settings sheet that could not be closed, a parts row that could not be swiped).
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 async function signedIn(page: Page, theme: "dark" | "light", view: "2d" | "3d") {
   await localApi(page, true);

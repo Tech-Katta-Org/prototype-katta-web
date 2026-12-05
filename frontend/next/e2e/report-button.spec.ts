@@ -4,7 +4,7 @@ import { expectTabClear } from "./report-tab";
 
 // The Report button (site3d/scripts/feedback.js): ours, on every page, and it does not depend on BugDrop's script to appear. Automated browsers are skipped
 // by the button (navigator.webdriver), so these tests say they are not one.
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 /** Send, as a person would: not before the popup has been up for 2 s (a report sooner than that is dropped as a script's, feedback-ui.js tooSoon). Waits on the popup's own open mark, not a sleep. */
 async function sendNow(page: Page) {

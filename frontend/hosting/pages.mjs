@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-const API = process.env.VITE_API_BASE ?? "https://tech-api.katta.cc";
+const API = process.env.VITE_API_BASE ?? "https://prototype-api.katta.cc";
 
 /** route (no leading slash) → [title, description?] */
 export async function workspacePages() {

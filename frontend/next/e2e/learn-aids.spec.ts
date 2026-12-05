@@ -52,7 +52,7 @@ test("the guides and drills are in the page's HTML for search engines, and in th
 
 test("Home has this week's incident, a Warm-up that opens", async ({ page }) => {
   await localApi(page, true);
-  await page.route("https://tech-api.katta.cc/v1/auth/config", (r) => r.fulfill({ json: { enabled: true, clientId: "test", required: false }, headers: { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" } }));
+  await page.route("https://prototype-api.katta.cc/v1/auth/config", (r) => r.fulfill({ json: { enabled: true, clientId: "test", required: false }, headers: { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" } }));
   await page.goto("/home");
   const card = page.locator(".incident-card");
   await expect(card).toBeVisible();
