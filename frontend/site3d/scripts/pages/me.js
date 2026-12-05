@@ -46,6 +46,7 @@ const prefetchIslands = () => {
 };
 
 export function mount(view, _p, { reduced, go }) {
+  const phoneQ = matchMedia('(max-width: 760px)'); let partsOpen = false;
   let world = null, alive = true, offWire = null, offGate = null; let offTheme = null;
   // signed out (or not known yet): no progress, no recent work, no counts; the sign-in card stands in their place
   const draw = (list) => {
@@ -61,7 +62,8 @@ export function mount(view, _p, { reduced, go }) {
     const recent = store.recent().map((id) => { const [section, slug] = id.split('/'); return list.find((a) => a.section === section && a.slug === slug); }).filter(Boolean).slice(0, 5);
     const rowsIds = Object.keys(MAP).filter((id) => MAP[id].concepts.length);
     // the canvas is the heart of the site: Home always points at the problem to open next (signed out: the first one, no progress shown)
-    const sv = locked ? solveState(list, {}, {}) : solveState(list);
+    const sv = locked ? solveState(list, {}, {}, {}) : solveState(list); // signed out: no record at all, not even a canvas design
+    const resume = !!(sv.next && sv.rec[sv.next.slug]?.started); // the next problem is one already begun: say Continue
     // one Continue block: what to read next and what to solve next, then this week's incident as one line
     const pg = locked ? null : summary(list, { read, chosen: chosenPath() });
     // the chosen path's next step takes the slot it belongs to (an article: the reading slot; a problem: the canvas slot), so nothing shows twice
@@ -74,7 +76,7 @@ export function mount(view, _p, { reduced, go }) {
         : `<a class="cb-item" href="/learn/components"><span class="mono">All concepts done</span><b>Components next</b><span class="go">Open →</span></a>`;
     const problemItem = pathIsProblem
       ? `<a class="cb-item cb-solve" href="/problems/${esc(pathNext.a.slug)}"><span class="mono">${esc(pathNext.why)}</span><b>${esc(splitTitle(pathNext.a.title)[0])}</b><span class="go">Open the canvas →</span></a>`
-      : sv.total ? `<a class="cb-item cb-solve" href="${sv.next ? `/problems/${esc(sv.next.slug)}` : '/problems'}"><span class="mono">${sv.next ? (sv.started ? 'Continue solving' : 'Solve your first problem') : 'Every problem solved'}</span><b>${esc(sv.next ? splitTitle(sv.next.title)[0] : 'See all problems')}</b><span class="go">${sv.next ? 'Open the canvas' : 'Open'} →</span></a>` : '';
+      : sv.total ? `<a class="cb-item cb-solve" href="${sv.next ? `/problems/${esc(sv.next.slug)}` : '/problems'}"><span class="mono">${sv.next ? (resume ? 'Continue solving' : sv.started ? 'Next problem' : 'Solve your first problem') : 'Every problem solved'}</span><b>${esc(sv.next ? splitTitle(sv.next.title)[0] : 'See all problems')}</b><span class="go">${sv.next ? 'Open the canvas' : 'Open'} →</span></a>` : '';
     // this week's incident: one of the Warm-ups, a new one every ISO week, the same for everyone (weekly.js)
     const wk = weeklyIncident(), inc = wk.incident, incBest = best[inc.id];
     const incidentLine = `<a class="cb-inc" href="/simulator/${esc(inc.id)}"><span class="mono">This week's incident${incBest?.passed ? ' · survived' : ''}</span><b>${esc(inc.title)}</b><span class="go">${incBest?.passed ? 'Try again' : 'Fix it'} →</span></a>`;
@@ -82,6 +84,7 @@ export function mount(view, _p, { reduced, go }) {
     // your progress in one row, with the same totals the sidebar shows (shell.js tally); the concepts count only while the headline does not say it
     const tc = tally('concepts', list), tp = tally('problems', list), tw = tally('practice', list);
     const progRow = locked ? '' : `<p class="prog-line" aria-label="Your progress">${conceptsRead ? '' : `<span><b>${tc.done}</b> of ${tc.total} concepts</span>`}<span><b>${tp.done}</b> of ${tp.total} problems</span><span><b>${tw.done}</b> of ${tw.total} warm-ups</span>${pg?.weakest ? `<span class="prog-weak">Weakest: <a href="/problems/${esc(pg.weakest.slug)}">${esc(pg.weakest.name)}</a></span>` : ''}${!pg?.path && !Object.keys(read).length && !tp.done && !tw.done ? '<span><a href="/start">New here? Pick a path</a></span>' : ''}</p>`;
+    const fold = phoneQ.matches && !partsOpen; // phones: the 11 chips fold behind one line, so the page stays short (the 3D figure above does the same job); a fold the reader opened stays open across redraws
     view.innerHTML = `
     <section class="dash${locked ? ' locked' : ''}">
       <div class="dash-stage">${posterHtml('home')}<canvas></canvas><div class="overlay" aria-hidden="true"></div></div>
@@ -91,7 +94,7 @@ export function mount(view, _p, { reduced, go }) {
         ${asking ? `<div class="dash-signin">${signInCard('dashboard')}</div>` : ''}
         ${continueBox}
         ${locked ? `<div class="dash-body"><p class="lead">Each part of this system is taught by a concept. Signed in, it lights up as you learn.</p></div>` : `<div class="dash-body"><p class="lead">Tap a part to open its next concept. Amber: started. Green: done.</p>
-        <ul class="dash-parts" aria-label="System parts and concepts">${rowsIds.map((id) => { const m = MAP[id], { cs, r, tone } = partInfo(id), target = cs.find((x) => !isRead(x)) || cs[0]; return target ? `<li><a class="part-chip ${tone}" href="/learn/concepts/${esc(target.slug)}">${pd(m.kind)}<span>${esc(m.name)}</span><span class="mono">${r}/${cs.length}</span></a></li>` : ''; }).join('')}</ul></div>`}
+        <details class="dash-fold"${fold ? '' : ' open'}><summary>All parts <span class="mono">${rowsIds.filter((id) => partInfo(id).r).length} of ${rowsIds.length} started</span></summary><ul class="dash-parts" aria-label="System parts and concepts">${rowsIds.map((id) => { const m = MAP[id], { cs, r, tone } = partInfo(id), target = cs.find((x) => !isRead(x)) || cs[0]; return target ? `<li><a class="part-chip ${tone}" href="/learn/concepts/${esc(target.slug)}">${pd(m.kind)}<span>${esc(m.name)}</span><span class="mono">${r}/${cs.length}</span></a></li>` : ''; }).join('')}</ul></details></div>`}
       </div>
     </section>
     ${locked ? '' : `<section class="page dash-more">
@@ -112,6 +115,7 @@ export function mount(view, _p, { reduced, go }) {
     </section>`}
     ${footer()}`;
     if (asking) offWire = wireSignInCard(view);
+    view.querySelector('.dash-fold')?.addEventListener('toggle', (e) => { if (phoneQ.matches) partsOpen = e.currentTarget.open; });
     view.querySelector('.cb-solve')?.addEventListener('pointerenter', prefetchIslands, { once: true });
     view.querySelector('.cb-solve')?.addEventListener('focus', prefetchIslands, { once: true });
 
@@ -144,6 +148,11 @@ export function mount(view, _p, { reduced, go }) {
   listArticles().then((l) => { if (alive && JSON.stringify(l) !== JSON.stringify(first)) draw(l); });
   const onProgress = () => { if (alive) draw(listNow()); };
   addEventListener('tk-progress', onProgress);
+  // wider than a phone the fold has no summary to tap, so it must be open; another tab's canvas save or progress redraws Home
+  const onWide = () => { if (!phoneQ.matches) { const d = view.querySelector('.dash-fold'); if (d) d.open = true; } };
+  phoneQ.addEventListener('change', onWide);
+  const onStorage = (e) => { if (alive && ['tk-lab-v1', 'tk-progress-v1', 'tk-subs-v1', 'tk-r3d-progress'].includes(e.key)) draw(listNow()); };
+  addEventListener('storage', onStorage);
   offGate = watchGate('personal', () => { if (alive) window.tkRefresh?.(); });
-  return () => { alive = false; removeEventListener('tk-progress', onProgress); offGate?.(); offWire?.(); offTheme?.(); world?.destroy(); };
+  return () => { alive = false; removeEventListener('tk-progress', onProgress); phoneQ.removeEventListener('change', onWide); removeEventListener('storage', onStorage); offGate?.(); offWire?.(); offTheme?.(); world?.destroy(); };
 }

@@ -61,6 +61,19 @@ test("Home shows progress in one line and one Continue block, from this browser'
   await expect(page.getByRole("button", { name: /clear/i })).toHaveCount(0);
 });
 
+test("Home's Continue block resumes the problem last drawn on the canvas", async ({ page }) => {
+  await visitor(page);
+  const node = (id: string) => ({ id, type: "server", x: 0, y: 0 });
+  await seed(page, { "tk-lab-v1": { version: 1, current: "d2", designs: {
+    d1: { id: "d1", name: "a", updated: 100, problem: "url-shortener", nodes: [node("a"), node("b")], edges: [] },
+    d2: { id: "d2", name: "b", updated: 200, problem: "chat-app", nodes: [node("a"), node("b")], edges: [] },
+  } } });
+  await page.goto("/home");
+  const solve = page.locator(".continue-box .cb-solve");
+  await expect(solve).toHaveAttribute("href", "/problems/chat-app");
+  await expect(solve).toContainText("Continue solving");
+});
+
 test("Home with nothing done offers a path, once", async ({ page }) => {
   await visitor(page);
   await page.goto("/home");

@@ -13,6 +13,7 @@ import { Challenge, Frame, Practice, Sandbox, Workspace } from "@/features/works
 import Numbers from "@legacy/numbers.jsx";
 import tokens from "@/features/reader/figureTokens.module.css";
 import "@/features/workspace/legacy-scope.css";
+import "@/features/workspace/article-scope.css"; // the Solution tab's article (scripts/article-scope.mjs)
 import type { IslandOptions } from "./index";
 
 // What the island pages render: one component each, inside the content (site copy and article list, which the legacy
