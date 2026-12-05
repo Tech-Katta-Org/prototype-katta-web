@@ -1707,8 +1707,9 @@ body.past-story .play3d { visibility: hidden; }
 .cb-inc b { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .cb-item:hover, .cb-inc:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
 .cb-item:focus-visible, .cb-inc:focus-visible { outline: 2px solid var(--focus, var(--sky)); outline-offset: -2px; }
-.dash-more .dash-links { margin-top: 16px; }
-.dash-more .dash-links a { display: inline-block; padding: 10px 0; }
+.dash .dash-links { position: relative; z-index: 1; margin-top: 14px; }
+.dash .dash-links a { display: inline-block; padding: 10px 0; }
+.dash-more .dash-recent { margin-top: 0; }
 /* Home's 2D/3D button sits in the figure's top corner: never under the words that overlap the figure's foot on phones, never below the fold */
 .dash-stage > .play3d { top: 96px; bottom: auto; }
 @media (max-width: 760px) { .dash-stage > .play3d { top: 14px; } }

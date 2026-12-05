@@ -91,14 +91,14 @@ export function mount(view, _p, { reduced, go }) {
         ${asking ? `<div class="dash-signin">${signInCard('dashboard')}</div>` : ''}
         ${continueBox}
         ${phoneQ.matches ? '' : `<div class="dash-body"><p class="lead">${locked ? 'Each part of this system is taught by a concept. Signed in, it lights up as you learn.' : 'Tap a part to open its next concept. Green parts are done.'}</p></div>`}
+        ${locked ? '' : '<p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>'}
       </div>
     </section>
-    ${locked ? '' : `<section class="page dash-more">
-      <p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>
-      ${recent.length ? `<div class="dash-recent">
+    ${locked || !recent.length ? '' : `<section class="page dash-more">
+      ${`<div class="dash-recent">
         <h2 class="sub-h">Recently completed</h2>
         <ol class="recent">${recent.map((a) => `<li><a href="/learn/${esc(a.section)}/${esc(a.slug)}"><span class="mono">${esc(SECTIONS.find((s) => s.id === a.section)?.name || '')}</span><b>${esc(splitTitle(a.title)[0])}</b></a></li>`).join('')}</ol>
-      </div>` : ''}
+      </div>`}
     </section>`}
     ${footer()}`;
     if (asking) offWire = wireSignInCard(view);

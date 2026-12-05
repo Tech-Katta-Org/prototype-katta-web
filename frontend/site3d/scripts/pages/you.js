@@ -21,7 +21,7 @@ export function mount(view) {
     offWire?.(); offWire = null;
     const a = accountState(), u = a.user, open = gateNow('personal') === 'open'; /* signed in, or sign-in not required: the same rule as Home */
     view.innerHTML = `<section class="page narrow you">
-      <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><span>You</span></nav>
+      <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><span>Your account</span></nav>
       <h1 class="headline"><span class="heavy accent">Your account</span></h1>
       ${u ? `      <div class="you-card glass" data-private><i class="avatar" aria-hidden="true">${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer"/>` : esc((u.name || '?')[0])}</i>
         <div><b>${esc(u.name || 'Signed in')}</b><small class="muted">${esc(u.email || '')} · signed in with Google</small></div>

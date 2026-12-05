@@ -151,7 +151,101 @@ The Description also opened with a long how-to paragraph.
 - Drills stay at /drills and decision guides at /guides, reached from Concepts, Home and search.
 - The sim pages (/simulator/<id>) keep their addresses; only the list moved under Problems.
 
+## Round 2: the same day, after the eight fixes
+
+The owner asked for a second pass ("I want all the clustered things gone from the website. Take decisions yourself."). Nine more
+places did one job twice or carried more than they needed. All nine are fixed.
+
+### 1. Home showed progress three times
+
+**Found.** Under the headline Home had the counts line, eleven part chips with counts, an "Everything here" list and a colour key,
+next to the sidebar's counts. On phones the 3D map pushed everything down.
+
+**Changed.**
+
+- The counts line stays; the chips, the list and the key are gone.
+- The 3D map stays on wide screens only. Phones get the counts and the Continue block.
+- "Revising? One-minute drills · Decision guides" sits under the Continue block. "Recently completed" shows only when there is
+  something in it.
+
+### 2. The sidebar
+
+**Found.**
+
+- Signed out it showed two account rows, "Sign in" and "You".
+- The open section listed up to nine of its articles under its row, with "All N".
+- Drills and decision guides lit "Concepts", which they are not part of.
+
+**Changed.**
+
+- One account row: "Sign in" while signed out, your name once signed in. Both open /me, where signing in and out happen.
+- No article list under a section: the section page and the article's own Previous and Next do that job.
+- Drills and guides light no row.
+
+### 3. The top of an article
+
+**Found.** A lone "Share" button sat above the text, under a rule, after an empty gap. On wide screens the box was empty
+apart from Share.
+
+**Changed.** Share is at the end, beside "Mark complete & next". The box above the text is gone on wide screens; on phones
+it holds only the "On this page" fold.
+
+### 4. Problem guides
+
+**Found.**
+
+- "Solve it on the canvas" was on the first screen twice: the hero button and a card in the right rail.
+- At the end, a "Try the … challenge" box pointed at a challenge, though challenges left the site in round 1.
+
+**Changed.**
+
+- The rail card is gone; the hero button stays.
+- No "Try it" box on a problem's guide, and none anywhere that opens a challenge. Concept and component pages keep the
+  boxes that open a problem.
+
+### 5. List rows
+
+**Found.** The tag on the right of a row often repeated its title ("Caching" next to Caching). On Interview guides every
+answer row said "Read the answer".
+
+**Changed.** A tag shows only when it adds something (Cassandra: "Wide-column database"). Answer rows have no tag.
+
+### 6. The footer
+
+**Found.** Nine links: Home, Learn, Problems, Warm-ups, Start here, Free, What's new, Privacy and Terms.
+
+**Changed.** Six: Learn, Problems, Start here, What's new, Privacy and Terms.
+
+- Home is the sidebar's first row.
+- Warm-ups is a tab of Problems.
+- /free stays for old links but is no longer linked.
+
+### 7. /me
+
+**Found.** Three headings said the same thing ("You", "Your account", "Your account, and what this device keeps."), and a
+"Privacy · Terms" line repeated the footer.
+
+**Changed.**
+
+- One heading, "Your account", and no lead.
+- No Privacy · Terms line.
+- Where signing in is optional (tech.katta.cc), the sign-in card no longer says "Sign in once and everything opens", because
+  everything is already open. It says what signing in adds: the progress is kept in the account, on every device.
+
+### 8. The end of the landing
+
+**Found.** After the canvas glimpse came three path cards ("Not sure where to start?"), which repeat /start, and then "Free
+while in beta". A line under the glimpse also said again that it is free.
+
+**Changed.** One closing block: "Free while in beta", its buttons, and one line, "New here? Pick a path for your experience",
+that opens /start.
+
+### 9. Dead styles
+
+The styles of everything removed above went with it: the part chips, the Home list and its fold, the sidebar's article list,
+the article's tool button and done chip, and the rail card.
+
 ## For tech.katta.cc
 
-None of this is on production yet. The port list in the context repo (06-PLAN, "From the prototype to
+Round 1 is on tech.katta.cc (PR #35 there). Round 2 goes the same way. The port list in the context repo (06-PLAN, "From the prototype to
 tech.katta.cc") lists it.

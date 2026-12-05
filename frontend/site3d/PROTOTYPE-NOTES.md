@@ -307,3 +307,18 @@ same problem. Eight findings, all agreed by the owner and fixed together. `SITE-
   Concepts only.
 - "Ask the interviewer" is off until it launches (owner: "We will launch it later"): `ASK_ON` in
   `frontend/src/practice/review.jsx` hides it everywhere; turning it on is that one line.
+
+### Round 2, the same day (owner: "I want all the clustered things gone from the website. Take decisions yourself.")
+
+Nine more places did one job twice. `SITE-REVIEW.md` ("Round 2") has the detail:
+
+- Home: the counts line only (no part chips, no "Everything here", no key). The 3D map is on wide screens only.
+- Sidebar: one account row ("Sign in", or your name; both open /me), no article list under a section, and drills and
+  guides light no row.
+- Articles: Share sits at the end beside "Mark complete & next"; no empty box above the text.
+- Problem guides: one "Solve it on the canvas" (the hero's). No "Try it" box on a problem's guide, and none anywhere
+  that opens a challenge.
+- List rows: a tag only when it adds something to the title; no "Read the answer" on every answer row.
+- Footer: six links. /me: one heading, no Privacy · Terms line. Where sign-in is optional, the sign-in card says what
+  signing in adds (`OPTIONAL_TEXT` in `gating.js`), not "everything opens".
+- Landing: the path cards are one line to /start inside the one closing block, "Free while in beta".

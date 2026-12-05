@@ -82,6 +82,37 @@ test("signed out, /me is the sign-in card alone; signed in it has the account an
   await expect(page.locator(".you-themes, .you-stats")).toHaveCount(0); // the theme button and the sidebar do those jobs (SITE-REVIEW.md)
 });
 
+test("one of each (round 2, 2026-12-05): one account row, no article list in the sidebar, Share at the end, no second Solve, a six-link footer", async ({ page }) => {
+  await visitor(page, "out");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/learn/concepts");
+  const acct = page.locator("aside.side .side-row[href='/me']");
+  await expect(acct).toHaveText("Sign in");
+  await expect(page.locator("aside.side [data-signin], aside.side [data-signout]")).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await visitor(page, "in");
+  await page.goto("/learn/interview-questions/url-shortener");
+  await expect(acct).toHaveText("Asha");
+  await expect(page.locator("aside.side .side-row.on")).toHaveText(/Interview guides/);
+  await expect(page.locator(".side-sub")).toHaveCount(0);
+  await expect(page.locator(".rd-end [data-share]")).toBeVisible();
+  await expect(page.locator(".prose-head [data-share], .rail-cta, .try-lab")).toHaveCount(0); // a problem's guide: its one Solve is at the top
+  await expect(page.locator("[data-solve]")).toHaveCount(1);
+  await expect(page.locator("footer.foot nav a")).toHaveText(["Learn", "Problems", "Start here", "What's new", "Privacy", "Terms"]);
+  // drills and decision guides belong to no section, so no row is lit (it used to light Concepts)
+  await page.goto("/drills");
+  await expect(page.locator("aside.side .side-row.on")).toHaveCount(0);
+  // list rows: no tag that repeats the title, and no "Read the answer" on every answer row
+  await page.goto("/learn/concepts");
+  await expect(page.locator(".lesson", { hasText: "Caching" }).locator(".l-tag")).toHaveCount(0);
+  await page.goto("/learn/interview-questions");
+  await expect(page.getByText("Read the answer")).toHaveCount(0);
+  // the landing ends with one block: the path cards are one line to /start
+  await page.goto("/");
+  await expect(page.locator(".lab-paths")).toHaveCount(0);
+  await expect(page.locator(".lab-new a[href='/start']")).toBeVisible();
+});
+
 test("signed out: the workspace is locked and loads no island", async ({ page }) => {
   await visitor(page, "out");
   const asked: string[] = [];
