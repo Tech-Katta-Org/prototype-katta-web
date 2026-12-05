@@ -228,7 +228,7 @@ export function llmsTxt(site, pages) {
 // Vite plugin. It reads the content folder when the build can see it (a build from the whole repository),
 // else the live API. If neither works it says so and writes nothing: the addresses still open through the
 // /dashboard/* rewrite in vercel.json, just without their own titles.
-export default function articlePages(contentDir, api = "https://tech-api.katta.cc") {
+export default function articlePages(contentDir, api = "https://prototype-api.katta.cc") {
   let outDir = "dist";
   return {
     name: "article-pages",

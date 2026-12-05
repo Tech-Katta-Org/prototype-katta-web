@@ -3,7 +3,7 @@ import { localApi, questionCount } from "./api";
 
 // Learning paths (/start), the progress panel on Home, "Updated" on articles and the changelog: all from content and this browser's own record.
 
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 async function visitor(page: Page) {
   await localApi(page, true);

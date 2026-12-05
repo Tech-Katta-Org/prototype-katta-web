@@ -3,7 +3,7 @@
 import { ARTICLES_FALLBACK } from './data/articles.js';
 import { accountState } from './account.js';
 
-export const API = 'https://tech-api.katta.cc';
+export const API = 'https://prototype-api.katta.cc';
 export const SECTIONS = [
   { id: 'concepts', name: 'Concepts', groups: [['core', 'Core'], ['patterns', 'Patterns'], ['specialised', 'Specialised data']] },
   { id: 'components', name: 'Components', groups: [['data', 'Data stores and search'], ['streams', 'Streams and workflows'], ['edge', 'Gateways and coordination']] },

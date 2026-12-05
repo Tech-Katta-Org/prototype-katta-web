@@ -5,7 +5,7 @@ import { localApi } from "./api";
 // LCP and the long tasks come from PerformanceObserver (blocking = the sum of each long task's time over 50 ms), over the first 6 s after the page has loaded.
 // Targets (median of 3): / and /home: LCP <= 2.5 s, blocking <= 300 ms; an article: LCP <= 2.5 s; a tap on a link in the first seconds navigates within 300 ms.
 // A busy shared runner gets 1.5x (process.env.CI), never a laptop. The numbers are printed ("FIRST VIEW ...") and kept as annotations.
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 const SLACK = process.env.CI ? 1.5 : 1, RUNS = 3, WINDOW_MS = 6000;
 const TARGET = { lcp: 2500 * SLACK, blocking: 300 * SLACK, tap: 300 * SLACK };

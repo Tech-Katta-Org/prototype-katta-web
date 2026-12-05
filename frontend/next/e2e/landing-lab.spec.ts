@@ -4,7 +4,7 @@ import { localApi } from "./api";
 // The landing as a practice lab (no sign-in): the "Fix the failing system" demo runs the real judge, the counts are the API's, /free lists the free shelf,
 // and the first Submit on a problem shows a compact result card.
 
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 async function signedOut(page: Page) {
   await localApi(page, false);

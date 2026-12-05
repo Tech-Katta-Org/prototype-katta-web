@@ -7,7 +7,7 @@ import { expectTabClear } from "./report-tab";
 //  - the Report tab is the owner's blue side tab on the right edge (at most 20 px wide, in the page margin): it covers no control and no more than 4 px of any text (report-tab.ts);
 //  - the hint under the hero buttons is a solid pill, and nothing of the 3D scene shows through or over it;
 //  - the first-visit tour offer, when it is shown, has both buttons whole, clear of the tab bar, and they work.
-const API = "https://tech-api.katta.cc", CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
+const API = "https://prototype-api.katta.cc", CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 const SIZES: [number, number][] = [[320, 579], [360, 740], [390, 844], [402, 714], [430, 932], [768, 1024], [1366, 900]];
 
 async function open(page: Page, path: string, theme: string) {

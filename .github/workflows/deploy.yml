@@ -70,6 +70,13 @@ jobs:
           printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
           rm -f dist/sitemap.xml
           printf '\n/*\n  X-Robots-Tag: noindex, nofollow\n' >> dist/_headers
+      # Cloudflare adds its Web Analytics script to prototype.katta.cc's pages; allow it in the site's CSP here
+      # (tech.katta.cc gets no such script, and its CSP stays as it is).
+      - name: Allow Cloudflare's analytics script
+        run: |
+          sed -i -e 's#script-src \([^;]*\)#script-src \1 https://static.cloudflareinsights.com#g' \
+                 -e 's#connect-src \([^;]*\)#connect-src \1 https://cloudflareinsights.com#g' dist/_headers
+          grep -q 'static.cloudflareinsights.com' dist/_headers
       - name: Deploy
         run: npx --yes wrangler@4 deploy --config hosting/wrangler.jsonc
         env:

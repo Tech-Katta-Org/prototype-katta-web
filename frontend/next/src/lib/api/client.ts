@@ -1,7 +1,7 @@
 import type { ArticleResponse, ArticlesResponse, SiteResponse } from "./types";
 
 /** Base URL of the content API. Defaults to production; VITE_API_BASE points a local build elsewhere. */
-export const API_BASE = (import.meta.env.VITE_API_BASE ?? "https://tech-api.katta.cc").replace(/\/$/, "");
+export const API_BASE = (import.meta.env.VITE_API_BASE ?? "https://prototype-api.katta.cc").replace(/\/$/, "");
 
 export class ApiError extends Error {
   override readonly name = "ApiError";

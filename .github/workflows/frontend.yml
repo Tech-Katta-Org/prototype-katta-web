@@ -97,5 +97,5 @@ jobs:
         run: npm ci --prefix .. && npm ci --prefix ../../backend && npm ci
       - name: Install the browser
         run: npx playwright install --with-deps chromium
-      - name: End-to-end tests (the whole build, served the way the host serves it, against tech-api.katta.cc)
+      - name: End-to-end tests (the whole build, served the way the host serves it, against prototype-api.katta.cc)
         run: npm run e2e

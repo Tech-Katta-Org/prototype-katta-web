@@ -21,7 +21,7 @@
 // the account) are asked with the sign-in cookie, and forgotten when someone signs in or out (tkWho). The few that every page
 // needs, and a problem's own text, are asked for here, before any script has loaded.
 (function () {
-  var API = "https://tech-api.katta.cc", WHO = /^\/v1\/(lab|stories|articles\/[^?]+|me|auth\/config)$/, held = {}, who;
+  var API = "https://prototype-api.katta.cc", WHO = /^\/v1\/(lab|stories|articles\/[^?]+|me|auth\/config)$/, held = {}, who;
   function ask(path) {
     var o = { headers: { accept: "application/json" } };
     if (WHO.test(path)) o.credentials = "include";

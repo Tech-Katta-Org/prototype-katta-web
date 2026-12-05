@@ -4,7 +4,7 @@ import { lite3d } from "./lite3d";
 
 // The real site, end to end: every address opens the right page, the workspace runs, the lock holds, search, theme, phones.
 
-const API = "https://tech-api.katta.cc";
+const API = "https://prototype-api.katta.cc";
 const CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 /** the visitor: sign-in off (nothing locked), signed out with sign-in on (the lock), or signed in */
 async function visitor(page: Page, who: "off" | "out" | "in") {

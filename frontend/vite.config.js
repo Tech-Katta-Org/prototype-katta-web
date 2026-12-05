@@ -15,5 +15,5 @@ return html.replace("</title>",`</title><link rel="preconnect" href="${api}" cro
 export const FONT_PRELOAD=[/instrument-sans-latin-wght-normal/,/source-serif-4-latin-wght-normal/];
 export function fontPreload(){return{name:"font-preload",transformIndexHtml(html,ctx){if(!ctx.bundle)return html;const files=Object.keys(ctx.bundle).filter(f=>f.endsWith(".woff2")&&FONT_PRELOAD.some(r=>r.test(f)));
 return html.replace("</title>",`</title>${files.map(f=>`<link rel="preload" as="font" type="font/woff2" href="/${f}" crossorigin/>`).join("")}`)}}}
-export default defineConfig(({mode})=>{const api=(loadEnv(mode,__dirname,"VITE_").VITE_API_BASE||"https://tech-api.katta.cc").replace(/\/$/,"");
+export default defineConfig(({mode})=>{const api=(loadEnv(mode,__dirname,"VITE_").VITE_API_BASE||"https://prototype-api.katta.cc").replace(/\/$/,"");
 return{plugins:[apiHints(api),fontPreload(),figManifest(resolve(__dirname,"src/figs")),articlePages(resolve(__dirname,"../content"),api)],define:{__BUILD_DATE__:JSON.stringify(built)},build:{rollupOptions:{input:{main:resolve(__dirname,"index.html"),dashboard:resolve(__dirname,"dashboard/index.html"),analytics:resolve(__dirname,"analytics/index.html")}}}}});
