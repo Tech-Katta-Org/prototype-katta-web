@@ -245,7 +245,7 @@ that opens /start.
 The styles of everything removed above went with it: the part chips, the Home list and its fold, the sidebar's article list,
 the article's tool button and done chip, and the rail card.
 
-## Round 3: the pages the first two rounds did not cover (2026-12-06)
+## Round 3: the pages the first two rounds did not cover (2026-12-05, late)
 
 The rest of the site was checked the same way: Problems (both tabs), a problem's page, the Sandbox, Start here, drills,
 decision guides, What's new, Components, Real systems, Privacy, Terms and the page for an unknown address, on desktop
@@ -260,7 +260,8 @@ and phone. Most were already clean. Five things were fixed:
    hash-routed dashboard keeps its "← Problems" link.
 4. **Tags were cut short** ("Wide-column databa…" on Components). They have room for their full name now.
 5. **What's new stopped at 29 November**, though a lot changed since. It has a 5 December entry. Its text lives with
-   the rest of the site copy in `tech-katta-api` (`content/site.json`), so both sites show it.
+   the rest of the site copy in each site's API (`content/site.json`): `tech-katta-api` #56 for tech.katta.cc and
+   `prototype-katta-api` #24 for the prototype.
 
 **Checked and kept:** the Warm-ups tab, drills, decision guides, Real systems and the unknown-address page. The
 sidebar highlight that seemed out of place on the Warm-ups tab was the highlight caught sliding between rows.

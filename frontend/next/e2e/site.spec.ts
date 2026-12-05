@@ -116,7 +116,7 @@ test("one of each (round 2, 2026-12-05): one account row, no article list in the
   await expect(page.locator(".lab-new a[href='/start']")).toBeVisible();
 });
 
-test("round 3 (2026-12-06): problem rows carry no repeated label, and /start's buttons line up", async ({ page }) => {
+test("round 3 (2026-12-05): problem rows carry no repeated label, and /start's buttons line up", async ({ page }) => {
   await visitor(page, "in");
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/problems");
