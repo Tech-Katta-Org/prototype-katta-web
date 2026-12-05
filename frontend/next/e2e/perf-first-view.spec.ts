@@ -162,25 +162,26 @@ test("a weak phone (4 cores, iPhone-like) starts the 3D by itself, and Try it in
   await page.addInitScript(() => { Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 4 }); Object.defineProperty(navigator, "deviceMemory", { get: () => 4 }); });
   await page.addInitScript(countGl);
   try {
+    // Home has no 3D on phones since 2026-12-05 (round 2, SITE-REVIEW.md), so the landing's story carries this check
     await page.goto("/home");
-    await expect(page.locator(".dash-stage[data-three='on']")).toBeVisible({ timeout: 40_000 });
-    expect(await gl(page), "Home drew 3D by itself").toBeGreaterThan(0);
+    await expect(page.locator(".dash-stage, .dash-stage canvas")).toHaveCount(0);
+    await page.goto("/");
+    await page.evaluate(() => scrollTo(0, 900)); // on a phone the button shows once the story has started (the first screen has its own hint)
+    await expect(page.locator(".stage[data-three='on']")).toBeVisible({ timeout: 40_000 });
+    expect(await gl(page), "the landing drew 3D by itself").toBeGreaterThan(0);
     // Try it in 2D: the picture, the context given back, the choice kept
     await page.locator(".play3d.to2d").click();
-    await expect(page.locator(".dash-stage[data-three='poster']")).toBeVisible();
-    await expect(page.locator(".dash-stage canvas")).toHaveCount(1);
+    await expect(page.locator(".stage[data-three='poster']")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("tk-view-2d"))).toBe("1");
     await expect(page.locator(".play3d")).toHaveText("Try it in 3D");
-    // the other pages follow: the landing keeps the poster and starts nothing
-    const before = await gl(page);
-    await page.goto("/");
+    // the next visit keeps the poster and starts nothing
+    await page.reload();
     await expect(page.locator("img.poster")).toBeVisible();
-    await expect(page.locator(".play3d")).toHaveText("Try it in 3D");
     await page.waitForTimeout(8000);
     expect(await gl(page), "the landing started nothing").toBe(0);
-    await page.evaluate(() => scrollTo(0, 900)); // on a phone the button shows once the story has started (the first screen has its own hint)
+    await page.evaluate(() => scrollTo(0, 900));
     await expect(page.locator(".play3d")).toBeVisible();
-    expect(before).toBeGreaterThan(0);
+    await expect(page.locator(".play3d")).toHaveText("Try it in 3D");
     // back to 3D
     await page.locator(".play3d").click();
     await expect(page.locator(".stage[data-three='on']")).toBeVisible({ timeout: 40_000 });
