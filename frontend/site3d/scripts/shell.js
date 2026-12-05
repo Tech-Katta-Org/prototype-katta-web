@@ -1,11 +1,12 @@
 // The app's frame for everything past the landing: a left sidebar on wide screens (after tech.katta.cc's own: the Dashboard,
-// then Learn by section with how much is read, the open section's articles under it, then Practice; the active row's
+// then Learn by section with how much is read, then Solve, then one account row: "Sign in" while signed out, your name once signed in,
+// both opening /me, where signing in and out happen; since 2026-12-05 there is no list of a section's articles under its row, SITE-REVIEW.md round 2; the active row's
 // fill slides between rows; "[" folds it to a rail of icons) and the glass bottom bar on phones. The landing keeps
 // its own top bar; this frame is for working in the app.
-import { listNow, listArticles, splitTitle, SECTIONS } from './articles.js';
+import { listNow, listArticles, SECTIONS } from './articles.js';
 import { INCIDENTS } from './sim.js';
 import { store } from './store.js';
-import { accountState, onAccount, signOut } from './account.js';
+import { accountState, onAccount } from './account.js';
 import { openSignIn } from './signin.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -52,29 +53,15 @@ const RAIL_KEY = 'tk-r3d-side';
 let side = null, railSaved = false, here = { nav: '', path: '' }, openHere = false;
 try { railSaved = localStorage.getItem(RAIL_KEY) === 'rail'; } catch { /* storage blocked */ }
 
-/** The account slot above You is always drawn, so nothing moves when the sign-in check answers: "Sign in" while signed out or not yet known (also when sign-in
- *  is unavailable: its card then says so), "Sign out" once signed in (the You row carries the name). */
-function accountRow() {
-  const a = accountState();
-  const inn = !!a.user;
-  return `<button type="button" class="side-row" ${inn ? 'data-signout title="Sign out"' : 'data-signin title="Sign in"'}><svg viewBox="0 0 24 24" aria-hidden="true">${inn ? '<path d="M10 4H5.5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1H10"/><path d="M20 12H10M16.5 8.5 20 12l-3.5 3.5"/>' : '<path d="M14 4h4.5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H14"/><path d="M4 12h10M10.5 8.5 14 12l-3.5 3.5"/>'}</svg><span class="lbl">${inn ? 'Sign out' : 'Sign in'}</span></button>`;
-}
-
 function draw() {
   const list = listNow(), { nav, path } = here;
-  const sec = (path.match(/^\/learn\/([\w-]+)/) || [])[1] || (nav === 'learn' ? 'concepts' : '');
-  const slug = (path.match(/^\/learn\/[\w-]+\/([\w-]+)/) || [])[1];
+  // only a section's own pages light its row: drills and decision guides are Learn pages of no section, so no row is lit there
+  const sec = (path.match(/^\/learn\/([\w-]+)/) || [])[1] || '';
   const onList = nav === 'problems' && path === '/problems';
   // Solve is two rows since 2026-12-05 (SITE-REVIEW.md): Problems (its page has the Problems | Warm-ups filter) and the Sandbox
   const active = nav === 'learn' ? sec : nav === 'sim' || onList ? 'problems' : nav === 'problems' ? (path === '/problems/sandbox' ? 'sandbox' : 'problems') : nav;
   const row = (p, label = p.name) => { const t = p.section || p.id === 'problems' ? tally(p.id, list) : null;
-    return `<a class="side-row${p.id === active ? ' on' : ''}" href="${p.href}" title="${esc(label)}" ${label !== p.name ? 'data-private ' : ''}${p.id === active ? 'aria-current="page"' : ''}>${icon(p)}<span class="lbl">${esc(label)}</span>${t ? `<small class="lbl">${t.done}/${t.total}</small>` : ''}</a>`; };
-  const sub = (id) => { if (id !== sec || !slug) return ''; const read = store.get().read;
-    // a long section (29 questions) would push Practice off screen, so the list is a window round where you are, plus "All"
-    const all = list.filter((a) => a.section === id), at = all.findIndex((a) => a.slug === slug), WIN = 9;
-    const from = all.length > WIN + 3 ? Math.max(0, Math.min(at - 4, all.length - WIN)) : 0, shown = all.length > WIN + 3 ? all.slice(from, from + WIN) : all;
-    const more = shown.length < all.length ? `<a href="/learn/${id}" class="all">All ${all.length}<i aria-hidden="true"></i></a>` : '';
-    return `<div class="side-sub lbl">${shown.map((a) => `<a href="/learn/${a.section}/${a.slug}" class="${a.slug === slug ? 'on' : ''}${read[`${a.section}/${a.slug}`] ? ' done' : ''}"><i aria-hidden="true"></i>${esc(splitTitle(a.title)[0])}</a>`).join('')}${more}</div>`; };
+    return `<a class="side-row${p.id === active ? ' on' : ''}" href="${p.href}" title="${esc(label)}" ${label !== p.name && label !== 'Sign in' ? 'data-private ' : ''}${p.id === active ? 'aria-current="page"' : ''}>${icon(p)}<span class="lbl">${esc(label)}</span>${t ? `<small class="lbl">${t.done}/${t.total}</small>` : ''}</a>`; };
   side.innerHTML = `
     <div class="side-top"><a class="logo" href="/" aria-label="tech katta, the landing page"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span class="lbl">tech katta</span></a>
       <button type="button" class="side-btn icon-btn" data-rail aria-label="Fold the sidebar" title="Fold the sidebar  [">${`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.rail}</svg>`}</button></div>
@@ -82,18 +69,15 @@ function draw() {
       <button type="button" class="side-row" data-search title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span class="lbl">Search</span><small class="lbl">⌘K</small></button>
       ${row(PLACES[0])}
       <p class="side-head lbl">Learn</p>
-      ${PLACES.filter((p) => p.section).map((p) => row(p) + sub(p.id)).join('')}
+      ${PLACES.filter((p) => p.section).map((p) => row(p)).join('')}
       ${row(PLACES.find((p) => p.id === 'quick-notes'))}
       <p class="side-head lbl">Solve</p>
       ${['problems', 'sandbox'].map((id) => row(PLACES.find((p) => p.id === id))).join('')}
       <p class="side-head lbl">Account</p>
-      ${accountRow()}
-      ${row(PLACES.find((p) => p.id === 'you'), accountState().user?.name || accountState().user?.email)}
+      ${row(PLACES.find((p) => p.id === 'you'), accountState().user?.name || accountState().user?.email || 'Sign in')}
     </nav>
     <div class="side-foot"><button class="theme" type="button" data-theme-btn></button></div>`;
   side.querySelector('[data-rail]').addEventListener('click', toggleRail);
-  side.querySelector('[data-signin]')?.addEventListener('click', () => openSignIn());
-  side.querySelector('[data-signout]')?.addEventListener('click', () => signOut());
   document.dispatchEvent(new CustomEvent('tk-theme-buttons'));
   requestAnimationFrame(placeMark);
 }

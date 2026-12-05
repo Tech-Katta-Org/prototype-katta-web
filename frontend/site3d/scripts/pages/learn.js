@@ -5,6 +5,10 @@ import { listArticles, listNow, splitTitle, SECTIONS, FREE } from '../articles.j
 import { store } from '../store.js';
 import { footer } from './landing.js';
 import { PLACES } from '../shell.js';
+// a row's tag shows only when it adds something: not when it repeats the title (Caching, "caching"), and never on the answer rows
+// (each would say the same thing), since 2026-12-05, SITE-REVIEW.md round 2
+const words = (t = '') => new Set(t.toLowerCase().match(/[a-z]{4,}/g)?.map((w) => w.replace(/s$/, '')) || []);
+const tagFor = (a, h) => { const tw = words(a.tag), hw = words(h); return !a.tag || [...tw].some((w) => hw.has(w)) ? '' : tagText(a.tag); };
 const tagText = (t = '') => t.toLowerCase().replace(/^./, (c) => c.toUpperCase()).replace(/\b(cap|cdc|api|sql|ai|cdn)\b/gi, (w) => w.toUpperCase());
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -54,7 +58,7 @@ export function mount(view, [sectionId], { reduced }) {
                     <span class="st" role="img" aria-label="${isRead ? 'Done' : 'Not started'}">${isRead ? '<i class="tk" aria-hidden="true"></i>' : ''}</span>
                     <span class="l-n mono">${String(i + 1).padStart(2, '0')}</span>
                     <span class="l-main"><b>${esc(h)}${a.access === 'free' ? FREE : ''}</b><span class="muted">${esc(rest || a.dek)}</span></span>
-                    <span class="l-tag mono">${ans ? 'Read the answer' : esc(tagText(a.tag))}</span>
+                    ${!ans && tagFor(a, h) ? `<span class="l-tag mono">${esc(tagFor(a, h))}</span>` : ''}
                   </a></li>`; }).join('')}
               </ol>
             </section>`; }).join('')}
