@@ -5,14 +5,16 @@
 // the box is ticked (it is inert, and the API refuses a sign-in without the terms anyway). When sign-in cannot be reached the
 // card says so and nothing opens.
 import { accountState, onAccount, renderGoogleButton, setTermsChoice, signInUnavailable, startAccount } from './account.js';
-import { accountCopy, CARD, NOT_NOW, UNAVAILABLE } from './gating.js';
+import { accountCopy, CARD, NOT_NOW, OPTIONAL_TEXT, UNAVAILABLE } from './gating.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let open = null;
 
 /** the card's HTML: kind is "article" | "problem" | "page" | "action" (the wording in gating.js CARD) */
 export function signInCard(kind = 'article', { id = '' } = {}) {
-  const c = CARD[kind] || CARD.page, acc = accountCopy() || {};
+  // where signing in is optional (tech.katta.cc) everything is already open, so the card says what signing in adds instead
+  const c0 = CARD[kind] || CARD.page, acc = accountCopy() || {};
+  const c = accountState().required === false ? { title: kind === 'action' || kind === 'problem' ? c0.title : 'Sign in to keep your progress', text: OPTIONAL_TEXT } : c0;
   return `<aside class="gate-card si-card" data-si="${esc(kind)}"${id ? ` id="${esc(id)}"` : ''} aria-label="${esc(c.title)}">
     <h2>${esc(c.title)}</h2><p class="si-text">${esc(c.text)}</p>
     <div class="si-body">

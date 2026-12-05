@@ -6,9 +6,8 @@ import { createWorld } from '../world-lazy.js';
 import { posterHtml, followTheme } from '../story.js';
 import { listArticles, listNow, splitTitle, SECTIONS } from '../articles.js';
 import { store } from '../store.js';
-import { KIND_PASTEL } from '../palette.js';
 import { footer } from './landing.js';
-import { PLACES, tally } from '../shell.js';
+import { tally } from '../shell.js';
 import { gateNow, watchGate } from '../gating.js';
 import { signInCard, wireSignInCard } from '../signin.js';
 import { summary, chosenPath } from '../paths.js';
@@ -36,7 +35,6 @@ const SYSTEM = {
   paths: { u1: ['users', 'cdn'], u2: ['users', 'gw'], g1: ['gw', 'a1'], g2: ['gw', 'a2'], c1: ['a1', 'cache'], d1: ['a1', 'db'], d2: ['a2', 'db'],
     s: ['db', 'shards'], r: ['db', 'rep'], k: ['a2', 'kafka'], w: ['kafka', 'workers'], x: ['workers', 'special'] },
 };
-const pd = (kind) => `<i class="pdot" style="--c:var(--${KIND_PASTEL[kind]})" aria-hidden="true"></i>`;
 let islandsPrefetched = false;
 const prefetchIslands = () => {
   if (islandsPrefetched || navigator.connection?.saveData) return;
@@ -46,7 +44,7 @@ const prefetchIslands = () => {
 };
 
 export function mount(view, _p, { reduced, go }) {
-  const phoneQ = matchMedia('(max-width: 760px)'); let partsOpen = false;
+  const phoneQ = matchMedia('(max-width: 760px)');
   let world = null, alive = true, offWire = null, offGate = null; let offTheme = null;
   // signed out (or not known yet): no progress, no recent work, no counts; the sign-in card stands in their place
   const draw = (list) => {
@@ -84,45 +82,35 @@ export function mount(view, _p, { reduced, go }) {
     // your progress in one row, with the same totals the sidebar shows (shell.js tally); the concepts count only while the headline does not say it
     const tc = tally('concepts', list), tp = tally('problems', list), tw = tally('practice', list);
     const progRow = locked ? '' : `<p class="prog-line" aria-label="Your progress">${conceptsRead ? '' : `<span><b>${tc.done}</b> of ${tc.total} concepts</span>`}<span><b>${tp.done}</b> of ${tp.total} problems</span><span><b>${tw.done}</b> of ${tw.total} warm-ups</span>${pg?.weakest ? `<span class="prog-weak">Weakest: <a href="/problems/${esc(pg.weakest.slug)}">${esc(pg.weakest.name)}</a></span>` : ''}${!pg?.path && !Object.keys(read).length && !tp.done && !tw.done ? '<span><a href="/start">New here? Pick a path</a></span>' : ''}</p>`;
-    const fold = phoneQ.matches && !partsOpen; // phones: the 11 chips fold behind one line, so the page stays short (the 3D figure above does the same job); a fold the reader opened stays open across redraws
     view.innerHTML = `
     <section class="dash${locked ? ' locked' : ''}">
-      <div class="dash-stage">${posterHtml('home')}<canvas></canvas><div class="overlay" aria-hidden="true"></div></div>
+      ${phoneQ.matches ? '' : `<div class="dash-stage">${posterHtml('home')}<canvas></canvas><div class="overlay" aria-hidden="true"></div></div>`}
       <div class="dash-copy">
         <div class="dash-head">
         <h1 class="headline"><span class="thin">The system you can explain</span><span class="heavy accent">${conceptsRead ? `${conceptsRead} of ${concepts.length} concepts done` : 'Grows as you learn'}</span></h1>${progRow}</div>
         ${asking ? `<div class="dash-signin">${signInCard('dashboard')}</div>` : ''}
         ${continueBox}
-        ${locked ? `<div class="dash-body"><p class="lead">Each part of this system is taught by a concept. Signed in, it lights up as you learn.</p></div>` : `<div class="dash-body"><p class="lead">Tap a part to open its next concept. Amber: started. Green: done.</p>
-        <details class="dash-fold"${fold ? '' : ' open'}><summary>All parts <span class="mono">${rowsIds.filter((id) => partInfo(id).r).length} of ${rowsIds.length} started</span></summary><ul class="dash-parts" aria-label="System parts and concepts">${rowsIds.map((id) => { const m = MAP[id], { cs, r, tone } = partInfo(id), target = cs.find((x) => !isRead(x)) || cs[0]; return target ? `<li><a class="part-chip ${tone}" href="/learn/concepts/${esc(target.slug)}">${pd(m.kind)}<span>${esc(m.name)}</span><span class="mono">${r}/${cs.length}</span></a></li>` : ''; }).join('')}</ul></details></div>`}
+        ${phoneQ.matches ? '' : `<div class="dash-body"><p class="lead">${locked ? 'Each part of this system is taught by a concept. Signed in, it lights up as you learn.' : '<span class="if-3d">Tap a part to open its next concept. Green parts are done, amber ones started.</span><span class="if-flat">Each part of this system is taught by a concept.</span>'}</p></div>`}
+        ${locked ? '' : '<p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>'}
       </div>
     </section>
-    ${locked ? '' : `<section class="page dash-more">
-      <div class="dash-cols">
-      <div>
-      <h2 class="sub-h">Everything here</h2>
-      <ul class="place-list">
-        ${PLACES.filter((p) => p.section || p.id === 'practice').map((p) => { const t = tally(p.id, list);
-          return `<li style="--c:var(--${p.colour})"><a href="${p.href}"><i class="pdot" aria-hidden="true"></i><b>${esc(p.name)}</b><span class="mono">${t.done} of ${t.total}</span></a></li>`; }).join('')}
-      </ul>
-      <p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>
-      </div>
-      <div class="dash-recent">
+    ${locked || !recent.length ? '' : `<section class="page dash-more">
+      ${`<div class="dash-recent">
         <h2 class="sub-h">Recently completed</h2>
-        ${recent.length ? `<ol class="recent">${recent.map((a) => `<li><a href="/learn/${esc(a.section)}/${esc(a.slug)}"><span class="mono">${esc(SECTIONS.find((s) => s.id === a.section)?.name || '')}</span><b>${esc(splitTitle(a.title)[0])}</b></a></li>`).join('')}</ol>` : '<p class="muted empty">Nothing yet. An article counts once you mark it complete at the end.</p>'}
-      </div>
-      </div>
+        <ol class="recent">${recent.map((a) => `<li><a href="/learn/${esc(a.section)}/${esc(a.slug)}"><span class="mono">${esc(SECTIONS.find((s) => s.id === a.section)?.name || '')}</span><b>${esc(splitTitle(a.title)[0])}</b></a></li>`).join('')}</ol>
+      </div>`}
     </section>`}
     ${footer()}`;
     if (asking) offWire = wireSignInCard(view);
-    view.querySelector('.dash-fold')?.addEventListener('toggle', (e) => { if (phoneQ.matches) partsOpen = e.currentTarget.open; });
     view.querySelector('.cb-solve')?.addEventListener('pointerenter', prefetchIslands, { once: true });
     view.querySelector('.cb-solve')?.addEventListener('focus', prefetchIslands, { once: true });
 
+    // phones have no 3D map (it filled a screen under the Continue block; 2026-12-05 round 2, SITE-REVIEW.md): nothing to draw
     const stage = view.querySelector('.dash-stage');
+    if (!stage) { offTheme?.(); offTheme = null; world?.destroy(); world = null; return; }
     offTheme?.(); offTheme = followTheme(stage);
     world?.destroy(); world = null;
-    try { world = createWorld(stage.querySelector('canvas'), stage.querySelector('.overlay'), { reduced, label: 'Your system, part by part. Tap a part to open its next concept; the list under it does the same.', onFail: () => stage.classList.add('flat') }); } catch { world = null; }
+    try { world = createWorld(stage.querySelector('canvas'), stage.querySelector('.overlay'), { reduced, label: 'Your system, part by part. Tap a part to open its next concept.', onFail: () => stage.classList.add('flat') }); } catch { world = null; }
     stage.classList.toggle('flat', !world);
     if (!world) return;
     world.setSystem(SYSTEM);
@@ -130,7 +118,7 @@ export function mount(view, _p, { reduced, go }) {
     world.setCamera({ t: f.t, dist: f.dist * (phone ? (innerWidth < 380 ? 0.86 : 0.78) : 0.9), az: 40, el: 34, sx: phone ? 0.5 : (innerWidth >= 1700 ? 0.74 : 0.7), sy: phone ? 0.4 : 0.54, phoneSy: 0.47 }, { instant: true });
     world.setLabelBand(phone ? 0.98 : 0.94); world.setLabelTop(10); world.setLabelMode(phone ? 'edge' : 'free');
     const parts = {}, labels = {};
-    for (const id of rowsIds) { const { cs, r, tone } = partInfo(id); parts[id] = tone; labels[id] = [innerWidth < 380 ? '' : `${r}/${cs.length}`, tone]; /* 320 px phones: counts live in the list below, so the pills stay short */ }
+    for (const id of rowsIds) { const { tone } = partInfo(id); parts[id] = tone; labels[id] = ['', tone]; /* the pills carry the name and the colour only: the counts are the sidebar's and the line under the title (round 2) */ }
     parts.a2 = parts.a1;
     // wide screens: every label stays, but none may sit left of the intro text's right edge (the laptop's "Users" pill shifts right instead of over the words)
     world.setLabelMinX(phone ? 0 : (view.querySelector('.dash-body')?.getBoundingClientRect().right || 0) + 8 - stage.getBoundingClientRect().left); // overlay coordinates start at the stage's left edge
@@ -148,8 +136,8 @@ export function mount(view, _p, { reduced, go }) {
   listArticles().then((l) => { if (alive && JSON.stringify(l) !== JSON.stringify(first)) draw(l); });
   const onProgress = () => { if (alive) draw(listNow()); };
   addEventListener('tk-progress', onProgress);
-  // wider than a phone the fold has no summary to tap, so it must be open; another tab's canvas save or progress redraws Home
-  const onWide = () => { if (!phoneQ.matches) { const d = view.querySelector('.dash-fold'); if (d) d.open = true; } };
+  // crossing the phone width adds or drops the 3D map; another tab's canvas save or progress redraws Home
+  const onWide = () => { if (alive) draw(listNow()); };
   phoneQ.addEventListener('change', onWide);
   const onStorage = (e) => { if (alive && ['tk-lab-v1', 'tk-progress-v1', 'tk-subs-v1', 'tk-r3d-progress'].includes(e.key)) draw(listNow()); };
   addEventListener('storage', onStorage);

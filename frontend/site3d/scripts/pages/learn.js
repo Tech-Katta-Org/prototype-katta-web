@@ -5,6 +5,11 @@ import { listArticles, listNow, splitTitle, SECTIONS, FREE } from '../articles.j
 import { store } from '../store.js';
 import { footer } from './landing.js';
 import { PLACES } from '../shell.js';
+// a row's tag shows only when it adds something: not when it repeats the title (Caching, "caching"), and never on the answer rows
+// (each would say the same thing), since 2026-12-05, SITE-REVIEW.md round 2
+const words = (t = '') => new Set(t.toLowerCase().match(/[a-z]{4,}/g)?.map((w) => w.replace(/s$/, '')) || []);
+const whole = (t, h) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`).test(h); // the tag as whole words of the title (AI is not in "availability")
+const tagFor = (a, h) => { if (!a.tag) return ''; const hw = words(h); return whole(a.tag.toLowerCase(), h.toLowerCase()) || [...words(a.tag)].some((w) => hw.has(w)) ? '' : tagText(a.tag); };
 const tagText = (t = '') => t.toLowerCase().replace(/^./, (c) => c.toUpperCase()).replace(/\b(cap|cdc|api|sql|ai|cdn)\b/gi, (w) => w.toUpperCase());
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -49,12 +54,12 @@ export function mount(view, [sectionId], { reduced }) {
             return `<section class="track-block" id="g-${gi}" data-group="${gid}">
               <div class="track-head"><h2>${esc(name)}</h2></div>
               <ol class="lessons">
-                ${items.map((a, i) => { const [h, rest] = splitTitle(a.title), isRead = read[`${a.section}/${a.slug}`], ans = answers && a.group !== 'start'; return `<li${ans ? ' class="ans"' : ''}>
+                ${items.map((a, i) => { const [h, rest] = splitTitle(a.title), isRead = read[`${a.section}/${a.slug}`], ans = answers && a.group !== 'start', tag = ans ? '' : tagFor(a, h); return `<li${ans ? ' class="ans"' : ''}>
                   <a class="lesson${isRead ? ' done' : ''}" href="/learn/${a.section}/${a.slug}">
                     <span class="st" role="img" aria-label="${isRead ? 'Done' : 'Not started'}">${isRead ? '<i class="tk" aria-hidden="true"></i>' : ''}</span>
                     <span class="l-n mono">${String(i + 1).padStart(2, '0')}</span>
                     <span class="l-main"><b>${esc(h)}${a.access === 'free' ? FREE : ''}</b><span class="muted">${esc(rest || a.dek)}</span></span>
-                    <span class="l-tag mono">${ans ? 'Read the answer' : esc(tagText(a.tag))}</span>
+                    ${tag ? `<span class="l-tag mono">${esc(tag)}</span>` : ''}
                   </a></li>`; }).join('')}
               </ol>
             </section>`; }).join('')}

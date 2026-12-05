@@ -1,11 +1,11 @@
-// The sections of the landing under the 3D story: a glimpse of the design canvas, the three learning paths, and what is free.
+// The sections of the landing under the 3D story: a glimpse of the design canvas, then one closing block (free while in beta,
+// sign in, and a line to the paths on /start). Since 2026-12-05 (round 2, SITE-REVIEW.md) the three path cards are that one
+// line: /start has the paths in full.
 // The glimpse is the canvas every problem opens in (the React island, /3d/islands), drawn as plain HTML in its own layout: its
 // parts rail (Edge, Compute, Data), the URL shortener's starting design and its "1 thing to fix" bar. It loads nothing extra,
 // so the landing's first view keeps its budget. Every part, arrow and button in it is a button: tapping one asks for the
 // sign-in (landing.js wires the taps; owner, 2026-12-05). It replaced the "Fix the failing system" chart demo.
 import { esc } from '../ui.js';
-import { PATHS } from '../paths.js';
-import { listNow, splitTitle } from '../articles.js';
 import { KIND_PASTEL } from '../palette.js';
 
 /** the canvas's parts rail, in its order and groups (frontend/src/lab: paletteV2); each with the 3D kind whose pastel it wears */
@@ -30,8 +30,6 @@ export const chapterCounts = (list) => {
     questions: n((a) => a.section === 'interview-questions' && a.group !== 'start'), systems: n((a) => a.section === 'real-systems') };
 };
 
-const firstStep = (p, list) => { const a = list.find((x) => `${x.section}/${x.slug}` === p.steps[0]); return a ? splitTitle(a.title)[0] : ''; };
-
 /** the glimpse of the canvas: every control is a button with data-cv (what was tapped), wired in landing.js */
 export function canvasHtml() {
   const node = ([name, group, kind, note]) => `<button type="button" class="cv-node" data-cv="${esc(name)}" data-group="${group.toLowerCase()}">${dot(kind)}<span class="cv-nm"><b>${esc(name)}</b><span>${esc(group)}</span></span>${note ? `<span class="cv-note mono">${esc(note)}</span>` : ''}</button>`;
@@ -50,7 +48,6 @@ export function canvasHtml() {
 }
 
 export function sectionsHtml() {
-  const list = listNow();
   return `
   <div class="lab-sections">
   <section class="page lab-canvas" id="demo" aria-labelledby="demo-h">
@@ -58,16 +55,12 @@ export function sectionsHtml() {
     <h2 class="headline" id="demo-h"><span class="thin">Design it on the canvas</span><span class="heavy accent">A judge runs the traffic</span></h2>
     <p class="lead">This is the canvas every problem opens in, with the URL shortener's first design. It fails one check: the server has nowhere to keep the links. Pick a part to fix it.</p>
     ${canvasHtml()}
-    <p class="muted cv-note-under">Free with a Google account. Sign in and you start from your dashboard.</p>
-  </section>
-  <section class="page lab-paths" aria-labelledby="paths-h">
-    <h2 class="sub-h" id="paths-h">Not sure where to start?</h2>
-    <div class="paths mini">${PATHS.map((p) => `<a class="path" href="/start#${p.id}"><span class="mono">${esc(p.years)}</span><b>${esc(p.name)}</b><span class="muted">${esc(p.blurb)}</span><span class="go">First step: <span data-first="${p.id}">${esc(firstStep(p, list))}</span> →</span></a>`).join('')}</div>
   </section>
   <section class="page lab-free" aria-labelledby="free-h">
     <h2 class="sub-h" id="free-h">Free while in beta</h2>
     <p class="lead">Everything is free while Tech Katta is in beta. Sign in with Google and every article, problem and judge opens, and your progress follows you to every device.</p>
     <div class="actions"><button type="button" class="btn dark" data-landing-signin>Sign in with Google<span class="chip">→</span></button><a class="btn light" href="/problems/url-shortener" data-final>Solve your first problem</a></div>
+    <p class="muted lab-new">New here? <a href="/start">Pick a path for your experience</a>: three short reading lists that each end in a problem.</p>
   </section>
   </div>`;
 }

@@ -41,5 +41,7 @@ export const CARD = {
   dashboard: { title: 'Sign in to see your progress', text: 'Free with a Google account. Sign in once and everything opens, on every device.' },
   action: { title: 'Sign in to continue', text: 'Free with a Google account. Sign in once and everything opens, on every device.' },
 };
+/** the card's line where signing in is optional: nothing is locked, so it says what signing in adds */
+export const OPTIONAL_TEXT = 'Free with a Google account. Your progress is kept in your account, on every device.';
 export const UNAVAILABLE = 'Sign-in is unavailable right now. Please try again in a few minutes.';
 export const NOT_NOW = 'Not now';

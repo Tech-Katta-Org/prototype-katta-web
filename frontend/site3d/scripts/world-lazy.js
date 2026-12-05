@@ -77,7 +77,7 @@ export function createWorld(canvas, overlay, opts = {}) {
   let cv = canvas; // the canvas changes when the live 3D is given back: a canvas whose context was released cannot draw again
   const host = canvas.parentElement;
   if (label) { cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', label); }
-  let real = null, dead = false, started = false, failed = false, btn = null, io = null; const ready = [], undo = [];
+  let real = null, dead = false, started = false, failed = false, btn = null, io = null, chose2d = false; const ready = [], undo = [];
   const kept = { system: null, state: null, camera: null, band: null, top: null, minX: null, mode: null, pick: null };
   const setHost = (s) => { if (host) host.dataset.three = s; };
   const can2d = () => !!(host && allow2d && button && (opts.to2d || host.querySelector('img.poster')));
@@ -87,6 +87,7 @@ export function createWorld(canvas, overlay, opts = {}) {
   const onLost = (e) => { e.preventDefault?.(); if (real) back2d(); }; // the browser took the graphics context (a phone short of memory): the flat picture, for this visit only
   const run = async (asked = false) => { // asked: the reader asked for it (a scroll, a tap): its files are requested all at once
     if (started || dead) return; started = true;
+    chose2d = false;
     btn?.remove(); btn = null; undo.forEach((f) => f()); undo.length = 0; setHost('loading');
     try {
       if (!hasWebGL()) throw new Error('no webgl');
@@ -108,6 +109,8 @@ export function createWorld(canvas, overlay, opts = {}) {
     setHost('on'); if (can2d()) offer2d(); ready.splice(0).forEach((f) => f(real));
   };
 
+  /** a start nobody asked for (idle time, coming into view): skipped once the reader has chosen the flat picture */
+  const autoRun = () => { if (!chose2d) run(); };
   const put = (text, aria, cls, onClick) => {
     if (!host || btn) return;
     btn = document.createElement('button'); btn.type = 'button'; btn.className = 'play3d' + cls; btn.textContent = text; btn.setAttribute('aria-label', aria);
@@ -129,7 +132,7 @@ export function createWorld(canvas, overlay, opts = {}) {
     cv.removeEventListener('webglcontextlost', onLost);
     if (real) { try { real.destroy(); } catch { /* gone */ } real = null; }
     const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh; // the old canvas keeps its released context; a new one is made if 3D is asked for again
-    started = false;
+    started = false; chose2d = true; // a start still waiting (the idle-time one) must not bring the 3D back over the reader's choice
     if (host?.querySelector('img.poster')) { setHost('poster'); if (button) offer3d(); } else { failed = true; setHost('none'); opts.onFail?.(); } // no poster (the simulator): its own flat look
   }
 
@@ -137,10 +140,10 @@ export function createWorld(canvas, overlay, opts = {}) {
   if (start === 'manual' || (why === 'reduced-motion') || (why && can2d())) { if (button) offer3d(); else { setHost('none'); opts.onFail?.(); } }
   else if (why) { setHost('none'); opts.onFail?.(); }
   else if (start === 'visible') {
-    if (typeof IntersectionObserver === 'undefined') afterFirstView(run);
-    else { io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); afterFirstView(run); } }, { rootMargin: '200px' }); io.observe(host || cv); }
+    if (typeof IntersectionObserver === 'undefined') afterFirstView(autoRun);
+    else { io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); afterFirstView(autoRun); } }, { rootMargin: '200px' }); io.observe(host || cv); }
   } else {
-    afterFirstView(run);
+    afterFirstView(autoRun);
     warmEngine();
     if (start === 'scroll') {
       const onScroll = () => { if (scrollY > 40) { removeEventListener('scroll', onScroll); run(true); } }; // the reader scrolls: the story needs the 3D now, not at IDLE_AT (run only starts the import; the work comes when it arrives)

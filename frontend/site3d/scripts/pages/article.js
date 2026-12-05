@@ -48,7 +48,10 @@ function block(b, a) {
     // the article's example system: a plain paragraph, its parts in a fold for whoever wants them (no card above the first section)
     case 'example': { const e = a.example; if (!e) return ''; return `<p class="example-line">${inline(e.text)}</p>
       ${e.parts?.length ? `<details class="more example-parts"><summary>${esc(e.name)}'s parts</summary><div><dl>${e.parts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl></div></details>` : ''}`; }
-    case 'lab': return `<aside class="try-lab"><p>${inline(b.x)}</p><a class="btn light sm" href="${esc(labHref(b))}">${esc(b.go || 'Try it')}<span class="chip violet">→</span></a></aside>`;
+    // a "try it" box: never one that opens a challenge (challenges left the site on 2026-12-05), and none on a problem's guide, whose
+    // first screen already has "Solve it on the canvas" (SITE-REVIEW.md round 2)
+    case 'lab': if (/^\/problems\/challenge\//.test(labHref(b)) || (a.section === 'interview-questions' && a.group !== 'start')) return '';
+      return `<aside class="try-lab"><p>${inline(b.x)}</p><a class="btn light sm" href="${esc(labHref(b))}">${esc(b.go || 'Try it')}<span class="chip violet">→</span></a></aside>`;
     case 'type': return `<article class="opt"><p class="opt-head">${b.name ? `<span class="mono">${esc(b.name)}</span>` : ''}<b>${esc(sentence(b.kind || ''))}</b></p>
       ${b.what ? `<p>${inline(b.what)}</p>` : ''}
       <dl>${[['Good for', b.use], ['Watch out', b.avoid], ['Example', b.ex], ['Like', b.like]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl>
@@ -143,7 +146,6 @@ export function mount(view, [section, slug], { reduced }) {
     const h2s = visible.filter((b) => b.t === 'h2');
     const colour = (PLACES.find((p) => p.id === a.section) || PLACES[2]).colour;
     const isDone = !!store.get().read[id], isProblem = a.section === 'interview-questions' && a.group !== 'start';
-    const lab = a.body.find((b) => b.t === 'lab');
     const text = readingNow() === 'text'; // Text: straight to the words, still figures, no 3D
     view.innerHTML = `
     <section class="story landing-story article-story${text ? ' text-mode flat' : ''}">
@@ -167,17 +169,12 @@ export function mount(view, [section, slug], { reduced }) {
       <i class="read-line" aria-hidden="true"></i>
       <div class="reader-grid">
         <div class="prose">
-          <header class="prose-head">
-            <p class="rd-meta"><span class="done-chip" ${isDone ? '' : 'hidden'}><i class="tk" aria-hidden="true"></i> Completed</span></p>
-            <div class="rd-tools">
-              <button type="button" class="tool-btn" data-share>Share</button>
-            </div>
-            ${h2s.length > 2 ? `<details class="phone-toc"><summary>On this page</summary><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></details>` : ''}
-          </header>
+          ${h2s.length > 2 ? `<header class="prose-head"><details class="phone-toc"><summary>On this page</summary><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></details></header>` : ''}
           <div class="rd-full${cut ? ' preview-fade' : ''}">${visible.map((b) => block(b, a)).join('')}</div>
           ${!cut && Array.isArray(a.sources) && a.sources.length ? `<aside class="sources" aria-label="Sources"><h2 class="mono">Sources</h2><ul>${a.sources.filter((s) => s && /^https:\/\//.test(s.url)).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a></li>`).join('')}</ul></aside>` : ''}
           <footer class="rd-foot">
-            <div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete>${isDone ? 'Next' : 'Mark complete'}${next ? ' & next' : ''}<span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div>
+            <div class="rd-end"><div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete>${isDone ? 'Next' : 'Mark complete'}${next ? ' & next' : ''}<span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div>
+              <button type="button" class="btn light" data-share>Share</button></div>
             <div class="pager">
               ${prev ? `<a class="page-link" href="/learn/${a.section}/${prev.slug}"><small>Previous</small><span>${esc(prev.title)}</span></a>` : '<span></span>'}
               ${next ? `<a class="page-link next" href="/learn/${a.section}/${next.slug}"><small>Next</small><span>${esc(next.title)}</span></a>` : `<a class="page-link next" href="/learn/${a.section}"><small>Done</small><span>Back to ${esc(sec.name.toLowerCase())}</span></a>`}
@@ -187,7 +184,6 @@ export function mount(view, [section, slug], { reduced }) {
         </div>
         <aside class="reader-rail" aria-label="Lesson navigation">
           ${h2s.length > 1 ? `<nav class="rail-toc" aria-label="On this page"><p class="mono">On this page</p><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></nav>` : ''}
-          ${isProblem || lab ? `<a class="rail-cta" href="${isProblem ? `/problems/${esc(a.slug)}` : esc(labHref(lab))}"><small class="mono">${isProblem ? 'Solve' : 'Try it'}</small><b>${isProblem ? 'Solve it on the canvas' : esc(lab.go || 'Try it')} →</b></a>` : ''}
         </aside>
       </div>
     </article>
@@ -227,7 +223,6 @@ export function mount(view, [section, slug], { reduced }) {
     view.querySelector('[data-complete]').addEventListener('click', (e) => {
       const btn = e.currentTarget, wasDone = !!store.get().read[id];
       store.markRead(id);
-      view.querySelector('.done-chip').hidden = false;
       if (!wasDone) { toast('Marked complete'); if (!reduced) { const burst = view.querySelector('.burst'); burst.classList.remove('go'); void burst.offsetWidth; burst.classList.add('go'); } }
       btn.disabled = true;
       setTimeout(() => { window.tkFresh = true; window.tkGo(next ? `/learn/${a.section}/${next.slug}` : `/learn/${a.section}`); }, wasDone || reduced ? 0 : 700);
