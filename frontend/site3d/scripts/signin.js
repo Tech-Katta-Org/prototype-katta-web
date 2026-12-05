@@ -10,11 +10,12 @@ import { accountCopy, CARD, NOT_NOW, OPTIONAL_TEXT, UNAVAILABLE } from './gating
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let open = null;
 
+/** the card's title and line: where signing in is optional (tech.katta.cc) everything is already open, so it says what signing in adds instead */
+const cardCopy = (kind) => { const c0 = CARD[kind] || CARD.page;
+  return accountState().required === false ? { title: kind === 'action' || kind === 'problem' ? c0.title : 'Sign in to keep your progress', text: OPTIONAL_TEXT } : c0; };
 /** the card's HTML: kind is "article" | "problem" | "page" | "action" (the wording in gating.js CARD) */
 export function signInCard(kind = 'article', { id = '' } = {}) {
-  // where signing in is optional (tech.katta.cc) everything is already open, so the card says what signing in adds instead
-  const c0 = CARD[kind] || CARD.page, acc = accountCopy() || {};
-  const c = accountState().required === false ? { title: kind === 'action' || kind === 'problem' ? c0.title : 'Sign in to keep your progress', text: OPTIONAL_TEXT } : c0;
+  const c = cardCopy(kind), acc = accountCopy() || {};
   return `<aside class="gate-card si-card" data-si="${esc(kind)}"${id ? ` id="${esc(id)}"` : ''} aria-label="${esc(c.title)}">
     <h2>${esc(c.title)}</h2><p class="si-text">${esc(c.text)}</p>
     <div class="si-body">
@@ -31,6 +32,7 @@ export function wireSignInCard(root) {
   root.querySelectorAll('[data-si]').forEach((card) => {
     const acc = accountCopy() || {};
     const box = card.querySelector('[data-si-terms]'), slot = card.querySelector('[data-si-g]'), hint = card.querySelector('[data-si-hint]'), err = card.querySelector('[data-si-err]'), body = card.querySelector('.si-body');
+    const head = card.querySelector('h2'), line = card.querySelector('.si-text');
     let drawn = false, unavailable = false;
     const fail = (msg) => { err.textContent = msg; err.hidden = false; };
     box.addEventListener('change', () => {
@@ -45,6 +47,11 @@ export function wireSignInCard(root) {
         if (!unavailable) { unavailable = true; body.innerHTML = `<p class="si-unavailable" role="status">${esc(UNAVAILABLE)}</p>`; }
         return;
       }
+      // the copy may have been drawn before the auth config answered: once it has (and only then: a failed config says nothing about
+      // whether signing in is optional), the card's title and line follow it
+      if (a.enabled && typeof a.required === 'boolean') { const c = cardCopy(card.dataset.si);
+        if (head && head.textContent !== c.title) { head.textContent = c.title; card.setAttribute('aria-label', c.title); }
+        if (line && line.textContent !== c.text) line.textContent = c.text; }
       if (!drawn && a.enabled) {
         drawn = true;
         renderGoogleButton(slot).catch(() => fail(acc.googleBlocked || "Google sign-in couldn't load. Check your connection and try again."));

@@ -247,5 +247,5 @@ the article's tool button and done chip, and the rail card.
 
 ## For tech.katta.cc
 
-Round 1 is on tech.katta.cc (PR #35 there). Round 2 goes the same way. The port list in the context repo (06-PLAN, "From the prototype to
-tech.katta.cc") lists it.
+Both rounds are on tech.katta.cc: round 1 with tech-katta-web PR #35 and round 2 with tech-katta-web PR #37. There sign-in is optional, so the sign-in card says what signing in adds.
+The context repo's 06-PLAN ("From the prototype to tech.katta.cc") records the ports.
