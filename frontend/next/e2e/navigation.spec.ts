@@ -1,0 +1,119 @@
+import { expect, test, type Page } from "@playwright/test";
+import { CORS, LIVE, localApi, questionCount } from "./api";
+
+// Three places and You (tech-katta-context 53, phase 2): the phone bar, the sidebar, one Solve list, the old Simulator address.
+
+async function open(page: Page, who: "out" | "in" = "in") {
+  await localApi(page, who === "in");
+  await page.route(`${LIVE}/v1/auth/config`, (r) => r.fulfill({ json: { enabled: true, clientId: "test" }, headers: CORS }));
+  await page.route(`${LIVE}/v1/me`, (r) => (who === "in" ? r.fulfill({ json: { user: { name: "Asha", email: "asha@example.com" } }, headers: CORS }) : r.fulfill({ status: 401, json: {}, headers: CORS })));
+  await page.route(`${LIVE}/v1/events`, (r) => r.fulfill({ status: 204, headers: CORS }));
+  await page.route(`${LIVE}/v1/me/**`, (r) => r.fulfill({ status: 204, headers: CORS }));
+}
+
+test("phone: the bar is Home, Learn, Solve, You, each at least 44 px, You shows the initial @phone", async ({ page }) => {
+  await open(page);
+  await page.goto("/home");
+  const items = page.locator(".tabbar a, .tabbar button");
+  await expect(items).toHaveText(["Home", "Learn", "Solve", "You"]);
+  for (const el of await items.all()) { const b = (await el.boundingBox()) ?? { width: 0, height: 0 }; expect(b.width, await el.innerText()).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44); }
+  await expect(page.locator(".tabbar [data-you].has-i")).toBeVisible();
+  await expect(page.locator(".tabbar [data-you] i")).toHaveAttribute("data-i", "A");
+  await page.goto("/problems");
+  await expect(page.locator(".tabbar a[aria-current]")).toHaveText("Solve");
+});
+
+test("phone: the URL shortener canvas is two taps from Home @phone", async ({ page }) => {
+  await open(page);
+  await page.goto("/home");
+  await page.locator(".tabbar a", { hasText: "Solve" }).click();
+  await expect(page).toHaveURL(/\/problems$/);
+  await expect(page.locator("[data-pane=problems] a.lesson").first()).toBeInViewport(); // the first problem is on the first screen: no preview in the way
+  await page.locator("[data-pane=problems] a.lesson", { hasText: "URL shortener" }).click();
+  await expect(page).toHaveURL(/\/problems\/url-shortener$/);
+});
+
+test("Solve is one list: Problems, Challenges, Warm-ups, kept in the #fragment; /simulator opens the warm-ups", async ({ page }) => {
+  await open(page);
+  await page.goto("/problems");
+  await expect(page.locator("[data-pane=problems]")).toBeVisible();
+  await page.locator("[data-filter=challenges]").click();
+  await expect(page).toHaveURL(/\/problems#challenges$/);
+  await expect(page.locator("[data-pane=challenges] a.lesson")).toHaveCount(8);
+  await page.locator("[data-filter=warm-ups]").click();
+  await expect(page.locator("[data-pane=warm-ups] a.lesson")).toHaveCount(5);
+  await page.locator("[data-filter=problems]").click();
+  await expect(page).toHaveURL(/\/problems$/);
+  await page.goto("/simulator");
+  await expect(page).toHaveURL(/\/problems#warm-ups$/);
+  await expect(page.locator("[data-pane=warm-ups]")).toBeVisible();
+  await page.goto("/simulator/ind-vs-pak"); // a warm-up keeps its own address
+  await expect(page).toHaveURL(/\/simulator\/ind-vs-pak$/);
+});
+
+test("the sidebar groups Learn and Solve, and no menu says Practice or Simulator", async ({ page }) => {
+  await open(page);
+  await page.goto("/problems#challenges");
+  const side = page.locator("aside.side");
+  await expect(side.locator(".side-head")).toHaveText(["Learn", "Solve", "Account"]);
+  await expect(side.locator(".side-row.on")).toHaveText(/Challenges/);
+  const text = await side.innerText();
+  expect(text).not.toMatch(/Practice|Simulator|Dashboard|Interview questions/);
+  await side.getByRole("link", { name: /Warm-ups/ }).click();
+  await expect(page).toHaveURL(/#warm-ups$/);
+  await expect(side.locator(".side-row.on")).toHaveText(/Warm-ups/);
+});
+
+test("Interview guides: every problem's answer has Solve and Read", async ({ page }) => {
+  await open(page);
+  await page.goto("/learn/interview-questions");
+  await expect(page.locator(".headline .thin")).toHaveText("Interview guides");
+  await expect(page.locator("li.ans")).toHaveCount(await questionCount());
+  const first = page.locator("li.ans").first();
+  await expect(first.locator(".solve-go")).toHaveAttribute("href", /\/problems\/[\w-]+$/);
+  await expect(first.locator("a.lesson")).toHaveAttribute("href", /\/learn\/interview-questions\/[\w-]+$/);
+});
+
+// tech-katta-feedback#8: on phones and tablets the logo had search beside it and a wide gap before theme and Sign in. Search, theme and Sign in now sit together on the right.
+test("the top bar groups search, theme and Sign in on the right below 1000 px; the desktop bar is as it was", async ({ page }) => {
+  await open(page, "out");
+  const edges = () =>
+    page.evaluate(() => {
+      const q = (s: string) => { const e = document.querySelector(s) as HTMLElement | null; const r = e?.getBoundingClientRect(); return r && r.width ? { l: r.left, r: r.right } : null; };
+      return { logo: q(".top .logo"), search: q(".top .search-btn"), theme: q(".top #theme"), signin: q(".top .top-signin"), sw: document.documentElement.scrollWidth, iw: innerWidth };
+    });
+  for (const [w, h] of [[320, 579], [360, 740], [402, 674], [768, 900]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("/");
+    await expect(page.locator(".top #theme")).toBeVisible();
+    const e = await edges();
+    expect(e.search && e.theme && e.signin && e.logo, `${w}: all four are drawn`).toBeTruthy();
+    expect((e.theme?.l ?? 0) - (e.search?.r ?? 0), `${w}: theme is right beside search (the bar's own gap: 8 to 28 px; it was up to 368)`).toBeLessThanOrEqual(32);
+    expect((e.signin?.l ?? 0) - (e.theme?.r ?? 0), `${w}: Sign in is right beside theme`).toBeLessThanOrEqual(40);
+    expect(e.sw, `${w}: no sideways scroll`).toBeLessThanOrEqual(e.iw);
+    if (w >= 360) expect((e.search?.l ?? 0) - (e.logo?.r ?? 0), `${w}: search is away from the logo`).toBeGreaterThan(20);
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".top .links")).toBeVisible();
+  const d = await edges();
+  expect((d.theme?.l ?? 0) - (d.search?.r ?? 0), "desktop: the gap between search and theme is the usual one").toBeLessThanOrEqual(32);
+  expect((d.search?.l ?? 0) - (d.logo?.r ?? 0), "desktop: the links sit between the logo and search").toBeGreaterThan(300);
+});
+
+// The footer's blurb was squeezed into a column 70 px wide between 761 and 1300 px (three columns); it now has the row to itself, with the links below.
+test("the footer keeps its blurb readable on tablets and small laptops (drills, guides)", async ({ page }) => {
+  await open(page, "out");
+  for (const path of ["/drills", "/guides"]) {
+    for (const [w, h] of [[768, 900], [1024, 768], [1280, 800]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(path);
+      await expect(page.locator(".foot p")).toBeVisible();
+      // The page can swap its footer once while it loads, so each reading looks the footer up again; a footer that was swapped out reads as 0 wide.
+      const blurb = () => page.evaluate(() => { const p = document.querySelector(".foot p"); if (!p) return { w: 0, lines: 99 }; return { w: p.getBoundingClientRect().width, lines: Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)) }; });
+      await expect.poll(async () => (await blurb()).w, { message: `${path} at ${w}: the blurb is wide enough to read` }).toBeGreaterThan(300);
+      expect((await blurb()).lines, `${path} at ${w}: and short`).toBeLessThanOrEqual(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} at ${w}: no sideways scroll`).toBe(true);
+    }
+  }
+});

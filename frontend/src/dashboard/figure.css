@@ -1,0 +1,89 @@
+/* Article figures and the full-screen figure view. */
+.a-fig{margin:28px 0 0;border:1px solid var(--line)}
+.a-fig-head{padding:10px 14px;border-bottom:1px solid var(--line);font:600 10px var(--mono);letter-spacing:.08em;background:var(--surface)}
+.a-fig-body{padding:22px 18px 16px}
+.a-fig-err{margin:0;padding:24px 8px;font-size:13px;color:var(--muted);text-align:center}
+.a-fig svg{display:block;width:100%;height:auto}
+.a-fig .fk{font:600 10px var(--mono);letter-spacing:.06em;fill:var(--accent)}
+.a-fig .fsub{font:12px var(--font);fill:var(--muted)}
+.a-fig .fb{font:600 12px var(--font);fill:var(--ink)}
+.a-fig .fl{font:500 10px var(--mono);fill:var(--muted)}
+.a-fig figcaption{padding:12px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;color:var(--muted)}
+.fs-btn{display:none;width:calc(100% - 24px);height:40px;margin:0 12px 12px;align-items:center;justify-content:center;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--bg);border:1px solid var(--accent-line)}
+.fs-btn:hover,.fs-btn:focus-visible{border-color:var(--accent)}
+.fs{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column}
+.fs-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font:600 10px var(--mono);letter-spacing:.06em}
+.fs-head .r-btn{white-space:nowrap;flex:none}
+.fs-title{display:grid;gap:4px;min-width:0}
+.fs-hint{display:none;font:500 10px var(--mono);letter-spacing:0;color:var(--muted)}
+@media(orientation:portrait){.fs-hint{display:block}}
+.fs-stage{position:relative;flex:1;overflow:hidden;background:var(--surface-2)}
+.fs-fig{position:absolute;left:50%;top:50%}
+.fs-fig svg{display:block;width:100%;height:auto}
+.fs .fk{font:600 10px var(--mono);letter-spacing:.06em;fill:var(--accent)}
+.fs .fsub{font:12px var(--font);fill:var(--muted)}
+.fs .fb{font:600 12px var(--font);fill:var(--ink)}
+.fs .fl{font:500 10px var(--mono);fill:var(--muted)}
+.a-fig .fq,.fs .fq{font:500 12px var(--font);fill:var(--ink)}
+.a-fig .fh,.fs .fh{font:600 10.5px var(--font);fill:var(--ink)}
+.a-fig .fx,.fs .fx{font:700 14px var(--font);fill:var(--ink)}
+.a-fig .halo,.fs .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+@media(pointer:coarse){.fs-btn{display:flex}}
+@media(max-width:760px){.fs-btn{display:flex}.a-fig-body{padding:14px 8px 10px}}
+
+/* ===== Katta Paper skin ===== */
+.a-fig{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);box-shadow:var(--shadow-1);overflow:hidden}
+.a-fig-head{border-bottom:1px solid var(--line);background:var(--surface-2);font:600 10px var(--mono);letter-spacing:.1em;color:var(--muted)}
+.a-fig figcaption{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.fs-btn{border:1px solid var(--line-strong);border-radius:var(--r-btn);color:var(--ink)}
+.fs-btn:hover,.fs-btn:focus-visible{border-color:var(--ink)}
+
+/* Phones (≤680 px): the figure is drawn 600 px wide so its labels are readable, and scrolls sideways in its frame
+   (dashboard/figure.jsx). Its step line moves above the frame; the right edge fades until the end is reached. */
+@media(max-width:680px){
+  .a-fig-pan .a-fig-body{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,rgb(var(--ink-rgb)) 84%,rgb(var(--ink-rgb) / 0));mask-image:linear-gradient(90deg,rgb(var(--ink-rgb)) 84%,rgb(var(--ink-rgb) / 0))}
+  .a-fig-pan .a-fig-body::-webkit-scrollbar{display:none}
+  .a-fig-pan.at-end .a-fig-body{-webkit-mask-image:none;mask-image:none}
+  .a-fig-pan .a-fig-body>svg{min-width:600px}
+  .a-fig-pan .a-fig-body .tk-caps,.a-fig-pan .a-fig-body .tk-cap{display:none}
+  .a-fig-pan .a-fig-body>svg:has(.tk-caps,.tk-cap){margin-top:-26px}
+  .a-fig-step{min-height:calc(2 * 1.4em);padding:12px 16px 0;font:600 14px/1.4 var(--font);color:var(--accent)}
+  .a-fig-hint{margin:0;padding:0 16px 10px;font:500 11px/1.4 var(--mono);letter-spacing:.04em;color:var(--faint)}
+}
+
+/* Step controls (tech-katta-context 24, A1/S2): back, pause/play, next and a dot per step under the figure's head.
+   The dots fill left to right as the loop plays (the request idea). On phones the step line above them follows a
+   sideways swipe (touch-action keeps vertical scrolling native). */
+.a-fig-ctl{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.a-fig-b{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--bg);color:var(--ink);font:600 16px/1 var(--font);cursor:pointer;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
+.a-fig-b svg{width:11px;height:11px}
+.a-fig-b:hover:not(:disabled){border-color:var(--ink)}.a-fig-b:active:not(:disabled){transform:translateY(1px)}
+.a-fig-b:disabled{color:var(--faint);border-color:var(--line);cursor:default}
+.a-fig-b[aria-pressed="true"]{background:var(--brand-tint);border-color:var(--brand-line)}
+.a-fig-dots{display:flex;align-items:center;gap:6px;margin-left:8px}
+.a-fig-dots i{width:6px;height:6px;border-radius:50%;background:var(--line-strong);transition:background var(--dur-fast) var(--ease),transform var(--dur) var(--ease)}
+.a-fig-dots i.on{background:var(--accent)}.a-fig-dots i.cur{transform:scale(1.4)}
+.a-fig-n{margin-left:auto;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.a-fig-swipe{touch-action:pan-y}
+@media(pointer:coarse){.a-fig-b{width:44px;height:44px}.a-fig-ctl{padding:6px 10px}}
+@media(max-width:680px){.a-fig-ctl{border-bottom:0}.a-fig-top .a-fig-step{padding-bottom:4px}}
+@media(prefers-reduced-motion:reduce){.a-fig-b,.a-fig-dots i{transition:none}}
+.fs-stage{touch-action:pinch-zoom}
+/* Phones: a portrait version (figs/phone.jsx) fits the column, so no sideways frame, fade or hint (spec 24 G1) */
+@media(max-width:680px){
+  .a-fig-portrait .a-fig-body{overflow-x:visible;-webkit-mask-image:none;mask-image:none;padding:6px 6px 10px}
+  .a-fig-portrait .a-fig-body>svg{min-width:0;max-width:420px;margin-left:auto;margin-right:auto}
+  .a-fig-portrait .a-fig-body .fb{font-size:13px}.a-fig-portrait .a-fig-body .fl{font-size:10.5px}
+}
+/* A card's picture (Thumb): the article's first figure, still, with the figures' text styles; its caption line hidden */
+.d-thumb{display:block;aspect-ratio:16/8.5;overflow:hidden;background:var(--surface-2);border-bottom:1px solid var(--line);padding:4px 12px 0}
+.d-thumb svg{display:block;width:100%;height:auto;margin-top:-18px}
+.d-thumb .tk-cap,.d-thumb .tk-caps{display:none}
+.d-thumb .fk{font:600 10px var(--mono);letter-spacing:.06em;fill:var(--accent)}
+.d-thumb .fsub{font:12px var(--font);fill:var(--muted)}
+.d-thumb .fb{font:600 12px var(--font);fill:var(--ink)}
+.d-thumb .fl{font:500 10px var(--mono);fill:var(--muted)}
+.d-thumb .fq{font:500 12px var(--font);fill:var(--ink)}
+.d-thumb .fh{font:600 10.5px var(--font);fill:var(--ink)}
+.d-thumb .fx{font:700 14px var(--font);fill:var(--ink)}
+.d-thumb .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}

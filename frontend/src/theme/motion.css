@@ -1,0 +1,84 @@
+/* Motion: every entrance and feedback animation on the site, in one file. CSS only, no library.
+   Rules: only transform and opacity move (never width, height or margins); nothing loops except loading marks and
+   the figures' own loops; at most one or two things animate into a screen; everything here is inside
+   prefers-reduced-motion:no-preference, so visitors who asked for less motion get the finished state at once.
+   Speeds come from tokens.css (--dur-enter, --ease). To switch all of it off, remove this file's import in index.js. */
+@keyframes tk-vt-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes tk-rise{from{opacity:0;transform:translateY(var(--rise,16px))}}
+@keyframes tk-fade{from{opacity:0}}
+@keyframes tk-pop{from{opacity:0;transform:scale(.96)}}
+@keyframes tk-sheet{from{opacity:0;transform:translateY(24px)}}
+@keyframes tk-mark{from{background-size:0 100%}to{background-size:100% 100%}}
+@keyframes tk-shimmer{to{background-position:-200% 0}}
+@keyframes tk-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tk-shake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+@media(prefers-reduced-motion:no-preference){
+  /* 1. Landing hero: the text steps in, then the figure, then the highlighter is drawn under the last word */
+  .hero>div>*{animation:tk-rise var(--dur-enter) var(--ease) backwards}
+  .hero>div>:nth-child(2){animation-delay:.06s}
+  .hero>div>:nth-child(3){animation-delay:.12s}
+  .hero>div>:nth-child(4){animation-delay:.18s}
+  .hero>.figure{animation:tk-rise .38s var(--ease) .12s backwards}
+  /* 2. Dashboard pages: the page rises once when you arrive; cards follow one after another (first eight only) */
+  .d-body>.d-panel,.d-read>.d-article{animation:tk-rise var(--dur-enter) var(--ease) backwards}
+  .d-read>.d-rail{animation:tk-fade .3s var(--ease) .1s backwards}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(-n+8){animation:tk-rise var(--dur-enter) var(--ease) backwards}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(2){animation-delay:.04s}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(3){animation-delay:.08s}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(4){animation-delay:.12s}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(5){animation-delay:.16s}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(6){animation-delay:.2s}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(7){animation-delay:.24s}
+  :is(.d-list,.cards,.pb-group) :is(li,.card):nth-child(8){animation-delay:.28s}
+  /* 3. Small feedback: the arrow on a card leans forward; opened details and hints fade in */
+  .d-list em,.inside-grid em,.card-go,.a-lab em,.a-next b{transition:transform var(--dur) var(--ease)}
+  .d-list a:hover em,.inside-grid a:hover em,.card:hover .card-go,.a-lab:hover em{transform:translateX(4px)}
+  .a-more[open]>:not(summary),.sv-hints li.open>:not(button){animation:tk-rise .18s var(--ease) backwards}
+  /* 4. Things that open over the page: menus pop, the phone drawer's backdrop fades, sheets slide up */
+  .acct-menu,.lab-menu,.tour-card,.lock-card,.acct-dialog-card{animation:tk-pop .16s var(--ease) backwards}
+  .acct-dialog::backdrop{animation:tk-fade var(--dur) var(--ease) backwards}
+  .scrim{animation:tk-fade var(--dur) var(--ease) backwards}
+  .sv-console,.lab-score{animation:tk-sheet .2s var(--ease) backwards}
+  /* the results tick off like a test run: each row in turn (--i, its place, at most 14), its ✓ or ✕ popping just
+     after; all done within about a second */
+  .sv-results>li{animation:tk-rise .18s var(--ease) backwards;animation-delay:calc(var(--i,0) * 60ms)}
+  .sv-results>li summary>i{display:inline-block;animation:tk-pop .2s var(--ease) backwards;animation-delay:calc(var(--i,0) * 60ms + 100ms)}
+  /* while the judge works: a marigold sweep under "Running the tests…" (the workspace's only loop, gone with the result) */
+  .sv-running::after{content:"";display:block;height:3px;margin-top:12px;border-radius:var(--r-full);background:linear-gradient(90deg,transparent 0,var(--brand) 50%,transparent 100%) var(--brand-tint);background-size:200% 100%;background-position:200% 0;animation:tk-shimmer 1.1s ease-in-out infinite}
+  /* back on Problems after a first solve: the highlighter is drawn under that problem's tick, once */
+  .qt-st.done.fresh{background-image:linear-gradient(var(--mark),var(--mark));background-repeat:no-repeat;background-size:100% 100%;border-radius:var(--r-sm);animation:tk-mark .45s var(--ease) .35s backwards}
+  /* Interview Questions: the guide cards arrive like the other card lists (first eight) */
+  .d-panel>a.qt-start:nth-of-type(-n+8){animation:tk-rise var(--dur-enter) var(--ease) backwards}
+  .d-panel>a.qt-start:nth-of-type(2){animation-delay:.04s}
+  .d-panel>a.qt-start:nth-of-type(3){animation-delay:.08s}
+  .d-panel>a.qt-start:nth-of-type(4){animation-delay:.12s}
+  .d-panel>a.qt-start:nth-of-type(5){animation-delay:.16s}
+  .d-panel>a.qt-start:nth-of-type(6){animation-delay:.2s}
+  .d-panel>a.qt-start:nth-of-type(7){animation-delay:.24s}
+  .ll-res{animation:tk-pop .18s var(--ease) backwards}
+  /* 8. Tech Katta's own moments (spec section 4.8): the verdict, the stars, a server going down, a figure opening */
+  .sv-v.good b{animation:tk-mark .38s var(--ease) .22s backwards}
+  /* the stars fill one after another, 0.15 s apart, each with a small pop (tech-katta-context 24, A5) */
+  .lab-score .lab-stars b{display:inline-block;animation:tk-pop .24s var(--ease) backwards;animation-delay:calc(.2s + var(--k,0) * .15s)}
+  .ll-res .ll-stars{display:inline-block;animation:tk-pop .24s var(--ease) .18s backwards}
+  .ln.down{animation:tk-shake .32s linear}
+  .zoom{animation:tk-fade var(--dur) var(--ease) backwards}
+  .zoom-box{animation:tk-pop .18s var(--ease) backwards}
+  .lab-meter i{transition:width var(--dur) var(--ease)}
+  /* 9. Changing page or theme cross-fades (theme/motion.js viewChange; browsers with view transitions only) */
+  ::view-transition-old(root){animation-duration:.14s;animation-timing-function:var(--ease)}
+  ::view-transition-new(root){animation:tk-vt-in .34s var(--ease) both}
+  :root[data-vt="theme"]::view-transition-old(root),:root[data-vt="theme"]::view-transition-new(root){animation-duration:.22s}
+  :root[data-vt="theme"]::view-transition-new(root){animation-name:tk-fade}
+  /* 5. Waiting: the grey lines of a loading page shimmer (a sweep, not a pulse) */
+  .lock-skel i{background-image:linear-gradient(90deg,transparent 0,rgb(var(--bg-rgb) / .7) 50%,transparent 100%);background-size:200% 100%;background-position:200% 0;animation:tk-shimmer 1.4s ease-in-out infinite}
+  /* 6. Landing sections below the fold rise as they scroll into view. Browsers without scroll timelines just show them. */
+  @supports (animation-timeline:view()){
+    .inside-grid li,.lp-lab,.lp .ch-title,.lp .ch-desc{animation:tk-rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+  }
+}
+/* 7. Reading progress: a thin line under the header fills as you scroll an article. It follows the reader's own
+   scrolling, so it stays on under reduced motion. Browsers without scroll timelines show nothing. */
+@supports (animation-timeline:scroll()){
+  .dash:has(.d-read) .d-head::after{content:"";position:absolute;left:0;right:0;top:100%;height:2px;background:var(--accent);transform-origin:0 50%;animation:tk-progress linear both;animation-timeline:scroll(root)}
+}
