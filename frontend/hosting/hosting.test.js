@@ -68,3 +68,8 @@ test("the new frontend is the site (2026-11-18): every old /dashboard/ address a
   assert.ok(!routes.rewrites.some((r) => r.from.startsWith("/next")));
   assert.ok(!routes.headers.some((h) => h.path.startsWith("/next")));
 });
+
+test("no two redirects share a path: Cloudflare refuses the whole _redirects file if they do", () => {
+  const keys = routes.redirects.map((r) => `${r.host || ""} ${r.from}`);
+  assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
+});

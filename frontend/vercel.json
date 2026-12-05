@@ -1096,16 +1096,6 @@
       "permanent": true
     },
     {
-      "source": "/dashboard/problems",
-      "destination": "/problems",
-      "permanent": true
-    },
-    {
-      "source": "/dashboard/problems/",
-      "destination": "/problems",
-      "permanent": true
-    },
-    {
       "source": "/dashboard/problems/(.*)",
       "destination": "/problems/$1",
       "permanent": true

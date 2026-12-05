@@ -1073,16 +1073,6 @@
       "permanent": true
     },
     {
-      "from": "/dashboard/problems",
-      "to": "/problems",
-      "permanent": true
-    },
-    {
-      "from": "/dashboard/problems/",
-      "to": "/problems",
-      "permanent": true
-    },
-    {
       "from": "/dashboard/problems/*",
       "to": "/problems/:splat",
       "permanent": true
