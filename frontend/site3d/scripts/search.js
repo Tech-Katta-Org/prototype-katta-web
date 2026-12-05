@@ -1,18 +1,16 @@
 // Search (⌘K or Ctrl K, the search button in the top bar and the sidebar): a glass command palette over everything the site has:
-// lessons by title and summary, problems, challenges, guides, drills, Quick Notes, places and quick actions. Arrow keys and Enter; Esc closes.
+// lessons by title and summary, problems, warm-ups, guides, drills, Quick Notes, places and quick actions. Arrow keys and Enter; Esc closes.
 import { API, listArticles, listNow, splitTitle, SECTIONS } from './articles.js';
 import { INCIDENTS } from './sim.js';
-import { lab, labNow } from './solve.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const RECENT_KEY = 'tk-search-recent';
 const PLACES = [
   ['Home', '/home', 'Where you are, what is next'],
-  ['Solve', '/problems', 'Problems, challenges and warm-ups'],
+  ['Solve', '/problems', 'Problems and warm-ups'],
   ['One-minute drills', '/drills', 'Test yourself in sixty seconds'],
   ['Decision guides', '/guides', 'Compare databases, caches, queues and more'],
   ['Warm-ups', '/problems#warm-ups', 'Watch parts survive an evening'],
-  ['Practice', '/practice', 'Write-up and design practice'],
   ['Sandbox', '/problems/sandbox', 'A free canvas'],
   ['Start here', '/start', 'Pick a learning path by experience'],
   ['You', '/me', 'Account, theme, progress'],
@@ -73,7 +71,6 @@ const ACTIONS = [
 /** every searchable thing: { title, sub, kind, href, group } */
 export function index(list = listNow(), extra = {}) {
   const sec = (id) => SECTIONS.find((s) => s.id === id)?.name || id;
-  const challenges = extra.challenges ?? labNow()?.challenges ?? [];
   const guides = extra.guides ?? guidesCache ?? [];
   return [
     ...ACTIONS,
@@ -83,7 +80,6 @@ export function index(list = listNow(), extra = {}) {
       return { title: splitTitle(a.title)[0], sub: a.dek || '', kind: isProb ? 'Problem' : sec(a.section).replace(/s$/, ''), group: isProb ? 'solve' : 'learn', href: `/learn/${a.section}/${a.slug}`, alt: a.title };
     }),
     ...list.filter((a) => a.section === 'interview-questions' && a.group !== 'start').map((a) => ({ title: splitTitle(a.title)[0], sub: 'Open the canvas', kind: 'Canvas', group: 'solve', href: `/problems/${a.slug}`, alt: a.title })),
-    ...challenges.map((c) => ({ title: c.title, sub: c.brief || 'Canvas challenge', kind: 'Challenge', group: 'solve', href: `/problems/challenge/${c.id}` })),
     ...guides.map((g) => ({ title: g.title, sub: g.dek || 'Decision guide', kind: 'Guide', group: 'guides', href: `/guides/${g.slug}` })),
     ...INCIDENTS.map((i) => ({ title: i.title, sub: 'Warm-up', kind: 'Warm-up', group: 'solve', href: `/simulator/${i.id}` })),
   ];
@@ -127,7 +123,6 @@ export function openSearch() {
   let at = 0, group = 'all', shown = [], items = index();
   const refresh = () => { items = index(); draw(); };
   listArticles().then(refresh).catch(() => {});
-  lab().then(refresh).catch(() => {});
   loadGuides().then(refresh).catch(() => {});
   const close = () => { back.remove(); document.body.classList.remove('modal-open'); document.removeEventListener('keydown', key, true); openNow = null; try { prev?.focus?.({ preventScroll: true }); } catch { /* gone */ } };
   const go = (it) => {

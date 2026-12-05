@@ -1,8 +1,8 @@
-// An article: its 3D story first (figures.js; the scroll plays it, as on the landing), then the real article from the
-// API, every block type rendered. On wide screens a 3D figure stays beside the text and follows its sections.
+// An article: the real article from the API, every block type rendered, with its 3D story (figures.js; the scroll plays
+// it, as on the landing) one tap away in the Story | Text switch. Text is the default on every screen, and the rail beside
+// it holds only "On this page" and the problem link (2026-12-05, SITE-REVIEW.md).
 import { labHref } from '../solving.js';
 import { mountStory, stageHtml } from '../story.js';
-import { createWorld } from '../world-lazy.js';
 import { getArticle, listNow, listArticles, splitTitle, minutes, SECTIONS, SECOND, ensureStories } from '../articles.js';
 import { recipeFor } from '../figures.js';
 import { store } from '../store.js';
@@ -10,7 +10,6 @@ import { footer } from './landing.js';
 import { PLACES } from '../shell.js';
 import { watchGate } from '../gating.js';
 import { readingNow, setReading, readingControl } from '../reading.js';
-import { svgFigure } from '../figure2d.js';
 import { articlePublicHtml, problemPublicHtml, wirePublic } from './public.js';
 import { readArticle as trackReading } from '../analytics.js';
 
@@ -43,10 +42,12 @@ function block(b, a) {
       <tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${b.say ? `<p class="say"><span>Say it</span>${inline(b.say)}</p>` : ''}</figure>`;
     case 'code': return `<figure class="code">${b.label ? `<figcaption>${inline(b.label)}</figcaption>` : ''}<pre tabindex="0"><code>${esc(b.x)}</code></pre>${b.say ? `<p class="say"><span>Say it</span>${inline(b.say)}</p>` : ''}</figure>`;
-    case 'fig': return `<figure class="fig-note" data-fig><span class="fig-mark" aria-hidden="true"><i></i><i></i><i></i></span><figcaption>${inline(b.cap)}</figcaption></figure>`;
+    // a figure the 3D site cannot draw yet: its caption as a plain line, not an empty framed box (SITE-REVIEW.md, 2026-12-05)
+    case 'fig': return `<p class="fig-line" data-fig>${inline(b.cap)}</p>`;
     case 'more': return `<details class="more"><summary>${inline(b.label)}</summary><div>${(b.body || []).map((x) => block(x, a)).join('')}</div></details>`;
-    case 'example': { const e = a.example; if (!e) return ''; return `<aside class="example"><p class="ex-kind mono">${esc(e.kind.charAt(0) + e.kind.slice(1).toLowerCase())}</p><h3>${esc(e.name)}</h3><p>${inline(e.text)}</p>
-      ${e.parts?.length ? `<dl>${e.parts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl>` : ''}</aside>`; }
+    // the article's example system: a plain paragraph, its parts in a fold for whoever wants them (no card above the first section)
+    case 'example': { const e = a.example; if (!e) return ''; return `<p class="example-line">${inline(e.text)}</p>
+      ${e.parts?.length ? `<details class="more example-parts"><summary>${esc(e.name)}'s parts</summary><div><dl>${e.parts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl></div></details>` : ''}`; }
     case 'lab': return `<aside class="try-lab"><p>${inline(b.x)}</p><a class="btn light sm" href="${esc(labHref(b))}">${esc(b.go || 'Try it')}<span class="chip violet">→</span></a></aside>`;
     case 'type': return `<article class="opt"><p class="opt-head">${b.name ? `<span class="mono">${esc(b.name)}</span>` : ''}<b>${esc(sentence(b.kind || ''))}</b></p>
       ${b.what ? `<p>${inline(b.what)}</p>` : ''}
@@ -72,7 +73,7 @@ function fromPrerender(slug) {
 
 export function mount(view, [section, slug], { reduced }) {
   const pre = fromPrerender(slug);
-  let alive = true, story = null, aside = null, io = null, offGate = null, stopReading = null, offPublic = null; const ac = new AbortController();
+  let alive = true, story = null, io = null, offGate = null, stopReading = null, offPublic = null; const ac = new AbortController();
   const head = listNow().find((x) => x.slug === slug && x.section === section);
   const sec = SECTIONS.find((s) => s.id === section) || SECTIONS[0];
   // the loading header is the finished header's own layout (the same hero step, label, title, dek, meta line and buttons), so nothing moves when the text arrives
@@ -140,8 +141,6 @@ export function mount(view, [section, slug], { reduced }) {
     const steps = recipeFor(a).map(fromBody).map((s, i) => (i === 0 ? { ...s, cam: { side: false, cx: innerWidth >= 1000 ? 0.7 : innerWidth > 760 ? 0.8 : 0.75, sy: 0.56, el: 30, zoom: heroZoom(s.system) * (innerWidth >= 1000 ? 1.14 : innerWidth > 760 ? 1.3 : 1), phoneSy: 0.74, phoneZoom: 1.06, ...(s.cam || {}) } }
       : phone ? { ...s, cam: { ...(s.cam || {}), side: false, phoneSy: 0.3, phoneZoom: 1.75 } } : s));
     const h2s = visible.filter((b) => b.t === 'h2');
-    const words = (bs) => JSON.stringify(bs).split(/\s+/).length;
-    const withDetails = Math.round(words(a.body) / 230);
     const colour = (PLACES.find((p) => p.id === a.section) || PLACES[2]).colour;
     const isDone = !!store.get().read[id], isProblem = a.section === 'interview-questions' && a.group !== 'start';
     const lab = a.body.find((b) => b.t === 'lab');
@@ -169,8 +168,7 @@ export function mount(view, [section, slug], { reduced }) {
       <div class="reader-grid">
         <div class="prose">
           <header class="prose-head">
-            <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><a href="/learn/${a.section}">${esc(sec.name)}</a>${groupName ? `<span>/</span><span>${esc(groupName)}</span>` : ''}<span>/</span><span>${esc(t1)}</span></nav>
-            <p class="rd-meta"><span>${minutes(a)} min read${withDetails > minutes(a) ? ` · ${withDetails} with details` : ''}</span><span class="done-chip" ${isDone ? '' : 'hidden'}><i class="tk" aria-hidden="true"></i> Completed</span></p>
+            <p class="rd-meta"><span class="done-chip" ${isDone ? '' : 'hidden'}><i class="tk" aria-hidden="true"></i> Completed</span></p>
             <div class="rd-tools">
               <button type="button" class="tool-btn" data-share>Share</button>
             </div>
@@ -188,12 +186,8 @@ export function mount(view, [section, slug], { reduced }) {
           </footer>
         </div>
         <aside class="reader-rail" aria-label="Lesson navigation">
-          <div class="fig-card" aria-hidden="true">${text ? '<div class="fig-svg"></div>' : '<canvas></canvas><div class="overlay"></div>'}<p class="fig-cap mono"><span class="cap-n">01</span><span class="cap-t">${esc(h2s[0]?.x || t1)}</span></p></div>
           ${h2s.length > 1 ? `<nav class="rail-toc" aria-label="On this page"><p class="mono">On this page</p><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></nav>` : ''}
           ${isProblem || lab ? `<a class="rail-cta" href="${isProblem ? `/problems/${esc(a.slug)}` : esc(labHref(lab))}"><small class="mono">${isProblem ? 'Solve' : 'Try it'}</small><b>${isProblem ? 'Solve it on the canvas' : esc(lab.go || 'Try it')} →</b></a>` : ''}
-          <nav class="rail-group" aria-label="Lessons in ${esc(groupName || sec.name)}"><p class="mono">${esc(groupName || sec.name)}</p><ol>
-            ${mine.filter((x) => x.group === a.group).map((x) => `<li><a href="/learn/${x.section}/${x.slug}" ${x.slug === a.slug ? 'aria-current="page"' : ''} class="${store.get().read[`${x.section}/${x.slug}`] ? 'done' : ''}"><i aria-hidden="true"></i>${esc(splitTitle(x.title)[0])}</a></li>`).join('')}
-          </ol></nav>
         </aside>
       </div>
     </article>
@@ -209,30 +203,8 @@ export function mount(view, [section, slug], { reduced }) {
     view.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => go(view.querySelector('#read').offsetTop - 20)));
     view.querySelectorAll('[data-jump]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const el = view.querySelector(l.getAttribute('href')); if (el) go(el.getBoundingClientRect().top + scrollY - 90); }));
 
-    // beside the text (wide screens): the story's system, one step per section of the article
-    const card = view.querySelector('.fig-card');
     const heads = [...view.querySelectorAll('[data-h2]')];
-    if (!text && matchMedia('(min-width: 1100px)').matches && steps.length > 1) {
-      try { aside = createWorld(card.querySelector('canvas'), card.querySelector('.overlay'), { reduced, still: true, start: 'visible', button: false, onFail: () => card.classList.add('flat') }); } catch { aside = null; }
-    }
-    card.classList.toggle('flat', !aside && !text);
-    if (text) card.classList.add('still-fig');
-    aside?.setLabelBand(0.86); aside?.setLabelTop(10);
-    let shown = -1;
-    const capN = card.querySelector('.cap-n'), capT = card.querySelector('.cap-t');
-    const showSection = (k) => {
-      if (k === shown) return; shown = k;
-      const s = steps[Math.min(steps.length - 1, 1 + Math.floor((k * (steps.length - 1)) / Math.max(1, heads.length)))];
-      capN.textContent = String(k + 1).padStart(2, '0'); capT.textContent = heads[k]?.textContent || t1;
-      if (text) { card.querySelector('.fig-svg').innerHTML = svgFigure(s.system, s.state); return; }
-      if (!aside) return;
-      aside.setSystem(s.system);
-      const f = aside.frame();
-      aside.setCamera({ t: f.t, dist: f.dist * 1.05, az: 42, el: 32, sx: 0.5, sy: 0.56 }, { instant: k === 0 && shown <= 0 });
-      aside.setState({ ...s.state, avoid: 0 });
-    };
-    showSection(0);
-    // which section you are in: the 3D figure and the contents list follow it; the line at the top shows how far
+    // which section you are in: the contents list follows it; the line at the top shows how far
     // 68: tables and code that scroll sideways fade at the edge that has more
     const fades = [...view.querySelectorAll('.tbl-scroll, .code pre')];
     const setFades = () => fades.forEach((e) => { e.classList.toggle('fade-r', e.scrollLeft + e.clientWidth < e.scrollWidth - 2); e.classList.toggle('fade-l', e.scrollLeft > 2); });
@@ -240,7 +212,6 @@ export function mount(view, [section, slug], { reduced }) {
     const toc = [...view.querySelectorAll('.rail-toc a')], line = view.querySelector('.read-line'), readEl = view.querySelector('#read');
     const onScroll = () => {
       let k = 0; heads.forEach((h, i) => { if (h.offsetParent && h.getBoundingClientRect().top < innerHeight * 0.45) k = i; });
-      showSection(k);
       toc.forEach((l, i) => l.classList.toggle('on', i === k));
       const r = readEl.getBoundingClientRect(), f = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - innerHeight)));
       line.style.transform = `scaleX(${f.toFixed(3)})`; line.style.opacity = r.top < 0 ? '1' : '0';
@@ -263,5 +234,5 @@ export function mount(view, [section, slug], { reduced }) {
     });
     io = { disconnect() {}, _off: () => removeEventListener('scroll', onScroll) };
   });
-  return () => { alive = false; offGate?.(); offPublic?.(); stopReading?.(); ac.abort(); story?.destroy(); aside?.destroy(); io?.disconnect(); io?._off?.(); };
+  return () => { alive = false; offGate?.(); offPublic?.(); stopReading?.(); ac.abort(); story?.destroy(); io?.disconnect(); io?._off?.(); };
 }

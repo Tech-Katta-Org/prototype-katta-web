@@ -7,7 +7,6 @@ import { INCIDENTS } from './sim.js';
 import { store } from './store.js';
 import { accountState, onAccount, signOut } from './account.js';
 import { openSignIn } from './signin.js';
-import { lab, challengeTally } from './solve.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** each place in the app has one colour, shared by its sidebar row, its home card and its icon */
@@ -18,11 +17,11 @@ export const PLACES = [
   { id: 'interview-questions', href: '/learn/interview-questions', name: 'Interview guides', colour: 'mint', section: true, blurb: 'How to answer, and the written answer to every problem' },
   { id: 'real-systems', href: '/learn/real-systems', name: 'Real systems', colour: 'rose', section: true, blurb: 'How apps you use are built, part by part' },
   { id: 'practice', href: '/problems#warm-ups', name: 'Warm-ups', colour: 'lemon', icon: 'play', blurb: 'Pick the parts and watch them survive an evening' },
-  // Solve: the canvas problems, the challenges and the warm-ups are one list (/problems; the challenge and warm-up rows are its filters, kept in the #fragment)
+  // Solve: the canvas problems and the warm-ups are one list (/problems; Warm-ups is its second tab, kept in the #fragment). The challenges left
+  // the lists on 2026-12-05 (SITE-REVIEW.md); /problems/challenge/<id> still opens.
   { id: 'problems', href: '/problems', name: 'Problems', colour: 'sky', icon: 'canvas', blurb: 'Draw the design on the canvas; the judge runs every test' },
   { id: 'quick-notes', href: '/learn/quick-notes', name: 'Quick Notes', colour: 'mist', icon: 'note', blurb: 'Short notes on one system each' },
   { id: 'you', href: '/me', name: 'You', colour: 'mist', icon: 'you', blurb: 'Sign in, your account and settings' },
-  { id: 'challenges', href: '/problems#challenges', name: 'Challenges', colour: 'lemon', icon: 'star', blurb: 'Stars for staying up, not crashing, keeping to budget' },
   { id: 'sandbox', href: '/problems/sandbox', name: 'Sandbox', colour: 'mist', icon: 'canvas', blurb: 'A free canvas: any parts, any traffic' },
 ];
 const ICONS = {
@@ -44,7 +43,6 @@ export function tally(id, list = listNow()) {
     const probs = list.filter((a) => a.section === 'interview-questions' && a.group !== 'start');
     return { done: probs.filter((a) => steps[`solved:${a.slug}`] === true).length, total: probs.length };
   }
-  if (id === 'challenges') return challengeTally();
   if (id === 'practice') { const best = store.get().best; return { done: INCIDENTS.filter((i) => best[i.id]?.passed).length, total: INCIDENTS.length }; }
   const mine = list.filter((a) => a.section === id);
   return { done: mine.filter((a) => read[`${a.section}/${a.slug}`]).length, total: mine.length };
@@ -66,9 +64,10 @@ function draw() {
   const list = listNow(), { nav, path } = here;
   const sec = (path.match(/^\/learn\/([\w-]+)/) || [])[1] || (nav === 'learn' ? 'concepts' : '');
   const slug = (path.match(/^\/learn\/[\w-]+\/([\w-]+)/) || [])[1];
-  const hash = location.hash, onList = nav === 'problems' && path === '/problems';
-  const active = nav === 'learn' ? sec : nav === 'sim' ? 'practice' : onList ? (hash === '#challenges' ? 'challenges' : hash === '#warm-ups' ? 'practice' : 'problems') : nav === 'problems' ? (/^\/problems\/challenge\//.test(path) ? 'challenges' : path === '/problems/sandbox' ? 'sandbox' : 'problems') : nav;
-  const row = (p, label = p.name) => { const t = p.section || ['practice', 'problems', 'challenges'].includes(p.id) ? tally(p.id, list) : null;
+  const onList = nav === 'problems' && path === '/problems';
+  // Solve is two rows since 2026-12-05 (SITE-REVIEW.md): Problems (its page has the Problems | Warm-ups filter) and the Sandbox
+  const active = nav === 'learn' ? sec : nav === 'sim' || onList ? 'problems' : nav === 'problems' ? (path === '/problems/sandbox' ? 'sandbox' : 'problems') : nav;
+  const row = (p, label = p.name) => { const t = p.section || p.id === 'problems' ? tally(p.id, list) : null;
     return `<a class="side-row${p.id === active ? ' on' : ''}" href="${p.href}" title="${esc(label)}" ${label !== p.name ? 'data-private ' : ''}${p.id === active ? 'aria-current="page"' : ''}>${icon(p)}<span class="lbl">${esc(label)}</span>${t ? `<small class="lbl">${t.done}/${t.total}</small>` : ''}</a>`; };
   const sub = (id) => { if (id !== sec || !slug) return ''; const read = store.get().read;
     // a long section (29 questions) would push Practice off screen, so the list is a window round where you are, plus "All"
@@ -86,7 +85,7 @@ function draw() {
       ${PLACES.filter((p) => p.section).map((p) => row(p) + sub(p.id)).join('')}
       ${row(PLACES.find((p) => p.id === 'quick-notes'))}
       <p class="side-head lbl">Solve</p>
-      ${['problems', 'challenges', 'practice', 'sandbox'].map((id) => row(PLACES.find((p) => p.id === id))).join('')}
+      ${['problems', 'sandbox'].map((id) => row(PLACES.find((p) => p.id === id))).join('')}
       <p class="side-head lbl">Account</p>
       ${accountRow()}
       ${row(PLACES.find((p) => p.id === 'you'), accountState().user?.name || accountState().user?.email)}
@@ -133,10 +132,6 @@ export function updateShell(nav, path) {
     addEventListener('keydown', (e) => { const el = document.activeElement; if (e.key === '[' && !e.metaKey && !e.ctrlKey && !/^(input|textarea|select)$/i.test(el?.tagName || '')) toggleRail(); });
     addEventListener('resize', placeMark);
     addEventListener('tk-progress', () => side && document.body.classList.contains('in-app') && draw());
-    // Problems · Challenges · Warm-ups are one list; its filter is in the #fragment, and the sidebar's row follows it
-    const again = () => side && document.body.classList.contains('in-app') && draw();
-    addEventListener('hashchange', again); addEventListener('tk-filter', again);
-    lab().then((l) => l && again()); // the challenges' count for the sidebar
     listArticles().then(() => side && draw());
     onAccount(() => side && document.body.classList.contains('in-app') && draw());
     // the phone bar's You: the account's initial once signed in

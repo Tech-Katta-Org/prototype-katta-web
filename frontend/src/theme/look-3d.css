@@ -116,15 +116,15 @@ html > body > :is(.ts.ts, .ts-scrim.ts-scrim, .fs.fs, .zoom.zoom) {
 
 /* the bar's own controls: the same 40 px buttons, line icons instead of emoji */
 .tk-island .tk-legacy .sv-ic { flex: none; }
-.tk-island .tk-legacy :is(.sv-clock, .sv-reset, .sv-mock-btn, .sv-guide-btn, .sv-ask, .sv-mark, .lab-keys-btn, .lab-export-btn) {
+.tk-island .tk-legacy :is(.sv-clock, .sv-reset, .sv-menu-btn, .sv-mock-btn, .sv-guide-btn, .sv-ask, .sv-mark, .lab-keys-btn, .lab-export-btn) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; height: auto; margin: 0; padding: 0 14px;
   border: 1px solid var(--line-2); border-radius: 10px; background: var(--card); color: var(--ink); font: 600 14px var(--font); letter-spacing: 0;
   transition: transform .15s var(--out), background-color .15s var(--out);
 }
 .tk-island .tk-legacy .sv-mark { width: 40px; padding: 0; }
 .tk-island .tk-legacy .sv-mark.on { color: var(--star); border-color: var(--star); }
-.tk-island .tk-legacy :is(.sv-clock, .sv-reset, .sv-mock-btn, .sv-guide-btn, .sv-ask, .sv-mark):hover { background: var(--sunken); color: var(--ink); border-color: var(--line-2); }
-.tk-island .tk-legacy :is(.sv-clock, .sv-reset, .sv-mock-btn, .sv-guide-btn, .sv-ask, .sv-mark):active { transform: scale(.97); }
+.tk-island .tk-legacy :is(.sv-clock, .sv-reset, .sv-menu-btn, .sv-mock-btn, .sv-guide-btn, .sv-ask, .sv-mark):hover { background: var(--sunken); color: var(--ink); border-color: var(--line-2); }
+.tk-island .tk-legacy :is(.sv-clock, .sv-reset, .sv-menu-btn, .sv-mock-btn, .sv-guide-btn, .sv-ask, .sv-mark):active { transform: scale(.97); }
 .tk-island .tk-legacy :is(.sv-clock.on, .sv-guide-btn.on) { background: var(--sunken); color: var(--ink); border-color: var(--ink); }
 .tk-island .tk-legacy .sv-nav a, .tk-island .tk-legacy .sv-nav span { width: 40px; height: 40px; border-radius: 10px; color: var(--ink); font-size: 22px; }
 .tk-island .tk-legacy .sv-nav a:hover { background: var(--hover); }

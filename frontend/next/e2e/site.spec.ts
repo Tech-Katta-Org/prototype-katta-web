@@ -69,7 +69,7 @@ test("signed out: an article shows its public part and the sign-in card, a list 
   await expect(solve).not.toContainText("solved");
 });
 
-test("signed out, /me is the sign-in card alone; signed in it has the account, the look and the progress (2026-12-05 review)", async ({ page }) => {
+test("signed out, /me is the sign-in card alone; signed in it has the account and clearing progress, no theme picker or progress tiles (2026-12-05 reviews)", async ({ page }) => {
   await visitor(page, "out");
   await page.goto("/me");
   await expect(page.locator(".you .si-card")).toBeVisible();
@@ -78,8 +78,8 @@ test("signed out, /me is the sign-in card alone; signed in it has the account, t
   await visitor(page, "in");
   await page.goto("/me");
   await expect(page.locator(".headline")).toContainText("Your account");
-  await expect(page.locator(".you-themes")).toBeVisible();
   await expect(page.locator("[data-clear]")).toBeVisible();
+  await expect(page.locator(".you-themes, .you-stats")).toHaveCount(0); // the theme button and the sidebar do those jobs (SITE-REVIEW.md)
 });
 
 test("signed out: the workspace is locked and loads no island", async ({ page }) => {
@@ -132,10 +132,10 @@ test("search finds a problem (Ctrl K)", async ({ page }) => {
 
 test("the theme switch persists across pages", async ({ page }) => {
   await visitor(page, "in");
-  await page.goto("/me");
-  await page.locator("[data-theme-pref='light']").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.goto("/home");
+  await page.locator("aside.side [data-theme-btn]").click(); // the sidebar's switch (/me has none since SITE-REVIEW.md): Dark, then Light
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.goto("/learn/concepts");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 

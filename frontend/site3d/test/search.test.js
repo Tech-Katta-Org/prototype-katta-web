@@ -7,14 +7,16 @@ const SAMPLE = [
   { section: 'interview-questions', group: 'easy', slug: 'url-shortener', title: 'URL shortener: tiny links', dek: 'Hash and redirect' },
 ];
 
-test('index includes actions, places, guides, challenges, and articles', () => {
+test('index includes actions, places, guides, warm-ups and articles; not the challenges or the old practice list', () => {
   const items = index(SAMPLE, {
     challenges: [{ id: 'ch1', title: 'Survive IPL', brief: 'Handle spike' }],
     guides: [{ slug: 'sql-vs-nosql', title: 'SQL vs NoSQL', dek: 'Pick a database' }],
   });
   assert.ok(items.some((i) => i.kind === 'Action' && i.href === '#action:theme'));
   assert.ok(items.some((i) => i.kind === 'Place' && i.href === '/drills'));
-  assert.ok(items.some((i) => i.kind === 'Challenge' && i.href === '/problems/challenge/ch1'));
+  assert.ok(!items.some((i) => i.kind === 'Challenge' || i.href.startsWith('/problems/challenge/'))); // out of the lists since 2026-12-05 (SITE-REVIEW.md)
+  assert.ok(!items.some((i) => i.href === '/practice'));
+  assert.ok(items.some((i) => i.kind === 'Warm-up'));
   assert.ok(items.some((i) => i.kind === 'Guide' && i.href === '/guides/sql-vs-nosql'));
   assert.ok(items.some((i) => i.kind === 'Canvas' && i.href === '/problems/url-shortener'));
 });

@@ -1,0 +1,157 @@
+# Whole-site review: too many ways to do one thing
+
+Date: 2026-12-05. Site: prototype.katta.cc. The owner agreed to all eight points the same day, and they
+are fixed in the same change. This file records what was found, what changed, and why.
+
+It follows the cards review. That review found that an article showed its content twice, once as cards
+and once as text, so the cards were removed. This review looked for the same problem across the whole
+site: one job done in several places, or one page carrying more than it needs.
+
+Checked on desktop (1440px) and phone (390px), signed out and signed in.
+
+## What was found, and what changed
+
+### 1. Six places to practise
+
+**Found.** There were five kinds of practice:
+
+- Problems (25);
+- Challenges (8);
+- Warm-ups (5);
+- the Sandbox;
+- drills (31).
+
+There was also a hidden /practice page, with 10 problems in an old table layout. Only search linked to
+it. Interview guides repeated all 25 problems as "Answers to the problems", and each row had its own
+Solve button.
+
+**Changed.**
+
+- **Problems** is the one place to practise. Its list has two tabs: Problems and Warm-ups. Warm-ups are
+  the easy first step.
+- **Challenges** left the lists, the sidebar and search. Their addresses (/problems/challenge/<id>)
+  still open.
+- **/practice** left search.
+- **Drills** stay under Learn, where revision belongs.
+- **Interview guides** keep the answers as rows to read. The second Solve button on each row is gone.
+
+### 2. Progress shown four or five times
+
+**Found.** Progress counts appeared in:
+
+- the sidebar;
+- /home;
+- a progress box on every Learn list and on Solve;
+- "done" chips on each group;
+- tiles on /me.
+
+**Changed.**
+
+- The counts stay in the sidebar.
+- "What next" lives only on /home.
+- The progress boxes, the group chips and the /me tiles are gone.
+- /me keeps one line about where progress is kept, and the button that clears it.
+
+### 3. The concept page
+
+**Found.**
+
+- On phones, the 3D story came first: seven screens before the first section.
+- The page had two headers: a breadcrumb plus reading time, then the hero.
+- Most figures were only a caption in a box with a fake drawing.
+- The running example (Zotato) was a boxed card.
+- The right rail held a 3D preview, a figure card and a list of the section's other articles, all next
+  to "On this page".
+- "Try it in 2D" floated over the text.
+
+**Changed.**
+
+- Every screen opens the text. The story is one tap away in the Story | Text switch, and the choice is
+  remembered.
+- There is one header.
+- A figure with no drawing is one plain line.
+- The example is one paragraph. Its parts are folded under "Zotato's parts".
+- The rail keeps only "On this page" and the problem link.
+- The 2D button hides once the reader is past the story.
+
+### 4. Decorative 3D preview on the list pages
+
+**Found.** Concepts, Components and Solve each had a 3D preview box beside the list. It showed nothing
+about the row under the pointer that the row did not already say.
+
+**Changed.** Removed. The list takes the full width, and the first problem is on the first screen.
+
+### 5. Quick Notes listed notes that could not be read
+
+**Found.** Three notes were "Planned" and one was "Draft". They were listed, but none could be opened.
+
+**Changed.** Only notes that can be read are listed. With none published, the page says what the notes
+will be about.
+
+### 6. About 18 controls on the problem page
+
+**Found.** The problem page had about 18 controls:
+
+- **Top bar:** Hide, previous, next, Bookmark, Guided, Mock interview, Timer, Reset, Run, Submit and Ask
+  the interviewer.
+- **Canvas bar:** the name field, 3D/2D, Present, Tidy up, Keyboard shortcuts and Export.
+
+The Description also opened with a long how-to paragraph.
+
+**Changed.**
+
+- **Top bar:** Run and Submit stay in view. Bookmark, Guided steps, Mock interview, the timer and Reset
+  are in one **More** menu.
+  - A running timer and a running mock interview still show in the bar.
+- **Canvas bar:** the name and 3D/2D stay in view. Present, Tidy up, Keyboard shortcuts, Export and
+  Import are in one **Design** menu.
+  - "End presenting" stays in view while presenting.
+- **Hints** are a tab of the problem pane.
+- **How-to:** the paragraph is folded under "How this works".
+- **Phones** already had a More sheet, so they are unchanged.
+
+### 7. Duplicates and names
+
+**Found.**
+
+- The sidebar rows repeated the list's tabs (Problems, Challenges and Warm-ups were rows as well as
+  tabs).
+- One thing had three names: "Warm-ups", "Simulator" and "Simulator scenarios".
+- The theme switch appeared twice: in the sidebar and again on /me.
+- Challenge rows showed "···" and lowercase levels.
+
+**Changed.**
+
+- The Solve rows in the sidebar are Problems and Sandbox. The tabs choose Problems or Warm-ups.
+- The name is "Warm-ups" everywhere, including the landing footer. /simulator opens the Warm-ups tab.
+- The theme switch is in the sidebar and the top bar only.
+- The challenge rows are gone (see 1).
+
+### 8. One line repeated on every Learn list
+
+**Found.** "Revising? One-minute drills and decision guides" appeared on every Learn list page.
+
+**Changed.** It shows on Concepts only. Home keeps its own links to drills and guides.
+
+## Decisions taken while fixing
+
+- **"Ask the interviewer" is off until it launches** (owner, the same day: "Remove the ask interviewer feature. We
+  will launch it later"). One switch, `ASK_ON` in `frontend/src/practice/review.jsx`, hides the button on the problem
+  page, its phone menu and the practice pages, and stops the credits request. The review code and the API stay, so
+  launching it is that one line.
+
+- **Challenges are hidden, not deleted.** Their pages, the API (/v1/lab) and saved stars stay, so a
+  link someone kept still works.
+- **Text first on every screen.** The 3D story is the site's signature, but readers come to learn the
+  concept. The story is one tap away.
+- **Clearing progress stays on /me.** It is an account action, not a progress display.
+
+## Not changed
+
+- Drills stay at /drills and decision guides at /guides, reached from Concepts, Home and search.
+- The sim pages (/simulator/<id>) keep their addresses; only the list moved under Problems.
+
+## For tech.katta.cc
+
+None of this is on production yet. The port list in the context repo (06-PLAN, "From the prototype to
+tech.katta.cc") lists it.

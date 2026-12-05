@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CORS, LIVE, localApi, questionCount } from "./api";
 
-// Three places and You (tech-katta-context 53, phase 2): the phone bar, the sidebar, one Solve list, the old Simulator address.
+// Three places and You (tech-katta-context 53, phase 2): the phone bar, the sidebar, one Solve list (Problems and Warm-ups), the old Simulator address.
 
 async function open(page: Page, who: "out" | "in" = "in") {
   await localApi(page, who === "in");
@@ -33,14 +33,14 @@ test("phone: the URL shortener canvas is two taps from Home @phone", async ({ pa
   await expect(page).toHaveURL(/\/problems\/url-shortener$/);
 });
 
-test("Solve is one list: Problems, Challenges, Warm-ups, kept in the #fragment; /simulator opens the warm-ups", async ({ page }) => {
+test("Solve is one list: Problems and Warm-ups, kept in the #fragment; /simulator opens the warm-ups; challenges left the list", async ({ page }) => {
   await open(page);
   await page.goto("/problems");
   await expect(page.locator("[data-pane=problems]")).toBeVisible();
-  await page.locator("[data-filter=challenges]").click();
-  await expect(page).toHaveURL(/\/problems#challenges$/);
-  await expect(page.locator("[data-pane=challenges] a.lesson")).toHaveCount(8);
+  await expect(page.locator("[data-filter]")).toHaveCount(2); // SITE-REVIEW.md: one place to practise
+  await expect(page.locator("[data-filter=challenges], [data-pane=challenges]")).toHaveCount(0);
   await page.locator("[data-filter=warm-ups]").click();
+  await expect(page).toHaveURL(/\/problems#warm-ups$/);
   await expect(page.locator("[data-pane=warm-ups] a.lesson")).toHaveCount(5);
   await page.locator("[data-filter=problems]").click();
   await expect(page).toHaveURL(/\/problems$/);
@@ -51,27 +51,24 @@ test("Solve is one list: Problems, Challenges, Warm-ups, kept in the #fragment; 
   await expect(page).toHaveURL(/\/simulator\/ind-vs-pak$/);
 });
 
-test("the sidebar groups Learn and Solve, and no menu says Practice or Simulator", async ({ page }) => {
+test("the sidebar groups Learn and Solve, one row per place, and no menu says Practice, Simulator or Challenges", async ({ page }) => {
   await open(page);
-  await page.goto("/problems#challenges");
+  await page.goto("/problems#warm-ups");
   const side = page.locator("aside.side");
   await expect(side.locator(".side-head")).toHaveText(["Learn", "Solve", "Account"]);
-  await expect(side.locator(".side-row.on")).toHaveText(/Challenges/);
+  await expect(side.locator(".side-row.on")).toHaveText(/Problems/); // the list's tabs pick Problems or Warm-ups; the sidebar does not repeat them
   const text = await side.innerText();
-  expect(text).not.toMatch(/Practice|Simulator|Dashboard|Interview questions/);
-  await side.getByRole("link", { name: /Warm-ups/ }).click();
-  await expect(page).toHaveURL(/#warm-ups$/);
-  await expect(side.locator(".side-row.on")).toHaveText(/Warm-ups/);
+  expect(text).not.toMatch(/Practice|Simulator|Challenges|Warm-ups|Dashboard|Interview questions/);
 });
 
-test("Interview guides: every problem's answer has Solve and Read", async ({ page }) => {
+test("Interview guides: every problem's answer is a row to read, with no second Solve button", async ({ page }) => {
   await open(page);
   await page.goto("/learn/interview-questions");
   await expect(page.locator(".headline .thin")).toHaveText("Interview guides");
   await expect(page.locator("li.ans")).toHaveCount(await questionCount());
   const first = page.locator("li.ans").first();
-  await expect(first.locator(".solve-go")).toHaveAttribute("href", /\/problems\/[\w-]+$/);
   await expect(first.locator("a.lesson")).toHaveAttribute("href", /\/learn\/interview-questions\/[\w-]+$/);
+  await expect(page.locator("li.ans a[href^='/problems/']")).toHaveCount(0);
 });
 
 // tech-katta-feedback#8: on phones and tablets the logo had search beside it and a wide gap before theme and Sign in. Search, theme and Sign in now sit together on the right.
