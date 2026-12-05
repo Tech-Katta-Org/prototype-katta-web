@@ -21,6 +21,6 @@ export default defineConfig({
     // the current app's packages (frontend/node_modules) are bundled so they share this app's single React
     server: { deps: { inline: [/@vercel\/analytics/, /@xyflow/] } },
     environment: "jsdom",
-    // e2e/ is Playwright's (npm run e2e), not vitest's
-    exclude: ["e2e/**", "node_modules/**", "dist/**"], setupFiles: ["./src/test/setup.ts"], css: false, restoreMocks: true },
+    // e2e/ is Playwright's (npm run e2e), not vitest's; article-scope.test.mjs runs under node --test (frontend npm test)
+    exclude: ["e2e/**", "scripts/article-scope.test.mjs", "node_modules/**", "dist/**"], setupFiles: ["./src/test/setup.ts"], css: false, restoreMocks: true },
 });
