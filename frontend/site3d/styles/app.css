@@ -582,7 +582,7 @@ body.bar-away .top { transform: translateY(-100%); }
 .stage .overlay { opacity: calc(1 - min(1, var(--read) * 2.5)); }
 
 /* one-stop: the finale's list of what is inside, and the catalogue below the 3D */
-@media (max-width: 760px) { .inside-grid { grid-template-columns: 1fr; gap: 18px; } .topics-row span { font-size: 14px; } }
+@media (max-width: 760px) { .topics-row span { font-size: 14px; } }
 
 /* phones: the hero headline wraps (a long line widened the page and pushed the scene off) */
 @media (max-width: 760px) {
@@ -1241,19 +1241,16 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 .explore-hint { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 26px; padding: 10px 16px; border-radius: 999px; width: fit-content;
   background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   font-size: 16px; font-weight: 600; color: var(--word); pointer-events: auto; }
-.eh-tap, .eh-scroll { display: inline-flex; align-items: center; gap: 10px; }
-.eh-scroll { color: var(--word-2); }
+.eh-tap { display: inline-flex; align-items: center; gap: 10px; }
 .eh-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--sky); flex: none; }
 .eh-dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--sky); animation: eh-pulse 1.6s var(--out) infinite; }
-.eh-arrow { font-style: normal; display: inline-block; animation: eh-bob 1.6s ease-in-out infinite; }
 @keyframes eh-pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
-@keyframes eh-bob { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
 .tap-ring { position: fixed; z-index: 4; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none; border: 2px solid var(--sky); background: color-mix(in srgb, var(--sky) 18%, transparent);
   animation: ring-pulse 1.8s var(--out) infinite; transition: opacity .4s; }
 .tap-ring.gone { opacity: 0 !important; animation: none; }
 @keyframes ring-pulse { 0% { transform: scale(.7); opacity: .95; } 70% { transform: scale(1.5); opacity: 0; } 100% { opacity: 0; } }
 @media (max-width: 760px) { .explore-hint { justify-content: center; margin: 16px auto 0; font-size: 14px; padding: 9px 14px; gap: 6px 14px; } }
-@media (prefers-reduced-motion: reduce) { .eh-dot::after, .eh-arrow { animation: none; } .tap-ring { animation: none; opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .eh-dot::after { animation: none; } .tap-ring { animation: none; opacity: .8; } }
 /* the ring always shows a solid core; only its halo pulses */
 .tap-ring { width: 26px; height: 26px; margin: -13px 0 0 -13px; animation: none; border: 2px solid #fff; background: var(--sky); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sky) 35%, transparent), 0 4px 14px rgb(0 0 0 / .35); }
 .tap-ring::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid var(--sky); animation: ring-pulse 1.8s var(--out) infinite; }
@@ -1268,64 +1265,12 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 .tap-ring { background: var(--beacon); box-shadow: 0 0 0 4px color-mix(in srgb, var(--beacon) 35%, transparent), 0 0 18px color-mix(in srgb, var(--beacon) 60%, transparent), 0 4px 14px rgb(0 0 0 / .35); }
 .tap-ring::after { border-color: var(--beacon); }
 
-/* The tour: a coral spotlight that dims the rest of the page (never blocks it), and one glass card beside it */
-.tour-spot { position: fixed; z-index: 44; pointer-events: none; opacity: 0; border: 2px solid var(--beacon);
-  box-shadow: 0 0 0 200vmax rgb(8 8 14 / .55), 0 0 24px color-mix(in srgb, var(--beacon) 55%, transparent);
-  transition: left .45s var(--out), top .45s var(--out), width .45s var(--out), height .45s var(--out), opacity .3s; }
-.tour-spot.on { opacity: 1; }
-[data-theme="light"] .tour-spot { box-shadow: 0 0 0 200vmax rgb(20 18 30 / .38), 0 0 24px color-mix(in srgb, var(--beacon) 45%, transparent); }
-.tour-card, .tour-offer { position: fixed; z-index: 50; width: 340px; padding: 16px 18px 16px; border-radius: var(--r-m);
-  background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--word); }
-[data-theme="dark"] .tour-card, [data-theme="dark"] .tour-offer { background: var(--glass-hl), rgb(22 21 30 / .9); }
-[data-theme="light"] .tour-card, [data-theme="light"] .tour-offer { background: var(--glass-hl), rgb(255 255 255 / .94); }
-.tour-card { transition: left .45s var(--out), top .45s var(--out); }
-.tour-card.in > * { animation: tour-in .32s var(--out) both; }
-@keyframes tour-in { from { opacity: 0; transform: translateY(6px); } }
-.tour-top { display: flex; align-items: center; gap: 10px; margin: -4px -8px 8px 0; }
-.tour-top .pc-x { position: static; margin-left: auto; }
-.tour-n { font-size: var(--label); color: var(--word-2); }
-.tour-dots { display: flex; gap: 4px; }
-.tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 18%, transparent); transition: width .3s var(--out); }
-.tour-dots i.past { background: color-mix(in srgb, var(--ink) 45%, transparent); }
-.tour-dots i.on { width: 18px; border-radius: 3px; background: var(--beacon); }
-.tour-h { font-size: 18px; font-weight: 600; line-height: 1.25; margin: 0 0 6px; color: var(--word); }
-.tour-p { font-size: 14px; line-height: 1.5; margin: 0 0 14px; color: var(--word); }
-.tour-act { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tour-act .btn { min-height: 40px; }
-.tour-skip { border: 0; background: none; padding: 8px 4px; min-height: 40px; font: inherit; font-size: 14px; font-weight: 600; color: var(--word-2); cursor: pointer; }
-.tour-skip:hover { color: var(--word); }
-/* the first-visit offer: bottom left on wide screens, a sheet above the tab bar on phones */
-.tour-offer { right: 24px; bottom: 24px; animation: pc-up .4s var(--out) both; }
-.tour-offer .pc-x { position: absolute; top: 8px; right: 8px; }
-.tour-offer.out { opacity: 0; transform: translateY(16px); transition: opacity .25s, transform .25s; }
-.tour-kick { display: flex; align-items: center; gap: 10px; margin: 0 40px 8px 0; font-size: var(--label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--beacon-ink); }
-/* "Take the tour" in the hint pill */
-.eh-tour { border: 0; border-left: 1px solid var(--glass-line, var(--line)); background: none; padding: 2px 0 2px 16px; font: inherit; font-weight: 600; color: var(--beacon-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.eh-tour:hover { text-decoration-thickness: 2px; }
-@media (max-width: 760px) {
-  .tour-card, .tour-offer { left: 12px; right: 12px; width: auto; }
-  .tour-card { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px); transition: none; }
-  .tour-card.at-top { top: max(12px, env(safe-area-inset-top)); bottom: auto; }
-  .tour-offer { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px); }
-  .eh-tour { border-left: 0; padding-left: 0; }
-}
-.tour-spot.still, .tour-card.still { transition: opacity .2s; }
-.tour-card.still.in > * { animation: none; }
-@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: opacity .2s; } .tour-card.in > *, .tour-offer { animation: none; } }
 
 /* Light quality (html.lite, set by world.js on slow phones): frosted-glass blur re-renders whatever is behind it, and
    behind most glass here is a 3D canvas redrawing every frame, so slow phones get solid glass instead. Same look, no blur. */
 html.lite { --glass-blur: none; --glass-bg: rgb(255 255 255 / .92); }
 html.lite[data-theme="dark"] { --glass-bg: rgb(22 21 30 / .92); }
-html.lite .top, html.lite .fact, html.lite .p3, html.lite .glass, html.lite .tabbar, html.lite .tour-card, html.lite .tour-offer, html.lite .part-card, html.lite .explore-hint { backdrop-filter: none; -webkit-backdrop-filter: none; }
-/* the tour on small and sideways phones */
-.tour-card.compact .tour-p { display: none; }
-.tour-card.compact .tour-h { margin-bottom: 12px; }
-.tour-offer.at-top { top: calc(max(12px, env(safe-area-inset-top)) + 60px); bottom: auto; }
-@media (max-width: 999px) { .tour-offer:not(.at-top) { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px); } }
-@media (max-height: 480px) { .tour-p { font-size: 14px; margin-bottom: 10px; } .tour-h { font-size: 16px; } .tour-top { margin-bottom: 4px; } }
-/* phones, the tour's first steps: the hero's words step back so the 3D under them can be seen and tapped */
-.landing-story.tour-clear .step.hero > * { opacity: .1; pointer-events: none; transition: opacity .35s; }
+html.lite .top, html.lite .fact, html.lite .p3, html.lite .glass, html.lite .tabbar, html.lite .part-card, html.lite .explore-hint { backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* landscape phones: a chapter's words must fit in one short screen (they overflowed onto the footer and under the top) */
 @media (max-height: 500px) and (max-width: 999px) {
   .landing-story .step.scrub > .pin { justify-content: center; padding: 64px var(--gut) 60px; }
@@ -1595,26 +1540,21 @@ body.ws-page.ws-locked { overflow: auto; }
 .locked-wrap .gate-card.big { margin: 0; width: 100%; max-width: 520px; }
 
 /* 7. on a phone the first-visit offer sits in the hero's flow, under the hint, instead of floating over the hero */
-.tour-offer.inline { position: relative; left: auto; right: auto; bottom: auto; top: auto; width: auto; margin: 12px 16px 0; z-index: 1; animation: none; }
 
 /* 8. every page starts at the left edge; reading pages (You, Privacy, Terms, lessons' loading state) are 760 px wide at most */
 body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 /* 9. labels above titles and status tags are in normal case (the text itself is normalised where it is drawn: site3d/scripts/case.js) */
-.kicker, .l-tag, .tour-kick { text-transform: none; }
+.kicker, .l-tag { text-transform: none; }
 /* 10. one corner radius for controls: --r-s (10 px). A segmented control keeps its buttons and pill at --r-s and its frame at --r-s plus its 4 px padding. */
 .seg { border-radius: calc(var(--r-s) + 4px); }
 .seg button, .seg-pill { border-radius: var(--r-s); }
-.tour-skip, .eh-tour { border-radius: var(--r-s); }
-.eh-tour { position: relative; border-left: 0; padding-left: 16px; }
-.eh-tour::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: var(--glass-line, var(--line)); }
-@media (max-width: 760px) { .eh-tour { padding-left: 0; } .eh-tour::before { display: none; } }
 /* 11. the site's two families under their own names, for the islands (which draw their text from var(--font) and var(--mono)) */
 :root { --site-sans: var(--sans); --site-mono: var(--mono); }
 
 /* UI/UX audit 12-15 */
 /* 12  phones: links and chips that were 20-34 px tall get a 44 px hit area (padding, not a new look) */
 @media (max-width: 760px) {
-  .foot nav a, .legend button, .eh-tour, .tour-skip { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot nav a, .legend button { display: inline-flex; align-items: center; min-height: 44px; }
   .foot nav a { padding: 0 6px; }
   .foot nav { row-gap: 0; }
   /* every item of the breadcrumb is 44 px tall and centred, so the links and the slash and current page share one baseline */
@@ -1798,14 +1738,9 @@ html.lite .stage .poster { transition: none; }
 .demo-fixes .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); }
 .demo-out { min-height: 24px; } .demo-verdict { margin: 0 0 8px; } .demo-verdict.ok b { color: var(--ok); } .demo-verdict.bad b { color: var(--alert); }
 .why-list { margin: 0 0 8px; padding-left: 18px; } .why-list li { margin: 6px 0; font-size: 14px; line-height: 1.5; }
-.counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; padding: 20px 0; border-block: 1px solid var(--line); }
-.counts > div { display: flex; flex-direction: column; } .counts dt { font-size: var(--label); letter-spacing: 0; text-transform: none; color: var(--ink-2); order: 2; } .counts dd { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -.03em; order: 1; }
 .paths.mini { margin-top: 12px; } .paths.mini .path { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); } .paths.mini .path b { font-size: 22px; letter-spacing: -.02em; } .paths.mini .go { font-weight: 600; color: var(--accent-ink); font-size: 14px; }
-.inside-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
-.inside { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); display: flex; flex-direction: column; gap: 10px; } .inside > .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); margin: 0; } .inside b { font-size: 18px; } .inside .muted { font-size: 14px; margin: 0; }
 .lab-free .lead { max-width: 640px; }
-@media (max-width: 999px) { .inside-grid { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .counts { grid-template-columns: repeat(2, 1fr); } .lab-sections .page { padding-top: 40px; } }
+@media (max-width: 760px) { .lab-sections .page { padding-top: 40px; } }
 .shelf { list-style: none; margin: 24px 0 0; padding: 0; } .shelf li { border-top: 1px solid var(--line); } .shelf a { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; min-height: 44px; padding: 12px 0; color: var(--ink); text-decoration: none; font-weight: 500; } .shelf a:hover b { text-decoration: underline; text-underline-offset: 3px; } .shelf .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); }
 
 /* ---- keyboard part chips on Home + shared focus ring ---- */
@@ -1816,3 +1751,20 @@ html.lite .stage .poster { transition: none; }
 .part-chip.warn { border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
 .part-chip .mono { font-size: 11px; color: var(--ink-2); }
 .part-chip:focus-visible, .search-filters button:focus-visible, .search li:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+/* Landing fixes (2026-12-05, after the landing review) */
+/* wide screens: the chapter words sit on the same glass as on phones, so they stay readable over a bright part of the
+   3D. The whole card (panel and words together) rises in and fades with the scroll, as on phones, so the words never
+   slide outside their panel and an empty panel never shows between chapters. */
+@media (min-width: 761px) {
+  .landing-story .step.scrub .card { position: relative; isolation: isolate; width: fit-content; max-width: clamp(420px, 48vw, 640px); padding: 26px 30px 28px; border-radius: 24px;
+    opacity: calc(min(1, var(--t, 0) * 1.8) * (1 - var(--o, 0))); transform: translateY(calc((1 - var(--t, 0)) * 16vh - var(--o, 0) * 3vh)); }
+  .landing-story .step.scrub .card > * { opacity: 1; transform: none; }
+  .landing-story .step.scrub .card::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--glass-hl), var(--glass-bg);
+    border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+}
+/* the demo chart's caption and its step count never run into each other */
+.chart-axis { gap: 12px; }
+.chart-axis > span:last-child { white-space: nowrap; flex: none; }
+/* below the story the "Try it in 2D" button has nothing to switch and would cover the demo (landing.js sets past-story) */
+body.past-story .play3d { visibility: hidden; }

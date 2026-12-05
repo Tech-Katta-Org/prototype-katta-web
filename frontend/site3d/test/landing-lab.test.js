@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INCIDENTS, run } from '../scripts/sim.js';
-import { FIXES, START, designFor, countsOf } from '../scripts/pages/landing-lab.js';
+import { FIXES, START, designFor, chapterCounts } from '../scripts/pages/landing-lab.js';
 
 test('the demo starts failing and no single fix is enough, but the three together hold', () => {
   const inc = INCIDENTS[0];
@@ -11,7 +11,7 @@ test('the demo starts failing and no single fix is enough, but the three togethe
   assert.deepEqual(designFor(new Set()), START);
 });
 
-test('the counts come from the article list', () => {
-  const list = [{ section: 'concepts', group: 'core' }, { section: 'components', group: 'data' }, { section: 'interview-questions', group: 'start' }, { section: 'interview-questions', group: 'easy' }, { section: 'interview-questions', group: 'hard' }];
-  assert.deepEqual(countsOf(list, 8), { articles: 2, problems: 2, challenges: 8, warmups: INCIDENTS.length });
+test('the chapter counts come from the article list; the start-here guides are not questions', () => {
+  const list = [{ section: 'concepts' }, { section: 'concepts' }, { section: 'components' }, { section: 'interview-questions', group: 'start' }, { section: 'interview-questions', group: 'easy' }, { section: 'interview-questions', group: 'hard' }, { section: 'real-systems' }];
+  assert.deepEqual(chapterCounts(list), { concepts: 2, components: 1, questions: 2, systems: 1 });
 });

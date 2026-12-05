@@ -6,12 +6,12 @@ import { expectTabClear } from "./report-tab";
 //  - nothing in the top bar runs past the screen, at any width from 320 to 1440;
 //  - the Report tab is the owner's blue side tab on the right edge (at most 20 px wide, in the page margin): it covers no control and no more than 4 px of any text (report-tab.ts);
 //  - the hint under the hero buttons is a solid pill, and nothing of the 3D scene shows through or over it;
-//  - the first-visit tour offer, when it is shown, has both buttons whole, clear of the tab bar, and they work.
+//  - there is no tour popup (removed 2026-12-05), and the hint is the one line "Tap any part to see what it does".
 const API = "https://prototype-api.katta.cc", CORS = { "access-control-allow-origin": "http://localhost:4173", "access-control-allow-credentials": "true" };
 const SIZES: [number, number][] = [[320, 579], [360, 740], [390, 844], [402, 714], [430, 932], [768, 1024], [1366, 900]];
 
 async function open(page: Page, path: string, theme: string) {
-  await page.addInitScript((t) => { Object.defineProperty(navigator, "webdriver", { get: () => false }); try { localStorage.setItem("tk-internal", "1"); } catch { /* blocked */ } try { localStorage.setItem("tk-theme", t); localStorage.removeItem("tk-tour-seen"); } catch { /* blocked */ } }, theme);
+  await page.addInitScript((t) => { Object.defineProperty(navigator, "webdriver", { get: () => false }); try { localStorage.setItem("tk-internal", "1"); } catch { /* blocked */ } try { localStorage.setItem("tk-theme", t); } catch { /* blocked */ } }, theme);
   await localApi(page, true);
   await page.route(`${API}/v1/auth/config`, (r) => r.fulfill({ json: { enabled: true, clientId: "test" }, headers: CORS }));
   await page.route(`${API}/v1/me`, (r) => r.fulfill({ status: 401, json: {}, headers: CORS }));
@@ -46,7 +46,7 @@ for (const [w, h] of SIZES) {
   for (const theme of ["dark", "light"]) {
     test.describe(`${w}x${h} ${theme}`, () => {
       test.use({ viewport: { width: w, height: h }, deviceScaleFactor: w < 800 ? 3 : 1, isMobile: w < 760, hasTouch: w < 1000 });
-      test(`the landing screen: top bar inside the screen, the Report tab covers nothing, a solid hint, a tour offer clear of the tab bar`, async ({ page }) => {
+      test(`the landing screen: top bar inside the screen, the Report tab covers nothing, a solid hint, no tour popup`, async ({ page }) => {
         test.setTimeout(120_000);
         await open(page, "/", theme);
         await topBarInside(page, "/");
@@ -61,22 +61,9 @@ for (const [w, h] of SIZES) {
           return { alpha: a.length > 3 ? a[3] : 1, covered: pts.some((x) => !x), onScreen: r.bottom > 0 && r.top < innerHeight };
         });
         if (hint?.onScreen) { expect(hint.alpha, "the hint pill is solid").toBe(1); expect(hint.covered, "nothing is drawn over the hint's lower edge").toBe(false); }
-        // the tour offer: when it is there, both buttons are whole, clear of the tab bar, and tapping one works
-        const offer = page.locator(".tour-offer");
-        if (await offer.count()) {
-          const geo = await page.evaluate(() => {
-            const rs = Array.from(document.querySelectorAll(".tour-offer [data-o]")).filter((b) => b.textContent?.trim()).map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
-            const bar = document.querySelector(".tabbar") as HTMLElement | null, bs = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect() : null;
-            return { rs, bar: bs ? [bs.left, bs.top, bs.right, bs.bottom] : null };
-          });
-          expect(geo.rs.length, "both buttons").toBeGreaterThanOrEqual(2);
-          for (const [l, t, r, b] of geo.rs) {
-            expect(l >= 0 && r <= w && t >= 0 && b <= h, `a tour button is whole on the screen (${[l, t, r, b].map(Math.round)})`).toBe(true);
-            if (geo.bar) { const [bl, bt, br, bb] = geo.bar; expect(!(l < br && r > bl && t < bb && b > bt), `a tour button is under the tab bar (${[l, t, r, b].map(Math.round)} / ${geo.bar.map(Math.round)})`).toBe(true); }
-          }
-          await (w < 1000 ? offer.locator('[data-o="no"]').last().tap() : offer.locator('[data-o="no"]').last().click());
-          await expect(offer).toHaveCount(0);
-        }
+        // no tour popup and no tour button (removed 2026-12-05)
+        await page.waitForTimeout(2000); // the old offer came after 1.5 s
+        await expect(page.locator(".tour-offer, [data-tour]")).toHaveCount(0);
         // the Report tab opens by a real tap (a click on a wide screen)
         await (w < 1000 ? page.locator(".tk-report").tap() : page.locator(".tk-report").click());
         await expect(page.locator(".tk-report-pop")).toBeVisible();
@@ -85,13 +72,21 @@ for (const [w, h] of SIZES) {
   }
 }
 
-// a phone tall enough for it does get the offer (it is not hidden everywhere)
-test.describe("430x932 the tour offer is there", () => {
+// the hint under the hero is one line and, on a tall phone, sits clear of the tab bar (it used to wrap under it)
+test.describe("430x932 the hint clears the tab bar", () => {
   test.use({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  test("the first-visit offer is shown, whole, above the tab bar", async ({ page }) => {
+  test("one line, above the tab bar", async ({ page }) => {
     test.setTimeout(120_000);
     await open(page, "/", "dark");
-    await expect(page.locator(".tour-offer")).toBeVisible();
+    const hint = page.locator(".explore-hint");
+    await expect(hint).toHaveText("Tap any part to see what it does");
+    const g = await page.evaluate(() => {
+      const el = document.querySelector(".explore-hint") as HTMLElement, h = el.getBoundingClientRect(), t = document.querySelector(".tabbar")!.getBoundingClientRect();
+      const line = (el.querySelector(".eh-tap") as HTMLElement).getBoundingClientRect().height;
+      return { hint: h.bottom, bar: t.top, textHeight: line, lineHeight: parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.5 };
+    });
+    expect(g.textHeight, "the hint's words fit on one line").toBeLessThan(g.lineHeight * 1.6);
+    expect(g.hint, "the hint ends above the tab bar").toBeLessThanOrEqual(g.bar);
   });
 });
 
