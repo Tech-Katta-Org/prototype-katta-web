@@ -326,5 +326,5 @@ Nine more places did one job twice. `SITE-REVIEW.md` ("Round 2") has the detail:
 ### Round 3, 2026-12-06
 
 The pages not covered before. No repeated "Open the canvas" on problem rows; /start's buttons line up; a problem's
-page has one label ("Problem 01 · Easy"); tags are not cut short; What's new has a 5 December entry (in
+page has one label ("PROBLEM 01 · EASY"); tags are not cut short; What's new has a 5 December entry (in
 `tech-katta-api`'s `content/site.json`). `SITE-REVIEW.md` ("Round 3") has the detail.

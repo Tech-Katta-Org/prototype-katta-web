@@ -126,6 +126,12 @@ test("round 3 (2026-12-06): problem rows carry no repeated label, and /start's b
   await expect(page.locator(".path > .btn")).toHaveCount(3);
   const tops = await page.locator(".path > .btn").evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
   expect(new Set(tops).size, "the three Start buttons sit on one line").toBe(1);
+  // one label above a problem's title, its difficulty once (Q23's number carries "HARD" in the content)
+  await page.goto("/problems/upi-switch");
+  const label = page.locator(".sv-q label").first();
+  await expect(label).toContainText(/23 · hard/i);
+  await expect(label).not.toContainText(/hard · hard/i);
+  await expect(page.locator(".sv-q .crumbs")).toHaveCount(0);
 });
 
 test("signed out: the workspace is locked and loads no island", async ({ page }) => {

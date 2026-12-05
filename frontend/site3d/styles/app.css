@@ -913,6 +913,7 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .learn .track-block { margin-top: 30px; scroll-margin-top: 30px; }
 .track-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .lesson { grid-template-columns: 22px 28px minmax(0, 1fr) auto; gap: 12px; }
+@media (min-width: 901px) { [data-pane='problems'] .lesson { grid-template-columns: 22px 28px minmax(0, 1fr); } } /* problem rows have no tag (round 3) */
 .lesson .st { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-2); font-size: 12px; font-weight: 700; color: #111; }
 .lesson.done .st { background: var(--acc); border-color: var(--acc); }
 .free-tag { font: 500 11px/1 var(--mono, ui-monospace, monospace); font-style: normal; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; }

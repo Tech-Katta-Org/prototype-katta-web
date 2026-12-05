@@ -256,7 +256,8 @@ and phone. Most were already clean. Five things were fixed:
 2. **Start here: the three "Start this path" buttons sat at three heights**, because the paths have 7 or 8 steps of
    different lengths. The cards are now the same height and the buttons line up at the foot.
 3. **A problem's page had two labels above its title**: a breadcrumb "Problems / Q01" (whose link went nowhere on this
-   site) and "Problem · Easy". It is one label now: "Problem 01 · Easy".
+   site) and "Problem · Easy". It is one label now, "PROBLEM 01 · EASY" (labels are set in capitals). The old
+   hash-routed dashboard keeps its "← Problems" link.
 4. **Tags were cut short** ("Wide-column databa…" on Components). They have room for their full name now.
 5. **What's new stopped at 29 November**, though a lot changed since. It has a 5 December entry. Its text lives with
    the rest of the site copy in `tech-katta-api` (`content/site.json`), so both sites show it.
@@ -269,5 +270,5 @@ and its update is a separate open change (`yashbhoomkar/tech-katta` #448).
 
 ## For tech.katta.cc
 
-Both rounds are on tech.katta.cc: round 1 with tech-katta-web PR #35 and round 2 with tech-katta-web PR #37. There sign-in is optional, so the sign-in card says what signing in adds.
+Rounds 1 and 2 are on tech.katta.cc: round 1 with tech-katta-web PR #35 and round 2 with tech-katta-web PR #37. Round 3 goes the same way. There sign-in is optional, so the sign-in card says what signing in adds.
 The context repo's 06-PLAN ("From the prototype to tech.katta.cc") records the ports.
