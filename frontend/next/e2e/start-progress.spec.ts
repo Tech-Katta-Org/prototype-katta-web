@@ -49,7 +49,8 @@ test("Home shows progress in one line and one Continue block, from this browser'
   await page.goto("/home");
   const line = page.locator(".prog-line");
   await expect(line).toBeVisible();
-  await expect(line).toContainText(/2 of \d+ concepts/);
+  await expect(page.locator(".dash .headline")).toContainText(/2 of \d+ concepts done/); // said once, in the headline
+  await expect(line).not.toContainText("concepts");
   await expect(line).toContainText(`1 of ${await questionCount()} problems`);
   await expect(line).toContainText("Weakest: Cache failure");
   // the chosen path's next step stands in the Continue block, once: no second "Next recommended" card

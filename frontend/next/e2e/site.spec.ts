@@ -74,6 +74,7 @@ test("signed out, /me is the sign-in card alone; signed in it has the account, t
   await page.goto("/me");
   await expect(page.locator(".you .si-card")).toBeVisible();
   await expect(page.locator(".you-themes, .you-keys, [data-clear]")).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await visitor(page, "in");
   await page.goto("/me");
   await expect(page.locator(".headline")).toContainText("Your account");
