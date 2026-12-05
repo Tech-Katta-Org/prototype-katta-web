@@ -785,6 +785,7 @@ a.lesson:hover b { color: var(--ink); }
   .dash .headline { font-size: clamp(32px, 8.8vw, 42px); margin-bottom: 4px; }
   .dash .lead { font-size: 16px; }
   .dash-more { padding-top: 40px; }
+  .dash .dash-links { order: 3; }
 }
 @media (min-width: 761px) { .article-story .step.hero .kicker { margin-inline: 0; } }
 @media (min-width: 761px) { .article-story .step.hero .headline { font-size: clamp(42px, 4.5vw, 70px); } .article-story .step.hero > * { max-width: 520px; } }
@@ -1126,7 +1127,6 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 @keyframes pc-up { from { opacity: 0; transform: translateY(24px); } }
 @media (min-width: 1000px) { .part-card.sheet { bottom: 24px; left: auto; right: 24px; width: 340px; } }
 @media (max-width: 760px) { .step.hero .scroll-cue { display: block; margin-top: 14px; text-align: center; color: var(--word-2); } }
-@media (max-width: 760px) { .dash-stage { height: 46svh; min-height: 340px; } }
 
 /* Dashboard "Everything here" (owner: "the cards scrollable horizontal should be listed vertically for mobile, and for
    desktop think for it"): phones a vertical list of rows; tablets two columns of rows; wide screens one row of five
@@ -1709,16 +1709,16 @@ body.past-story .play3d { visibility: hidden; }
 .cb-item:focus-visible, .cb-inc:focus-visible { outline: 2px solid var(--focus, var(--sky)); outline-offset: -2px; }
 .dash .dash-links { position: relative; z-index: 1; margin-top: 14px; }
 .dash .dash-links a { display: inline-block; padding: 10px 0; }
+/* "Tap a part" only while the 3D answers taps; the picture (2D, reduced motion, no WebGL) gets the plain line */
+.dash .if-3d { display: none; } .dash-stage[data-three="on"] ~ .dash-copy .if-3d { display: inline; } .dash-stage[data-three="on"] ~ .dash-copy .if-flat { display: none; }
 .dash-more .dash-recent { margin-top: 0; }
 /* Home's 2D/3D button sits in the figure's top corner: never under the words that overlap the figure's foot on phones, never below the fold */
 .dash-stage > .play3d { top: 96px; bottom: auto; }
-@media (max-width: 760px) { .dash-stage > .play3d { top: 14px; } }
 /* tablets (761-999 px) stack the dashboard full width and the Report tab there is 20 px wide: a 24 px side margin keeps it clear of the Continue block's links */
 @media (min-width: 761px) and (max-width: 999px) { .dash { padding-left: 24px; padding-right: 24px; } .dash-stage { margin-left: -24px; margin-right: -24px; } }
 @media (max-width: 760px) {
   .dash .dash-signin, .dash .continue-box { order: 0; position: relative; z-index: 1; }
   .dash .continue-box { margin: 6px 0 14px; }
-  .dash.locked .dash-stage { height: 36svh; min-height: 260px; }
 }
 }
 /* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */

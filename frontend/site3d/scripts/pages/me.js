@@ -90,7 +90,7 @@ export function mount(view, _p, { reduced, go }) {
         <h1 class="headline"><span class="thin">The system you can explain</span><span class="heavy accent">${conceptsRead ? `${conceptsRead} of ${concepts.length} concepts done` : 'Grows as you learn'}</span></h1>${progRow}</div>
         ${asking ? `<div class="dash-signin">${signInCard('dashboard')}</div>` : ''}
         ${continueBox}
-        ${phoneQ.matches ? '' : `<div class="dash-body"><p class="lead">${locked ? 'Each part of this system is taught by a concept. Signed in, it lights up as you learn.' : 'Tap a part to open its next concept. Green parts are done.'}</p></div>`}
+        ${phoneQ.matches ? '' : `<div class="dash-body"><p class="lead">${locked ? 'Each part of this system is taught by a concept. Signed in, it lights up as you learn.' : '<span class="if-3d">Tap a part to open its next concept. </span><span class="if-flat">Each part of this system is taught by a concept. </span>Green parts are done, amber ones started.'}</p></div>`}
         ${locked ? '' : '<p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>'}
       </div>
     </section>

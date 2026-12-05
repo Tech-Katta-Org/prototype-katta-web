@@ -5,7 +5,7 @@
 import { listArticles } from '../articles.js';
 import { accountState, onAccount, signOut, signOutAll, startAccount } from '../account.js';
 import { signInCard, wireSignInCard } from '../signin.js';
-import { gateNow } from '../gating.js';
+import { gateNow, UNAVAILABLE } from '../gating.js';
 import { store } from '../store.js';
 import { footer } from './landing.js';
 
@@ -25,7 +25,7 @@ export function mount(view) {
       <h1 class="headline"><span class="heavy accent">Your account</span></h1>
       ${u ? `      <div class="you-card glass" data-private><i class="avatar" aria-hidden="true">${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer"/>` : esc((u.name || '?')[0])}</i>
         <div><b>${esc(u.name || 'Signed in')}</b><small class="muted">${esc(u.email || '')} · signed in with Google</small></div>
-        <div class="you-acts"><button type="button" class="btn light sm" data-out>Sign out</button><button type="button" class="btn light sm" data-outall>Sign out everywhere</button></div></div>` : a.ready && a.enabled ? signInCard('dashboard') : ''}
+        <div class="you-acts"><button type="button" class="btn light sm" data-out>Sign out</button><button type="button" class="btn light sm" data-outall>Sign out everywhere</button></div></div>` : a.ready && a.enabled ? signInCard('dashboard') : a.ready && a.unavailable ? `<p class="muted si-unavailable" role="status">${esc(UNAVAILABLE)}</p>` : ''}
       ${open ? `      <div class="you-card glass block"><h2>Your progress</h2><p class="muted">Kept on this device${u ? ', and in your account' : ''}. Home and the sidebar show it.</p>
         <button type="button" class="btn light sm" data-clear>Clear progress on this device</button></div>` : ''}
       ${open ? `<div class="you-card glass block you-keys"><h2>Keyboard shortcuts</h2><dl>${KEYS.map(([k, d]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl></div>` : ''}</section>${footer()}`;

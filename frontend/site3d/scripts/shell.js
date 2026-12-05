@@ -53,6 +53,13 @@ const RAIL_KEY = 'tk-r3d-side';
 let side = null, railSaved = false, here = { nav: '', path: '' }, openHere = false;
 try { railSaved = localStorage.getItem(RAIL_KEY) === 'rail'; } catch { /* storage blocked */ }
 
+/** the one account row's label: your name once signed in; "Sign in" while signed out (or not yet known); "You" where sign-in is off or down, so the row
+ *  never promises a sign-in /me cannot offer (/me then says sign-in is unavailable) */
+function accountLabel() {
+  const a = accountState();
+  return a.user?.name || a.user?.email || (a.ready && !a.enabled ? 'You' : 'Sign in');
+}
+
 function draw() {
   const list = listNow(), { nav, path } = here;
   // only a section's own pages light its row: drills and decision guides are Learn pages of no section, so no row is lit there
@@ -74,7 +81,7 @@ function draw() {
       <p class="side-head lbl">Solve</p>
       ${['problems', 'sandbox'].map((id) => row(PLACES.find((p) => p.id === id))).join('')}
       <p class="side-head lbl">Account</p>
-      ${row(PLACES.find((p) => p.id === 'you'), accountState().user?.name || accountState().user?.email || 'Sign in')}
+      ${row(PLACES.find((p) => p.id === 'you'), accountLabel())}
     </nav>
     <div class="side-foot"><button class="theme" type="button" data-theme-btn></button></div>`;
   side.querySelector('[data-rail]').addEventListener('click', toggleRail);
