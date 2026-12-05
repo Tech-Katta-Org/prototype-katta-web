@@ -1,6 +1,6 @@
 // The site as a Cloudflare Worker with static assets: Cloudflare's home for static sites (HOSTING.md).
-// Deployed by .github/workflows/deploy.yml on every push to main. The Worker is "tech-katta-lab"; tech.katta.cc is
-// its custom domain (moved from the earlier "tech-katta-web" Worker on 2026-12-05; moving it back is the rollback).
+// Deployed by .github/workflows/deploy.yml on every push to main. The Worker is "prototype-katta-web"; proto.katta.cc
+// is its custom domain. (Production, tech.katta.cc, is the Worker "tech-katta-lab", from Tech-Katta-Org/tech-katta-web.)
 // To deploy by hand, from frontend/:
 //   npm run build:cloudflare
 //   npx wrangler deploy --config hosting/wrangler.jsonc
@@ -10,7 +10,7 @@
 // "404-page" serves the nearest 404.html for a path with no file; build:cloudflare writes dashboard/404.html
 // (the dashboard app) and 404.html, so unknown dashboard addresses still open the app.
 {
-  "name": "tech-katta-lab",
+  "name": "prototype-katta-web",
   "account_id": "d557de60b036188e71f945e0dad18d36",
   "compatibility_date": "2026-11-01",
   "assets": {

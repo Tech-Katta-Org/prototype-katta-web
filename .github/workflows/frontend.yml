@@ -29,23 +29,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Read the pinned tech-katta-api commit
+      - name: Read the pinned prototype-katta-api commit
         id: api
         working-directory: .
-        env:
-          HAS_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
         run: |
-          if [ "$HAS_TOKEN" != true ]; then
-            echo "::error::The repository secret API_REPO_TOKEN is missing: a fine-grained token with read-only Contents on Tech-Katta-Org/tech-katta-api. The judge, content and backend come from there."
-            exit 1
-          fi
           echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
-      - name: Check out tech-katta-api at that commit
+      - name: Check out prototype-katta-api at that commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          repository: Tech-Katta-Org/tech-katta-api
+          repository: yashbhoomkar/prototype-katta-api
           ref: ${{ steps.api.outputs.ref }}
-          token: ${{ secrets.API_REPO_TOKEN }}
           path: _api
           persist-credentials: false
       - name: Put the judge, content and backend beside frontend/
@@ -77,23 +70,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Read the pinned tech-katta-api commit
+      - name: Read the pinned prototype-katta-api commit
         id: api
         working-directory: .
-        env:
-          HAS_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
         run: |
-          if [ "$HAS_TOKEN" != true ]; then
-            echo "::error::The repository secret API_REPO_TOKEN is missing: a fine-grained token with read-only Contents on Tech-Katta-Org/tech-katta-api. The judge, content and backend come from there."
-            exit 1
-          fi
           echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
-      - name: Check out tech-katta-api at that commit
+      - name: Check out prototype-katta-api at that commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          repository: Tech-Katta-Org/tech-katta-api
+          repository: yashbhoomkar/prototype-katta-api
           ref: ${{ steps.api.outputs.ref }}
-          token: ${{ secrets.API_REPO_TOKEN }}
           path: _api
           persist-credentials: false
       - name: Put the judge, content and backend beside frontend/
