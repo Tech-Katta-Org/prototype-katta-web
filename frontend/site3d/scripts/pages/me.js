@@ -4,12 +4,11 @@
 import { solveState } from '../solving.js';
 import { createWorld } from '../world-lazy.js';
 import { posterHtml, followTheme } from '../story.js';
-import { INCIDENTS } from '../sim.js';
 import { listArticles, listNow, splitTitle, SECTIONS } from '../articles.js';
 import { store } from '../store.js';
 import { KIND_PASTEL } from '../palette.js';
 import { footer } from './landing.js';
-import { PLACES, icon, tally } from '../shell.js';
+import { PLACES, tally } from '../shell.js';
 import { gateNow, watchGate } from '../gating.js';
 import { signInCard, wireSignInCard } from '../signin.js';
 import { summary, chosenPath } from '../paths.js';
@@ -38,7 +37,6 @@ const SYSTEM = {
     s: ['db', 'shards'], r: ['db', 'rep'], k: ['a2', 'kafka'], w: ['kafka', 'workers'], x: ['workers', 'special'] },
 };
 const pd = (kind) => `<i class="pdot" style="--c:var(--${KIND_PASTEL[kind]})" aria-hidden="true"></i>`;
-const drillsSeen = () => { try { const v = JSON.parse(localStorage.getItem('tk-drills-v1') || '{}'); return Array.isArray(v.seen) ? v.seen.filter((x) => typeof x === 'string').length : 0; } catch { return 0; } };
 let islandsPrefetched = false;
 const prefetchIslands = () => {
   if (islandsPrefetched || navigator.connection?.saveData) return;
@@ -61,67 +59,59 @@ export function mount(view, _p, { reduced, go }) {
     const nextConcept = concepts.find((a) => !isRead(a));
     const partInfo = (id) => { const cs = MAP[id].concepts.map((s) => bySlug[s]).filter(Boolean); const r = cs.filter(isRead).length; return { cs, r, tone: !cs.length ? '' : r === cs.length ? 'ok' : r ? 'warn' : '' }; };
     const recent = store.recent().map((id) => { const [section, slug] = id.split('/'); return list.find((a) => a.section === section && a.slug === slug); }).filter(Boolean).slice(0, 5);
-    const passed = INCIDENTS.filter((i) => best[i.id]?.passed).length;
     const rowsIds = Object.keys(MAP).filter((id) => MAP[id].concepts.length);
     // the canvas is the heart of the site: Home always points at the problem to open next (signed out: the first one, no progress shown)
     const sv = locked ? solveState(list, {}, {}) : solveState(list);
-    const solveCard = sv.total ? `<a class="solve-card" href="${sv.next ? `/problems/${esc(sv.next.slug)}` : '/problems'}"><span class="mono">${sv.next ? (sv.started ? 'Continue solving' : 'Solve your first problem') : 'Every problem solved'}${sv.solved ? ` · ${sv.solved} of ${sv.total} solved` : ` · ${sv.total} problems`}</span><b>${esc(sv.next ? splitTitle(sv.next.title)[0] : 'See all problems')}</b><span class="muted">Draw it on the canvas, run the traffic, get judged.</span><span class="go">${sv.next ? (sv.started ? 'Continue' : 'Start') : 'Open'} →</span></a>` : '';
+    // one Continue block: the next concept and the next problem side by side (or the next step on the chosen path), and this week's incident as one line
+    const pg = locked ? null : summary(list, { read, chosen: chosenPath() });
+    const conceptItem = nextConcept
+      ? `<a class="cb-item" href="/learn/concepts/${esc(nextConcept.slug)}"><span class="mono">${conceptsRead ? 'Continue' : 'Start here'} · Concept ${(nextConcept.no.match(/\d+/) || [''])[0]}</span><b>${esc(splitTitle(nextConcept.title)[0])}</b><span class="go">Read →</span></a>`
+      : `<a class="cb-item" href="/learn/components"><span class="mono">All concepts done</span><b>Components next</b><span class="go">Open →</span></a>`;
+    const pathNext = pg?.path && pg.next ? pg.next : null;
+    const pathHref = pathNext ? (pathNext.a.section === 'interview-questions' && pathNext.a.group !== 'start' ? `/problems/${esc(pathNext.a.slug)}` : `/learn/${esc(pathNext.a.section)}/${esc(pathNext.a.slug)}`) : '';
+    const problemItem = pathNext
+      ? `<a class="cb-item cb-solve" href="${pathHref}"><span class="mono">${esc(pathNext.why)}</span><b>${esc(splitTitle(pathNext.a.title)[0])}</b><span class="go">Open →</span></a>`
+      : sv.total ? `<a class="cb-item cb-solve" href="${sv.next ? `/problems/${esc(sv.next.slug)}` : '/problems'}"><span class="mono">${sv.next ? (sv.started ? 'Continue solving' : 'Solve your first problem') : 'Every problem solved'}</span><b>${esc(sv.next ? splitTitle(sv.next.title)[0] : 'See all problems')}</b><span class="go">${sv.next ? 'Open the canvas' : 'Open'} →</span></a>` : '';
     // this week's incident: one of the Warm-ups, a new one every ISO week, the same for everyone (weekly.js)
     const wk = weeklyIncident(), inc = wk.incident, incBest = best[inc.id];
-    const incidentCard = `<a class="solve-card incident-card" href="/simulator/${esc(inc.id)}"><span class="mono">This week's incident · week ${wk.week}${incBest?.passed ? ' · survived' : ''}</span><b>${esc(inc.title)}</b><span class="muted">${esc(inc.brief)}</span><span class="go">${incBest?.passed ? 'Try again' : 'Fix it'} →</span></a><p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>`;
-    // your progress, from this browser only: problems solved, best scores, articles read, what to do next, and the test you fail most
-    const pg = locked ? null : summary(list, { read, chosen: chosenPath() });
-    const drillsDone = locked ? 0 : drillsSeen();
-    const progPanel = !pg || !pg.total ? '' : `<section class="prog-panel" aria-label="Your progress">
-        <dl class="prog-stats"><div><dt class="mono">Problems solved</dt><dd><b>${pg.solved}</b> of ${pg.total}</dd></div><div><dt class="mono">Articles read</dt><dd><b>${pg.read}</b> of ${pg.articles}</dd></div>
-          <div><dt class="mono">Best score${pg.best.length > 1 ? 's' : ''}</dt><dd>${pg.best.length ? pg.best.slice(0, 3).map((b) => `<a href="/problems/${esc(b.a.slug)}" title="${esc(splitTitle(b.a.title)[0])}"><b>${b.score}</b></a>`).join(' · ') : '<span class="muted">none yet</span>'}</dd></div>${drillsDone ? `<div><dt class="mono">Drills seen</dt><dd><a href="/drills"><b>${drillsDone}</b></a></dd></div>` : ''}</dl>
-        ${pg.next ? `<p class="prog-row"><span class="mono">Next recommended</span><a href="${pg.next.a.section === 'interview-questions' && pg.next.a.group !== 'start' ? `/problems/${esc(pg.next.a.slug)}` : `/learn/${esc(pg.next.a.section)}/${esc(pg.next.a.slug)}`}"><b>${esc(splitTitle(pg.next.a.title)[0])}</b></a><span class="muted">${esc(pg.next.why)}</span></p>` : ''}
-        ${pg.weakest ? `<p class="prog-row"><span class="mono">Weakest area</span><a href="/problems/${esc(pg.weakest.slug)}"><b>${esc(pg.weakest.name)}</b></a><span class="muted">failed in ${pg.weakest.count} of your latest submission${pg.weakest.count === 1 ? '' : 's'}</span></p>` : ''}
-        ${pg.path ? '' : '<p class="prog-row"><a href="/start"><b>Not sure where to start?</b></a><span class="muted">Pick a path by experience</span></p>'}
-      </section>`;
+    const incidentLine = `<a class="cb-inc" href="/simulator/${esc(inc.id)}"><span class="mono">This week's incident${incBest?.passed ? ' · survived' : ''}</span><b>${esc(inc.title)}</b><span class="go">${incBest?.passed ? 'Try again' : 'Fix it'} →</span></a>`;
+    const continueBox = `<section class="continue-box" aria-label="${locked ? 'Where you would start' : 'Continue'}"><div class="cb-pair">${conceptItem}${problemItem}</div>${incidentLine}</section>`;
+    // your progress in one row, with the same totals the sidebar shows (shell.js tally)
+    const tc = tally('concepts', list), tp = tally('problems', list), tw = tally('practice', list);
+    const progRow = locked ? '' : `<p class="prog-line" aria-label="Your progress"><span><b>${tc.done}</b> of ${tc.total} concepts</span><span><b>${tp.done}</b> of ${tp.total} problems</span><span><b>${tw.done}</b> of ${tw.total} warm-ups</span>${pg?.weakest ? `<span class="prog-weak">Weakest: <a href="/problems/${esc(pg.weakest.slug)}">${esc(pg.weakest.name)}</a></span>` : ''}${!pg?.path && !conceptsRead && !tp.done ? '<span><a href="/start">New here? Pick a path</a></span>' : ''}</p>`;
     view.innerHTML = `
-    <section class="dash">
+    <section class="dash${locked ? ' locked' : ''}">
       <div class="dash-stage">${posterHtml('home')}<canvas></canvas><div class="overlay" aria-hidden="true"></div></div>
       <div class="dash-copy">
         <div class="dash-head">
-        <h1 class="headline"><span class="thin">The system you can explain</span><span class="heavy accent">${conceptsRead ? `${conceptsRead} of ${concepts.length} concepts done` : 'Grows as you learn'}</span></h1></div>
-        ${solveCard}
-        ${incidentCard}
-        ${progPanel}
-        ${locked ? `<div class="dash-body"><p class="lead">Every part here is taught by a concept. Sign in and it turns amber as you start its concepts and green when you have finished them all.</p>${signInCard('dashboard')}</div>` : `<div class="dash-body"><p class="lead">Every part here is taught by a concept. It turns amber when you start its concepts and green when you have finished them all. Tap a part to open its next concept. Progress is saved on this device.</p>
-        <ul class="dash-parts" aria-label="System parts and concepts">${rowsIds.map((id) => { const m = MAP[id], { cs, r, tone } = partInfo(id), target = cs.find((x) => !isRead(x)) || cs[0]; return target ? `<li><a class="part-chip ${tone}" href="/learn/concepts/${esc(target.slug)}">${pd(m.kind)}<span>${esc(m.name)}</span><span class="mono">${r}/${cs.length}</span></a></li>` : ''; }).join('')}</ul>
-        ${nextConcept ? `<a class="next-card" href="/learn/concepts/${nextConcept.slug}"><span class="mono">${conceptsRead ? 'Continue' : 'Start here'} · Concept ${(nextConcept.no.match(/\d+/) || [''])[0]}</span><b>${esc(splitTitle(nextConcept.title)[0])}</b><span class="muted">${esc(nextConcept.dek)}</span><span class="go">Start →</span></a>`
-          : `<a class="next-card" href="/learn/components"><span class="mono">All concepts done</span><b>Components next</b><span class="muted">The tools interviewers name, and when to pick each.</span><span class="go">Open →</span></a>`}</div>`}
+        <h1 class="headline"><span class="thin">The system you can explain</span><span class="heavy accent">${conceptsRead ? `${conceptsRead} of ${concepts.length} concepts done` : 'Grows as you learn'}</span></h1>${progRow}</div>
+        ${locked ? `<div class="dash-signin">${signInCard('dashboard')}</div>` : ''}
+        ${continueBox}
+        ${locked ? `<div class="dash-body"><p class="lead">Each part of this system is taught by a concept. Signed in, it lights up as you learn.</p></div>` : `<div class="dash-body"><p class="lead">Tap a part to open its next concept. Amber: started. Green: done.</p>
+        <ul class="dash-parts" aria-label="System parts and concepts">${rowsIds.map((id) => { const m = MAP[id], { cs, r, tone } = partInfo(id), target = cs.find((x) => !isRead(x)) || cs[0]; return target ? `<li><a class="part-chip ${tone}" href="/learn/concepts/${esc(target.slug)}">${pd(m.kind)}<span>${esc(m.name)}</span><span class="mono">${r}/${cs.length}</span></a></li>` : ''; }).join('')}</ul></div>`}
       </div>
     </section>
     ${locked ? '' : `<section class="page dash-more">
+      <div class="dash-cols">
+      <div>
       <h2 class="sub-h">Everything here</h2>
-      <ul class="places">
-        ${PLACES.filter((p) => p.section || p.id === 'practice').map((p, i) => { const t = tally(p.id, list), n = p.id === 'practice' ? INCIDENTS.find((x) => !best[x.id]?.passed) : list.find((a) => a.section === p.id && !isRead(a));
-          return `<li style="--c:var(--${p.colour}); --i:${i}"><a class="place" href="${p.href}">
-            <span class="place-icon">${icon(p)}</span>
-            <span class="place-main"><b>${esc(p.name)}</b><span class="muted">${esc(p.blurb)}</span></span>
-            <span class="place-prog"><span class="place-count mono">${t.done} of ${t.total}</span><span class="place-bar"><i style="width:${t.total ? (t.done / t.total) * 100 : 0}%"></i></span></span>
-            <span class="place-meta mono">${n ? `Next: ${esc(n.title ? splitTitle(n.title)[0] : '')}` : 'All done'}</span></a></li>`; }).join('')}
+      <ul class="place-list">
+        ${PLACES.filter((p) => p.section || p.id === 'practice').map((p) => { const t = tally(p.id, list);
+          return `<li style="--c:var(--${p.colour})"><a href="${p.href}"><i class="pdot" aria-hidden="true"></i><b>${esc(p.name)}</b><span class="mono">${t.done} of ${t.total}</span></a></li>`; }).join('')}
       </ul>
+      <p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>
+      </div>
       <div class="dash-recent">
         <h2 class="sub-h">Recently completed</h2>
-        ${recent.length ? `<ol class="recent">${recent.map((a) => `<li><a href="/learn/${a.section}/${a.slug}"><span class="mono">${esc(SECTIONS.find((s) => s.id === a.section)?.name || '')}</span><b>${esc(splitTitle(a.title)[0])}</b></a></li>`).join('')}</ol>` : '<p class="muted empty">Nothing yet. Articles count once you mark them complete at the end.</p>'}
-        <p><button type="button" class="btn light sm reset">Clear my progress</button></p>
+        ${recent.length ? `<ol class="recent">${recent.map((a) => `<li><a href="/learn/${a.section}/${a.slug}"><span class="mono">${esc(SECTIONS.find((s) => s.id === a.section)?.name || '')}</span><b>${esc(splitTitle(a.title)[0])}</b></a></li>`).join('')}</ol>` : '<p class="muted empty">Nothing yet. An article counts once you mark it complete at the end.</p>'}
+      </div>
       </div>
     </section>`}
     ${footer()}`;
     if (locked) offWire = wireSignInCard(view);
-    view.querySelector('.solve-card:not(.incident-card)')?.addEventListener('pointerenter', prefetchIslands, { once: true });
-    view.querySelector('.solve-card:not(.incident-card)')?.addEventListener('focus', prefetchIslands, { once: true });
+    view.querySelector('.cb-solve')?.addEventListener('pointerenter', prefetchIslands, { once: true });
+    view.querySelector('.cb-solve')?.addEventListener('focus', prefetchIslands, { once: true });
 
-    const resetBtn = view.querySelector('.reset');
-    let armTimer = 0;
-    resetBtn?.addEventListener('click', () => {
-      if (resetBtn.dataset.armed) { clearTimeout(armTimer); store.reset(); draw(list); return; }
-      resetBtn.dataset.armed = '1'; resetBtn.textContent = 'Tap again to clear what you have done';
-      armTimer = setTimeout(() => { delete resetBtn.dataset.armed; resetBtn.textContent = 'Clear my progress'; }, 4000);
-    });
     const stage = view.querySelector('.dash-stage');
     offTheme?.(); offTheme = followTheme(stage);
     world?.destroy(); world = null;

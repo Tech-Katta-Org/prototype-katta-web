@@ -1826,3 +1826,40 @@ body.past-story .play3d { visibility: hidden; }
   .cv-bar { padding-left: 12px; } .cv-btn { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .cv-ghost { animation: none; } }
+
+/* Home (/home), 2026-12-05 review: one Continue block, progress in one line, plain lists below (DASHBOARD-REVIEW.md) */
+.prog-line { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 4px; font-size: 14px; color: var(--ink-2); }
+.prog-line b { color: var(--ink); font-size: 16px; }
+.prog-line a { color: var(--ink); text-underline-offset: 3px; display: inline-block; min-height: 24px; }
+.dash-signin { margin: 14px 0 6px; }
+.continue-box { display: flex; flex-direction: column; margin: 14px 0 10px; border-radius: var(--r-m); background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); overflow: hidden; }
+.cb-pair { display: flex; flex-direction: column; }
+.cb-item, .cb-inc { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; color: var(--ink); transition: background .2s; }
+.cb-item + .cb-item, .cb-inc { border-top: 1px solid var(--glass-edge); }
+.cb-item .mono, .cb-inc .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); }
+.cb-item b { font-size: 20px; letter-spacing: -.02em; }
+.cb-item .go, .cb-inc .go { font-weight: 600; font-size: 14px; }
+.cb-inc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 12px 20px; }
+.cb-inc .mono { grid-column: 1 / -1; }
+.cb-inc b { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .cb-item:hover, .cb-inc:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
+.cb-item:focus-visible, .cb-inc:focus-visible { outline: 2px solid var(--focus, var(--sky)); outline-offset: -2px; }
+.dash-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; max-width: 1000px; }
+.dash-cols .dash-recent { margin-top: 0; }
+.place-list { list-style: none; margin: 0; padding: 0; }
+.place-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.place-list .pdot { margin: 0; }
+.place-list b { flex: 1; font-weight: 600; }
+.place-list .mono { font-size: 13px; color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) { .place-list a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.dash-more .dash-links { margin-top: 16px; }
+.dash-more .dash-links a { display: inline-block; padding: 10px 0; }
+@media (max-width: 900px) { .dash-cols { grid-template-columns: 1fr; gap: 36px; } }
+@media (max-width: 760px) {
+  .dash .dash-signin, .dash .continue-box { order: 0; position: relative; z-index: 1; }
+  .dash .continue-box { margin: 6px 0 14px; }
+  .dash.locked .dash-stage { height: 36svh; min-height: 260px; }
+}
+/* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */
+.you-legal a { display: inline-block; padding: 12px 4px; }
+@media (hover: none) and (pointer: coarse) { .you-keys { display: none; } }

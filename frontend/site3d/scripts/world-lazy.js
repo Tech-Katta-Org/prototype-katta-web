@@ -112,8 +112,9 @@ export function createWorld(canvas, overlay, opts = {}) {
     if (!host || btn) return;
     btn = document.createElement('button'); btn.type = 'button'; btn.className = 'play3d' + cls; btn.textContent = text; btn.setAttribute('aria-label', aria);
     btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
-    // a full-screen stage (the landing, an article story, Home) sits behind the words, so its button is pinned to the screen, above them
-    if (host.matches('.stage, .dash-stage')) { btn.classList.add('pin'); document.body.appendChild(btn); } else host.appendChild(btn);
+    // a full-screen stage (the landing, an article story) sits behind the words, so its button is pinned to the screen, above them;
+    // Home's button stays in the corner of its figure, so it never covers the cards and lists under it (2026-12-05 review)
+    if (host.matches('.stage')) { btn.classList.add('pin'); document.body.appendChild(btn); } else host.appendChild(btn);
   };
   /** "Try it in 3D": where the 3D is off (the reader chose 2D, or asked for less motion) */
   const offer3d = () => put('Try it in 3D', 'Try it in 3D: draw this scene live', '', () => {

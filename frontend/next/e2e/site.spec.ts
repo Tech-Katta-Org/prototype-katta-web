@@ -60,11 +60,25 @@ test("signed out: an article shows its public part and the sign-in card, a list 
   // Home is personal (progress, next concept): signed out, the card stands in its place (the owner's rule, 2026-11-24; it used to stay open)
   await page.goto("/home");
   await expect(page.locator(".dash .si-card")).toBeVisible();
-  await expect(page.locator(".next-card, .dash-more")).toHaveCount(0);
-  // the way into the canvas is public: signed out, Home still points at the first problem (no progress shown)
-  const solve = page.locator(".dash .solve-card:not(.incident-card)"); // (this week's incident has a card of its own)
+  await expect(page.locator(".dash-more, .prog-line, .dash-parts")).toHaveCount(0);
+  // the sign-in comes first (2026-12-05 review); the Continue block under it is a preview of where you would start
+  const [si, box] = await Promise.all([page.locator(".dash .si-card").boundingBox(), page.locator(".dash .continue-box").boundingBox()]);
+  expect((si?.y ?? 1e9) < (box?.y ?? 0)).toBe(true);
+  const solve = page.locator(".dash .cb-solve");
   await expect(solve).toHaveAttribute("href", "/problems/url-shortener");
   await expect(solve).not.toContainText("solved");
+});
+
+test("signed out, /me is the sign-in card alone; signed in it has the account, the look and the progress (2026-12-05 review)", async ({ page }) => {
+  await visitor(page, "out");
+  await page.goto("/me");
+  await expect(page.locator(".you .si-card")).toBeVisible();
+  await expect(page.locator(".you-themes, .you-keys, [data-clear]")).toHaveCount(0);
+  await visitor(page, "in");
+  await page.goto("/me");
+  await expect(page.locator(".headline")).toContainText("Your account");
+  await expect(page.locator(".you-themes")).toBeVisible();
+  await expect(page.locator("[data-clear]")).toBeVisible();
 });
 
 test("signed out: the workspace is locked and loads no island", async ({ page }) => {

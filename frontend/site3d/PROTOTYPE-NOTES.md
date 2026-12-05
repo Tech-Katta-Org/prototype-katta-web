@@ -184,6 +184,17 @@ app.css); drawn tick; icon theme button; tablets get the bottom bar; 83 dead rul
   drawn as plain HTML (`landing-lab.js canvasHtml`): no React and no extra WebGL on the landing. Any tap asks for the
   sign-in; whoever signs in from the landing goes to the dashboard (`/home`; the wish is kept for ten minutes in
   sessionStorage `tk-after-signin`). Signed in, a tap opens the real problem.
+- **Dashboard and You page (2026-12-05, owner: "there are too many cards on the dashboard page"; the review is
+  `DASHBOARD-REVIEW.md`):**
+  - **/home has at most three boxed blocks.** One Continue block holds the next concept, the next problem (or the next
+    step on the chosen path) and this week's incident as one line. Progress is one line under the headline, using the
+    sidebar's totals (`shell.js tally`). "Everything here" and "Recently completed" are plain lists.
+  - **Removed from /home:** "Next recommended", "Not sure where to start?" (a "New here? Pick a path" link shows only
+    while nothing is done) and "Clear my progress", which lives on /me only, behind a confirm.
+  - **Signed out:** /home shows the sign-in card first. /me is the sign-in card alone.
+  - **Smaller changes:**
+    - Home's "Try it in 2D" button stays in the corner of the 3D figure, no longer pinned over the page.
+    - /me hides the keyboard shortcuts on touch devices.
 - **Tour removed (2026-12-05, owner approved the landing review):** the first-visit popup and the "Take the tour" and
   "Scroll to play" items in the hero hint are gone; the hint is one line, "Tap any part to see what it does". What
   follows is what the tour was.
