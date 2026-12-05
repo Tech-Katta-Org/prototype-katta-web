@@ -1792,7 +1792,8 @@ body.past-story .play3d { visibility: hidden; }
 .cv-node[data-group="compute"] { border-color: color-mix(in srgb, var(--sky-edge, var(--sky)) 80%, transparent); }
 .cv-nm { display: flex; flex-direction: column; } .cv-nm b { font-size: 14px; } .cv-nm span { font-size: 12px; color: var(--ink-2); }
 .cv-node .cv-note { grid-column: 1 / -1; font-size: 11px; color: var(--ink-2); letter-spacing: 0; }
-.cv-node:hover, .cv-part:focus-visible, .cv-node:focus-visible, .cv-btn:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.cv-node:hover { border-color: var(--ink-2); }
+.cv-part:focus-visible, .cv-node:focus-visible, .cv-btn:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 .cv-ghost { grid-template-columns: 1fr; border-style: dashed; border-color: var(--alert); background: transparent; animation: cv-pulse 1.8s ease-in-out infinite; }
 .cv-ghost .cv-nm b { color: var(--alert); }
 @keyframes cv-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--alert) 0%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--alert) 18%, transparent); } }

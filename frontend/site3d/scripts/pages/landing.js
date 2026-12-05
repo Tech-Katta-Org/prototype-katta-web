@@ -133,11 +133,11 @@ export function mount(view, _p, { reduced, go = (h) => { location.href = h; } })
   // in who taps the canvas opens the real problem instead.
   const signBtn = view.querySelector('[data-landing-signin]');
   const syncSign = () => { if (signBtn) signBtn.hidden = !!accountState().user; };
-  const ask = () => { try { sessionStorage.setItem(NEXT_KEY, JSON.stringify({ to: '/home', at: Date.now() })); } catch { /* blocked: the dialog still opens */ } openSignIn('problem'); };
-  signBtn?.addEventListener('click', ask);
+  const ask = (kind) => { try { sessionStorage.setItem(NEXT_KEY, JSON.stringify({ to: '/home', at: Date.now() })); } catch { /* blocked: the dialog still opens */ } openSignIn(kind); };
+  signBtn?.addEventListener('click', () => ask('action'));
   view.querySelector('.cv-glimpse')?.addEventListener('click', (e) => {
     if (!e.target.closest('[data-cv]')) return;
-    if (accountState().user) go('/problems/url-shortener'); else ask();
+    if (accountState().user) go('/problems/url-shortener'); else ask('problem');
   });
   const onAcc = () => { syncSign(); const to = signedInNext(); if (to) setTimeout(() => alive && go(to), 0); }; // after this mount, not inside it
   onAcc();
@@ -207,7 +207,7 @@ export function mount(view, _p, { reduced, go = (h) => { location.href = h; } })
   const onScroll2 = () => { if (openId && Math.abs(scrollY - openY) > 80) close(); }; // scrolling moves the story on
   addEventListener('keydown', onKey); addEventListener('scroll', onScroll2, { passive: true });
   root.querySelector('[data-next]').addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); scrollTo({ top: el.offsetTop + innerHeight * 0.28, behavior: reduced ? 'auto' : 'smooth' }); });
-  return () => { alive = false; offAcc(); removeEventListener('scroll', onPast); removeEventListener('resize', measure); document.body.classList.remove('past-story'); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); };
+  return () => { alive = false; offAcc(); try { sessionStorage.removeItem(NEXT_KEY); } catch { /* blocked */ } /* leaving the landing in the app: a sign-in elsewhere does not bring a later visit here to /home */ removeEventListener('scroll', onPast); removeEventListener('resize', measure); document.body.classList.remove('past-story'); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); };
 }
 
 export const footer = () => `<footer class="foot page"><div class="logo"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span>tech katta</div><p class="muted">Everything for your system design interview, in one place. Learn, practise and get judged, free.</p><nav><a href="/home">Home</a><a href="/learn">Learn</a><a href="/problems">Problems</a><a href="/simulator">Simulator</a><a href="/start">Start here</a><a href="/free">Free</a><a href="/changelog">What's new</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>`;
