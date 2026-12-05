@@ -10,10 +10,10 @@ import { accountCopy, CARD, NOT_NOW, OPTIONAL_TEXT, UNAVAILABLE } from './gating
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let open = null;
 
-/** the card's HTML: kind is "article" | "problem" | "page" | "action" (the wording in gating.js CARD) */
 /** the card's title and line: where signing in is optional (tech.katta.cc) everything is already open, so it says what signing in adds instead */
 const cardCopy = (kind) => { const c0 = CARD[kind] || CARD.page;
   return accountState().required === false ? { title: kind === 'action' || kind === 'problem' ? c0.title : 'Sign in to keep your progress', text: OPTIONAL_TEXT } : c0; };
+/** the card's HTML: kind is "article" | "problem" | "page" | "action" (the wording in gating.js CARD) */
 export function signInCard(kind = 'article', { id = '' } = {}) {
   const c = cardCopy(kind), acc = accountCopy() || {};
   return `<aside class="gate-card si-card" data-si="${esc(kind)}"${id ? ` id="${esc(id)}"` : ''} aria-label="${esc(c.title)}">

@@ -105,6 +105,9 @@ test("one of each (round 2, 2026-12-05): one account row, no article list in the
   // list rows: no tag that repeats the title, and no "Read the answer" on every answer row
   await page.goto("/learn/concepts");
   await expect(page.locator(".lesson", { hasText: "Caching" }).locator(".l-tag")).toHaveCount(0);
+  await expect(page.locator(".lesson", { hasText: "When reads outnumber writes" }).locator(".l-tag")).toHaveText("Scaling reads"); // it adds something
+  await page.goto("/learn/components");
+  await expect(page.locator(".lesson", { hasText: "API gateways" }).locator(".l-tag")).toHaveCount(0); // "Gateway": the title says it (plural)
   await page.goto("/learn/interview-questions");
   await expect(page.getByText("Read the answer")).toHaveCount(0);
   // the landing ends with one block: the path cards are one line to /start
