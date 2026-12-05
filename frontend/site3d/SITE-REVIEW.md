@@ -245,6 +245,28 @@ that opens /start.
 The styles of everything removed above went with it: the part chips, the Home list and its fold, the sidebar's article list,
 the article's tool button and done chip, and the rail card.
 
+## Round 3: the pages the first two rounds did not cover (2026-12-06)
+
+The rest of the site was checked the same way: Problems (both tabs), a problem's page, the Sandbox, Start here, drills,
+decision guides, What's new, Components, Real systems, Privacy, Terms and the page for an unknown address, on desktop
+and phone. Most were already clean. Five things were fixed:
+
+1. **"Open the canvas →" on every problem row.** All 25 rows said the same words on the right; the whole row is the
+   link. Removed.
+2. **Start here: the three "Start this path" buttons sat at three heights**, because the paths have 7 or 8 steps of
+   different lengths. The cards are now the same height and the buttons line up at the foot.
+3. **A problem's page had two labels above its title**: a breadcrumb "Problems / Q01" (whose link went nowhere on this
+   site) and "Problem · Easy". It is one label now: "Problem 01 · Easy".
+4. **Tags were cut short** ("Wide-column databa…" on Components). They have room for their full name now.
+5. **What's new stopped at 29 November**, though a lot changed since. It has a 5 December entry. Its text lives with
+   the rest of the site copy in `tech-katta-api` (`content/site.json`), so both sites show it.
+
+**Checked and kept:** the Warm-ups tab, drills, decision guides, Real systems and the unknown-address page. The
+sidebar highlight that seemed out of place on the Warm-ups tab was the highlight caught sliding between rows.
+
+**Not changed here:** the Privacy page still names Vercel Web Analytics and challenge stars. That text is legal copy,
+and its update is a separate open change (`yashbhoomkar/tech-katta` #448).
+
 ## For tech.katta.cc
 
 Both rounds are on tech.katta.cc: round 1 with tech-katta-web PR #35 and round 2 with tech-katta-web PR #37. There sign-in is optional, so the sign-in card says what signing in adds.

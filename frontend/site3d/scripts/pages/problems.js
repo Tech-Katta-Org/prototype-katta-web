@@ -59,7 +59,6 @@ export function mount(view) {
                     <span class="st" role="img" aria-label="${r.solved ? 'Solved' : r.started ? 'Started' : 'Not started'}">${r.solved ? '<i class="tk" aria-hidden="true"></i>' : r.started ? '<i class="half" aria-hidden="true"></i>' : ''}</span>
                     <span class="l-n mono">${String(n).padStart(2, '0')}</span>
                     <span class="l-main"><b>${esc(h)}${a.access === 'free' ? FREE : ''}</b><span class="muted">${esc(meta || a.dek || '')}</span></span>
-                    <span class="l-tag mono">Open the canvas →</span>
                   </a></li>`; }).join('')}
               </ol>
             </section>`; }).join('')}

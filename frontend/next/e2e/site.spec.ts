@@ -116,6 +116,18 @@ test("one of each (round 2, 2026-12-05): one account row, no article list in the
   await expect(page.locator(".lab-new a[href='/start']")).toBeVisible();
 });
 
+test("round 3 (2026-12-06): problem rows carry no repeated label, and /start's buttons line up", async ({ page }) => {
+  await visitor(page, "in");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/problems");
+  await expect(page.locator("[data-pane='problems'] .lesson").first()).toBeVisible();
+  await expect(page.getByText("Open the canvas →")).toHaveCount(0);
+  await page.goto("/start");
+  await expect(page.locator(".path > .btn")).toHaveCount(3);
+  const tops = await page.locator(".path > .btn").evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+  expect(new Set(tops).size, "the three Start buttons sit on one line").toBe(1);
+});
+
 test("signed out: the workspace is locked and loads no island", async ({ page }) => {
   await visitor(page, "out");
   const asked: string[] = [];
