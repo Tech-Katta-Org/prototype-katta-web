@@ -178,6 +178,12 @@ app.css); drawn tick; icon theme button; tablets get the bottom bar; 83 dead rul
   on later page changes). Sign-in (owner: "we need people to sign in"): the Practice chapter says "sign in with Google
   and everything opens", and "Free while in beta" ends on a "Sign in with Google" button (hidden once signed in); the
   "See what opens without signing in" link is gone.
+- **Canvas glimpse instead of the chart demo (2026-12-05, owner: "instead of that diagram can we give the glimpse of
+  the actual canvas"):** the landing's "Fix the failing system" chart is replaced by a copy of the design canvas in its
+  own layout (parts rail Edge / Compute / Data, the URL shortener's starting design, "1 thing to fix", Run / Submit),
+  drawn as plain HTML (`landing-lab.js canvasHtml`): no React and no extra WebGL on the landing. Any tap asks for the
+  sign-in; whoever signs in from the landing goes to the dashboard (`/home`; the wish is kept for ten minutes in
+  sessionStorage `tk-after-signin`). Signed in, a tap opens the real problem.
 - **Tour removed (2026-12-05, owner approved the landing review):** the first-visit popup and the "Take the tour" and
   "Scroll to play" items in the hero hint are gone; the hint is one line, "Tap any part to see what it does". What
   follows is what the tour was.

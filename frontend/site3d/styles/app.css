@@ -1732,11 +1732,6 @@ html.lite .stage .poster { transition: none; }
 
 /* ---------- landing: the practice-lab sections, /free ---------- */
 .lab-sections .page { padding-top: 56px; padding-bottom: 24px; max-width: 1100px; }
-.lab-demo .demo-card { display: flex; flex-direction: column; gap: 14px; max-width: 720px; margin-top: 20px; }
-.demo-design { margin: 0; font-size: var(--label); letter-spacing: 0; color: var(--ink-2); }
-.demo-fixes { display: flex; flex-wrap: wrap; gap: 10px; } .demo-fixes[hidden] { display: none; }
-.demo-fixes .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); }
-.demo-out { min-height: 24px; } .demo-verdict { margin: 0 0 8px; } .demo-verdict.ok b { color: var(--ok); } .demo-verdict.bad b { color: var(--alert); }
 .why-list { margin: 0 0 8px; padding-left: 18px; } .why-list li { margin: 6px 0; font-size: 14px; line-height: 1.5; }
 .paths.mini { margin-top: 12px; } .paths.mini .path { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); } .paths.mini .path b { font-size: 22px; letter-spacing: -.02em; } .paths.mini .go { font-weight: 600; color: var(--accent-ink); font-size: 14px; }
 .lab-free .lead { max-width: 640px; }
@@ -1768,3 +1763,65 @@ html.lite .stage .poster { transition: none; }
 .chart-axis > span:last-child { white-space: nowrap; flex: none; }
 /* below the story the "Try it in 2D" button has nothing to switch and would cover the demo (landing.js sets past-story) */
 body.past-story .play3d { visibility: hidden; }
+
+/* The canvas glimpse on the landing (landing-lab.js canvasHtml): the canvas's own layout (top bar, "1 thing to fix", the
+   parts rail, a dotted board with the starting design) in the site's colours; every control is a button that asks for
+   the sign-in. Wide: rail on the left, the design in one row. Phones: the rail is a row that scrolls sideways and the
+   design reads top to bottom. */
+.cv-glimpse { margin-top: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; box-shadow: var(--glass-shadow); }
+.cv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+.cv-title { font-weight: 600; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-tools { display: flex; gap: 8px; flex: none; }
+.cv-btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-2, var(--line)); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cv-btn.primary { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.cv-fix { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px 16px; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.cv-badge { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--alert); color: var(--alert); font-size: 12px; white-space: nowrap; }
+.cv-body { display: grid; grid-template-columns: 190px 1fr; min-height: 360px; }
+.cv-rail { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; border-right: 1px solid var(--line); max-height: 420px; overflow-y: auto; }
+.cv-group { margin: 8px 6px 2px; font-size: 11px; color: var(--ink-2); letter-spacing: 0; }
+.cv-group:first-child { margin-top: 0; }
+.cv-part { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.cv-part:hover { border-color: var(--line); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.cv-ico { width: 22px; height: 22px; flex: none; border-radius: 7px; background: var(--c); border: 1px solid var(--e); }
+.cv-board { position: relative; display: flex; align-items: center; justify-content: center; padding: 28px 22px;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.2px); background-size: 18px 18px; }
+.cv-flow { display: flex; align-items: center; flex-wrap: nowrap; }
+.cv-node { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; min-width: 150px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line-2, var(--line));
+  background: var(--page); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cv-node[data-group="edge"] { border-color: color-mix(in srgb, var(--lilac-edge, var(--lilac)) 80%, transparent); }
+.cv-node[data-group="compute"] { border-color: color-mix(in srgb, var(--sky-edge, var(--sky)) 80%, transparent); }
+.cv-nm { display: flex; flex-direction: column; } .cv-nm b { font-size: 14px; } .cv-nm span { font-size: 12px; color: var(--ink-2); }
+.cv-node .cv-note { grid-column: 1 / -1; font-size: 11px; color: var(--ink-2); letter-spacing: 0; }
+.cv-node:hover, .cv-part:focus-visible, .cv-node:focus-visible, .cv-btn:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.cv-ghost { grid-template-columns: 1fr; border-style: dashed; border-color: var(--alert); background: transparent; animation: cv-pulse 1.8s ease-in-out infinite; }
+.cv-ghost .cv-nm b { color: var(--alert); }
+@keyframes cv-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--alert) 0%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--alert) 18%, transparent); } }
+.cv-arrow { display: flex; align-items: center; gap: 4px; min-width: 70px; flex: 1 1 70px; max-width: 110px; }
+.cv-arrow i { flex: 1; height: 2px; background: var(--sky); } .cv-arrow i:last-child { position: relative; } .cv-arrow i:last-child::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left-color: var(--sky); border-right: 0; }
+.cv-arrow .mono { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--page); font-size: 11px; color: var(--ink); letter-spacing: 0; }
+.cv-missing i { background: none; border-top: 2px dashed var(--alert); height: 0; } .cv-missing i:last-child::after { border-left-color: var(--alert); top: -6px; }
+.cv-missing .mono { color: var(--alert); border-color: var(--alert); }
+.cv-note-under { margin-top: 12px; font-size: 14px; }
+/* wide screens: the canvas gets more room than the text around it, and the design row always fits: parts shrink (names
+   wrap) before anything runs past the board; the arrows' protocol labels show only where there is room for them */
+@media (min-width: 761px) {
+  .lab-sections .page.lab-canvas { max-width: 1320px; }
+  .cv-flow { width: 100%; justify-content: center; }
+  .cv-node { min-width: 0; flex: 0 1 150px; }
+  .cv-arrow { min-width: 40px; flex: 1 1 56px; }
+}
+@media (max-width: 1299px) and (min-width: 761px) { .cv-arrow .mono { display: none; } }
+@media (max-width: 760px) {
+  .cv-body { grid-template-columns: 1fr; min-height: 0; }
+  .cv-rail { flex-direction: row; align-items: center; max-height: none; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; scrollbar-width: none; }
+  .cv-group { margin: 0 2px 0 8px; white-space: nowrap; } .cv-group:first-child { margin-left: 2px; }
+  .cv-part { flex: none; white-space: nowrap; border-color: var(--line); }
+  .cv-board { padding: 22px 16px; }
+  .cv-flow { flex-direction: column; align-items: stretch; width: 100%; max-width: 320px; }
+  .cv-node { min-width: 0; }
+  .cv-arrow { flex-direction: column; min-width: 0; max-width: none; height: 46px; flex: none; align-self: center; }
+  .cv-arrow i { width: 2px; height: auto; flex: 1; } .cv-arrow i:last-child::after { right: -4px; top: auto; bottom: -2px; border: 5px solid transparent; border-top-color: var(--sky); border-bottom: 0; }
+  .cv-missing i { border-top: 0; border-left: 2px dashed var(--alert); width: 0; } .cv-missing i:last-child::after { border-top-color: var(--alert); right: -6px; }
+  .cv-bar { padding-left: 12px; } .cv-btn { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .cv-ghost { animation: none; } }
