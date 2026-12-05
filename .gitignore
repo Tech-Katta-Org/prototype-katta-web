@@ -1,8 +1,12 @@
+# Copies of the parts shared with tech-katta-api (scripts/shared.sh); their home is that repo.
+/packages/
+/content/
+/backend/
+/_api/
+
 node_modules/
-dist/
-.astro/
-.wrangler/
 .env
 .env.*
 !.env.example
-.DS_Store
+.wrangler/
+site3d-dist/

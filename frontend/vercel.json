@@ -1,0 +1,1210 @@
+{
+  "rewrites": [
+    {
+      "source": "/health",
+      "destination": "/health.html"
+    },
+    {
+      "source": "/health/",
+      "destination": "/health.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard/index.html"
+    },
+    {
+      "source": "/dashboard/(.*)",
+      "destination": "/dashboard/index.html"
+    },
+    {
+      "source": "/analytics",
+      "destination": "/analytics/index.html"
+    },
+    {
+      "source": "/simulator/(.*)",
+      "destination": "/simulator/index.html"
+    },
+    {
+      "source": "/problems/challenge/(.*)",
+      "destination": "/problems/challenge/index.html"
+    },
+    {
+      "source": "/practice/(.*)",
+      "destination": "/practice/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; media-src 'self'; connect-src 'self' https://tech-api.katta.cc https://accounts.google.com/gsi/ https://bugdrop.neonwatty.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/3d/islands/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/analytics/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/learn",
+      "destination": "/learn/concepts",
+      "permanent": true
+    },
+    {
+      "source": "/learn/",
+      "destination": "/learn/concepts",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/problems",
+      "destination": "/problems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/problems/",
+      "destination": "/problems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/lab",
+      "destination": "/problems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/lab/",
+      "destination": "/problems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/lab/ind-vs-pak",
+      "destination": "/problems/ind-vs-pak",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/lab/ind-vs-pak/",
+      "destination": "/problems/ind-vs-pak",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/lab/(.*)",
+      "destination": "/problems/challenge/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/networking",
+      "destination": "/dashboard/concepts/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/networking/(.*)",
+      "destination": "/dashboard/concepts/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-types",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-types/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/tap-to-server",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/tap-to-server/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shaping-apis",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shaping-apis/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/estimates",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/estimates/",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/replication",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/replication/",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/consistency",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/consistency/",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-pacelc",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-pacelc/",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/modelling-data",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/modelling-data/",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/indexes",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/indexes/",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/hash-rings",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/hash-rings/",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/timeouts-retries",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/timeouts-retries/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/consensus",
+      "destination": "/dashboard/components/zookeeper/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/consensus/",
+      "destination": "/dashboard/components/zookeeper/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/distributed-transactions",
+      "destination": "/dashboard/concepts/workflows/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/distributed-transactions/",
+      "destination": "/dashboard/concepts/workflows/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/load-balancers",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/load-balancers/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/cdns",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/cdns/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/gateway-products",
+      "destination": "/dashboard/components/api-gateways/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/gateway-products/",
+      "destination": "/dashboard/components/api-gateways/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/app-servers",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/app-servers/",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/caches",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/caches/",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/databases",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/databases/",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/sharding",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/sharding/",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/object-storage",
+      "destination": "/dashboard/concepts/big-files/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/object-storage/",
+      "destination": "/dashboard/concepts/big-files/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/queues-and-streams",
+      "destination": "/dashboard/components/kafka-in-practice/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/queues-and-streams/",
+      "destination": "/dashboard/components/kafka-in-practice/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/raft",
+      "destination": "/dashboard/components/zookeeper/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/raft/",
+      "destination": "/dashboard/components/zookeeper/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/chubby",
+      "destination": "/dashboard/components/zookeeper/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/chubby/",
+      "destination": "/dashboard/components/zookeeper/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/kafka",
+      "destination": "/dashboard/components/kafka-in-practice/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/kafka/",
+      "destination": "/dashboard/components/kafka-in-practice/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/dynamo",
+      "destination": "/dashboard/components/dynamodb/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/dynamo/",
+      "destination": "/dashboard/components/dynamodb/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/bigtable",
+      "destination": "/dashboard/components/cassandra/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/bigtable/",
+      "destination": "/dashboard/components/cassandra/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/memcache",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/memcache/",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/bloom-filters",
+      "destination": "/dashboard/concepts/sketches/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/bloom-filters/",
+      "destination": "/dashboard/concepts/sketches/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/gfs",
+      "destination": "/dashboard/concepts/big-files/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/gfs/",
+      "destination": "/dashboard/concepts/big-files/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/haystack",
+      "destination": "/dashboard/concepts/big-files/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/haystack/",
+      "destination": "/dashboard/concepts/big-files/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/spanner",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/spanner/",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/tail-at-scale",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/tail-at-scale/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/interview-questions/autocomplete",
+      "destination": "/dashboard/interview-questions/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/interview-questions/autocomplete/",
+      "destination": "/dashboard/interview-questions/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/network-layers",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/network-layers/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/one-request",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/one-request/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/tcp-or-udp",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/tcp-or-udp/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/http",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/http/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-styles",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-styles/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/server-push",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/server-push/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/peer-to-peer",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/peer-to-peer/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/spreading-load",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/spreading-load/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/l4-and-l7",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/l4-and-l7/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/distance",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/distance/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/failing-calls",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/failing-calls/",
+      "destination": "/dashboard/concepts/networking-essentials/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-step",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-step/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/rest-endpoints",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/rest-endpoints/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/graphql-in-depth",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/graphql-in-depth/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/rpc-and-grpc",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/rpc-and-grpc/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-principles",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-principles/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-patterns",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-patterns/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-security",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/api-security/",
+      "destination": "/dashboard/concepts/api-design/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/data-step",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/data-step/",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/choosing-database",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/choosing-database/",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/keys-and-relationships",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/keys-and-relationships/",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/indexes-and-normalising",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/indexes-and-normalising/",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/sharding-the-model",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/sharding-the-model/",
+      "destination": "/dashboard/concepts/data-modelling/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-step",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-step/",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/where-to-cache",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/where-to-cache/",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-patterns",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-patterns/",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-eviction",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-eviction/",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-problems",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cache-problems/",
+      "destination": "/dashboard/concepts/caching/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shard-step",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shard-step/",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/partition-and-shard",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/partition-and-shard/",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shard-strategies",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shard-strategies/",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shard-problems",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/shard-problems/",
+      "destination": "/dashboard/concepts/sharding/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/hashing-step",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/hashing-step/",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/hash-ring",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/hash-ring/",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/ring-in-practice",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/ring-in-practice/",
+      "destination": "/dashboard/concepts/consistent-hashing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-step",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-step/",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-designs",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-designs/",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-per-feature",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/cap-per-feature/",
+      "destination": "/dashboard/concepts/cap-theorem/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/index-step",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/index-step/",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/btree-index",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/btree-index/",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/lsm-and-hash",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/lsm-and-hash/",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/special-indexes",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/special-indexes/",
+      "destination": "/dashboard/concepts/database-indexing/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/numbers-step",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/numbers-step/",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/numbers-components",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/numbers-components/",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/numbers-mistakes",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/numbers-mistakes/",
+      "destination": "/dashboard/concepts/numbers-to-know/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-step",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-step/",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-first-hop",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-first-hop/",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-second-hop",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-second-hop/",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-deep-dives",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/realtime-deep-dives/",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/live-updates",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/live-updates/",
+      "destination": "/dashboard/concepts/real-time-updates/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers",
+      "destination": "/dashboard/concepts/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/papers/(.*)",
+      "destination": "/dashboard/concepts/",
+      "permanent": true
+    },
+    {
+      "source": "/next",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/next/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/next/(.*)",
+      "destination": "/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts",
+      "destination": "/learn/concepts",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/",
+      "destination": "/learn/concepts",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/concepts/(.*)",
+      "destination": "/learn/concepts/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components",
+      "destination": "/learn/components",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/",
+      "destination": "/learn/components",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/components/(.*)",
+      "destination": "/learn/components/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/interview-questions",
+      "destination": "/learn/interview-questions",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/interview-questions/",
+      "destination": "/learn/interview-questions",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/interview-questions/(.*)",
+      "destination": "/learn/interview-questions/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/real-systems",
+      "destination": "/learn/real-systems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/real-systems/",
+      "destination": "/learn/real-systems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/real-systems/(.*)",
+      "destination": "/learn/real-systems/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/quick-notes",
+      "destination": "/learn/quick-notes",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/quick-notes/",
+      "destination": "/learn/quick-notes",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/quick-notes/(.*)",
+      "destination": "/learn/quick-notes/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/problems",
+      "destination": "/problems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/problems/",
+      "destination": "/problems",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/problems/(.*)",
+      "destination": "/problems/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/practice",
+      "destination": "/practice",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/practice/",
+      "destination": "/practice",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/practice/(.*)",
+      "destination": "/practice/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/privacy",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/privacy/",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/terms",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/terms/",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/learn",
+      "destination": "/learn/concepts",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/learn/",
+      "destination": "/learn/concepts",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/learn/(.*)",
+      "destination": "/learn/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/simulator",
+      "destination": "/simulator",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/simulator/",
+      "destination": "/simulator",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/simulator/(.*)",
+      "destination": "/simulator/$1",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/home",
+      "destination": "/home",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/home/",
+      "destination": "/home",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/me",
+      "destination": "/me",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/me/",
+      "destination": "/me",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "analytics.katta.cc"
+        }
+      ],
+      "destination": "/analytics/",
+      "permanent": false
+    }
+  ]
+}

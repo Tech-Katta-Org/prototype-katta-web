@@ -1,0 +1,115 @@
+name: Frontend
+
+# Every PR and push to main that touches the frontend runs the Lab engine tests and the
+# production build, so a broken build is caught before it is deployed. A change of the pinned tech-katta-api
+# commit (.api-ref) runs it too: the judge's calibration test checks every problem's tests against its
+# reference and wrong designs.
+#
+# The judge (packages/engine), the content (content/) and the backend live in Tech-Katta-Org/tech-katta-api.
+# Each job checks that repo out at the commit in .api-ref and puts them beside frontend/ (scripts/shared.sh).
+# That needs the repository secret API_REPO_TOKEN: a fine-grained token with read-only Contents on
+# tech-katta-api (an owner sets it).
+on:
+  pull_request:
+    paths: ['frontend/**', '.api-ref', 'scripts/shared.sh', '.github/workflows/frontend.yml']
+  push:
+    branches: [main]
+    paths: ['frontend/**', '.api-ref', 'scripts/shared.sh', '.github/workflows/frontend.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned tech-katta-api commit
+        id: api
+        working-directory: .
+        env:
+          HAS_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::error::The repository secret API_REPO_TOKEN is missing: a fine-grained token with read-only Contents on Tech-Katta-Org/tech-katta-api. The judge, content and backend come from there."
+            exit 1
+          fi
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out tech-katta-api at that commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Tech-Katta-Org/tech-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          token: ${{ secrets.API_REPO_TOKEN }}
+          path: _api
+          persist-credentials: false
+      - name: Put the judge, content and backend beside frontend/
+        working-directory: .
+        run: scripts/shared.sh _api
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            frontend/next/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lab engine tests
+        run: npm test
+      - name: "Islands (next/, the canvas, judge and practice): typecheck, lint, tests"
+        run: npm run check:islands
+      - name: Production build
+        run: npm run build
+
+  e2e:
+    name: The real site end to end (desktop and phone)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/next
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned tech-katta-api commit
+        id: api
+        working-directory: .
+        env:
+          HAS_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::error::The repository secret API_REPO_TOKEN is missing: a fine-grained token with read-only Contents on Tech-Katta-Org/tech-katta-api. The judge, content and backend come from there."
+            exit 1
+          fi
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out tech-katta-api at that commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Tech-Katta-Org/tech-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          token: ${{ secrets.API_REPO_TOKEN }}
+          path: _api
+          persist-credentials: false
+      - name: Put the judge, content and backend beside frontend/
+        working-directory: .
+        run: scripts/shared.sh _api
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            frontend/next/package-lock.json
+      - name: Install dependencies
+        run: npm ci --prefix .. && npm ci --prefix ../../backend && npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (the whole build, served the way the host serves it, against tech-api.katta.cc)
+        run: npm run e2e

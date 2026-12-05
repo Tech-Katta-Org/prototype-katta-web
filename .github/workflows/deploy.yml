@@ -1,51 +1,74 @@
 name: Deploy
 
-# The site is static: every page is built from the API at build time. So it is rebuilt and deployed
-# when the code changes (push to main), every 3 hours (to pick up lessons published since), and on
-# demand (Actions → Deploy → Run workflow, for example right after publishing lessons).
+# Builds the site for Cloudflare (Workers with static assets) and deploys it to the Worker "tech-katta-lab"
+# (frontend/hosting/wrangler.jsonc), which serves tech.katta.cc (owner, 2026-12-05). Runs on every push to main
+# that changes the site or the pinned tech-katta-api commit, and by hand (Actions → Deploy → Run workflow).
+# The API is deployed separately, from tech-katta-api.
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**']
-  schedule:
-    - cron: '17 */3 * * *'
+    paths:
+      - "frontend/**"
+      - ".api-ref"
+      - "scripts/shared.sh"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One deploy at a time, and never cancel one half-way. A newer run waits, then deploys the newest build.
 concurrency:
-  group: deploy
+  group: deploy-site
   cancel-in-progress: false
 
 jobs:
   deploy:
     name: Build and deploy to Cloudflare
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment: production
-    env:
-      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    defaults:
+      run:
+        working-directory: frontend
     steps:
-      - name: Stop if the Cloudflare token is not set
-        if: env.HAS_TOKEN != 'true'
-        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so nothing was deployed. See README.md → Deploying."
-      - uses: actions/checkout@v4
-        if: env.HAS_TOKEN == 'true'
-      - uses: actions/setup-node@v4
-        if: env.HAS_TOKEN == 'true'
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check the secrets and read the pinned tech-katta-api commit
+        id: api
+        working-directory: .
+        env:
+          HAS_API_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
+          HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          [ "$HAS_API_TOKEN" = true ] || { echo "::error::The secret API_REPO_TOKEN is missing (read-only Contents on Tech-Katta-Org/tech-katta-api)."; exit 1; }
+          [ "$HAS_CF_TOKEN" = true ] || { echo "::error::The secret CLOUDFLARE_API_TOKEN is missing (Account → Workers Scripts → Edit)."; exit 1; }
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out tech-katta-api at that commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version-file: .nvmrc
+          repository: Tech-Katta-Org/tech-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          token: ${{ secrets.API_REPO_TOKEN }}
+          path: _api
+          persist-credentials: false
+      - name: Put the judge, content and backend beside frontend/
+        working-directory: .
+        run: scripts/shared.sh _api
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: frontend/.nvmrc
           cache: npm
-      - if: env.HAS_TOKEN == 'true'
+          cache-dependency-path: |
+            frontend/package-lock.json
+            frontend/next/package-lock.json
+      - name: Install dependencies
         run: npm ci
-      - if: env.HAS_TOKEN == 'true'
+      - name: Tests
         run: npm test
-      - if: env.HAS_TOKEN == 'true'
-        run: npm run build
+      - name: Build for Cloudflare
+        run: npm run build:cloudflare
       - name: Deploy
-        if: env.HAS_TOKEN == 'true'
-        run: npx wrangler deploy
+        run: npx --yes wrangler@4 deploy --config hosting/wrangler.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

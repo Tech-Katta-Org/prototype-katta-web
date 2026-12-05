@@ -1,0 +1,504 @@
+{
+ "judge_version": 4,
+ "reference": {
+  "verdict": "Accepted",
+  "passed": 5,
+  "total": 5,
+  "cost_inr": 335000,
+  "worst_p99_ms": {
+   "GET_SCORE": 153.5,
+   "UPDATE_SCORE": 124.1
+  },
+  "worst_p50_ms": {
+   "GET_SCORE": 7.5,
+   "UPDATE_SCORE": 31
+  },
+  "tightest": {
+   "promise": "budget",
+   "request": null,
+   "test": "t01-toss",
+   "margin": 0.1184,
+   "text": "Tightest promise: budget, 12 % to spare."
+  },
+  "rank_p99_ms": 153.5,
+  "tests": [
+   {
+    "id": "t01-toss",
+    "title": "The toss",
+    "hidden": false,
+    "verdict": "Passed"
+   },
+   {
+    "id": "t02-last-over",
+    "title": "The last over",
+    "hidden": false,
+    "verdict": "Passed"
+   },
+   {
+    "id": "t03-a-server-dies",
+    "title": "A server dies in the last over",
+    "hidden": true,
+    "verdict": "Passed"
+   },
+   {
+    "id": "t04-cache-restarts",
+    "title": "The cache restarts mid-over",
+    "hidden": true,
+    "verdict": "Passed"
+   },
+   {
+    "id": "t05-database-fails",
+    "title": "The database primary fails",
+    "hidden": true,
+    "verdict": "Passed"
+   }
+  ],
+  "warnings": [],
+  "judge_version": 4
+ },
+ "wrong": {
+  "no-cdn": {
+   "verdict": "Overloaded",
+   "passed": 0,
+   "total": 5,
+   "cost_inr": 332000,
+   "worst_p99_ms": {
+    "GET_SCORE": 418.1,
+    "UPDATE_SCORE": 434
+   },
+   "worst_p50_ms": {
+    "GET_SCORE": 102,
+    "UPDATE_SCORE": 108.5
+   },
+   "failed": {
+    "test": "t01-toss",
+    "title": "The toss",
+    "hidden": false,
+    "reason": "overloaded",
+    "request": "GET_SCORE",
+    "phase": 1,
+    "expected": "at most 32,001 calls a second",
+    "actual": "50,001 calls a second",
+    "message": "api received 50,001 calls a second but can serve 32,001.",
+    "blame": {
+     "part": "api",
+     "line": 2,
+     "rho": 1.5625,
+     "note": "api is at 156 % of its capacity"
+    },
+    "trace": [
+     {
+      "part": "lb",
+      "ms": 4,
+      "rho": 0.5
+     },
+     {
+      "part": "api",
+      "ms": 400,
+      "rho": 1.5625
+     },
+     {
+      "part": "cache",
+      "ms": 4,
+      "rho": 0.5,
+      "hit": 0.99
+     },
+     {
+      "part": "db",
+      "ms": 10.13,
+      "rho": 0.0126
+     }
+    ]
+   },
+   "also": [
+    {
+     "reason": "p99",
+     "request": "GET_SCORE",
+     "message": "GET_SCORE took 418.1 ms at the 99th percentile; the promise is 250 ms. Slowest hop: api at 156 % of capacity."
+    }
+   ],
+   "tip": "More capacity in \"api\" would fix this.",
+   "rank_p99_ms": 418.1,
+   "tests": [
+    {
+     "id": "t01-toss",
+     "title": "The toss",
+     "hidden": false,
+     "verdict": "Overloaded"
+    },
+    {
+     "id": "t02-last-over",
+     "title": "The last over",
+     "hidden": false,
+     "verdict": null
+    },
+    {
+     "id": "t03-a-server-dies",
+     "title": "A server dies in the last over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t04-cache-restarts",
+     "title": "The cache restarts mid-over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t05-database-fails",
+     "title": "The database primary fails",
+     "hidden": true,
+     "verdict": null
+    }
+   ],
+   "warnings": [],
+   "judge_version": 4
+  },
+  "cdn-minute-ttl": {
+   "verdict": "Wrong Answer",
+   "passed": 0,
+   "total": 5,
+   "cost_inr": 335000,
+   "worst_p99_ms": {
+    "GET_SCORE": 51.6,
+    "UPDATE_SCORE": 53.8
+   },
+   "worst_p50_ms": {
+    "GET_SCORE": 4,
+    "UPDATE_SCORE": 13.4
+   },
+   "failed": {
+    "test": "t01-toss",
+    "title": "The toss",
+    "hidden": false,
+    "reason": "stale",
+    "request": "GET_SCORE",
+    "phase": null,
+    "expected": "at most 5 s old",
+    "actual": "up to 62 s old",
+    "message": "GET_SCORE can return data up to 62 s old, but this problem allows 5 s. Look at the cache TTL, or invalidate on write.",
+    "blame": {
+     "part": "cdn",
+     "line": 1,
+     "rho": null,
+     "note": ""
+    },
+    "trace": []
+   },
+   "also": [],
+   "tip": "Clearing \"cdn\" when the data changes would fix this.",
+   "rank_p99_ms": 51.6,
+   "tests": [
+    {
+     "id": "t01-toss",
+     "title": "The toss",
+     "hidden": false,
+     "verdict": "Wrong Answer"
+    },
+    {
+     "id": "t02-last-over",
+     "title": "The last over",
+     "hidden": false,
+     "verdict": null
+    },
+    {
+     "id": "t03-a-server-dies",
+     "title": "A server dies in the last over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t04-cache-restarts",
+     "title": "The cache restarts mid-over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t05-database-fails",
+     "title": "The database primary fails",
+     "hidden": true,
+     "verdict": null
+    }
+   ],
+   "warnings": [],
+   "judge_version": 4
+  },
+  "thin-origin": {
+   "verdict": "Overloaded",
+   "passed": 1,
+   "total": 5,
+   "cost_inr": 191000,
+   "worst_p99_ms": {
+    "GET_SCORE": 445.4,
+    "UPDATE_SCORE": 432.7
+   },
+   "worst_p50_ms": {
+    "GET_SCORE": 7.5,
+    "UPDATE_SCORE": 108.2
+   },
+   "failed": {
+    "test": "t02-last-over",
+    "title": "The last over",
+    "hidden": false,
+    "reason": "overloaded",
+    "request": "GET_SCORE",
+    "phase": 2,
+    "expected": "at most 8,000 calls a second",
+    "actual": "25,001 calls a second",
+    "message": "api received 25,001 calls a second but can serve 8,000.",
+    "blame": {
+     "part": "api",
+     "line": 3,
+     "rho": 3.1251,
+     "note": "api is at 313 % of its capacity"
+    },
+    "trace": [
+     {
+      "part": "cdn",
+      "ms": 30,
+      "rho": 0.5,
+      "hit": 0.95
+     },
+     {
+      "part": "lb",
+      "ms": 2.67,
+      "rho": 0.25
+     },
+     {
+      "part": "api",
+      "ms": 400,
+      "rho": 3.1251
+     },
+     {
+      "part": "cache",
+      "ms": 2.67,
+      "rho": 0.25,
+      "hit": 0.99
+     },
+     {
+      "part": "db",
+      "ms": 10.06,
+      "rho": 0.0064
+     }
+    ]
+   },
+   "also": [
+    {
+     "reason": "p99",
+     "request": "GET_SCORE",
+     "message": "GET_SCORE took 445.4 ms at the 99th percentile; the promise is 250 ms. Slowest hop: api at 313 % of capacity."
+    }
+   ],
+   "tip": "There is more than one thing to fix here.",
+   "rank_p99_ms": 445.4,
+   "tests": [
+    {
+     "id": "t01-toss",
+     "title": "The toss",
+     "hidden": false,
+     "verdict": "Passed"
+    },
+    {
+     "id": "t02-last-over",
+     "title": "The last over",
+     "hidden": false,
+     "verdict": "Overloaded"
+    },
+    {
+     "id": "t03-a-server-dies",
+     "title": "A server dies in the last over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t04-cache-restarts",
+     "title": "The cache restarts mid-over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t05-database-fails",
+     "title": "The database primary fails",
+     "hidden": true,
+     "verdict": null
+    }
+   ],
+   "warnings": [],
+   "judge_version": 4
+  },
+  "primary-only": {
+   "verdict": "Unavailable",
+   "passed": 3,
+   "total": 5,
+   "cost_inr": 245000,
+   "worst_p99_ms": {
+    "GET_SCORE": 326.8,
+    "UPDATE_SCORE": 394.1
+   },
+   "worst_p50_ms": {
+    "GET_SCORE": 7.5,
+    "UPDATE_SCORE": 98.5
+   },
+   "failed": {
+    "test": "t04-cache-restarts",
+    "title": "The cache restarts mid-over",
+    "hidden": true,
+    "reason": "unavailable",
+    "request": "GET_SCORE",
+    "phase": 1,
+    "expected": "99.90%",
+    "actual": "96.00%",
+    "message": "GET_SCORE was available 96.00% of the time; the promise is 99.90%. db had no spare when it failed.",
+    "blame": {
+     "part": "db",
+     "line": 5,
+     "rho": 1.2501,
+     "note": "db is at 125 % of its capacity"
+    },
+    "trace": [
+     {
+      "part": "cdn",
+      "ms": 30,
+      "rho": 0.5,
+      "hit": 0.95
+     },
+     {
+      "part": "lb",
+      "ms": 2.67,
+      "rho": 0.25
+     },
+     {
+      "part": "api",
+      "ms": 91.45,
+      "rho": 0.7813
+     },
+     {
+      "part": "cache",
+      "ms": 2.67,
+      "rho": 0.25,
+      "hit": 0
+     },
+     {
+      "part": "db",
+      "ms": 200,
+      "rho": 1.2501
+     }
+    ]
+   },
+   "also": [],
+   "tip": "There is more than one thing to fix here.",
+   "rank_p99_ms": 326.8,
+   "tests": [
+    {
+     "id": "t01-toss",
+     "title": "The toss",
+     "hidden": false,
+     "verdict": "Passed"
+    },
+    {
+     "id": "t02-last-over",
+     "title": "The last over",
+     "hidden": false,
+     "verdict": "Passed"
+    },
+    {
+     "id": "t03-a-server-dies",
+     "title": "A server dies in the last over",
+     "hidden": true,
+     "verdict": "Passed"
+    },
+    {
+     "id": "t04-cache-restarts",
+     "title": "The cache restarts mid-over",
+     "hidden": true,
+     "verdict": "Unavailable"
+    },
+    {
+     "id": "t05-database-fails",
+     "title": "The database primary fails",
+     "hidden": true,
+     "verdict": null
+    }
+   ],
+   "warnings": [
+    {
+     "code": "W003",
+     "line": 5,
+     "col": 1,
+     "message": "\"db\" has no spare. If it fails, GET_SCORE and UPDATE_SCORE stop.",
+     "part": "db"
+    }
+   ],
+   "judge_version": 4
+  },
+  "big-origin": {
+   "verdict": "Over Budget",
+   "passed": 0,
+   "total": 5,
+   "cost_inr": 623000,
+   "worst_p99_ms": {
+    "GET_SCORE": 50.6,
+    "UPDATE_SCORE": 52.7
+   },
+   "worst_p50_ms": {
+    "GET_SCORE": 4,
+    "UPDATE_SCORE": 13.2
+   },
+   "failed": {
+    "test": "t01-toss",
+    "title": "The toss",
+    "hidden": false,
+    "reason": "budget",
+    "request": null,
+    "phase": null,
+    "expected": "≤ ₹3,80,000",
+    "actual": "₹6,23,000",
+    "message": "This design costs ₹6,23,000 a month; the budget is ₹3,80,000.",
+    "blame": {
+     "part": "api",
+     "line": 3,
+     "rho": null,
+     "note": "api is the most expensive part"
+    },
+    "trace": []
+   },
+   "also": [],
+   "tip": "There is more than one thing to fix here.",
+   "rank_p99_ms": 50.6,
+   "tests": [
+    {
+     "id": "t01-toss",
+     "title": "The toss",
+     "hidden": false,
+     "verdict": "Over Budget"
+    },
+    {
+     "id": "t02-last-over",
+     "title": "The last over",
+     "hidden": false,
+     "verdict": null
+    },
+    {
+     "id": "t03-a-server-dies",
+     "title": "A server dies in the last over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t04-cache-restarts",
+     "title": "The cache restarts mid-over",
+     "hidden": true,
+     "verdict": null
+    },
+    {
+     "id": "t05-database-fails",
+     "title": "The database primary fails",
+     "hidden": true,
+     "verdict": null
+    }
+   ],
+   "warnings": [],
+   "judge_version": 4
+  }
+ }
+}
