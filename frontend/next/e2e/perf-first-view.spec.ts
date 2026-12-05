@@ -164,6 +164,7 @@ test("a weak phone (4 cores, iPhone-like) starts the 3D by itself, and Try it in
   try {
     // Home has no 3D on phones since 2026-12-05 (round 2, SITE-REVIEW.md), so the landing's story carries this check
     await page.goto("/home");
+    await expect(page.locator(".dash .continue-box")).toBeVisible(); // Home has drawn
     await expect(page.locator(".dash-stage, .dash-stage canvas")).toHaveCount(0);
     await page.goto("/");
     await page.evaluate(() => scrollTo(0, 900)); // on a phone the button shows once the story has started (the first screen has its own hint)
