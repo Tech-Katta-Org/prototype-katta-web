@@ -1,10 +1,17 @@
 name: Deploy
 
 # Builds the site for Cloudflare (Workers with static assets) and deploys it to the Worker "tech-katta-lab"
-# (frontend/hosting/wrangler.jsonc). By hand only for now: that Worker is the preview (step 5 of the move,
-# Tech-Katta-Org/context 06-PLAN.md phase 2). tech.katta.cc stays on the "tech-katta-web" Worker until the
-# cut-over (step 6). After it, add a push trigger on main here.
+# (frontend/hosting/wrangler.jsonc), which serves tech.katta.cc (owner, 2026-12-05). Runs on every push to main
+# that changes the site or the pinned tech-katta-api commit, and by hand (Actions → Deploy → Run workflow).
+# The API is deployed separately, from tech-katta-api.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".api-ref"
+      - "scripts/shared.sh"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:

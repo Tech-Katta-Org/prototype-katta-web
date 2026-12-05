@@ -1,7 +1,7 @@
 // The site as a Cloudflare Worker with static assets: Cloudflare's home for static sites (HOSTING.md).
-// Deployed by .github/workflows/deploy.yml (by hand for now). The Worker is "tech-katta-lab", not the "tech-katta-web"
-// Worker that serves tech.katta.cc today, so a deploy never replaces the live site; at the cut-over its custom domain
-// moves to this Worker (Tech-Katta-Org/context 06-PLAN.md phase 2, step 6). To deploy by hand, from frontend/:
+// Deployed by .github/workflows/deploy.yml on every push to main. The Worker is "tech-katta-lab"; tech.katta.cc is
+// its custom domain (moved from the earlier "tech-katta-web" Worker on 2026-12-05; moving it back is the rollback).
+// To deploy by hand, from frontend/:
 //   npm run build:cloudflare
 //   npx wrangler deploy --config hosting/wrangler.jsonc
 // There is no Worker script: every request is served from the build folder, which is free and unlimited.
