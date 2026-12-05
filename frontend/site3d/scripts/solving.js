@@ -5,14 +5,15 @@
 /** a JSON object from localStorage, or {} (missing, broken, or storage blocked) */
 export const readJson = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
-/** the problems with a design drawn on the canvas (more than the starting part), and when each was last saved:
+/** the problems with a design changed on the canvas (not just opened), and when each was last saved:
  *  { slug: time }, from the canvas's own store (tk-lab-v1, {designs:{id:{problem, updated, nodes}}}) */
 export function drawn(store = readJson('tk-lab-v1')) {
   const out = {};
   const ds = store && typeof store.designs === 'object' && store.designs ? Object.values(store.designs) : [];
   for (const d of ds) {
-    if (!d || typeof d.problem !== 'string' || !Array.isArray(d.nodes) || d.nodes.length < 2) continue;
-    const t = typeof d.updated === 'number' ? d.updated : 0;
+    // an untouched starting design is saved with updated 1 (the canvas's "oldest possible time"); any real edit re-stamps it
+    if (!d || typeof d.problem !== 'string' || !Array.isArray(d.nodes) || !d.nodes.length || !(typeof d.updated === 'number' && d.updated > 1)) continue;
+    const t = d.updated;
     out[d.problem] = Math.max(out[d.problem] || 0, t);
   }
   return out;

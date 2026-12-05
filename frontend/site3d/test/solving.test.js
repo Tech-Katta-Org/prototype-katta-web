@@ -29,9 +29,9 @@ test("next problem: a started one first, else the first not solved; guides are n
 
 test("a design drawn on the canvas counts as started; Continue opens the problem worked on most recently", () => {
   const list = ["p1", "p2", "p3"].map((slug) => ({ section: "interview-questions", group: "easy", slug }));
-  const store = { designs: { a: { problem: "p2", updated: 100, nodes: [{}, {}] }, b: { problem: "p3", updated: 300, nodes: [{}, {}, {}] }, c: { problem: "p1", updated: 900, nodes: [{}] } } };
+  const store = { designs: { a: { problem: "p2", updated: 100, nodes: [{}, {}] }, b: { problem: "p3", updated: 300, nodes: [{}, {}, {}] }, c: { problem: "p1", updated: 1, nodes: [{}, {}, {}] } } };
   const d = drawn(store);
-  assert.deepEqual(d, { p2: 100, p3: 300 }); // only the starting part on p1: not a design yet
+  assert.deepEqual(d, { p2: 100, p3: 300 }); // p1 was only opened: its untouched starting design keeps updated 1
   assert.equal(solveState(list, {}, {}, d).next.slug, "p3");
   // a newer submission on p2 makes it the latest
   assert.equal(solveState(list, {}, { p2: [{ score: 30, at: 500 }] }, d).next.slug, "p2");

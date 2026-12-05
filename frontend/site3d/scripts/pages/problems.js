@@ -21,7 +21,7 @@ import { ensureStories } from '../articles.js';
 import { accountState } from '../account.js';
 import { INCIDENTS, rupees } from '../sim.js';
 import { store } from '../store.js';
-import { readJson, record, problemsOf, lab, labNow } from '../solve.js';
+import { drawn, readJson, record, problemsOf, lab, labNow } from '../solve.js';
 import { footer } from './landing.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -43,7 +43,7 @@ export function mount(view, _p, { reduced }) {
     cleanup.forEach((f) => f()); cleanup = [];
     const prog = readJson('tk-progress-v1'), subs = readJson('tk-subs-v1'), best = store.get().best;
     const probs = problemsOf(list);
-    const rec = Object.fromEntries(probs.map((a) => [a.slug, record(a.slug, prog, subs)]));
+    const designs = drawn(), rec = Object.fromEntries(probs.map((a) => [a.slug, record(a.slug, prog, subs, designs)])); // a design changed on the canvas counts as started, as on Home
     const solved = probs.filter((a) => rec[a.slug].solved).length;
     const next = probs.find((a) => !rec[a.slug].solved);
     const levels = LEVELS.filter(([l]) => probs.some((a) => a.group === l));
@@ -165,7 +165,7 @@ export function mount(view, _p, { reduced }) {
   draw(listNow(), labNow());
   Promise.all([listArticles(), lab()]).then(([l, labData]) => { labTried = true; if (alive) draw(l, labData); });
   // the canvas's record can change in another tab (a solve) or in the same tab (tk-progress): redraw with it
-  const onStorage = (e) => { if (alive && (e.key === 'tk-progress-v1' || e.key === 'tk-subs-v1')) draw(listNow(), labNow()); };
+  const onStorage = (e) => { if (alive && (e.key === 'tk-progress-v1' || e.key === 'tk-subs-v1' || e.key === 'tk-lab-v1')) draw(listNow(), labNow()); };
   const onProgress = () => { if (alive) draw(listNow(), labNow()); };
   addEventListener('storage', onStorage);
   addEventListener('tk-progress', onProgress);

@@ -1,6 +1,6 @@
 // Learning paths (/start) and the progress summary on Home. Pure apart from the small readers at the bottom; test/paths.test.js has its cases.
 // A step is an existing article ("section/slug"); a step whose article is not in the list is left out rather than invented.
-import { readJson, record } from './solving.js';
+import { drawn, readJson, record } from './solving.js';
 
 export const PATHS = [
   { id: 'beginner', name: 'Beginner', years: '0 to 2 years', blurb: 'The ideas behind almost every design, then your first problem.',
@@ -13,14 +13,14 @@ export const PATHS = [
 const isProblem = (a) => a.section === 'interview-questions' && a.group !== 'start';
 
 /** a path's steps as { a (the article), problem, done }; `read` is the 3D site's read map ({ "section/slug": time }), `prog` and `subs` the canvas's record */
-export function pathSteps(path, list, read = {}, prog = {}, subs = {}) {
+export function pathSteps(path, list, read = {}, prog = {}, subs = {}, designs = {}) {
   const by = new Map(list.map((a) => [`${a.section}/${a.slug}`, a]));
   return path.steps.map((id) => by.get(id)).filter(Boolean).map((a) => {
     const problem = isProblem(a);
-    return { a, problem, done: problem ? record(a.slug, prog, subs).solved : !!read[`${a.section}/${a.slug}`] };
+    return { a, problem, done: problem ? record(a.slug, prog, subs, designs).solved : !!read[`${a.section}/${a.slug}`] };
   });
 }
-export const pathState = (path, list, read, prog, subs) => { const steps = pathSteps(path, list, read, prog, subs); return { steps, done: steps.filter((s) => s.done).length, next: steps.find((s) => !s.done) || null }; };
+export const pathState = (path, list, read, prog, subs, designs) => { const steps = pathSteps(path, list, read, prog, subs, designs); return { steps, done: steps.filter((s) => s.done).length, next: steps.find((s) => !s.done) || null }; };
 
 /** "Weakest area": the test that fails most often in the latest submission of each problem (so a fixed weakness stops counting); { name, count, slug } or null */
 export function weakestArea(subs = {}) {
@@ -34,13 +34,13 @@ export function weakestArea(subs = {}) {
 }
 
 /** everything the Home panel shows */
-export function summary(list, { read = {}, prog = readJson('tk-progress-v1'), subs = readJson('tk-subs-v1'), chosen = '' } = {}) {
+export function summary(list, { read = {}, prog = readJson('tk-progress-v1'), subs = readJson('tk-subs-v1'), designs = drawn(), chosen = '' } = {}) {
   const probs = list.filter(isProblem);
-  const rec = probs.map((a) => ({ a, r: record(a.slug, prog, subs) }));
+  const rec = probs.map((a) => ({ a, r: record(a.slug, prog, subs, designs) }));
   const started = rec.filter((x) => x.r.best !== null);
   const articles = list.filter((a) => !isProblem(a) && a.group !== 'start');
   const path = PATHS.find((p) => p.id === chosen) || null;
-  const ps = path ? pathState(path, list, read, prog, subs) : null;
+  const ps = path ? pathState(path, list, read, prog, subs, designs) : null;
   const easy = rec.find((x) => !x.r.solved && x.a.group === 'easy') || rec.find((x) => !x.r.solved);
   const next = ps?.next ? { a: ps.next.a, why: `Next on your ${path.name} path` } : easy ? { a: easy.a, why: easy.r.started ? 'Pick up where you left off' : 'An easy problem to start with' } : null;
   return {

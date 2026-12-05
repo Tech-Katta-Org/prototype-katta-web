@@ -22,27 +22,61 @@ function splitList(sel) {
   return out;
 }
 
-/** one selector, scoped: inside `.tk-legacy`, inside a portal, or the portal itself */
-const scopeOne = (s) => [`.tk-legacy ${s}`, `body > ${PORTAL} ${s}`, ...(/^\.(ts|ts-scrim|fs|zoom)\b/.test(s) ? [`body > ${s}`] : [])];
+/** one selector, scoped: inside `.tk-legacy`, inside a portal, or the portal itself. A selector that starts at the
+ *  document (`:root[data-theme=dark] .x`, `html …`, `body …`) keeps that part first and is scoped after it. */
+function scopeOne(sel) {
+  const m = sel.match(/^((?::root|html|body)(?:\[[^\]]*\]|:[\w-]+(?:\([^)]*\))?|\.[\w-]+)*)\s+(.+)$/);
+  const [doc, rest] = m ? [`${m[1]} `, m[2]] : ["", sel];
+  return [`${doc}.tk-legacy ${rest}`, `${doc}body > ${PORTAL} ${rest}`, ...(/^\.(ts|ts-scrim|fs|zoom)(?![\w-])/.test(rest) ? [`${doc}body > ${rest}`] : [])];
+}
 
-/** the CSS with every style rule scoped; @keyframes stay as they are; @media and @supports are scoped inside */
-export function scope(css) {
+/** the index just past the quoted string that starts at i */
+function skipString(src, i) {
+  const q = src[i]; let j = i + 1;
+  while (j < src.length && src[j] !== q) j += src[j] === "\\" ? 2 : 1;
+  return j + 1;
+}
+
+/** the CSS without comments (a comment marker inside a string stays) */
+function stripComments(css) {
   let out = "", i = 0;
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  while (i < src.length) {
-    const open = src.indexOf("{", i);
-    if (open < 0) break;
-    const prelude = src.slice(i, open).trim();
-    let depth = 1, j = open + 1;
-    while (j < src.length && depth) { if (src[j] === "{") depth++; else if (src[j] === "}") depth--; j++; }
-    const inner = src.slice(open + 1, j - 1);
-    if (/^@(-webkit-)?keyframes\b/.test(prelude) || /^@font-face\b/.test(prelude)) out += `${prelude}{${inner}}\n`;
-    else if (/^@(media|supports|container)\b/.test(prelude)) out += `${prelude}{\n${scope(inner)}}\n`;
-    else if (prelude) out += `${splitList(prelude).flatMap(scopeOne).join(",")}{${inner.trim()}}\n`;
-    i = j;
+  while (i < css.length) {
+    if (css[i] === '"' || css[i] === "'") { const j = skipString(css, i); out += css.slice(i, j); i = j; }
+    else if (css.startsWith("/*", i)) { const j = css.indexOf("*/", i + 2); i = j < 0 ? css.length : j + 2; }
+    else out += css[i++];
   }
   return out;
 }
+
+/** the CSS with every style rule scoped; @keyframes and @font-face stay as they are; @media, @supports, @container and
+ *  @layer blocks are scoped inside; statements (`@import …;`, `@layer a, b;`) are copied as they are */
+export function scope(css) {
+  const src = stripComments(css);
+  let out = "", i = 0;
+  while (i < src.length) {
+    // the next prelude ends at a "{" (a block) or, for an at-rule statement, at a ";"
+    let j = i;
+    while (j < src.length && src[j] !== "{" && !(src[j] === ";" && src.slice(i, j).trim().startsWith("@"))) j = src[j] === '"' || src[j] === "'" ? skipString(src, j) : j + 1;
+    if (j >= src.length) break;
+    const prelude = src.slice(i, j).trim();
+    if (src[j] === ";") { out += `${prelude};\n`; i = j + 1; continue; }
+    let depth = 1, k = j + 1;
+    while (k < src.length && depth) {
+      if (src[k] === '"' || src[k] === "'") { k = skipString(src, k); continue; }
+      if (src[k] === "{") depth++; else if (src[k] === "}") depth--;
+      k++;
+    }
+    const inner = src.slice(j + 1, k - 1);
+    if (/^@(-webkit-)?keyframes\b/.test(prelude) || /^@font-face\b/.test(prelude)) out += `${prelude}{${inner}}\n`;
+    else if (/^@(media|supports|container|layer)\b/.test(prelude)) out += `${prelude}{\n${scope(inner)}}\n`;
+    else if (prelude) out += `${splitList(prelude).flatMap(scopeOne).join(",")}{${inner.trim()}}\n`;
+    i = k;
+  }
+  return out;
+}
+
+/** the animation names the generated file defines (they stay global, so they must not clash with the 3D site's) */
+export const keyframeNames = (css) => [...css.matchAll(/@(?:-webkit-)?keyframes\s+([\w-]+)/g)].map((m) => m[1]);
 
 export function build() {
   const parts = FILES.map((f) => `/* ${f} */\n${scope(readFileSync(new URL(`../../src/dashboard/${f}`, import.meta.url), "utf8"))}`);

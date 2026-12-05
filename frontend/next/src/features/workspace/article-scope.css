@@ -215,7 +215,7 @@
 .tk-legacy .a-lab b,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-lab b{color:var(--brand)}
 .tk-legacy .a-lab p,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-lab p{font:500 20px/1.3 var(--font-display);color:var(--on-inverse)}
 .tk-legacy .a-lab em,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-lab em{font:600 14px var(--font);color:var(--brand)}
-.tk-legacy :root[data-theme=dark] .a-lab b,body > :is(.ts, .ts-scrim, .fs, .zoom) :root[data-theme=dark] .a-lab b,.tk-legacy :root[data-theme=dark] .a-lab em,body > :is(.ts, .ts-scrim, .fs, .zoom) :root[data-theme=dark] .a-lab em{color:var(--brand-ink)}
+:root[data-theme=dark] .tk-legacy .a-lab b,:root[data-theme=dark] body > :is(.ts, .ts-scrim, .fs, .zoom) .a-lab b,:root[data-theme=dark] .tk-legacy .a-lab em,:root[data-theme=dark] body > :is(.ts, .ts-scrim, .fs, .zoom) .a-lab em{color:var(--brand-ink)}
 @media(max-width:680px){
 .tk-legacy .a-table,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-table{border:0;background:none;overflow:visible}
 .tk-legacy .a-table tr,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-table tr{border-radius:var(--r-md)}
@@ -228,7 +228,7 @@
 .tk-legacy .a-view,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-view{display:inline-flex;padding:3px;border-radius:var(--r-full);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .tk-legacy .a-view button,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-view button{height:32px;padding:0 14px;border:0;border-radius:var(--r-full);background:transparent;font:600 13px var(--font);color:var(--muted);cursor:pointer;transition:background var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
 .tk-legacy .a-view button[aria-pressed=true],body > :is(.ts, .ts-scrim, .fs, .zoom) .a-view button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow-1)}
-.tk-legacy :root[data-theme=dark] .a-view button[aria-pressed=true],body > :is(.ts, .ts-scrim, .fs, .zoom) :root[data-theme=dark] .a-view button[aria-pressed=true]{background:var(--hover)}
+:root[data-theme=dark] .tk-legacy .a-view button[aria-pressed=true],:root[data-theme=dark] body > :is(.ts, .ts-scrim, .fs, .zoom) .a-view button[aria-pressed=true]{background:var(--hover)}
 .tk-legacy .tc-grid,body > :is(.ts, .ts-scrim, .fs, .zoom) .tc-grid{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .tk-legacy .a-cards,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-cards{max-width:1000px}
 .tk-legacy .tc,body > :is(.ts, .ts-scrim, .fs, .zoom) .tc{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;width:100%;height:100%;border-radius:var(--r-xl);background:var(--bg);box-shadow:var(--card-shadow);overflow:hidden;transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
@@ -298,55 +298,55 @@
 .tk-legacy .ts-scrim,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-scrim,body > .ts-scrim{position:fixed;inset:0;z-index:90;background:var(--scrim);animation:tk-fade .2s var(--ease)}
 .tk-legacy .ts,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts,body > .ts{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 48px));max-height:min(88vh,920px);display:flex;flex-direction:column;border-radius:var(--r-xl);background:var(--bg);box-shadow:0 0 0 1px var(--line),var(--shadow-3);overflow:hidden;animation:ts-pop .26s var(--ease)}
 @keyframes ts-pop{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}}
-.tk-legacy .ts-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-head,body > .ts-head{flex:none;display:flex;align-items:center;gap:12px;padding:14px 16px 6px 22px}
-.tk-legacy .ts-grab,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-grab,body > .ts-grab{display:none}
-.tk-legacy .ts-n,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-n,body > .ts-n{font:600 12.5px var(--mono);color:var(--accent)}
-.tk-legacy .ts-x,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-x,body > .ts-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer}
-.tk-legacy .ts-x:hover,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-x:hover,body > .ts-x:hover{background:var(--hover)}
-.tk-legacy .ts-scroll,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-scroll,body > .ts-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 22px 20px}
+.tk-legacy .ts-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-head{flex:none;display:flex;align-items:center;gap:12px;padding:14px 16px 6px 22px}
+.tk-legacy .ts-grab,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-grab{display:none}
+.tk-legacy .ts-n,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-n{font:600 12.5px var(--mono);color:var(--accent)}
+.tk-legacy .ts-x,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer}
+.tk-legacy .ts-x:hover,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-x:hover{background:var(--hover)}
+.tk-legacy .ts-scroll,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 22px 20px}
 .tk-legacy .ts h2,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts h2,body > .ts h2{margin:2px 0 16px;font:500 30px/1.12 var(--font-display);letter-spacing:-.02em;color:var(--ink)}
-.tk-legacy .ts-pic,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic,body > .ts-pic{border-radius:var(--r-lg);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-soft);overflow:hidden;display:grid;place-items:center}
-.tk-legacy .ts-pic .a-fig,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic .a-fig,body > .ts-pic .a-fig{margin:0;border:0;box-shadow:none;background:transparent;width:100%}
-.tk-legacy .ts-pic .a-fig figcaption,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic .a-fig figcaption,body > .ts-pic .a-fig figcaption,.tk-legacy .ts-pic .a-fig-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic .a-fig-head,body > .ts-pic .a-fig-head{display:none}
+.tk-legacy .ts-pic,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic{border-radius:var(--r-lg);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-soft);overflow:hidden;display:grid;place-items:center}
+.tk-legacy .ts-pic .a-fig,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic .a-fig{margin:0;border:0;box-shadow:none;background:transparent;width:100%}
+.tk-legacy .ts-pic .a-fig figcaption,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic .a-fig figcaption,.tk-legacy .ts-pic .a-fig-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-pic .a-fig-head{display:none}
 .tk-legacy .ts.full .ts-pic .a-fig figcaption,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts.full .ts-pic .a-fig figcaption,body > .ts.full .ts-pic .a-fig figcaption{display:block}
-.tk-legacy .ts-text,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-text,body > .ts-text{touch-action:pan-y}
-.tk-legacy .ts-points,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points,body > .ts-points{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
-.tk-legacy .ts-points li,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li,body > .ts-points li{position:relative;padding:12px 14px 12px 40px;border-radius:var(--r-md);background:var(--surface);font-size:16px;line-height:1.5;color:var(--ink-2);animation:tk-rise .3s var(--ease) backwards;animation-delay:calc(var(--k,0) * .07s)}
-.tk-legacy .ts-points li::before,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li::before,body > .ts-points li::before{content:"";position:absolute;left:15px;top:19px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgb(var(--accent-rgb) / .16)}
-.tk-legacy .ts-lab,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-lab,body > .ts-lab{display:inline-flex;margin-top:14px;padding:10px 18px;border-radius:var(--r-btn);background:var(--accent);color:var(--on-accent);font:600 14px var(--font)}
-.tk-legacy .ts-more,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-more,body > .ts-more{display:block;margin:16px 0 0;padding:0;border:0;background:none;font:600 14.5px var(--font);color:var(--accent);cursor:pointer}
-.tk-legacy .ts-more::after,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-more::after,body > .ts-more::after{content:" ↓"}
-.tk-legacy .ts-more[aria-expanded=true]::after,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-more[aria-expanded=true]::after,body > .ts-more[aria-expanded=true]::after{content:" ↑"}
-.tk-legacy .ts-full,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full,body > .ts-full{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
-.tk-legacy .ts-full>p,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>p,body > .ts-full>p,.tk-legacy .ts-full>ul,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>ul,body > .ts-full>ul{font-size:16px;line-height:1.7;color:var(--ink-2);margin:14px 0 0}
-.tk-legacy .ts-full>ul,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>ul,body > .ts-full>ul{padding-left:20px}
-.tk-legacy .ts-full h3,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full h3,body > .ts-full h3{margin:22px 0 0;font-size:17px;font-weight:650}
-.tk-legacy .ts-full>*,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>*,body > .ts-full>*{max-width:100%}
-.tk-legacy .ts-foot,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot,body > .ts-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line-soft)}
-.tk-legacy .ts-foot button,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot button,body > .ts-foot button{min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:0;border-radius:var(--r-md);background:var(--surface);text-align:left;cursor:pointer;color:var(--ink)}
-.tk-legacy .ts-foot button:hover:not(:disabled),body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot button:hover:not(:disabled),body > .ts-foot button:hover:not(:disabled){background:var(--hover)}
-.tk-legacy .ts-foot button:disabled,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot button:disabled,body > .ts-foot button:disabled{opacity:.4;cursor:default}
-.tk-legacy .ts-foot .ts-next,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot .ts-next,body > .ts-foot .ts-next{text-align:right;align-items:flex-end}
-.tk-legacy .ts-foot small,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot small,body > .ts-foot small{font:600 11.5px var(--font);color:var(--accent)}
-.tk-legacy .ts-foot small::before,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot small::before,body > .ts-foot small::before{content:"‹ "}
-.tk-legacy .ts-foot .ts-next small::before,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot .ts-next small::before,body > .ts-foot .ts-next small::before{content:none}
-.tk-legacy .ts-foot .ts-next small::after,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot .ts-next small::after,body > .ts-foot .ts-next small::after{content:" ›"}
-.tk-legacy .ts-foot span,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot span,body > .ts-foot span{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tk-legacy .ts-text,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-text{touch-action:pan-y}
+.tk-legacy .ts-points,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.tk-legacy .ts-points li,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li{position:relative;padding:12px 14px 12px 40px;border-radius:var(--r-md);background:var(--surface);font-size:16px;line-height:1.5;color:var(--ink-2);animation:tk-rise .3s var(--ease) backwards;animation-delay:calc(var(--k,0) * .07s)}
+.tk-legacy .ts-points li::before,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li::before{content:"";position:absolute;left:15px;top:19px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgb(var(--accent-rgb) / .16)}
+.tk-legacy .ts-lab,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-lab{display:inline-flex;margin-top:14px;padding:10px 18px;border-radius:var(--r-btn);background:var(--accent);color:var(--on-accent);font:600 14px var(--font)}
+.tk-legacy .ts-more,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-more{display:block;margin:16px 0 0;padding:0;border:0;background:none;font:600 14.5px var(--font);color:var(--accent);cursor:pointer}
+.tk-legacy .ts-more::after,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-more::after{content:" ↓"}
+.tk-legacy .ts-more[aria-expanded=true]::after,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-more[aria-expanded=true]::after{content:" ↑"}
+.tk-legacy .ts-full,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
+.tk-legacy .ts-full>p,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>p,.tk-legacy .ts-full>ul,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>ul{font-size:16px;line-height:1.7;color:var(--ink-2);margin:14px 0 0}
+.tk-legacy .ts-full>ul,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>ul{padding-left:20px}
+.tk-legacy .ts-full h3,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full h3{margin:22px 0 0;font-size:17px;font-weight:650}
+.tk-legacy .ts-full>*,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-full>*{max-width:100%}
+.tk-legacy .ts-foot,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line-soft)}
+.tk-legacy .ts-foot button,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot button{min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:0;border-radius:var(--r-md);background:var(--surface);text-align:left;cursor:pointer;color:var(--ink)}
+.tk-legacy .ts-foot button:hover:not(:disabled),body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot button:hover:not(:disabled){background:var(--hover)}
+.tk-legacy .ts-foot button:disabled,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot button:disabled{opacity:.4;cursor:default}
+.tk-legacy .ts-foot .ts-next,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot .ts-next{text-align:right;align-items:flex-end}
+.tk-legacy .ts-foot small,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot small{font:600 11.5px var(--font);color:var(--accent)}
+.tk-legacy .ts-foot small::before,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot small::before{content:"‹ "}
+.tk-legacy .ts-foot .ts-next small::before,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot .ts-next small::before{content:none}
+.tk-legacy .ts-foot .ts-next small::after,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot .ts-next small::after{content:" ›"}
+.tk-legacy .ts-foot span,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot span{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media(max-width:680px){
 .tk-legacy .ts,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts,body > .ts{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:92dvh;border-radius:var(--r-xl) var(--r-xl) 0 0;animation:ts-up .3s var(--ease)}
 @keyframes ts-up{from{transform:translateY(40%);opacity:.6}}
-.tk-legacy .ts-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-head,body > .ts-head{padding:8px 12px 4px 18px;touch-action:none}
-.tk-legacy .ts-grab,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-grab,body > .ts-grab{display:block;position:absolute;left:50%;top:7px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line-strong)}
-.tk-legacy .ts-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-head,body > .ts-head{position:relative;padding-top:18px}
-.tk-legacy .ts-scroll,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-scroll,body > .ts-scroll{padding:0 16px 16px}
+.tk-legacy .ts-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-head{padding:8px 12px 4px 18px;touch-action:none}
+.tk-legacy .ts-grab,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-grab{display:block;position:absolute;left:50%;top:7px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line-strong)}
+.tk-legacy .ts-head,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-head{position:relative;padding-top:18px}
+.tk-legacy .ts-scroll,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-scroll{padding:0 16px 16px}
 .tk-legacy .ts h2,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts h2,body > .ts h2{font-size:25px}
-.tk-legacy .ts-points li,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li,body > .ts-points li{font-size:15.5px}
-.tk-legacy .ts-foot,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot,body > .ts-foot{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.tk-legacy .ts-points li,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li{font-size:15.5px}
+.tk-legacy .ts-foot,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-foot{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
 .tk-legacy .tc-grid,body > :is(.ts, .ts-scrim, .fs, .zoom) .tc-grid{gap:12px}
 .tk-legacy .tc-t b,body > :is(.ts, .ts-scrim, .fs, .zoom) .tc-t b{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){
-.tk-legacy .ts,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts,body > .ts,.tk-legacy .ts-scrim,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-scrim,body > .ts-scrim,.tk-legacy .ts-points li,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li,body > .ts-points li{animation:none}
+.tk-legacy .ts,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts,body > .ts,.tk-legacy .ts-scrim,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-scrim,body > .ts-scrim,.tk-legacy .ts-points li,body > :is(.ts, .ts-scrim, .fs, .zoom) .ts-points li{animation:none}
 }
 .tk-legacy .a-ex-mini,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-ex-mini{margin:24px 0 0;border-radius:var(--r-lg);background:var(--bg);box-shadow:var(--card-shadow)}
 .tk-legacy .a-ex-mini>summary,body > :is(.ts, .ts-scrim, .fs, .zoom) .a-ex-mini>summary{cursor:pointer;list-style:none;padding:13px 18px;font-size:14.5px;color:var(--muted)}
