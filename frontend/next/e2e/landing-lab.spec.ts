@@ -69,18 +69,23 @@ test("demo: each fix runs the real judge, and the verdict is what the simulator 
   await expect(page.locator(".demo-verdict.bad")).toBeVisible();
 });
 
-test("the counts strip equals the API's real counts", async ({ page, request }) => {
+test("the chapter headings carry the API's real counts", async ({ page, request }) => {
   await signedOut(page);
   await page.goto("/");
   const list = (await (await request.get("http://127.0.0.1:5112/v1/articles")).json()).articles as { section: string; group: string }[];
-  const problems = list.filter((a) => a.section === "interview-questions" && a.group !== "start").length;
-  const lessons = list.filter((a) => !(a.section === "interview-questions" && a.group !== "start") && a.group !== "start").length;
-  const lab = await (await request.get("http://127.0.0.1:5112/v1/lab")).json();
-  await page.locator(".lab-counts").scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-count="Lessons"]')).toHaveText(String(lessons));
-  await expect(page.locator('[data-count="Canvas problems"]')).toHaveText(String(problems));
-  await expect(page.locator('[data-count="Challenges"]')).toHaveText(String(lab.challenges.length));
-  await expect(page.locator('[data-count="Warm-ups"]')).toHaveText("5");
+  const n = (f: (a: { section: string; group: string }) => boolean) => String(list.filter(f).length);
+  await expect(page.locator('[data-n="concepts"]')).toHaveText(n((a) => a.section === "concepts"));
+  await expect(page.locator('[data-n="components"]')).toHaveText(n((a) => a.section === "components"));
+  await expect(page.locator('[data-n="questions"]')).toHaveText(n((a) => a.section === "interview-questions" && a.group !== "start"));
+  await expect(page.locator('[data-n="systems"]')).toHaveText(n((a) => a.section === "real-systems"));
+  // the counts row and "Look inside" were removed (2026-12-05): the headings above say it once
+  await expect(page.locator(".lab-counts, .lab-inside")).toHaveCount(0);
+  // the closing section asks for the sign-in (owner, 2026-12-05: "we need people to sign in"), and the button opens it
+  const sign = page.locator("[data-landing-signin]");
+  await sign.scrollIntoViewIfNeeded();
+  await expect(sign).toBeVisible();
+  await sign.click();
+  await expect(page.locator('.signin[role="dialog"]')).toBeVisible();
 });
 
 test("/free lists what opens in full signed out", async ({ page, request }) => {

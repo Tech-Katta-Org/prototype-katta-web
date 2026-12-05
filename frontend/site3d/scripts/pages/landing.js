@@ -3,8 +3,10 @@
 // pastels as everywhere else (palette.js); the "meet the parts" chapter introduces them.
 import { mountStory, stageHtml, followTheme } from '../story.js';
 import { KIND_PASTEL } from '../palette.js';
-import { runTour, offerTour } from '../tour.js';
-import { sectionsHtml, mountSections } from './landing-lab.js';
+import { listNow, listArticles } from '../articles.js';
+import { accountState, onAccount } from '../account.js';
+import { openSignIn } from '../signin.js';
+import { sectionsHtml, mountSections, chapterCounts } from './landing-lab.js';
 
 /** the parts of this page's system, for the colour key (colours from palette.js) */
 const LEGEND = [['laptop', 'Users', 'mist'], ['server', 'App server', 'sky'], ['kafka', 'Kafka topic', 'lemon'], ['consumer', 'Consumer', 'lime'], ['db', 'SQL database', 'mint']];
@@ -70,6 +72,7 @@ const PART_INFO = {
 };
 const KIND_OF = (id) => (id === 'users' ? 'laptop' : id === 'topic' ? 'kafka' : id === 'sql' ? 'db' : id[0] === 'p' ? 'server' : 'consumer');
 const STATE_WORD = { ok: 'healthy', warn: 'busy', alert: 'failing', dim: 'idle' };
+const fillCounts = (root, list) => { const c = chapterCounts(list); root.querySelectorAll('[data-n]').forEach((e) => { e.textContent = String(c[e.dataset.n]); }); };
 
 export function mount(view, _p, { reduced }) {
   const sim = '/simulator/ind-vs-pak';
@@ -80,18 +83,18 @@ export function mount(view, _p, { reduced }) {
       <h1 class="headline"><span class="thin">Your system design interview</span><span class="heavy accent">Everything for it, in one place</span></h1>
       <p class="lead">Learn the concepts and components, see how real apps are built, answer the questions interviewers ask, then design systems and get them judged. Free.</p>
       <div class="actions"><a class="btn dark" href="/home">Start preparing<span class="chip">→</span></a><button class="btn light" type="button" data-next>See what is inside<span class="chip violet">↓</span></button></div>
-      <p class="explore-hint"><span class="eh-tap"><i class="eh-dot" aria-hidden="true"></i>Tap any part to see what it does</span><span class="eh-scroll"><i class="eh-arrow" aria-hidden="true">↓</i>Scroll to play</span><button type="button" class="eh-tour" data-tour>Take the tour</button></p>
+      <p class="explore-hint"><span class="eh-tap"><i class="eh-dot" aria-hidden="true"></i>Tap any part to see what it does</span></p>
     </div>
     <div class="step" data-step="1">
       <p class="kicker"><span>01</span><i></i>Learn</p>
-      <h2 class="headline"><span class="thin">21 concepts, 10 components</span><span class="heavy accent">Concepts you watch, not read</span></h2>
+      <h2 class="headline"><span class="thin"><span data-n="concepts">21</span> concepts, <span data-n="components">10</span> components</span><span class="heavy accent">Concepts you watch, not read</span></h2>
       <p class="lead">Caching, sharding, CAP, ${pd("kafka")}Kafka, Redis, PostgreSQL. Every idea is a short story where the system changes as you scroll: here the ${pd("db")}database slows and messages pile up in the ${pd("kafka")}topic.</p>
       <ul class="legend">${LEGEND.map(([kind, name, pastel]) => `<li><button type="button" data-part-kind="${kind}"><i style="background:var(--${pastel});border-color:var(--${pastel}-edge)"></i>${name}</button></li>`).join('')}</ul>
       <div class="actions"><a class="btn light" href="/learn/concepts">See the concepts<span class="chip violet">→</span></a></div>
     </div>
     <div class="step" data-step="2">
       <p class="kicker"><span>02</span><i></i>Interview</p>
-      <h2 class="headline"><span class="thin">29 questions interviewers ask</span><span class="heavy accent">And 6 real systems, explained</span></h2>
+      <h2 class="headline"><span class="thin"><span data-n="questions">25</span> questions interviewers ask</span><span class="heavy accent">And <span data-n="systems">6</span> real systems, explained</span></h2>
       <p class="lead">Each answer walks through what to clarify, the numbers to estimate, the design and the trade-offs to say out loud. For example, on this pipeline:</p>
       <ul class="qs">
         <li>${pd("server")}What if a server crashes mid-publish?</li>
@@ -114,6 +117,24 @@ export function mount(view, _p, { reduced }) {
 
   const offLab = mountSections(view, { reduced });
   const root = view.querySelector('.story');
+  // the counts in the chapter headings follow the real list (a snapshot first, the live list when it comes)
+  let alive = true;
+  fillCounts(root, listNow());
+  listArticles().then((l) => { if (alive) fillCounts(root, l); }).catch(() => {});
+  // the closing "Free while in beta" asks for the sign-in (owner, 2026-12-05: "we need people to sign in"); gone once signed in
+  const signBtn = view.querySelector('[data-landing-signin]');
+  const syncSign = () => { if (signBtn) signBtn.hidden = !!accountState().user; };
+  signBtn?.addEventListener('click', () => openSignIn()); syncSign();
+  const offAcc = onAccount(syncSign);
+  // below the story (the lab sections, the footer) the "Try it in 2D" button has nothing to switch, so it steps aside once
+  // the last chapter's end is above the middle of the screen. Where that end is gets measured on load and resize only, so a
+  // scroll reads no layout (story.js writes styles on every scroll frame)
+  const lastStep = root.querySelector(`[data-step="${STEPS.length - 1}"]`);
+  let storyEnd = Infinity;
+  const onPast = () => document.body.classList.toggle('past-story', scrollY + innerHeight * 0.5 > storyEnd);
+  const measure = () => { storyEnd = lastStep.getBoundingClientRect().bottom + scrollY; onPast(); };
+  addEventListener('scroll', onPast, { passive: true }); addEventListener('resize', measure);
+  measure(); requestAnimationFrame(measure); document.fonts?.ready.then(() => alive && measure());
   const n = root.querySelector('.progress .n'), name = root.querySelector('.progress .name'), segs = [...root.querySelectorAll('.segs i')];
   let cur = 0;
   const offTheme = followTheme(root);
@@ -144,7 +165,7 @@ export function mount(view, _p, { reduced }) {
     else { pc.style.left = ''; pc.style.top = ''; }
     pc.querySelector('.pc-x').addEventListener('click', close);
   };
-  w?.onPick((id) => { if (id) dismissRing(); open(id); if (id && tour?.waiting) setTimeout(() => tour?.next(), 450); });
+  w?.onPick((id) => { if (id) dismissRing(); open(id); });
   // the first hint, in the 3D itself: a ring pulsing on the Kafka topic until you tap a part or start scrolling
   const ring = document.createElement('i'); ring.className = 'tap-ring'; ring.setAttribute('aria-hidden', 'true');
   document.body.appendChild(ring);
@@ -158,8 +179,8 @@ export function mount(view, _p, { reduced }) {
     if (xy) {
       const x = c.left + xy[0], y = c.top + xy[1] + 10;
       ring.style.left = `${x}px`; ring.style.top = `${y}px`;
-      // never half under the hint or the tour card: where it would touch them it is not drawn
-      const under = ['.explore-hint', '.tour-offer'].some((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && r.width && x + 26 > r.left && x - 26 < r.right && y + 26 > r.top && y - 26 < r.bottom; });
+      // never half under the hint: where it would touch it, it is not drawn
+      const under = ['.explore-hint'].some((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && r.width && x + 26 > r.left && x - 26 < r.right && y + 26 > r.top && y - 26 < r.bottom; });
       ring.style.opacity = under ? '0' : '';
     }
     ringRaf = requestAnimationFrame(placeRing);
@@ -169,66 +190,8 @@ export function mount(view, _p, { reduced }) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   const onScroll2 = () => { if (openId && Math.abs(scrollY - openY) > 80) close(); }; // scrolling moves the story on
   addEventListener('keydown', onKey); addEventListener('scroll', onScroll2, { passive: true });
-  // the tour: offered once on a first visit, and always one tap away in the hint under the hero
-  let tour = null;
-  const canvas = () => stage.querySelector('canvas').getBoundingClientRect();
-  const pad = (r, p) => r && ({ x: r.left - p, y: r.top - p, w: r.width + p * 2, h: r.height + p * 2 });
-  // a box round some words: round what they actually fill (their children), not the full width of their column
-  const el = (sel) => {
-    const e = root.querySelector(sel); if (!e) return null;
-    const rs = [...e.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width);
-    if (!rs.length) return null;
-    const r = { left: Math.min(...rs.map((x) => x.left)), right: Math.max(...rs.map((x) => x.right)), top: Math.min(...rs.map((x) => x.top)), bottom: Math.max(...rs.map((x) => x.bottom)) };
-    r.width = r.right - r.left; r.height = r.bottom - r.top;
-    return r.bottom > 0 && r.top < innerHeight ? pad(r, 12) : null;
-  };
-  // a box round some parts of the 3D, from where the camera draws them this frame
-  const parts = (list, min = 96) => {
-    if (!w) return null;
-    const c = canvas(), pts = list.map((id) => w.screenOf(id)).filter(Boolean).map(([x, y]) => [c.left + x, c.top + y]);
-    if (!pts.length) return null;
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const grow = (a, b) => (b - a < min ? [(a + b) / 2 - min / 2, (a + b) / 2 + min / 2] : [a - 36, b + 36]);
-    [x0, x1] = grow(x0, x1); [y0, y1] = grow(y0, y1); y1 += 14;
-    x0 = Math.max(x0, c.left + 4); x1 = Math.min(x1, c.right - 4); y0 = Math.max(y0, 4); y1 = Math.min(y1, innerHeight - 4);
-    return x1 - x0 > 20 && y1 - y0 > 20 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0, round: list.length === 1 } : null;
-  };
-  const how = reduced ? 'auto' : 'smooth';
-  // the opening steps: on phones the hero's words sit over the 3D, so they fade back and let taps through to the parts
-  // (scrolling them away would start chapter one); wide screens have the 3D beside the words
-  const clear = (on) => root.classList.toggle('tour-clear', on && innerWidth <= 760);
-  const toHero = () => { clear(true); scrollTo({ top: 0, behavior: how }); };
-  const toStep = (k) => { clear(false); const s = root.querySelector(`[data-step="${k}"]`); scrollTo({ top: s.offsetTop + innerHeight * 0.28, behavior: how }); };
-  // a step about words in a chapter: bring them on screen, low on phones (the card takes the top), centred elsewhere
-  const toEl = (k, sel) => {
-    clear(false); const e = root.querySelector(`[data-step="${k}"] ${sel}`), s = root.querySelector(`[data-step="${k}"]`);
-    const r = e.getBoundingClientRect(), want = innerWidth <= 760 ? innerHeight * 0.62 : innerHeight / 2;
-    scrollTo({ top: Math.max(s.offsetTop, scrollY + r.top + r.height / 2 - want), behavior: how });
-  };
-  const TOUR = [
-    { title: 'This is a real backend', body: `Fans tap in, ${pd('server')}app servers send each prediction to ${pd('kafka')}Kafka, and ${pd('consumer')}consumers write them to a ${pd('db')}database. All of it is live.`,
-      enter: () => { close(); toHero(); }, at: () => parts(['users', 'p0', 'p2', 'topic', 'c0', 'c2', 'sql']) },
-    { title: 'Every part is clickable', body: `Tap the yellow ${pd('kafka')}Kafka topic now. Any part works.`, wait: true,
-      enter: () => { close(); toHero(); }, show: () => { open('topic'); setTimeout(() => tour?.next(), 450); }, at: () => parts(['topic']) },
-    { title: 'Each part explains itself', body: 'What it does in this app, and a link to the article that teaches it. Tap any other part later the same way.',
-      enter: () => { clear(true); if (!openId) open('topic'); }, at: () => (pc.hidden ? null : pad(pc.getBoundingClientRect(), 8)) },
-    { title: 'Scroll and the story plays', body: `Each chapter changes the system. Here the ${pd('db')}database slows down and messages pile up in the ${pd('kafka')}topic.`,
-      enter: () => { close(); toStep(1); }, at: () => parts(['sql'], 150) },
-    { title: 'The questions interviewers ask', body: 'Every question and real system has a full answer: what to clarify, the numbers, the design and the trade-offs.',
-      enter: () => { close(); toEl(2, '.qs'); }, at: () => el('[data-step="2"] .qs') },
-    { title: 'Then design it yourself', body: 'Draw a design and a judge runs real traffic through it, then tells you what broke and why.',
-      enter: () => { close(); toEl(3, '.actions'); }, at: () => el('[data-step="3"] .actions'), cta: { href: '/home', label: 'Start preparing' } },
-  ];
-  const startTour = () => {
-    if (tour) return;
-    dismissRing(); stopOffer();
-    tour = runTour(TOUR, { reduced, onEnd: () => { tour = null; clear(false); } });
-  };
-  const stopOffer = offerTour({ start: startTour });
-  root.querySelector('[data-tour]').addEventListener('click', startTour);
   root.querySelector('[data-next]').addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); scrollTo({ top: el.offsetTop + innerHeight * 0.28, behavior: reduced ? 'auto' : 'smooth' }); });
-  return () => { offLab(); tour?.end(); stopOffer(); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); };
+  return () => { alive = false; offAcc(); offLab(); removeEventListener('scroll', onPast); removeEventListener('resize', measure); document.body.classList.remove('past-story'); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); };
 }
 
 export const footer = () => `<footer class="foot page"><div class="logo"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span>tech katta</div><p class="muted">Everything for your system design interview, in one place. Learn, practise and get judged, free.</p><nav><a href="/home">Home</a><a href="/learn">Learn</a><a href="/problems">Problems</a><a href="/simulator">Simulator</a><a href="/start">Start here</a><a href="/free">Free</a><a href="/changelog">What's new</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>`;

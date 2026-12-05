@@ -13,7 +13,7 @@ for (const [name, url, sel] of PAGES) for (const theme of ["dark", "light"]) for
   const ctx = await b.newContext({ viewport: cfg.viewport, deviceScaleFactor: cfg.dpr, isMobile: size === "phone", hasTouch: size === "phone" });
   const page = await ctx.newPage();
   await page.route("https://prototype-api.katta.cc/v1/**", async (r) => { const u = new URL(r.request().url()); const x = await fetch(API + u.pathname + u.search); await r.fulfill({ status: x.status, body: await x.text(), headers: { "content-type": "application/json", "access-control-allow-origin": BASE, "access-control-allow-credentials": "true" } }); });
-  await page.addInitScript((t) => { try { localStorage.setItem("tk-theme", t); sessionStorage.setItem("tk-3d-played", "1"); localStorage.setItem("tk-tour-done", "1"); } catch {} }, theme);
+  await page.addInitScript((t) => { try { localStorage.setItem("tk-theme", t); sessionStorage.setItem("tk-3d-played", "1"); } catch {} }, theme);
   await page.goto(BASE + url);
   await page.locator(`[data-three="on"]`).first().waitFor({ timeout: 40000 });
   await page.waitForTimeout(4500); // the parts have risen

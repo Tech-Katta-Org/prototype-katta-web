@@ -55,7 +55,6 @@ with the IND vs PAK scenario.
 |---|---|
 | `scripts/world.js` | the 3D engine (three.js, vendored): systems as data, parts rise in and sink out, states, labels (free or edge callouts), camera, picking, adaptive quality, accessible names |
 | `scripts/story.js` | a scroll story: steps over a sticky 3D stage (landing, article stories) |
-| `scripts/tour.js` | the guided tour: first-visit offer, coral spotlight that follows its target, step card placed clear of it |
 | `scripts/figures.js` | a 3D recipe for every one of the 66 articles, and the section previews |
 | `scripts/articles.js` | the live article API with a bundled fallback; section groups, component groups, interview questions' second lines |
 | `scripts/data/articles.js` | the fallback snapshot of the article list |
@@ -172,7 +171,17 @@ app.css); drawn tick; icon theme button; tablets get the bottom bar; 83 dead rul
   quarter of the screen.
 - **One "look here" colour** (owner: "Change the blue ring colour to something that will catch attention"): hot coral
   `--beacon` (#ff4a3d), a hue the 3D never uses, for the tap ring, the hint dot, the tour's spotlight and step dots.
-- **A guided tour** (owner: "There should be a popup given to the user on the landing page to take a tour"):
+- **Landing review fixes (2026-12-05):** the chapter headings take their counts from the article list (25 questions,
+  not 29); the counts row and "Look inside" (a second copy of the demo) are gone; the words on wide screens sit on a
+  glass panel that moves with them; "Try it in 2D" steps aside below the story (`past-story`); the demo chart's caption
+  no longer runs into its step count; the first Tab on a fresh load reaches the skip link (the content is focused only
+  on later page changes). Sign-in (owner: "we need people to sign in"): the Practice chapter says "sign in with Google
+  and everything opens", and "Free while in beta" ends on a "Sign in with Google" button (hidden once signed in); the
+  "See what opens without signing in" link is gone.
+- **Tour removed (2026-12-05, owner approved the landing review):** the first-visit popup and the "Take the tour" and
+  "Scroll to play" items in the hero hint are gone; the hint is one line, "Tap any part to see what it does". What
+  follows is what the tour was.
+- **A guided tour, removed** (owner earlier: "There should be a popup given to the user on the landing page to take a tour"):
   `scripts/tour.js`. On a first visit a small card (not a modal) offers "Take a 40-second tour" after 1.5 s; any answer
   or scrolling on counts as seen (`tk-r3d-tour`). Six steps move the real page: the whole system, tap the Kafka topic
   (the step waits for the tap, or "Show me"), the part card, a chapter playing as the camera flies to the slowing

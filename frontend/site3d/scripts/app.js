@@ -96,6 +96,7 @@ function setCanonical(path, missing) {
   l.href = `${location.origin}${path === '/learn' ? '/learn/concepts' : path === '/' ? '/' : path}`;
 }
 let cleanup = null, token = 0, prevPath = '', lastLoc = '';
+let firstView = true; // the page as it loads keeps the browser's own start: the first Tab reaches the skip link and the header
 async function legacyRedirect(path) {
   const key = legacyKey(path, location.hash);
   let fromLab; try { fromLab = (await import('/3d/legacy/legacy.js')).fromLab; } catch { /* the bridge did not load: the key is used as it is */ }
@@ -142,7 +143,9 @@ function route() {
     if (!mod) { view.innerHTML = `<section class="page narrow missing"><nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><span>Not found</span></nav><h1 class="headline"><span class="thin">Nothing runs</span><span class="heavy">at this address</span></h1><p><a class="btn dark" href="/home">Go to Home<span class="chip">→</span></a></p></section>`; }
     else cleanup = mod.mount(view, (path.match(re) || []).slice(1), { reduced, go: (h) => { window.tkFresh = true; go(h); } }) || null;
     view.classList.remove('leaving');
-    view.focus({ preventScroll: true });
+    // later pages: focus moves to the new content, so a screen reader starts there
+    if (!firstView) view.focus({ preventScroll: true });
+    firstView = false;
     curPath = path;
     // restore after the content has its height (articles load their text a moment later)
     if (back) { let n = 0; const t = setInterval(() => { scrollTo(0, back); if (Math.abs(scrollY - back) < 4 || ++n > 12) clearInterval(t); }, 120); }
