@@ -992,23 +992,12 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .rail-cta { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--acc); text-decoration: none; }
 .rail-cta small { font-size: 12px; color: var(--ink-2); } .rail-cta b { color: var(--ink); }
 @media (max-width: 1099px) { .reader-rail { display: none; } }
-/* Cards: one card per topic; open one, then swipe or step between them */
-.topic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
-.topic-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink);
-  animation: rise .5s var(--out) both; animation-delay: calc(var(--i) * 45ms); transition: transform .25s var(--out), border-color .2s; }
-.topic-card:hover { transform: translateY(-2px); border-color: var(--acc); }
-.topic-card .mono { font-size: 12px; color: var(--ink-2); } .topic-card b { font-size: 18px; line-height: 1.3; } .topic-card .muted { font-size: 14px; line-height: 1.5; color: var(--ink-2); }
-.topic-open.from-right { animation: from-right .35s var(--out) both; } .topic-open.from-left { animation: from-left .35s var(--out) both; }
-@keyframes from-right { from { opacity: 0; transform: translateX(40px); } } @keyframes from-left { from { opacity: 0; transform: translateX(-40px); } }
-.topic-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.topic-nav .mono { font-size: 12px; color: var(--ink-2); }
-.topic-open > h2 { margin-top: 18px; }
-.topic-pager, .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 34px; }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 34px; }
 .page-link { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; font-size: 16px; font-weight: 600; line-height: 1.35; }
 .page-link small { font: 400 12px var(--mono); color: var(--ink-2); }
 .page-link.next { text-align: right; align-items: flex-end; }
 .page-link:hover { border-color: var(--acc); }
-@media (max-width: 760px) { .topic-grid { grid-template-columns: 1fr; } .topic-pager, .pager { grid-template-columns: 1fr; } .page-link.next { text-align: left; align-items: flex-start; } }
+@media (max-width: 760px) { .pager { grid-template-columns: 1fr; } .page-link.next { text-align: left; align-items: flex-start; } }
 /* the end: mark complete (a burst in the part colours), the pager, back to the section */
 .rd-foot { margin-top: 64px; padding-top: 26px; border-top: 1px solid var(--line); }
 .complete-wrap { position: relative; display: inline-block; }
@@ -1044,9 +1033,9 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 body .step.hero .headline, body .article-story .step.hero .headline { font-size: var(--h-hero); }
 body .dash .headline, body .learn .headline, body .missing .headline, body .reader-wait .headline, body .home-app .headline { font-size: var(--h-app); }
 /* radii */
-.btn, .tool-btn, .seg, .tabs a, .side-row, .side-btn, .theme, .stepper button, .part, .toc, .phone-toc, .tbl-scroll, .code pre, .try-lab, .fig-note, .more, .opt, .parts-map li, .topic-card, .page-link, .cprog, .rail-cta, .example, .end-card { border-radius: var(--r-s); }
+.btn, .tool-btn, .seg, .tabs a, .side-row, .side-btn, .theme, .stepper button, .part, .toc, .phone-toc, .tbl-scroll, .code pre, .try-lab, .fig-note, .more, .opt, .parts-map li, .page-link, .cprog, .rail-cta, .example, .end-card { border-radius: var(--r-s); }
 .seg button, .seg-pill, .kicker { border-radius: 8px; }
-.cprog, .opt, .more, .try-lab, .fig-note, .toc, .phone-toc, .tbl-scroll, .code pre, .parts-map li, .topic-card, .page-link, .rail-cta, .example { border-radius: var(--r-m); }
+.cprog, .opt, .more, .try-lab, .fig-note, .toc, .phone-toc, .tbl-scroll, .code pre, .parts-map li, .page-link, .rail-cta, .example { border-radius: var(--r-m); }
 .preview-card, .fig-card, .card, .brief, .verdict, .dock, .hud, .tabbar, .continue { border-radius: var(--r-l); }
 .tip, .alert-toast, .toast { border-radius: var(--r-m); }
 .tabs a, .jump a, .chip-done, .done-chip, .p3 { border-radius: 999px; }
@@ -1077,9 +1066,9 @@ body .dash .headline, body .learn .headline, body .missing .headline, body .read
 .done-chip .tk { width: 4px; height: 8px; }
 /* cards: one hover (a 2 px lift and a firmer edge); rows tint instead */
 @media (hover: hover) {
- .topic-card:hover, .page-link:hover, .continue:hover, .rail-cta:hover { transform: translateY(-2px); border-color: var(--mute); box-shadow: none; }
+ .page-link:hover, .continue:hover, .rail-cta:hover { transform: translateY(-2px); border-color: var(--mute); box-shadow: none; }
 }
-.topic-card, .page-link, .rail-cta { transition: transform .25s var(--out), border-color .2s; }
+.page-link, .rail-cta { transition: transform .25s var(--out), border-color .2s; }
 /* glass only floats over the 3D: it is not for a plain page section */
 /* panels over the 3D use the one glass recipe (the older .glass was a different blur, edge and shadow) */
 .glass, .brief, .hud, .dock, .verdict, .tip { background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }

@@ -140,18 +140,12 @@ export function mount(view, [section, slug], { reduced }) {
     const steps = recipeFor(a).map(fromBody).map((s, i) => (i === 0 ? { ...s, cam: { side: false, cx: innerWidth >= 1000 ? 0.7 : innerWidth > 760 ? 0.8 : 0.75, sy: 0.56, el: 30, zoom: heroZoom(s.system) * (innerWidth >= 1000 ? 1.14 : innerWidth > 760 ? 1.3 : 1), phoneSy: 0.74, phoneZoom: 1.06, ...(s.cam || {}) } }
       : phone ? { ...s, cam: { ...(s.cam || {}), side: false, phoneSy: 0.3, phoneZoom: 1.75 } } : s));
     const h2s = visible.filter((b) => b.t === 'h2');
-    // topics for the Cards view: each h2 section, with its first line as a lede (tech.katta.cc's "Cards")
-    const topics = [], introBlocks = [];
-    for (const b of visible) { if (b.t === 'h2') topics.push({ title: b.x, blocks: [] }); else (topics.length ? topics[topics.length - 1].blocks : introBlocks).push(b); }
-    topics.forEach((t) => { const p = t.blocks.find((b) => b.t === 'p') || t.blocks.find((b) => b.t === 'list'); const x = p ? (p.x || p.items[0]) : ''; t.lede = x.replace(/`/g, '').slice(0, 120) + (x.length > 120 ? '…' : ''); });
-    const intro = introBlocks.map((b) => block(b, a)).join('');
     const words = (bs) => JSON.stringify(bs).split(/\s+/).length;
     const withDetails = Math.round(words(a.body) / 230);
     const colour = (PLACES.find((p) => p.id === a.section) || PLACES[2]).colour;
     const isDone = !!store.get().read[id], isProblem = a.section === 'interview-questions' && a.group !== 'start';
     const lab = a.body.find((b) => b.t === 'lab');
     const text = readingNow() === 'text'; // Text: straight to the words, still figures, no 3D
-    let mode = 'full'; try { mode = !cut && localStorage.getItem('tk-r3d-reader') === 'cards' ? 'cards' : 'full'; } catch { /* blocked */ }
     view.innerHTML = `
     <section class="story landing-story article-story${text ? ' text-mode flat' : ''}">
       ${text ? '' : stageHtml(`<div class="progress"><span class="mono n">00 / 0${steps.length - 1}</span><span class="segs">${steps.slice(1).map(() => '<i></i>').join('')}</span></div>`)}
@@ -176,20 +170,14 @@ export function mount(view, [section, slug], { reduced }) {
         <div class="prose">
           <header class="prose-head">
             <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><a href="/learn/${a.section}">${esc(sec.name)}</a>${groupName ? `<span>/</span><span>${esc(groupName)}</span>` : ''}<span>/</span><span>${esc(t1)}</span></nav>
-            <p class="rd-meta"><span>${topics.length > 1 ? `${topics.length} topics · ` : ''}${minutes(a)} min read${withDetails > minutes(a) ? ` · ${withDetails} with details` : ''}</span><span class="done-chip" ${isDone ? '' : 'hidden'}><i class="tk" aria-hidden="true"></i> Completed</span></p>
+            <p class="rd-meta"><span>${minutes(a)} min read${withDetails > minutes(a) ? ` · ${withDetails} with details` : ''}</span><span class="done-chip" ${isDone ? '' : 'hidden'}><i class="tk" aria-hidden="true"></i> Completed</span></p>
             <div class="rd-tools">
-              ${topics.length > 1 && !cut ? `<div class="seg" role="radiogroup" aria-label="Read as"><button type="button" role="radio" data-mode="full" aria-checked="${mode === 'full'}">Full text</button><button type="button" role="radio" data-mode="cards" aria-checked="${mode === 'cards'}">Cards</button><i class="seg-pill" aria-hidden="true"></i></div>` : ''}
               <button type="button" class="tool-btn" data-share>Share</button>
             </div>
             ${h2s.length > 2 ? `<details class="phone-toc"><summary>On this page</summary><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></details>` : ''}
           </header>
           <div class="rd-full${cut ? ' preview-fade' : ''}">${visible.map((b) => block(b, a)).join('')}</div>
           ${!cut && Array.isArray(a.sources) && a.sources.length ? `<aside class="sources" aria-label="Sources"><h2 class="mono">Sources</h2><ul>${a.sources.filter((s) => s && /^https:\/\//.test(s.url)).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a></li>`).join('')}</ul></aside>` : ''}
-          <div class="rd-cards" hidden>
-            ${intro ? `<div class="rd-intro">${intro}</div>` : ''}
-            <div class="topic-grid">${topics.map((t, i) => `<button type="button" class="topic-card" data-topic="${i}" style="--i:${i}"><span class="mono">${String(i + 1).padStart(2, '0')}</span><b>${inline(t.title)}</b><span class="muted">${esc(t.lede)}</span></button>`).join('')}</div>
-            <div class="topic-open" hidden></div>
-          </div>
           <footer class="rd-foot">
             <div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete>${isDone ? 'Next' : 'Mark complete'}${next ? ' & next' : ''}<span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div>
             <div class="pager">
@@ -258,36 +246,6 @@ export function mount(view, [section, slug], { reduced }) {
       line.style.transform = `scaleX(${f.toFixed(3)})`; line.style.opacity = r.top < 0 ? '1' : '0';
     };
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-    // Full text or Cards (remembered); Cards opens one topic at a time, and on phones you swipe between topics
-    const full = view.querySelector('.rd-full'), cards = view.querySelector('.rd-cards'), open = view.querySelector('.topic-open'), grid = view.querySelector('.topic-grid');
-    const setMode = (m) => {
-      mode = m; try { localStorage.setItem('tk-r3d-reader', m); } catch { /* blocked */ }
-      full.hidden = m !== 'full'; cards.hidden = m !== 'cards';
-      view.querySelectorAll('.seg [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
-      view.querySelector('.seg:not(.reading)')?.classList.toggle('right', m === 'cards');
-      view.querySelector('.rail-toc')?.toggleAttribute('hidden', m === 'cards');
-      closeTopic();
-    };
-    let cur = -1;
-    const showTopic = (i, dir = 0) => {
-      if (i < 0 || i >= topics.length) return;
-      cur = i; grid.hidden = true; open.hidden = false; view.querySelector('.rd-intro')?.toggleAttribute('hidden', true);
-      open.innerHTML = `<div class="topic-nav"><button type="button" class="tool-btn" data-back>← All topics</button><span class="mono">${i + 1} of ${topics.length}</span></div>
-        <h2>${inline(topics[i].title)}</h2>${topics[i].blocks.map((b) => block(b, a)).join('')}
-        <div class="topic-pager">${i > 0 ? `<button type="button" class="page-link" data-go="${i - 1}"><small>Previous topic</small><span>${inline(topics[i - 1].title)}</span></button>` : '<span></span>'}${i < topics.length - 1 ? `<button type="button" class="page-link next" data-go="${i + 1}"><small>Next topic</small><span>${inline(topics[i + 1].title)}</span></button>` : ''}</div>`;
-      open.classList.remove('from-left', 'from-right'); void open.offsetWidth; if (dir) open.classList.add(dir > 0 ? 'from-right' : 'from-left');
-      showSection(i);
-      scrollTo({ top: readEl.offsetTop + view.querySelector('.prose-head').offsetHeight - (innerWidth <= 760 ? 70 : 40), behavior: 'auto' });
-    };
-    const closeTopic = () => { cur = -1; open.hidden = true; open.innerHTML = ''; grid.hidden = false; view.querySelector('.rd-intro')?.removeAttribute('hidden'); };
-    grid.addEventListener('click', (e) => { const c = e.target.closest('[data-topic]'); if (c) showTopic(+c.dataset.topic); });
-    open.addEventListener('click', (e) => { if (e.target.closest('[data-back]')) closeTopic(); const g = e.target.closest('[data-go]'); if (g) showTopic(+g.dataset.go, +g.dataset.go > cur ? 1 : -1); });
-    let sx = 0, sy = 0;
-    open.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-    open.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) showTopic(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
-    view.querySelectorAll('.seg [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-    if (topics.length > 1 && !cut) setMode(mode);
 
     // share: the phone's share sheet, or copy the link
     view.querySelector('[data-share]').addEventListener('click', async () => {

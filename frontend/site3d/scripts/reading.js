@@ -9,5 +9,5 @@ export function readingChoice() { try { const v = localStorage.getItem(KEY); if 
 export const readingNow = () => readingChoice() || (reduced() || view2d() ? 'text' : innerWidth <= 760 ? 'story' : 'text'); // the 2D choice (tk-view-2d) is Text here, the article's flat version
 export function setReading(m) { kept = m; if (m === 'story') setView2d(false); // choosing the story is choosing 3D
   try { localStorage.setItem(KEY, m); } catch { /* storage blocked: it holds for this page only */ } }
-/** the small control, in the style of the article header's Full text | Cards switch */
+/** the small Story | Text control: a two-option switch */
 export const readingControl = (m) => `<div class="reading-wrap"><span class="reading-l mono" aria-hidden="true">Reading</span><div class="seg reading${m === 'text' ? ' right' : ''}" role="radiogroup" aria-label="Reading"><button type="button" role="radio" data-reading="story" aria-checked="${m === 'story'}">Story</button><button type="button" role="radio" data-reading="text" aria-checked="${m === 'text'}">Text</button><i class="seg-pill" aria-hidden="true"></i></div></div>`;
