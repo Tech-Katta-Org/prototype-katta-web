@@ -1,4 +1,9 @@
-# Tech Katta website
+# Tech Katta website: the prototype copy
+
+**This repo is for experimenting.** It is a copy of `Tech-Katta-Org/tech-katta-web` at `48d6571` (2026-12-05, with
+its history), served at **https://proto.katta.cc** (also reached from prototype.katta.cc/p/main). Its API is
+`yashbhoomkar/prototype-katta-api`. Production stays `tech-katta-web` → tech.katta.cc; nothing here changes it. The
+copy is kept out of search engines (robots.txt and `X-Robots-Tag: noindex`, added by the Deploy workflow).
 
 Tech Katta's system design lab: draw a system on a canvas, run it against traffic, failures and a monthly budget,
 see what broke, and watch it again in 2D and 3D. Articles, drills and guides teach the ideas around it.
@@ -61,6 +66,6 @@ cd frontend/next && npm run e2e         # the real site end to end, desktop and 
 ## Deploy
 
 Every push to `main` that changes the site deploys it: the **Deploy** workflow builds with `npm run build:cloudflare`
-and deploys to the Cloudflare Worker `tech-katta-lab`, which serves `tech.katta.cc`. It can also be run by hand. It
-needs the secrets `CLOUDFLARE_API_TOKEN` (a repository secret; the job runs in environment `production`) and `API_REPO_TOKEN`. The earlier library site
-stays on the `tech-katta-web` Worker at `tech-v2.katta.cc`.
+and deploys to the Cloudflare Worker `prototype-katta-web`, which serves `proto.katta.cc`. It can also be run by hand.
+It needs one repository secret, `CLOUDFLARE_API_TOKEN` (Account → Workers Scripts → Edit). The shared parts come
+from the public repo `yashbhoomkar/prototype-katta-api`, so no token is needed to read them.
