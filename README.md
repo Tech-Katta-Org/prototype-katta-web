@@ -62,5 +62,5 @@ cd frontend/next && npm run e2e         # the real site end to end, desktop and 
 
 Every push to `main` that changes the site deploys it: the **Deploy** workflow builds with `npm run build:cloudflare`
 and deploys to the Cloudflare Worker `tech-katta-lab`, which serves `tech.katta.cc`. It can also be run by hand. It
-needs the secrets `CLOUDFLARE_API_TOKEN` (environment `production`) and `API_REPO_TOKEN`. The earlier library site
+needs the secrets `CLOUDFLARE_API_TOKEN` (a repository secret; the job runs in environment `production`) and `API_REPO_TOKEN`. The earlier library site
 stays on the `tech-katta-web` Worker at `tech-v2.katta.cc`.

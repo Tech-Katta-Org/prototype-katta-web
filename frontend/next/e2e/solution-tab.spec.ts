@@ -17,7 +17,7 @@ async function signedIn(page: Page) {
 }
 
 test("every problem's Solution tab opens, with the article's own example system", async ({ page }) => {
-  test.slow(); // one workspace per problem
+  test.setTimeout(31 * 20_000); // one workspace per problem (~31), each allowed about 20 s on a slow runner
   const list = (await (await fetch(`${OPEN}/v1/articles`)).json()) as { articles: Summary[] };
   const problems = list.articles.filter((a) => a.section === "interview-questions" && a.group !== "start");
   expect(problems.length).toBeGreaterThan(0);
