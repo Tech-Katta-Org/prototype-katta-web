@@ -9,7 +9,7 @@
 // as before.
 import React,{useEffect,useRef,useState}from"react";import{createPortal}from"react-dom";import{Part}from"../status.jsx";
 import{figOf}from"../figs/index.js";import{useTheme}from"../theme/mode.js";import{useDrag,settleMs}from"../theme/gesture.js";
-import{track}from"../analytics.js";import{example}from"./site.js";import{inline}from"./text.jsx";import{Block}from"./blocks.jsx";import{Fig,useSteps,usePhone}from"./figure.jsx";
+import{track}from"../analytics.js";import{inline}from"./text.jsx";import{Block,useExample}from"./blocks.jsx";import{Fig,useSteps,usePhone}from"./figure.jsx";
 
 // ----- topics and their key points -----
 const plain=x=>String(x||"").replace(/\s+/g," ").trim();
@@ -37,7 +37,7 @@ return{...t,fig,kind:kindOf(t.blocks),points:pts,hook:pts[0]?firstSentence(pts[0
 function CardFig({id,still:s}){const box=useRef(null);const theme=useTheme(),phone=usePhone(),still=s||phone;useSteps(box,still,"c"+id+theme+still,id);const f=figOf(id);if(!f)return null;const C=f.C;
 return <span className="tc-fig" ref={box}><Part key={id+theme} fallback={null}><C still={still} uid={"c"+id}/></Part></span>}
 // A small animation for a section without a figure, built from what it holds. CSS only; still under reduced motion.
-export function Motif({t,big}){const bs=t.blocks.map(x=>x.b),cls="tm tm-"+t.kind+(big?" tm-big":"");
+export function Motif({t,big}){const example=useExample();const bs=t.blocks.map(x=>x.b),cls="tm tm-"+t.kind+(big?" tm-big":"");
 if(t.kind==="types"){const names=bs.filter(b=>b.t==="type").map(b=>b.name).slice(0,big?6:4);return <span className={cls} aria-hidden="true">{names.map((n,k)=><i key={n} style={{"--k":k}}>{n}</i>)}</span>}
 if(t.kind==="table"){const tb=bs.find(b=>b.t==="table"),cols=tb.head.slice(0,3),rows=tb.rows.slice(0,big?5:3);
 return <span className={cls} aria-hidden="true"><span className="tm-row tm-th">{cols.map(h=><b key={h}>{h}</b>)}</span>{rows.map((r,k)=><span key={k} className="tm-row" style={{"--k":k}}>{cols.map((_,j)=><i key={j}>{big?r[j]:""}</i>)}</span>)}</span>}
