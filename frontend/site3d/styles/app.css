@@ -75,7 +75,7 @@ main.leaving { opacity: 0; }
 .story { position: relative; isolation: isolate; }
 .stage-wrap { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.stage canvas, .sim-stage canvas, .preview-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage canvas, .sim-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .flat .stage-wrap { display: none; }
 .step { position: relative; z-index: 1; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 120px var(--gut); }
@@ -157,10 +157,6 @@ main.leaving { opacity: 0; }
 a.lesson:hover, a.lesson:focus-visible { background: var(--accent-soft); }
 a.lesson:hover b { color: var(--accent-ink); }
 .lesson.soon { opacity: .6; cursor: default; }
-.learn-preview { position: sticky; top: 96px; }
-.preview-card { position: relative; height: min(72vh, 620px); border: 1px solid var(--line); border-radius: 28px; background: color-mix(in srgb, var(--card) 60%, transparent); box-shadow: var(--shadow); overflow: hidden; }
-.preview-card.flat { display: none; }
-.preview-cap { position: absolute; left: 22px; bottom: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: 0; }
 .cap-t { color: var(--accent); } .cap-s { color: var(--ink-3); letter-spacing: .06em; }
 
 /* ---------- incidents ---------- */
@@ -245,7 +241,6 @@ body.focus-page { overflow: hidden; } /* only the full-screen simulator; the Pra
 /* ---------- phone ---------- */
 @media (max-width: 900px) {
   .learn { grid-template-columns: 1fr; }
-  .learn-preview { display: none; }
   .ways-grid { grid-template-columns: 1fr; }
   .feat { grid-template-columns: 1fr; padding: 26px; }
 }
@@ -377,7 +372,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.025em; }
 .segs i.on { width: 2px; height: 26px; background: var(--ink); }
 .scroll-cue i { background: linear-gradient(var(--ink), transparent); }
 /* cards and panels: solid, hairline border */
-.way, .inc, .me-stats > div, .preview-card { border-radius: 16px; border-color: var(--line); }
+.way, .inc, .me-stats > div { border-radius: 16px; border-color: var(--line); }
 .way:nth-child(1) { background: linear-gradient(180deg, color-mix(in srgb, var(--sky) 45%, var(--card)), var(--card) 60%); }
 .way:nth-child(2) { background: linear-gradient(180deg, color-mix(in srgb, var(--peach) 45%, var(--card)), var(--card) 60%); }
 .way:nth-child(3) { background: linear-gradient(180deg, color-mix(in srgb, var(--mint) 45%, var(--card)), var(--card) 60%); }
@@ -680,20 +675,12 @@ body.bar-away .top { transform: translateY(-100%); }
 .lesson .muted { color: var(--ink-2); }
 a.lesson:hover, a.lesson:focus-visible, a.lesson.on { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 a.lesson:hover b { color: var(--ink); }
-.preview-card { background: color-mix(in srgb, var(--card) 40%, transparent); }
-.preview-cap { left: 14px; right: 14px; bottom: 14px; padding: 12px 14px; border-radius: 14px; letter-spacing: 0; background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-.preview-cap .cap-t { font-size: 12px; color: var(--ink-2); }
-.preview-cap .cap-s { font-size: 16px; font-weight: 600; color: var(--ink); line-height: 1.35; }
 /* phones: the preview stays at the top while the list scrolls under it; the row in the middle is the one shown */
 @media (max-width: 900px) {
   .learn { gap: 0; }
   .learn-list { display: contents; }
   .learn-list > :not(.track-block) { order: 0; }
-  .learn-preview { display: block; order: 1; position: sticky; top: 8px; z-index: 5; margin: 0 0 6px; }
   .learn .track-block { order: 2; }
-  .preview-card { height: 32svh; min-height: 210px; border-radius: 20px; background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-  .preview-cap { left: 8px; right: 8px; bottom: 8px; padding: 8px 10px; border-radius: 12px; box-shadow: none; }
-  .preview-cap .cap-s { font-size: 14px; }
   .learn .track-block { margin-top: 30px; }
   .lesson { grid-template-columns: 30px 1fr; padding: 14px 10px; margin: 0 -10px; }
   .lesson .l-meta { grid-column: 2; justify-self: start; }
@@ -703,9 +690,6 @@ a.lesson:hover b { color: var(--ink); }
 /* ---- the article reader ---- */
 .reader { padding: 96px var(--gut) 40px; border-top: 1px solid var(--line); position: relative; z-index: 3; background: var(--page); }
 .reader-grid { display: grid; grid-template-columns: minmax(0, 700px) minmax(0, 1fr); gap: 64px; align-items: start; }
-.fig-card { position: relative; height: min(76vh, 600px); border: 1px solid var(--line); border-radius: 24px; background: color-mix(in srgb, var(--card) 40%, transparent); overflow: hidden; }
-.fig-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.fig-card.flat { display: none; }
 .fig-cap { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 10px; align-items: baseline; padding: 11px 14px; border-radius: 14px; font-size: 12px; color: var(--ink);
   background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
 .fig-cap .cap-n { color: var(--ink-3); }
@@ -739,26 +723,20 @@ a.lesson:hover b { color: var(--ink); }
 .code pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; background: #16151C; color: #ECE9F5; font: 400 14px/1.65 var(--mono); border: 1px solid var(--line); }
 .code pre code { background: none; padding: 0; color: inherit; white-space: pre; font: inherit; }
 /* a figure from the article, as a caption: three part colours mark it */
-.fig-note { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border: 1px dashed var(--line-2); border-radius: 16px; }
-.fig-note figcaption { margin: 0; font: 400 16px/1.6 var(--sans); color: var(--ink); }
-.fig-mark { flex: none; display: grid; grid-template-columns: repeat(3, 8px); gap: 3px; margin-top: 7px; }
-.fig-mark i { width: 8px; height: 8px; border-radius: 2px; background: var(--sky); } .fig-mark i:nth-child(2) { background: var(--peach); } .fig-mark i:nth-child(3) { background: var(--mint); }
 .more { margin: 22px 0; border: 1px solid var(--line); border-radius: 16px; }
 .more summary { cursor: pointer; padding: 15px 18px; font-weight: 600; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 14px; }
 .more summary::-webkit-details-marker { display: none; }
 .more summary::after { content: "+"; color: var(--ink-3); font-weight: 400; }
 .more[open] summary::after { content: "−"; }
 .more > div { padding: 0 18px 8px; font-size: 16px; }
-.more > div > p { margin: 0 0 14px; }
-.example { margin: 18px 0 30px; padding: 22px 22px 16px; border: 1px solid var(--line-2); background: var(--card); } /* neutral: the owner did not like the peach tint */
-.example .ex-kind { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
-.example .ex-kind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--acc, var(--lilac)); }
-.example h3 { margin: 4px 0 8px; font-size: 22px; }
-.example p { font-size: 16px; color: var(--ink); }
-.example dl { margin: 14px 0 0; display: grid; gap: 10px; }
-.example dl div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.5; }
-.example dt { font-weight: 600; } .example dd { margin: 0; color: var(--ink); }
-@media (max-width: 760px) { .example dl div { grid-template-columns: 1fr; gap: 2px; } }
+.more > div > p { margin: 0 0 14px; } /* neutral: the owner did not like the peach tint */
+/* a figure with no drawing is one plain line, and the running example is a paragraph with its parts folded (SITE-REVIEW.md) */
+.prose > p.fig-line { color: var(--ink-2); font-size: 15px; padding-left: 14px; border-left: 2px solid var(--line-2); }
+.example-parts dl { margin: 0 0 10px; }
+.example-parts dl div { display: grid; grid-template-columns: minmax(90px, 30%) 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.example-parts dl div:first-child { border-top: 0; }
+.example-parts dt { font-weight: 600; } .example-parts dd { margin: 0; color: var(--ink-2); }
+@media (max-width: 560px) { .example-parts dl div { grid-template-columns: 1fr; gap: 2px; } }
 .try-lab { display: flex; gap: 18px; align-items: center; justify-content: space-between; margin: 26px 0; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line-2); }
 .try-lab p { font-size: 16px; color: var(--ink); }
 @media (max-width: 760px) { .try-lab { flex-direction: column; align-items: flex-start; } }
@@ -925,12 +903,6 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .learn { display: block; }
 .sec-head { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: end; margin-bottom: 26px; }
 .sec-head .tabs { margin-bottom: 0; }
-.cprog { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
-.cprog b { font-size: 18px; color: var(--ink); }
-.cbar { display: block; height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
-.cbar i { display: block; height: 100%; border-radius: 3px; background: var(--acc); transition: width .8s var(--out); }
-.cprog small { font-size: 14px; color: var(--ink-2); }
-.cprog .btn { align-self: flex-start; }
 .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 .jump a { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 600; }
 .jump a:hover { color: var(--ink); border-color: var(--acc); }
@@ -945,7 +917,6 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .learn-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 48px; align-items: start; }
 .learn .track-block { margin-top: 30px; scroll-margin-top: 30px; }
 .track-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
-.chip-done { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .lesson { grid-template-columns: 22px 28px minmax(0, 1fr) auto; gap: 12px; }
 .lesson .st { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-2); font-size: 12px; font-weight: 700; color: #111; }
 .lesson.done .st { background: var(--acc); border-color: var(--acc); }
@@ -956,7 +927,6 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
   .sec-head { grid-template-columns: 1fr; gap: 16px; align-items: stretch; }
   .learn-list { display: block; }
   .learn-cols { display: flex; flex-direction: column; gap: 0; }
-  .learn-preview { order: -1; position: sticky; top: 8px; z-index: 5; margin: 10px 0 0; }
   .lesson { grid-template-columns: 22px minmax(0, 1fr); }
   .lesson .l-n { display: none; }
   .lesson .l-tag { grid-column: 2; }
@@ -979,16 +949,11 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 @media (max-width: 1099px) { .phone-toc { display: block; } }
 /* the rail: the 3D figure, what is on this page (it follows you), the group's lessons */
 .reader-rail { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; display: flex; flex-direction: column; gap: 22px; scrollbar-width: thin; }
-.reader-rail .fig-card { height: 300px; flex: none; }
-.rail-toc .mono, .rail-group .mono { font-size: 12px; color: var(--ink-2); margin-bottom: 8px; }
-.rail-toc ol, .rail-group ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line-2); }
+.rail-toc .mono { font-size: 12px; color: var(--ink-2); margin-bottom: 8px; }
+.rail-toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line-2); }
 .rail-toc a { display: block; padding: 5px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--ink-2); text-decoration: none; font-size: 14px; line-height: 1.35; transition: color .2s, border-color .2s; }
 .rail-toc a:hover { color: var(--ink); }
 .rail-toc a.on { color: var(--ink); border-left-color: var(--acc); font-weight: 600; }
-.rail-group a { display: flex; gap: 9px; align-items: center; padding: 5px 12px; color: var(--ink-2); text-decoration: none; font-size: 14px; line-height: 1.35; }
-.rail-group a[aria-current] { color: var(--ink); font-weight: 600; }
-.rail-group i { width: 8px; height: 8px; flex: none; border-radius: 50%; border: 1.5px solid var(--mute); }
-.rail-group a.done i { background: var(--acc); border-color: var(--acc); }
 .rail-cta { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--acc); text-decoration: none; }
 .rail-cta small { font-size: 12px; color: var(--ink-2); } .rail-cta b { color: var(--ink); }
 @media (max-width: 1099px) { .reader-rail { display: none; } }
@@ -1033,12 +998,12 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 body .step.hero .headline, body .article-story .step.hero .headline { font-size: var(--h-hero); }
 body .dash .headline, body .learn .headline, body .missing .headline, body .reader-wait .headline, body .home-app .headline { font-size: var(--h-app); }
 /* radii */
-.btn, .tool-btn, .seg, .tabs a, .side-row, .side-btn, .theme, .stepper button, .part, .toc, .phone-toc, .tbl-scroll, .code pre, .try-lab, .fig-note, .more, .opt, .parts-map li, .page-link, .cprog, .rail-cta, .example, .end-card { border-radius: var(--r-s); }
+.btn, .tool-btn, .seg, .tabs a, .side-row, .side-btn, .theme, .stepper button, .part, .toc, .phone-toc, .tbl-scroll, .code pre, .try-lab, .more, .opt, .parts-map li, .page-link, .rail-cta, .end-card { border-radius: var(--r-s); }
 .seg button, .seg-pill, .kicker { border-radius: 8px; }
-.cprog, .opt, .more, .try-lab, .fig-note, .toc, .phone-toc, .tbl-scroll, .code pre, .parts-map li, .page-link, .rail-cta, .example { border-radius: var(--r-m); }
-.preview-card, .fig-card, .card, .brief, .verdict, .dock, .hud, .tabbar, .continue { border-radius: var(--r-l); }
+.opt, .more, .try-lab, .toc, .phone-toc, .tbl-scroll, .code pre, .parts-map li, .page-link, .rail-cta { border-radius: var(--r-m); }
+.card, .brief, .verdict, .dock, .hud, .tabbar, .continue { border-radius: var(--r-l); }
 .tip, .alert-toast, .toast { border-radius: var(--r-m); }
-.tabs a, .jump a, .chip-done, .done-chip, .p3 { border-radius: 999px; }
+.tabs a, .jump a, .done-chip, .p3 { border-radius: 999px; }
 /* heights */
 .btn { min-height: 48px; }
 .btn.sm, .tool-btn, .tabs a { min-height: 40px; }
@@ -1051,7 +1016,7 @@ body .dash .headline, body .learn .headline, body .missing .headline, body .read
 .top .theme .lbl-t { display: none; }
 .side-foot .theme { width: 100%; justify-content: flex-start; padding: 0 12px; }
 /* labels */
-.mono, .kicker, .crumbs, .l-n, .l-tag, .chip-done, .side-row small, .side-head, .fig-cap, .cap-t, .cap-n, .rd-meta, .progress, .scroll-cue, .hud small, .cost small, .page-link small, .rail-cta small, .opt-head .mono, .analogy .mono, .toc .mono, .ex-kind, .brief .back { font-size: var(--label); letter-spacing: 0; text-transform: none; }
+.mono, .kicker, .crumbs, .l-n, .l-tag, .side-row small, .side-head, .fig-cap, .cap-t, .cap-n, .rd-meta, .progress, .scroll-cue, .hud small, .cost small, .page-link small, .rail-cta small, .opt-head .mono, .analogy .mono, .toc .mono, .ex-kind, .brief .back { font-size: var(--label); letter-spacing: 0; text-transform: none; }
 .kicker, .kicker span { font-size: var(--label); }
 /* separators: one middle dot in every tag */
 .kicker i { width: auto; height: auto; border-radius: 0; background: none; }
@@ -1060,8 +1025,8 @@ body .dash .headline, body .learn .headline, body .missing .headline, body .read
 .tk { display: inline-block; width: 5px; height: 9px; margin: 0 5px 2px 1px; border: solid currentColor; border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); }
 .lesson .st { color: #111; }
 .lesson.done .st .tk { margin: 0 0 2px; width: 4px; height: 8px; }
-.side-sub a.done i, .rail-group a.done i { position: relative; background: var(--ok); border-color: var(--ok); }
-.side-sub a.done i::after, .rail-group a.done i::after { content: ""; position: absolute; left: 50%; top: 45%; width: 2px; height: 4px; border: solid #111; border-width: 0 1px 1px 0; transform: translate(-50%, -50%) rotate(45deg); }
+.side-sub a.done i { position: relative; background: var(--ok); border-color: var(--ok); }
+.side-sub a.done i::after { content: ""; position: absolute; left: 50%; top: 45%; width: 2px; height: 4px; border: solid #111; border-width: 0 1px 1px 0; transform: translate(-50%, -50%) rotate(45deg); }
 .done-chip { display: inline-flex; align-items: center; }
 .done-chip .tk { width: 4px; height: 8px; }
 /* cards: one hover (a 2 px lift and a firmer edge); rows tint instead */
@@ -1108,7 +1073,7 @@ body .dash .headline, body .learn .headline, body .missing .headline, body .read
 }
 @media (max-width: 760px) { .tabbar a { min-width: 88px; } }
 .btn.sm, .btn.light.sm { border-radius: var(--r-s); }
-.fig-cap, .preview-cap, .chart, .kicker { border-radius: var(--r-m); }
+.fig-cap, .chart, .kicker { border-radius: var(--r-m); }
 .kicker { border-radius: var(--r-s); }
 .prose figcaption, .p-name small, .part small, .chart-axis, .chart-axis span, .targets small, .cost small { font-size: var(--label); letter-spacing: 0; text-transform: none; }
 body .step .actions .btn { min-height: 48px; }
@@ -1181,8 +1146,6 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 /* Dashboard "Everything here" (owner: "the cards scrollable horizontal should be listed vertically for mobile, and for
    desktop think for it"): phones a vertical list of rows; tablets two columns of rows; wide screens one row of five
    progress cards, an overview at a glance (the sidebar already carries the same names) */
-@media (min-width: 1200px) {
-}
 .dash-recent { margin-top: 48px; max-width: 720px; }
 .deck-dots { display: none !important; }
 
@@ -1216,7 +1179,6 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 .tap-ring { background: var(--beacon); box-shadow: 0 0 0 4px color-mix(in srgb, var(--beacon) 35%, transparent), 0 0 18px color-mix(in srgb, var(--beacon) 60%, transparent), 0 4px 14px rgb(0 0 0 / .35); }
 .tap-ring::after { border-color: var(--beacon); }
 
-
 /* Light quality (html.lite, set by world.js on slow phones): frosted-glass blur re-renders whatever is behind it, and
    behind most glass here is a 3D canvas redrawing every frame, so slow phones get solid glass instead. Same look, no blur. */
 html.lite { --glass-blur: none; --glass-bg: rgb(255 255 255 / .92); }
@@ -1243,7 +1205,6 @@ body .article-story .step.hero .headline { font-size: var(--h-app); }
 .article-story .step.hero > .crumbs a { color: var(--word); }
 @media (max-width: 760px) { .article-story .step.hero { align-items: flex-start; text-align: left; } .article-story .step.hero .actions { justify-content: flex-start; } .article-story .step.hero .kicker { margin-inline: 0; } }
 /* 61  the sidebar already lists the section; the right rail keeps only the contents there (below 1000 px there is no sidebar, so it stays) */
-@media (min-width: 1000px) { .reader-rail .rail-group { display: none; } }
 /* 62  the sidebar's article list is a window; "All 29" opens the section */
 .side-sub .all { font-weight: 600; }
 .side-sub .all i { display: none; }
@@ -1447,10 +1408,6 @@ body.ws-page { overflow: hidden; }
 .you-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .avatar { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--sunken); font: 600 22px var(--sans); font-style: normal; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.you-themes { margin-top: 14px; max-width: 420px; }
-.you-stats { list-style: none; margin: 14px 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-.you-stats li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); }
-.you-stats b { font: 700 22px var(--sans); } .you-stats span { font-size: 14px; }
 .you-keys dl { margin: 12px 0 0; display: grid; gap: 8px; } .you-keys dl div { display: flex; gap: 14px; align-items: baseline; } .you-keys dt { min-width: 140px; font-size: 12px; }
 .policy .prose h2 { font-size: 22px; margin: 28px 0 8px; } .policy .prose p { font-size: 16px; line-height: 1.6; margin: 0 0 12px; max-width: 68ch; }
 .numbers-card { margin: 28px 0; padding: 22px; border-radius: 24px; overflow: hidden; }
@@ -1514,9 +1471,6 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
   .crumbs a::after { inset: 0 -4px; }
 }
 /* 13  an empty 3D preview panel says what it waits for, quietly */
-.preview-card.flat::after, .preview-card:has(.cap-t:empty)::after { content: "Hover a row to see its design here"; position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; font-size: var(--label); color: var(--ink-3, var(--muted)); pointer-events: none; }
-@media (max-width: 760px) { .preview-card.flat::after, .preview-card:has(.cap-t:empty)::after { content: "Scroll the list to see its design here"; } }
-.preview-card.flat .preview-cap, .preview-card:has(.cap-t:empty) .preview-cap { display: none; }
 /* 14  the article's loading header is the size of the finished one: two title lines, then the dek */
 .reader-wait .headline { min-height: calc(2 * 1.05em); }
 /* 15  the Dashboard intro stops before the 3D laptop on wide screens */
@@ -1542,7 +1496,7 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 .public-prose.preview-fade { margin-bottom: 0; }
 .public-prose.preview-fade::after { height: 120px; }
 .public-problem .public-prose { margin-top: 12px; }
-.public-article .actions { margin: 18px 0 8px; }
+.public-article .actions { margin: 18px 0 24px; }
 .public-article .actions .btn .lock { margin-left: 8px; opacity: .8; }
 .locked-heads { list-style: none; margin: 0 0 8px; padding: 0; display: grid; }
 .locked-head { display: flex; align-items: center; gap: 12px; padding: 14px 2px; border-top: 1px solid var(--line); font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: var(--ink-3, var(--muted)); opacity: .62; cursor: default; user-select: none; }
@@ -1590,27 +1544,21 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 .solve-more a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .solve [data-pane][hidden] { display: none; }
 @media (max-width: 900px) {
-  .solve .learn-preview { display: none; }
   /* on a phone the list comes first: the title, one line of progress with Continue, the filter, then the first problem */
   .solve.page { padding-top: 88px; }
   .learn .sec-head { gap: 12px; margin-bottom: 14px; }
   .learn .sec-head .crumbs, .learn .sec-head .lead, .solve .headline .heavy { display: none; }
   .solve .headline { margin: 0; } .solve .headline .thin { font-size: 34px; line-height: 1.1; }
-  .learn .cprog { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 14px 16px; }
-  .learn .cprog b { font-size: 16px; } .learn .cprog .cbar { grid-column: 1 / -1; grid-row: 2; }
-  .learn .cprog small { grid-column: 1; grid-row: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-  .learn .cprog .btn { grid-column: 2; grid-row: 1 / 4; align-self: center; }
   .solve-seg { display: grid; width: 100%; }
   .solve-seg button { padding: 0 6px; }
 }
 /* Interview guides: each answer has its own Solve button beside the row that opens the written answer */
 .lessons li.ans { display: flex; align-items: center; gap: 10px; }
 .lessons li.ans > .lesson { flex: 1; min-width: 0; }
-.lessons li.ans .solve-go { flex: none; }
 @media (max-width: 900px) { .lessons li.ans .l-tag { display: none; } }
 
 /* doc 53 phase 1: Home's solve card sits under the headline (phones: before the 3D picture); problem articles lead with Solve */
-@media (max-width: 760px) { .actions .skip-wide { display: none; } .track-head { flex-wrap: wrap; } .track-head .chip-done { white-space: normal; max-width: 100%; } }
+@media (max-width: 760px) { .actions .skip-wide { display: none; } .track-head { flex-wrap: wrap; } }
 /* Home's "Everything here" rows on phones: they rise in with their row (li), not slide in sideways like the swipe deck's cards (the 40px start
    offset made the page scroll sideways until they played) */
 
@@ -1649,8 +1597,6 @@ html.lite .stage .poster { transition: none; }
 .article-story.text-mode, .article-story.text-mode .step.hero { min-height: 0; height: auto; }
 .article-story.text-mode .step.hero { padding: 36px 16px 8px; align-items: flex-start; text-align: left; }
 @media (min-width: 761px) { .article-story.text-mode .step.hero { padding-top: 56px; } .article-story.text-mode .step.hero > * { max-width: 760px; } }
-.fig-card .fig-svg { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px 14px 44px; }
-.fig-card .fig-svg svg { width: 100%; height: auto; max-height: 100%; }
 
 /* ---------- progress panel (Home), learning paths (/start), sources, changelog ---------- */
 .paths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 32px; align-items: start; }

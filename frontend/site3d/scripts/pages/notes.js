@@ -1,6 +1,7 @@
 // Quick Notes, the fifth Learn section: the notes being written (GET /v1/site → notes, with their status) and "Numbers worth
-// knowing" (the canvas code's chart and estimation shortcuts, a React island). A note that is published links to its article
-// (/learn/quick-notes/<slug>, from the article list); the others show their status.
+// knowing" (the canvas code's chart and estimation shortcuts, a React island). Only a note that is published is listed, and it
+// links to its article (/learn/quick-notes/<slug>, from the article list). Notes still planned or in draft are not shown
+// (2026-12-05, SITE-REVIEW.md): a list of things nobody can open is noise. With none published, the page is the numbers.
 import { API, listArticles, listNow } from '../articles.js';
 import { footer } from './landing.js';
 import { normalCase } from '../case.js';
@@ -19,14 +20,13 @@ export function mount(view) {
     const n = s?.notes;
     if (!n) { view.innerHTML = `<section class="page narrow missing"><h1 class="headline"><span class="thin">Quick Notes</span><span class="heavy">could not load</span></h1></section>${footer()}`; return; }
     const published = listNow().filter((a) => a.section === 'quick-notes');
+    const ready = n.items.map(([no, title, topic]) => [no, title, topic, published.find((x) => slugOf(x.title) === slugOf(title) || x.title === title)]).filter(([, , , a]) => a);
     view.innerHTML = `<section class="page learn" style="--acc: var(--lemon)">
       <header class="sec-head"><div>
         <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><a href="/learn/concepts">Learn</a><span>/</span><span>Quick Notes</span></nav>
         <p class="kicker"><span>${esc(normalCase(n.eyebrow || 'Quick Notes'))}</span></p>
-        <h1 class="headline"><span class="thin">${esc(n.title || 'Quick Notes')}</span></h1><p class="lead">${esc(n.desc || '')}</p></div></header>
-      <ol class="lessons">${n.items.map(([no, title, topic, status]) => { const a = published.find((x) => slugOf(x.title) === slugOf(title) || x.title === title);
-        return a ? `<li><a class="lesson" href="/learn/quick-notes/${esc(a.slug)}"><span class="st"></span><span class="l-n mono">${esc(no)}</span><span class="l-main"><b>${esc(title)}</b><span class="muted">${esc(topic)}</span></span><span class="l-tag mono">READ</span></a></li>`
-          : `<li><a class="lesson" aria-disabled="true"><span class="st"></span><span class="l-n mono">${esc(no)}</span><span class="l-main"><b>${esc(title)}</b><span class="muted">${esc(topic)}</span></span><span class="l-tag mono">${esc(normalCase(status))}</span></a></li>`; }).join('')}</ol>
+        <h1 class="headline"><span class="thin">${esc(n.title || 'Quick Notes')}</span></h1><p class="lead">${esc(ready.length ? n.desc || '' : 'The numbers behind a design: what a read costs, how far a request travels, and the arithmetic that turns users into requests a second.')}</p></div></header>
+      ${ready.length ? `<ol class="lessons">${ready.map(([no, title, topic, a]) => `<li><a class="lesson" href="/learn/quick-notes/${esc(a.slug)}"><span class="st"></span><span class="l-n mono">${esc(no)}</span><span class="l-main"><b>${esc(title)}</b><span class="muted">${esc(topic)}</span></span><span class="l-tag mono">Read</span></a></li>`).join('')}</ol>` : ''}
       <div class="numbers-card glass"><div class="numbers-host"></div></div></section>${footer()}`;
     try {
       const island = await import('/3d/islands/islands.js');

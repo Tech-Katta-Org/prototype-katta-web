@@ -289,3 +289,19 @@ go through stages, one thing on screen at a time, set as `data-phase` on `.sim`;
 - **AUDIT.md** has five audit passes (75 findings) and the status of each; item 50 was a false alarm and the first half of
   item 58 a misreading, both corrected there.
 - **Docs checked 2026-11-23:** every commit of the `prototype` branch has a ledger row (115 checked, one missing row added).
+
+## 2026-12-05: one way to do each thing (SITE-REVIEW.md)
+
+After the article cards were removed (an article showed its content twice), the whole site was checked for the
+same problem. Eight findings, all agreed by the owner and fixed together. `SITE-REVIEW.md` has the detail:
+
+- Problems is the one place to practise, with Warm-ups as its second tab. Challenges left the lists (their pages
+  still open), and /practice left search.
+- Progress shows once: the sidebar's counts and Home's "next". The progress boxes and the /me tiles are gone.
+- Articles open the text on every screen. Caption-only figures are plain lines, the example is a paragraph with its
+  parts folded, and the rail keeps only "On this page".
+- The decorative 3D preview beside the lists is gone. Quick Notes lists only notes that can be read.
+- On the problem page, Run and Submit stay in view and the rest sit in a More menu. On the canvas, the name and
+  3D/2D stay in view and the rest sit in a Design menu. The how-to is folded.
+- One name, "Warm-ups". The theme switch lives in the sidebar and top bar only. The "Revising?" line shows on
+  Concepts only.

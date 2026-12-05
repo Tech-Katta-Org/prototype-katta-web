@@ -202,14 +202,15 @@ test("a strong device starts the 3D by itself after the first view, and the post
 
 // ---- Reading: Story | Text ----
 test.describe("Reading: Story | Text", () => {
-  test("wide screens open the text, with a still diagram and no WebGL; the choice is remembered", async ({ page }) => {
+  test("wide screens open the text, with only the contents beside it and no WebGL; the choice is remembered", async ({ page }) => {
     await visitor(page);
     await page.addInitScript(countGl);
     await page.goto("/learn/concepts/caching");
     await expect(page.locator(".reader")).toBeVisible();
     await expect(page.locator(".stage")).toHaveCount(0);
     await expect(page.locator(".reading [data-reading=text]")).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator(".fig-card .fig-svg svg")).toBeVisible(); // a still diagram beside the text
+    await expect(page.locator(".rail-toc")).toBeVisible(); // beside the text: the contents only (SITE-REVIEW.md)
+    await expect(page.locator(".fig-card, .rail-group")).toHaveCount(0);
     await page.waitForTimeout(1500);
     expect(await gl(page), "Text mode: no WebGL").toBe(0);
     // the other mode, and it sticks across a reload
@@ -224,16 +225,16 @@ test.describe("Reading: Story | Text", () => {
     expect(await page.evaluate(() => localStorage.getItem("tk-reading"))).toBe("text");
   });
 
-  test("phones open the story, until the reader chooses Text @phone", async ({ page }) => {
+  test("phones open the text too; the story is one tap away and remembered @phone", async ({ page }) => {
     await visitor(page);
     await page.goto("/learn/concepts/caching");
-    await expect(page.locator(".stage")).toBeVisible();
-    await expect(page.locator(".reading [data-reading=story]")).toHaveAttribute("aria-checked", "true");
-    await page.locator(".reading [data-reading=text]").click();
-    await expect(page.locator(".stage")).toHaveCount(0);
     await expect(page.locator(".reader")).toBeVisible();
+    await expect(page.locator(".stage")).toHaveCount(0); // the text first (SITE-REVIEW.md: the story put seven screens before the first section)
+    await expect(page.locator(".reading [data-reading=text]")).toHaveAttribute("aria-checked", "true");
+    await page.locator(".reading [data-reading=story]").click();
+    await expect(page.locator(".stage")).toBeVisible();
     await page.goto("/learn/concepts/sharding");
-    await expect(page.locator(".stage")).toHaveCount(0); // remembered for every article
+    await expect(page.locator(".stage")).toBeVisible(); // remembered for every article
   });
 
   test("with storage blocked the control still works for the page", async ({ page }) => {

@@ -1,12 +1,12 @@
 // How an article is read: Story (the 3D story first, as on the landing) or Text (straight to the words, still figures, no 3D). The reader's choice is kept in
-// localStorage; with no choice, a phone opens the story and a wider screen opens the text; a reader who asked for less motion never gets the story by itself.
-import { view2d, setView2d } from './view-pref.js';
+// localStorage; with no choice every screen opens the text (since 2026-12-05, SITE-REVIEW.md: on phones the story put seven screens before the first
+// section). The story is one tap away in the Story | Text switch.
+import { setView2d } from './view-pref.js';
 const KEY = 'tk-reading';
-const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 let kept = null; // where storage is blocked, the choice lasts for this visit to the site
 /** the reader's own choice: 'story', 'text', or null */
 export function readingChoice() { try { const v = localStorage.getItem(KEY); if (v === 'story' || v === 'text') return v; } catch { /* storage blocked */ } return kept; }
-export const readingNow = () => readingChoice() || (reduced() || view2d() ? 'text' : innerWidth <= 760 ? 'story' : 'text'); // the 2D choice (tk-view-2d) is Text here, the article's flat version
+export const readingNow = () => readingChoice() || 'text';
 export function setReading(m) { kept = m; if (m === 'story') setView2d(false); // choosing the story is choosing 3D
   try { localStorage.setItem(KEY, m); } catch { /* storage blocked: it holds for this page only */ } }
 /** the small Story | Text control: a two-option switch */
