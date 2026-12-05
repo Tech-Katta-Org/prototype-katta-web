@@ -6,7 +6,7 @@ import { KIND_PASTEL } from '../palette.js';
 import { listNow, listArticles } from '../articles.js';
 import { accountState, onAccount } from '../account.js';
 import { openSignIn } from '../signin.js';
-import { sectionsHtml, mountSections, chapterCounts } from './landing-lab.js';
+import { sectionsHtml, chapterCounts } from './landing-lab.js';
 
 /** the parts of this page's system, for the colour key (colours from palette.js) */
 const LEGEND = [['laptop', 'Users', 'mist'], ['server', 'App server', 'sky'], ['kafka', 'Kafka topic', 'lemon'], ['consumer', 'Consumer', 'lime'], ['db', 'SQL database', 'mint']];
@@ -72,9 +72,16 @@ const PART_INFO = {
 };
 const KIND_OF = (id) => (id === 'users' ? 'laptop' : id === 'topic' ? 'kafka' : id === 'sql' ? 'db' : id[0] === 'p' ? 'server' : 'consumer');
 const STATE_WORD = { ok: 'healthy', warn: 'busy', alert: 'failing', dim: 'idle' };
+/** after a sign-in that started on the landing: where to go (once), or null */
+const NEXT_KEY = 'tk-after-signin';
+const signedInNext = () => {
+  if (!accountState().user) return null;
+  let v = null; try { v = JSON.parse(sessionStorage.getItem(NEXT_KEY)); sessionStorage.removeItem(NEXT_KEY); } catch { return null; }
+  return v && v.to === '/home' && Date.now() - v.at < 10 * 60 * 1000 ? v.to : null;
+};
 const fillCounts = (root, list) => { const c = chapterCounts(list); root.querySelectorAll('[data-n]').forEach((e) => { e.textContent = String(c[e.dataset.n]); }); };
 
-export function mount(view, _p, { reduced }) {
+export function mount(view, _p, { reduced, go = (h) => { location.href = h; } }) {
   const sim = '/simulator/ind-vs-pak';
   view.innerHTML = `
   <section class="story landing-story">
@@ -115,17 +122,26 @@ export function mount(view, _p, { reduced }) {
   ${sectionsHtml()}
   ${footer()}`;
 
-  const offLab = mountSections(view, { reduced });
   const root = view.querySelector('.story');
   // the counts in the chapter headings follow the real list (a snapshot first, the live list when it comes)
   let alive = true;
   fillCounts(root, listNow());
   listArticles().then((l) => { if (alive) fillCounts(root, l); }).catch(() => {});
-  // the closing "Free while in beta" asks for the sign-in (owner, 2026-12-05: "we need people to sign in"); gone once signed in
+  // Sign-in from the landing (owner, 2026-12-05): a tap on any part of the canvas glimpse, or "Sign in with Google" in
+  // "Free while in beta", opens the sign-in; whoever signs in from here goes on to their dashboard (/home). The wish is
+  // kept for ten minutes in sessionStorage, so a sign-in that reloads the page still lands there. Someone already signed
+  // in who taps the canvas opens the real problem instead.
   const signBtn = view.querySelector('[data-landing-signin]');
   const syncSign = () => { if (signBtn) signBtn.hidden = !!accountState().user; };
-  signBtn?.addEventListener('click', () => openSignIn()); syncSign();
-  const offAcc = onAccount(syncSign);
+  const ask = (kind) => { try { sessionStorage.setItem(NEXT_KEY, JSON.stringify({ to: '/home', at: Date.now() })); } catch { /* blocked: the dialog still opens */ } openSignIn(kind); };
+  signBtn?.addEventListener('click', () => ask('action'));
+  view.querySelector('.cv-glimpse')?.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-cv]')) return;
+    if (accountState().user) go('/problems/url-shortener'); else ask('problem');
+  });
+  const onAcc = () => { syncSign(); const to = signedInNext(); if (to) setTimeout(() => alive && go(to), 0); }; // after this mount, not inside it
+  onAcc();
+  const offAcc = onAccount(onAcc);
   // below the story (the lab sections, the footer) the "Try it in 2D" button has nothing to switch, so it steps aside once
   // the last chapter's end is above the middle of the screen. Where that end is gets measured on load and resize only, so a
   // scroll reads no layout (story.js writes styles on every scroll frame)
@@ -191,7 +207,7 @@ export function mount(view, _p, { reduced }) {
   const onScroll2 = () => { if (openId && Math.abs(scrollY - openY) > 80) close(); }; // scrolling moves the story on
   addEventListener('keydown', onKey); addEventListener('scroll', onScroll2, { passive: true });
   root.querySelector('[data-next]').addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); scrollTo({ top: el.offsetTop + innerHeight * 0.28, behavior: reduced ? 'auto' : 'smooth' }); });
-  return () => { alive = false; offAcc(); offLab(); removeEventListener('scroll', onPast); removeEventListener('resize', measure); document.body.classList.remove('past-story'); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); };
+  return () => { alive = false; offAcc(); try { sessionStorage.removeItem(NEXT_KEY); } catch { /* blocked */ } /* leaving the landing in the app: a sign-in elsewhere does not bring a later visit here to /home */ removeEventListener('scroll', onPast); removeEventListener('resize', measure); document.body.classList.remove('past-story'); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); };
 }
 
 export const footer = () => `<footer class="foot page"><div class="logo"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span>tech katta</div><p class="muted">Everything for your system design interview, in one place. Learn, practise and get judged, free.</p><nav><a href="/home">Home</a><a href="/learn">Learn</a><a href="/problems">Problems</a><a href="/simulator">Simulator</a><a href="/start">Start here</a><a href="/free">Free</a><a href="/changelog">What's new</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>`;

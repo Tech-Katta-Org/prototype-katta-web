@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { localApi } from "./api";
 
-// The landing as a practice lab (no sign-in): the "Fix the failing system" demo runs the real judge, the counts are the API's, /free lists the free shelf,
+// The landing as a practice lab: a glimpse of the design canvas that asks for the sign-in (then the dashboard), the counts are the API's, /free lists the free shelf,
 // and the first Submit on a problem shows a compact result card.
 
 const API = "https://prototype-api.katta.cc";
@@ -21,52 +21,36 @@ async function signedIn(page: Page) {
   await page.route(`${API}/v1/me/**`, (r) => r.fulfill({ status: 204, headers: CORS }));
 }
 
-test("landing: today's hero is kept, and the demo starts only on tap, signed out", async ({ page }) => {
+test("landing: today's hero is kept, and the canvas glimpse asks for the sign-in when a part is tapped, signed out", async ({ page }) => {
   await signedOut(page);
   await page.goto("/");
   await expect(page.locator(".hero h1")).toContainText("Everything for it, in one place");
   await expect(page.locator(".hero .actions a[href='/home']")).toContainText("Start preparing");
   await expect(page.getByRole("button", { name: /See what is inside/ })).toBeVisible();
-  // before the tap: a still frame, a failing verdict, no fixes shown, nothing playing
-  await expect(page.locator("[data-demo-checks] li.bad").first()).toBeVisible();
-  await expect(page.locator(".demo-fixes")).toBeHidden();
+  // the glimpse: the canvas's parts rail and the URL shortener's starting design, with its one thing to fix
   await page.locator("#demo").scrollIntoViewIfNeeded();
-  await expect(page.locator("#demo")).toBeInViewport();
-  await page.locator("[data-demo-start]").click();
-  await expect(page.locator(".demo-fixes")).toBeVisible();
+  await expect(page.locator(".cv-glimpse")).toBeVisible();
+  await expect(page.locator(".cv-fix")).toContainText("1 thing to fix");
+  await expect(page.locator('.cv-node[data-cv="Server"]')).toBeVisible();
+  // a tap on a part opens the sign-in, and remembers to go to the dashboard afterwards
+  await page.locator('.cv-part[data-cv="Database"]').click();
+  await expect(page.locator('.signin[role="dialog"]')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("tk-after-signin") || "{}").to)).toBe("/home");
 });
 
-test("demo: each fix runs the real judge, and the verdict is what the simulator gives the same design", async ({ page }) => {
-  await signedOut(page);
+test("after a sign-in that started on the landing, the visitor lands on the dashboard", async ({ page }) => {
+  await signedIn(page);
+  await page.addInitScript(() => { try { sessionStorage.setItem("tk-after-signin", JSON.stringify({ to: "/home", at: Date.now() })); } catch { /* blocked */ } });
   await page.goto("/");
-  await page.locator("[data-demo-start]").click();
-  const shown = async () => (await page.locator("[data-demo-checks] li b").allTextContents()).join("|");
-  const expected = (on: string[]) => page.evaluate(async (fixes) => {
-    const url = "/3d/scripts/sim.js";
-    const { INCIDENTS, run } = await import(/* @vite-ignore */ url);
-    const d = { ...INCIDENTS[0].start } as Record<string, number>;
-    if (fixes.includes("apps")) d.apps += 2; if (fixes.includes("cache")) d.cache += 1; if (fixes.includes("replicas")) d.replicas += 2;
-    const r = run(INCIDENTS[0], d);
-    return { passed: r.passed, values: r.checks.map((c: { value: string }) => c.value).join("|") };
-  }, on);
-  const on: string[] = [];
-  const done = () => expect(page.locator(".demo-card")).not.toHaveAttribute("data-running", "1", { timeout: 15_000 });
-  await done();
-  let e = await expected(on);
-  expect(await shown()).toBe(e.values); expect(e.passed).toBe(false);
-  await expect(page.locator(".demo-verdict.bad")).toBeVisible();
-  for (const id of ["apps", "cache", "replicas"]) {
-    await page.locator(`[data-fix="${id}"]`).click(); on.push(id);
-    await done();
-    e = await expected(on);
-    expect(await shown(), `after ${on.join("+")}`).toBe(e.values);
-    await expect(page.locator(e.passed ? ".demo-verdict.ok" : ".demo-verdict.bad")).toBeVisible();
-  }
-  expect(e.passed, "all three fixes together hold").toBe(true);
-  // a fix taken back fails again
-  await page.locator('[data-fix="replicas"]').click();
-  await done();
-  await expect(page.locator(".demo-verdict.bad")).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("signed in, a tap on the canvas glimpse opens the real problem", async ({ page }) => {
+  await signedIn(page);
+  await page.goto("/");
+  await page.locator("#demo").scrollIntoViewIfNeeded();
+  await page.locator('.cv-node[data-cv="Server"]').click();
+  await expect(page).toHaveURL(/\/problems\/url-shortener$/);
 });
 
 test("the chapter headings carry the API's real counts", async ({ page, request }) => {
