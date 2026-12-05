@@ -322,3 +322,9 @@ Nine more places did one job twice. `SITE-REVIEW.md` ("Round 2") has the detail:
 - Footer: six links. /me: one heading, no Privacy · Terms line. Where sign-in is optional, the sign-in card says what
   signing in adds (`OPTIONAL_TEXT` in `gating.js`), not "everything opens".
 - Landing: the path cards are one line to /start inside the one closing block, "Free while in beta".
+
+### Round 3, 2026-12-05 (late)
+
+The pages not covered before. No repeated "Open the canvas" on problem rows; /start's buttons line up; a problem's
+page has one label ("PROBLEM 01 · EASY"); tags are not cut short; What's new has a 5 December entry (in each API's
+`content/site.json`: `tech-katta-api` #56, `prototype-katta-api` #24). `SITE-REVIEW.md` ("Round 3") has the detail.
