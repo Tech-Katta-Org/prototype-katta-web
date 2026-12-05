@@ -81,7 +81,7 @@ test.describe("430x932 the hint clears the tab bar", () => {
     const hint = page.locator(".explore-hint");
     await expect(hint).toHaveText("Tap any part to see what it does");
     const g = await page.evaluate(() => {
-      const el = document.querySelector(".explore-hint") as HTMLElement, h = el.getBoundingClientRect(), t = document.querySelector(".tabbar")!.getBoundingClientRect();
+      const el = document.querySelector(".explore-hint") as HTMLElement, h = el.getBoundingClientRect(), t = (document.querySelector(".tabbar") as HTMLElement).getBoundingClientRect();
       const line = (el.querySelector(".eh-tap") as HTMLElement).getBoundingClientRect().height;
       return { hint: h.bottom, bar: t.top, textHeight: line, lineHeight: parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.5 };
     });
