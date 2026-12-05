@@ -9,7 +9,7 @@ import { evaluate } from './judge.js';
 
 const content = new URL('../../../content/', import.meta.url);
 const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: JSON.parse(readFileSync(new URL('eval.json', content))) };
-const P = JSON.parse(readFileSync(new URL('./fixtures/url-shortener.v2.json', import.meta.url)));
+const P = JSON.parse(readFileSync(new URL('../../../packages/engine/test-fixtures/url-shortener.v2.json', import.meta.url)));
 const best = (f, n = 5) => { let t = Infinity; for (let i = 0; i < n; i++) { const a = performance.now(); f(); t = Math.min(t, performance.now() - a); } return t; };
 
 test('speed: a 4-hour load test under 60 ms; a whole Submit under 600 ms', () => {

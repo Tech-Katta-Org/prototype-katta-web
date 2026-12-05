@@ -1,14 +1,20 @@
 name: Frontend
 
 # Every PR and push to main that touches the frontend runs the Lab engine tests and the
-# production build, so a broken build is caught before Vercel ever sees it. Content changes run it too:
-# the judge's calibration test checks every problem's tests against its reference and wrong designs.
+# production build, so a broken build is caught before it is deployed. A change of the pinned tech-katta-api
+# commit (.api-ref) runs it too: the judge's calibration test checks every problem's tests against its
+# reference and wrong designs.
+#
+# The judge (packages/engine), the content (content/) and the backend live in Tech-Katta-Org/tech-katta-api.
+# Each job checks that repo out at the commit in .api-ref and puts them beside frontend/ (scripts/shared.sh).
+# That needs the repository secret API_REPO_TOKEN: a fine-grained token with read-only Contents on
+# tech-katta-api (an owner sets it).
 on:
   pull_request:
-    paths: ['frontend/**', 'packages/engine/**', 'content/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', '.api-ref', 'scripts/shared.sh', '.github/workflows/frontend.yml']
   push:
     branches: [main]
-    paths: ['frontend/**', 'packages/engine/**', 'content/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', '.api-ref', 'scripts/shared.sh', '.github/workflows/frontend.yml']
 
 permissions:
   contents: read
@@ -23,6 +29,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned tech-katta-api commit
+        id: api
+        working-directory: .
+        env:
+          HAS_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::error::The repository secret API_REPO_TOKEN is missing: a fine-grained token with read-only Contents on Tech-Katta-Org/tech-katta-api. The judge, content and backend come from there."
+            exit 1
+          fi
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out tech-katta-api at that commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Tech-Katta-Org/tech-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          token: ${{ secrets.API_REPO_TOKEN }}
+          path: _api
+          persist-credentials: false
+      - name: Put the judge, content and backend beside frontend/
+        working-directory: .
+        run: scripts/shared.sh _api
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -49,6 +77,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned tech-katta-api commit
+        id: api
+        working-directory: .
+        env:
+          HAS_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::error::The repository secret API_REPO_TOKEN is missing: a fine-grained token with read-only Contents on Tech-Katta-Org/tech-katta-api. The judge, content and backend come from there."
+            exit 1
+          fi
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out tech-katta-api at that commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Tech-Katta-Org/tech-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          token: ${{ secrets.API_REPO_TOKEN }}
+          path: _api
+          persist-credentials: false
+      - name: Put the judge, content and backend beside frontend/
+        working-directory: .
+        run: scripts/shared.sh _api
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

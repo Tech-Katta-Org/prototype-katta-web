@@ -8,7 +8,7 @@ import { mutants } from './mutants.js';
 
 const content = new URL('../../../content/', import.meta.url);
 const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: JSON.parse(readFileSync(new URL('eval.json', content))) };
-const P = JSON.parse(readFileSync(new URL('./fixtures/url-shortener.v2.json', import.meta.url)));
+const P = JSON.parse(readFileSync(new URL('../../../packages/engine/test-fixtures/url-shortener.v2.json', import.meta.url)));
 
 // mulberry32: a tiny seeded generator
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

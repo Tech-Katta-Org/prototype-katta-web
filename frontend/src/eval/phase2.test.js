@@ -10,7 +10,7 @@ import { faultsOf } from './faults.js';
 
 const content = new URL('../../../content/', import.meta.url);
 const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: JSON.parse(readFileSync(new URL('eval.json', content))) };
-const fixture = JSON.parse(readFileSync(new URL('./fixtures/url-shortener.v2.json', import.meta.url)));
+const fixture = JSON.parse(readFileSync(new URL('../../../packages/engine/test-fixtures/url-shortener.v2.json', import.meta.url)));
 const N = (id, type, config = {}, extra = {}) => ({ id, type, x: 0, y: 0, config, ...extra });
 const E = (...pairs) => pairs.map(([from, to]) => ({ from, to }));
 const F = (s) => s.split(' ').map((x) => { const [name, type = 'string'] = x.split(':'); return { name, type }; });

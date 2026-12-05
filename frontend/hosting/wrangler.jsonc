@@ -1,12 +1,14 @@
 // The site as a Cloudflare Worker with static assets: Cloudflare's home for static sites (HOSTING.md).
-// Not used while the site is on Vercel. To deploy, from frontend/:
+// Deployed by .github/workflows/deploy.yml (by hand for now). The Worker is "tech-katta-lab", not the "tech-katta-web"
+// Worker that serves tech.katta.cc today, so a deploy never replaces the live site; at the cut-over its custom domain
+// moves to this Worker (Tech-Katta-Org/context 06-PLAN.md phase 2, step 6). To deploy by hand, from frontend/:
 //   npm run build:cloudflare
 //   npx wrangler deploy --config hosting/wrangler.jsonc
 // There is no Worker script: every request is served from the build folder, which is free and unlimited.
 // "404-page" serves the nearest 404.html for a path with no file; build:cloudflare writes dashboard/404.html
 // (the dashboard app) and 404.html, so unknown dashboard addresses still open the app.
 {
-  "name": "tech-katta",
+  "name": "tech-katta-lab",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "../dist",

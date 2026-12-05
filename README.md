@@ -1,0 +1,66 @@
+# Tech Katta website
+
+Tech Katta's system design lab: draw a system on a canvas, run it against traffic, failures and a monthly budget,
+see what broke, and watch it again in 2D and 3D. Articles, drills and guides teach the ideas around it.
+
+This code came from `yashbhoomkar/tech-katta` at `e24b8f3` (2026-12-01), with its history (owner decision of
+2026-12-05; `Tech-Katta-Org/context` `06-PLAN.md`, phase 2). The earlier library website (Astro) that lived here ends
+at commit `256140c`.
+
+## What is where
+
+| Path | What |
+|---|---|
+| `frontend/site3d/` | The whole site: plain ES modules, no framework. `scripts/app.js` routes by path; pages are in `scripts/pages/`; three.js loads lazily |
+| `frontend/next/` | React islands the pages mount: the canvas workspace, the judge screens, Replay and Practice. End-to-end specs in `e2e/` |
+| `frontend/src/` | The canvas (`lab/`), the problem workspace (`solve/`), figures and most unit tests. Its judge files re-export `packages/engine` |
+| `frontend/hosting/` | Routing and headers (`routes.json`), the page shell at every address (`switch.mjs`), Cloudflare files, a local server |
+| `tools/` | `indexnow/` (tell search engines about new pages), `og/` (the link preview image), `tts/` (narration) |
+| `Design.md`, `HOSTING.md` | The design system; where each part runs and how to move it (written when the site and API were one repo) |
+| `.api-ref`, `scripts/shared.sh` | The `tech-katta-api` commit this site is built against, and the script that copies its shared parts in |
+
+## Shared with the API
+
+The browser judges a design with the same code as the server, and the build makes pages from the same content the
+API serves. Those parts live in `Tech-Katta-Org/tech-katta-api`, and this repo uses copies:
+
+| Part | Used here for |
+|---|---|
+| `packages/engine/` | The judge and canvas model (`frontend/src` re-exports it) |
+| `content/` | The build's problem pages; many unit tests |
+| `backend/` | The build reads `backend/src/services/content/public.js`; the end-to-end tests start the API |
+
+`scripts/shared.sh <tech-katta-api checkout>` copies them beside `frontend/`. The checkout must be at the commit in
+`.api-ref`. They are never committed. CI does the same with the secret `API_REPO_TOKEN` (read-only Contents on
+`tech-katta-api`). After a judge or content change in `tech-katta-api`, update `.api-ref` here in a PR.
+
+## Run locally
+
+```bash
+git clone <tech-katta-api> ../tech-katta-api && git -C ../tech-katta-api checkout "$(cat .api-ref)"
+scripts/shared.sh ../tech-katta-api
+
+# API on :8787 (sign-in off), from the copy
+(cd backend && npm ci && SIGNIN_REQUIRED=0 NODE_ENV=production PORT=8787 FRONTEND_ORIGIN=http://localhost:4173 node src/server.js) &
+
+# Site on :4173, built and served the way the host serves it
+cd frontend && npm ci && npm run build && node hosting/serve-local.mjs dist 4173 hosting/routes.json
+```
+
+The site always calls `https://tech-api.katta.cc`. To use the local API, reroute `https://tech-api.katta.cc/**` to
+`http://127.0.0.1:8787` in the browser (the Playwright specs do this in `frontend/next/e2e/api.ts`).
+
+## Test
+
+```bash
+cd frontend && npm test                 # the judge, canvas, site3d and hosting unit tests
+cd frontend && npm run check:islands    # islands: typecheck, lint, unit tests
+cd frontend/next && npm run e2e         # the real site end to end, desktop and phone
+```
+
+## Deploy
+
+**Deploys are manual for now.** The **Deploy** workflow builds with `npm run build:cloudflare` and deploys to the
+Cloudflare Worker `tech-katta-lab`. That Worker is the preview: `tech.katta.cc` stays on the `tech-katta-web` Worker
+(the earlier library site) until the cut-over. The workflow needs the secrets `CLOUDFLARE_API_TOKEN` (environment
+`production`) and `API_REPO_TOKEN`.

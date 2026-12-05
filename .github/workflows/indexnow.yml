@@ -1,12 +1,11 @@
 name: IndexNow
 
 # After a push to main that changes the site, tell the IndexNow engines (Bing, Yandex, Seznam, Naver...)
-# which pages changed (tools/indexnow/submit.mjs). Vercel deploys main on its own, so this waits for the
-# deploy before submitting. Run it by hand with "all" to submit every page in the sitemap.
+# which pages changed (tools/indexnow/submit.mjs). Run it by hand with "all" to submit every page in the sitemap.
+# By hand only for now: until the cut-over (Tech-Katta-Org/context 06-PLAN.md phase 2, step 6) this repo's main
+# is not what tech.katta.cc serves. After it, bring back a push trigger that runs once the Deploy workflow has
+# finished.
 on:
-  push:
-    branches: [main]
-    paths: ['frontend/**', 'content/**']
   workflow_dispatch:
     inputs:
       all:

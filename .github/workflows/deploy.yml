@@ -1,0 +1,67 @@
+name: Deploy
+
+# Builds the site for Cloudflare (Workers with static assets) and deploys it to the Worker "tech-katta-lab"
+# (frontend/hosting/wrangler.jsonc). By hand only for now: that Worker is the preview (step 5 of the move,
+# Tech-Katta-Org/context 06-PLAN.md phase 2). tech.katta.cc stays on the "tech-katta-web" Worker until the
+# cut-over (step 6). After it, add a push trigger on main here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy to Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check the secrets and read the pinned tech-katta-api commit
+        id: api
+        working-directory: .
+        env:
+          HAS_API_TOKEN: ${{ secrets.API_REPO_TOKEN != '' }}
+          HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          [ "$HAS_API_TOKEN" = true ] || { echo "::error::The secret API_REPO_TOKEN is missing (read-only Contents on Tech-Katta-Org/tech-katta-api)."; exit 1; }
+          [ "$HAS_CF_TOKEN" = true ] || { echo "::error::The secret CLOUDFLARE_API_TOKEN is missing (Account → Workers Scripts → Edit)."; exit 1; }
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out tech-katta-api at that commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Tech-Katta-Org/tech-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          token: ${{ secrets.API_REPO_TOKEN }}
+          path: _api
+          persist-credentials: false
+      - name: Put the judge, content and backend beside frontend/
+        working-directory: .
+        run: scripts/shared.sh _api
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            frontend/next/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Build for Cloudflare
+        run: npm run build:cloudflare
+      - name: Deploy
+        run: npx --yes wrangler@4 deploy --config hosting/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

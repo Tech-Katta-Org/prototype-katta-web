@@ -7,7 +7,7 @@ import { calibrate } from './calibrate.js';
 
 const content = new URL('../../../content/', import.meta.url);
 const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: JSON.parse(readFileSync(new URL('eval.json', content))) };
-const fixture = JSON.parse(readFileSync(new URL('./fixtures/url-shortener.v2.json', import.meta.url)));
+const fixture = JSON.parse(readFileSync(new URL('../../../packages/engine/test-fixtures/url-shortener.v2.json', import.meta.url)));
 
 // every content article with a v2 practice (none yet in phase 2; the first arrives in phase 3)
 function v2Articles() {
