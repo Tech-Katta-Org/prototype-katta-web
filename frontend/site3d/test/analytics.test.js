@@ -1,3 +1,4 @@
+// Intent of this file: usage events from the 3D site have the same shape as before.
 // Page views from the 3D pages keep the { section, slug } shape the React app sent (its pageOf was removed in phase 6 of tech-katta-context 49),
 // so the owner's /analytics page groups old and new views together: these cases are that contract.
 import test from "node:test";
@@ -10,4 +11,5 @@ const CASES = [
   ["/learn", { section: "next:learn", slug: "" }], ["/learn/concepts", { section: "next:concepts", slug: "" }], ["/learn/concepts/caching", { section: "next:concepts", slug: "caching" }],
   ["/simulator/ind-vs-pak", { section: "next:simulator", slug: "ind-vs-pak" }], ["/me", { section: "next:me", slug: "" }], ["/practice/x", { section: "next:practice", slug: "x" }],
 ];
+// Intent: page names match the old app's, so reports stay comparable.
 test("pageOf gives the React app's shape", () => { for (const [p, want] of CASES) assert.deepEqual(pageOf(p), want, p); });

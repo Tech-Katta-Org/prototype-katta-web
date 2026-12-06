@@ -1,3 +1,4 @@
+// Intent of this file: the load simulator and the judge's verdicts behave as the spec says.
 // v2 evaluator, phase 2: simulate, faults, analyse, judge (tech-katta-context/evaluator.md §8, §10, §11, §14.1).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,6 +26,7 @@ const simple = (app = {}, db = {}) => ({ nodes: [N('c', 'client'), N('lb', 'lb')
 const run = (design, practice, t) => { const c = compile(design, lab, practice); return simulateTest(c, lab, practice, { hours: 1, startHour: 12, traffic: { rps: 1000, pattern: 'steady' }, ...t }); };
 
 // ---- simulate ------------------------------------------------------------------------------------------------
+// Intent: flow and latency match the spec's worked numbers.
 test('simulate: the flow pass and latency vectors of §8.4 and §8.8', () => {
   const s = run(simple(), P());
   near(s.nodes.lb.rhoMax, 0.01, 1e-9, 'load balancer');
@@ -37,6 +39,7 @@ test('simulate: the flow pass and latency vectors of §8.4 and §8.8', () => {
   assert.equal(s.ops.read.calls, 900 * 3600);
 });
 
+// Intent: queues fill and drain as specified.
 test('simulate: queues fill and drain (§8.7 vector)', () => {
   const p = P({ id: 'send', kind: 'write', share: 1, steps: [{ id: 's1', op: 'put', entity: 'items', values: { id: 'c', v: '3' }, timing: 'defer', withinSec: 60 }], respond: { status: 202, body: {} } });
   const d = { nodes: [N('c', 'client'), N('lb', 'lb'), N('app', 'server', { size: 'c5.2xlarge', count: 4 }), N('q', 'queue'), N('w', 'server', { size: 't3.medium', count: 8 }), N('db', 'database', { engine: 'dynamodb', schema: TABLE() })], edges: E(['c', 'lb'], ['lb', 'app'], ['app', 'q'], ['q', 'w'], ['w', 'db']) };
@@ -50,6 +53,7 @@ test('simulate: queues fill and drain (§8.7 vector)', () => {
   assert.ok(s.events.some((e) => e.kind === 'backlog') && s.events.some((e) => e.kind === 'drained'));
 });
 
+// Intent: retries and success under overload match the spec.
 test('simulate: retries (§8.10 vector) and success under overload', () => {
   // s = 0.9 with 1 retry → user success 0.99, 1.10 attempts per call
   const s = 0.9, f = 1 + (1 - s), user = 1 - (1 - s) ** 2;
@@ -59,6 +63,7 @@ test('simulate: retries (§8.10 vector) and success under overload', () => {
   assert.ok(sim.ops.read.availability < 99 && sim.ops.read.availability > 50, String(sim.ops.read.availability));
 });
 
+// Intent: an overloaded part crashes and recovers; only load crashes count against 'no crash'.
 test('simulate: an overloaded node crashes and recovers; noCrash counts it, a fault crash does not', () => {
   const s = run(simple({ count: 1 }), P(), { traffic: { rps: 1000, pattern: 'steady' } });
   const crashes = s.events.filter((e) => e.kind === 'crashed' && e.node === 'app');
@@ -73,6 +78,7 @@ test('simulate: an overloaded node crashes and recovers; noCrash counts it, a fa
   assert.equal(f.nodes.app.downMinutes, 5);
 });
 
+// Intent: autoscaling arrives too late for a sudden jump.
 test('simulate: autoscaling comes too late for a sudden jump', () => {
   const d = simple({ count: 2, autoscale: true, maxCount: 10 }, { size: 'db.r5.2xlarge' });
   const s = run(d, P(), { traffic: { rps: 600, pattern: 'steady' }, faults: [{ minute: 10, kind: 'spike', factor: 4, minutes: 30 }] });
@@ -84,6 +90,7 @@ test('simulate: autoscaling comes too late for a sudden jump', () => {
   assert.ok(s.timeline.nodes.app.instances[30] > 2);
 });
 
+// Intent: losing a zone takes 1/zones of the instances.
 test('simulate: a lost zone takes 1/zones of the instances (all of them with one zone)', () => {
   const lost = (zones) => { const s = run(simple({ count: 6, zones, size: 'c5.2xlarge' }), P(), { faults: [{ minute: 10, kind: 'zoneDown', minutes: 15 }] }); return s.timeline.nodes.app.instances[15]; };
   assert.deepEqual([lost(1), lost(2), lost(3)], [0, 3, 4]);
@@ -95,6 +102,7 @@ test('simulate: a lost zone takes 1/zones of the instances (all of them with one
   assert.deepEqual([db(false), db(true)], [15, 2]);
 });
 
+// Intent: a cache flush sends misses to the database while it warms up.
 test('simulate: a cache flush sends the misses to the database while it warms up', () => {
   const d = { nodes: [N('c', 'client'), N('lb', 'lb'), N('app', 'server', { size: 'c5.2xlarge', count: 4 }), N('cache', 'cache', { size: 'cache.m5.large', ttlSec: 3600 }), N('db', 'database', { engine: 'postgres', size: 'db.r5.2xlarge', schema: TABLE() })], edges: E(['c', 'lb'], ['lb', 'app'], ['app', 'cache'], ['cache', 'db'], ['app', 'db']) };
   const p = P({ ...READ, keys: { entity: 'items', skew: 'zipf' } }, WRITE);
@@ -106,6 +114,7 @@ test('simulate: a cache flush sends the misses to the database while it warms up
   assert.ok(s.events.some((e) => e.kind === 'cold' && e.t === 20) && s.events.some((e) => e.kind === 'warm' && e.t === 30));
 });
 
+// Intent: slow, group-down and instance-crash faults behave as specified.
 test('simulate: slow, groupDown and instanceCrash faults; v1 chaos is a crash', () => {
   const slow = run(simple(), P(), { faults: [{ minute: 10, kind: 'slow', type: 'database', factor: 20, minutes: 10 }] });
   assert.ok(slow.timeline.ops.read.p99[12] > slow.timeline.ops.read.p99[5] + 100);
@@ -117,6 +126,7 @@ test('simulate: slow, groupDown and instanceCrash faults; v1 chaos is a crash', 
   assert.deepEqual(faultsOf({ chaos: [{ minute: 5, type: 'cache' }] }), [{ minute: 5, kind: 'crash', type: 'cache' }]);
 });
 
+// Intent: the bill adds up, and long tests use 5-minute steps.
 test('simulate: cost adds up; a longer test uses 5-minute ticks', () => {
   const s = run(simple(), P(), { hours: 24, startHour: 0 });
   assert.equal(s.tickMinutes, 5); assert.equal(s.T, 288);
@@ -131,6 +141,7 @@ test('simulate: cost adds up; a longer test uses 5-minute ticks', () => {
 const findings = (design, practice, t = {}) => { const c = compile(design, lab, practice), test = { hours: 1, startHour: 12, traffic: { rps: 1000, pattern: 'steady' }, ...t }; return analyse(c, practice, lab, [{ test, sim: simulateTest(c, lab, practice, test) }]); };
 const codes = (fs) => fs.map((f) => f.code);
 
+// Intent: durability problems are found.
 test('analyse: durability (§10.2)', () => {
   const durable = { ...WRITE, durable: true };
   const cacheStore = (aof) => ({ nodes: [N('c', 'client'), N('app', 'server', { size: 'c5.2xlarge' }), N('kv', 'cache', { persistence: aof ? 'aof' : 'none', structures: [{ name: 'items', kind: 'kv', fields: F('id v'), key: ['id'] }] })], edges: E(['c', 'app'], ['app', 'kv']) });
@@ -145,6 +156,7 @@ test('analyse: durability (§10.2)', () => {
   assert.ok(!codes(findings(simple(), P(READ, WRITE))).includes('F_SINGLE_ZONE'), 'only durable operations');
 });
 
+// Intent: stale-data problems are found.
 test('analyse: freshness (§10.3)', () => {
   const d = (ttlSec, writesThrough) => ({ nodes: [N('c', 'client'), N('app', 'server', { size: 'c5.2xlarge' }), N('w', 'server', { size: 'c5.2xlarge' }), N('cache', 'cache', { ttlSec }), N('db', 'database', { engine: 'postgres', size: 'db.r5.2xlarge', schema: TABLE() })],
     edges: [...E(['app', 'cache'], ['cache', 'db']), { from: 'c', to: 'app', carries: ['reads'] }, ...(writesThrough ? [{ from: 'c', to: 'app', carries: ['reads'] }] : [{ from: 'c', to: 'w', carries: ['writes'] }]), { from: 'w', to: 'db' }] });
@@ -161,6 +173,7 @@ test('analyse: freshness (§10.3)', () => {
   assert.ok(!codes(findings(fixture.reference, fixture, { traffic: { rps: 20000, pattern: 'steady' } })).includes('F_STALE'));
 });
 
+// Intent: single points of failure are found.
 test('analyse: single points of failure (§10.7)', () => {
   const f = findings(simple(), P()).filter((x) => x.code === 'F_SPOF');
   assert.deepEqual(f.map((x) => x.nodes[0]), ['app', 'db']);
@@ -171,6 +184,7 @@ test('analyse: single points of failure (§10.7)', () => {
   assert.deepEqual(findings(two, P()).filter((x) => x.code === 'F_SPOF').map((x) => x.nodes[0]), ['db']);
 });
 
+// Intent: unbounded growth and unused parts are found.
 test('analyse: things that grow (§10.8) and unused components', () => {
   const p = P({ id: 'send', name: 'Send', kind: 'write', share: 1, steps: [{ id: 's1', op: 'put', entity: 'items', values: { id: 'c', v: '3' }, timing: 'defer' }], respond: { status: 202, body: {} } });
   const q = (workers) => ({ nodes: [N('c', 'client'), N('app', 'server', { size: 'c5.2xlarge' }), N('q', 'queue'), N('w', 'server', { size: 't3.medium', count: workers }), N('db', 'database', { engine: 'dynamodb', schema: TABLE() })], edges: E(['c', 'app'], ['app', 'q'], ['q', 'w'], ['w', 'db']) });
@@ -193,6 +207,7 @@ test('analyse: things that grow (§10.8) and unused components', () => {
   assert.equal(w.severity, 'warn'); assert.match(w.title, /^Spare is not used by any operation/);
 });
 
+// Intent: findings are sorted fail, warn, info.
 test('analyse: findings are sorted fail, warn, info; a design that cannot be read has none', () => {
   const durable = { ...WRITE, durable: true };
   const fs = findings({ ...simple(), nodes: [...simple().nodes, N('spare', 'cache')] }, P({ ...READ, consistency: { maxStalenessSec: 1 } }, durable));
@@ -202,6 +217,7 @@ test('analyse: findings are sorted fail, warn, info; a design that cannot be rea
 });
 
 // ---- judge ------------------------------------------------------------------------------------------------------------
+// Intent: each kind of check passes and fails on the fixture as expected.
 test('judge: check kinds on the fixture', () => {
   const p = structuredClone(fixture);
   p.tests = [{ id: 't', hours: 1, startHour: 20, traffic: { rps: 35000, pattern: 'steady' }, checks: [
@@ -216,6 +232,7 @@ test('judge: check kinds on the fixture', () => {
   assert.ok(r.why.includes('The design has no Queue that any call goes through.'));
 });
 
+// Intent: verdicts, sample filtering and the result shape are right.
 test('judge: verdicts, sample filtering, the result shape', () => {
   const ref = evaluate(fixture.reference, lab, fixture);
   assert.equal(ref.verdict, 'accepted'); assert.equal(ref.passed, ref.total);
@@ -235,6 +252,7 @@ test('judge: verdicts, sample filtering, the result shape', () => {
   assert.equal(err.results[0].error, 'Add the Clients: tests send their traffic from there.');
 });
 
+// Intent: design points are shared by area, and an empty area gives its points to the others.
 test('judge: design points by area; an empty area gives its points to the others', () => {
   const tr = { op: 'x' }, load = { hours: 1, traffic: {} }, fault = { hours: 1, traffic: {}, faults: [{ minute: 1, kind: 'cacheFlush' }] };
   assert.equal(areaOf(tr, { kind: 'response' }), 'function');
@@ -251,6 +269,7 @@ test('judge: design points by area; an empty area gives its points to the others
   assert.equal(designPoints([]), 0);
 });
 
+// Intent: feedback names the minute, the part, the cause and a fix.
 test('judge: feedback names the minute, the component, the cause and a fix', () => {
   const few = evaluate(fixture.wrong.find((w) => w.name === 'Too few servers'), lab, fixture).results.find((x) => x.id === 'peak');
   assert.match(few.why[0], /^At 8:\d\d pm Link service (was down|was at \d+% of what it can take); [\d.]+% of Open a short link calls failed \(the test allows 0\.1%\)\./);

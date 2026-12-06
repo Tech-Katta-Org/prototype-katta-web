@@ -1,3 +1,4 @@
+// Intent of this file: comparing two submissions shows exactly what changed.
 // Comparing a submission with the one before it (context 36, step 5).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +7,7 @@ import { diffDesigns, compareSubs, testSummary } from './compare.js';
 const a = { nodes: [{ id: 'c', type: 'client' }, { id: 's', type: 'server', name: 'API', config: { count: 2, size: 'm5.large' } }, { id: 'd', type: 'database', config: { schema: { tables: [] } } }], edges: [{ from: 'c', to: 's' }, { from: 's', to: 'd' }] };
 const b = { nodes: [{ id: 'c', type: 'client' }, { id: 's', type: 'server', name: 'API', config: { count: 4, size: 'm5.large' } }, { id: 'd', type: 'database', config: { schema: { tables: [{ name: 'links' }] } } }, { id: 'k', type: 'cache', name: 'Hot' }], edges: [{ from: 'c', to: 's' }, { from: 's', to: 'k' }, { from: 'k', to: 'd' }] };
 
+// Intent: added and removed parts, changed settings and arrows are listed.
 test('diffDesigns names added and removed parts, changed settings and arrows', () => {
   const t = diffDesigns(a, b).map((x) => x.text);
   assert.ok(t.includes('Added Hot'));
@@ -17,6 +19,7 @@ test('diffDesigns names added and removed parts, changed settings and arrows', (
   assert.deepEqual(diffDesigns(null, b), []);
 });
 
+// Intent: tests that changed result, and score and cost differences, are reported.
 test('compareSubs reports tests that turned, and the score and cost deltas', () => {
   const prev = { score: 60, cost: 20000, passed: 7, at: 1, tests: [{ id: 'peak', name: 'Peak', ok: false, c: 18000 }, { id: 'bill', name: 'Bill', ok: true, c: 16000 }] };
   const now = { score: 85, cost: 18500, passed: 9, tests: [{ id: 'peak', name: 'Peak', ok: true, c: 18500 }, { id: 'bill', name: 'Bill', ok: false, c: 27000 }] };
@@ -26,6 +29,7 @@ test('compareSubs reports tests that turned, and the score and cost deltas', () 
   assert.equal(compareSubs({ score: 1 }, now), null);
 });
 
+// Intent: a stored submission keeps only what is needed.
 test('testSummary keeps only what a submission needs', () => {
   assert.deepEqual(testSummary([{ test: { id: 't', name: 'T' }, ok: true, metrics: { availability: 99.9, p99: 80, avgMonthly: 100 }, timeline: {} }]), [{ id: 't', name: 'T', ok: true, a: 99.9, p: 80, c: 100 }]);
 });

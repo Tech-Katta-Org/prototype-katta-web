@@ -1,3 +1,4 @@
+// Intent of this file: the headroom and waste probes behind 'holds 1.25x' and 'nothing is paid for' measure the right thing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,12 +9,14 @@ const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: J
 const p = JSON.parse(readFileSync(new URL('articles/interview-questions/url-shortener.json', content))).practice;
 const comp = (t) => lab.components.find((c) => c.type === t);
 
+// Intent: the base test is the busiest load test without faults.
 test('the base test is the busiest load test with no faults', () => {
   const b = baseTest(p);
   assert.ok(b.traffic && !(b.faults || []).length);
   for (const t of p.tests) if (t.traffic && !(t.faults || []).length) assert.ok(t.traffic.rps <= b.traffic.rps);
 });
 
+// Intent: headroom tells a design that holds the load from one that doesn't (no cache).
 test('headroom: the reference holds the base test, the wrong design without a cache does not', () => {
   const ref = headroom(p.reference, lab, p);
   assert.ok(ref.m >= 1, `reference ${ref.m}`);
@@ -23,6 +26,7 @@ test('headroom: the reference holds the base test, the wrong design without a ca
   assert.ok(noCache.m < ref.m);
 });
 
+// Intent: 'one step smaller' never goes below a part's minimum.
 test('one step smaller: a smaller size, one fewer of a counted setting, never below the minimum', () => {
   const s = smallerSteps({ type: 'server', config: { size: 'm5.large', count: 1 } }, comp('server'));
   assert.deepEqual(s.find((x) => x.field === 'size'), { field: 'size', from: 'm5.large', to: 't3.medium' });
@@ -30,6 +34,7 @@ test('one step smaller: a smaller size, one fewer of a counted setting, never be
   assert.deepEqual(smallerSteps({ type: 'server', config: { size: 't3.medium', count: 3 } }, comp('server')), [{ field: 'count', from: 3, to: 2 }]);
 });
 
+// Intent: waste is found only for Accepted designs, and every cut it suggests still passes.
 test('waste: only for an Accepted design; what it finds still passes, for less', () => {
   assert.equal(waste(p.wrong[0], lab, p), null);
   const w = waste(p.reference, lab, p);

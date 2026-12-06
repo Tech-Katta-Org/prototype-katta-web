@@ -1,3 +1,4 @@
+// Intent of this file: 'why did this fail' explanations name the real cause.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,6 +10,7 @@ const p = JSON.parse(readFileSync(new URL('articles/interview-questions/url-shor
 const comp = (t) => lab.components.find((c) => c.type === t);
 const nodeOf = (d, id) => d.nodes.find((n) => n.id === id);
 
+// Intent: a part failed on purpose by the test is said so, with when it came back.
 test('a part the test fails on purpose: said so, with when it came back', () => {
   const r = evaluate(p.reference, lab, p).results.find((x) => x.id === 'db-failover');
   const i = r.events.find((e) => e.kind === 'failover' || e.kind === 'crashed').t / r.timeline.tickMinutes;
@@ -20,6 +22,7 @@ test('a part the test fails on purpose: said so, with when it came back', () => 
   assert.equal(w.fix, null);
 });
 
+// Intent: a part overloaded by traffic: how long, what fed it, and a fix.
 test('a part that falls over from load: how long it ran over, what fed it, and a fix', () => {
   const chat = JSON.parse(readFileSync(new URL('articles/interview-questions/chat-app.json', content))).practice;
   const d = chat.wrong.find((x) => x.name === 'Too few gateways');
@@ -32,6 +35,7 @@ test('a part that falls over from load: how long it ran over, what fed it, and a
   assert.ok(w.fedBy.length > 0 || w.now.up < 1);
 });
 
+// Intent: a quiet afternoon reports nothing in trouble.
 test('nothing in trouble on a quiet afternoon', () => {
   const r = evaluate(p.reference, lab, p).results.find((x) => x.id === 'normal');
   assert.deepEqual(troubleAt(r, 5), []);

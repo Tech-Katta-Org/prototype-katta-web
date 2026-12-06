@@ -1,3 +1,4 @@
+// Intent of this file: when a problem's content or the judge changes (.api-ref), CI still proves each problem's tests catch wrong designs.
 // Calibration of every v2 problem (evaluator.md §14.2): the fixture, and every article whose practice has v: 2.
 // (Item 5, the rubric grading its own answers, is v1's test in judge/judge.test.js, which covers every article.)
 import test from 'node:test';
@@ -18,11 +19,14 @@ function v2Articles() {
 }
 
 const problems = [['fixture: url-shortener.v2', fixture], ...v2Articles()];
-for (const [name, practice] of problems) {
-  test(`calibration: ${name}`, () => {
+// Intent: a problem's tests tell good designs from bad: the reference earns all 50 points and every small mutation of it that is not allowed fails a test.
+test('every v2 problem: calibrated (no problems, the reference at 50 points, every disallowed mutant killed)', () => {
+  const failed = [];
+  for (const [name, practice] of problems) {
     const r = calibrate(practice, lab);
-    assert.deepEqual(r.problems, [], r.problems.join('\n'));
-    assert.equal(r.reference.designPoints, 50);
-    assert.equal(r.mutants.score, 1, 'every mutant not allowed is killed');
-  });
-}
+    if (r.problems.length) failed.push(`${name}: ${r.problems.join('; ')}`);
+    if (r.reference.designPoints !== 50) failed.push(`${name}: the reference has ${r.reference.designPoints} design points`);
+    if (r.mutants.score !== 1) failed.push(`${name}: a mutant that is not allowed survives (score ${r.mutants.score})`);
+  }
+  assert.deepEqual(failed, []);
+});

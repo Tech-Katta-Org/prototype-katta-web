@@ -1,3 +1,4 @@
+// Intent of this file: every challenge on Problems can be lost and can be won, and teaches what it says.
 // Lab challenges judged by the v2 evaluator (evaluator.md phase 7; src/eval/challenge.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +12,7 @@ const refs = read('../eval/fixtures/challenge-references.json');
 const C = (id) => lab.challenges.find((c) => c.id === id);
 const node = (d, id) => d.nodes.find((n) => n.id === id);
 
+// Intent: each challenge's start design fails its first star and its reference earns every star, so it is solvable.
 test('every challenge is judged by v2: its start fails the first star, its reference earns every star', () => {
   assert.deepEqual(Object.keys(refs).sort(), lab.challenges.map((c) => c.id).sort());
   for (const ch of lab.challenges) {
@@ -21,6 +23,7 @@ test('every challenge is judged by v2: its start fails the first star, its refer
   }
 });
 
+// Intent: stars come from the challenge's scenario test, not from something else.
 test('stars are the scenario test\'s checks; the first must be met for any to count', () => {
   const p = challengePractice(C('cache-restart'));
   assert.equal(p.tests.length, 1);
@@ -32,6 +35,7 @@ test('stars are the scenario test\'s checks; the first must be met for any to co
   assert.equal(r.stars, 0);
 });
 
+// Intent: each challenge's lesson is what the learner actually has to change.
 test('each challenge teaches its lesson', () => {
   // an API Gateway bills every request: the rush costs far more than the budget behind one
   const gw = structuredClone(refs['first-rush']);
@@ -58,6 +62,7 @@ test('each challenge teaches its lesson', () => {
   assert.equal(runChallenge(small, lab, C('cache-restart')).checks[1].ok, false);
 });
 
+// Intent: a design that cannot carry the calls explains why instead of showing a meaningless score.
 test('a design that cannot carry the calls says why instead of scoring', () => {
   const d = structuredClone(refs['one-server']);
   node(d, 'db').config.schema = { tables: [] };

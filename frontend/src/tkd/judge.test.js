@@ -1,3 +1,4 @@
+// Intent of this file: the practice judge follows its spec: faults, caching, staleness, durability and verdicts.
 // The judge (spec sections 6, 7, 21, 22): the worked example of 7.10, one test per rule, every verdict, checked tips,
 // determinism, monotonicity (seeded property tests) and speed.
 import test from 'node:test';
@@ -25,6 +26,7 @@ const T = (phases, promises = {}, extra = {}) => ({ id: 't', title: 'Test', hidd
 const seg = (src, t, i = 0) => judge(design(src), P, t).run.segments[i];
 const near = (a, b, tol = 0.2, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} is not ${b} ± ${tol}`);
 
+// Intent: the spec's worked example gives the spec's result.
 test('7.10, the worked example', () => {
   const s = seg(REF, T([phase(2000, 20)]));
   near(s.parts.lb.rho, 0.0202, 1e-4, 'lb rho'); // 2,020 calls a second of the load balancer's 100,000 (50,000 before JUDGE_VERSION 4)
@@ -40,6 +42,7 @@ test('7.10, the worked example', () => {
   assert.equal(costOf(design(REF)), 63_000);
 });
 
+// Intent: killing an instance or a primary behaves as specified (promotion takes 30 s).
 test('7.2 kill: a server instance goes, a sql replica is promoted (30 s of outage), with none left the primary stays down', () => {
   const t = T([phase(2000, 20), phase(2000, 20, { events: [{ kill_role: 'server' }, { kill_role: 'sql' }] })]);
   const run = judge(design(REF), P, t).run;
@@ -53,12 +56,14 @@ test('7.2 kill: a server instance goes, a sql replica is promoted (30 s of outag
   assert.ok(none.segments.every((s) => s.perRequest.GET_LINK.outage));
 });
 
+// Intent: killing a role the design lacks does nothing; managed parts ignore kills.
 test('7.2 kill_role on a role the design lacks is a no-op; managed parts ignore kills', () => {
   const r = judge(design(REF), P, T([phase(200, 2, { events: [{ kill_role: 'nosql' }, { kill_role: 'worker' }] })]));
   assert.equal(r.run.faultSeen, false);
   assert.equal(KINDS.lb.onEvent({}, {}, { type: 'kill' }), null);
 });
 
+// Intent: cache hit ratio depends on TTL, memory and writes, never above 0.99.
 test('22.2 hit ratio: TTL, memory and writes all matter, never above 0.99', () => {
   const h = (src, g = 2000, c = 20) => seg(src, T([phase(g, c)])).perRequest.GET_LINK.trace.find((t) => t.part === 'cache').hit;
   assert.ok(h(REF.replace('ttl_s=3600', 'ttl_s=1')) < 0.5, 'ttl 1 s is almost useless');
@@ -68,6 +73,7 @@ test('22.2 hit ratio: TTL, memory and writes all matter, never above 0.99', () =
   assert.equal(h(REF.replace('then invalidate cache', 'then update cache'), 2000, 200), h(REF.replace('then invalidate cache', 'then update cache'), 2000, 20), 'write-through has no churn');
 });
 
+// Intent: write-through makes writes wait for the cache and reads never stale.
 test('22.3 write-through: the write waits for the cache, and reads are never stale', () => {
   const src = REF.replace('then invalidate cache', 'then update cache');
   const a = seg(REF, T([phase(2000, 20)])).perRequest.CREATE_LINK.p99, b = seg(src, T([phase(2000, 20)])).perRequest.CREATE_LINK.p99;
@@ -76,12 +82,14 @@ test('22.3 write-through: the write waits for the cache, and reads are never sta
   assert.equal(r.verdict, 'Passed');
 });
 
+// Intent: a full scan multiplies lookup load and latency by 100.
 test('7.4 full scan multiplies the lookup by 100 (load and latency)', () => {
   const scan = REF.replace('db.links(code pk, url, created_at)', 'db.links(url pk, code, created_at)');
   const a = seg(REF, T([phase(2000, 20)])), b = seg(scan, T([phase(2000, 20)]));
   assert.ok(b.parts.db.rho > 50 * a.parts.db.rho);
 });
 
+// Intent: sync replicas carry every write; replica reads go to replicas.
 test('7.4 sync replicas carry every write; [replica] reads go to the replicas', () => {
   const src = REF.replace('cache | db', 'db[replica]').replace(' then invalidate cache', '').replace('cache = cache(nodes=2, memory_gb=1, ttl_s=3600)\n', '');
   const s = seg(src, T([phase(2000, 20)]));
@@ -89,11 +97,13 @@ test('7.4 sync replicas carry every write; [replica] reads go to the replicas', 
   near(s.parts.db.rho, 20 / 1000, 1e-3, 'primary');
 });
 
+// Intent: several instances with no load balancer serve as one.
 test('W002: count > 1 with no lb in front serves one instance', () => {
   const s = seg(REF.replace(/client > lb > api/g, 'client > api'), T([phase(800, 8)]));
   near(s.parts.api.rho, 808 / 1000, 1e-3);
 });
 
+// Intent: Overloaded names the part under the most pressure.
 test('7.5 Overloaded: drops with no fault, naming the part with the highest rho', () => {
   const r = judgeAll(REF.replace('count=3', 'count=1'), { ...P, tests: [T([phase(2000, 20)])] });
   assert.equal(r.verdict, 'Overloaded');
@@ -101,6 +111,7 @@ test('7.5 Overloaded: drops with no fault, naming the part with the highest rho'
   assert.equal(r.failed.message, 'api received 2,020 calls a second but can serve 1,000.');
 });
 
+// Intent: drops after a fault count as Unavailable.
 test('7.5/7.7 drops after a fault count as failures: Unavailable', () => {
   const t = T([phase(1500, 15), phase(1500, 15, { events: [{ kill_role: 'server' }] })], { availability: { GET_LINK: 0.999 } });
   const r = judgeAll(REF.replace('count=3', 'count=2'), { ...P, tests: [t] });
@@ -108,6 +119,7 @@ test('7.5/7.7 drops after a fault count as failures: Unavailable', () => {
   assert.equal(r.failed.blame.part, 'api');
 });
 
+// Intent: a TTL longer than allowed is Wrong Answer unless writes clear the cache.
 test('7.6 staleness: a TTL longer than allowed is Wrong Answer, unless every write clears the cache', () => {
   const day = REF.replace('ttl_s=3600', 'ttl_s=86400');
   assert.equal(judgeAll(day, { ...P, tests: [T([phase(10, 1)])] }).verdict, 'Accepted');
@@ -116,6 +128,7 @@ test('7.6 staleness: a TTL longer than allowed is Wrong Answer, unless every wri
   assert.equal(r.failed.message, 'GET_LINK can return data up to 86400 s old, but this problem allows 3600 s. Look at the cache TTL, or invalidate on write.');
 });
 
+// Intent: read-your-writes fails on any staleness; async replicas are a second behind.
 test('7.6 read-your-writes: any staleness fails; an async replica read is a second behind', () => {
   const p = { ...P, requests: [{ ...READ, read_your_writes: true }, WRITE] };
   const src = REF.replace('cache | db', 'db[replica]').replace('sync=true', 'sync=false');
@@ -125,6 +138,7 @@ test('7.6 read-your-writes: any staleness fails; an async replica read is a seco
   assert.equal(judgeAll(src.replace('sync=false', 'sync=true'), { ...p, tests: [T([phase(10, 1)])] }).verdict, 'Accepted');
 });
 
+// Intent: missing or colliding ids are Wrong Answer; 128-bit ids are safe.
 test('7.6 ids: none is Wrong Answer (no_id); random 32-bit for 10 crore items collides; 128-bit does not', () => {
   const t = { ...P, tests: [T([phase(10, 1)])] };
   assert.equal(judgeAll(REF.replace('ids > ', '').replace('ids   = idgen(kind=counter)\n', ''), t).failed.reason, 'no_id');
@@ -132,6 +146,7 @@ test('7.6 ids: none is Wrong Answer (no_id); random 32-bit for 10 crore items co
   assert.equal(judgeAll(REF.replace('kind=counter', 'kind=hash, bits=128'), t).verdict, 'Accepted');
 });
 
+// Intent: async replication loses a second of writes on failover (Data Lost).
 test('7.6 durability: an async replica loses a second of writes on failover (Data Lost); nosql w=1 too', () => {
   const t = T([phase(2000, 20), phase(2000, 20, { events: [{ kill_role: 'sql' }, { kill_role: 'nosql' }] })], { no_data_loss: true });
   const r = judgeAll(REF.replace('sync=true', 'sync=false'), { ...P, tests: [t] });
@@ -142,6 +157,7 @@ test('7.6 durability: an async replica loses a second of writes on failover (Dat
   assert.equal(judgeAll(kv.replace('w=1', 'w=2'), { ...P, tests: [t] }).verdict, 'Accepted');
 });
 
+// Intent: a NoSQL replica set is down when it can't gather max(r, w) answers.
 test('7.6 nosql is down when a replica set cannot gather max(r, w) answers', () => {
   const kv = { kind: 'nosql', nodes: 3, rf: 3, r: 3, w: 1 };
   assert.equal(KINDS.nosql.isDown(kv, { alive: 3 }), false);
@@ -149,6 +165,7 @@ test('7.6 nosql is down when a replica set cannot gather max(r, w) answers', () 
   assert.equal(KINDS.nosql.isDown({ ...kv, r: 2 }, { alive: 2 }), false);
 });
 
+// Intent: a flushed cache is cold for 60 s and shows in p99.
 test('22.5 segments: a flushed cache is cold for 60 s; p99 counts a segment longer than 1 % of the test', () => {
   const t = T([phase(2000, 20, { seconds: 300, events: [{ flush_role: 'cache' }] })], { p99_ms: { GET_LINK: 80 } });
   const r = judge(design(REF), P, t);
@@ -157,6 +174,7 @@ test('22.5 segments: a flushed cache is cold for 60 s; p99 counts a segment long
   assert.equal(r.verdict, 'Too Slow');
 });
 
+// Intent: queues never drop below capacity and drain the backlog later.
 test('22.6 queues: never drop below capacity; the backlog drains later; done_within_s', () => {
   const p = { total_items: 1e6, requests: [{ name: 'SEND', mode: 'write', table: 'jobs', key: 'id', durable: true, says: 'x' }] };
   const src = 'lb = lb()\napi = server(count=2)\nq = queue()\nw = worker(count=1)\ndb = sql(size=medium, replicas=1, sync=true)\ntable db.jobs(id pk)\nwrite SEND: client > lb > api ~> q > w > db\n';
@@ -174,6 +192,7 @@ test('22.6 queues: never drop below capacity; the backlog drains later; done_wit
   assert.equal(left.verdict, 'Too Slow', 'work left in the queue at the end');
 });
 
+// Intent: the median read is a cache hit, so a slow database only shows in p99.
 test('22.4 p50: the median read is a hit, so a slow database only shows in p99', () => {
   const t = T([phase(2000, 20)], { p50_ms: { GET_LINK: 15 } });
   const four = REF.replace('count=3', 'count=4');
@@ -183,6 +202,7 @@ test('22.4 p50: the median read is a hit, so a slow database only shows in p99',
   assert.equal(r.failed.reason, 'p50');
 });
 
+// Intent: verdicts come in the specified order, including Over Budget.
 test('7.7 verdict order and Over Budget', () => {
   const r = judgeAll(REF.replace('kind=counter', 'kind=random, bits=32'), { ...P, tests: [T([phase(10, 1)], { budget_inr: 1000 })] });
   assert.equal(r.verdict, 'Wrong Answer');
@@ -193,18 +213,21 @@ test('7.7 verdict order and Over Budget', () => {
   assert.equal(b.failed.blame.part, 'db');
 });
 
+// Intent: an invalid design runs no tests.
 test('Invalid Design: tests do not run', () => {
   const r = judgeAll('nonsense', { ...P, tests: [T([phase(1, 1)])] });
   assert.equal(r.verdict, 'Invalid Design');
   assert.equal(r.errors[0].code, 'E002');
 });
 
+// Intent: tips are verified by re-running and never reveal the number that worked.
 test('22.9 tips are checked by re-running, and never contain the number that worked', () => {
   const r = judgeAll(REF.replace('count=3', 'count=1'), { ...P, tests: [T([phase(1500, 15)])] });
   assert.equal(r.tip, 'More capacity in "api" would fix this.');
   assert.doesNotMatch(r.tip, /\d/);
 });
 
+// Intent: Accepted shows the tightest margin; a near miss says how close.
 test('21.6 margins: Accepted shows the tightest promise; a near miss says how close', () => {
   const ok = judgeAll(REF, { ...P, tests: [T([phase(2000, 20)], { p99_ms: { GET_LINK: 90 } })] });
   assert.equal(ok.tightest.text, 'Tightest promise: GET_LINK p99, 16 % to spare.');
@@ -212,6 +235,7 @@ test('21.6 margins: Accepted shows the tightest promise; a near miss says how cl
   assert.equal(close.close.text, 'Close: only 5 % over.');
 });
 
+// Intent: hidden test detail never reaches the browser; free accounts see title and reason only.
 test('hidden detail is stripped for the browser; a free account sees title and reason only', () => {
   const r = judgeAll(REF.replace('count=3', 'count=1'), { ...P, tests: [{ ...T([phase(2000, 20)]), hidden: true }] }, { all: true });
   const full = stripHidden(r), free = stripHidden(r, { full: false });
@@ -221,11 +245,13 @@ test('hidden detail is stripped for the browser; a free account sees title and r
   assert.equal(r.judge_version, JUDGE_VERSION);
 });
 
+// Intent: zero rates, empty tests and every number stay finite.
 test('22.7 edge rules: zero rates, a test with no traffic, and every number finite', () => {
   const r = judgeAll(REF, { ...P, tests: [T([phase(0, 0)], { p99_ms: { GET_LINK: 10 } })] });
   assert.equal(r.verdict, 'Accepted');
 });
 
+// Intent: the same input gives the same result every time.
 test('determinism: the same input, the same result, 100 times', () => {
   const p = { ...P, tests: [T([phase(2000, 20), phase(3000, 30, { events: [{ kill_role: 'server' }, { flush_role: 'cache' }] })], { p99_ms: { GET_LINK: 100 }, availability: { GET_LINK: 0.99 } })] };
   const first = JSON.stringify(judgeAll(REF, p));
@@ -245,6 +271,7 @@ const STRESS = T([phase(1500, 15), phase(3000, 30), phase(2000, 20, { events: [{
 const worst = (src) => { const j = judge(design(src), P, STRESS); return { p99: j.worst.GET_LINK?.p99 ?? Infinity, out: j.run.segments.some((s) => s.perRequest.GET_LINK?.outage), avail: j.findings.some((f) => f.type === 'unavailable' || f.type === 'overloaded'), cost: j.cost }; };
 const SIZES = ['small', 'medium', 'large'];
 
+// Intent: more instances, size, memory or replicas never make results worse, and cost never drops.
 test('property: more instances, bigger sizes, more memory or more replicas never make things worse; cost never drops', () => {
   for (const d of designs(500)) {
     const a = worst(srcOf(d));
@@ -258,6 +285,7 @@ test('property: more instances, bigger sizes, more memory or more replicas never
   }
 });
 
+// Intent: a looser promise never turns a pass into a fail; cost matches the spec's formula.
 test('property: a looser promise never turns a pass into a fail; cost equals section 6 recomputed', () => {
   const price = { small: 3000, medium: 6000, large: 12000 }, sql = { small: 8000, medium: 20000, large: 45000 };
   for (const d of designs(500, 11)) {
@@ -269,6 +297,7 @@ test('property: a looser promise never turns a pass into a fail; cost equals sec
   }
 });
 
+// Intent: the largest design judges in under 20 ms.
 test('speed: the largest design and a 20-phase test judge in under 20 ms', () => {
   const parts = Array.from({ length: 40 }, (_, i) => `s${i} = server(count=200, size=large)`).join('\n');
   const chain = Array.from({ length: 40 }, (_, i) => `s${i}`).join(' > ');

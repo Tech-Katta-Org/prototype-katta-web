@@ -1,3 +1,4 @@
+// Intent of this file: the judge is fair: deterministic, unaffected by naming or order, and never punishes more capacity.
 // Properties that must always hold (evaluator.md §14.4), over the fixture's designs and 50 designs made by applying
 // 1–3 mutants with a seeded generator (never Math.random).
 import test from 'node:test';
@@ -38,6 +39,7 @@ const close = (a, b, msg) => {
   assert.deepEqual(JSON.parse(JSON.stringify(a, (k, v) => (typeof v === 'number' ? 0 : v))), JSON.parse(JSON.stringify(b, (k, v) => (typeof v === 'number' ? 0 : v))), msg);
 };
 
+// Intent: the same design gives the same result, numbers stay bounded and the bill adds up.
 test('properties: deterministic, bounded, and the bill adds up', () => {
   for (const [name, d] of designs) {
     const a = evaluate(d, lab, loadOnly), b = evaluate(structuredClone(d), lab, structuredClone(loadOnly));
@@ -53,6 +55,7 @@ test('properties: deterministic, bounded, and the bill adds up', () => {
   }
 });
 
+// Intent: the order, ids and names of parts and arrows don't change the result.
 test('properties: the order of nodes and arrows, their ids and their names do not matter', () => {
   for (const [name, d] of designs) {
     const base = summary(evaluate(d, lab, loadOnly));
@@ -63,6 +66,7 @@ test('properties: the order of nodes and arrows, their ids and their names do no
   }
 });
 
+// Intent: more capacity or less traffic never makes a result worse.
 test('properties: more capacity and less traffic never hurt', () => {
   for (const [name, d] of designs) {
     const base = evaluate(d, lab, loadOnly);

@@ -1,3 +1,4 @@
+// Intent of this file: the AI review gets correct, private and stable evidence for every design.
 // Evaluator v3, the parts with no AI (tech-katta-context/22-EVALUATOR-V3.md §6, §12.5): the evidence pack of every
 // reference, wrong design and template of every problem; what redaction removes; the template review.
 import test from 'node:test';
@@ -10,6 +11,7 @@ const dir = new URL('../../../content/problems2/', import.meta.url);
 const problems = readdirSync(dir).filter((f) => /^\d{3}-.*\.json$/.test(f)).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')));
 const designs = (p) => [['reference', p.reference, 'Accepted'], ...p.wrong.map((w) => [w.name, w.source, w.expect]), ['template', p.template, 'Invalid Design']];
 
+// Intent: every design of every problem gets a well-formed evidence pack.
 test('every design of every problem gets a pack: verdict first, unique ids, a sentence and a tone on every fact', () => {
   assert.ok(problems.length >= 10);
   for (const p of problems) for (const [name, src, expect] of designs(p)) {
@@ -29,10 +31,12 @@ test('every design of every problem gets a pack: verdict first, unique ids, a se
   }
 });
 
+// Intent: the same design always gives the same pack.
 test('the same design always gives the same pack (no clock, no randomness)', () => {
   for (const p of problems.slice(0, 4)) for (const [, src] of designs(p)) assert.deepEqual(buildEvidence(src, p), buildEvidence(src, p));
 });
 
+// Intent: facts from hidden tests keep their words but lose their numbers.
 test('redaction: a fact from a hidden test keeps its words without numbers; nothing hidden survives', () => {
   let hiddenSeen = 0;
   for (const p of problems) for (const [name, src] of designs(p)) {
@@ -52,6 +56,7 @@ test('redaction: a fact from a hidden test keeps its words without numbers; noth
   assert.ok(hiddenSeen > 10, 'some designs fail hidden tests');
 });
 
+// Intent: a pack built in the browser (Run) contains no hidden fact.
 test('a pack from the visible tests only (the browser, on Run) has no hidden fact', () => {
   for (const p of problems) {
     const pack = buildEvidence(p.reference, p, { mode: 'run' });
@@ -60,12 +65,14 @@ test('a pack from the visible tests only (the browser, on Run) has no hidden fac
   }
 });
 
+// Intent: a design that doesn't compile gets its errors and nothing measured.
 test('a design that does not compile: the verdict and one fact per error, nothing measured', () => {
   const p = problems[0], pack = buildEvidence(p.template, p);
   assert.deepEqual(pack.facts.map((f) => f.kind), ['verdict', ...pack.facts.slice(1).map(() => 'static')]);
   assert.ok(pack.facts.length >= 2);
 });
 
+// Intent: the facts the review relies on are present.
 test('facts the review leans on are where they should be', () => {
   const p = problems.find((x) => x.slug === 'url-shortener');
   const ok = buildEvidence(p.reference, p), ids = ok.facts.map((f) => f.id);
@@ -77,6 +84,7 @@ test('facts the review leans on are where they should be', () => {
   assert.equal(over.facts.find((x) => x.id === 'load:api').tone, 'risk');
 });
 
+// Intent: the template review has a headline, 1-5 real items and a next step.
 test('the template review: a headline, 1 to 5 items of known kinds tied to real facts, and a next step', () => {
   for (const p of problems) for (const [name, src] of designs(p)) {
     const pack = redact(buildEvidence(src, p)), r = templateReview(pack), ids = new Set(pack.facts.map((f) => f.id));

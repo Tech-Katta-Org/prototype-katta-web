@@ -1,3 +1,4 @@
+// Intent of this file: 'Copy to my canvas' fills in a written answer that is right on every part and looks like a real answer.
 // The model answer that "Copy to my canvas" puts in Your answer (judge/model.js): for every Interview Question it is
 // graded right on every part, so a copied solution scores the written half too (the owner saw 64/100 without it).
 import test from 'node:test';
@@ -12,6 +13,7 @@ const root = fileURLToPath(new URL('../../../content/articles/', import.meta.url
 const files = []; (function walk(d) { for (const f of readdirSync(d)) { const p = path.join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.json')) files.push(p); } })(root);
 const problems = files.map((f) => JSON.parse(readFileSync(f, 'utf8'))).filter((a) => a.practice?.rubric);
 
+// Intent: the copied model answer earns full marks on every part a problem asks.
 test('every problem with a graded answer: the model answer is right on every part', () => {
   assert.ok(problems.length >= 22);
   for (const a of problems) {
@@ -23,6 +25,7 @@ test('every problem with a graded answer: the model answer is right on every par
   }
 });
 
+// Intent: copied API paths are concrete paths, not regex patterns, and numbers sit inside their ranges.
 test('API paths are concrete and accepted by the rubric\'s own pattern; numbers sit inside their range', () => {
   for (const a of problems) {
     const r = a.practice.rubric, m = modelAnswer(r);

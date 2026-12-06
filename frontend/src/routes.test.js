@@ -1,9 +1,11 @@
+// Intent of this file: old and new addresses of lab pages resolve to the right page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { routeKey, pathFor, fromLab } from './routes.js';
 
 const at = (url) => { const u = new URL(url, 'https://tech.katta.cc'); return { href: u.href, pathname: u.pathname }; };
 
+// Intent: a route key is read from the path, or from the hash when present.
 test('a route key comes from the path, or from the hash when there is one', () => {
   assert.equal(routeKey(at('/dashboard/')), '');
   assert.equal(routeKey(at('/dashboard')), '');
@@ -18,6 +20,7 @@ test('a route key comes from the path, or from the hash when there is one', () =
   assert.equal(routeKey(at('/dashboard/%E0%A4')), '');
 });
 
+// Intent: path addresses have a trailing slash and round-trip.
 test('the path form has a trailing slash and round-trips', () => {
   assert.equal(pathFor(''), '/dashboard/');
   assert.equal(pathFor('concepts'), '/dashboard/concepts/');
@@ -25,11 +28,13 @@ test('the path form has a trailing slash and round-trips', () => {
   for (const k of ['', 'real-systems', 'interview-questions/url-shortener', 'problems/menu-search']) assert.equal(routeKey(at(pathFor(k))), k);
 });
 
+// Intent: each challenge has its own address under Problems.
 test('a challenge has its own address under Problems', () => {
   assert.equal(pathFor('problems/challenge/one-server'), '/dashboard/problems/challenge/one-server/');
   assert.equal(routeKey(at('/dashboard/problems/challenge/one-server/')), 'problems/challenge/one-server');
 });
 
+// Intent: old Lab links open the challenge, or the problem it became.
 test('old Lab links open the challenge on Problems, or the problem it became', () => {
   const problems = ['ind-vs-pak', 'url-shortener'];
   assert.equal(fromLab('lab', problems), 'problems');

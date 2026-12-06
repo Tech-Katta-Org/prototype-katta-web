@@ -1,3 +1,4 @@
+// Intent of this file: calls to other companies, doing things twice and consistency across stores are judged correctly.
 // v2 evaluator, phase 4: other companies (external services, call steps), doing something twice, two stores, order
 // (tech-katta-context/evaluator.md §5.6 external, §7.5 call, §8.13 externalDown, §10.4–10.6).
 import test from 'node:test';
@@ -21,6 +22,7 @@ const base = (db = {}, ext = {}) => ({ nodes: [N('c', 'client'), N('app', 'serve
 const findings = (d, p, t = {}) => { const c = compile(d, lab, p), test = { hours: 1, startHour: 12, traffic: { rps: 100, pattern: 'steady' }, ...t }; return analyse(c, p, lab, [{ test, sim: simulateTest(c, lab, p, test) }]); };
 const codes = (fs) => fs.map((f) => `${f.code}:${f.severity}`);
 
+// Intent: a call to an outside service needs an arrow to one of its kind; one that can wait may be queued.
 test('a call needs an arrow to an external service of its kind; a call that can wait may go behind a queue', () => {
   let r = compile(base(), lab, PAY([put(), charge()]));
   assert.equal(r.plans.pay.ok, true, r.plans.pay.error?.message);
@@ -35,6 +37,7 @@ test('a call needs an arrow to an external service of its kind; a call that can 
   assert.equal(r.plans.pay.ok, true); assert.equal(r.plans.pay.steps.c1.sync, false);
 });
 
+// Intent: an outside service's limit, errors, latency, price and outages are applied.
 test('an external service: its limit, its error rate, its latency, its price, and externalDown', () => {
   const p = PAY([put(), charge()]);
   const run = (ext, t) => { const c = compile(base({}, ext), lab, p); return simulateTest(c, lab, p, { hours: 1, startHour: 12, traffic: { rps: 100, pattern: 'steady' }, ...t }); };
@@ -49,6 +52,7 @@ test('an external service: its limit, its error rate, its latency, its price, an
   assert.equal(s.timeline.ops.pay.ok[12], 0); assert.equal(s.timeline.ops.pay.ok[25], 1);
 });
 
+// Intent: doing something twice (retries, redelivery, outside calls) is caught, and the safe versions pass.
 test('doing something twice (F_DOUBLE): client retries, redelivery, external calls; and the safe versions', () => {
   const once = { effect: 'once', idempotencyField: 'request_id' };
   // a retried write with nothing to refuse the second one
@@ -75,6 +79,7 @@ test('doing something twice (F_DOUBLE): client retries, redelivery, external cal
   assert.ok(!codes(findings(base(), PAY([put()]))).some((c) => c.startsWith('F_DOUBLE')));
 });
 
+// Intent: two stores without a transaction, a call before saving and queue ordering are caught.
 test('two stores without a transaction, a call before saving, and order through a queue', () => {
   const two = base(); two.nodes.push(N('es', 'database', { engine: 'opensearch', schema: { tables: [{ name: 'orders', fields: F('id amount:int'), key: ['id'] }] } })); two.edges.push({ from: 'app', to: 'es' });
   const read = { id: 'find', name: 'Find', kind: 'read', share: 0, steps: [{ id: 'r', op: 'query', entity: 'orders', where: { amount: 3 }, fields: ['id'] }], respond: { status: 200, body: {} } };
@@ -93,6 +98,7 @@ test('two stores without a transaction, a call before saving, and order through 
   assert.ok(!codes(findings(q('standard'), PAY([put({ timing: 'defer', cond: { amount: { gte: 0 } } })], { ordered: { by: 'id' } }))).some((c) => c.startsWith('F_ORDER')), 'a condition on a sequence keeps order');
 });
 
+// Intent: webhooks start at the other company; a conditional transaction is safe to repeat.
 test('webhooks start at the other company and follow the test traffic; a conditional transaction is repeat-safe', () => {
   const paid = { id: 'paid', name: 'Payment confirmed', kind: 'write', source: 'external', share: 0.5, effect: 'once', steps: [{ id: 't', op: 'tx', steps: [
     { id: 'a', op: 'update', entity: 'orders', by: { id: 'o1' }, set: { amount: 9 }, cond: { amount: { eq: 5 } } }] }], respond: { status: 200, body: {} } };
@@ -109,6 +115,7 @@ test('webhooks start at the other company and follow the test traffic; a conditi
   assert.equal(compile(none, lab, { ...p, operations: [paid] }).plans.paid.error.message, 'Payment confirmed comes from another company: connect its service (it is on the canvas already) to your design.');
 });
 
+// Intent: transactions are not mistaken for dual writes; queued calls are timed; outages age the wait.
 test('a transaction writes each part to its own table (no false dual write); calls behind a queue are timed; an outage ages the wait', () => {
   const LEDGER = { tables: [...ORDERS().tables, { name: 'ledger', fields: F('id order_id amount:int'), key: ['id'] }] };
   const tx = { id: 't', op: 'tx', steps: [put(), { id: 'l', op: 'put', entity: 'ledger', values: { id: 'l1', order_id: 'o9', amount: 3 } }] };

@@ -1,3 +1,4 @@
+// Intent of this file: this week's incident and the drills rotate predictably.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isoWeek, isoWeeksIn, weeklyIncident } from '../scripts/weekly.js';
@@ -6,6 +7,7 @@ import { INCIDENTS } from '../scripts/sim.js';
 
 const d = (s) => new Date(`${s}T12:00:00Z`);
 
+// Intent: weeks start on Monday and the Thursday decides the year (ISO weeks).
 test('ISO weeks: Monday starts the week, and the Thursday decides the year', () => {
   assert.deepEqual(isoWeek(d('2026-11-28')), { year: 2026, week: 48 });
   assert.deepEqual(isoWeek(d('2026-11-30')), { year: 2026, week: 49 }); // a Monday
@@ -16,6 +18,7 @@ test('ISO weeks: Monday starts the week, and the Thursday decides the year', () 
   assert.equal(isoWeeksIn(2026), 53); assert.equal(isoWeeksIn(2027), 52);
 });
 
+// Intent: the incident is the same all week and changes on Monday, in turn.
 test("this week's incident: the same all week, the next one on Monday, every incident in turn, nothing stored", () => {
   const pick = (s) => weeklyIncident(d(s)).incident.id;
   assert.equal(pick('2026-11-30'), pick('2026-12-06'), 'Monday to Sunday');
@@ -26,6 +29,7 @@ test("this week's incident: the same all week, the next one on Monday, every inc
   assert.equal(weeklyIncident(d('2026-11-28')).week, 48);
 });
 
+// Intent: the next drill is the first one not seen, wrapping round.
 test('drills: the next card is the first one not seen yet, wrapping round', () => {
   const ds = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
   assert.equal(nextCard(ds, [], -1), 0);

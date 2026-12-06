@@ -1,3 +1,4 @@
+// Intent of this file: arrows on the canvas carry sensible protocols and labels that don't affect judging.
 // Arrows' protocols and labels (protocols.js): the usual protocol for each pair of parts, what a saved arrow
 // keeps, and that the judge's view of a design (shape, cleanDesign2) never sees them.
 import test from"node:test";import assert from"node:assert/strict";import{readFileSync}from"node:fs";
@@ -6,6 +7,7 @@ import{cleanDesign,readStore}from"./store.js";import{sameDesign}from"../judge/ju
 const lab=JSON.parse(readFileSync(new URL("../../../content/lab.json",import.meta.url)));
 lab.eval=JSON.parse(readFileSync(new URL("../../../content/eval.json",import.meta.url)));
 
+// Intent: every part pair gets a known protocol, the usual one by default.
 test("every part pair gets a known protocol, and the usual ones are the expected ones",()=>{
   const types=Object.keys(evalCatalogue(lab));assert.ok(types.length>=15);
   for(const a of types)for(const b of types)assert.ok(PROTOCOL[inferProtocol(a,b)],`${a}→${b}`);
@@ -17,6 +19,7 @@ test("every part pair gets a known protocol, and the usual ones are the expected
   assert.equal(t("server","pubsub"),"Pub/Sub");assert.equal(t("server","external"),"HTTPS");assert.equal(t("external","server"),"Webhook");
 });
 
+// Intent: a chosen protocol wins; an unknown one falls back.
 test("a chosen protocol wins over the usual one; an unknown one falls back",()=>{
   assert.equal(protocolOf({protocol:"graphql"},"client","lb").id,"graphql");
   assert.equal(protocolOf({protocol:"carrier-pigeon"},"client","lb").id,"https");
@@ -24,12 +27,14 @@ test("a chosen protocol wins over the usual one; an unknown one falls back",()=>
   assert.equal(new Set(PROTOCOLS.map(p=>p.id)).size,PROTOCOLS.length);
 });
 
+// Intent: labels are printable and short; bad ones are dropped.
 test("labels are printable, collapsed and short; bad protocols and empty labels are dropped",()=>{
   assert.equal(cleanLabel("  GET\n /{code}\u2028 "),"GET /{code}");assert.equal(cleanLabel("x".repeat(80)).length,MAX_LABEL);
   assert.equal(cleanLabel(42),"");assert.deepEqual(cleanArrowLook({protocol:"grpc",label:" OrderCreated "}),{protocol:"grpc",label:"OrderCreated"});
   assert.deepEqual(cleanArrowLook({protocol:"__proto__",label:"   "}),{});assert.deepEqual(cleanArrowLook(null),{});
 });
 
+// Intent: saved arrows keep protocol and label, and the judge ignores them.
 test("a saved arrow keeps its protocol and label (v1 and v2 designs), and the judge's view ignores them",()=>{
   const nodes=[{id:"c",type:"client",x:0,y:0,config:{}},{id:"s",type:"server",x:240,y:0,config:{}},{id:"db",type:"database",x:480,y:0,config:{}}];
   const edges=[{from:"c",to:"s",protocol:"grpc",label:"POST /links"},{from:"s",to:"db",protocol:"nope",label:""},{from:"c",to:"s",protocol:"sse"}];

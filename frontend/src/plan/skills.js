@@ -17,8 +17,8 @@ export function skillOf(t) {
   return 'scale';
 }
 
-// How many tests of each kind each problem has: [function, scale, resilience, cost]. Kept in step with the content
-// by skills.test.js, which fails and prints the new table when a problem's tests change.
+// How many tests of each kind each problem has: [function, scale, resilience, cost]. Used only by the old app's Problems
+// page (src/problems.jsx), which the site no longer serves, so no test keeps this table in step with the content (2026-12-06).
 export const MIX = {
   'ad-clicks': [2, 3, 1, 1], 'chat-app': [3, 3, 1, 1], 'coding-judge': [2, 3, 2, 1], 'dating-swipes': [2, 3, 2, 1],
   'file-sync': [3, 3, 2, 1], 'grocery-delivery': [2, 3, 2, 1], 'ind-vs-pak': [2, 3, 1, 1], 'job-scheduler': [3, 3, 3, 1],

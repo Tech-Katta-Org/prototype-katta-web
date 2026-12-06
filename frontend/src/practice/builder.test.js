@@ -1,3 +1,4 @@
+// Intent of this file: the tap-to-build editor produces the same designs as typing them.
 // The Builder's logic (spec 20.9): text → Builder → text keeps the design; rename and delete reach every use; generated
 // names; the "What happens next?" filter offers exactly what section 3.4 allows (table-driven over every pair of kinds);
 // and problem 1's reference can be built from its template with these operations alone (taps only).
@@ -16,6 +17,7 @@ const text = (p) => B.write(p, problem);
 
 const DIR = new URL("../../../content/problems2/", import.meta.url);
 const all = JSON.parse(readFileSync(new URL("index.json", DIR), "utf8")).problems.map((f) => JSON.parse(readFileSync(new URL(`${f}.json`, DIR), "utf8")));
+// Intent: text to builder and back keeps every reference and wrong design.
 test("text → Builder → text keeps every reference and wrong design of every problem", () => {
   for (const p of all) for (const src of [p.reference, ...p.wrong.map((w) => w.source)]) {
     const once = B.write(B.read(src), p);
@@ -24,6 +26,7 @@ test("text → Builder → text keeps every reference and wrong design of every 
   }
 });
 
+// Intent: new parts get predictable names.
 test("generated names: lb, api, db … then 2, 3", () => {
   let p = B.read("");
   for (const k of KIND_NAMES) ({ parsed: p } = B.addPart(p, k));
@@ -32,6 +35,7 @@ test("generated names: lb, api, db … then 2, 3", () => {
   assert.deepEqual(B.parts(p).slice(-2).map((s) => s.name), ["api2", "api3"]);
 });
 
+// Intent: renaming a part updates every route, clause and table.
 test("rename reaches every route, then-clause and table", () => {
   const t = text(B.renamePart(B.read(problem.reference), "cache", "hot"));
   assert.match(t, /^hot +\= cache\(/m);
@@ -41,6 +45,7 @@ test("rename reaches every route, then-clause and table", () => {
   assert.match(t2, /^table main\.links/m);
 });
 
+// Intent: deleting a part removes it from routes and joins its neighbours.
 test("delete with uses: removed from routes, neighbours joined with >, its then-clause dropped", () => {
   const p = B.read(problem.reference);
   assert.deepEqual(B.usesOf(p, "cache"), ["GET_LINK", "CREATE_LINK"]);
@@ -58,6 +63,7 @@ const after = (lastKind, mode, cdnOk = false) => {
   const c = B.candidates(p, problem, req);
   return Object.fromEntries(c.list.map((x) => [x.kind, x.rows.map((r) => r.op).join("")]));
 };
+// Intent: the 'what happens next' table covers every kind of last hop.
 test("what happens next: a table over every kind of last hop", () => {
   assert.deepEqual(after("client", "read"), { lb: ">", server: ">", cache: ">", sql: ">", nosql: ">", objectstore: ">" });
   assert.deepEqual(after("client", "read", true).cdn, ">");
@@ -76,6 +82,7 @@ test("what happens next: a table over every kind of last hop", () => {
   assert.ok(B.candidates(B.read(ALL), problem, GET).list.find((x) => x.kind === "sql").replicaOk);
 });
 
+// Intent: problem 1's reference can be built by taps alone and is Accepted.
 test("problem 1's reference, built from the template with taps alone, is Accepted", () => {
   let p = B.read(problem.template), name;
   // + Add: cache, database, id generator
@@ -103,6 +110,7 @@ test("problem 1's reference, built from the template with taps alone, is Accepte
   assert.equal(canonical(t, problem), canonical(problem.reference, problem));
 });
 
+// Intent: the consequence lines quote the judge's own numbers.
 test("consequence lines speak the judge's numbers", () => {
   const p = B.read(problem.reference), by = (n) => B.parts(p).find((s) => s.name === n);
   assert.equal(B.consequence(by("api"), problem), "4 × 1,000 = 4,000 requests a second · ₹24,000");

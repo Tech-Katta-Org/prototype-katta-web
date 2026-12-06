@@ -1,3 +1,4 @@
+// Intent of this file: the judge plans each call through the design: which store answers it and which arrows it follows.
 // v2 evaluator, phase 1: access paths, compile and trace (tech-katta-context/evaluator.md §7, §9, §14.1, §15).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,6 +24,7 @@ const users = P('users', 5e7), small = P('users', 20000);
 const path = (engine, table, step, practice = users) => accessPath(DB('d', engine, [table]), table, step, practice, lab);
 const get = (by) => ({ id: 's', op: 'get', entity: 'users', by, fields: ['name'] });
 
+// Intent: reads by key, index, searchable field or small scan are recognised.
 test('access: get by the key, an index, every field searchable, a small scan', () => {
   const t = T('users', 'id name email', ['id'], { indexes: [{ fields: ['email'], kind: 'btree' }] });
   let a = path('postgres', t, get({ id: 'u1' }));
@@ -40,6 +42,7 @@ test('access: get by the key, an index, every field searchable, a small scan', (
   near(a.work, 5, 'a scan costs at least 5 units');
 });
 
+// Intent: a query with no access path is reported in that engine's words.
 test('access: no path, in the words of each engine', () => {
   let a = path('postgres', T('users', 'id name email', ['id']), get({ email: 'a@b' }));
   assert.equal(a.ok, false);
@@ -55,6 +58,7 @@ test('access: no path, in the words of each engine', () => {
   assert.match(a.why, /^S3 can only get and put whole objects/);
 });
 
+// Intent: ordered and range queries are planned correctly, or refused.
 test('access: queries in order, by key range, index range, sorted in memory, or not at all', () => {
   const q = (extra) => ({ id: 's', op: 'query', entity: 'users', where: { team: 't1' }, order: { field: 'at', desc: true }, limit: 10, fields: ['id'], ...extra });
   let a = path('dynamodb', T('users', 'team id at:time', ['team'], { sortKey: 'at' }), q({ matches: 500 }));
@@ -70,6 +74,7 @@ test('access: queries in order, by key range, index range, sorted in memory, or 
   assert.match(a.why, /make at the sort key/);
 });
 
+// Intent: nearby and text searches need the right store.
 test('access: near a point and by words', () => {
   const nearQ = { id: 's', op: 'query', entity: 'users', near: { field: 'loc', at: [19, 72], km: 5 }, limit: 20, matches: 40, fields: ['id'] };
   const textQ = { id: 's', op: 'query', entity: 'users', text: { field: 'bio', q: 'chai' }, limit: 20, matches: 40, fields: ['id'] };
@@ -88,6 +93,7 @@ test('access: near a point and by words', () => {
   assert.equal(path('postgres', T('users', 'id loc', ['id']), nearQ).why, "loc in users isn't a location field.");
 });
 
+// Intent: sums need aggregation and a bounded number of rows.
 test('access: sums need aggregation and a bounded number of rows', () => {
   const s = (matches) => ({ id: 's', op: 'sum', entity: 'users', where: { team: 't' }, field: 'score', matches });
   const t = T('users', 'id team score:int', ['id'], { indexes: [{ fields: ['team'], kind: 'btree' }] });
@@ -97,6 +103,7 @@ test('access: sums need aggregation and a bounded number of rows', () => {
   assert.match(path('postgres', t, s(2e6)).why, /^Adding up 20 lakh rows/);
 });
 
+// Intent: writes, unique values and conditional writes are planned correctly.
 test('access: writes, unique values, conditions', () => {
   const put = (unique) => ({ id: 's', op: 'put', entity: 'users', values: { id: 'u9', email: 'x@y', name: 'X' }, ...(unique ? { unique } : {}) });
   const t = T('users', 'id name email', ['id'], { indexes: [{ fields: ['name'], kind: 'btree' }] });
@@ -116,6 +123,7 @@ test('access: writes, unique values, conditions', () => {
   assert.match(path('s3', st, upd).why, /^S3 can’t change part of an object/);
 });
 
+// Intent: files, counters and rankings go to stores that can hold them.
 test('access: files, counters and rankings', () => {
   const blob = { id: 's', op: 'blob', entity: 'users', key: { id: 'u1' }, field: 'photo', mode: 'put', bytes: 5e6 };
   const a = path('s3', T('photos', 'id photo:blob', ['id']), blob);
@@ -136,6 +144,7 @@ test('access: files, counters and rankings', () => {
   assert.equal(path('mysql', T('users', 'id score:int', ['id']), rank).why, 'Ranking users by score needs a sorted set in a cache, or an index on score.');
 });
 
+// Intent: the tables that hold an entity are found.
 test('access: which tables hold an entity', () => {
   const match = fieldMatcher(fixture);
   assert.equal(holds({ name: 'links', fields: [] }, 'links', fixture, match), true, 'by name');
@@ -154,6 +163,7 @@ const prob = (...ops) => ({ v: 2, entities: fixture.entities, aliases: fixture.a
 const LINKS = T('links', 'code long_url user_id created_at:time expires_at:time clicks:int', ['code']);
 const app = (id = 'app', cfg = {}) => N(id, 'server', { size: 'm5.large', ...cfg });
 
+// Intent: a call follows arrows in the right order (gateway before load balancer, CDN first when cacheable).
 test('compile: the arrows a call follows: API gateway before a load balancer, the CDN first for cacheable calls', () => {
   const design = { nodes: [N('c', 'client'), N('lb', 'lb'), N('gw', 'apigw'), N('cdn', 'cdn'), app(), DB('db', 'postgres', [LINKS])],
     edges: E(['c', 'lb'], ['c', 'gw'], ['c', 'cdn'], ['cdn', 'lb'], ['lb', 'app'], ['gw', 'app'], ['app', 'db']) };
@@ -171,6 +181,7 @@ test('compile: the arrows a call follows: API gateway before a load balancer, th
   assert.equal(carries({}, { id: 'x', kind: 'read' }), true);
 });
 
+// Intent: several handlers share calls; arrows that carry only some calls are followed.
 test('compile: several handlers share the calls; arrows that carry only some calls are followed', () => {
   const design = { nodes: [N('c', 'client'), N('lb', 'lb'), app('a1'), app('a2'), DB('db', 'postgres', [LINKS])],
     edges: E(['c', 'lb'], ['lb', 'a1'], ['lb', 'a2'], ['a1', 'db'], ['a2', 'db']) };
@@ -185,6 +196,7 @@ test('compile: several handlers share the calls; arrows that carry only some cal
   assert.equal(r.plans.make.root.children[0].children.map((h) => h.node).join(), 'a2');
 });
 
+// Intent: with microservices each call goes to the service that can do it.
 test('compile: microservices: each call goes to the Service that can do it', () => {
   const users = { id: 'login', name: 'Sign in', kind: 'read', share: 0, steps: [{ id: 's1', op: 'get', entity: 'users', by: { email: 'a@b' }, fields: ['name'] }], respond: { status: 200, body: { name: '$s1.name' } } };
   const p = { ...prob(OPS.find, OPS.make, users), entities: { ...fixture.entities, users: { rows: 1e6, fields: {}, sample: [{ email: 'a@b', name: 'A' }, { email: 'c@d', name: 'C' }] } } };
@@ -197,6 +209,7 @@ test('compile: microservices: each call goes to the Service that can do it', () 
   assert.match(r.plans.find.steps.s1.query, /GetItem/);
 });
 
+// Intent: reads go through a look-aside cache unless they need fresh data.
 test('compile: reads go through a look-aside cache unless the call needs fresh data', () => {
   const design = { nodes: [N('c', 'client'), app(), N('cache', 'cache', { ttlSec: 120 }), DB('db', 'postgres', [LINKS])],
     edges: E(['c', 'app'], ['app', 'cache'], ['cache', 'db'], ['app', 'db']) };
@@ -214,6 +227,7 @@ test('compile: reads go through a look-aside cache unless the call needs fresh d
   assert.deepEqual(r.plans.find.staleness.at(-1), { store: 'cache', feed: 'lookAside', cacheTtlSec: 120 });
 });
 
+// Intent: deferred steps go behind a queue and share one message.
 test('compile: deferred steps go behind a queue and share one message', () => {
   const p = prob(OPS.find, { ...OPS.make, steps: [
     { id: 's1', op: 'put', entity: 'links', values: { code: 'n1', long_url: 'https://n' } },
@@ -236,6 +250,7 @@ test('compile: deferred steps go behind a queue and share one message', () => {
   assert.equal(r.plans.make.steps.s1.sync, true);
 });
 
+// Intent: copies and feeds (primary, dual, async, look-aside) are wired; an unfed copy is an error.
 test('compile: copies and every feed (primary, dual, async, lookAside) and E_UNFED', () => {
   const search = { id: 'search', name: 'Search links', kind: 'read', share: 0, steps: [{ id: 's1', op: 'query', entity: 'links', text: { field: 'long_url', q: 'menu' }, limit: 10, fields: ['code'] }], respond: { status: 200, body: { hits: '$s1' } } };
   const p = prob(OPS.find, OPS.make, search);
@@ -267,6 +282,7 @@ test('compile: copies and every feed (primary, dual, async, lookAside) and E_UNF
   assert.equal(r.plans.search.ok, true); assert.equal(r.plans.search.steps.s1.feed, 'primary');
 });
 
+// Intent: a broken graph stops everything; a broken plan stops only its operation.
 test('compile: graph errors stop everything; plan errors stop one operation', () => {
   const p = prob(OPS.find, OPS.make), ok = (d, code) => { const r = compile(d, lab, p); assert.equal(r.ok, false); assert.equal(r.errors[0].code, code); };
   ok({ nodes: [app()], edges: [] }, 'E_NO_CLIENTS');
@@ -284,6 +300,7 @@ test('compile: graph errors stop everything; plan errors stop one operation', ()
   plan({ nodes: [N('c', 'client'), N('lb', 'lb')], edges: E(['c', 'lb']) }, 'find', 'E_NO_SOURCE', 'Find a link has nowhere to start: add the Clients.', { ...p, operations: [{ ...OPS.find, source: 'schedule' }] });
 });
 
+// Intent: transactions, sandboxes, unbuilt steps and too many paths are handled.
 test('compile: transactions, sandboxes, steps not built yet, too many paths', () => {
   const tx = { id: 'pay', name: 'Pay', kind: 'write', share: 0, steps: [{ id: 's1', op: 'tx', steps: [
     { id: 'a', op: 'update', entity: 'links', by: { code: 'ab12x' }, add: { clicks: 1 } },
@@ -313,6 +330,7 @@ test('compile: transactions, sandboxes, steps not built yet, too many paths', ()
   assert.equal(r.plans.redirect.error.code, 'E_TOO_TANGLED');
 });
 
+// Intent: uploads go straight to object storage; unused parts are reported with their cost.
 test('compile: straight to object storage; unused components are reported with their cost', () => {
   const upload = { id: 'upload', name: 'Upload a photo', kind: 'write', share: 1, steps: [{ id: 's1', op: 'blob', entity: 'photos', key: { id: 'p1' }, field: 'bytes', mode: 'put', bytes: 2e6 }], respond: { status: 200, body: {} } };
   const p = { v: 2, entities: { photos: { rows: 1e6, fields: {}, sample: [{ id: 'p0' }, { id: 'p2' }] } }, operations: [upload] };
@@ -328,6 +346,7 @@ test('compile: straight to object storage; unused components are reported with t
   assert.match(r.warnings[0].message, /^Spare cache is not used by any operation: connect it or remove it\. It still costs \$\d[\d,]* a month\.$/);
 });
 
+// Intent: the same design always gives the same plan.
 test('compile: the same input gives the same plans; hop ids are stable', () => {
   const a = compile(fixture.reference, lab, fixture), b = compile(structuredClone(fixture.reference), lab, structuredClone(fixture));
   const strip = (r) => JSON.stringify({ plans: r.plans, copies: r.copies, warnings: r.warnings });
@@ -340,6 +359,7 @@ test('compile: the same input gives the same plans; hop ids are stable', () => {
 const traceTests = fixture.tests.filter((t) => t.op);
 const runAll = (design) => { const c = compile(design, lab, fixture); return Object.fromEntries(traceTests.map((t) => [t.id, runTrace(c, fixture, t, lab)])); };
 
+// Intent: the reference passes every trace test.
 test('trace: the reference design passes every trace test', () => {
   const r = runAll(fixture.reference);
   for (const t of traceTests) assert.equal(r[t.id].ok, true, `${t.id}: ${r[t.id].why.join(' ')}`);
@@ -354,6 +374,7 @@ test('trace: the reference design passes every trace test', () => {
   assert.ok(trace.every((e, i) => e.n === i));
 });
 
+// Intent: each wrong design fails its trace test with the right message.
 test('trace: each wrong design fails its test with the right message', () => {
   const why = (name, test) => runAll(fixture.wrong.find((w) => w.name === name))[test];
   let r = why('No database', 'api-redirect');
@@ -372,6 +393,7 @@ test('trace: each wrong design fails its test with the right message', () => {
   for (const w of fixture.wrong.filter((x) => traceTests.some((t) => t.id === x.fails))) assert.equal(runAll(w)[w.fails].ok, false, `${w.name} must fail ${w.fails}`);
 });
 
+// Intent: deferred steps run after the response and are shown after it.
 test('trace: deferred steps are applied after answering and shown after the response', () => {
   const p = structuredClone(fixture);
   p.entities.stats = { rows: 1000, fields: {}, sample: [{ day: 'd1', made: 0 }, { day: 'd2', made: 3 }] };
@@ -387,6 +409,7 @@ test('trace: deferred steps are applied after answering and shown after the resp
   assert.ok(r.trace.slice(0, reply).every((e) => !e.after));
 });
 
+// Intent: an unknown operation or unplannable design fails cleanly, without throwing.
 test('trace: an unknown operation or an unplannable design fails without throwing', () => {
   const c = compile(fixture.reference, lab, fixture);
   assert.match(runTrace(c, fixture, { id: 'x', op: 'nope' }, lab).error, /names no operation/);

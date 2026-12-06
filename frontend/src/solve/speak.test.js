@@ -1,7 +1,9 @@
+// Intent of this file: the spoken-answer practice outline fits the problem.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { speakOutline, mmss, pickMime, SPEAK_MAX } from './speak.js';
 
+// Intent: the outline uses the problem's own steps.
 test('the outline uses the problem\'s own estimates and fits two minutes', () => {
   const o = speakOutline({ rubric: { est: [{ label: 'New links a second' }, { label: 'Redirects a second at peak' }, { label: 'x' }] } });
   assert.match(o[1][1], /new links a second and redirects a second at peak/);
@@ -9,6 +11,7 @@ test('the outline uses the problem\'s own estimates and fits two minutes', () =>
   assert.match(speakOutline(null)[1][1], /requests a second/);
 });
 
+// Intent: time and format helpers are correct.
 test('time and format helpers', () => {
   assert.equal(mmss(0), '0:00'); assert.equal(mmss(75.4), '1:15'); assert.equal(mmss(120), '2:00');
   assert.equal(pickMime((m) => m === 'audio/mp4'), 'audio/mp4');

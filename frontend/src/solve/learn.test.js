@@ -1,3 +1,4 @@
+// Intent of this file: 'learn more' links from problems lead to real article sections.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -5,6 +6,7 @@ import { RULES, ARTICLES, learnLinks } from './learn.js';
 const dir = new URL('../../../content/articles/', import.meta.url);
 const read = (sec, slug) => JSON.parse(readFileSync(new URL(`${sec}/${slug}.json`, dir)));
 
+// Intent: every link names an article and a heading that exist.
 test('every link names an article and an h2 that exist', () => {
   const targets = [...RULES.map(([, s, g, h]) => [s, g, h]), ['concepts', 'numbers-to-know', 'Using numbers well'], ['concepts', 'api-design', 'REST endpoints'], ['interview-questions', 'how-to-answer', '1. Requirements']];
   for (const [sec, slug, h] of targets) {
@@ -14,6 +16,7 @@ test('every link names an article and an h2 that exist', () => {
   }
 });
 
+// Intent: hints link to the concept they use.
 test('hints link to what they use', () => {
   const at = (h) => learnLinks(h).map((l) => `${l.slug}#${l.at}`);
   assert.deepEqual(at({ step: 'design', x: 'Put a Cache between the Service and the database.' }), ['caching#Where to cache']);
@@ -22,6 +25,7 @@ test('hints link to what they use', () => {
   assert.match(learnLinks({ step: 'design', x: 'a cache' })[0].href, /^\/dashboard\/concepts\/caching\/\?at=Where%20to%20cache$/);
 });
 
+// Intent: most hints have a link.
 test('most hints in the problems get a link', () => {
   const qs = new URL('interview-questions/', dir);
   let n = 0, linked = 0;

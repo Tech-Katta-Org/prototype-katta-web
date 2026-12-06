@@ -1,18 +1,22 @@
+// Intent of this file: designs saved in the browser always load: bad, old or hostile data is repaired, never trusted, never a crash.
 import test from"node:test";import assert from"node:assert/strict";import{readFileSync}from"node:fs";
 import{readStore,cleanDesign}from"./store.js";
 const lab=JSON.parse(readFileSync(new URL("../../../content/lab.json",import.meta.url)));
 
+// Intent: missing or corrupt storage opens an empty canvas instead of crashing the page.
 test("missing, broken or foreign data gives an empty store instead of a crash",()=>{
   for(const raw of [null,"","{","null","42","[]",'"x"','{"designs":null}','{"designs":[1,2]}','{"designs":{"a":null,"b":7}}'])
     {const s=readStore(raw,lab);assert.equal(s.version,1,raw);assert.equal(s.current,undefined,raw);assert.deepEqual(Object.keys(s.designs),[],raw)}
 });
 
+// Intent: a valid saved design comes back exactly as the learner left it.
 test("a good saved design survives unchanged",()=>{
   const ex=lab.example,d={id:"d1",name:ex.name,updated:5,nodes:ex.nodes,edges:ex.edges};
   const s=readStore(JSON.stringify({current:"d1",designs:{d1:{...d,credit:{spent:12.5,hours:3}}}}),lab);
   assert.equal(s.current,"d1");assert.deepEqual(s.designs.d1,d,"the credit an old (v1) design spent is dropped");
 });
 
+// Intent: unknown parts, duplicate ids, bad settings and illegal arrows are fixed or dropped on load.
 test("bad parts are repaired or dropped: unknown types, duplicate ids, bad settings, illegal edges",()=>{
   const d={name:"",updated:"yesterday",credit:{spent:-4,hours:"x"},nodes:[
     {id:"c",type:"client",x:"a",config:{rps:1e12}},{id:"c",type:"client"},{id:"q",type:"teleporter"},{type:"server"},
@@ -28,11 +32,13 @@ test("bad parts are repaired or dropped: unknown types, duplicate ids, bad setti
   assert.deepEqual(out.edges,[{from:"c",to:"s"},{from:"s",to:"db"}]);
 });
 
+// Intent: the 'current design' pointer never points at a design that no longer exists.
 test("current falls back to a design that exists",()=>{
   const s=readStore(JSON.stringify({current:"gone",designs:{a:{nodes:[],edges:[]}}}),lab);
   assert.equal(s.current,"a");
 });
 
+// Intent: ids that look like object keys (__proto__ etc.) are plain data, so saved data can't pollute objects.
 test("prototype-looking ids and types are treated as plain data",()=>{
   const raw='{"current":"constructor","designs":{"__proto__":{"name":"P","nodes":[{"id":"a","type":"constructor"},{"id":"toString","type":"client"}],"edges":[{"from":"toString","to":"constructor"},{"from":{"x":1},"to":"a"}]}}}';
   const s=readStore(raw,lab);
@@ -43,11 +49,13 @@ test("prototype-looking ids and types are treated as plain data",()=>{
   assert.equal(JSON.parse(JSON.stringify(s)).designs["__proto__"].name,"P","survives a save");
 });
 
+// Intent: old cache settings that no longer mean anything are dropped; the cache's size is kept.
 test("a cache keeps its size; the v1 hit and write percentages are dropped",()=>{
   const out=cleanDesign({nodes:[{id:"k",type:"cache",config:{hitPct:250,writePct:-3,size:"cache.m5.large"}}],edges:[]},lab,"x");
   assert.deepEqual(out.nodes[0].config,{size:"cache.m5.large"});
 });
 
+// Intent: traffic pattern and autoscaling values out of range are repaired.
 test("traffic pattern and autoscaling settings are repaired",()=>{
   const out=cleanDesign({nodes:[{id:"c",type:"client",config:{rps:10,pattern:"meals"}},{id:"d",type:"client",config:{pattern:"nope"}},
     {id:"s",type:"server",config:{count:4,maxCount:2,autoscale:true}},{id:"t",type:"server",config:{autoscale:"yes",maxCount:500}}],edges:[]},lab,"x");
@@ -57,52 +65,61 @@ test("traffic pattern and autoscaling settings are repaired",()=>{
   assert.deepEqual(out.nodes[3].config,{maxCount:50});
 });
 
+// Intent: cache policies survive only if the catalogue still knows them.
 test("cache write policy and down behaviour are kept only when the catalogue knows them",()=>{
   const out=cleanDesign({nodes:[{id:"k",type:"cache",config:{writePolicy:"back",onDown:"fail"}},{id:"j",type:"cache",config:{writePolicy:"around",onDown:{}}}],edges:[]},lab,"x");
   assert.deepEqual(out.nodes[0].config,{writePolicy:"back",onDown:"fail"});
   assert.deepEqual(out.nodes[1].config,{});
 });
 
+// Intent: a design linked to a challenge that was removed loses the link instead of breaking.
 test("a design keeps its challenge only while the catalogue has that challenge",()=>{
   assert.equal(cleanDesign({nodes:[],edges:[],challenge:"flash-sale"},lab,"x").challenge,"flash-sale");
   assert.equal(cleanDesign({nodes:[],edges:[],challenge:"gone"},lab,"x").challenge,undefined);
   assert.equal(cleanDesign({nodes:[],edges:[],challenge:{}},lab,"x").challenge,undefined);
 });
 
+// Intent: a design remembers which problem it was opened for, if that is a real slug.
 test("a design keeps the problem it was opened for, if it looks like an article slug",()=>{
   assert.equal(cleanDesign({nodes:[],edges:[],problem:"url-shortener"},lab,"x").problem,"url-shortener");
   assert.equal(cleanDesign({nodes:[],edges:[],problem:"../x"},lab,"x").problem,undefined);
   assert.equal(cleanDesign({nodes:[],edges:[],problem:{}},lab,"x").problem,undefined);
 });
 
+// Intent: huge or absurd saved designs are cut down so one bad save can't freeze the page.
 test("huge or absurd saved designs are cut down (QA M5, L7)",()=>{
   const out=cleanDesign({nodes:Array.from({length:500},(_,i)=>({id:"n"+i,type:"server",x:1e308,y:-5})),edges:[]},lab,"x");
   assert.equal(out.nodes.length,200);
   assert.deepEqual([out.nodes[0].x,out.nodes[0].y],[0,-5]);
 });
 
+// Intent: read replica counts stay inside the catalogue's range.
 test("read replicas are kept within the catalogue's range; nonsense is dropped",()=>{
   const d=cleanDesign({nodes:[{id:"a",type:"database",config:{replicas:9,writePct:30}},{id:"b",type:"database",config:{replicas:"two",writePct:-5}}],edges:[]},lab,"x");
   assert.deepEqual(d.nodes[0].config,{replicas:5},"the v1 writes % is dropped");
   assert.deepEqual(d.nodes[1].config,{});
 });
 
+// Intent: settings only the first version used are dropped from old designs.
 test("the v1 settings (roles, queries per request) are dropped from old designs",()=>{
   const d=cleanDesign({nodes:[{id:"a",type:"database",config:{role:"geo"}},{id:"c",type:"server",config:{role:"websocket",queriesPerRequest:3,count:2}}],edges:[]},lab,"x");
   assert.equal(d.nodes[0].config.role,undefined);assert.deepEqual(d.nodes[1].config,{count:2});
 });
 
+// Intent: a part's own name stays short and printable.
 test("a component's own name is kept short and printable; blank means none",()=>{
   const long="x".repeat(60);
   const d=cleanDesign({nodes:[{id:"a",type:"server",name:"  Orders\n API  "},{id:"b",type:"server",name:long},{id:"c",type:"server",name:"   "},{id:"d",type:"server",name:42}],edges:[]},lab,"x");
   assert.equal(d.nodes[0].name,"Orders API");assert.equal(d.nodes[1].name.length,40);assert.equal(d.nodes[2].name,undefined);assert.equal(d.nodes[3].name,undefined);
 });
 
+// Intent: an engine and size survive only when they go together.
 test("an engine is kept when known, and a size only if it belongs to that engine",()=>{
   const d=cleanDesign({nodes:[{id:"a",type:"database",config:{engine:"mongodb",size:"docdb.r6g.large"}},{id:"b",type:"database",config:{engine:"mongodb",size:"db.m5.large"}},{id:"c",type:"database",config:{engine:"oracle",size:"db.m5.large"}}],edges:[]},lab,"x");
   assert.deepEqual(d.nodes[0].config,{engine:"mongodb",size:"docdb.r6g.large"});assert.deepEqual(d.nodes[1].config,{engine:"mongodb"});assert.deepEqual(d.nodes[2].config,{size:"db.m5.large"});
 });
 
+// Intent: only databases keep a schema.
 test("a database's schema is cleaned and kept; other components get none",()=>{
   const d=cleanDesign({nodes:[{id:"a",type:"database",config:{engine:"dynamodb",schema:{tables:[{name:"links",fields:[{name:"code",type:"string"}],key:["code"]}]}}},{id:"b",type:"server",config:{schema:{tables:[{name:"x",fields:[]}]}}}],edges:[]},lab,"x");
   assert.deepEqual(d.nodes[0].config.schema,{tables:[{name:"links",fields:[{name:"code",type:"string"}],key:["code"]}]});assert.equal(d.nodes[1].config.schema,undefined);
@@ -110,6 +127,7 @@ test("a database's schema is cleaned and kept; other components get none",()=>{
 
 // A design of a v2 problem (v: 2) keeps its v2 settings and arrow carries (evaluator.md §12.1 point 5).
 import{readFileSync as rf2}from"node:fs";
+// Intent: new-format designs keep their settings; old-format designs load unchanged.
 test("v2 designs keep v2 settings; old v1 designs are unchanged",()=>{
   const lab2={...JSON.parse(rf2(new URL("../../../content/lab.json",import.meta.url))),eval:JSON.parse(rf2(new URL("../../../content/eval.json",import.meta.url)))};
   const d={name:"q",v:2,problem:"url-shortener",nodes:[{id:"c",type:"client",x:0,y:0,config:{}},{id:"app",type:"server",x:1,y:2,config:{size:"m5.large",count:3,zones:3,timeoutMs:500}},{id:"k",type:"cache",x:3,y:4,config:{ttlSec:60,structures:[{name:"top",kind:"zset",fields:[{name:"id",type:"string"}],key:["id"]}]}}],edges:[{from:"c",to:"app",carries:["reads","redirect"]},{from:"app",to:"k"}]};
@@ -125,6 +143,7 @@ test("v2 designs keep v2 settings; old v1 designs are unchanged",()=>{
 });
 
 // Notes on parts (context 36, step 8): kept with the design in v1 and v2, cleaned and capped; empty ones dropped.
+// Intent: a part's note survives saving, cleaned and capped at 280 characters.
 test("a part's note survives saving, cleaned and capped at 280 characters",()=>{
   const ex=lab.example,nodes=ex.nodes.map((n,k)=>k===0?{...n,note:"  Why\u0000 here?  "}:k===1?{...n,note:"x".repeat(400)}:k===2?{...n,note:"   "}:n);
   for(const v of [undefined,2]){const c=cleanDesign({id:"d",name:"n",updated:1,nodes,edges:ex.edges,...(v?{v}:{})},lab,"d");

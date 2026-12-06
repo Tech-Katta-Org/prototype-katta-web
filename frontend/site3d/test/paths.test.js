@@ -1,3 +1,4 @@
+// Intent of this file: learning paths point to real articles and show honest progress.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,6 +7,7 @@ import { PATHS, pathState, weakestArea, summary } from '../scripts/paths.js';
 const index = JSON.parse(readFileSync(new URL('../../../content/articles/index.json', import.meta.url), 'utf8')).articles;
 const list = index.map((id) => { const [section, slug] = id.split('/'); const a = JSON.parse(readFileSync(new URL(`../../../content/articles/${id}.json`, import.meta.url), 'utf8')); return { section, slug, group: a.group, title: a.title }; });
 
+// Intent: every path step is a real article and each path ends in a problem.
 test('every step of every path is an article that exists, and each path ends in a problem', () => {
   for (const p of PATHS) {
     assert.ok(p.steps.length >= 6 && p.steps.length <= 8, `${p.id} has ${p.steps.length} steps`);
@@ -15,6 +17,7 @@ test('every step of every path is an article that exists, and each path ends in 
   }
 });
 
+// Intent: a path shows done from reading and solving, and names the next step.
 test('a path shows done from reading and from solving, and names the next step', () => {
   const p = PATHS[0];
   const read = { 'concepts/networking-essentials': 1, 'concepts/api-design': 2 };
@@ -25,11 +28,13 @@ test('a path shows done from reading and from solving, and names the next step',
   assert.equal(solved.done, p.steps.length); assert.equal(solved.next, null);
 });
 
+// Intent: a step with no article is skipped, not invented.
 test('a step with no article is skipped, not invented', () => {
   const s = pathState({ steps: ['concepts/caching', 'concepts/not-a-thing'] }, list, {}, {}, {});
   assert.equal(s.steps.length, 1);
 });
 
+// Intent: the weakest area is the one with the most failing tests.
 test('weakest area counts failing tests in each problem\'s latest own submission', () => {
   const T = (name, ok) => ({ id: name, name, ok });
   const subs = {
@@ -42,6 +47,7 @@ test('weakest area counts failing tests in each problem\'s latest own submission
   assert.equal(weakestArea({ a: [{ at: 1, score: 1, tests: [T('x', true)] }] }), null);
 });
 
+// Intent: the summary counts solved, best scores and articles read, and recommends the next step.
 test('the summary counts solved, best scores, articles read and recommends the next step', () => {
   const prog = { steps: { 'solved:url-shortener': true } };
   const subs = { 'url-shortener': [{ at: 1, score: 88, tests: [] }], 'chat-app': [{ at: 2, score: 40, tests: [{ id: 't', name: 'Fan-out', ok: false }] }] };

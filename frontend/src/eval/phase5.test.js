@@ -1,3 +1,4 @@
+// Intent of this file: timeouts, retries, circuit breakers and rate limits change the outcome as in real systems.
 // v2 evaluator, phase 5: calls in progress, timeouts, retries of a failed call, circuit breakers, and the abusive
 // client against a rate-limited API gateway (tech-katta-context/evaluator.md §8.9, §8.13).
 import test from 'node:test';
@@ -28,6 +29,7 @@ const sim = (d, t = {}) => simulateTest(compile(d, lab, P), lab, P, { hours: 1, 
 // the database answers in 500 ms instead of 5 for 20 minutes
 const SLOW = { faults: [{ minute: 10, kind: 'slow', type: 'database', factor: 100, minutes: 20 }] };
 
+// Intent: a slow database with a long timeout fills the service with waiting calls; a short timeout does not.
 test('the cascade: a slow database with a long timeout fills the Service with waiting calls; a short timeout does not', () => {
   const calm = sim(design({ timeoutMs: 30000 }));
   assert.equal(calm.ops.menu.availability, 100);
@@ -40,6 +42,7 @@ test('the cascade: a slow database with a long timeout fills the Service with wa
   assert.ok(short.ops.order.availability < 99, 'the slow orders fail (fast) instead');
 });
 
+// Intent: capacity is the smaller of work units and calls in progress over their hold time.
 test('capacity is the smaller of the work units and calls in progress over the time each is held (§8.9 vector)', () => {
   // 6 c5.2xlarge with 256 calls in progress each: 1,536 at once; half the calls held 500 ms → about 6,000 a second
   const long = sim(design({ timeoutMs: 30000 }), SLOW), calm = sim(design({ timeoutMs: 30000 }));
@@ -48,6 +51,7 @@ test('capacity is the smaller of the work units and calls in progress over the t
   assert.ok(6 * 256 * 1000 / calm.holdMs.app > 6 * 2500, 'normally the work units decide');
 });
 
+// Intent: retries rescue a flaky provider but add load to a struggling database.
 test('retries of a failed call: they rescue a flaky provider, and add load to a struggling database', () => {
   // a provider that fails a fifth of its calls (not overloaded): two retries make it 1 − 0.2³ = 99.2%
   const pay = { id: 'pay', name: 'Pay', kind: 'write', share: 1, steps: [{ id: 's1', op: 'call', preset: 'payments', label: 'Charging' }], respond: { status: 200, body: {} } };
@@ -61,6 +65,7 @@ test('retries of a failed call: they rescue a flaky provider, and add load to a 
   assert.ok(flaky(2).nodes.db.rhoMax > flaky(0).nodes.db.rhoMax);
 });
 
+// Intent: a circuit breaker keeps the service free when one call is failing.
 test('a circuit breaker stops sending to a failing call: the Service stays free for the rest', () => {
   // with a 300 ms timeout the slow orders fail, but each still holds the Service for 300 ms; a breaker stops trying
   const without = sim(design({ timeoutMs: 300 }), SLOW), withB = sim(design({ timeoutMs: 300, breaker: true }), SLOW);
@@ -68,6 +73,7 @@ test('a circuit breaker stops sending to a failing call: the Service stays free 
   assert.ok(withB.holdMs.app < without.holdMs.app);
 });
 
+// Intent: an abusive client is just load unless a gateway limits each client.
 test('the abusive client: load like any other, unless an API gateway limits each client', () => {
   const abuse = { faults: [{ minute: 10, kind: 'abuse', factor: 2, minutes: 20 }], traffic: { rps: 3000, pattern: 'steady' } };
   const gw = (rateLimit) => { const d = design({ count: 2 }); d.nodes.splice(1, 0, N('gw', 'apigw', { rateLimit })); d.edges = E(['c', 'gw'], ['gw', 'lb'], ['lb', 'app'], ['app', 'db'], ['app', 'kv']); return d; };
@@ -78,11 +84,13 @@ test('the abusive client: load like any other, unless an API gateway limits each
   assert.ok(limited.nodes.app.rhoMax < 0.9);
 });
 
+// Intent: two calls using different stores are judged separately.
 test('the two calls use different stores', () => {
   const pl = plansOf(design());
   assert.deepEqual([pl.order.steps.s1.node, pl.menu.steps.s1.node], ['db', 'kv']);
 });
 
+// Intent: feedback says when a service ran out of calls in progress.
 test('the feedback says when a Service ran out of calls in progress', async () => {
   const { evaluate } = await import('./judge.js');
   const p = { ...P, tests: [{ id: 'slow-db', name: 'The database slows down', desc: 'x', hours: 1, startHour: 12, traffic: { rps: 8000, pattern: 'steady' }, faults: SLOW.faults, checks: [{ kind: 'slo', op: 'menu', availability: 99, p99Ms: 1000 }] }] };

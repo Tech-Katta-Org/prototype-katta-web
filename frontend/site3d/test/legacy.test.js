@@ -1,3 +1,4 @@
+// Intent of this file: every old /dashboard address lands on its new page.
 // The old /dashboard addresses (site3d/scripts/legacy.js, a port of next/src/content/legacy.ts: the same cases).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -9,18 +10,21 @@ const S = ["concepts", "components", "interview-questions", "real-systems", "qui
 const to = (path, hash = "") => legacyTarget(legacyKey(path, hash), P, S, fromLab);
 
 
+// Intent: the old key is read from the path or the hash.
 test("reads the key from the path, or from the hash when there is one", () => {
   assert.equal(legacyKey("/dashboard/concepts/caching/", ""), "concepts/caching");
   assert.equal(legacyKey("/dashboard/", "#components/redis"), "components/redis");
   assert.equal(legacyKey("/dashboard", ""), "");
   assert.equal(legacyKey("/dashboard/concepts%2Fx/", ""), "concepts/x");
 });
+// Intent: the dashboard, sections and lessons map to their new addresses.
 test("maps the dashboard, sections and lessons", () => {
   assert.equal(to("/dashboard/"), "/home");
   assert.equal(to("/dashboard/concepts/"), "/learn/concepts");
   assert.equal(to("/dashboard/concepts/caching/"), "/learn/concepts/caching");
   assert.equal(to("/dashboard/", "#interview-questions/url-shortener-iq"), "/learn/interview-questions/url-shortener-iq");
 });
+// Intent: problems, sandbox, challenges, practice and policies map correctly.
 test("maps problems, the sandbox, challenges, practice and the policies", () => {
   assert.equal(to("/dashboard/problems/"), "/problems");
   assert.equal(to("/dashboard/problems/url-shortener/"), "/problems/url-shortener");
@@ -31,19 +35,23 @@ test("maps problems, the sandbox, challenges, practice and the policies", () => 
   assert.equal(to("/dashboard/privacy/"), "/privacy");
   assert.equal(to("/dashboard/terms/"), "/terms");
 });
+// Intent: a shared design's data survives the move.
 test("keeps a shared design's data in the hash", () => {
   assert.equal(to("/dashboard/problems/shared/", "#problems/shared/eJyrVkos"), "/problems/shared#problems/shared/eJyrVkos");
 });
+// Intent: old Lab addresses map, including challenges that became problems.
 test("maps the old Lab addresses, including a challenge that became a problem", () => {
   assert.equal(to("/dashboard/lab/"), "/problems");
   assert.equal(to("/dashboard/lab/cricket/"), "/problems/challenge/cricket");
   assert.equal(to("/dashboard/lab/ind-vs-pak-live-streaming/"), "/problems/ind-vs-pak-live-streaming");
 });
+// Intent: unknown keys go home and unknown problems go to the list.
 test("sends unknown keys home and unknown problems to the list", () => {
   assert.equal(to("/dashboard/nothing/"), "/home");
   assert.equal(to("/dashboard/problems/no-such-problem/"), "/problems");
 });
 
+// Intent: new-style paths under /dashboard drop the prefix.
 test("new-style paths under /dashboard land on the same path without it", () => {
   assert.equal(to("/dashboard/learn/concepts/caching"), "/learn/concepts/caching");
   assert.equal(to("/dashboard/learn/real-systems/shopify-reservations"), "/learn/real-systems/shopify-reservations");
