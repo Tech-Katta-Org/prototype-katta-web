@@ -372,9 +372,12 @@ Every article (Concepts, Components, Interview guides, Real systems) is now laid
    next; "Core 4/9" opens the group's lessons, numbered and ticked, with "All concepts" at the end. On the right: Video,
    Share, a tick that marks the lesson done without leaving it, and Next. On phones the bar takes the tab bar's place
    while you read, and keeps previous, the lesson list, next, the tick and Next.
-7. **The sidebar opens the group you are reading** under its section's row, current lesson lit and done lessons ticked,
-   as fanout.sh opens the module you are in. Round 2 had taken the article lists out of the sidebar. Only this one
-   group comes back, and only on an article.
+7. **The sidebar lists the section's lessons** under its section's row, only on an article: every lesson, under its
+   group's name (Core, Patterns, ...), current lesson lit and done lessons ticked, as fanout.sh lists its modules.
+   Round 2 had taken the article lists out of the sidebar; this one comes back on articles only. The list sits in a box
+   about 330 px tall that scrolls on its own, opened at the lesson you are on. Owner: "How will the user know to scroll
+   the concepts? There should be a small vertical scroll bar." So the box always shows a thin scroll bar, and its top
+   and bottom edges fade when there are more lessons above or below. It takes keyboard focus, so arrow keys scroll it.
 
 Phones: the title card now starts below the fixed top bar. Before, the page's breadcrumb showed through it.
 
