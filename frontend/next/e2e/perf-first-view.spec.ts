@@ -205,14 +205,15 @@ test("a strong device starts the 3D by itself after the first view, and the post
 
 // ---- Reading: Story | Text ----
 test.describe("Reading: Story | Text", () => {
-  test("wide screens open the text, with only the contents beside it and no WebGL; the choice is remembered", async ({ page }) => {
+  test("wide screens open the text, with Used in and the contents beside it and no WebGL; the choice is remembered", async ({ page }) => {
     await visitor(page);
     await page.addInitScript(countGl);
     await page.goto("/learn/concepts/caching");
     await expect(page.locator(".reader")).toBeVisible();
     await expect(page.locator(".stage")).toHaveCount(0);
     await expect(page.locator(".reading [data-reading=text]")).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator(".rail-toc")).toBeVisible(); // beside the text: the contents only (SITE-REVIEW.md)
+    await expect(page.locator(".rail-toc")).toBeVisible(); // beside the text: Used in, then the contents (2026-12-06)
+    await expect(page.locator(".used-rail")).toBeVisible();
     await expect(page.locator(".fig-card, .rail-group")).toHaveCount(0);
     await page.waitForTimeout(1500);
     expect(await gl(page), "Text mode: no WebGL").toBe(0);

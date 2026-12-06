@@ -207,3 +207,72 @@ test("the footer keeps its blurb readable on tablets and small laptops (drills, 
     }
   }
 });
+
+// ---- An article as a lesson (2026-12-06, after fanout.sh) ----
+test("an article is a lesson: title card, Used in, numbered pager, and a bar with its place in the group", async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/learn/concepts/caching");
+  const card = page.locator(".lesson-card");
+  await expect(card.locator("h1")).toContainText("Caching");
+  await expect(card.locator(".lesson-no")).toHaveText("01.04"); // the 4th lesson of Concepts' 1st group, Core
+  await expect(card.locator(".lesson-crumb a")).toHaveAttribute("href", "/learn/concepts");
+  await expect(card.locator(".reading [data-reading=text]")).toHaveAttribute("aria-checked", "true");
+  // the video's space, under the title card: until the video is made, the frame says so; the bar's Video goes to it
+  await expect(page.locator(".lesson-video .lv-head")).toContainText("01.04");
+  await expect(page.locator(".lesson-video .lv-soon")).toBeVisible();
+  await expect(page.locator(".lesson-video video")).toHaveCount(0);
+  await expect(page.locator(".lesson-bar [data-video]")).toBeVisible();
+  // beside the text: the problems that use caching, each opening its canvas; then the contents
+  const used = page.locator(".used-rail a");
+  await expect(used.first()).toBeVisible();
+  await expect(page.locator(".used-rail a[href='/problems/url-shortener']")).toHaveCount(1);
+  await expect(page.locator(".used-inline")).toBeHidden(); // its narrow-screen copy
+  // the end: numbered Previous / Next
+  await expect(page.locator(".pager .page-link").first()).toContainText("01.03");
+  await expect(page.locator(".pager .page-link.next")).toContainText("01.05");
+  // the bar: the lesson's place, the group's list (Escape closes it), and the tick
+  const bar = page.locator(".lesson-bar");
+  await expect(bar.locator(".lb-list")).toContainText("Core");
+  await expect(bar.locator(".lb-list small")).toHaveText("4/9");
+  await bar.locator(".lb-list").click();
+  await expect(bar.locator(".lb-pop")).toBeVisible();
+  await expect(bar.locator(".lb-pop a[aria-current]")).toContainText("Caching");
+  await page.keyboard.press("Escape");
+  await expect(bar.locator(".lb-pop")).toBeHidden();
+  await expect(bar.locator(".lb-list")).toBeFocused();
+  await bar.locator("[data-done]").click();
+  await expect(bar.locator("[data-done]")).toHaveAttribute("aria-label", "Done");
+  await expect(page).toHaveURL(/\/learn\/concepts\/caching$/); // the tick marks it here; it does not move on
+  await expect(page.locator(".side-sub a[aria-current]")).toHaveText("Caching");
+  await bar.locator(".lb-next").click();
+  await expect(page).toHaveURL(/\/learn\/concepts\/sharding$/);
+  await expect(page.locator(".lesson-bar .lb-list small")).toHaveText("5/9");
+  // a problem's answer lists what it uses instead
+  await page.goto("/learn/interview-questions/url-shortener");
+  await expect(page.locator(".used-rail > .mono")).toHaveText("Uses");
+  await expect(page.locator(".used-rail a[href='/learn/concepts/caching']")).toHaveCount(1);
+  // a page with no lesson bar keeps no space for one
+  await page.goto("/learn/concepts");
+  await expect(page.locator(".lesson-bar")).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.classList.contains("has-lesson-bar"))).toBe(false);
+});
+
+test("phone: an article's lesson bar takes the tab bar's place, and the title card clears the top bar @phone", async ({ page }) => {
+  await open(page);
+  await page.goto("/learn/concepts/caching");
+  await expect(page.locator(".lesson-bar")).toBeVisible();
+  await expect(page.locator(".tabbar")).toBeHidden();
+  await expect(page.locator(".lesson-bar .lb-next")).toBeVisible();
+  const top = (await page.locator(".top").boundingBox())?.height ?? 0, card = (await page.locator(".lesson-card").boundingBox())?.y ?? 0;
+  expect(card, "the card starts below the fixed top bar").toBeGreaterThanOrEqual(top);
+  await expect(page.locator(".used-inline")).toBeVisible();
+  await expect(page.locator(".lesson-video .lv-soon")).toBeVisible(); // every article keeps the video's space
+  const bar = (await page.locator(".lesson-bar").boundingBox()) ?? { x: 0, width: 0 }, next = (await page.locator(".lesson-bar .lb-next").boundingBox()) ?? { x: 0, width: 999 };
+  expect(next.x + next.width, "Next stays on screen").toBeLessThanOrEqual(bar.x + bar.width);
+  await page.goto("/learn/real-systems/discord-messages"); // a long group name, "Case studies"
+  const next2 = (await page.locator(".lesson-bar .lb-next").boundingBox()) ?? { x: 0, width: 999 };
+  expect(next2.x + next2.width).toBeLessThanOrEqual(bar.x + bar.width);
+  await page.goto("/home");
+  await expect(page.locator(".tabbar")).toBeVisible();
+});

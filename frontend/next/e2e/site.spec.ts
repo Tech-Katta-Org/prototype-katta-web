@@ -87,7 +87,7 @@ test("signed out, /me is the sign-in card alone; signed in it has the account an
   await expect(page.locator(".you-themes, .you-stats")).toHaveCount(0); // the theme button and the sidebar do those jobs (SITE-REVIEW.md)
 });
 
-test("one of each (round 2, 2026-12-05): one account row, no article list in the sidebar, Share at the end, no second Solve, a six-link footer", async ({ page }) => {
+test("one of each (round 2, 2026-12-05): one account row, only the article's own group in the sidebar, one Share, no second Solve, a six-link footer", async ({ page }) => {
   await visitor(page, "out");
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/learn/concepts");
@@ -100,8 +100,10 @@ test("one of each (round 2, 2026-12-05): one account row, no article list in the
   await page.goto("/learn/interview-questions/url-shortener");
   await expect(acct).toHaveText("Asha");
   await expect(page.locator("aside.side .side-row.on")).toHaveText(/Interview guides/);
-  await expect(page.locator(".side-sub")).toHaveCount(0);
-  await expect(page.locator(".rd-end [data-share]")).toBeVisible();
+  await expect(page.locator(".side-sub")).toHaveCount(1); // the group you are reading, opened under its row (2026-12-06, after fanout.sh)
+  await expect(page.locator(".side-sub a[aria-current]")).toHaveText("Design a URL shortener");
+  await expect(page.locator("[data-share]")).toHaveCount(1);
+  await expect(page.locator(".lesson-bar [data-share]")).toBeVisible();
   await expect(page.locator(".prose-head [data-share], .rail-cta, .try-lab")).toHaveCount(0); // a problem's guide: its one Solve is at the top
   await expect(page.locator("[data-solve]")).toHaveCount(1);
   await expect(page.locator("footer.foot nav a")).toHaveText(["Learn", "Problems", "Start here", "What's new", "Privacy", "Terms"]);

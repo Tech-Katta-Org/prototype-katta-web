@@ -348,6 +348,38 @@ titles, and said "We don't want our dashboard to have over animations". Home is 
 decision guides are on the Concepts page. Nothing on Home moves except a hover colour. On phones, each row of box 1 is a
 strip you swipe sideways, so the three rows stay short.
 
+### The article as a lesson (same day)
+
+The owner compared one article on fanout.sh, internals.build, Hello Interview and tech.katta.cc, then said "I think we
+should follow the fanout.sh layout", and later: "We will create videos, so leave spaces for that in every article page".
+Every article (Concepts, Components, Interview guides, Real systems) is now laid out the way fanout.sh lays out a lesson:
+
+1. **A title card:** a back link to the section with the group's name ("‹ Concepts / Core"), the lesson's number
+   (`01.04`: the 4th lesson of the section's 1st group), the title and its second line, the Story | Text switch on the
+   right, the summary and the read time. A problem's answer keeps its one "Solve it on the canvas" here.
+2. **The video's space:** a 16:9 frame labelled "Video · 01.04". Until a lesson has its video, the frame says "The
+   video for this lesson is on its way. Everything it will cover is in the text below." To add one, add a line to
+   `scripts/videos.js` and the files under `/videos/` (MP4 or WebM, a poster, English captions). The CSP allows media
+   from the site itself only. A YouTube or Vimeo embed would need that host in `frame-src` (hosting/routes.json).
+3. **The text in a panel.** Inside it, headings are a size smaller than before.
+4. **Beside it, "Used in":** the problems that use this concept or component, each opening its canvas. Beside a
+   problem's answer the box is "Uses": the concepts and components the answer leans on. "On this page" follows. The
+   table is kept by hand in `scripts/used-in.js`, and a unit test checks every slug in it. On narrow screens the box
+   comes after the text.
+5. **The end:** "Mark complete & next", then Previous / Next cards with their lesson numbers. Share moved to the bar,
+   and "All concepts" moved to the bar's lesson list.
+6. **A bar fixed to the bottom,** as on fanout.sh. On the left, the section. In the middle, previous, "Core 4/9" and
+   next; "Core 4/9" opens the group's lessons, numbered and ticked, with "All concepts" at the end. On the right: Video,
+   Share, a tick that marks the lesson done without leaving it, and Next. On phones the bar takes the tab bar's place
+   while you read, and keeps previous, the lesson list, next, the tick and Next. The story's "Try it in 2D" sits above
+   the bar.
+7. **The sidebar opens the group you are reading** under its section's row, current lesson lit and done lessons ticked,
+   as fanout.sh opens the module you are in. Round 2 had taken the article lists out of the sidebar. Only this one
+   group comes back, and only on an article.
+
+Phones: the title card now starts below the fixed top bar. Before, the page's breadcrumb showed through it.
+Story mode keeps its 3D opening; the video, the text panel, the rail and the bar follow it.
+
 ## For tech.katta.cc
 
 Rounds 1 to 3 are on tech.katta.cc: round 1 with tech-katta-web PR #35, round 2 with #37 and round 3 with #39. Round 4 goes the same way. There sign-in is optional, so the sign-in card says what signing in adds.

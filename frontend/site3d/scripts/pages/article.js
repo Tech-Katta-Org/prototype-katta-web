@@ -1,6 +1,8 @@
 // An article: the real article from the API, every block type rendered, with its 3D story (figures.js; the scroll plays
-// it, as on the landing) one tap away in the Story | Text switch. Text is the default on every screen, and the rail beside
-// it holds only "On this page" and the problem link (2026-12-05, SITE-REVIEW.md).
+// it, as on the landing) one tap away in the Story | Text switch. Text is the default on every screen.
+// Since 2026-12-06 it is laid out as fanout.sh lays out a lesson (SITE-REVIEW.md "The article as a lesson"): a title card
+// (back to the section, the lesson's number, the title and the Story | Text switch), the text in a panel, "Used in" and
+// "On this page" beside it, numbered Previous / Next cards, and a bar fixed to the bottom with the lesson's place in its group.
 import { labHref } from '../solving.js';
 import { mountStory, stageHtml } from '../story.js';
 import { getArticle, listNow, listArticles, splitTitle, minutes, SECTIONS, SECOND, ensureStories } from '../articles.js';
@@ -12,6 +14,8 @@ import { watchGate } from '../gating.js';
 import { readingNow, setReading, readingControl } from '../reading.js';
 import { articlePublicHtml, problemPublicHtml, wirePublic } from './public.js';
 import { readArticle as trackReading } from '../analytics.js';
+import { usedIn } from '../used-in.js';
+import { videoFor } from '../videos.js';
 
 /** a small note that slides up from the bottom and goes */
 function toast(msg) {
@@ -147,55 +151,125 @@ export function mount(view, [section, slug], { reduced }) {
     const colour = (PLACES.find((p) => p.id === a.section) || PLACES[2]).colour;
     const isDone = !!store.get().read[id], isProblem = a.section === 'interview-questions' && a.group !== 'start';
     const text = readingNow() === 'text'; // Text: straight to the words, still figures, no 3D
+    // the lesson's place, after fanout.sh (2026-12-06): "01.04" is the 4th lesson of the section's 1st group; the group's own list
+    const lessonNo = (x) => { const gi = sec.groups.findIndex(([g]) => g === x.group), grp = mine.filter((y) => y.group === x.group);
+      const k = grp.findIndex((y) => y.slug === x.slug);
+      return gi < 0 || k < 0 ? numOf(x.no) : `${String(gi + 1).padStart(2, '0')}.${String(k + 1).padStart(2, '0')}`; };
+    const me = mine[at] || { ...a, group: a.group }, group = mine.filter((x) => x.group === a.group), pos = group.findIndex((x) => x.slug === a.slug) + 1;
+    const hrefOf = (x) => `/learn/${x.section}/${x.slug}`, read = store.get().read;
+    // "Used in": the problems that use this concept or component; beside a problem's answer, what it uses (used-in.js)
+    const probs = list.filter((x) => x.section === 'interview-questions' && x.group !== 'start');
+    const used = usedIn(a.slug).map((s) => (isProblem ? list.find((x) => x.slug === s && (x.section === 'concepts' || x.section === 'components')) : probs.find((x) => x.slug === s))).filter(Boolean).slice(0, 8);
+    const usedHtml = (cls) => (used.length ? `<section class="used-in ${cls}" aria-label="${isProblem ? 'What this answer uses' : 'Problems that use this'}"><p class="mono">${isProblem ? 'Uses' : 'Used in'}</p><ul>${used.map((x) => {
+      const c = (PLACES.find((p) => p.id === x.section) || PLACES[2]).colour, label = isProblem ? (SECTIONS.find((s) => s.id === x.section)?.name || '').replace(/s$/, '') : (SECTIONS[2].groups.find(([g]) => g === x.group) || [])[1] || '';
+      return `<li><a href="${isProblem ? hrefOf(x) : `/problems/${esc(x.slug)}`}"><i class="sq" style="--c:var(--${c})" aria-hidden="true">${isProblem ? NOTE : CANVAS}</i><span>${esc(isProblem ? splitTitle(x.title)[0] : x.title)}</span><small class="mono">${esc(label)}</small></a></li>`; }).join('')}</ul></section>` : '');
+    const CANVAS = '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="6" height="5" rx="1.5"/><rect x="14.5" y="14.5" width="6" height="5" rx="1.5"/><path d="M9.5 7h3a2 2 0 0 1 2 2v5.5"/></svg>', NOTE = '<svg viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5z"/><path d="M13 4h5.5c.8 0 1.5.7 1.5 1.5v13c0 .8-.7 1.5-1.5 1.5H13z"/></svg>';
+    // the lesson's video, under the title card as on fanout.sh: every article has the space; until its video is made, the frame says so (videos.js)
+    const vid = videoFor(a.section, a.slug), PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+    const videoHtml = `<section class="lesson-video" id="video" aria-labelledby="video-h">
+      <p class="lv-head mono" id="video-h">Video<span aria-hidden="true">·</span>${esc(lessonNo(me))}${vid?.length ? `<span aria-hidden="true">·</span>${esc(vid.length)}` : ''}</p>
+      ${vid ? `<video class="lv-frame" controls preload="none" playsinline${vid.poster ? ` poster="${esc(vid.poster)}"` : ''} src="${esc(vid.src)}">${vid.captions ? `<track kind="captions" srclang="en" label="English" src="${esc(vid.captions)}" default>` : ''}</video>`
+        : `<div class="lv-frame lv-soon"><span class="lv-play">${PLAY}</span><p><b>The video for this lesson is on its way.</b><span>Everything it will cover is in the text below.</span></p></div>`}
+    </section>`;
+    const solve = isProblem ? `<a class="btn dark" href="/problems/${esc(a.slug)}" data-solve>Solve it on the canvas<span class="chip">→</span></a>` : '';
+    const ARROW = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     view.innerHTML = `
-    <section class="story landing-story article-story${text ? ' text-mode flat' : ''}">
-      ${text ? '' : stageHtml(`<div class="progress"><span class="mono n">00 / 0${steps.length - 1}</span><span class="segs">${steps.slice(1).map(() => '<i></i>').join('')}</span></div>`)}
+    ${text ? '' : `<section class="story landing-story article-story">
+      ${stageHtml(`<div class="progress"><span class="mono n">00 / 0${steps.length - 1}</span><span class="segs">${steps.slice(1).map(() => '<i></i>').join('')}</span></div>`)}
       <div class="step hero" data-step="0">
         <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><a href="/learn/${a.section}">${esc(sec.name)}</a></nav>
         <p class="kicker"><span>${esc(sec.name.replace(/s$/, ''))} ${numOf(a.no)}</span><i></i>${esc(groupName)}</p>
         <h1 class="headline"><span class="thin">${esc(t1)}</span>${t2 ? `<span class="heavy accent">${esc(t2)}</span>` : ''}</h1>
         <p class="lead">${inline(a.dek)}</p>
-        <p class="meta mono">${minutes(a)} min read${a.date ? ` · Updated ${esc(a.date)}` : ''}${store.get().read[id] ? ' · <span class="ok">done</span>' : ''}</p>
-        <div class="actions">${text ? (isProblem ? `<a class="btn dark" href="/problems/${esc(a.slug)}" data-solve>Solve it on the canvas<span class="chip">→</span></a>` : '') + readingControl('text') : isProblem ? `<a class="btn dark" href="/problems/${esc(a.slug)}" data-solve>Solve it on the canvas<span class="chip">→</span></a><button class="btn light" type="button" data-next>Play the story<span class="chip violet">↓</span></button><button class="btn light skip-wide" type="button" data-skip>Skip to the article</button>` : `<button class="btn dark" type="button" data-next>Play the story<span class="chip">↓</span></button><button class="btn light" type="button" data-skip>Skip to the article</button>`}${text ? '' : readingControl('story')}</div>
+        <p class="meta mono">${minutes(a)} min read${a.date ? ` · Updated ${esc(a.date)}` : ''}${read[id] ? ' · <span class="ok">done</span>' : ''}</p>
+        <div class="actions">${isProblem ? `${solve}<button class="btn light" type="button" data-next>Play the story<span class="chip violet">↓</span></button><button class="btn light skip-wide" type="button" data-skip>Skip to the article</button>` : `<button class="btn dark" type="button" data-next>Play the story<span class="chip">↓</span></button><button class="btn light" type="button" data-skip>Skip to the article</button>`}${readingControl('story')}</div>
       </div>
-      ${text ? '' : steps.slice(1).map((s, i) => `<div class="step" data-step="${i + 1}">
+      ${steps.slice(1).map((s, i) => `<div class="step" data-step="${i + 1}">
         <p class="kicker"><span>0${i + 1}</span><i></i>${esc(t1)}</p>
         <h2 class="headline"><span class="thin">${esc(s.words?.[0] || '')}</span><span class="heavy accent">${esc(s.words?.[1] || '')}</span></h2>
         <p class="lead">${inline(s.text || '')}</p>
         ${i === steps.length - 2 ? '<div class="actions"><button class="btn light" type="button" data-skip>Read the article<span class="chip violet">↓</span></button></div>' : ''}
       </div>`).join('')}
-    </section>
-    <article class="reader" id="read" style="--acc: var(--${colour})">
+    </section>`}
+    <article class="reader lesson-page${text ? ' text-mode' : ''}" id="read" style="--acc: var(--${colour})">
       <i class="read-line" aria-hidden="true"></i>
       <div class="reader-grid">
-        <div class="prose">
-          ${h2s.length > 2 ? `<header class="prose-head"><details class="phone-toc"><summary>On this page</summary><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></details></header>` : ''}
-          <div class="rd-full${cut ? ' preview-fade' : ''}">${visible.map((b) => block(b, a)).join('')}</div>
-          ${!cut && Array.isArray(a.sources) && a.sources.length ? `<aside class="sources" aria-label="Sources"><h2 class="mono">Sources</h2><ul>${a.sources.filter((s) => s && /^https:\/\//.test(s.url)).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a></li>`).join('')}</ul></aside>` : ''}
+        <div class="lesson-main">
+          ${text ? `<header class="lesson-card">
+            <nav class="lesson-crumb" aria-label="Breadcrumb"><a href="/learn/${a.section}">${ARROW('M15 6l-6 6 6 6')}${esc(sec.name)}</a>${groupName ? `<span aria-hidden="true">/</span><span>${esc(groupName)}</span>` : ''}</nav>
+            <p class="lesson-no mono">${esc(lessonNo(me))}</p>
+            <div class="lesson-title"><h1>${esc(t1)}${t2 ? `<span>${esc(t2)}</span>` : ''}</h1>${readingControl('text')}</div>
+            <p class="lead">${inline(a.dek)}</p>
+            <p class="meta mono">${minutes(a)} min read${a.date ? ` · Updated ${esc(a.date)}` : ''}${read[id] ? ' · <span class="ok">done</span>' : ''}</p>
+            ${solve ? `<div class="actions">${solve}</div>` : ''}
+          </header>` : ''}
+          ${videoHtml}
+          <div class="prose lesson-body">
+            ${h2s.length > 2 ? `<header class="prose-head"><details class="phone-toc"><summary>On this page</summary><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></details></header>` : ''}
+            <div class="rd-full${cut ? ' preview-fade' : ''}">${visible.map((b) => block(b, a)).join('')}</div>
+            ${!cut && Array.isArray(a.sources) && a.sources.length ? `<aside class="sources" aria-label="Sources"><h2 class="mono">Sources</h2><ul>${a.sources.filter((s) => s && /^https:\/\//.test(s.url)).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a></li>`).join('')}</ul></aside>` : ''}
+          </div>
+          ${usedHtml('used-inline')}
           <footer class="rd-foot">
-            <div class="rd-end"><div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete>${isDone ? 'Next' : 'Mark complete'}${next ? ' & next' : ''}<span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div>
-              <button type="button" class="btn light" data-share>Share</button></div>
+            <div class="rd-end"><div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete>${isDone ? 'Next' : 'Mark complete'}${next ? ' & next' : ''}<span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div></div>
             <div class="pager">
-              ${prev ? `<a class="page-link" href="/learn/${a.section}/${prev.slug}"><small>Previous</small><span>${esc(prev.title)}</span></a>` : '<span></span>'}
-              ${next ? `<a class="page-link next" href="/learn/${a.section}/${next.slug}"><small>Next</small><span>${esc(next.title)}</span></a>` : `<a class="page-link next" href="/learn/${a.section}"><small>Done</small><span>Back to ${esc(sec.name.toLowerCase())}</span></a>`}
+              ${prev ? `<a class="page-link" href="${hrefOf(prev)}"><small>Previous</small><span><b class="mono">${esc(lessonNo(prev))}</b>${esc(prev.title)}</span></a>` : '<span></span>'}
+              ${next ? `<a class="page-link next" href="${hrefOf(next)}"><small>Next</small><span><b class="mono">${esc(lessonNo(next))}</b>${esc(next.title)}</span></a>` : `<a class="page-link next" href="/learn/${a.section}"><small>Done</small><span>Back to ${esc(sec.name.toLowerCase())}</span></a>`}
             </div>
-            <a class="back-link" href="/learn/${a.section}">← All ${esc(sec.name.toLowerCase())}</a>
           </footer>
         </div>
         <aside class="reader-rail" aria-label="Lesson navigation">
+          ${usedHtml('used-rail')}
           ${h2s.length > 1 ? `<nav class="rail-toc" aria-label="On this page"><p class="mono">On this page</p><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></nav>` : ''}
         </aside>
       </div>
     </article>
+    <nav class="lesson-bar" aria-label="Lesson">
+      <a class="lb-sec" href="/learn/${a.section}"><i class="sq" style="--c:var(--${colour})" aria-hidden="true"></i>${esc(sec.name)}</a>
+      <div class="lb-mid">
+        ${prev ? `<a class="lb-arrow" href="${hrefOf(prev)}" aria-label="Previous: ${esc(prev.title)}" title="Previous">${ARROW('M15 6l-6 6 6 6')}</a>` : `<span class="lb-arrow" aria-hidden="true">${ARROW('M15 6l-6 6 6 6')}</span>`}
+        <button type="button" class="lb-list" aria-expanded="false" aria-controls="lb-pop" aria-label="${esc(groupName || sec.name)}: lesson ${pos} of ${group.length}. Show the lessons"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lb-g">${esc(groupName || sec.name)}</span><small class="mono">${pos}/${group.length}</small></button>
+        ${next ? `<a class="lb-arrow" href="${hrefOf(next)}" aria-label="Next: ${esc(next.title)}" title="Next">${ARROW('M9 6l6 6-6 6')}</a>` : `<span class="lb-arrow" aria-hidden="true">${ARROW('M9 6l6 6-6 6')}</span>`}
+      </div>
+      <div class="lb-end">
+        <a class="lb-video" href="#video" data-video>${PLAY}Video</a>
+        <button type="button" class="lb-icon" data-share aria-label="Share this lesson" title="Share"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button type="button" class="lb-icon lb-done${isDone ? ' on' : ''}" data-done aria-label="${isDone ? 'Done' : 'Mark done'}" title="${isDone ? 'Done' : 'Mark done'}" ${isDone ? 'aria-disabled="true"' : ''}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        ${next ? `<a class="btn dark sm lb-next" href="${hrefOf(next)}">Next<span class="chip">→</span></a>` : `<a class="btn dark sm lb-next" href="/learn/${a.section}">All ${esc(sec.name.toLowerCase())}</a>`}
+      </div>
+      <div class="lb-pop" id="lb-pop" hidden>
+        <p class="mono">${esc(groupName || sec.name)} · ${group.length} lessons</p>
+        <ol>${group.map((x) => `<li><a href="${hrefOf(x)}"${x.slug === a.slug ? ' aria-current="page"' : ''}><span class="mono">${esc(lessonNo(x))}</span><span>${esc(splitTitle(x.title)[0])}</span>${read[`${x.section}/${x.slug}`] ? '<i class="tk" role="img" aria-label="Done"></i>' : ''}</a></li>`).join('')}</ol>
+        <a class="lb-all" href="/learn/${a.section}">All ${esc(sec.name.toLowerCase())}<span aria-hidden="true">→</span></a>
+      </div>
+    </nav>
     ${footer()}`;
+    document.body.classList.add('has-lesson-bar');
 
     const root = view.querySelector('.story');
-    const n = root.querySelector('.progress .n'), segs = [...root.querySelectorAll('.segs i')];
-    if (!text) story = mountStory(root, steps, { reduced, intro: true, label: `${t1}, as a 3D system that changes as you scroll. The words beside it say the same.`, onStep: (i) => { n.textContent = `0${i} / 0${steps.length - 1}`; segs.forEach((s, k) => s.classList.toggle('on', k < i)); }, to2d: () => { setReading('text'); window.tkRefresh?.(); scrollTo(0, 0); } }); // "Try it in 2D": the article's flat version is Text reading
+    if (root) {
+      const n = root.querySelector('.progress .n'), segs = [...root.querySelectorAll('.segs i')];
+      story = mountStory(root, steps, { reduced, intro: true, label: `${t1}, as a 3D system that changes as you scroll. The words beside it say the same.`, onStep: (i) => { n.textContent = `0${i} / 0${steps.length - 1}`; segs.forEach((s, k) => s.classList.toggle('on', k < i)); }, to2d: () => { setReading('text'); window.tkRefresh?.(); scrollTo(0, 0); } }); // "Try it in 2D": the article's flat version is Text reading
+    }
     // Reading: Story | Text, remembered; the page is drawn again in the other mode
     view.querySelectorAll('[data-reading]').forEach((b) => b.addEventListener('click', () => { if ((b.dataset.reading === 'text') === text) return; setReading(b.dataset.reading); window.tkRefresh?.(); scrollTo(0, 0); }));
     const go = (top) => scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
-    root.querySelector('[data-next]')?.addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); go(el.offsetTop + innerHeight * 0.28); });
+    root?.querySelector('[data-next]')?.addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); go(el.offsetTop + innerHeight * 0.28); });
+    // the bar's lesson list: opens above the bar; Escape, a click outside or a chosen lesson closes it
+    const bar = view.querySelector('.lesson-bar'), listBtn = bar.querySelector('.lb-list'), pop = bar.querySelector('.lb-pop');
+    const setPop = (open) => { pop.hidden = !open; listBtn.setAttribute('aria-expanded', String(open)); if (open) pop.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); };
+    listBtn.addEventListener('click', () => setPop(pop.hidden));
+    document.addEventListener('click', (e) => { if (!pop.hidden && !bar.contains(e.target)) setPop(false); }, { signal: ac.signal });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { setPop(false); listBtn.focus(); } }, { signal: ac.signal });
+    bar.querySelector('[data-video]').addEventListener('click', (e) => { e.preventDefault(); const v = view.querySelector('#video'); if (v) go(v.getBoundingClientRect().top + scrollY - 90); });
+    // the bar's tick: marks the lesson done where you are, without leaving it
+    const doneBtn = bar.querySelector('[data-done]');
+    doneBtn.addEventListener('click', () => {
+      if (store.get().read[id]) return;
+      store.markRead(id); toast('Marked complete');
+      doneBtn.classList.add('on'); doneBtn.setAttribute('aria-label', 'Done'); doneBtn.title = 'Done'; doneBtn.setAttribute('aria-disabled', 'true');
+      const item = pop.querySelector('[aria-current]'); if (item && !item.querySelector('.tk')) item.insertAdjacentHTML('beforeend', '<i class="tk" role="img" aria-label="Done"></i>');
+    });
     view.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => go(view.querySelector('#read').offsetTop - (document.body.classList.contains('top-on') && innerWidth >= 1000 ? 76 : 20)) /* clear of the wide screens' top header */));
     view.querySelectorAll('[data-jump]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const el = view.querySelector(l.getAttribute('href')); if (el) go(el.getBoundingClientRect().top + scrollY - 90); }));
 
@@ -229,5 +303,5 @@ export function mount(view, [section, slug], { reduced }) {
     });
     io = { disconnect() {}, _off: () => removeEventListener('scroll', onScroll) };
   });
-  return () => { alive = false; offGate?.(); offPublic?.(); stopReading?.(); ac.abort(); story?.destroy(); io?.disconnect(); io?._off?.(); };
+  return () => { alive = false; document.body.classList.remove('has-lesson-bar'); offGate?.(); offPublic?.(); stopReading?.(); ac.abort(); story?.destroy(); io?.disconnect(); io?._off?.(); };
 }

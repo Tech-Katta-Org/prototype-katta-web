@@ -1,6 +1,6 @@
 // The app's frame for everything past the landing: a left sidebar on wide screens (after tech.katta.cc's own: the Dashboard,
 // then Learn by section with how much is read, then Solve, then one account row: "Sign in" while signed out, your name once signed in,
-// both opening /me, where signing in and out happen; since 2026-12-05 there is no list of a section's articles under its row, SITE-REVIEW.md round 2; the active row's
+// both opening /me, where signing in and out happen; since 2026-12-06 an article opens its group's lessons under its section's row, as fanout.sh does; the active row's
 // fill slides between rows; "[" folds it to a rail of icons) and the glass bottom bar on phones. The landing keeps
 // its own top bar; this frame is for working in the app. Since 2026-12-06 that top bar also runs over app pages on wide
 // screens, beside the sidebar: the breadcrumb, search, theme and the account (SITE-REVIEW.md "One frame"); the sidebar's
@@ -72,6 +72,10 @@ function draw() {
   const active = nav === 'learn' ? sec : nav === 'sim' || onList ? 'problems' : nav === 'problems' ? (path === '/problems/sandbox' ? 'sandbox' : 'problems') : nav;
   const row = (p, label = p.name, cls = '') => { const t = p.section || p.id === 'problems' ? tally(p.id, list) : null;
     return `<a class="side-row${cls}${p.id === active ? ' on' : ''}" href="${p.href}" title="${esc(label)}" ${label !== p.name && label !== 'Sign in' ? 'data-private ' : ''}${p.id === active ? 'aria-current="page"' : ''}>${icon(p)}<span class="lbl">${esc(label)}</span>${t ? `<small class="lbl">${t.done}/${t.total}</small>` : ''}</a>`; };
+  // on an article: its group's lessons under the section's row, as fanout.sh opens the module you are in (2026-12-06, SITE-REVIEW.md "The article as a lesson")
+  const slug = (path.match(/^\/learn\/[\w-]+\/([\w-]+)/) || [])[1], cur = slug && list.find((a) => a.section === sec && a.slug === slug), read = store.get().read;
+  const lessons = (id) => { if (!cur || id !== sec) return ''; const grp = list.filter((a) => a.section === sec && a.group === cur.group);
+    return `<ol class="side-sub lbl" aria-label="${esc((SECTIONS.find((x) => x.id === sec)?.groups.find(([g]) => g === cur.group) || [])[1] || 'Lessons')}">${grp.map((a) => `<li><a href="/learn/${a.section}/${a.slug}"${a === cur ? ' aria-current="page"' : ''}><span>${esc(splitTitle(a.title)[0])}</span>${read[`${a.section}/${a.slug}`] ? '<i class="tk" role="img" aria-label="Done"></i>' : ''}</a></li>`).join('')}</ol>`; };
   side.innerHTML = `
     <div class="side-top"><a class="logo" href="/" aria-label="tech katta, the landing page"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span class="lbl">tech katta</span></a>
       <button type="button" class="side-btn icon-btn" data-rail aria-label="Fold the sidebar" title="Fold the sidebar  [">${`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.rail}</svg>`}</button></div>
@@ -79,7 +83,7 @@ function draw() {
       <button type="button" class="side-row side-x" data-search title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span class="lbl">Search</span><small class="lbl">⌘K</small></button>
       ${row(PLACES[0])}
       <p class="side-head lbl">Learn</p>
-      ${PLACES.filter((p) => p.section).map((p) => row(p)).join('')}
+      ${PLACES.filter((p) => p.section).map((p) => row(p) + (p.id === active ? lessons(p.id) : '')).join('')}
       ${row(PLACES.find((p) => p.id === 'quick-notes'))}
       <p class="side-head lbl">Solve</p>
       ${['problems', 'sandbox'].map((id) => row(PLACES.find((p) => p.id === id))).join('')}
