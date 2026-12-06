@@ -6,7 +6,9 @@ its history), served at **https://proto.katta.cc** (also reached from prototype.
 copy is kept out of search engines (robots.txt and `X-Robots-Tag: noindex`, added by the Deploy workflow).
 
 Tech Katta's system design lab: draw a system on a canvas, run it against traffic, failures and a monthly budget,
-see what broke, and watch it again in 2D and 3D. Articles, drills and guides teach the ideas around it.
+see what broke, and watch it again in 2D and 3D. Lessons teach the ideas around it. (The one-minute drills and the
+decision guides are hidden at launch: their pages still answer at `/drills` and `/guides`, but nothing links to them,
+the sitemap leaves them out and they carry noindex; owner, 2026-12-06.)
 
 This code came from `yashbhoomkar/tech-katta` at `e24b8f3` (2026-12-01), with its history (owner decision of
 2026-12-05; `Tech-Katta-Org/context` `06-PLAN.md`, phase 2). The earlier library website (Astro) that lived here ends

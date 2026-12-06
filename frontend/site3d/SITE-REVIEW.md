@@ -148,7 +148,8 @@ The Description also opened with a long how-to paragraph.
 
 ## Not changed
 
-- Drills stay at /drills and decision guides at /guides, reached from Concepts, Home and search.
+- Drills stay at /drills and decision guides at /guides. Since 2026-12-06 nothing links to them (see "Drills and
+  decision guides hidden at launch" below).
 - The sim pages (/simulator/<id>) keep their addresses; only the list moved under Problems.
 
 ## Round 2: the same day, after the eight fixes
@@ -389,6 +390,22 @@ no 3D at all: no WebGL, and three.js is never fetched for it. Gone with the stor
 `reading.js` (the switch and its `tk-reading` choice), the stories request (`/v1/stories`, which the API still serves),
 the locked page's "Play the story" button and their styles. The landing keeps its own 3D, and the problem canvas keeps
 its 3D and 2D.
+
+### Drills and decision guides hidden at launch (same day)
+
+The owner: "Our website has 'Revising? One-minute drills and decision guides (Redis or Kafka? SQL or NoSQL?)'. I don't
+think we need this at the very launch of the website. This might distract user first." So a first visit sees lessons
+and problems only. Removed:
+
+- the "Revising?" line under the Concepts list;
+- "Warming up? One-minute drills" under Problems (the Sandbox sentence stays);
+- the drills and decision guides in search: the two places, the "Guides" filter and every guide (search no longer
+  fetches `/v1/guides`), and any of them saved in a visitor's recent searches;
+- their addresses in `sitemap.xml`; the pages now carry `noindex`, so search engines drop the copies they have.
+
+The pages, their text in the HTML and the API's `/v1/drills` and `/v1/guides` stay, so anyone with an old link still
+gets the page. To bring them back, undo these places (`HIDDEN` in `scripts/search.js`, `noindex` in `hosting/switch.mjs`). An end-to-end test checks that Concepts, Problems and search
+lead to neither.
 
 ## For tech.katta.cc
 
