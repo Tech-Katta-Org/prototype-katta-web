@@ -298,8 +298,9 @@ Contrast, headings, labels and sideways scrolling were already clean. Seven thin
 /me are already hidden on touch screens; the emulator had shown them. The console errors seen came from the test
 machine's network, or from Google's sign-in script.
 
-**Not changed here:** What's new and Privacy on tech.katta.cc still show the 29 November and 26 November text. The
-API's deploy is blocked: the server cannot fetch the repo (context repo, `06-PLAN.md`).
+**Since then:** What's new and Privacy on tech.katta.cc were stuck at the 29 November and 26 November text, because the
+API could not deploy (the server could not fetch the now-private repo). That was fixed on 2026-12-06
+(`yashbhoomkar/tech-katta` #450), and both are live.
 
 ## For tech.katta.cc
 
