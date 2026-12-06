@@ -345,3 +345,9 @@ breadcrumb moved from the page into that bar, and Search, Theme and Sign in move
 shows your initial and name, opening /me. The workspace and the simulator keep their own bars; there the sidebar still
 has Search, Theme and the account. Phones and the landing are unchanged. `SITE-REVIEW.md` ("One frame") has the detail.
 
+Then Home became a course overview, after the two boxes the owner marked on fanout.sh ("I think we should follow this
+layout"; "We don't want our dashboard to have over animations"). Under the title there is one slim progress bar
+("Track your progress · Sign in" when signed out). Box 1 has a Concepts, a Components and a Practice row, three items
+each, with this week's incident under Practice. Box 2 has every lesson as a card, one section at a time. Home has no 3D
+any more, and its posters are gone. `SITE-REVIEW.md` ("Home, as a course overview") has the detail.
+

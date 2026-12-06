@@ -329,6 +329,25 @@ landing; the workspace and the simulator, which fill the screen with their own t
 Search, Theme and the account. The sidebar does not list each section's lessons again: that was removed on purpose in
 round 2, and the section pages show them.
 
+### Home, as a course overview (same day)
+
+The owner then marked two boxes on fanout.sh's overview ("I think we should follow this layout"): its curriculum
+structure and its grid of lesson cards. They asked for a Concepts row, a Components row and a Practice row of problem
+titles, and said "We don't want our dashboard to have over animations". Home is now:
+
+1. **The title**, then **one slim bar**. Signed out it says "Track your progress", with a Sign in button and "or start
+   with Networking essentials". Signed in it shows your progress in one line: problems, warm-ups, your weakest area and
+   your path's next step.
+2. **Box 1, what is next:** a Concepts row, a Components row and a Practice row, three items each. These are the next
+   ones you have not done; signed out, the first ones. A problem you have started comes first, as "Continue solving".
+   This week's incident sits under Practice. The rows carry no counts: the bar and the sidebar have them.
+3. **Box 2, everything:** every lesson as a card, grouped as the section pages group them, one section at a time
+   (Concepts first).
+
+**Removed:** the 3D system and its posters, the Continue block, "Recently completed" and the "Revising?" links. Drills and
+decision guides are on the Concepts page. Nothing on Home moves except a hover colour. On phones, each row of box 1 is a
+strip you swipe sideways, so the three rows stay short.
+
 ## For tech.katta.cc
 
 Rounds 1 to 3 are on tech.katta.cc: round 1 with tech-katta-web PR #35, round 2 with #37 and round 3 with #39. Round 4 goes the same way. There sign-in is optional, so the sign-in card says what signing in adds.

@@ -49,12 +49,12 @@ test("Home shows progress in one line and one Continue block, from this browser'
   await page.goto("/home");
   const line = page.locator(".prog-line");
   await expect(line).toBeVisible();
-  await expect(page.locator(".dash .headline")).toContainText(/2 of \d+ concepts done/); // said once, in the headline
+  await expect(page.locator(".ov .headline")).toContainText(/2 of \d+ concepts done/); // said once, in the headline
   await expect(line).not.toContainText("concepts");
   await expect(line).toContainText(`1 of ${await questionCount()} problems`);
   await expect(line).toContainText("Weakest: Cache failure");
-  // the chosen path's next step stands in the Continue block, once: no second "Next recommended" card
-  await expect(page.locator(".continue-box")).toContainText("Next on your Beginner path");
+  // the chosen path's next step stands in the progress bar, once: no second "Next recommended" card
+  await expect(page.locator(".ov-track")).toContainText("Next on your Beginner path");
   await expect(page.getByText("Next recommended")).toHaveCount(0);
   // at most three boxed blocks, and clearing progress lives on /me only
   await expect(page.locator(".solve-card, .next-card, .prog-panel, .place")).toHaveCount(0);
@@ -69,7 +69,7 @@ test("Home's Continue block resumes the problem last drawn on the canvas", async
     d2: { id: "d2", name: "b", updated: 200, problem: "chat-app", nodes: [node("a"), node("b")], edges: [] },
   } } });
   await page.goto("/home");
-  const solve = page.locator(".continue-box .cb-solve");
+  const solve = page.locator(".ov-box .ov-solve"); // the Practice row's first tile
   await expect(solve).toHaveAttribute("href", "/problems/chat-app");
   await expect(solve).toContainText("Continue solving");
 });

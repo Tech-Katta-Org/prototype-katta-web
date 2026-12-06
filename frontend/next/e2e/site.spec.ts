@@ -59,12 +59,17 @@ test("signed out: an article shows its public part and the sign-in card, a list 
   await expect(page.locator(".gate-card")).toHaveCount(0);
   // Home is personal (progress, next concept): signed out, the card stands in its place (the owner's rule, 2026-11-24; it used to stay open)
   await page.goto("/home");
-  await expect(page.locator(".dash .si-card")).toBeVisible();
-  await expect(page.locator(".dash-more, .prog-line, .dash-parts")).toHaveCount(0);
-  // the sign-in comes first (2026-12-05 review); the Continue block under it is a preview of where you would start
-  const [si, box] = await Promise.all([page.locator(".dash .si-card").boundingBox(), page.locator(".dash .continue-box").boundingBox()]);
+  // since 2026-12-06 the card is a slim bar, after fanout.sh's: "Track your progress. Sign in", which opens the sign-in card
+  const signin = page.locator(".ov-track [data-ov-signin]");
+  await expect(signin).toBeVisible();
+  await expect(page.locator(".prog-line, .ov .tk")).toHaveCount(0); // nothing personal
+  // the sign-in comes first (2026-12-05 review); the box under it is a preview of where you would start
+  const [si, box] = await Promise.all([page.locator(".ov-track").boundingBox(), page.locator(".ov-box").boundingBox()]);
   expect((si?.y ?? 1e9) < (box?.y ?? 0)).toBe(true);
-  const solve = page.locator(".dash .cb-solve");
+  await signin.click();
+  await expect(page.locator(".signin .si-card")).toBeVisible();
+  await page.locator(".si-close").click();
+  const solve = page.locator(".ov .ov-solve");
   await expect(solve).toHaveAttribute("href", "/problems/url-shortener");
   await expect(solve).not.toContainText("solved");
 });

@@ -114,6 +114,31 @@ test("phones: no breadcrumb in the top bar and no account chip; the page keeps i
   await expect(page.locator("#view .crumbs").first()).toBeVisible();
 });
 
+// 2026-12-06 (owner, after fanout.sh's overview): Home is calm, with no 3D. Box 1 has a Concepts, a Components and a Practice
+// row of three items each, the next ones not done; box 2 has every lesson as a card, one section at a time.
+test("Home is a course overview: three rows of what is next, then every lesson by section, and no 3D", async ({ page }) => {
+  await open(page, "in");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("tk-r3d-progress", JSON.stringify({ read: { "concepts/networking-essentials": 1 }, best: {} })));
+  await page.goto("/home");
+  const rows = page.locator(".ov-box .ov-row");
+  await expect(rows.locator("h3")).toHaveText(["Concepts", "Components", "Practice"]);
+  for (const r of await rows.all()) await expect(r.locator(".ov-tile")).toHaveCount(3);
+  const firstConcept = rows.first().locator(".ov-tile").first();
+  await expect(firstConcept).not.toContainText("Networking essentials"); // read already: the next one leads
+  await expect(rows.nth(2).locator(".ov-tile").first()).toHaveAttribute("href", /^\/problems\/[\w-]+$/);
+  await expect(page.locator("#view canvas")).toHaveCount(0);
+  // box 2: Concepts first; another section replaces it
+  const all = page.locator(".ov-all");
+  await expect(all.locator("[data-ov-pane=concepts]")).toBeVisible();
+  await expect(all.locator("[data-ov-pane=concepts] .ov-card.done")).toHaveCount(1);
+  await all.locator("[data-ov-tab=components]").click();
+  await expect(all.locator("[data-ov-pane=concepts]")).toBeHidden();
+  await expect(all.locator("[data-ov-pane=components] .ov-card").first()).toHaveAttribute("href", /^\/learn\/components\//);
+  await expect(all.locator("[data-ov-tab=components]")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Interview guides: every problem's answer is a row to read, with no second Solve button", async ({ page }) => {
   await open(page);
   await page.goto("/learn/interview-questions");
