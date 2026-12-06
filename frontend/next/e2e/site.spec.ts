@@ -170,7 +170,7 @@ test("round 4 (2026-12-06): signed in, no Free; the problem's tabs and the warm-
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/simulator/ind-vs-pak");
   await expect(page.locator(".dock .part")).toHaveCount(5);
-  const fit = await page.evaluate(() => { const right = document.querySelector(".dock-right")!.getBoundingClientRect().left; return [...document.querySelectorAll(".dock .part")].map((p) => p.getBoundingClientRect().right <= right + 1); });
+  const fit = await page.evaluate(() => { const right = document.querySelector(".dock-right")?.getBoundingClientRect().left ?? 0; return Array.from(document.querySelectorAll(".dock .part")).map((p) => p.getBoundingClientRect().right <= right + 1); });
   expect(fit).toEqual([true, true, true, true, true]);
 });
 
