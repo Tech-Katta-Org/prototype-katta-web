@@ -13,7 +13,7 @@ import { createWorld } from '../world-lazy.js';
 import { INCIDENTS, layout, run, cost, rupees, perSec, LIMITS, PARTS_INFO, PRICE, APP_CAP, DB_READ } from '../sim.js';
 import { sparkline, esc } from '../ui.js';
 // what to read when a part fails: the simulator's lesson ids → the real concept articles
-const READ = { caching: ['caching', 'Caching'], replicas: ['scaling-reads', 'Scaling reads'], queues: ['scaling-writes', 'Scaling writes'], 'load-balancing': ['networking-essentials', 'Networking essentials'] };
+const READ = { caching: ['caching', 'Caching'], replicas: ['scaling-reads', 'Scaling reads'], queues: ['scaling-writes', 'Scaling writes'], 'load-balancing': ['networking-essentials', 'Networking for system design'] };
 import { store } from '../store.js';
 import { gateNow, watchGate } from '../gating.js';
 import { problemPublicHtml, wirePublic } from './public.js';

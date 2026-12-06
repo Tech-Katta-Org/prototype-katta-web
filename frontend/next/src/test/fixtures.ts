@@ -7,7 +7,7 @@ const article = (section: ArticleSummary["section"], slug: string, group: string
 });
 
 export const articles: ArticleSummary[] = [
-  article("concepts", "networking-essentials", "core", "Networking essentials"),
+  article("concepts", "networking-essentials", "core", "Networking for system design"),
   article("concepts", "caching", "core", "Caching: when to add a cache"),
   article("concepts", "real-time-updates", "patterns", "Real-time updates"),
   article("components", "kafka", "tools", "Kafka"),

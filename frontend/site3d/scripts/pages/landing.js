@@ -64,7 +64,7 @@ const NAMES = ['Start', 'Learn', 'Interview', 'Practice'];
 /** a click on a part: what it does here, and the article that teaches it (owner: an industry leader took the 3D for
  *  something clickable, so it is) */
 const PART_INFO = {
-  laptop: { name: 'Users', what: 'Fans predicting the score during IND vs PAK. Every tap is one request.', read: ['concepts', 'networking-essentials', 'Networking essentials'] },
+  laptop: { name: 'Users', what: 'Fans predicting the score during IND vs PAK. Every tap is one request.', read: ['concepts', 'networking-essentials', 'Networking for system design'] },
   server: { name: 'App server', what: 'Checks each prediction and publishes it to Kafka, instead of writing to the database while the user waits.', read: ['concepts', 'scaling-writes', 'Scaling writes'] },
   kafka: { name: 'Kafka topic', what: 'An ordered log split into partitions. It holds every prediction until a consumer takes it, so a spike waits here instead of failing.', read: ['components', 'kafka-in-practice', 'Kafka in practice'] },
   consumer: { name: 'Consumer', what: 'Reads one partition at a time and writes predictions to the database in batches. More consumers, up to one per partition, read faster.', read: ['concepts', 'long-jobs', 'Jobs that run for minutes'] },
