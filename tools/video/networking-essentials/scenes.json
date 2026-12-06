@@ -1,0 +1,137 @@
+{
+  "title": "Networking for system design: one request, there and back",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "scenes": [
+    {
+      "id": "s00-open",
+      "heading": "One request, there and back",
+      "narration": "Priya is in New York. She opens the Zotato app and taps Track on her food order. Less than a second later, she sees: cooking. In that second, her request travelled to a server and back. This video follows that one request, and shows you what to say about networking in a system design interview.",
+      "visuals": [
+        "Phone mock-up centre-left: Zotato app, order 9101, a Track button that gets tapped (tap ripple).",
+        "A dot travels from the phone across a simple map to a server box labelled Virginia (US East), and back. Status chip flips to 'Cooking'.",
+        "Title card fades in: 'Networking for system design' / 'one request, there and back'. Small 'Tech Katta' wordmark."
+      ]
+    },
+    {
+      "id": "s01-round-trips",
+      "heading": "1. Round trips and distance",
+      "narration": "Start with the most important idea: the round trip. A message goes out, and the reply comes back. Round trips cost time, because distance costs time. Inside one data center, a round trip takes under a millisecond. From a phone on 4G, forty to eighty milliseconds. From New York to London, about eighty. From the US east coast to India, about two hundred. The first time Priya's app talks to Zotato, it pays for four round trips. DNS, to find the address. TCP, to open a connection. TLS, to agree on encryption keys. And then the request itself. On 4G, that is about a quarter of a second before the server does any work. After that, the connection stays open, and each new request costs just one round trip. So keep connections open, use HTTP/2 to send many requests over one connection, and make fewer calls. In the interview, when speed matters, count round trips first.",
+      "visuals": [
+        "One round trip: an arrow out and an arrow back between Phone and Server; a stopwatch ticks.",
+        "Horizontal bar chart (animated in): 'Same data centre < 1 ms', 'Zones in a region 1-2 ms', 'Phone on 4G 40-80 ms', 'US east coast to India ~200 ms'.",
+        "Timeline (swim lanes Phone | Server): four stacked round trips labelled DNS, TCP, TLS, Request, each ~60 ms, a running total counter to ~240 ms.",
+        "Then the same request on a warm connection: one round trip. Caption 'Open once, reuse'.",
+        "Checklist card 'Make fewer round trips': reuse connections / HTTP/2 / fewer calls.",
+        "Interview tip card (consistent style for every scene): 'Count round trips before bytes.'"
+      ]
+    },
+    {
+      "id": "s02-finding",
+      "heading": "2. Finding the server",
+      "narration": "How does the phone find the server? It only knows a name: api.zotato.com. DNS turns that name into an address, and the phone keeps the answer for a while, so it doesn't ask every time. There is a twist. Priya's phone has only a private address. Her router swaps in a public one on the way out, and remembers the swap for the reply. This is called NAT. It means nobody can start a connection to Priya's phone. The phone must start it. So if your server needs to reach a phone, say how: keep a connection open, or send a push notification. In the interview, say what is public, like the load balancer, and what stays private, like your servers and databases.",
+      "visuals": [
+        "Phone asks 'api.zotato.com?' -> DNS box answers '203.0.113.20, TTL 60 s'; a small cache badge appears on the phone with a 60 s countdown.",
+        "NAT diagram: Phone 192.168.1.23 (private) -> Home router NAT (public 198.51.100.14) -> Internet -> Zotato load balancer (public) -> servers and DB (private, inside a shaded 'private network' box).",
+        "An arrow from the server toward the phone gets blocked (red X) — 'Only the phone can start a connection'.",
+        "Interview tip card: 'Say what is public and what stays private.'"
+      ]
+    },
+    {
+      "id": "s03-tcp-udp",
+      "heading": "3. The connection: TCP, and when not TCP",
+      "narration": "Now the connection. On the internet, packets get lost, or arrive out of order. TCP fixes that. It numbers every byte, the other side confirms what it got, and anything missing is sent again. On top sits TLS, which seals the message and proves the phone reached the real Zotato. But sometimes, waiting is worse than losing. In a voice call, audio that arrives late is useless, and waiting for it freezes everything after it. So calls use UDP: no handshake, no resending, no order. A lost packet is just a tiny moment of silence. In the interview, use TCP for anything that touches data, and UDP only when fresh beats complete.",
+      "visuals": [
+        "Numbered packets 1-5 travel; packet 2 is lost (fades with a red flash); 3 and 4 wait in a queue; 2 is resent; then 1-5 delivered in order to an 'App' box.",
+        "A padlock closes over the packets: 'TLS: sealed, and from the right server'.",
+        "Split screen 'TCP' vs 'UDP' for audio frames: TCP side stalls (waveform freezes) waiting for a lost frame; UDP side has a tiny gap and keeps playing.",
+        "Interview tip card: 'TCP for data. UDP only when fresh beats complete.'"
+      ]
+    },
+    {
+      "id": "s04-http",
+      "heading": "4. The conversation: HTTP",
+      "narration": "With the connection open, the phone and server talk in HTTP. A request has a method, a path and headers. A response has a status code, headers and a body. GET reads, POST creates, PUT replaces, PATCH changes a few fields, and DELETE removes. GET, PUT and DELETE are safe to repeat. POST is not: send place order twice, and you may get two orders. The status code says what to do next. Two hundreds: it worked. Four hundreds: fix the request, except four twenty nine, which means wait, then retry. Five hundreds: the server failed, so a later retry might work. Keep servers stateless: each request carries a token that says who is asking, so any server can answer it. And encrypted does not mean trusted. Priya could change the order number in her request, so the server always checks that the order is really hers.",
+      "visuals": [
+        "Request card typed in: 'GET /orders/9101' + headers (Authorization: Bearer …, Accept-Encoding). Response card: '200 OK' + JSON body {status: \"cooking\"}.",
+        "Method chips light up one by one: GET read, POST create, PUT replace, PATCH change, DELETE remove. GET/PUT/DELETE get a green 'safe to repeat' badge; POST gets an amber 'may repeat!' badge, and a double 'Order placed ×2' appears.",
+        "Status code ladder: 2xx worked / 4xx fix the request (429 = wait, then retry) / 5xx retry later.",
+        "Three identical API servers; requests land on any of them; state lives in a 'Redis / DB' box.",
+        "Priya edits 9101 -> 9102 in the request; server compares with the signed token and answers 403.",
+        "Interview tip card: 'Say which writes are safe to retry, and where state lives.'"
+      ]
+    },
+    {
+      "id": "s05-api-style",
+      "heading": "5. Choosing an API style by who is calling",
+      "narration": "Which API style should you use? Ask one question: who is calling? If the callers are outside your control, like restaurants, partners and the website, use REST. Every thing has a URL, it works from any language, and reads can be cached. If the callers are your own services, calling each other thousands of times a second, gRPC fits well: a shared schema, and small binary messages. If many app screens change every week, GraphQL lets each screen ask for exactly the fields it needs, in one request, though caching gets harder. In the interview, start with REST, and spend your time on good resources and pagination.",
+      "visuals": [
+        "Big question 'Who is calling?' with three lanes.",
+        "Lane 1 REST: partner/restaurant/website icons -> list of endpoints (GET /restaurants/42/menu, POST /orders, GET /orders/9101 …) typed in a code card.",
+        "Lane 2 gRPC: Orders service calls Payments, Dispatch, Menu; byte bars compare JSON 51 B vs protobuf 19 B (on screen only).",
+        "Lane 3 GraphQL: home screen with three widgets; many arrows (41 calls) collapse into one query.",
+        "Comparison table (REST | gRPC | GraphQL): best caller, format, HTTP caching.",
+        "Interview tip card: 'Start with REST. Fewer calls save more than a faster format.'"
+      ]
+    },
+    {
+      "id": "s06-server-first",
+      "heading": "6. When the server speaks first",
+      "narration": "Sometimes the server has news before anyone asks. Order status changes about five times in thirty-five minutes. Asking every two seconds would take a thousand requests. Instead, use server-sent events: the app makes one request, and the server keeps it open, writing a line each time the status changes. In rider chat, Priya and her rider, Leo, send messages both ways. For that, use a WebSocket. It starts as normal HTTP, then switches, and either side can send at any time. A rider call needs voice, phone to phone, but both phones are behind NAT. WebRTC helps them find each other, and a relay server carries the audio if no direct path works. The rule: one way, server-sent events. Both ways, a WebSocket. And if plain requests are enough, use them.",
+      "visuals": [
+        "Polling vs SSE: left, a rain of 'any news?' requests (counter to ~1,000); right, one long-lived stream with events appearing: accepted, cooking, picked up (rider Leo).",
+        "WebSocket: HTTP 'Upgrade' request, then a two-way pipe with chat bubbles going both directions between Priya and Leo.",
+        "WebRTC: two phones behind NAT walls; a signalling server introduces them; direct UDP path tried; fallback through a TURN relay.",
+        "Interview tip card: 'One way: SSE. Both ways: WebSocket. Otherwise, plain requests.'"
+      ]
+    },
+    {
+      "id": "s07-load-balancing",
+      "heading": "7. Many servers behind one name",
+      "narration": "One big server goes a long way. But when it fails, everything stops. So we run many servers. A load balancer decides which one gets each request. The app knows one name. Behind it, the load balancer checks every few seconds which servers are healthy, and spreads traffic across them. A layer four load balancer picks a server once per connection, and passes everything through unread. That suits long chat connections. A layer seven load balancer reads each HTTP request, so it can send different paths to different servers. That suits the public API. To pick a server, it can go round robin, choose the least busy one, or hash the user id to keep a user on the same server. In the interview, put a load balancer with health checks in front of identical servers, and say which kind, and why.",
+      "visuals": [
+        "One big server with a red 'down' state -> everything stops. Then many small servers.",
+        "Load balancer box with one public name; behind it 4 servers; health-check pings; one server turns red and traffic flows around it; a new server joins.",
+        "Layer 4: a connection pipe pinned to one server, packets unread (sealed envelopes). Layer 7: each request opened and routed by path (/api -> API servers, /img -> image servers).",
+        "Three mini-animations: round robin, least connections, hash(user id).",
+        "Interview tip card: 'Load balancer + health checks + identical servers. Say which layer, and why.'"
+      ]
+    },
+    {
+      "id": "s08-closer",
+      "heading": "8. Getting closer to users",
+      "narration": "Distance costs time, so get closer to users. A cloud region, like Virginia, has several zones: separate buildings, a millisecond or two apart. Run in three zones, and you survive a building going down. For things many people read, like restaurant photos, use a CDN. The first person in Chicago fetches the photo from Zotato, and everyone else in Chicago gets a nearby copy, in milliseconds. And keep a city's data near the city. A New York order never needs a London rider. So Zotato runs a region on each continent it serves: US East in Virginia, Europe in Frankfurt, and Asia in Mumbai. Each keeps working if another fails. In the interview, ask where the users are before you draw regions.",
+      "visuals": [
+        "Virginia (US East) region box splitting into three zone buildings; one goes dark; the other two keep serving.",
+        "CDN edges in New York, Chicago and Toronto; Chicago's first request goes to the origin through the shield, later Chicago requests stop at the Chicago edge (fast).",
+        "Three region boxes: US East (Virginia: New York, Toronto), Europe (Frankfurt: London, Paris), Asia (Mumbai: Mumbai, Bengaluru); a New York order stays in US East.",
+        "Interview tip card: 'Ask where the users are before drawing regions.'"
+      ]
+    },
+    {
+      "id": "s09-failures",
+      "heading": "9. When a call fails",
+      "narration": "Last: what happens when a call fails? Priya pays $24.90, and Payments calls the provider. The call might be lost, slow, or refused. Or it might work, but the reply gets lost, which looks exactly like the first case. Rule one: every call gets a time limit. Rule two: retry, but spread out. Wait longer each time, and add some randomness, so a thousand phones don't retry together. Retry in one layer only: three layers that each try three times turn one failure into twenty-seven calls. Rule three: make the retry harmless. The app gives the payment a unique key, and sends it on every retry. Payments stores each key with its result, so a repeat gets the stored answer. Priya is charged once. Rule four: stop calling what is down. A circuit breaker counts failures, stops calling for a while, and uses a fallback, until one test call shows the service is back.",
+      "visuals": [
+        "Payments -> Provider call: four outcomes as cards: lost, slow, refused, worked-but-reply-lost. Cards 1 and 4 look identical from the caller's side (highlight).",
+        "Rule 1: a 3 s timer on the provider call inside a 5 s screen budget (on screen only).",
+        "Rule 2: retry timeline: fixed retries hit together (spikes), backoff spreads them, jitter smooths them. Then 3 × 3 × 3 = 27 multiplying boxes.",
+        "Rule 3: request with 'Idempotency-Key: pay_7f3a' sent twice; Payments key table returns the stored result; 'Charged once $24.90'.",
+        "Rule 4: circuit breaker states: Closed -> Open (fallback: ETA from distance) -> Half-open (one test call).",
+        "Interview tip card: 'For every remote call: timeout, retries, fallback. For every retried write: idempotency.'"
+      ]
+    },
+    {
+      "id": "s10-recap",
+      "heading": "Recap",
+      "narration": "Let's put it together. Count round trips. Know what is public and what is private. Use TCP for data. Keep servers stateless. Choose the API style by who is calling. Put a load balancer in front of identical servers, and get close to your users. And for every remote call: a timeout, careful retries, a key that makes them safe, and a fallback. Read the full article, and try the lab, at tech.katta.cc.",
+      "visuals": [
+        "Checklist builds line by line, each with a small icon from its scene.",
+        "End card: 'Read the article and try the lab' + 'tech.katta.cc' + Tech Katta wordmark."
+      ]
+    }
+  ]
+}
