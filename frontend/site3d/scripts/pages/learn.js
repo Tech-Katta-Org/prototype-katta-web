@@ -14,7 +14,7 @@ const tagText = (t = '') => t.toLowerCase().replace(/^./, (c) => c.toUpperCase()
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const HEAD = {
-  concepts: ['The ideas every design is built from', 'Each is a full article to read; its short 3D story is one tap away.'],
+  concepts: ['The ideas every design is built from', 'Each is a full article to read, with the problems that use it beside it.'],
   components: ['The tools interviewers name', 'What each is for, where it stops, and when to pick it.'],
   'interview-questions': ['How to answer, and the answers', 'Seven guides on how to answer, then the written answer to every problem. Solve it first, then read how it is done.'],
   'real-systems': ['How apps you use are built', 'Real products at Indian scale, part by part.'],

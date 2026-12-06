@@ -79,6 +79,8 @@ function draw() {
     const groups = (s?.groups || []).map(([g, name]) => [name, mine.filter((a) => a.group === g)]).filter(([, l]) => l.length);
     const item = (a) => `<li><a href="/learn/${a.section}/${a.slug}"${a === cur ? ' aria-current="page"' : ''}><span>${esc(splitTitle(a.title)[0])}</span>${read[`${a.section}/${a.slug}`] ? '<i class="tk" role="img" aria-label="Done"></i>' : ''}</a></li>`;
     return `<div class="side-sub lbl" role="group" tabindex="0" aria-label="${esc(s?.name || 'Lessons')}: every lesson">${groups.map(([name, l]) => `${groups.length > 1 ? `<p class="side-sub-h mono">${esc(name)}</p>` : ''}<ol>${l.map(item).join('')}</ol>`).join('')}</div>`; };
+  const was = side.querySelector('.side-sub'), keep = was && side.dataset.sub === `${sec}/${cur?.slug}` ? was.scrollTop : null;
+  side.dataset.sub = cur ? `${sec}/${cur.slug}` : '';
   side.innerHTML = `
     <div class="side-top"><a class="logo" href="/" aria-label="tech katta, the landing page"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span class="lbl">tech katta</span></a>
       <button type="button" class="side-btn icon-btn" data-rail aria-label="Fold the sidebar" title="Fold the sidebar  [">${`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.rail}</svg>`}</button></div>
@@ -97,12 +99,12 @@ function draw() {
   side.querySelector('[data-rail]').addEventListener('click', toggleRail);
   document.dispatchEvent(new CustomEvent('tk-theme-buttons'));
   requestAnimationFrame(placeMark);
-  // the lesson list: opens with your lesson in its middle; its edges fade where there is more to scroll to
+  // the lesson list: opens with your lesson in its middle (a redraw of the same lesson keeps where you scrolled); its edges fade where there is more
   const sub = side.querySelector('.side-sub');
   if (sub) {
     const edges = () => { sub.classList.toggle('more-up', sub.scrollTop > 2); sub.classList.toggle('more-down', sub.scrollTop + sub.clientHeight < sub.scrollHeight - 2); };
     const on = sub.querySelector('[aria-current]');
-    if (on) sub.scrollTop = on.offsetTop - (sub.clientHeight - on.offsetHeight) / 2;
+    if (keep !== null) sub.scrollTop = keep; else if (on) sub.scrollTop = on.offsetTop - (sub.clientHeight - on.offsetHeight) / 2;
     sub.addEventListener('scroll', edges, { passive: true }); edges();
   }
 }
