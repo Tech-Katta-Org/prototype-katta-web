@@ -31,13 +31,19 @@ export async function drawFigures(root, { article = '', example = 'Zotato', redu
   let m;
   try { m = await loadManifest(); } catch { return; }
   const mq = matchMedia(PHONE);
-  const drawn = [];
+  const drawn = new Map(); // figure element → [its data, whether its portrait drawing is showing]
   const put = (el, f) => {
-    const v = mq.matches && f.phone ? f.phone : f;
+    const portrait = mq.matches && !!f.phone;
+    if (drawn.get(el)?.[1] === portrait) return; // already the right drawing: keep its animation and scroll
+    const v = portrait ? f.phone : f;
     const art = el.querySelector('.fig2-art');
     art.innerHTML = reduced ? v.still : v.svg;
-    art.classList.toggle('fig2-wide', !(mq.matches && f.phone));
+    art.classList.toggle('fig2-wide', !portrait);
+    drawn.set(el, [f, portrait]);
   };
+  // Turning the phone swaps portrait and wide drawings. Listen from the start, so a figure drawn before the last file
+  // arrives is swapped too, and only for a page that ends (the signal removes the listener with the page).
+  if (signal) mq.addEventListener('change', () => { for (const [el, [f]] of drawn) if (el.isConnected) put(el, f); }, { signal });
   await Promise.all(els.map(async (el) => {
     const id = el.dataset.fig, file = m[id];
     if (!file) { el.classList.add('fig2-none'); return; }
@@ -47,13 +53,8 @@ export async function drawFigures(root, { article = '', example = 'Zotato', redu
     const f = figs[id];
     if (!f) { el.classList.add('fig2-none'); return; }
     put(el, f);
-    if (f.phone) drawn.push([el, f]);
     const n = el.dataset.n, t = f.t.replace('{{EX}}', example.toUpperCase());
     el.querySelector('.fig2-title').textContent = n ? `FIG. ${String(n).padStart(2, '0')} — ${t}` : t;
     el.classList.add('fig2-on');
   }));
-  // only the figures with a portrait drawing change when the phone turns
-  if (drawn.length && !signal?.aborted) {
-    mq.addEventListener('change', () => { for (const [el, f] of drawn) if (el.isConnected) put(el, f); }, signal ? { signal } : undefined);
-  }
 }

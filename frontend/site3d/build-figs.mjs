@@ -48,6 +48,8 @@ const all = readdirSync(figsDir, { withFileTypes: true }).filter((d) => d.isDire
 for (const m of READY_MODULES) if (!all.includes(m)) throw new Error(`no figure module ${m}`);
 // These files are public (dist/3d/figs/), and each figure's <title> describes it in words, so a module is drawn here only
 // when its article is free to read (tech-katta-context 52: locked text is in no file a signed-out browser can fetch).
+// Clear the last build's files first, so a failed check below can't leave them to be published.
+rmSync(out, { recursive: true, force: true });
 const contentDir = join(frontend, "..", "content", "articles");
 for (const m of READY_MODULES) {
   const access = JSON.parse(readFileSync(join(contentDir, m + ".json"), "utf8")).access;
@@ -93,16 +95,29 @@ await build({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs
   nodePaths: [join(frontend, "node_modules")] });
 const { run } = createRequire(import.meta.url)(bundle);
 const { files, manifest } = run();
-// a colour the 3D site doesn't know would leave a figure black or invisible: every colour, in an attribute, a style or an
-// animation's values, must be one of the site's variables (url(#…) references to markers and gradients are fine)
-const COLOUR = /(?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*(?:="|:)\s*(#[0-9a-f]{3,8}\b|(?:rgba?|hsla?)\(|(?:white|black|red|green|blue|gray|grey|orange|yellow)\b)|\bvalues="[^"]*(#[0-9a-f]{3,8}\b|(?:rgba?|hsla?)\()/i;
+// A colour the 3D site doesn't know would leave a figure black or invisible. Every colour a figure paints with, in an
+// attribute, a style declaration or an animation's from/to/by/values, may only be built from the site's variables:
+// var(--…), url(#…) references, color-mix() of those, none, transparent, currentColor (and an animation's freeze/remove).
+const PAINT = "fill|stroke|stop-color|flood-color|lighting-color|color";
+const ATTR = new RegExp(`(?<![\\w-])(${PAINT})="([^"]*)"`, "g");
+const STYLE = new RegExp(`(?:^|;)\\s*(${PAINT})\\s*:\\s*([^;]+)`, "g");
+const known = (v) => !v.replace(/var\(--[\w-]+\)|url\(#[\w-]+\)|\bcolor-mix\b|\bin srgb\b|\d+(?:\.\d+)?%|\b(?:none|transparent|currentColor|freeze|remove|inherit)\b|[\s(),;]/g, "");
+function badColour(svg) {
+  for (const [tag] of svg.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    for (const [, name, v] of tag.matchAll(ATTR)) if (!known(v)) return `${name}="${v}"`;
+    for (const [, style] of tag.matchAll(/\sstyle="([^"]*)"/g)) for (const [, name, v] of style.matchAll(STYLE)) if (!known(v)) return `${name}: ${v}`;
+    const anim = tag.match(new RegExp(`^<(?:animate|set)\\b[^>]*\\battributeName="(?:${PAINT})"`));
+    if (anim) for (const [, name, v] of tag.matchAll(/\s(to|from|by|values)="([^"]*)"/g)) if (!known(v)) return `${name}="${v}"`;
+  }
+  return null;
+}
 for (const [file, figs] of Object.entries(files)) for (const [id, f] of Object.entries(figs)) {
   for (const [kind, text] of [["svg", f.svg], ["still", f.still], ["phone", f.phone?.svg], ["phone still", f.phone?.still]]) {
-    const bad = text && text.replace(/<title>[^<]*<\/title>/g, "").match(COLOUR);
-    if (bad) throw new Error(`${file} ${id} (${kind}): a colour that isn't one of the 3D site's variables: ${bad[0]}`);
+    const bad = text && badColour(text);
+    if (bad) throw new Error(`${file} ${id} (${kind}): a colour that isn't one of the 3D site's variables: ${bad}`);
   }
 }
-rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+mkdirSync(out, { recursive: true });
 for (const [file, figs] of Object.entries(files)) writeFileSync(join(out, file), JSON.stringify(figs));
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
 rmSync(tmp, { recursive: true, force: true });

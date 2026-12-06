@@ -742,7 +742,7 @@ a.lesson:hover b { color: var(--ink); }
    a card; its highlight is the section's pastel (--acc, with --acc-edge for lines and text, set by pages/article.js);
    until the drawing arrives, or if it can't, only the caption shows, as the plain line it used to be */
 .fig2 { --fig-accent: var(--acc-edge, var(--accent-ink)); --fig-accent-soft: color-mix(in srgb, var(--acc, var(--accent)) 18%, var(--card));
-  --fig-accent-mid: color-mix(in srgb, var(--acc, var(--accent)) 45%, var(--card)); --fig-glow: color-mix(in srgb, var(--fig-accent) 40%, var(--ink));
+  --fig-accent-mid: color-mix(in srgb, var(--acc, var(--accent)) 45%, var(--card)); --fig-glow: var(--acc, var(--accent));
   --fig-brand: var(--fig-accent); --fig-ink: var(--ink-2); --fig-line: color-mix(in srgb, var(--ink) 34%, transparent); }
 .prose > figure.fig2 { margin: 26px 0; }
 .fig2 .fig2-title { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; color: var(--ink-3); }
