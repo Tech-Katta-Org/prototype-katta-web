@@ -21,7 +21,6 @@ export function articlePublicHtml(a, { crumbs, kicker, t1, t2 }) {
     <h1 class="headline"><span class="thin">${esc(t1)}</span>${t2 ? `<span class="heavy accent">${esc(t2)}</span>` : ''}</h1>
     <p class="lead">${inline(a.dek)}</p>
     <p class="meta mono">${a.minutes ? `${a.minutes} min read` : ''}${a.date ? `${a.minutes ? ' · ' : ''}${esc(a.date)}` : ''}</p>
-    <div class="actions"><button class="btn dark" type="button" data-gated="story">Play the story<span class="chip">↓</span></button></div>
     <div class="prose public-prose preview-fade">${(a.body || []).map((b) => `<p>${inline(b.x)}</p>`).join('')}</div>
     ${heads.length ? `<ol class="locked-heads" aria-label="Sections in this article, locked until you sign in">${heads.map((h) => `<li class="locked-head" aria-disabled="true">${LOCK}<span>${inline(h)}</span></li>`).join('')}</ol>` : ''}
     ${signInCard('article')}

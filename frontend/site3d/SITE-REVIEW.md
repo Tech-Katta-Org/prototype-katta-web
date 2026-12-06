@@ -66,7 +66,7 @@ Solve button.
 
 **Changed.**
 
-- Every screen opens the text. The story is one tap away in the Story | Text switch, and the choice is
+- Every screen opens the text. (2026-12-06: the story and its switch then left the article; see "The article as a lesson".) The story is one tap away in the Story | Text switch, and the choice is
   remembered.
 - There is one header.
 - A figure with no drawing is one plain line.
@@ -347,6 +347,45 @@ titles, and said "We don't want our dashboard to have over animations". Home is 
 **Removed:** the 3D system and its posters, the Continue block, "Recently completed" and the "Revising?" links. Drills and
 decision guides are on the Concepts page. Nothing on Home moves except a hover colour. On phones, each row of box 1 is a
 strip you swipe sideways, so the three rows stay short.
+
+### The article as a lesson (same day)
+
+The owner compared one article on fanout.sh, internals.build, Hello Interview and tech.katta.cc, then said "I think we
+should follow the fanout.sh layout", and later: "We will create videos, so leave spaces for that in every article page".
+Every article (Concepts, Components, Interview guides, Real systems) is now laid out the way fanout.sh lays out a lesson:
+
+1. **A title card:** a back link to the section with the group's name ("‹ Concepts / Core"), the lesson's number
+   (`01.04`: the 4th lesson of the section's 1st group), the title and its second line, the summary and the read time.
+   A problem's answer keeps its one "Solve it on the canvas" here.
+2. **The video's space:** a 16:9 frame labelled "Video · 01.04". Until a lesson has its video, the frame says "The
+   video for this lesson is on its way. Everything it will cover is in the text below." To add one, add a line to
+   `scripts/videos.js` and the files under `/videos/` (MP4 or WebM, a poster, English captions). The CSP allows media
+   from the site itself only. A YouTube or Vimeo embed would need that host in `frame-src` (hosting/routes.json).
+3. **The text in a panel.** Inside it, headings are a size smaller than before.
+4. **Beside it, "Used in":** the problems that use this concept or component, each opening its canvas. Beside a
+   problem's answer the box is "Uses": the concepts and components the answer leans on. "On this page" follows. The
+   table is kept by hand in `scripts/used-in.js`, and a unit test checks every slug in it. On narrow screens the box
+   comes after the text.
+5. **The end:** "Mark complete & next", then Previous / Next cards with their lesson numbers. Share moved to the bar,
+   and "All concepts" moved to the bar's lesson list.
+6. **A bar fixed to the bottom,** as on fanout.sh. On the left, the section. In the middle, previous, "Core 4/9" and
+   next; "Core 4/9" opens the group's lessons, numbered and ticked, with "All concepts" at the end. On the right: Video,
+   Share, a tick that marks the lesson done without leaving it, and Next. On phones the bar takes the tab bar's place
+   while you read, and keeps previous, the lesson list, next, the tick and Next.
+7. **The sidebar opens the group you are reading** under its section's row, current lesson lit and done lessons ticked,
+   as fanout.sh opens the module you are in. Round 2 had taken the article lists out of the sidebar. Only this one
+   group comes back, and only on an article.
+
+Phones: the title card now starts below the fixed top bar. Before, the page's breadcrumb showed through it.
+
+**No more 3D story or Story | Text switch.** The owner asked "Why do we have story and text?" and to check the three
+sites. None of them has one. fanout.sh's Notes | Code switches to different content: a small code project for the
+lesson. internals.build and Hello Interview put their video and their moving diagrams inside the one page. The owner
+decided: "Drop the 3D story. It will become too heavy at the client's browser to run everything." An article now draws
+no 3D at all: no WebGL, and three.js is never fetched for it. Gone with the story: `figures.js` (the story recipes),
+`reading.js` (the switch and its `tk-reading` choice), the stories request (`/v1/stories`, which the API still serves),
+the locked page's "Play the story" button and their styles. The landing keeps its own 3D, and the problem canvas keeps
+its 3D and 2D.
 
 ## For tech.katta.cc
 

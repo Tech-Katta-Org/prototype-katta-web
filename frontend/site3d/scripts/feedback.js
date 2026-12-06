@@ -95,7 +95,7 @@ export function startFeedback() {
   const rest = () => {
     const W = innerWidth, H = innerHeight, tw = b.offsetWidth || 20, th = b.offsetHeight || 108;
     const shown = (q) => { const e = document.querySelector(q); if (!e || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return r.height ? r : null; };
-    const top = shown('.top'), bar = shown('.tabbar');
+    const top = shown('.top'), bar = shown('.tabbar') || shown('.lesson-bar'); // an article's lesson bar takes the tab bar's place
     const lo = Math.max(top && top.top < 1 ? top.bottom + 8 : 0, H * 0.3), hi = Math.max(lo, (bar ? bar.top : H) - th - 8);
     const want = Math.min(Math.max(H * 0.55, lo), hi);
     const rects = [];
