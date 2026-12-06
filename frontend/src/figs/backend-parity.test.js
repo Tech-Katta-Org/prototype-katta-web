@@ -1,3 +1,4 @@
+// Intent of this file: article figures are the same in the browser and on the server.
 // The frontend's figure modules and the backend's figure lists hold the same ids. Moved here from
 // tech-katta-api's backend/test/content.test.js when the site and the API became two repos: this repo's CI has
 // both sides, as it puts tech-katta-api's backend/ and content/ beside frontend/ (scripts/shared.sh).
@@ -10,6 +11,7 @@ const { loadContent } = await import(new URL('backend/src/services/content/store
 const { FIGS } = await import(new URL('backend/src/services/content/validate.js', root));
 const { articles: allArticles } = await loadContent(new URL('content', root).pathname);
 
+// Intent: each figure module belongs to a page, with the same ids in frontend and backend.
 test('each figure module belongs to a sub-tab or an article, with the same ids in the frontend and the backend', async () => {
   // frontend/src/figs/<tab>/<name>.jsx exports FIGS, one "id":{C:…} per line; backend/src/services/content/figs/<tab>/<name>.js
   // lists the same ids. <name> is a real sub-tab (site.json dashboard.groups) or, for a long article with its own

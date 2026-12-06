@@ -1,3 +1,4 @@
+// Intent of this file: search engines and link previews get a real page for every article, without leaking locked text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,7 @@ import { pagesFrom, render, sitemap } from '../seo.js';
 const content = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../content');
 const base = '<html><head><meta name="description" content="Tech Katta dashboard"/><meta property="og:title" content="Tech Katta"/><meta property="og:description" content="x"/><meta property="og:url" content="https://tech.katta.cc/dashboard/"/><title>Dashboard | Tech Katta</title></head><body></body></html>';
 
+// Intent: every article and section gets a page.
 test('every article and section gets a page', () => {
   const pages = pagesFrom(content);
   const keys = pages.map((p) => p.key);
@@ -20,6 +22,7 @@ test('every article and section gets a page', () => {
   for (const p of pages) { assert.ok(p.title.endsWith(' | Tech Katta')); assert.ok(p.description.length > 10, p.key); }
 });
 
+// Intent: each page has its own title, description, preview image and canonical address.
 test('a page carries its own title, description, preview and canonical address', () => {
   const html = render(base, { key: 'components/caches', title: 'Caches & "you" | Tech Katta', description: 'A <b> dek' });
   assert.match(html, /<title>Caches &amp; &quot;you&quot; \| Tech Katta<\/title>/);
@@ -31,12 +34,14 @@ test('a page carries its own title, description, preview and canonical address',
   assert.equal(render(html, { key: 'components/caches', title: 'T | Tech Katta', description: 'd' }).match(/rel="canonical"/g).length, 1);
 });
 
+// Intent: the sitemap lists the home page, the dashboard and every page.
 test('the sitemap lists the home page, the dashboard and every page', () => {
   const xml = sitemap(['concepts', 'concepts/caches']);
   assert.match(xml, /<loc>https:\/\/tech.katta.cc\/<\/loc>/);
   assert.match(xml, /<loc>https:\/\/tech.katta.cc\/dashboard\/concepts\/caches\/<\/loc>/);
 });
 
+// Intent: the API and the content folder produce the same pages.
 test('the API gives the same pages as the content folder', async () => {
   const { pagesOf } = await import('../seo.js');
   const fs = await import('node:fs');
@@ -46,6 +51,7 @@ test('the API gives the same pages as the content folder', async () => {
   assert.deepEqual(pagesOf(site, list), pagesFrom(content));
 });
 
+// Intent: a locked article page holds only its public part and marks the rest as paywalled.
 test('an article page holds its public part (2 paragraphs, section names), never the locked text, and Article markup with paywall data', async () => {
   const { publicParagraphs } = await import('../../backend/src/services/content/public.js');
   const fs = await import('node:fs');
@@ -72,6 +78,7 @@ test('an article page holds its public part (2 paragraphs, section names), never
   for (const b of later) if (b.x.length > 60 && !/`/.test(b.x)) assert.ok(!html.includes(esc(b.x.slice(0, 60))), 'locked text must not be in the HTML');
 });
 
+// Intent: a locked page shows at most 2 paragraphs and about 150 words.
 test('every article page shows at most 2 paragraphs and about 150 words of its body', async () => {
   const fs = await import('node:fs');
   const refs = JSON.parse(fs.readFileSync(path.join(content, 'articles', 'index.json'), 'utf8')).articles;
@@ -84,6 +91,7 @@ test('every article page shows at most 2 paragraphs and about 150 words of its b
   }
 });
 
+// Intent: old page keys map to the new addresses.
 test("nextPath: the new frontend's address for each old page key", async () => {
   const { nextPath } = await import("../seo.js");
   assert.equal(nextPath(""), "/home");
@@ -97,12 +105,14 @@ const SHELL = '<html><head><title>x</title><script type="module" src="/a.js"></s
 const free = (fs) => JSON.parse(fs.readFileSync(path.join(content, 'articles', 'index.json'), 'utf8')).articles
   .map((r) => JSON.parse(fs.readFileSync(path.join(content, 'articles', r + '.json'), 'utf8'))).filter((a) => a.access === 'free');
 
+// Intent: the free sample is one article per section, the URL shortener and How to answer.
 test('the free sample: one article per Learn section and the URL shortener, plus How to answer', async () => {
   const fs = await import('node:fs');
   const keys = free(fs).map((a) => `${a.section}/${a.slug}`).sort();
   assert.deepEqual(keys, ['components/redis', 'concepts/networking-essentials', 'interview-questions/how-to-answer', 'interview-questions/url-shortener', 'real-systems/discord-messages']);
 });
 
+// Intent: a free article page holds its full text; a locked one does not.
 test('a free article page holds its full text, down to its last section, and is marked free; a gated page does not hold its last section', async () => {
   const fs = await import('node:fs');
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -128,6 +138,7 @@ test('a free article page holds its full text, down to its last section, and is 
   assert.ok(!html.includes(esc(tail.x.slice(0, 60))), 'a gated page must not carry its last section text');
 });
 
+// Intent: the sitemap lists free pages first with lastmod; every page has its own title and canonical.
 test('the sitemap lists the free pages first, each with a lastmod; every page has its own title, description and canonical address', async () => {
   const fs = await import('node:fs');
   const pages = pagesFrom(content), xml = sitemap(pages.map((p) => ({ key: p.key, date: p.date, free: p.free })));

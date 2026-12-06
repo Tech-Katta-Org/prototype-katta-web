@@ -1,3 +1,4 @@
+// Intent of this file: the 'defend your design' questions are grounded in a real run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,6 +7,7 @@ const content = new URL('../../../content/', import.meta.url);
 const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: JSON.parse(readFileSync(new URL('eval.json', content))) };
 const p = JSON.parse(readFileSync(new URL('articles/interview-questions/url-shortener.json', content))).practice;
 
+// Intent: three questions about the reference, each answered from a run.
 test('three questions about the reference, each with its answer from a run', () => {
   const qs = defendQuestions(p.reference, lab, p);
   assert.equal(qs.length, 3);
@@ -19,10 +21,12 @@ test('three questions about the reference, each with its answer from a run', () 
   assert.equal(first.choices[first.right], 'Link service');
 });
 
+// Intent: the same design gets the same questions.
 test('the same design gets the same questions', () => {
   assert.deepEqual(defendQuestions(p.reference, lab, p), defendQuestions(p.reference, lab, p));
 });
 
+// Intent: a design that can't run gets no questions rather than an error.
 test('a design that cannot run gets no questions rather than an error', () => {
   assert.deepEqual(defendQuestions({ nodes: [], edges: [] }, lab, p), []);
   assert.ok(Array.isArray(defendQuestions(p.wrong[0], lab, p)));

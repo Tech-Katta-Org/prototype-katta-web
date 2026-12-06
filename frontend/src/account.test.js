@@ -1,3 +1,4 @@
+// Intent of this file: signing in is checked once and fails safe to signed out.
 // How the account starts (account.js): whether sign-in is on and who is signed in are asked at once, as
 // soon as the page starts (prefetchAccount), and startAccount uses those answers instead of asking again.
 import test from 'node:test';
@@ -17,6 +18,7 @@ const tick = () => new Promise((r) => setImmediate(r));
 let n = 0;
 const fresh = () => { calls = []; offline = false; n += 1; return import(`./account.js?fresh=${n}`); };  // a new copy of the module's state
 
+// Intent: sign-in status and settings are fetched once, in parallel, not twice.
 test('both questions are asked at once, and startAccount waits for those answers instead of asking again', async () => {
   const a = await fresh();
   a.prefetchAccount();
@@ -33,6 +35,7 @@ test('both questions are asked at once, and startAccount waits for those answers
   assert.deepEqual(a.account(), { ready: true, enabled: true, unavailable: false, required: true, user: null, clientId: 'cid', syncing: false, error: null });
 });
 
+// Intent: a signed-in user comes from /v1/me.
 test('signed in: the user from /v1/me', async () => {
   const a = await fresh();
   const started = a.startAccount();                           // without a prefetch, it asks itself
@@ -46,6 +49,7 @@ test('signed in: the user from /v1/me', async () => {
   await started; await a.syncLab().catch(() => {});
 });
 
+// Intent: sign-in off or /v1/me failing shows the page signed out, never broken.
 test('sign-in turned off, or /v1/me failing, shows the page signed out as before', async () => {
   let a = await fresh();
   let started = a.startAccount();
@@ -62,6 +66,7 @@ test('sign-in turned off, or /v1/me failing, shows the page signed out as before
   assert.equal(a.account().ready, true); assert.equal(a.account().enabled, true); assert.equal(a.account().user, null);
 });
 
+// Intent: a failed early fetch is not cached: the next start asks again.
 test("a failed prefetch isn't kept: the next start asks again", async () => {
   const a = await fresh();
   a.prefetchAccount();

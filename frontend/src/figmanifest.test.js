@@ -1,3 +1,4 @@
+// Intent of this file: every figure an article shows can be drawn.
 // Which module draws each figure (figs-manifest.js), read from the figure modules at build time so the
 // dashboard can load only the modules an article needs (figs/index.js).
 import test from 'node:test';
@@ -11,6 +12,7 @@ import { figManifest } from '../figs-manifest.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const figs = path.join(here, 'figs'), content = path.resolve(here, '../../content');
 
+// Intent: each figure id an article uses maps to the module that draws it.
 test('every figure an article shows is mapped to the module that draws it', () => {
   const map = figManifest(figs);
   const read = (...p) => JSON.parse(fs.readFileSync(path.join(content, ...p), 'utf8'));
@@ -23,6 +25,7 @@ test('every figure an article shows is mapped to the module that draws it', () =
   }
 });
 
+// Intent: a duplicate figure id or a module without figures stops the build.
 test('a figure defined twice, or a module without FIGS, stops the build', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'figs-'));
   fs.mkdirSync(path.join(dir, 'concepts'));

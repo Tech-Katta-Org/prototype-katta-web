@@ -1,3 +1,4 @@
+// Intent of this file: the text design language parses, reports errors precisely and formats stably.
 // TKD parser and compiler (spec sections 3–5, 20.2): one test per error and warning code, section 3.3 compiles to the
 // object of section 5, the formatter is idempotent, and the parser survives random text.
 import test from 'node:test';
@@ -30,6 +31,7 @@ const GOOD_R = 'read GET_LINK: client > lb > api > cache | db\n';
 const codes = (src, p = P) => { const r = compile(src, p); return r.ok ? [] : r.errors.map((e) => e.code); };
 const warns = (src) => { const r = compile(src, P); assert.ok(r.ok, JSON.stringify(r.errors)); return r.warnings.map((w) => w.code); };
 
+// Intent: the spec's worked example compiles to the expected design.
 test('section 3.3 compiles to the design of section 5', () => {
   const r = compile(REF, P);
   assert.ok(r.ok);
@@ -71,15 +73,17 @@ const CASES = {
   E042: ['db = sql()\ntable db.links(code pk, url) index(owner)\n'],
   E043: [`${PARTS.replace('table db.links(code pk, url)\n', 'table db.users(id pk)\n')}${GOOD_R}${GOOD_W}`],
 };
-for (const [code, sources] of Object.entries(CASES)) {
-  test(`${code}: ${MESSAGES[code].slice(0, 60)}`, () => {
-    for (const src of sources) {
-      const got = codes(src);
-      assert.ok(got.includes(code), `${JSON.stringify(src.slice(-80))} gave ${got.join(', ') || 'no error'}`);
-    }
-  });
-}
+// Intent: every error code fires on its example and has a message.
+test('every error code fires on its example design (CASES), and each code has a message', () => {
+  const failed = [];
+  for (const [code, sources] of Object.entries(CASES)) {
+    if (!MESSAGES[code]) failed.push(`${code}: no message`);
+    for (const src of sources) { const got = codes(src); if (!got.includes(code)) failed.push(`${code}: ${JSON.stringify(src.slice(-80))} gave ${got.join(', ') || 'no error'}`); }
+  }
+  assert.deepEqual(failed, []);
+});
 
+// Intent: errors carry line, column and the exact message, at most 20, sorted.
 test('errors carry line, column and the exact message, at most 20, sorted by line', () => {
   const r = compile('lb = lb()\napi = server(count=0)\n', P);
   const e = r.errors.find((x) => x.code === 'E012');
@@ -89,6 +93,7 @@ test('errors carry line, column and the exact message, at most 20, sorted by lin
   assert.deepEqual(many.errors.map((x) => x.line), [...many.errors.map((x) => x.line)].sort((a, b) => a - b));
 });
 
+// Intent: warnings W001-W003 fire when they should.
 test('W001, W002, W003', () => {
   assert.ok(warns(`${REF}spare = server()\n`).includes('W001'));
   const noLb = REF.replace(/client > lb > api/g, 'client > api');
@@ -99,6 +104,7 @@ test('W001, W002, W003', () => {
   assert.deepEqual(single, ['"api" has no spare. If it fails, GET_LINK and CREATE_LINK stop.', '"db" has no spare. If it fails, GET_LINK and CREATE_LINK stop.']);
 });
 
+// Intent: design notes the load test can't show never fail; a too-narrow counter does.
 test('W004, W005, W007: design checks load cannot show, as notes that never fail; a counter too narrow fails (judge 3)', () => {
   assert.deepEqual(warns(REF).filter((c) => c >= 'W004'), []);                           // the reference is clean
   // W004: a store or cache reached from the client with no server in between (a read or a write)
@@ -131,22 +137,26 @@ test('W004, W005, W007: design checks load cannot show, as notes that never fail
   for (const code of ['W004', 'W005', 'W007', 'exhausted']) assert.ok(MESSAGES[code], code);
 });
 
+// Intent: an unfinished template gives only 'unfinished route' errors.
 test('a template with unfinished routes gives only E029/E030; comments and blank lines are free', () => {
   const r = compile('lb  = lb()\napi = server(count=1, size=small)\n\n# add your parts\nread  GET_LINK:    client > lb > api > \nwrite CREATE_LINK: client > lb > api > \n', P);
   assert.deepEqual(r.errors.map((e) => e.code), ['E029', 'E030']);
 });
 
+// Intent: a lookup on a column that is neither key nor indexed is a full scan.
 test('a lookup by a column that is not the key or indexed is a full scan', () => {
   const src = REF.replace('table db.links(code pk, url, created_at)', 'table db.links(url pk, code, created_at)');
   assert.equal(compile(src, P).design.routes.GET_LINK.scan, true);
   assert.equal(compile(src.replace('created_at)', 'created_at) index(code)'), P).design.routes.GET_LINK.scan, false);
 });
 
+// Intent: write-through ('then update') must name a cache.
 test('write-through: then update names a cache', () => {
   const r = compile(REF.replace('then invalidate cache', 'then update cache'), P);
   assert.equal(r.design.routes.CREATE_LINK.update, 'cache');
 });
 
+// Intent: formatting is complete, aligned, ordered and idempotent.
 test('format: every setting written, = and : lined up, routes in request order, idempotent', () => {
   const messy = 'write CREATE_LINK:client>lb>api>ids>db then invalidate cache # new\n' + REF.split('\n').filter((l) => !l.startsWith('write')).join('\n');
   const f = format(parseLenient(messy), P);
@@ -158,6 +168,7 @@ test('format: every setting written, = and : lined up, routes in request order, 
   assert.equal(canonical(REF, P), canonical(`# another comment\n${REF.replace(/ {2,}/g, ' ')}`, P));
 });
 
+// Intent: lenient parsing keeps unreadable lines where they were.
 test('lenient parse keeps unreadable lines in place', () => {
   const src = 'lb = lb()\nthis line is broken\napi = server()\n';
   const p = parseLenient(src);
@@ -168,6 +179,7 @@ test('lenient parse keeps unreadable lines in place', () => {
   assert.equal(format(parseLenient(f), P), f);
 });
 
+// Intent: the parser never throws and stays fast on random text.
 test('the parser never throws and stays fast on random text (seeded fuzz, 10,000 strings)', () => {
   let seed = 42; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   const alphabet = 'abcxyz_ABC0123456789 =(),.:>|~[]#\n\tpkreadwriteclienttableindexthen';

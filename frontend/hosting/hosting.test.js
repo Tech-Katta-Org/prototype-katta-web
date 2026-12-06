@@ -1,3 +1,4 @@
+// Intent of this file: the site's routes, redirects and headers are the same on every host and never break.
 // hosting/routes.json is the one place the site's routing and headers are written; these tests keep each
 // host's files true to it (HOSTING.md).
 import test from "node:test";
@@ -7,10 +8,12 @@ import { vercelJson, vercelConfig, cloudflareFiles } from "./adapters.js";
 
 const routes = JSON.parse(readFileSync(new URL("./routes.json", import.meta.url), "utf8"));
 
+// Intent: vercel.json is exactly what routes.json generates.
 test("frontend/vercel.json is exactly what hosting/routes.json gives (run npm run hosting:vercel after a change)", () => {
   assert.equal(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"), vercelJson(routes));
 });
 
+// Intent: route patterns are translated correctly for Vercel.
 test("Vercel: '*' becomes (.*), ':splat' becomes $1, and a host rule becomes a 'has' condition", () => {
   const v = vercelConfig({ rewrites: [{ from: "/a/*", to: "/a/index.html" }], headers: [{ path: "/*", headers: { X: "1" } }],
     redirects: [{ from: "/old/*", to: "/new/:splat", permanent: true }, { host: "x.example", from: "/", to: "/x/", permanent: false }] });
@@ -20,6 +23,7 @@ test("Vercel: '*' becomes (.*), ':splat' becomes $1, and a host rule becomes a '
     { source: "/", has: [{ type: "host", value: "x.example" }], destination: "/x/", permanent: false }]);
 });
 
+// Intent: redirects, folder rewrites and host rules are translated correctly for Cloudflare.
 test("Cloudflare: redirects keep Vercel's codes, a folder rewrite becomes its 404.html, a host rule is left to do by hand", () => {
   const c = cloudflareFiles(routes);
   // every redirect without a host, with Vercel's codes; exact ones before wildcards (Cloudflare takes the first match)
@@ -42,6 +46,7 @@ test("Cloudflare: redirects keep Vercel's codes, a folder rewrite becomes its 40
   for (const line of c.headers.split("\n")) assert.ok(line.length <= 2000, "Cloudflare limits a _headers line to 2,000 characters");
 });
 
+// Intent: routes a host can't express are refused instead of silently changing.
 test("paths the hosts can't all express are refused", () => {
   const base = { rewrites: [], headers: [], redirects: [] };
   assert.throws(() => vercelConfig({ ...base, rewrites: [{ from: "/a*b", to: "/x" }] }), /may only end a path/);
@@ -52,6 +57,7 @@ test("paths the hosts can't all express are refused", () => {
   assert.deepEqual(cloudflareFiles({ ...base, redirects: [{ from: "/x/*", to: "/y/:splat" }, { from: "/z", to: "/w" }] }).redirects, "/z /w 307\n/x/* /y/:splat 307\n");
 });
 
+// Intent: every old /dashboard/ and /next/ address redirects to its new home.
 test("the new frontend is the site (2026-11-18): every old /dashboard/ address and /next/ redirects to its new home", () => {
   const to = (from) => routes.redirects.find((r) => r.from === from)?.to;
   for (const sec of ["concepts", "components", "interview-questions", "real-systems", "quick-notes"]) {
@@ -69,6 +75,7 @@ test("the new frontend is the site (2026-11-18): every old /dashboard/ address a
   assert.ok(!routes.headers.some((h) => h.path.startsWith("/next")));
 });
 
+// Intent: no two redirects share a path (Cloudflare would reject the whole file).
 test("no two redirects share a path: Cloudflare refuses the whole _redirects file if they do", () => {
   const keys = routes.redirects.map((r) => `${r.host || ""} ${r.from}`);
   assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);

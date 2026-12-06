@@ -1,3 +1,4 @@
+// Intent of this file: the monthly cost shown in the problem header is the normal month, not a peak.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,24 +7,29 @@ import { evaluate } from '../eval/judge.js';
 
 const load = (id, avgMonthly, checks = []) => ({ id, test: { id, checks }, metrics: { avgMonthly }, checks: checks.map((c) => ({ ...c, ok: true })) });
 
+// Intent: the header uses the test with the cost check, not the dearest peak.
 test('normalMonth: the test with a cost check is the normal month, not the dearest peak', () => {
   const j = { results: [load('peak', 181355948, [{ kind: 'slo' }]), load('budget', 261887, [{ kind: 'slo' }, { kind: 'cost', max: 271000 }])] };
   assert.deepEqual(normalMonth(j), { id: 'budget', cost: 261887, budget: 271000, ok: true });
 });
+// Intent: with no cost check it uses the test called 'normal'.
 test('normalMonth: with no cost check it uses the test called normal', () => {
   const j = { results: [load('peak', 900000), load('normal', 4000)] };
   assert.deepEqual(normalMonth(j), { id: 'normal', cost: 4000, budget: null, ok: true });
 });
+// Intent: with nothing to pick it returns null, so the header falls back to its old text.
 test('normalMonth: nothing to pick gives null (the header falls back to its old text)', () => {
   assert.equal(normalMonth({ results: [load('peak', 5)] }), null);
   assert.equal(normalMonth({ results: [{ id: 'api', test: { id: 'api' } }] }), null);
   assert.equal(normalMonth(null), null);
 });
+// Intent: a failed cost check is reported as failed.
 test('normalMonth: a failed cost check is reported', () => {
   const r = load('budget', 300000, [{ kind: 'cost', max: 271000 }]);
   r.checks[0].ok = false;
   assert.equal(normalMonth({ results: [r] }).ok, false);
 });
+// Intent: on a real problem (ticket booking) the month reads about $20k, not the noon-sale rate.
 test('normalMonth on a real judged result: ticket-booking is about $20k a month, not its noon-sale rate', () => {
   const content = new URL('../../../content/', import.meta.url);
   const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: JSON.parse(readFileSync(new URL('eval.json', content))) };

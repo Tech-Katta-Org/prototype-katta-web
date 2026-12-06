@@ -1,3 +1,4 @@
+// Intent of this file: usage events are sent correctly, and never for people who opted out, bots or the owners.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -16,6 +17,7 @@ globalThis.clearTimeout = () => { pending = null; };
 
 const { track, visitor, referrer, markStaff } = await import('./analytics.js');
 
+// Intent: events are batched with a stable visitor id, device, page and timing.
 test('events are batched with a stable visitor id, the device, the page and their age', async () => {
   const v = visitor();
   assert.match(v, /^[a-z0-9]{24}$/);
@@ -34,6 +36,7 @@ test('events are batched with a stable visitor id, the device, the page and thei
   assert.ok(body.events.every((e) => e.age >= 0 && !('at' in e)));
 });
 
+// Intent: queued events still go out when the tab is hidden or closed.
 test('the queue goes out with sendBeacon when the page is hidden', () => {
   sent.length = 0;
   track('run_start', { nodes: 4, challenge: '' });
@@ -43,11 +46,13 @@ test('the queue goes out with sendBeacon when the page is hidden', () => {
   document.visibilityState = 'visible';
 });
 
+// Intent: the referrer is recorded only when it is another site.
 test('referrer is another site\'s domain only', () => {
   assert.equal(referrer(), 'google.com');
   document.referrer = 'https://tech.katta.cc/'; assert.equal(referrer(), '');
 });
 
+// Intent: Global Privacy Control or Do Not Track means nothing is sent.
 test('Global Privacy Control or Do Not Track: nothing is sent', () => {
   sent.length = 0; pending = null;
   navigator.globalPrivacyControl = true;
@@ -58,6 +63,7 @@ test('Global Privacy Control or Do Not Track: nothing is sent', () => {
   assert.equal(sent.length, 0);
 });
 
+// Intent: automated browsers (tests, crawlers) send nothing.
 test('automated browsers (navigator.webdriver) send nothing', () => {
   sent.length = 0; pending = null; navigator.doNotTrack = undefined; navigator.webdriver = true;
   track('page_view', { section: 'home' });
@@ -65,6 +71,7 @@ test('automated browsers (navigator.webdriver) send nothing', () => {
   navigator.webdriver = undefined;
 });
 
+// Intent: the owners' explicit internal mark sends nothing, even when webdriver is hidden.
 test('an explicit internal mark (tk-internal) sends nothing, even where navigator.webdriver is hidden', async () => {
   sent.length = 0; pending = null; navigator.doNotTrack = undefined; navigator.webdriver = false;
   localStorage.setItem('tk-internal', '1');
@@ -73,6 +80,7 @@ test('an explicit internal mark (tk-internal) sends nothing, even where navigato
   mem.delete('tk-internal');
 });
 
+// Intent: ?tk-internal=1 sets the internal mark and sends nothing.
 test('?tk-internal=1 in the address sets the mark and sends nothing', () => {
   sent.length = 0; pending = null; navigator.webdriver = false; location.search = '?x=1&tk-internal=1';
   track('page_view', { section: 'home' });
@@ -80,6 +88,7 @@ test('?tk-internal=1 in the address sets the mark and sends nothing', () => {
   location.search = ''; mem.delete('tk-internal');
 });
 
+// Intent: a browser signed in as an internal account marks its later events internal; other accounts do not.
 test('a browser seen signed in as an internal account marks its later batches internal: true; other accounts do not', () => {
   sent.length = 0; pending = null; navigator.webdriver = undefined;
   markStaff({ name: 'A' });

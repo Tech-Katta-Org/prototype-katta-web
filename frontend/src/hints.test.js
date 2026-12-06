@@ -1,3 +1,4 @@
+// Intent of this file: pages start their first API calls early, and only where safe.
 // The early hints in each built page's head (vite.config.js apiHints): connections to the API, and a
 // preload of the content the page asks for first, which must match the app's own request (api.js getJSON).
 import test from 'node:test';
@@ -7,6 +8,7 @@ import { apiHints, FIRST } from '../vite.config.js';
 const page = '<!doctype html><html><head><meta charset="UTF-8"/><title>Tech Katta</title><link rel="icon" href="/favicon.svg"></head><body></body></html>';
 const hint = (path) => apiHints('https://prototype-api.katta.cc').transformIndexHtml(page, { path });
 
+// Intent: the landing preloads /v1/site and the dashboard also /v1/articles.
 test('the landing page preloads /v1/site, the dashboard also /v1/articles', () => {
   const landing = hint('/index.html'), dash = hint('/dashboard/index.html');
   assert.match(landing, /<link rel="preload" as="fetch" href="https:\/\/prototype-api\.katta\.cc\/v1\/site" crossorigin="anonymous"\/>/);
@@ -18,10 +20,12 @@ test('the landing page preloads /v1/site, the dashboard also /v1/articles', () =
   assert.ok(dash.indexOf('rel="preload"') < dash.indexOf('rel="icon"'), 'in the head, early');
 });
 
+// Intent: the owner's analytics page gets no preload (its calls carry the session cookie).
 test("the owner's analytics page gets no hints (its calls carry the session cookie)", () => {
   assert.equal(hint('/analytics/index.html'), page);
 });
 
+// Intent: preloads match the app's first requests exactly, so nothing is fetched twice.
 test('the preloads match what the app fetches first', async () => {
   const fs = await import('node:fs');
   const main = fs.readFileSync(new URL('./main.jsx', import.meta.url), 'utf8'), dash = fs.readFileSync(new URL('./dashboard.jsx', import.meta.url), 'utf8');

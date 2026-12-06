@@ -1,3 +1,4 @@
+// Intent of this file: every interview question is fair: its solution passes, its wrong designs fail, and the article matches.
 // Every Interview Question's solution is right for the learner (the audit of 2026-11-24, Part A).
 // For each Interview Question problem (all 25, read from the content): the reference is Accepted with the full 50 design points and no warning, it keeps
 // a tenth of its budget to spare, holds more traffic than the busiest test sends and pays for nothing it does not
@@ -54,75 +55,90 @@ export function callsIn(article) {
 const listed = JSON.parse(readFileSync(new URL('articles/index.json', content))).articles
   .filter((id) => id.startsWith('interview-questions/')).map((id) => id.split('/')[1])
   .filter((slug) => JSON.parse(readFileSync(new URL(`${slug}.json`, dir))).group !== 'start').sort();
+// Intent: no problem in the article list escapes these checks.
 test('every Interview Question problem in the article list is checked here', () => {
   assert.ok(listed.length >= 25, `only ${listed.length} problems are listed`);
   assert.deepEqual(articles.map(([slug]) => slug).sort(), listed);
 });
 
-for (const [slug, article] of articles) {
-  const p = article.practice;
-  const ref = evaluate(p.reference, lab, p);
-
-  test(`${slug}: the reference is Accepted with 50 design points and no warning`, () => {
-    assert.equal(ref.verdict, 'accepted', ref.results.filter((r) => !r.ok).map((r) => `${r.id}: ${(r.why || []).join(' ')}`).join('\n'));
-    assert.ok(ref.designPoints >= 49.5, `design points ${ref.designPoints}`);
-    const bad = ref.findings.filter((f) => f.severity === 'warn' || f.severity === 'fail');
-    assert.deepEqual(bad.map((f) => `${f.severity} ${f.code} ${f.nodes}`), []);
-  });
-
-  test(`${slug}: the reference keeps a tenth of its budget to spare`, () => {
-    if (cap(p) === undefined) return;
-    const c = costOf(ref, p), room = 1 - c / cap(p);
-    if (TIGHT_BUDGET[slug]) { assert.ok(room > 0, 'still inside the budget'); return; }
-    assert.ok(c <= 0.9 * cap(p), `$${Math.round(c)} against a $${cap(p)} cap leaves ${(room * 100).toFixed(1)} %`);
-  });
-
-  test(`${slug}: the starting design is not Accepted and every wrong design fails its named test`, () => {
-    assert.notEqual(evaluate(p.start, lab, p).verdict, 'accepted');
-    for (const w of p.wrong) {
-      const r = evaluate(w, lab, p), t = r.results.find((x) => x.id === w.fails);
-      assert.ok(t, `${w.name}: no test ${w.fails}`);
-      assert.equal(t.ok, false, `${w.name} should fail ${w.fails}`);
-    }
-  });
-
-  test(`${slug}: copying the solution (design and model answer) scores 100`, () => {
-    assert.equal(score(gradeAnswer(modelAnswer(p.rubric), p.rubric), ref, 0).total, 100);
-  });
-
-  test(`${slug}: the article shows a call for every row of the API step`, () => {
-    const calls = callsIn(article);
-    for (const row of p.rubric.api || []) {
-      const ms = row.method.split('|'), re = new RegExp(row.path, 'i');
-      assert.ok(calls.some(([m, path]) => ms.includes(m) && re.test(path)), `${row.label}: no ${row.method} ${row.path} in the article`);
-    }
-  });
-
-  test(`${slug}: doubling any one part's count keeps the reference Accepted`, () => {
-    const failed = [];
-    for (const n of p.reference.nodes) {
-      const lim = counts[n.type], cur = n.config?.count ?? lim?.default;
-      if (!lim || cur == null || Math.min(lim.max, cur * 2) === cur) continue;
-      const r = evaluate(withConfig(p.reference, n.id, { count: Math.min(lim.max, cur * 2) }), lab, p);
-      if (r.verdict !== 'accepted') failed.push(`${n.id} x2: ${r.results.filter((x) => !x.ok).map((x) => x.id)}`);
-    }
-    if (DOUBLING_COSTS[slug]) { assert.ok(failed.length > 0, `${slug} is listed as an exception but doubling passes: remove it`); assert.ok(failed.every((x) => /budget/.test(x)), failed.join('; ')); return; }
-    assert.deepEqual(failed, []);
-  });
-
-  test(`${slug}: the busiest part holds 1.25 times the busiest test`, () => {
-    const h = headroom(p.reference, lab, p);
-    if (LOW_HEADROOM[slug]) { assert.ok(h.m < 1.25, `${slug} is listed as an exception but holds ${h.m}: remove it`); assert.ok(h.exact >= 1, 'it still holds the test itself'); return; }
-    assert.ok(h.m >= 1.25, `holds ${h.m}: ${h.first}`);
-  });
-
-  test(`${slug}: nothing is paid for that is not used`, () => {
-    const w = waste(p.reference, lab, p, { maxRuns: 60 }), c = costOf(ref, p) ?? ref.metrics.avgMonthly, saved = w ? w.saving / c : 0;
-    if (!PAID_FOR_HEADROOM.has(slug)) { assert.ok(saved <= 0.05, `${(saved * 100).toFixed(1)} % could go: ${w.changes.map((x) => `${x.name} ${x.field} ${x.from}→${x.to}`).join(', ')}`); return; }
-    // the exception is the price of headroom: making the listed cuts leaves less than 1.25 times
-    assert.ok(saved > 0.05, `${slug} is listed as an exception but only ${(saved * 100).toFixed(1)} % could go: remove it`);
-    let d = p.reference;
-    for (const x of w.changes) d = withConfig(d, x.part, { [x.field]: x.to });
-    assert.ok(headroom(d, lab, p).exact < 1.25, 'the cuts would keep the headroom: the part is over-provisioned');
-  });
+// One test per rule, run over every problem: a failure names each problem that breaks the rule and why, in one run.
+const refs = new Map();
+const refOf = (slug, p) => refs.get(slug) || refs.set(slug, evaluate(p.reference, lab, p)).get(slug);
+function everyProblem(check) {
+  const failed = [];
+  for (const [slug, article] of articles) {
+    try { check(slug, article.practice, article, refOf(slug, article.practice)); } catch (e) { failed.push(`${slug}: ${e.message.replace(/\s*\n\s*/g, ' | ')}`); }
+  }
+  assert.deepEqual(failed, []);
 }
+
+// Intent: the published reference design is Accepted with full design points and no warnings.
+test(`every problem: the reference is Accepted with 50 design points and no warning`, () => everyProblem((slug, p, article, ref) => {
+  assert.equal(ref.verdict, 'accepted', ref.results.filter((r) => !r.ok).map((r) => `${r.id}: ${(r.why || []).join(' ')}`).join('\n'));
+  assert.ok(ref.designPoints >= 49.5, `design points ${ref.designPoints}`);
+  const bad = ref.findings.filter((f) => f.severity === 'warn' || f.severity === 'fail');
+  assert.deepEqual(bad.map((f) => `${f.severity} ${f.code} ${f.nodes}`), []);
+}));
+
+// Intent: the reference leaves 10% of the budget spare (exceptions listed with reasons).
+test(`every problem: the reference keeps a tenth of its budget to spare`, () => everyProblem((slug, p, article, ref) => {
+  if (cap(p) === undefined) return;
+  const c = costOf(ref, p), room = 1 - c / cap(p);
+  if (TIGHT_BUDGET[slug]) { assert.ok(room > 0, 'still inside the budget'); return; }
+  assert.ok(c <= 0.9 * cap(p), `$${Math.round(c)} against a $${cap(p)} cap leaves ${(room * 100).toFixed(1)} %`);
+}));
+
+// Intent: the starting design and every 'wrong design' really fail, so the problem can't be passed by doing nothing.
+test(`every problem: the starting design is not Accepted and every wrong design fails its named test`, () => everyProblem((slug, p, article, ref) => {
+  assert.notEqual(evaluate(p.start, lab, p).verdict, 'accepted');
+  for (const w of p.wrong) {
+    const r = evaluate(w, lab, p), t = r.results.find((x) => x.id === w.fails);
+    assert.ok(t, `${w.name}: no test ${w.fails}`);
+    assert.equal(t.ok, false, `${w.name} should fail ${w.fails}`);
+  }
+}));
+
+// Intent: a learner who copies the solution and model answer scores 100.
+test(`every problem: copying the solution (design and model answer) scores 100`, () => everyProblem((slug, p, article, ref) => {
+  assert.equal(score(gradeAnswer(modelAnswer(p.rubric), p.rubric), ref, 0).total, 100);
+}));
+
+// Intent: the article shows every API call the written API step expects.
+test(`every problem: the article shows a call for every row of the API step`, () => everyProblem((slug, p, article, ref) => {
+  const calls = callsIn(article);
+  for (const row of p.rubric.api || []) {
+    const ms = row.method.split('|'), re = new RegExp(row.path, 'i');
+    assert.ok(calls.some(([m, path]) => ms.includes(m) && re.test(path)), `${row.label}: no ${row.method} ${row.path} in the article`);
+  }
+}));
+
+// Intent: adding capacity never turns the reference from Accepted into a fail.
+test(`every problem: doubling any one part's count keeps the reference Accepted`, () => everyProblem((slug, p, article, ref) => {
+  const failed = [];
+  for (const n of p.reference.nodes) {
+    const lim = counts[n.type], cur = n.config?.count ?? lim?.default;
+    if (!lim || cur == null || Math.min(lim.max, cur * 2) === cur) continue;
+    const r = evaluate(withConfig(p.reference, n.id, { count: Math.min(lim.max, cur * 2) }), lab, p);
+    if (r.verdict !== 'accepted') failed.push(`${n.id} x2: ${r.results.filter((x) => !x.ok).map((x) => x.id)}`);
+  }
+  if (DOUBLING_COSTS[slug]) { assert.ok(failed.length > 0, `${slug} is listed as an exception but doubling passes: remove it`); assert.ok(failed.every((x) => /budget/.test(x)), failed.join('; ')); return; }
+  assert.deepEqual(failed, []);
+}));
+
+// Intent: the reference holds 1.25x the busiest test (exceptions listed with reasons).
+test(`every problem: the busiest part holds 1.25 times the busiest test`, () => everyProblem((slug, p, article, ref) => {
+  const h = headroom(p.reference, lab, p);
+  if (LOW_HEADROOM[slug]) { assert.ok(h.m < 1.25, `${slug} is listed as an exception but holds ${h.m}: remove it`); assert.ok(h.exact >= 1, 'it still holds the test itself'); return; }
+  assert.ok(h.m >= 1.25, `holds ${h.m}: ${h.first}`);
+}));
+
+// Intent: the reference pays for nothing it doesn't use (exceptions listed with reasons).
+test(`every problem: nothing is paid for that is not used`, () => everyProblem((slug, p, article, ref) => {
+  const w = waste(p.reference, lab, p, { maxRuns: 60 }), c = costOf(ref, p) ?? ref.metrics.avgMonthly, saved = w ? w.saving / c : 0;
+  if (!PAID_FOR_HEADROOM.has(slug)) { assert.ok(saved <= 0.05, `${(saved * 100).toFixed(1)} % could go: ${w.changes.map((x) => `${x.name} ${x.field} ${x.from}→${x.to}`).join(', ')}`); return; }
+  // the exception is the price of headroom: making the listed cuts leaves less than 1.25 times
+  assert.ok(saved > 0.05, `${slug} is listed as an exception but only ${(saved * 100).toFixed(1)} % could go: remove it`);
+  let d = p.reference;
+  for (const x of w.changes) d = withConfig(d, x.part, { [x.field]: x.to });
+  assert.ok(headroom(d, lab, p).exact < 1.25, 'the cuts would keep the headroom: the part is over-provisioned');
+}));

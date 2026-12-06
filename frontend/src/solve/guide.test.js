@@ -1,9 +1,11 @@
+// Intent of this file: the solving guide unlocks the canvas at the right moment.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guideOf } from './guide.js';
 
 const rubric = { est: [{ id: 'writes' }, { id: 'reads' }], decisions: [{ id: 'cache' }] };
 
+// Intent: the canvas opens once requirements, numbers and API are written.
 test('the canvas opens once requirements, numbers and API are written', () => {
   let g = guideOf({}, rubric);
   assert.equal(g.canvasOpen, false);
@@ -21,12 +23,14 @@ test('the canvas opens once requirements, numbers and API are written', () => {
   assert.equal(g.steps.find((s) => s.id === 'dec').done, false);
 });
 
+// Intent: problems without estimates or decisions skip those steps.
 test('a problem without estimates or decisions skips those steps', () => {
   const g = guideOf({ fr: 'a thing\nanother thing', api: [{ path: '/v1/x' }] }, {});
   assert.deepEqual(g.steps.map((s) => s.id), ['fr', 'api', 'design']);
   assert.equal(g.canvasOpen, true);
 });
 
+// Intent: one-word or blank lines don't count as requirements.
 test('one-word or blank lines do not count as requirements', () => {
   assert.equal(guideOf({ fr: 'ab\n\n  \nok' }, {}).steps[0].done, false);
 });

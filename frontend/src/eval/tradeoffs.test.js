@@ -1,3 +1,4 @@
+// Intent of this file: trade-off explanations come from actually running both sides.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,6 +7,7 @@ const content = new URL('../../../content/', import.meta.url);
 const lab = { ...JSON.parse(readFileSync(new URL('lab.json', content))), eval: JSON.parse(readFileSync(new URL('eval.json', content))) };
 const p = JSON.parse(readFileSync(new URL('articles/interview-questions/url-shortener.json', content))).practice;
 
+// Intent: settings with a trade-off are found in the catalogue.
 test('the settings with another side are found, in the catalogue\'s words', () => {
   const ds = decisionsOf(p.reference, lab);
   const az = ds.find((d) => d.key === 'multiAz');
@@ -14,6 +16,7 @@ test('the settings with another side are found, in the catalogue\'s words', () =
   assert.ok(!decisionsOf({ nodes: [{ id: 'c', type: 'client' }], edges: [] }, lab).length);
 });
 
+// Intent: each side is run against every test (e.g. no standby saves money but fails failover).
 test('each side is run against every test: dropping the standby saves money and fails the failover tests', () => {
   const r = tradeoffs(p.reference, lab, p);
   assert.equal(r.yours.passed, r.yours.total);

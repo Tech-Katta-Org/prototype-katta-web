@@ -63,6 +63,16 @@ cd frontend && npm run check:islands    # islands: typecheck, lint, unit tests
 cd frontend/next && npm run e2e         # the real site end to end, desktop and phone
 ```
 
+Rules for the unit tests (owner, 2026-12-06: "Keep only the ones which are required"):
+
+- **A test guards something the site serves or builds,** or the judge the API runs, or keeps the problems fair when
+  their content or the judge changes (calibration, sweeps). Check how code is loaded before calling it unused: the
+  3D files are loaded by address (`import(BASE + "replay3d.js")`), not by an import a search finds.
+- **One test per rule, not one per problem.** A rule checked on every problem loops inside one test and names each
+  problem that breaks it (`everyProblem` in `src/judge/solutions.test.js`).
+- **Each test says its intent:** an `// Intent:` line above it says what would break for a learner or the owners if it
+  failed, and each file starts with `// Intent of this file:`.
+
 ## Deploy
 
 Every push to `main` that changes the site deploys it: the **Deploy** workflow builds with `npm run build:cloudflare`

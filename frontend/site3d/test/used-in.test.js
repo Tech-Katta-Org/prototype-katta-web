@@ -1,3 +1,4 @@
+// Intent of this file: the 'Used in' lists beside articles point at real pages.
 // The "Used in" table (scripts/used-in.js) names real articles: every problem is an interview question with a written answer,
 // and everything it uses is a concept or a component, so a renamed or mistyped slug fails here instead of vanishing from the page.
 import { test } from "node:test";
@@ -7,6 +8,7 @@ import { USES, usedIn } from "../scripts/used-in.js";
 
 const at = (section, slug) => existsSync(new URL(`../../../content/articles/${section}/${slug}.json`, import.meta.url));
 
+// Intent: every problem in the table has a written answer and uses real concepts or components.
 test("every problem in the table has a written answer, and everything it uses is a concept or a component", () => {
   for (const [problem, uses] of Object.entries(USES)) {
     assert.ok(at("interview-questions", problem), `no answer for ${problem}`);
@@ -16,6 +18,7 @@ test("every problem in the table has a written answer, and everything it uses is
   }
 });
 
+// Intent: the table reads both ways: concept to problems and problem to concepts.
 test("read both ways: a concept lists the problems that use it; a problem lists what it uses", () => {
   assert.ok(usedIn("caching").includes("url-shortener"));
   assert.ok(usedIn("redis").includes("leaderboard"));

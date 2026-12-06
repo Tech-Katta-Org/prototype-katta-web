@@ -1,3 +1,4 @@
+// Intent of this file: real-time delivery over channels, streams and connection gateways is judged correctly.
 // v2 evaluator, phase 4b: event streams, pub/sub, the real-time gateway and publishing to people who are connected
 // (tech-katta-context/evaluator.md §5.6, §8.7, §9.3, §10.2, §10.6).
 import test from 'node:test';
@@ -25,6 +26,7 @@ const chat = (via = 'pubsub', rt = {}) => ({ nodes: [N('c', 'client'), N('lb', '
 const run = (d, p, t = {}) => { const c = compile(d, lab, p); return { c, s: simulateTest(c, lab, p, { hours: 1, startHour: 12, traffic: { rps: 1000, pattern: 'steady' }, ...t }) }; };
 const findings = (d, p, t = {}) => { const c = compile(d, lab, p), test = { hours: 1, startHour: 12, traffic: { rps: 1000, pattern: 'steady' }, ...t }; return analyse(c, p, lab, [{ test, sim: simulateTest(c, lab, p, test) }]); };
 
+// Intent: messages are published through a channel or stream to the gateway holding connections.
 test('publish: through a channel or a stream to a gateway that holds the connections', () => {
   let r = compile(chat(), lab, P());
   assert.equal(r.plans.connect.ok, true, r.plans.connect.error?.message);
@@ -45,6 +47,7 @@ test('publish: through a channel or a stream to a gateway that holds the connect
   assert.equal(compile(n, lab, P()).plans.send.error.code, 'E_NO_PUBLISH');
 });
 
+// Intent: a gateway's connections and messages per second are limited; deliveries are lost when it's full.
 test('the gateway: open connections and messages a second; deliveries lost when it is full', () => {
   // 1,000 calls a second: 200 connect a second, each open 600 s → 120,000 connections; 800 sends × 2 = 1,600 messages a second
   let { s } = run(chat('pubsub', { count: 6 }), P());
@@ -60,6 +63,7 @@ test('the gateway: open connections and messages a second; deliveries lost when 
   assert.ok(s.cost.byNode.rt > 0 && s.cost.byNode.ch > 0);
 });
 
+// Intent: every consumer group reads every stream event from its own position.
 test('a stream: every consumer group reads every event, each from its own position', () => {
   const p = P({ id: 'post', name: 'Post', kind: 'write', share: 1, steps: [
     { id: 'a', op: 'put', entity: 'messages', values: { id: 'm9', chat_id: 'c1', body: 'x', at: '2026-11-10T10:02:00Z' }, timing: 'defer' }], respond: { status: 202, body: {} } });
@@ -74,6 +78,7 @@ test('a stream: every consumer group reads every event, each from its own positi
   assert.ok(s.queues[0].backlogEnd > 1e5, `the slowest group shows: ${s.queues[0].backlogEnd}`);
 });
 
+// Intent: missing offline storage, ordering problems and expiring events are reported.
 test('findings: nothing stored for an offline phone, order over a stream or a channel, events expiring before they are read', () => {
   const noStore = { ...SEND({ durable: true }), steps: [SEND().steps[1]] };
   assert.ok(findings(chat(), P(CONNECT, noStore)).some((f) => f.code === 'F_NO_CATCH_UP' && f.severity === 'fail'));

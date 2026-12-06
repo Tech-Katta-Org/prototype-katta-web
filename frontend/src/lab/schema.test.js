@@ -1,3 +1,4 @@
+// Intent of this file: a learner's database schema on the canvas is cleaned, described and checked the way each engine really works.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ const E = (id) => engineOf(db, { engine: id });
 const errors = (id, schema) => schemaIssues(E(id), cleanSchema(schema)).filter((x) => x.level === 'error').map((x) => x.text);
 const warns = (id, schema) => schemaIssues(E(id), cleanSchema(schema)).filter((x) => x.level === 'warn').map((x) => x.text);
 
+// Intent: a saved or typed schema with bad names or dangling references can't break the canvas or the judge.
 test('cleanSchema keeps valid names and references, drops the rest, and respects limits', () => {
   const s = cleanSchema({ tables: [
     { name: 'links', fields: [{ name: 'code', type: 'string' }, { name: 'long_url', type: 'weird' }, { name: 'code', type: 'int' }, { name: '9bad', type: 'int' }],
@@ -21,6 +23,7 @@ test('cleanSchema keeps valid names and references, drops the rest, and respects
   assert.equal(cleanSchema({ tables: Array.from({ length: 20 }, (_, i) => ({ name: 't' + i, fields: [] })) }).tables.length, 12);
 });
 
+// Intent: each engine shows its own words (table/collection, key/partition key), so the lesson matches the real product.
 test('every engine has its own words for tables and keys', () => {
   assert.equal(vocab(E('postgres')).key, 'Primary key');
   assert.equal(vocab(E('dynamodb')).sortKey, 'Sort key');
@@ -31,6 +34,7 @@ test('every engine has its own words for tables and keys', () => {
   for (const e of db.engines) assert.ok(e.schema && e.schema.table && e.schema.key, e.id);
 });
 
+// Intent: the canvas warns about what an engine can't do (e.g. a join in a key-value store) before the learner relies on it.
 test('schemaIssues: what each engine can and cannot do', () => {
   const geoTable = { name: 'places', fields: [{ name: 'id', type: 'string' }, { name: 'loc', type: 'geo' }], key: ['id'] };
   // relational: a key is required; a location without a geo index is a warning; a geo index is fine
@@ -54,6 +58,7 @@ test('schemaIssues: what each engine can and cannot do', () => {
   assert.match(warns('postgres', { tables: [{ name: 'p', fields: [{ name: 'id', type: 'string' }, { name: 'img', type: 'blob' }], key: ['id'] }] })[0], /object storage/);
 });
 
+// Intent: the one-line summary of a database names what it holds in that engine's words.
 test('schemaSummary names what the database holds, in its own words', () => {
   assert.equal(schemaSummary(E('mongodb'), { tables: [{ name: 'users' }, { name: 'orders' }] }), '2 collections: users, orders');
   assert.equal(schemaSummary(E('s3'), { tables: [{ name: 'photos' }] }), '1 bucket: photos');

@@ -1,3 +1,4 @@
+// Intent of this file: search indexing, uploads, poison messages, hot keys and back-pressure are judged correctly.
 // v2 evaluator, phase 4c: change data capture, files straight to object storage, poison messages and hot keys
 // (tech-katta-context/evaluator.md §7.3, §7.6, §8.7, §8.11, §10.3, §10.9).
 import test from 'node:test';
@@ -25,6 +26,7 @@ const LOAD = { hours: 1, startHour: 12, traffic: { rps: 300, pattern: 'steady' }
 const sim = (d, p, t = {}) => { const c = compile(d, lab, p); return { c, s: simulateTest(c, lab, p, { ...LOAD, ...t }) }; };
 const findings = (d, p, t = {}) => { const c = compile(d, lab, p), test = { ...LOAD, ...t }; return analyse(c, p, lab, [{ test, sim: simulateTest(c, lab, p, test) }]); };
 
+// Intent: a database's changes feed a search index through a stream.
 test('change data capture: the changes of a database feed a search index through a stream', () => {
   const c = compile(withCdc(), lab, P());
   assert.equal(c.ok, true, JSON.stringify(c.errors));
@@ -47,6 +49,7 @@ test('change data capture: the changes of a database feed a search index through
   assert.ok(!cc.design.edges.some((e) => e.from === 'db') && cc.system.length === 0);
 });
 
+// Intent: in the simulator, change capture loads the stream, the indexer and the index.
 test('change data capture in the simulator: the changes of last minute load the stream, the indexer and the index', () => {
   const { s } = sim(withCdc(), P());
   // 60 writes a second become 60 change events a second; the indexer writes each into the index
@@ -66,6 +69,7 @@ test('change data capture in the simulator: the changes of last minute load the 
   assert.ok(r.s.feedDelay['os|posts'] > 600, `behind by ${r.s.feedDelay['os|posts']}`);
 });
 
+// Intent: files sent straight to object storage make the store the handler.
 test('files straight to object storage: the store is the handler', () => {
   const photos = { users: { rows: 1e6, rowBytes: 200, fields: { id: 'string', photo: 'blob' }, sample: [{ id: 'u1', photo: 'x' }] } };
   const up = { id: 'up', name: 'Upload a photo', kind: 'write', share: 1, steps: [{ id: 's', op: 'blob', entity: 'users', key: { id: 'u1' }, field: 'photo', mode: 'put', bytes: 2e6 }], respond: { status: 201, body: {} } };
@@ -79,6 +83,7 @@ test('files straight to object storage: the store is the handler', () => {
   assert.equal(s.ops.up.availability, 100);
 });
 
+// Intent: a poison message retries forever without a dead-letter queue, is set aside with one, and blocks a FIFO queue.
 test('poison messages: retried for ever without a dead-letter queue, set aside with one, blocking a FIFO queue', () => {
   const post = { id: 'post', name: 'Post', kind: 'write', share: 1, steps: [{ id: 'a', op: 'put', entity: 'posts', values: { id: 'p9', author: 'u1', title: 'x', body: 'y' }, timing: 'defer', withinSec: 60 }], respond: { status: 202, body: {} } };
   const p = P(post);
@@ -103,6 +108,7 @@ test('poison messages: retried for ever without a dead-letter queue, set aside w
   assert.match(findings(d({ kind: 'fifo' }), p, { ...poison, traffic: { rps: 500, pattern: 'steady' } }).find((x) => x.code === 'F_POISON').title, /block/);
 });
 
+// Intent: a hot key lands on one shard, and a cache in front absorbs it.
 test('hot keys: one item lands on one shard; a cache in front absorbs it', () => {
   const read = { id: 'read', name: 'Read a post', kind: 'read', share: 1, keys: { entity: 'posts', skew: 'zipf', active: 1e6 }, steps: [{ id: 's1', op: 'get', entity: 'posts', by: { id: 'p1' } }], respond: { status: 200, body: {} } };
   const p = P(read);
@@ -123,6 +129,7 @@ test('hot keys: one item lands on one shard; a cache in front absorbs it', () =>
   assert.ok(!hc.hotParts.some((x) => x.node === 'db' && x.lost));
 });
 
+// Intent: a step done 20 times calls the cache 20 times; only misses reach the database.
 test('a step done 20 times makes 20 calls to the cache in front, and only the misses reach the database', () => {
   const read = { id: 'read', name: 'Read posts', kind: 'read', share: 1, keys: { entity: 'posts', skew: 'zipf', active: 1e5 }, steps: [{ id: 's1', op: 'get', entity: 'posts', by: { id: 'p1' }, times: 20 }], respond: { status: 200, body: {} } };
   const d = { nodes: [N('c', 'client'), N('app', 'server', { size: 'c5.2xlarge', count: 4 }), N('ca', 'cache', { size: 'cache.r5.large', ttlSec: 300 }), N('db', 'database', { engine: 'postgres', size: 'db.r5.2xlarge', schema: POSTS() })], edges: E(['c', 'app'], ['app', 'ca'], ['ca', 'db']) };
@@ -133,6 +140,7 @@ test('a step done 20 times makes 20 calls to the cache in front, and only the mi
   assert.ok(s.nodes.db.rhoMax < 0.2, `the database only the misses: ${s.nodes.db.rhoMax}`);
 });
 
+// Intent: workers back off from an overloaded store, so a backlog can't knock the database over.
 test('workers back off while what they write to is overloaded, so a backlog does not knock the database over', () => {
   const post = { id: 'post', name: 'Post', kind: 'write', share: 1, steps: [{ id: 'a', op: 'put', entity: 'posts', values: { id: 'p9', author: 'u1', title: 'x', body: 'y' }, times: 50, timing: 'defer', withinSec: 900 }], respond: { status: 202, body: {} } };
   const d = { nodes: [N('c', 'client'), N('app', 'server', { size: 'c5.2xlarge', count: 2 }), N('q', 'queue'), N('w', 'server', { size: 'c5.2xlarge', count: 4 }), N('db', 'database', { engine: 'postgres', size: 'db.r5.2xlarge', multiAz: true, schema: POSTS() })],
@@ -143,6 +151,7 @@ test('workers back off while what they write to is overloaded, so a backlog does
   assert.ok(s.nodes.db.rhoMax <= 10 && s.ops.post.deferred.a.notDone === 0, 'and the backlog is cleared by the end');
 });
 
+// Intent: a queue shared by two calls makes a slow kind of message delay the other.
 test('a queue two calls share is one line: a slow kind of message makes the other wait too', () => {
   const put = (id, ent, ext) => ({ id, name: id, kind: 'write', share: 0.5, steps: [{ id: 'a', op: 'put', entity: 'posts', values: { id: 'p9', author: 'u1', title: 'x', body: 'y' } }, { id: 'b', op: 'call', preset: ext, timing: 'defer', withinSec: 60 }], respond: { status: 202, body: {} } });
   const p = P(put('otp', 'posts', 'sms'), put('promo', 'posts', 'push'));
@@ -155,6 +164,7 @@ test('a queue two calls share is one line: a slow kind of message makes the othe
   assert.ok(Math.abs(s.ops.otp.deferred.b.worstDelaySec - s.ops.promo.deferred.b.worstDelaySec) < 2);
 });
 
+// Intent: a worker behind a queue that only computes is handled.
 test('work done after answering: a worker behind a queue that only computes', () => {
   const post = { id: 'post', name: 'Post', kind: 'write', share: 1, steps: [{ id: 'a', op: 'put', entity: 'posts', values: { id: 'p9', author: 'u1', title: 'x', body: 'y' } }, { id: 'b', op: 'compute', cpuMs: 200, timing: 'defer', withinSec: 300, label: 'Resizing' }], respond: { status: 202, body: {} } };
   const d = (workers) => ({ nodes: [N('c', 'client'), N('app', 'server', { size: 'c5.2xlarge', count: 2 }), N('db', 'database', { engine: 'postgres', size: 'db.r5.2xlarge', schema: POSTS() }), N('q', 'queue'), N('w', 'server', { size: 'c5.2xlarge', count: workers })],

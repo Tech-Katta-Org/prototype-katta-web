@@ -1,3 +1,4 @@
+// Intent of this file: the small phone lab builds and judges exactly what the full lab does.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,12 +16,14 @@ const site = JSON.parse(readFileSync(new URL('site.json', content)));
 // IND vs PAK on the landing page is a problem (site.json landingLab.problem), no longer a Lab challenge
 const P = JSON.parse(readFileSync(new URL(`articles/interview-questions/${site.landingLab.problem}.json`, content))).practice;
 
+// Intent: the phone version builds the same design and runs the same tests as the full lab.
 test('the phone version builds the same design, and runs the same tests, as this test', () => {
   assert.ok(src.includes('count:prewarm?servers:Math.min(5,servers),maxCount:servers,autoscale:!prewarm}),...behind(P)]'));
   assert.ok(src.includes('filter(n=>n.type==="cache"||n.type==="database")'));
   assert.ok(src.includes('tests:P.tests.filter(t=>t.sample&&!t.request&&!t.op)'));
 });
 
+// Intent: the landing example runs only its example load tests.
 test('the landing page runs only the example load tests, not the tests of single calls', () => {
   const t = landingTests(P).tests;
   assert.ok(t.length >= 2 && t.every((x) => x.sample && !x.request && !x.op));
@@ -28,6 +31,7 @@ test('the landing page runs only the example load tests, not the tests of single
   assert.equal(judge(P.reference, lab, landingTests(P), { sample: true }).verdict, 'accepted', 'the solution passes them');
 });
 
+// Intent: the phone controls teach the same fixes the stars reward (CDN, enough servers, all running before the toss).
 test('the phone controls teach what the stars did: a CDN, enough servers, and all of them running before the toss', () => {
   const run = (o) => judge(liteDesign(o, P), lab, landingTests(P), { sample: true });
   const passed = (o) => run(o).results.filter((r) => r.ok).map((r) => r.id).join(',');

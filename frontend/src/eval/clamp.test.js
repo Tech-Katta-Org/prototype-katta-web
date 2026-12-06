@@ -1,3 +1,4 @@
+// Intent of this file: settings outside the allowed range are clamped and the learner is told.
 // Out-of-range settings are changed to fit and said so (B2b of the judge audit): an info finding F_CLAMPED in the
 // result, with the part, the field, the value sent and the value used; the same when the server cleaned the design first.
 import test from 'node:test';
@@ -17,6 +18,7 @@ const withCount = (v) => { const d = structuredClone(P.reference); const n = d.n
 const clamps = (j) => j.findings.filter((f) => f.code === 'F_CLAMPED');
 const max = lab.eval.components.find((c) => c.type === 'server').settings.find((s) => s.key === 'count');
 
+// Intent: a value above the maximum is clamped and reported with part, field, sent and used.
 test('above the maximum: clamped, said so, with the part, the field, what was sent and what was used', () => {
   const [d, n] = withCount(1_000_000_000), j = evaluate(d, lab, P);
   assert.equal(clamps(j).length, 1);
@@ -24,21 +26,25 @@ test('above the maximum: clamped, said so, with the part, the field, what was se
   assert.deepEqual(j.clamped, [{ node: n.id, part: n.name || 'Server', field: max.label, key: 'count', sent: 1_000_000_000, used: max.max, min: max.min, max: max.max }]);
   assert.match(clamps(j)[0].title, new RegExp(`${n.name}: ${max.label} 1,000,000,000 is above the maximum ${max.max}; judged as ${max.max}`));
 });
+// Intent: values below the minimum, or not numbers, are clamped and reported.
 test('below the minimum, and not a number', () => {
   assert.match(clamps(evaluate(withCount(-3)[0], lab, P))[0].title, /is below the minimum 1; judged as 1/);
   const j = evaluate(withCount('abc')[0], lab, P);
   assert.match(clamps(j)[0].title, /"abc" is not a number; judged as/);
   assert.equal(j.clamped[0].sent, 'abc');
 });
+// Intent: values in range say nothing, and cleaning a good design changes nothing.
 test('in range: nothing to say; the clean copy of a good design is the same design', () => {
   const j = evaluate(P.reference, lab, P);
   assert.deepEqual(clamps(j), []);
   assert.equal(j.clamped, undefined);
   assert.equal('clamped' in cleanDesign2(P.reference, lab), false);
 });
+// Intent: no reference design triggers a clamp.
 test('the 22 references produce no F_CLAMPED', () => {
   for (const a of articles) assert.deepEqual(clamps(evaluate(a.practice.reference, lab, a.practice)), [], a.slug);
 });
+// Intent: the server cleans the design first and the judge still reports the clamp.
 test('the server cleans the design first (cleanDesign, v 2) and the judge still says so', () => {
   const [d] = withCount(1_000_000_000), cleaned = cleanDesign({ ...d, v: 2 }, lab, 'submitted');
   assert.equal(cleaned.nodes.find((x) => x.type === 'server').config.count, max.max, 'it was clamped');
@@ -48,6 +54,7 @@ test('the server cleans the design first (cleanDesign, v 2) and the judge still 
   // cleaned again (the judge cleans every design): still one, not two
   assert.equal(clamps(evaluate(cleanDesign({ ...cleaned, v: 2 }, lab, 'again'), lab, P)).length, 1);
 });
+// Intent: the AI review's evidence pack reports the clamp too.
 test('the AI evidence pack says it too, and the version is bumped', () => {
   const j = evaluate(cleanDesign({ ...withCount(1_000_000_000)[0], v: 2 }, lab, 's'), lab, P), pack = canvasEvidence(j, ad);
   assert.ok(pack.facts.some((f) => f.id.startsWith('input:clamped:') && /1,000,000,000 is above the maximum 50; judged as 50/.test(f.say)), JSON.stringify(pack.facts.map((f) => f.id)));

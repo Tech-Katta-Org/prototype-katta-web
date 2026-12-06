@@ -1,13 +1,16 @@
+// Intent of this file: the study plan and problem of the day are stable and useful.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planOf, dailyOf } from './plan.js';
 const qs = ['url-shortener', 'file-sync', 'ticket-booking', 'payments', 'menu-search', 'ind-vs-pak'].map((slug) => ({ slug }));
+// Intent: the plan follows the guide order, drops missing problems and lists the rest.
 test('the plan keeps the guide order, drops missing problems and ends with the rest', () => {
   const p = planOf(qs);
   assert.deepEqual(p[0].slugs, ['url-shortener', 'file-sync']);
   assert.deepEqual(p.at(-1).slugs, ['menu-search', 'ind-vs-pak']);
   assert.equal(p.flatMap((w) => w.slugs).length, qs.length);
 });
+// Intent: the problem of the day is the same all day and skips solved ones.
 test('the problem of the day is stable for a date and skips solved ones', () => {
   const d = new Date(Date.UTC(2026, 10, 15));
   assert.equal(dailyOf(qs, () => false, d).slug, dailyOf(qs, () => false, d).slug);

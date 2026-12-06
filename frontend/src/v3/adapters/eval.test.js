@@ -1,3 +1,4 @@
+// Intent of this file: interview-question designs get the same AI-review evidence as practice designs.
 // The canvas judge as an evidence pack (adapters/eval.js): every reference, starting and wrong design of every
 // Interview Question gives a pack the template review and the interviewer can use.
 import test from 'node:test';
@@ -15,6 +16,7 @@ const dir = new URL('articles/interview-questions/', content);
 const articles = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).filter((a) => a.practice?.reference);
 const designs = (P) => [{ name: 'reference', ...P.reference }, { name: 'start', ...P.start }, ...P.wrong];
 
+// Intent: every design of every interview question gets a well-formed pack.
 test('every design of every Interview Question: a pack with the verdict first, unique ids, a sentence on every fact', () => {
   assert.ok(articles.length >= 22);
   let n = 0;
@@ -39,6 +41,7 @@ test('every design of every Interview Question: a pack with the verdict first, u
   assert.ok(n >= 150);
 });
 
+// Intent: the problem block holds only title, statement and operations.
 test('the problem block for a canvas problem: title, statement and operations only', () => {
   const a = articles.find((x) => x.slug === 'url-shortener'), p = canvasProblem(a);
   assert.equal(p.id, 'iq:url-shortener');

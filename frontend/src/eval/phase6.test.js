@@ -1,3 +1,4 @@
+// Intent of this file: scheduled jobs, stream processing, sharding and counters are judged correctly.
 // v2 evaluator, phase 6: schedulers, stream processors, the coordination service, shards and shard keys, rank and
 // incr (tech-katta-context/evaluator.md §5.6, §10.4 ways 3 and 4, §10.10).
 import test from 'node:test';
@@ -25,6 +26,7 @@ const JOBS = { tables: [{ name: 'jobs', fields: F('job_id due_at:time status'), 
 const sched = (cfg = {}, extra = [], edges = []) => ({ nodes: [N('c', 'client'), N('app', 'server', { size: 'c5.2xlarge', count: 2 }), N('sc', 'scheduler', cfg), N('w', 'server', { size: 'm5.large', count: 2 }), N('db', 'database', { engine: 'postgres', size: 'db.m5.large', schema: JOBS }), ...extra],
   edges: E(['c', 'app'], ['app', 'db'], ['sc', 'w'], ['w', 'db'], ...edges) });
 
+// Intent: a scheduled job starts at the scheduler and runs on its service.
 test('a scheduled job starts at the scheduler and runs on the Service it points at', () => {
   const { c, sim } = run(sched(), PJ);
   assert.equal(c.plans.run.ok, true, c.plans.run.error?.message);
@@ -38,6 +40,7 @@ test('a scheduled job starts at the scheduler and runs on the Service it points 
   assert.equal(compile(q, lab, PJ).plans.run.ok, true);
 });
 
+// Intent: one scheduler misses jobs while restarting; two without a lock run jobs twice.
 test('one scheduler misses jobs while it restarts; two without a lock fire every job twice; a lease needs a holder', () => {
   const crash = { faults: [{ minute: 10, kind: 'crash', type: 'scheduler' }] };
   const one = run(sched(), PJ, crash);
@@ -63,6 +66,7 @@ const COUNTS = { tables: [{ name: 'counts', fields: F('ad_id minute clicks:int')
 const proc = (pcfg = {}, partitions = 8) => ({ nodes: [N('c', 'client'), N('lb', 'lb'), N('app', 'server', { size: 'c5.2xlarge', count: 20 }), N('st', 'stream', { partitions }), N('p', 'processor', pcfg), N('db', 'database', { engine: 'cassandra', schema: COUNTS })],
   edges: E(['c', 'lb'], ['lb', 'app'], ['app', 'st'], ['st', 'p'], ['p', 'db']) });
 
+// Intent: a stream processor's capacity stops at the number of partitions.
 test('a stream processor reads a stream and writes results; its capacity stops at the partitions', () => {
   const p = { v: 2, entities: clicks, operations: [CLICK(UPSERT)] };
   const { c, sim } = run(proc(), p, { traffic: { rps: 10000, pattern: 'steady' } });
@@ -78,6 +82,7 @@ test('a stream processor reads a stream and writes results; its capacity stops a
   assert.ok(m5(8, 4).nodes.p.rhoMax < m5(8, 2).nodes.p.rhoMax);
 });
 
+// Intent: counting by adding is wrong after a replay; writing the window by key is right.
 test('a processor that adds to a count counts twice after a replay; one that writes the window by its key does not', () => {
   const add = run(proc(), { v: 2, entities: clicks, operations: [CLICK(INCR)] });
   const f = add.f.find((x) => x.code === 'F_DOUBLE');
@@ -85,6 +90,7 @@ test('a processor that adds to a count counts twice after a replay; one that wri
   assert.ok(!run(proc(), { v: 2, entities: clicks, operations: [CLICK(UPSERT)] }).f.some((x) => x.code === 'F_DOUBLE'));
 });
 
+// Intent: a stream processor batches writes; a service writes every event.
 test('batch: a stream processor writes once every n events; a Service writing the same step writes every event', () => {
   const B = { ...UPSERT, batch: 10 };
   const viaProc = run(proc(), { v: 2, entities: clicks, operations: [CLICK(B)] });
@@ -93,6 +99,7 @@ test('batch: a stream processor writes once every n events; a Service writing th
   assert.ok(w(viaProc) < w(once), `${w(viaProc)} / ${w(once)}`);
 });
 
+// Intent: work after a queued step stays behind the queue.
 test('work after a step done behind a queue is done behind the queue too, even when the API could reach the store', () => {
   const ent = { pages: { rows: 1e6, rowBytes: 200, fields: { url: 'string', status: 'string' }, sample: [{ url: 'a', status: 'queued' }] } };
   const op = { id: 'add', name: 'Add a URL', kind: 'write', share: 1, effect: 'once', idempotencyField: 'url', respond: { status: 202, body: {} },
@@ -112,6 +119,7 @@ test('work after a step done behind a queue is done behind the queue too, even w
   assert.equal(compile(d, lab, { v: 2, entities: ent, operations: [op] }).plans.add.ok, false);
 });
 
+// Intent: a composite primary key acts as an index on its leading fields.
 test('a composite primary key works as an index on its first fields; a sort key is part of what is unique', () => {
   const ent = { ops: { rows: 1e9, rowBytes: 100, fields: { doc_id: 'string', version: 'int', op: 'json' }, sample: [{ doc_id: 'd1', version: 1, op: {} }, { doc_id: 'd1', version: 2, op: {} }] } };
   const open = { id: 'open', name: 'Open', kind: 'read', share: 1, respond: { status: 200, body: {} }, steps: [{ id: 's1', op: 'query', entity: 'ops', where: { doc_id: 'd1' }, order: { field: 'version' }, limit: 100, matches: 100 }] };
@@ -124,6 +132,7 @@ test('a composite primary key works as an index on its first fields; a sort key 
   assert.equal(cs.plans.save.ok, true, cs.plans.save.error?.message);
 });
 
+// Intent: a cache with a replica in another zone fails over in a minute and keeps its data.
 test('a cache that crashes with a replica in another zone fails over in a minute and keeps its data (phase 7)', () => {
   const ent = { items: { rows: 1e5, rowBytes: 100, fields: { id: 'string', v: 'int' }, sample: [{ id: 'a', v: 1 }, { id: 'b', v: 2 }] } };
   const op = { id: 'read', name: 'Read', kind: 'read', share: 1, respond: { status: 200, body: {} }, steps: [{ id: 's1', op: 'get', entity: 'items', by: { id: 'a' } }] };
@@ -136,6 +145,7 @@ test('a cache that crashes with a replica in another zone fails over in a minute
 });
 
 // ---- shards ---------------------------------------------------------------------------------------------------
+// Intent: a step with the shard key hits one shard; without it, every shard.
 test('a step that names the shard key goes to one shard; one that does not asks every shard', () => {
   const users = { orders: { rows: 1e8, rowBytes: 200, fields: { order_id: 'string', user_id: 'string', total: 'int' }, sample: [{ order_id: 'o1', user_id: 'u1', total: 5 }, { order_id: 'o2', user_id: 'u1', total: 9 }] } };
   const byOrder = { id: 'one', name: 'Read an order', kind: 'read', share: 1, steps: [{ id: 's1', op: 'get', entity: 'orders', by: { order_id: 'o1' } }], respond: { status: 200, body: {} } };
@@ -152,6 +162,7 @@ test('a step that names the shard key goes to one shard; one that does not asks 
 });
 
 // ---- rank and incr ---------------------------------------------------------------------------------------------
+// Intent: ranking uses a sorted set; counters work on engines that have them.
 test('rank from a sorted set in a cache; incr on any engine with counters', () => {
   const ent = { scores: { rows: 1e6, rowBytes: 50, fields: { player_id: 'string', score: 'int' }, sample: [{ player_id: 'p1', score: 10 }, { player_id: 'p2', score: 7 }] } };
   const top = { id: 'top', name: 'Top 10', kind: 'read', share: 0.5, steps: [{ id: 's1', op: 'rank', entity: 'scores', order: { field: 'score', desc: true }, limit: 10 }], respond: { status: 200, body: {} } };
@@ -169,6 +180,7 @@ test('rank from a sorted set in a cache; incr on any engine with counters', () =
   assert.equal(s3.plans.add.ok, false, 'object storage has no counters');
 });
 
+// Intent: a step done 1 call in 10 sends 1 message in 10; setting fields is safe to repeat.
 test('a step done one call in ten sends a message one call in ten; setting fields is safe to repeat', () => {
   const ent = { pairs: { rows: 1e6, rowBytes: 80, fields: { a: 'string', b: 'string', says: 'string' }, sample: [{ a: 'u1', b: 'u2', says: 'yes' }, { a: 'u1', b: 'u3', says: null }] } };
   const swipe = { id: 'swipe', name: 'Swipe', kind: 'write', share: 1, effect: 'once', idempotencyField: 'a',

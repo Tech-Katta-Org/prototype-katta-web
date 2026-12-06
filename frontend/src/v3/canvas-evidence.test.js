@@ -1,3 +1,4 @@
+// Intent of this file: the evidence the AI review reads states the bill and peaks correctly.
 // The AI reviewer's evidence pack for the canvas judge states the bill the problem budgets (B2c of the judge audit),
 // not the dearest test priced as a whole month.
 import test from 'node:test';
@@ -12,7 +13,9 @@ const dir = new URL('articles/interview-questions/', content);
 const articles = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(new URL(f, dir)))).filter((a) => a.practice);
 const cost = (a, d) => canvasEvidence(evaluate(d, lab, a.practice), a).facts.find((f) => f.id === 'cost:total');
 
+// Intent: the evidence format version is the current one.
 test('the evidence version is 2', () => assert.equal(CANVAS_EVIDENCE_VERSION, 2));
+// Intent: for every reference the bill shown is the budget test's.
 test('the 22 references: the bill is the budget test\'s month against its cap, tone note', () => {
   for (const a of articles) {
     const f = cost(a, a.practice.reference), bt = a.practice.tests.find((t) => (t.checks || []).some((c) => c.kind === 'cost'));
@@ -20,6 +23,7 @@ test('the 22 references: the bill is the budget test\'s month against its cap, t
     if (bt) { assert.equal(f.n.budget, bt.checks.find((c) => c.kind === 'cost').max, a.slug); assert.ok(f.n.usd <= f.n.budget, `${a.slug}: ${f.say}`); assert.match(f.say, /at normal traffic; the budget is/); }
   }
 });
+// Intent: an over-budget design is stated as over budget, in a failing tone.
 test('"Biggest everything" is over budget and the pack says so with tone fail', () => {
   for (const a of articles) {
     const w = a.practice.wrong.find((x) => x.fails === 'budget');
@@ -29,6 +33,7 @@ test('"Biggest everything" is over budget and the pack says so with tone fail', 
     assert.ok(f.n.usd > f.n.budget, a.slug);
   }
 });
+// Intent: a peak rate is a separate note saying it applies only during the peak.
 test('the peak is a separate note that says it is a rate during the peak', () => {
   const a = articles.find((x) => x.slug === 'ticket-booking'), pack = canvasEvidence(evaluate(a.practice.reference, lab, a.practice), a);
   const peak = pack.facts.find((f) => f.id === 'cost:peak');

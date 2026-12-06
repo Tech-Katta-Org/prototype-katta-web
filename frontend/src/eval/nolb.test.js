@@ -1,3 +1,4 @@
+// Intent of this file: several servers only share the load when something spreads it.
 // A group of instances with nothing in front to spread calls: only one instance takes them (B1 of the judge audit),
 // as Practice's W002 does. A load balancer or an API gateway in front gives every instance a share.
 import test from 'node:test';
@@ -20,21 +21,25 @@ const design = (front) => ({ nodes: [N('c', 'client'), ...front.map((t) => N(t, 
 const sim = (d, rps) => simulateTest(compile(d, lab, P), lab, P, { hours: 1, startHour: 12, traffic: { rps, pattern: 'steady' } });
 const findings = (d, rps) => { const c = compile(d, lab, P); return analyse(c, P, lab, [{ test: { id: 't' }, sim: simulateTest(c, lab, P, { hours: 1, startHour: 12, traffic: { rps, pattern: 'steady' } }) }]); };
 
+// Intent: without a load balancer, 8 instances carry only the load of one.
 test('no load balancer: 8 instances take the load of one', () => {
   const direct = sim(design([]), 500).nodes.app.rhoMax, behind = sim(design(['lb']), 500).nodes.app.rhoMax;
   assert.ok(Math.abs(direct / behind - 8) < 1e-6, `${direct} vs ${behind}`);
   assert.ok(direct > 0.8 && behind < 0.2, `${direct} ${behind}`);
   assert.ok(sim(design([]), 1000).nodes.app.rhoMax > 1, 'one m5.large cannot take 1,000 a second');
 });
+// Intent: an API gateway spreads calls too; a CDN alone does not.
 test('an API gateway spreads the calls too; a CDN alone does not', () => {
   assert.ok(Math.abs(sim(design(['apigw']), 3000).nodes.app.rhoMax - sim(design(['lb']), 3000).nodes.app.rhoMax) < 1e-6);
   assert.ok(sim(design(['cdn']), 3000).nodes.app.rhoMax > 1);
 });
+// Intent: one instance without a load balancer is fine.
 test('one instance behind no load balancer is fine: nothing to spread', () => {
   const d = design([]); d.nodes.find((n) => n.id === 'app').config.count = 1;
   assert.ok(Math.abs(sim(d, 500).nodes.app.rhoMax - sim({ ...d, nodes: d.nodes }, 500).nodes.app.rhoMax) < 1e-9);
   assert.equal(findings(d, 500).some((f) => f.code === 'F_NO_LB'), false);
 });
+// Intent: the warning names the group, and appears only without a spreader.
 test('the analyser warns, naming the group, only without a spreader', () => {
   const f = findings(design([]), 500).find((x) => x.code === 'F_NO_LB');
   assert.equal(f.severity, 'warn');
@@ -44,6 +49,7 @@ test('the analyser warns, naming the group, only without a spreader', () => {
   assert.equal(findings(design(['lb']), 500).some((x) => x.code === 'F_NO_LB'), false);
   assert.equal(findings(design(['apigw']), 500).some((x) => x.code === 'F_NO_LB'), false);
 });
+// Intent: a design that is fast enough only with a spreader fails without it.
 test('the verdict: a design that is only fast enough with a spreader fails without it', () => {
   const pr = { ...P, tests: [{ id: 'busy', name: 'Busy', desc: '', hours: 1, startHour: 12, traffic: { rps: 3000, pattern: 'steady' }, checks: [{ kind: 'slo' }] }] };
   assert.equal(evaluate(design(['lb']), lab, pr).verdict, 'accepted');

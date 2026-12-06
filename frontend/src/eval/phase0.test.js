@@ -1,3 +1,4 @@
+// Intent of this file: the judge's basics: the parts catalogue, design cleaning and the core latency maths.
 // v2 evaluator, phase 0: catalogue, design cleaning, graph, latency and hit-rate maths
 // (tech-katta-context/evaluator.md §5, §7.1, §7.2, §8.6, §8.8). The numbers are the spec's test vectors.
 import test from 'node:test';
@@ -16,6 +17,7 @@ const near = (a, b, tol = 0.005, msg) => assert.ok(Math.abs(a - b) <= tol, `${ms
 const N = (id, type, config = {}, extra = {}) => ({ id, type, x: 0, y: 0, config, ...extra });
 
 // ---- catalogue -------------------------------------------------------------------------------------------
+// Intent: the catalogue has every part type, old and new.
 test('the v2 catalogue has the 8 v1 types merged with lab.json, and the v2-only types (phases 4 and 6)', () => {
   const cat = evalCatalogue(lab);
   assert.deepEqual(Object.keys(cat), ['client', 'cdn', 'apigw', 'lb', 'server', 'database', 'cache', 'queue', 'external', 'realtime', 'stream', 'pubsub', 'scheduler', 'processor', 'coord']);
@@ -26,6 +28,7 @@ test('the v2 catalogue has the 8 v1 types merged with lab.json, and the v2-only 
   assert.equal(evalCatalogue({ ...lab, eval: undefined }).server, undefined, 'no eval.json, no v2 types');
 });
 
+// Intent: every engine's capabilities agree with its listed features.
 test('every engine in lab.json has capabilities in eval.json, and they agree with its features where both speak', () => {
   const engines = lab.components.find((c) => c.type === 'database').engines;
   const same = { transactions: 'tx', geo: 'geo', fullText: 'text', aggregate: 'agg', ttl: 'ttl', blobs: 'blob' };
@@ -37,6 +40,7 @@ test('every engine in lab.json has capabilities in eval.json, and they agree wit
 });
 
 // ---- settings -----------------------------------------------------------------------------------------
+// Intent: part settings get defaults; invalid values are replaced.
 test('configOf fills defaults, keeps valid values and replaces invalid ones', () => {
   const c = configOf(N('s', 'server', { count: 4, zones: 9, timeoutMs: 'x', size: 'c5.2xlarge', bogus: 1 }), lab);
   assert.equal(c.count, 4); assert.equal(c.zones, 3, 'clamped'); assert.equal(c.timeoutMs, 1000, 'default'); assert.equal(c.size, 'c5.2xlarge');
@@ -50,6 +54,7 @@ test('configOf fills defaults, keeps valid values and replaces invalid ones', ()
   assert.ok(settingsOf('cache', lab).some((s) => s.key === 'ttlSec'));
 });
 
+// Intent: cache structures are cleaned and keep a known kind.
 test('cache structures are cleaned like schema tables and keep a known kind', () => {
   const s = cleanStructures([{ name: 'board', kind: 'zset', key: ['game'], fields: [{ name: 'game', type: 'string' }, { name: 'score', type: 'int' }] }, { name: 'bad', kind: 'nope', fields: [{ name: 'a' }] }]);
   assert.equal(s.length, 1); assert.equal(s[0].kind, 'zset'); assert.deepEqual(s[0].key, ['game']);
@@ -59,6 +64,7 @@ test('cache structures are cleaned like schema tables and keep a known kind', ()
 });
 
 // ---- arrows -------------------------------------------------------------------------------------------
+// Intent: only allowed arrows (by type and target) are accepted.
 test('allowed arrows follow eval.json: types, conditions on the target, and change data capture', () => {
   const ok = (a, b) => allowedEdge(a, b, lab);
   assert.ok(ok(N('c', 'client'), N('l', 'lb')));
@@ -72,6 +78,7 @@ test('allowed arrows follow eval.json: types, conditions on the target, and chan
   assert.ok(!ok(N('s', 'server'), N('s', 'server')), 'no arrow to itself');
 });
 
+// Intent: cleaning keeps valid parts in order and leaves a clean design unchanged.
 test('cleanDesign2 keeps valid parts in order, drops the rest, and changes nothing in a clean design', () => {
   const d = { nodes: [N('c', 'client'), N('lb', 'lb'), N('s', 'server', { count: 3 }), N('s', 'server'), N('x', 'rocket'), N('db', 'database', { engine: 'mysql', size: 'db.t3.medium', role: 'kv' }), { id: 'bad' }],
     edges: [{ from: 'c', to: 'lb' }, { from: 'lb', to: 's' }, { from: 's', to: 'db', carries: ['reads'] }, { from: 's', to: 'db' }, { from: 'db', to: 's' }, { from: 'c', to: 'x' }, { from: 'lb', to: 'c' }, { from: 'c', to: 's', carries: ['nope'] }] };
@@ -86,6 +93,7 @@ test('cleanDesign2 keeps valid parts in order, drops the rest, and changes nothi
 });
 
 // ---- graph ----------------------------------------------------------------------------------------------
+// Intent: the design graph has a stable order and finds loops (change data capture is not a loop).
 test('the graph: stable order, loops found, change data capture is not a loop', () => {
   const d = cleanDesign2({ nodes: [N('c', 'client'), N('s', 'server'), N('q', 'queue'), N('w', 'server'), N('db', 'database')],
     edges: [{ from: 'c', to: 's' }, { from: 's', to: 'db' }, { from: 'db', to: 'q' }, { from: 'q', to: 'w' }, { from: 'w', to: 'db' }] }, lab);
@@ -102,6 +110,7 @@ test('the graph: stable order, loops found, change data capture is not a loop', 
 });
 
 // ---- latency (evaluator.md §8.8 vectors) -------------------------------------------------------------------
+// Intent: the statistics behind latency (normal CDF, gamma quantiles) are correct.
 test('normal CDF and gamma quantiles', () => {
   near(phi(0), 0.5, 1e-4); near(phi(1.6449), 0.95, 1e-4); near(phi(-2.3263), 0.01, 1e-4);
   near(gammaQ(100, 10000, 0.99), 461.01, 0.01, 'exponential p99 (exact 460.52)');
@@ -111,6 +120,7 @@ test('normal CDF and gamma quantiles', () => {
   assert.ok(gammaQ(40, 900, 0.9) < gammaQ(40, 900, 0.99) && gammaQ(40, 900, 0.99) < gammaQ(40, 900, 0.999));
 });
 
+// Intent: a three-hop request's latency matches the spec's worked numbers.
 test('a three-hop path: the spec vector', () => {
   const hops = [hopTime(2, 1000 / 100000), hopTime(20, 1000 / 1200), hopTime(5, (900 + 200) / 2500)];
   const F = hops.reduce((a, h) => a + h.fixed, 0), M = hops.reduce((a, h) => a + h.wait, 0), V = hops.reduce((a, h) => a + h.v, 0);
@@ -120,12 +130,14 @@ test('a three-hop path: the spec vector', () => {
   near(slowShare({ F, M, V }, 200), 0.1847, 0.0002); near(slowShare({ F, M, V }, 500), 0.0089, 0.0002);
 });
 
+// Intent: a read through a cache that misses 1 in 10 matches the spec's worked numbers.
 test('a read through a cache that misses one time in ten: the spec vector', () => {
   const sv = hopTime(20, 0.5), c = hopTime(1, 0.2), db = hopTime(5, 0.6), p = 0.1, Edb = db.fixed + db.wait;
   const F = sv.fixed + c.fixed, M = sv.wait + c.wait + p * Edb, V = sv.v + c.v + p * db.v + p * (1 - p) * Edb * Edb;
   near(F, 21, 1e-9); near(M, 21.5, 0.01); near(V, 419.75, 0.01); near(summarise({ F, M, V }).p99, 115.49, 0.01);
 });
 
+// Intent: queue waiting time is capped near saturation; shards and splits divide the load.
 test('waiting time: capped near saturation, ×19 past it; shards and splits', () => {
   assert.equal(hopTime(10, 0).wait, 0);
   near(hopTime(10, 0.5).wait, 10, 1e-9);
@@ -137,6 +149,7 @@ test('waiting time: capped near saturation, ×19 past it; shards and splits', ()
 });
 
 // ---- hit rates (evaluator.md §8.6 vectors) ----------------------------------------------------------------
+// Intent: look-aside cache hit rates are computed as specified.
 test('look-aside cache hit rates', () => {
   const C = itemsThatFit(6e9, 500);
   assert.equal(C, 9230769);
@@ -155,6 +168,7 @@ test('look-aside cache hit rates', () => {
   last = 0; for (const mem of [1e9, 3e9, 6e9, 13e9]) { const h = cacheHit({ C: itemsThatFit(mem, 500), N: 5e7, zipf: true, R, tau: 300 }); assert.ok(h >= last - 1e-12); last = h; }
 });
 
+// Intent: CDN hit rates are computed as specified.
 test('CDN hit rates', () => {
   assert.equal(cdnHit({ K: 18, R: 175000 * 50, tau: 4, zipf: true }), 0.99, 'live video: clamped at 0.99');
   near(cdnHit({ K: 1e8, R: 500 * 50, tau: 86400, zipf: true }), 0.7997, 1e-4, 'photos');
@@ -162,6 +176,7 @@ test('CDN hit rates', () => {
 });
 
 // ---- the dispatch -------------------------------------------------------------------------------------------
+// Intent: a design the judge can't read is an error, never a verdict.
 test('a v2 problem goes to the v2 evaluator; a design it cannot read is an error, never a verdict', () => {
   const problem = { v: 2, tests: [{ id: 'a', sample: true, op: 'x' }, { id: 'b', hours: 1, traffic: { rps: 1 }, checks: [] }] };
   const r = judge({ nodes: [], edges: [] }, lab, problem);

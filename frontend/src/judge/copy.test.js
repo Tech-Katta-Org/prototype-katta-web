@@ -1,3 +1,4 @@
+// Intent of this file: copying the published solution is caught, and honest designs are never called copies.
 // Copy detection (B2 of the judge audit): by structure, not ids; a near copy is a copy; browser and server agree.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,6 +18,7 @@ const canvas = (d, a) => cleanDesign({ ...d, v: 2 }, lab, 'mine');
 const rebuilt = (d) => { const ids = new Map(d.nodes.map((n, i) => [n.id, `n${(i * 7 + 3) % 97}x${i}`])); return { ...d, nodes: d.nodes.map((n) => ({ ...n, id: ids.get(n.id) })).reverse(), edges: d.edges.map((e) => ({ ...e, from: ids.get(e.from), to: ids.get(e.to) })).reverse() }; };
 const bump = (d, pick, by) => { const done = new Set(); return { ...d, nodes: d.nodes.map((n) => (pick(n, done) ? { ...n, config: { ...n.config, count: (n.config.count ?? lab.eval.components.find((c) => c.type === n.type).settings.find((s) => s.key === 'count').default) + by } } : n)) }; };
 
+// Intent: exact, rebuilt, renamed/moved and +1 instance copies are all recognised as copies.
 test('an exact copy, a rebuilt copy, a renamed and moved copy, and +1 instance are all copies', () => {
   for (const a of problems) {
     const p = a.practice, ref = p.reference;
@@ -29,6 +31,7 @@ test('an exact copy, a rebuilt copy, a renamed and moved copy, and +1 instance a
     assert.ok(copyOf(rebuilt(bump(ref, (n) => n.id === srv.id, 1)), ref, lab, p), `${a.slug} rebuilt and +1`);
   }
 });
+// Intent: real changes (two steps off, another type, one arrow less, the start, wrong designs) are not copies.
 test('a different design is not a copy: two steps off, another type, an arrow less, the start, every wrong design', () => {
   for (const a of problems) {
     const p = a.practice, ref = p.reference;
@@ -47,6 +50,7 @@ test('a different design is not a copy: two steps off, another type, an arrow le
     }
   }
 });
+// Intent: a size one step off is a near copy; two steps is not.
 test('a size one step up or down is a near copy; two steps is not', () => {
   const a = problems.find((x) => x.practice.reference.nodes.some((n) => n.type === 'server' && n.config.size)), ref = a.practice.reference;
   const srv = ref.nodes.find((n) => n.type === 'server' && n.config.size), ids = lab.components.find((c) => c.type === 'server').sizes.map((s) => s.id), i = ids.indexOf(srv.config.size);
@@ -54,6 +58,7 @@ test('a size one step up or down is a near copy; two steps is not', () => {
   if (ids[i + 1]) assert.ok(sameDesign(at(i + 1), ref, lab));
   if (ids[i + 2]) assert.ok(!sameDesign(at(i + 2), ref, lab));
 });
+// Intent: the browser and the server reach the same copy verdict.
 test('the browser and the server agree: the Solution tab sends no v mark, the canvas does, and an exact copy is a copy on both', () => {
   for (const a of problems) {
     const p = a.practice;
@@ -66,6 +71,7 @@ test('the browser and the server agree: the Solution tab sends no v mark, the ca
     assert.equal(copyOf(cleanDesign({ ...mine, v: 2 }, lab, 'submitted'), p.reference, lab, p), true, `${a.slug}: server`);
   }
 });
+// Intent: an empty design is not a copy.
 test('nothing is not a copy', () => {
   assert.equal(copyOf(null, null, lab, {}), false);
   assert.equal(sameDesign({ nodes: [], edges: [] }, { nodes: [], edges: [] }), false);
