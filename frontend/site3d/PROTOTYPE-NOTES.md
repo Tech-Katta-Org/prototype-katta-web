@@ -328,3 +328,10 @@ Nine more places did one job twice. `SITE-REVIEW.md` ("Round 2") has the detail:
 The pages not covered before. No repeated "Open the canvas" on problem rows; /start's buttons line up; a problem's
 page has one label ("PROBLEM 01 · EASY"); tags are not cut short; What's new has a 5 December entry (in each API's
 `content/site.json`: `tech-katta-api` #56, `prototype-katta-api` #24). `SITE-REVIEW.md` ("Round 3") has the detail.
+
+### Round 4, 2026-12-06
+
+Checked by tools (links, axe, tap targets, cut-off text), then by eye. The warm-ups answer 200; "Free" only shows where
+it means something; a problem's tabs fit or fade; the warm-up's parts all show; Quick Notes says its name once; the
+phone's "Try it in 2D" is solid; footer links and the sideways table are easier to reach. `SITE-REVIEW.md` ("Round 4")
+has the detail.

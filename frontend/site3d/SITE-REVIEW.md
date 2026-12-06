@@ -269,7 +269,39 @@ sidebar highlight that seemed out of place on the Warm-ups tab was the highlight
 **Not changed here:** the Privacy page still names Vercel Web Analytics and challenge stars. That text is legal copy,
 and its update is a separate open change (`yashbhoomkar/tech-katta` #448).
 
+## Round 4: checked by tools, then by eye (2026-12-06)
+
+Rounds 1 to 3 had looked at every page. This round checked tech.katta.cc another way. Every internal link (121) was
+fetched. 23 pages were run through an accessibility checker (axe, WCAG 2 AA) and measured for small tap targets, text
+cut off and sideways scrolling, on desktop and phone, light and dark. The results were then looked at by eye.
+Contrast, headings, labels and sideways scrolling were already clean. Seven things were fixed:
+
+1. **The warm-ups answered "not found".** All five `/simulator/<id>` pages drew fine but came with HTTP status 404,
+   because the build wrote no page for them and the host served the folder's fallback. Search engines drop such pages
+   and link checkers flag them. The build now writes one page per warm-up, with its own title and description.
+2. **"Free" where everything is free.** Problem and concept rows carried a "Free" badge. It marks the sample that opens
+   without signing in, so it means nothing to a reader who is signed in, or on tech.katta.cc, where sign-in is
+   optional. It is hidden for them.
+3. **A problem's last tab was cut to "Submis".** The five tabs needed 517 px in a 458 px pane. They fit a desktop pane
+   now. On a laptop's narrower pane the row fades at its edge to show there is more, and the open tab is scrolled into
+   full view.
+4. **The warm-up's parts hid behind the cost.** On a 1440 px screen, Queue and CDN sat out of sight under "Cost a
+   month", with no sign they were there. On wide screens the five parts share the row as short columns.
+5. **Quick Notes said its name three times**: a "Quick Notes" label over the "Quick Notes" title, and the numbers card
+   repeated the intro with its own title. The card now starts with the chart.
+6. **"Try it in 2D" on phones was see-through.** Pinned above the tab bar, it mixed with the words of the story card
+   scrolling under it. It is solid now, like the tab bar.
+7. **Small fixes.** Footer links are 28 px tall on desktop, over the 24 px minimum. The table that scrolls sideways on a
+   problem's page can be reached and scrolled with the keyboard.
+
+**Checked and kept:** breadcrumb links look small, but their hit area is already larger. The keyboard shortcuts on
+/me are already hidden on touch screens; the emulator had shown them. The console errors seen came from the test
+machine's network, or from Google's sign-in script.
+
+**Not changed here:** What's new and Privacy on tech.katta.cc still show the 29 November and 26 November text. The
+API's deploy is blocked: the server cannot fetch the repo (context repo, `06-PLAN.md`).
+
 ## For tech.katta.cc
 
-Rounds 1 and 2 are on tech.katta.cc: round 1 with tech-katta-web PR #35 and round 2 with tech-katta-web PR #37. Round 3 goes the same way. There sign-in is optional, so the sign-in card says what signing in adds.
+Rounds 1 to 3 are on tech.katta.cc: round 1 with tech-katta-web PR #35, round 2 with #37 and round 3 with #39. Round 4 goes the same way. There sign-in is optional, so the sign-in card says what signing in adds.
 The context repo's 06-PLAN ("From the prototype to tech.katta.cc") records the ports.

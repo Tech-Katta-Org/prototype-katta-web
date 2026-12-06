@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { pagesOf, renderHome, render, withBody, sitemap, llmsTxt, useAddresses, nextPath, SITE, OG_IMAGE } from "../seo.js";
 import { workspacePages } from "./pages.mjs";
 import { drillsPage, guidePages } from "./learn-html.mjs";
+import { INCIDENTS } from "../site3d/scripts/sim.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const frontend = path.resolve(here, "..");
@@ -139,6 +140,8 @@ writeFileSync(path.join(dist, "index.html"), renderHome(shell3d, site, articles)
 // the 3D pages with no search-engine page of their own: /learn (it opens Concepts), the simulator (/simulator/<id> is a rewrite to this file,
 // hosting/routes.json) and the Dashboard (/home)
 for (const [dir, title, canon] of [["learn", "Learn", "learn/concepts"], ["simulator", "Warm-ups", "simulator"], ["home", "Home", "home"]]) put(dir, shellFor(title, { canon }));
+// each warm-up its own page, so /simulator/<id> answers 200 with its own title and not the folder's 404 fallback (SITE-REVIEW.md round 4)
+for (const inc of INCIDENTS) put(`simulator/${inc.id}`, shellFor(`${inc.title} · Warm-ups`, { desc: inc.brief, canon: `simulator/${inc.id}` }));
 // Start here (the three learning paths) and What's new: public pages with their own title and description
 for (const [dir, title, desc] of [["start", "Not sure where to start?", "Three learning paths for system design interviews by experience (0-2, 2-5 and 5+ years), each a short list of lessons that ends with a problem to solve."], ["changelog", "What's new", "Every change a learner can notice on Tech Katta, newest first."], ["free", "Free while in beta", "Everything on Tech Katta is free during the beta. These lessons and the URL shortener problem open in full without signing in."]]) put(dir, shellFor(title, { desc, canon: dir }));
 

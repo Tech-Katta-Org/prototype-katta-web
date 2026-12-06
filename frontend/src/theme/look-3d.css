@@ -330,6 +330,9 @@ html > body > :is(.ts.ts, .ts-scrim.ts-scrim, .fs.fs, .zoom.zoom) {
   .tk-island .tk-legacy .solve.hide { --cardw: 0px; }
   .tk-island .tk-legacy .sv-lab { position: absolute; inset: 12px; width: auto; border: 0; border-radius: 24px; background: transparent; }
   .tk-island .tk-legacy .solve:not(.hide) .sv-tabs { position: absolute; z-index: 7; left: 12px; top: 12px; width: var(--qw, 400px); height: 56px; }
+  /* the five tabs fit the pane's default width, so the last one is not cut to "Submis" (SITE-REVIEW.md round 4); a narrower pane still scrolls */
+  .tk-island .tk-legacy .solve:not(.hide) .sv-tabs { gap: 2px; }
+  .tk-island .tk-legacy .solve:not(.hide) .sv-tabs :is(a, button) { flex: 1 0 auto; justify-content: center; padding: 0 9px; font-size: 13px; }
   .tk-island .tk-legacy .solve:not(.hide) .sv-q { position: absolute; z-index: 7; left: 12px; top: 68px; bottom: 12px; width: var(--qw, 400px); }
   .tk-island .tk-legacy .solve:not(.hide) .sv-split { position: absolute; z-index: 8; left: calc(12px + var(--qw, 400px) - 6px); top: 12px; bottom: 12px; width: 12px; }
   .tk-island .tk-legacy .solve .sv-bar { margin-left: var(--cardw); }
