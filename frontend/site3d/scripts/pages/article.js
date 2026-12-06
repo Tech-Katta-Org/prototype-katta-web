@@ -35,7 +35,7 @@ const sentence = (t) => { const s = t.toLowerCase().replace(/[a-z/]+/g, (w) => P
 
 // figures are numbered in reading order, from 1 on each page (set to 0 before the body is written)
 let figNo = 0;
-function block(b, a) {
+function block(b, a, nested = false) {
   switch (b.t) {
     case 'p': return `<p>${inline(b.x)}</p>`;
     case 'h2': return `<h2 id="${slugify(b.x)}" data-h2>${inline(b.x)}</h2>`;
@@ -47,8 +47,9 @@ function block(b, a) {
       ${b.say ? `<p class="say"><span>Say it</span>${inline(b.say)}</p>` : ''}</figure>`;
     case 'code': return `<figure class="code">${b.label ? `<figcaption>${inline(b.label)}</figcaption>` : ''}<pre tabindex="0"><code>${esc(b.x)}</code></pre>${b.say ? `<p class="say"><span>Say it</span>${inline(b.say)}</p>` : ''}</figure>`;
     // a figure: its caption now, its drawing from the build's figure files (figs.js); a figure that can't be drawn keeps its caption
-    case 'fig': return figureHtml(b, ++figNo, b.cap ? inline(b.cap) : '');
-    case 'more': return `<details class="more"><summary>${inline(b.label)}</summary><div>${(b.body || []).map((x) => block(x, a)).join('')}</div></details>`;
+    // numbered like the older app: only the body's own figures; one inside a fold keeps its title without a number
+    case 'fig': return figureHtml(b, nested ? '' : ++figNo, b.cap ? inline(b.cap) : '');
+    case 'more': return `<details class="more"><summary>${inline(b.label)}</summary><div>${(b.body || []).map((x) => block(x, a, true)).join('')}</div></details>`;
     // the article's example system: a plain paragraph, its parts in a fold for whoever wants them (no card above the first section)
     case 'example': { const e = a.example; if (!e) return ''; return `<p class="example-line">${inline(e.text)}</p>
       ${e.parts?.length ? `<details class="more example-parts"><summary>${esc(e.name)}'s parts</summary><div><dl>${e.parts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl></div></details>` : ''}`; }

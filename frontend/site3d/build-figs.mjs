@@ -12,7 +12,7 @@
 // the 3D site's light and dark themes. No marigold (owner, 2026-12-06): the old app's brand and accent map to
 // --fig-accent, the pastel of the article's section (lilac for Concepts, peach for Components …), set in app.css. `t` is the figure's heading with {{EX}} where the example system's name goes.
 import { build } from "esbuild";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -22,14 +22,16 @@ const figsDir = join(frontend, "src", "figs");
 const out = join(frontend, "site3d-figs");
 const tmp = join(frontend, "node_modules", ".site3d-figs");
 
-// the old app's palette token → the 3D site's CSS variable
+// the old app's palette token → the 3D site's CSS variable. The figures tell some colours apart by value (parts.jsx: a
+// line in BLUE gets a moving glint drawn in GLOW; text not in INK takes its line's colour; LB and FB boxes differ), so
+// tokens with those roles keep variables of their own (--fig-ink, --fig-brand, --fig-glow, --fig-accent-mid in app.css).
 export const MAP = {
   page: "page", bg: "card", surface: "sunken", "surface-2": "sunken", hover: "sunken", inverse: "ink", "on-inverse": "page",
-  ink: "ink-2", "ink-2": "ink-2", "ink-3": "ink-3", muted: "ink-3", "muted-2": "ink-3", faint: "ink-3", disabled: "fig-line",
+  ink: "fig-ink", "ink-2": "ink-2", "ink-3": "ink-3", muted: "ink-3", "muted-2": "ink-3", faint: "ink-3", disabled: "fig-line",
   "line-strong": "fig-line", line: "line", "line-soft": "line", grid: "grid",
-  brand: "fig-accent", "brand-strong": "fig-accent", "brand-edge": "fig-accent", "brand-ink": "fig-accent", "brand-line": "fig-accent",
+  brand: "fig-brand", "brand-strong": "fig-brand", "brand-edge": "fig-brand", "brand-ink": "fig-brand", "brand-line": "fig-brand",
   "brand-tint": "fig-accent-soft", "on-brand": "page", mark: "fig-accent-soft",
-  accent: "fig-accent", "accent-strong": "fig-accent", "accent-mid": "fig-accent", "accent-line": "fig-accent", "accent-soft": "fig-accent-soft",
+  accent: "fig-accent", "accent-strong": "fig-accent", "accent-mid": "fig-glow", "accent-line": "fig-accent", "accent-soft": "fig-accent-mid",
   "accent-tint-2": "fig-accent-soft", "accent-tint": "fig-accent-soft", "on-accent": "page",
   danger: "alert", red: "alert", "danger-line": "alert", "danger-soft": "alert-soft", "danger-tint": "alert-soft",
   success: "ok", "success-line": "ok", "success-tint": "ok-soft",
@@ -44,6 +46,13 @@ export const READY_MODULES = ["concepts/networking-essentials"];
 const all = readdirSync(figsDir, { withFileTypes: true }).filter((d) => d.isDirectory())
   .flatMap((d) => readdirSync(join(figsDir, d.name)).filter((f) => f.endsWith(".jsx")).map((f) => `${d.name}/${f.slice(0, -4)}`));
 for (const m of READY_MODULES) if (!all.includes(m)) throw new Error(`no figure module ${m}`);
+// These files are public (dist/3d/figs/), and each figure's <title> describes it in words, so a module is drawn here only
+// when its article is free to read (tech-katta-context 52: locked text is in no file a signed-out browser can fetch).
+const contentDir = join(frontend, "..", "content", "articles");
+for (const m of READY_MODULES) {
+  const access = JSON.parse(readFileSync(join(contentDir, m + ".json"), "utf8")).access;
+  if (access !== "free") throw new Error(`${m}: the article is not free to read (access ${access}), so its figures can't be public files`);
+}
 const modules = READY_MODULES.slice().sort();
 
 // one entry: set the palette first (some modules read colours when they load), then load every module and draw
@@ -84,10 +93,14 @@ await build({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs
   nodePaths: [join(frontend, "node_modules")] });
 const { run } = createRequire(import.meta.url)(bundle);
 const { files, manifest } = run();
-// a colour the 3D site doesn't know would leave a figure black or invisible
+// a colour the 3D site doesn't know would leave a figure black or invisible: every colour, in an attribute, a style or an
+// animation's values, must be one of the site's variables (url(#…) references to markers and gradients are fine)
+const COLOUR = /(?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*(?:="|:)\s*(#[0-9a-f]{3,8}\b|(?:rgba?|hsla?)\(|(?:white|black|red|green|blue|gray|grey|orange|yellow)\b)|\bvalues="[^"]*(#[0-9a-f]{3,8}\b|(?:rgba?|hsla?)\()/i;
 for (const [file, figs] of Object.entries(files)) for (const [id, f] of Object.entries(figs)) {
-  const bad = (f.svg + f.still).match(/#[0-9a-fA-F]{3,8}\b(?![^<]*<\/title>)/);
-  if (bad && /(fill|stroke|stop-color)="#/.test(f.svg + f.still)) throw new Error(`${file} ${id}: a colour that isn't one of the 3D site's variables (${bad[0]})`);
+  for (const [kind, text] of [["svg", f.svg], ["still", f.still], ["phone", f.phone?.svg], ["phone still", f.phone?.still]]) {
+    const bad = text && text.replace(/<title>[^<]*<\/title>/g, "").match(COLOUR);
+    if (bad) throw new Error(`${file} ${id} (${kind}): a colour that isn't one of the 3D site's variables: ${bad[0]}`);
+  }
 }
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 for (const [file, figs] of Object.entries(files)) writeFileSync(join(out, file), JSON.stringify(figs));

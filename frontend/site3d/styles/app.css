@@ -742,14 +742,15 @@ a.lesson:hover b { color: var(--ink); }
    a card; its highlight is the section's pastel (--acc, with --acc-edge for lines and text, set by pages/article.js);
    until the drawing arrives, or if it can't, only the caption shows, as the plain line it used to be */
 .fig2 { --fig-accent: var(--acc-edge, var(--accent-ink)); --fig-accent-soft: color-mix(in srgb, var(--acc, var(--accent)) 18%, var(--card));
-  --fig-line: color-mix(in srgb, var(--ink) 34%, transparent); }
+  --fig-accent-mid: color-mix(in srgb, var(--acc, var(--accent)) 45%, var(--card)); --fig-glow: color-mix(in srgb, var(--fig-accent) 40%, var(--ink));
+  --fig-brand: var(--fig-accent); --fig-ink: var(--ink-2); --fig-line: color-mix(in srgb, var(--ink) 34%, transparent); }
 .prose > figure.fig2 { margin: 26px 0; }
 .fig2 .fig2-title { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; color: var(--ink-3); }
 .fig2:not(.fig2-on) .fig2-title, .fig2:not(.fig2-on) .fig2-art { display: none; }
 .fig2 .fig2-art { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
 .fig2 .fig2-art svg { display: block; width: 100%; height: auto; overflow: visible; }
-.fig2 .fig2-art.fig2-wide { overflow-x: auto; }
-@media (max-width: 560px) { .fig2 .fig2-art.fig2-wide svg { min-width: 560px; } }
+.fig2 .fig2-art.fig2-wide { overflow-x: auto; overflow-y: hidden; }
+@media (max-width: 680px) { .fig2 .fig2-art.fig2-wide svg { min-width: 560px; } }
 .fig2 figcaption { margin: 10px 0 0; font: 400 15px/1.55 var(--sans); color: var(--ink-2); }
 .fig2:not(.fig2-on) figcaption { margin: 0; padding-left: 14px; border-left: 2px solid var(--line-2); }
 .fig2 svg .fb { font: 600 12px var(--sans); fill: var(--ink); }
