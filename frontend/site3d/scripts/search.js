@@ -1,6 +1,8 @@
 // Search (⌘K or Ctrl K, the search button in the top bar and the sidebar): a glass command palette over everything the site has:
-// lessons by title and summary, problems, warm-ups, guides, drills, Quick Notes, places and quick actions. Arrow keys and Enter; Esc closes.
-import { API, listArticles, listNow, splitTitle, SECTIONS } from './articles.js';
+// lessons by title and summary, problems, warm-ups, Quick Notes, places and quick actions. Arrow keys and Enter; Esc closes.
+// The one-minute drills and the decision guides are left out: at launch nothing links to them, so a first visit stays on
+// learning and solving (owner, 2026-12-06). Their pages still answer at /drills and /guides.
+import { listArticles, listNow, splitTitle, SECTIONS } from './articles.js';
 import { INCIDENTS } from './sim.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -8,8 +10,6 @@ const RECENT_KEY = 'tk-search-recent';
 const PLACES = [
   ['Home', '/home', 'Where you are, what is next'],
   ['Solve', '/problems', 'Problems and warm-ups'],
-  ['One-minute drills', '/drills', 'Test yourself in sixty seconds'],
-  ['Decision guides', '/guides', 'Compare databases, caches, queues and more'],
   ['Warm-ups', '/problems#warm-ups', 'Watch parts survive an evening'],
   ['Sandbox', '/problems/sandbox', 'A free canvas'],
   ['Start here', '/start', 'Pick a learning path by experience'],
@@ -24,25 +24,14 @@ const GROUPS = [
   ['all', 'All'],
   ['solve', 'Solve'],
   ['learn', 'Learn'],
-  ['guides', 'Guides'],
   ['actions', 'Actions'],
 ];
 
-let guidesCache = null;
-let guidesPromise = null;
-async function loadGuides() {
-  if (guidesCache) return guidesCache;
-  try {
-    const r = await (guidesPromise ||= fetch(`${API}/v1/guides`, { headers: { accept: 'application/json' } }));
-    if (r.ok) { const j = await r.json(); guidesCache = j?.guides || []; }
-  } catch { /* offline */ }
-  return guidesCache || [];
-}
-
+const HIDDEN = /^\/(drills|guides)(\/|$)/; // hidden at launch: a recent search saved before then does not lead there either
 function readRecent() {
   try {
     const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.href === 'string' && typeof x.title === 'string') : [];
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.href === 'string' && typeof x.title === 'string' && !HIDDEN.test(x.href)) : [];
   } catch { return []; }
 }
 function saveRecent(it) {
@@ -69,18 +58,16 @@ const ACTIONS = [
 ];
 
 /** every searchable thing: { title, sub, kind, href, group } */
-export function index(list = listNow(), extra = {}) {
+export function index(list = listNow()) {
   const sec = (id) => SECTIONS.find((s) => s.id === id)?.name || id;
-  const guides = extra.guides ?? guidesCache ?? [];
   return [
     ...ACTIONS,
-    ...PLACES.map(([title, href, sub]) => ({ title, sub, kind: 'Place', group: href === '/drills' || href === '/guides' ? 'guides' : 'all', href })),
+    ...PLACES.map(([title, href, sub]) => ({ title, sub, kind: 'Place', group: 'all', href })),
     ...list.map((a) => {
       const isProb = a.section === 'interview-questions' && a.group !== 'start';
       return { title: splitTitle(a.title)[0], sub: a.dek || '', kind: isProb ? 'Problem' : sec(a.section).replace(/s$/, ''), group: isProb ? 'solve' : 'learn', href: `/learn/${a.section}/${a.slug}`, alt: a.title };
     }),
     ...list.filter((a) => a.section === 'interview-questions' && a.group !== 'start').map((a) => ({ title: splitTitle(a.title)[0], sub: 'Open the canvas', kind: 'Canvas', group: 'solve', href: `/problems/${a.slug}`, alt: a.title })),
-    ...guides.map((g) => ({ title: g.title, sub: g.dek || 'Decision guide', kind: 'Guide', group: 'guides', href: `/guides/${g.slug}` })),
     ...INCIDENTS.map((i) => ({ title: i.title, sub: 'Warm-up', kind: 'Warm-up', group: 'solve', href: `/simulator/${i.id}` })),
   ];
 }
@@ -117,13 +104,12 @@ let openNow = null;
 export function openSearch() {
   if (openNow) return;
   const back = document.createElement('div'); back.className = 'search-back';
-  back.innerHTML = `<div class="search glass" role="dialog" aria-modal="true" aria-label="Search"><input type="search" placeholder="Search lessons, problems, guides, actions" aria-label="Search" autocomplete="off" spellcheck="false"/><div class="search-filters" role="tablist" aria-label="Filter results">${GROUPS.map(([id, label], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-group="${id}">${label}</button>`).join('')}</div><ul role="listbox"></ul><div class="search-foot mono" aria-hidden="true"><span>↑↓ navigate</span><span>↵ open</span><span>esc close</span></div></div>`;
+  back.innerHTML = `<div class="search glass" role="dialog" aria-modal="true" aria-label="Search"><input type="search" placeholder="Search lessons, problems, actions" aria-label="Search" autocomplete="off" spellcheck="false"/><div class="search-filters" role="tablist" aria-label="Filter results">${GROUPS.map(([id, label], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-group="${id}">${label}</button>`).join('')}</div><ul role="listbox"></ul><div class="search-foot mono" aria-hidden="true"><span>↑↓ navigate</span><span>↵ open</span><span>esc close</span></div></div>`;
   document.body.appendChild(back); document.body.classList.add('modal-open');
   const input = back.querySelector('input'), ul = back.querySelector('ul'), filters = back.querySelector('.search-filters'), prev = document.activeElement;
   let at = 0, group = 'all', shown = [], items = index();
   const refresh = () => { items = index(); draw(); };
   listArticles().then(refresh).catch(() => {});
-  loadGuides().then(refresh).catch(() => {});
   const close = () => { back.remove(); document.body.classList.remove('modal-open'); document.removeEventListener('keydown', key, true); openNow = null; try { prev?.focus?.({ preventScroll: true }); } catch { /* gone */ } };
   const go = (it) => {
     close();

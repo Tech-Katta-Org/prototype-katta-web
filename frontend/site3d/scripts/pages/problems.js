@@ -75,7 +75,7 @@ export function mount(view) {
                 </a></li>`; }).join('')}
             </ol>
           </div>
-          <p class="solve-more muted">Just want to play? <a href="/problems/sandbox">Sandbox: a free canvas</a>, no tests and no score. Warming up? <a href="/drills">One-minute drills</a>.</p>
+          <p class="solve-more muted">Just want to play? <a href="/problems/sandbox">Sandbox: a free canvas</a>, no tests and no score.</p>
         </div>
       </div>
     </section>

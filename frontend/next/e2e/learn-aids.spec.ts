@@ -39,15 +39,40 @@ test("/guides lists five guides; each guide has when to pick which, a table, an 
   for (const h of hrefs) expect((await request.get(h)).status(), h).toBe(200);
 });
 
-test("the guides and drills are in the page's HTML for search engines, and in the sitemap", async ({ request }) => {
+// Intent: at launch nothing on the main pages sends a first visit to the drills or the decision guides (owner, 2026-12-06),
+// so the first steps stay on the lessons and the problems.
+test("Concepts, Problems and search link neither the drills nor the decision guides", async ({ page }) => {
+  await visitor(page);
+  for (const path of ["/learn/concepts", "/problems"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await expect(page.locator('main a[href^="/drills"], main a[href^="/guides"]'), path).toHaveCount(0);
+  }
+  await expect(page.getByText("Sandbox: a free canvas")).toBeVisible();
+  await page.keyboard.press("/");
+  const box = page.getByRole("dialog", { name: "Search" });
+  // the list has drawn (a lesson is found) before checking that nothing hidden is in it
+  await box.getByRole("searchbox").fill("caching");
+  await expect(box.getByRole("option").first()).toBeVisible();
+  for (const q of ["drills", "decision guides"]) {
+    await box.getByRole("searchbox").fill(q);
+    await expect(box.locator("li").first()).toBeVisible();
+    await expect(box.getByRole("option").filter({ hasText: /One-minute drills|Decision guides/ })).toHaveCount(0);
+  }
+});
+
+// Hidden at launch (owner, 2026-12-06): the pages still answer with their text, but the sitemap leaves them out.
+test("the guides and drills still answer with their text in the HTML, carry noindex, and are not in the sitemap", async ({ request }) => {
   const html = await (await request.get("/guides/sql-vs-nosql")).text();
+  expect(html).toContain('<meta name="robots" content="noindex"/>');
   expect(html).toContain("<title>SQL or NoSQL? · Decision guides · Tech Katta</title>");
   expect(html).toContain("<table>"); expect(html).toContain("PostgreSQL");
   expect(html).toContain('rel="canonical" href="https://tech.katta.cc/guides/sql-vs-nosql"');
   const drills = await (await request.get("/drills")).text();
   expect(drills).toContain("Redis crashes at peak: what happens?");
   const map = await (await request.get("/sitemap.xml")).text();
-  for (const p of ["/drills", "/guides", "/guides/redis-vs-kafka", "/guides/queue-vs-stream"]) expect(map, p).toContain(`<loc>https://tech.katta.cc${p}</loc>`);
+  expect(map).toContain("<loc>https://tech.katta.cc/start</loc>");
+  for (const p of ["/drills", "/guides", "/guides/redis-vs-kafka", "/guides/queue-vs-stream"]) expect(map, p).not.toContain(`<loc>https://tech.katta.cc${p}</loc>`);
 });
 
 test("Home has this week's incident, a Warm-up that opens", async ({ page }) => {
