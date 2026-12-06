@@ -127,7 +127,7 @@ main.leaving { opacity: 0; }
 .feat h3 { font-size: clamp(26px, 3vw, 38px); margin-bottom: 12px; }
 .feat .muted { color: #C0BAD0; }
 .foot { display: grid; grid-template-columns: auto 1fr auto; gap: 20px 40px; align-items: center; padding-top: 40px; padding-bottom: 50px; border-top: 1px solid var(--line); font-size: 14px; }
-.foot nav { display: flex; gap: 20px; } .foot nav a { color: var(--ink-2); text-decoration: none; } .foot nav a:hover { color: var(--accent); }
+.foot nav { display: flex; gap: 20px; } .foot nav a { display: inline-block; padding: 3px 0; color: var(--ink-2); text-decoration: none; } /* 28px tall: over the 24px minimum target (round 4) */ .foot nav a:hover { color: var(--accent); }
 /* tablets and small laptops: three columns left the blurb in a column 70 px wide; the links take their own row below the logo and the blurb */
 @media (min-width: 761px) and (max-width: 1299px) { .foot { grid-template-columns: auto minmax(0, 1fr); } .foot nav { grid-column: 1 / -1; } }
 
@@ -214,6 +214,14 @@ body.focus-page { overflow: hidden; } /* only the full-screen simulator; the Pra
 .stepper button:disabled { opacity: .35; cursor: default; }
 .stepper output { min-width: 22px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dock-right { display: flex; align-items: center; gap: 16px; flex: none; }
+/* wide screens: the five parts share the row as short columns (name and price over the stepper), so Queue and CDN are not
+   hidden past the cost with no sign they are there (SITE-REVIEW.md round 4) */
+@media (min-width: 1000px) {
+  .dock .parts { overflow: visible; }
+  .dock .part { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; }
+  .dock .part .stepper { justify-content: space-between; }
+  .dock .part .stepper button { width: 28px; height: 28px; }
+}
 .cost b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; } .cost b.alert { color: var(--alert); }
 .tip { position: absolute; left: 50%; top: 96px; translate: -50% 0; width: min(340px, calc(100vw - 32px)); padding: 18px 40px 18px 20px; border-radius: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .tip .mono { font-size: 12px; color: var(--ink-3); }
@@ -917,6 +925,7 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .lesson .st { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-2); font-size: 12px; font-weight: 700; color: #111; }
 .lesson.done .st { background: var(--acc); border-color: var(--acc); }
 .free-tag { font: 500 11px/1 var(--mono, ui-monospace, monospace); font-style: normal; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; }
+.all-open .free-tag { display: none; } /* everything is open to this reader: "Free" says nothing (round 4) */
 .l-tag { font-size: 12px; color: var(--ink-3); white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 1000px) { body.in-app .sec-head .tabs { display: none; } } /* the sidebar has the sections */
 @media (max-width: 900px) {
@@ -1396,6 +1405,9 @@ body.ws-page { overflow: hidden; }
 .policy .prose h2 { font-size: 22px; margin: 28px 0 8px; } .policy .prose p { font-size: 16px; line-height: 1.6; margin: 0 0 12px; max-width: 68ch; }
 .numbers-card { margin: 28px 0; padding: 22px; border-radius: 24px; overflow: hidden; }
 .numbers-host.tk-island { height: auto; min-height: 320px; overflow: visible; background: transparent; }
+/* the page's own header already names it: no second label, title and intro inside the card (SITE-REVIEW.md round 4) */
+.numbers-card .numbers-wrap > label, .numbers-card .num-title, .numbers-card .num-desc { display: none; }
+.numbers-card .numbers-wrap { margin-top: 0; }
 .lesson[aria-disabled="true"] { cursor: default; opacity: .8; }
 
 /* ---- search (phase 5 of 49) ---- */
@@ -1568,7 +1580,9 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 .play3d.to2d::before { content: none; }
 /* .pin: the button of a full-screen stage (it sits behind the words), fixed to the screen above them; on a phone it rides above the tab bar and waits out the landing's first screen (its hint pill is there) */
 .play3d.pin { position: fixed; z-index: 45; }
-@media (max-width: 760px) { .play3d.pin { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); } body:has(.at-hero) .play3d.pin { visibility: hidden; } }
+/* phones: above the tab bar, where the thumb is, and solid like the tab bar: see-through, it mixed with the words of the story card
+   scrolling under it (SITE-REVIEW.md round 4) */
+@media (max-width: 760px) { .play3d.pin { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--card) 96%, transparent); box-shadow: var(--shadow-lg); } body:has(.at-hero) .play3d.pin { visibility: hidden; } }
 .play3d:hover { border-color: var(--ink-3, currentColor); }
 .play3d:focus-visible { outline: 2px solid var(--focus, #6d7bff); outline-offset: 2px; }
 html.lite .stage .poster { transition: none; }

@@ -134,6 +134,46 @@ test("round 3 (2026-12-05): problem rows carry no repeated label, and /start's b
   await expect(page.locator(".sv-q .crumbs")).toHaveCount(0);
 });
 
+test("round 4 (2026-12-06): Free only where it means something, and nothing cut off", async ({ page }) => {
+  // signed out, where sign-in is required: "Free" marks the sample that opens anyway
+  await visitor(page, "out");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/learn/concepts");
+  await expect(page.locator(".lesson .free-tag").first()).toBeVisible();
+  // Quick Notes says its name once: no label over the title, no second title inside the numbers card
+  await page.goto("/learn/quick-notes");
+  await expect(page.locator(".num-list")).toBeVisible();
+  await expect(page.locator(".kicker")).toHaveCount(0);
+  await expect(page.locator(".numbers-card .num-title")).toBeHidden();
+});
+
+test("round 4 (2026-12-06): signed in, no Free; the problem's tabs and the warm-up's parts all fit", async ({ page }) => {
+  await visitor(page, "in");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/learn/concepts");
+  await expect(page.locator(".lesson").first()).toBeVisible();
+  await expect(page.locator(".lesson .free-tag").first()).toBeHidden(); // everything is open to this reader
+  // a desktop: the five tabs fit, the last one is not cut to "Submis"
+  await page.goto("/problems/url-shortener");
+  const tabs = page.locator(".sv-tabs");
+  await expect(tabs.getByText("Submissions")).toBeVisible();
+  expect(await tabs.evaluate((t) => t.scrollWidth - t.clientWidth), "at 1440 px the five tabs fit").toBeLessThanOrEqual(1);
+  await expect(tabs).not.toHaveAttribute("data-more", "");
+  // a laptop's narrower pane: the row fades at its edge, and the open tab is scrolled clear of the fade
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await expect(tabs.getByText("Submissions")).toBeAttached();
+  await expect(tabs).toHaveAttribute("data-more", "");
+  await tabs.getByText("Submissions").click();
+  await expect(tabs).not.toHaveAttribute("data-more", "");
+  // the warm-up's five parts are all in view, none under the cost
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/simulator/ind-vs-pak");
+  await expect(page.locator(".dock .part")).toHaveCount(5);
+  const fit = await page.evaluate(() => { const right = document.querySelector(".dock-right")?.getBoundingClientRect().left ?? 0; return Array.from(document.querySelectorAll(".dock .part")).map((p) => p.getBoundingClientRect().right <= right + 1); });
+  expect(fit).toEqual([true, true, true, true, true]);
+});
+
 test("signed out: the workspace is locked and loads no island", async ({ page }) => {
   await visitor(page, "out");
   const asked: string[] = [];
