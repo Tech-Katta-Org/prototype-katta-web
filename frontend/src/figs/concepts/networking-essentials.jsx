@@ -169,11 +169,11 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 function WebRtcFig({still,uid=""}){const M=`nc${uid}`,D=pace(14);
 const base=<g><Bx x={10} y={120} w={120} h={44} t="Customer" s="behind NAT"/><Bx x={510} y={120} w={120} h={44} t="Rider" s="behind NAT"/><Bx x={255} y={42} w={130} h={36} t="Signalling server"/><Bx x={170} y={214} w={120} h={34} t="STUN server"/></g>;
 const s1=<g><line x1={110} y1={120} x2={265} y2={78} stroke={INK}/><line x1={530} y1={120} x2={375} y2={78} stroke={INK}/><T x={150} y={92} t="WebSocket" a="end"/><T x={490} y={92} t="WebSocket"/></g>;
-const s2=<g><Ar x1={60} y1={166} x2={192} y2={212} m={M} c={BLUE} dash/><Ar x1={520} y1={166} x2={290} y2={212} m={M} c={BLUE} dash/><T x={10} y={268} t="you are 49.36.80.14:53012" c={BLUE}/><T x={630} y={268} t="you are 106.51.7.9:41877" a="end" c={BLUE}/></g>;
+const s2=<g><Ar x1={60} y1={166} x2={192} y2={212} m={M} c={BLUE} dash/><Ar x1={520} y1={166} x2={290} y2={212} m={M} c={BLUE} dash/><T x={10} y={268} t="you are 198.51.100.14:53012" c={BLUE}/><T x={630} y={268} t="you are 192.0.2.7:41877" a="end" c={BLUE}/></g>;
 const s3=<g><rect x={255} y={42} width={130} height={36} fill="none" stroke={BLUE} strokeWidth="2"/><T x={320} y={98} t="swaps addresses, audio settings" a="middle" c={BLUE}/></g>;
 const s4=<g><line x1={132} y1={142} x2={508} y2={142} stroke={BLUE} strokeWidth="3"/><T x={320} y={134} t="audio over UDP, phone to phone" a="middle" b c={BLUE}/><Bx x={350} y={214} w={120} h={34} t="TURN relay" c={RED}/><line x1={110} y1={166} x2={350} y2={214} stroke={RED} strokeDasharray="4 3"/><line x1={560} y1={166} x2={470} y2={231} stroke={RED} strokeDasharray="4 3"/><T x={410} y={264} t="if direct fails" a="middle" c={RED}/>{!still&&<Dot x1={134} x2={506} y={142} t0={.8} t1={.9} dur={D}/>}</g>;
 const caps=[["1 · both phones connect to Zotato's signalling server, which knows who calls whom",INK],["2 · each asks a STUN server what its address looks like from the internet",BLUE],["3 · they swap those addresses and audio settings through the signalling server",BLUE],["4 · audio then flows phone to phone over UDP; if that fails, through a TURN relay",BLUE]];
-return <Fig still={still} h={274} id={`nct${uid}`} M={M} caps={caps} title="Setting up a WebRTC call between a customer and a rider, both behind NAT. First both phones connect to Zotato's signalling server over a WebSocket. Each asks a STUN server what its address looks like from the internet: 49.36.80.14 port 53012 for the customer, 106.51.7.9 port 41877 for the rider. They exchange those addresses and audio settings through the signalling server. Then the audio flows directly from phone to phone over UDP; if a direct path can't be opened, it goes through a TURN relay instead."
+return <Fig still={still} h={274} id={`nct${uid}`} M={M} caps={caps} title="Setting up a WebRTC call between a customer and a rider, both behind NAT. First both phones connect to Zotato's signalling server over a WebSocket. Each asks a STUN server what its address looks like from the internet: 198.51.100.14 port 53012 for the customer, 192.0.2.7 port 41877 for the rider. They exchange those addresses and audio settings through the signalling server. Then the audio flows directly from phone to phone over UDP; if a direct path can't be opened, it goes through a TURN relay instead."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 08 Spreading load ----------
@@ -228,7 +228,7 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 1: round trips from Virginia: the speed-of-light floor and typical real numbers.
 function LightFig({still,uid=""}){const x0=180,k=1.5;
-const R=[["New York","500 km",5,10],["Chicago","1,000 km",10,25],["London","5,900 km",59,80],["Frankfurt","6,600 km",66,90],["Mumbai","13,000 km",130,200]];
+const R=[["New York","350 km",3.5,8],["Chicago","1,000 km",10,25],["London","5,900 km",59,80],["Frankfurt","6,600 km",66,90],["Mumbai","13,000 km",130,200]];
 const yy=i=>56+i*32;
 const head=<g><T x={530} y={50} t="floor" a="end"/><T x={600} y={50} t="real" a="end" c={BLUE}/></g>;
 const row=(i,typ)=>{const [n,d,mn,ty]=R[i],y=yy(i);return <g key={`${i}${typ}`}>{!typ&&<g><T x={10} y={y+12} t={n} b/><T x={110} y={y+12} t={d}/></g>}
@@ -237,19 +237,19 @@ const s1=<g>{head}{R.map((_,i)=>row(i,0))}</g>,s2=<g>{R.map((_,i)=>row(i,1))}</g
 const s3=<rect x={4} y={178} width={630} height={30} fill="none" stroke={RED} strokeWidth="2"/>;
 const s4=<g><T x={10} y={232} t="app and database both in Virginia: well under 1 ms per query" b c={BLUE}/></g>;
 const caps=[["1 · light in fibre covers about 200 km a millisecond: the floor for a round trip",INK],["2 · real round trips are about 1.5 to 3 times that: cables bend, routers add time",BLUE],["3 · from Mumbai, a server in Virginia costs about 200 ms a round trip, whatever the code does",RED],["4 · so keep users, servers and data in the same region",BLUE]];
-return <Fig still={still} h={244} id={`n9t${uid}`} caps={caps} title="Round trips from Zotato's servers in Virginia. Light in fibre travels about 200 kilometres per millisecond, which sets a floor: New York, 500 kilometres away, 5 milliseconds; Chicago, 1,000 kilometres, 10; London, 5,900 kilometres, 59; Frankfurt, 6,600 kilometres, 66; Mumbai, 13,000 kilometres, 130. Real round trips are roughly one and a half to three times that: about 10, 25, 80, 90 and 200 milliseconds, because cables don't run straight and routers add time. A user in Mumbai pays about 200 milliseconds per round trip to Virginia whatever the code does; an app and database both in Virginia take well under 1 millisecond per query."
+return <Fig still={still} h={244} id={`n9t${uid}`} caps={caps} title="Round trips from Zotato's servers in Virginia. Light in fibre travels about 200 kilometres per millisecond, which sets a floor: New York, 350 kilometres away, 3.5 milliseconds; Chicago, 1,000 kilometres, 10; London, 5,900 kilometres, 59; Frankfurt, 6,600 kilometres, 66; Mumbai, 13,000 kilometres, 130. Real round trips are roughly one and a half to three times that: about 8, 25, 80, 90 and 200 milliseconds, because cables don't run straight and routers add time. A user in Mumbai pays about 200 milliseconds per round trip to Virginia whatever the code does; an app and database both in Virginia take well under 1 millisecond per query."
 base={null} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 2: regional partitioning: each region serves its own cities.
 function RegionsFig({still,uid=""}){const D=pace(14);
-const reg=(x,n,c,cities)=><g><rect x={x} y={42} width={300} height={130} fill={SURFACE_2} stroke={GREY}/><T x={x+10} y={60} t={n} b/><T x={x+10} y={76} t={cities}/><Bx x={x+16} y={92} w={130} h={36} t="Orders, Dispatch"/><Bx x={x+156} y={92} w={130} h={36} t={`Database (${c})`}/></g>;
-const base=<g>{reg(10,"US East · Virginia","US","New York, Boston, Toronto …")}{reg(330,"Europe · Frankfurt","EU","London, Paris, Berlin …")}</g>;
-const s1=<g><T x={26} y={152} t="New York order + New York riders: all local" c={BLUE}/>{!still&&<Dot x1={80} x2={240} y={140} t0={.05} t1={.18} dur={D}/>}</g>;
-const s2=<g><T x={346} y={152} t="London order + London riders" c={BLUE}/>{!still&&<Dot x1={400} x2={560} y={140} t0={.3} t1={.43} dur={D}/>}</g>;
-const s3=<g><T x={320} y={192} t="no New York order ever needs a London rider: nothing crosses" a="middle" c={BLUE}/></g>;
-const s4=<g><rect x={10} y={204} width={620} height={34} fill={LB} stroke={BLUE}/><T x={20} y={225} t="CDN edges in every big city: menu photos and app files from nearby" c={BLUE}/></g>;
+const reg=(x,n,c,cities)=><g><rect x={x} y={42} width={200} height={150} fill={SURFACE_2} stroke={GREY}/><T x={x+10} y={60} t={n} b/><T x={x+10} y={76} t={cities}/><Bx x={x+12} y={86} w={176} h={28} t="Orders, Dispatch"/><Bx x={x+12} y={122} w={176} h={28} t={`Database (${c})`}/></g>;
+const base=<g>{reg(10,"US East · Virginia","US","New York, Boston, Toronto")}{reg(220,"Europe · Frankfurt","EU","London, Paris, Berlin")}{reg(430,"Asia · Mumbai","Asia","Mumbai, Bengaluru")}</g>;
+const s1=<g><T x={20} y={176} t="New York order: all local" c={BLUE}/>{!still&&<Dot x1={110} x2={110} y={114} y2={122} t0={.05} t1={.18} dur={D}/>}</g>;
+const s2=<g><T x={230} y={176} t="London order: all local" c={BLUE}/>{!still&&<Dot x1={320} x2={320} y={114} y2={122} t0={.3} t1={.43} dur={D}/>}</g>;
+const s3=<g><T x={320} y={212} t="no New York order ever needs a London rider: nothing crosses" a="middle" c={BLUE}/></g>;
+const s4=<g><rect x={10} y={224} width={620} height={34} fill={LB} stroke={BLUE}/><T x={20} y={245} t="CDN edges in every big city: menu photos and app files from nearby" c={BLUE}/></g>;
 const caps=[["1 · a New York order is handled by servers and a database in US East",BLUE],["2 · a London order, by the Europe region's own servers and database",BLUE],["3 · deliveries are local, so the data splits cleanly by region",BLUE],["4 · a CDN brings the files every region shares, like photos, closer still",BLUE]];
-return <Fig still={still} h={246} id={`n0t${uid}`} caps={caps} title="Splitting Zotato by region. The US East region in Virginia serves New York, Boston and Toronto with its own Orders and Dispatch services and its own database; the Europe region in Frankfurt serves London, Paris and Berlin the same way. A New York order and New York's riders are handled entirely in US East; a London order entirely in Europe. No New York order ever needs a London rider, so nothing has to cross regions. A CDN with edges in every big city brings shared files such as menu photos closer still."
+return <Fig still={still} h={266} id={`n0t${uid}`} caps={caps} title="Splitting Zotato by region. The US East region in Virginia serves New York, Boston and Toronto with its own Orders and Dispatch services and its own database; the Europe region in Frankfurt serves London, Paris and Berlin the same way, and the Asia region in Mumbai serves Mumbai and Bengaluru. A New York order and New York's riders are handled entirely in US East; a London order entirely in Europe. No New York order ever needs a London rider, so nothing has to cross regions. A CDN with edges in every big city brings shared files such as menu photos closer still."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 11 Failures ----------
@@ -274,7 +274,7 @@ const s2=<g><line x1={P} y1={138} x2={208} y2={138} stroke={RED} strokeDasharray
 const s3=<g><Msg x1={A} x2={P} y={178} t="retry: same key o9101-1" m={M} c={BLUE}/><Msg x1={P} x2={K} y={190} t="o9101-1?" m={M}/><Msg x1={K} x2={P} y={204} t="done: p_77" m={M} c={BLUE}/></g>;
 const s4=<g><Msg x1={P} x2={A} y={220} t="200: payment p_77 (no second charge)" m={M} c={BLUE}/></g>;
 const caps=[["1 · the app pays with a key that names this attempt; Payments records it and charges",INK],["2 · the charge worked, but the reply is lost: the app can't tell",RED],["3 · it retries with the same key, and Payments finds it already done",BLUE],["4 · so it returns the first result: the customer is charged once",BLUE]];
-return <Fig still={still} h={232} id={`nkt${uid}`} M={M} caps={caps} title="A retried payment with an idempotency key. The customer app posts a payment of 24 dollars 90 with the key o9101-1. Payments records the key in its keys table and charges once. The charge worked but the reply is lost, so after 5 seconds the app can't tell what happened. It retries with the same key. Payments finds the key already done, with payment p_77, and returns that result instead of charging again."
+return <Fig still={still} h={232} id={`nkt${uid}`} M={M} caps={caps} title="A retried payment with an idempotency key. The customer app posts a payment of $24.90 with the key o9101-1. Payments records the key in its keys table and charges once. The charge worked but the reply is lost, so after 5 seconds the app can't tell what happened. It retries with the same key. Payments finds the key already done, with payment p_77, and returns that result instead of charging again."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 3: a circuit breaker's three states.
@@ -340,7 +340,7 @@ export const FIGS={
 "nw-lb-conn":{C:L4Fig,ar:640/238,title:()=>"LAYER 4: THE CONNECTION GOES STRAIGHT THROUGH"},
 "nw-lb-request":{C:L7Fig,ar:640/220,title:()=>"LAYER 7: READ THE REQUEST, THEN ROUTE IT"},
 "nw-light":{C:LightFig,ar:640/244,title:()=>"ROUND TRIPS FROM VIRGINIA"},
-"nw-regions":{C:RegionsFig,ar:640/246,title:()=>"EACH REGION SERVES ITS OWN CITIES"},
+"nw-regions":{C:RegionsFig,ar:640/266,title:()=>"EACH REGION SERVES ITS OWN CITIES"},
 "nw-backoff":{C:BackoffFig,ar:640/264,title:()=>"RETRIES THAT DON'T ARRIVE TOGETHER"},
 "nw-idem":{C:IdemFig,ar:640/232,title:()=>"THE SAME PAYMENT, SENT TWICE"},
 "nw-breaker":{C:BreakerFig,ar:640/232,title:()=>"A CIRCUIT BREAKER'S THREE STATES"},
