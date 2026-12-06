@@ -92,6 +92,7 @@ def build_checks():
 
 
 if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
     build_srt()
     if '--skip-video' not in sys.argv:
         build_video()

@@ -47,14 +47,16 @@ async function video(id) {
   if (args[0] === '--all') {
     const ids = args.slice(1).filter(a => /^s\d\d/.test(a)); const list = ids.length ? ids : TL.scenes.map(s => s.id);
     list.sort((a, b) => TL.scenes.find(s => s.id === b).frames - TL.scenes.find(s => s.id === a).frames);
-    const jobs = +opt('--jobs', 4); let next = 0; const t0 = Date.now();
+    const jobs = +opt('--jobs', 4); let next = 0; const t0 = Date.now(); const failed = [];
     await Promise.all(Array.from({ length: jobs }, async () => {
       while (next < list.length) {
         const id = list[next++];
-        await new Promise(res => cp.spawn('node', [__filename, id, '--video'], { stdio: 'inherit' }).on('close', c => { if (c) console.error('FAILED', id); res(); }));
+        await new Promise(res => cp.spawn('node', [__filename, id, '--video'], { stdio: 'inherit' }).on('close', c => { if (c) { console.error('FAILED', id); failed.push(id); } res(); }));
       }
     }));
     console.log('all done', ((Date.now() - t0) / 1000).toFixed(0) + 's');
+    // a failed chapter must stop the build: compose.py would otherwise join a stale or missing clip
+    if (failed.length) { console.error('failed chapters:', failed.join(' ')); process.exit(1); }
     return;
   }
   const id = args[0];

@@ -32,7 +32,7 @@ mkdir -p render/src
 cp ../../../frontend/site3d-figs/concepts--networking-essentials.json render/src/figs.json   # after npm run build:site3d
 node render/prep_data.js
 node render/render.js --all      # each chapter to out/scenes/ (about 10 minutes, 4 at a time)
-python3 render/compose.py        # out/networking-essentials.mp4, .srt, out/check/, out/contact-sheet.png
+python3 render/compose.py        # (run it only if render.js finished without "failed chapters") out/networking-essentials.mp4, .srt, out/check/, out/contact-sheet.png
 ```
 
 `out/`, `render/data.js` and `render/src/` are generated and not committed.
