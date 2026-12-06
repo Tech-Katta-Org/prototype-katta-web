@@ -1,0 +1,1457 @@
+{
+ "fps": 30,
+ "xf": 12,
+ "lead": 0.6,
+ "totalFrames": 16001,
+ "totalSec": 533.3666666666667,
+ "scenes": [
+  {
+   "id": "s00-open",
+   "frames": 610,
+   "offFrames": 0,
+   "audio": 19.147755,
+   "caps": [
+    {
+     "text": "Priya is in New York",
+     "start": 0,
+     "end": 1.66
+    },
+    {
+     "text": "She opens the Zotato app and",
+     "start": 1.68,
+     "end": 3.3
+    },
+    {
+     "text": "taps Track on her food order",
+     "start": 3.32,
+     "end": 5.5
+    },
+    {
+     "text": "Less than a second later",
+     "start": 5.52,
+     "end": 7.06
+    },
+    {
+     "text": "she sees: cooking",
+     "start": 7.08,
+     "end": 8.86
+    },
+    {
+     "text": "In that second",
+     "start": 8.88,
+     "end": 10.06
+    },
+    {
+     "text": "her request travelled to a server and back",
+     "start": 10.08,
+     "end": 13.1
+    },
+    {
+     "text": "This video follows that one request",
+     "start": 13.12,
+     "end": 15.42
+    },
+    {
+     "text": "and shows you what to say about",
+     "start": 15.44,
+     "end": 16.98
+    },
+    {
+     "text": "networking in a system design interview",
+     "start": 17,
+     "end": 19.38
+    }
+   ]
+  },
+  {
+   "id": "s01-round-trips",
+   "frames": 1969,
+   "offFrames": 598,
+   "audio": 64.444082,
+   "caps": [
+    {
+     "text": "Start with the most important idea",
+     "start": 0,
+     "end": 2.385
+    },
+    {
+     "text": "the round trip",
+     "start": 2.405,
+     "end": 3.572
+    },
+    {
+     "text": "A message goes out",
+     "start": 3.966,
+     "end": 5.094
+    },
+    {
+     "text": "and the reply comes back",
+     "start": 5.114,
+     "end": 6.648
+    },
+    {
+     "text": "Round trips cost time",
+     "start": 7.135,
+     "end": 8.647
+    },
+    {
+     "text": "because distance costs time",
+     "start": 8.667,
+     "end": 10.609
+    },
+    {
+     "text": "Inside one data center",
+     "start": 10.968,
+     "end": 12.456
+    },
+    {
+     "text": "a round trip takes under a millisecond",
+     "start": 12.476,
+     "end": 15.287
+    },
+    {
+     "text": "From a phone on 4G",
+     "start": 15.307,
+     "end": 16.752
+    },
+    {
+     "text": "forty to eighty milliseconds",
+     "start": 16.772,
+     "end": 19.209
+    },
+    {
+     "text": "From New York to London",
+     "start": 19.229,
+     "end": 20.68
+    },
+    {
+     "text": "about eighty",
+     "start": 20.7,
+     "end": 21.892
+    },
+    {
+     "text": "From the US east coast to India",
+     "start": 21.912,
+     "end": 24.202
+    },
+    {
+     "text": "about two hundred",
+     "start": 24.222,
+     "end": 25.618
+    },
+    {
+     "text": "The first time Priya's app talks to Zotato",
+     "start": 26.002,
+     "end": 28.659
+    },
+    {
+     "text": "it pays for four round trips",
+     "start": 28.679,
+     "end": 30.864
+    },
+    {
+     "text": "DNS, to find the address",
+     "start": 30.884,
+     "end": 33.153
+    },
+    {
+     "text": "TCP, to open a connection",
+     "start": 33.173,
+     "end": 35.568
+    },
+    {
+     "text": "TLS, to agree on encryption keys",
+     "start": 35.588,
+     "end": 38.671
+    },
+    {
+     "text": "And then the request itself",
+     "start": 38.691,
+     "end": 40.398
+    },
+    {
+     "text": "On 4G",
+     "start": 40.833,
+     "end": 41.333
+    },
+    {
+     "text": "that is about a quarter of a",
+     "start": 41.353,
+     "end": 43.109
+    },
+    {
+     "text": "second before the server does any work",
+     "start": 43.129,
+     "end": 45.687
+    },
+    {
+     "text": "After that, the connection stays open",
+     "start": 46.134,
+     "end": 48.555
+    },
+    {
+     "text": "and each new request costs",
+     "start": 48.575,
+     "end": 50.137
+    },
+    {
+     "text": "just one round trip",
+     "start": 50.157,
+     "end": 51.772
+    },
+    {
+     "text": "So keep connections open",
+     "start": 51.792,
+     "end": 53.877
+    },
+    {
+     "text": "use HTTP/2 to send many",
+     "start": 53.897,
+     "end": 55.661
+    },
+    {
+     "text": "requests over one connection",
+     "start": 55.681,
+     "end": 58.063
+    },
+    {
+     "text": "and make fewer calls",
+     "start": 58.083,
+     "end": 60.145
+    },
+    {
+     "text": "In the interview",
+     "start": 60.165,
+     "end": 61.354
+    },
+    {
+     "text": "when speed matters",
+     "start": 61.374,
+     "end": 62.683
+    },
+    {
+     "text": "count round trips first",
+     "start": 62.703,
+     "end": 64.392
+    }
+   ]
+  },
+  {
+   "id": "s02-finding",
+   "frames": 1374,
+   "offFrames": 2555,
+   "audio": 44.59102,
+   "caps": [
+    {
+     "text": "How does the phone find the server?",
+     "start": 0,
+     "end": 2.46
+    },
+    {
+     "text": "It only knows a name",
+     "start": 2.48,
+     "end": 4.14
+    },
+    {
+     "text": "api.zotato.com",
+     "start": 4.16,
+     "end": 6.94
+    },
+    {
+     "text": "DNS turns that name into an address",
+     "start": 6.96,
+     "end": 9.7
+    },
+    {
+     "text": "and the phone keeps the",
+     "start": 9.72,
+     "end": 10.78
+    },
+    {
+     "text": "answer for a while",
+     "start": 10.8,
+     "end": 11.82
+    },
+    {
+     "text": "so it doesn't ask every time",
+     "start": 11.84,
+     "end": 13.74
+    },
+    {
+     "text": "There is a twist",
+     "start": 13.76,
+     "end": 15.42
+    },
+    {
+     "text": "Priya's phone has only a private address",
+     "start": 15.44,
+     "end": 18.3
+    },
+    {
+     "text": "Her router swaps in a public",
+     "start": 18.32,
+     "end": 19.98
+    },
+    {
+     "text": "one on the way out",
+     "start": 20,
+     "end": 21.06
+    },
+    {
+     "text": "and remembers the swap for the reply",
+     "start": 21.08,
+     "end": 23.34
+    },
+    {
+     "text": "This is called NAT",
+     "start": 23.36,
+     "end": 25.1
+    },
+    {
+     "text": "It means nobody can start",
+     "start": 25.12,
+     "end": 26.487
+    },
+    {
+     "text": "a connection to Priya's phone",
+     "start": 26.507,
+     "end": 28.22
+    },
+    {
+     "text": "The phone must start it",
+     "start": 28.24,
+     "end": 29.98
+    },
+    {
+     "text": "So if your server needs",
+     "start": 30,
+     "end": 31.46
+    },
+    {
+     "text": "to reach a phone",
+     "start": 31.48,
+     "end": 32.54
+    },
+    {
+     "text": "say how: keep a connection open",
+     "start": 32.56,
+     "end": 35.22
+    },
+    {
+     "text": "or send a push notification",
+     "start": 35.24,
+     "end": 37.3
+    },
+    {
+     "text": "In the interview",
+     "start": 37.32,
+     "end": 38.42
+    },
+    {
+     "text": "say what is public",
+     "start": 38.44,
+     "end": 39.82
+    },
+    {
+     "text": "like the load balancer",
+     "start": 39.84,
+     "end": 41.22
+    },
+    {
+     "text": "and what stays private",
+     "start": 41.24,
+     "end": 42.7
+    },
+    {
+     "text": "like your servers and databases",
+     "start": 42.72,
+     "end": 44.82
+    }
+   ]
+  },
+  {
+   "id": "s03-tcp-udp",
+   "frames": 1417,
+   "offFrames": 3917,
+   "audio": 46.027755,
+   "caps": [
+    {
+     "text": "Now the connection",
+     "start": 0,
+     "end": 1.58
+    },
+    {
+     "text": "On the internet",
+     "start": 1.6,
+     "end": 2.66
+    },
+    {
+     "text": "packets get lost",
+     "start": 2.68,
+     "end": 4.02
+    },
+    {
+     "text": "or arrive out of order",
+     "start": 4.04,
+     "end": 5.82
+    },
+    {
+     "text": "TCP fixes that",
+     "start": 5.84,
+     "end": 7.66
+    },
+    {
+     "text": "It numbers every byte",
+     "start": 7.68,
+     "end": 9.42
+    },
+    {
+     "text": "the other side confirms what it got",
+     "start": 9.44,
+     "end": 11.54
+    },
+    {
+     "text": "and anything missing is sent again",
+     "start": 11.56,
+     "end": 13.9
+    },
+    {
+     "text": "On top sits TLS",
+     "start": 13.92,
+     "end": 15.52
+    },
+    {
+     "text": "which seals the message and proves",
+     "start": 15.96,
+     "end": 17.74
+    },
+    {
+     "text": "the phone reached the real Zotato",
+     "start": 17.76,
+     "end": 19.795
+    },
+    {
+     "text": "But sometimes, waiting is worse than losing",
+     "start": 20.2,
+     "end": 23.62
+    },
+    {
+     "text": "In a voice call",
+     "start": 23.64,
+     "end": 24.78
+    },
+    {
+     "text": "audio that arrives late is useless",
+     "start": 24.8,
+     "end": 27.3
+    },
+    {
+     "text": "and waiting for it freezes everything after it",
+     "start": 27.32,
+     "end": 30.26
+    },
+    {
+     "text": "So calls use UDP",
+     "start": 30.28,
+     "end": 31.84
+    },
+    {
+     "text": "no handshake, no resending",
+     "start": 32.32,
+     "end": 34.46
+    },
+    {
+     "text": "no order",
+     "start": 34.48,
+     "end": 35.46
+    },
+    {
+     "text": "A lost packet is just",
+     "start": 35.48,
+     "end": 36.86
+    },
+    {
+     "text": "a tiny moment of silence",
+     "start": 36.88,
+     "end": 38.82
+    },
+    {
+     "text": "In the interview",
+     "start": 39.2,
+     "end": 40.22
+    },
+    {
+     "text": "use TCP for anything that touches data",
+     "start": 40.24,
+     "end": 43.18
+    },
+    {
+     "text": "and UDP only when fresh beats complete",
+     "start": 43.2,
+     "end": 46.26
+    }
+   ]
+  },
+  {
+   "id": "s04-http",
+   "frames": 1791,
+   "offFrames": 5322,
+   "audio": 58.514286,
+   "caps": [
+    {
+     "text": "With the connection open",
+     "start": 0,
+     "end": 1.5
+    },
+    {
+     "text": "the phone and server talk in HTTP",
+     "start": 1.52,
+     "end": 3.825
+    },
+    {
+     "text": "A request has a method",
+     "start": 4.56,
+     "end": 6.26
+    },
+    {
+     "text": "a path and headers",
+     "start": 6.28,
+     "end": 8.06
+    },
+    {
+     "text": "A response has a status code",
+     "start": 8.08,
+     "end": 10.22
+    },
+    {
+     "text": "headers and a body",
+     "start": 10.24,
+     "end": 11.98
+    },
+    {
+     "text": "GET reads, POST creates",
+     "start": 12,
+     "end": 14.54
+    },
+    {
+     "text": "PUT replaces, PATCH changes a few fields",
+     "start": 14.56,
+     "end": 17.78
+    },
+    {
+     "text": "and DELETE removes",
+     "start": 17.8,
+     "end": 19.58
+    },
+    {
+     "text": "GET, PUT and DELETE are safe to repeat",
+     "start": 19.6,
+     "end": 22.54
+    },
+    {
+     "text": "POST is not",
+     "start": 22.56,
+     "end": 24.06
+    },
+    {
+     "text": "send place order twice",
+     "start": 24.08,
+     "end": 25.62
+    },
+    {
+     "text": "and you may get two orders",
+     "start": 25.64,
+     "end": 27.58
+    },
+    {
+     "text": "The status code says what to do next",
+     "start": 27.6,
+     "end": 30.14
+    },
+    {
+     "text": "Two hundreds: it worked",
+     "start": 30.16,
+     "end": 32.22
+    },
+    {
+     "text": "Four hundreds: fix the request",
+     "start": 32.24,
+     "end": 34.46
+    },
+    {
+     "text": "except four twenty nine",
+     "start": 34.48,
+     "end": 35.98
+    },
+    {
+     "text": "which means wait",
+     "start": 36,
+     "end": 37.1
+    },
+    {
+     "text": "then retry",
+     "start": 37.12,
+     "end": 37.97
+    },
+    {
+     "text": "Five hundreds: the server failed",
+     "start": 38.36,
+     "end": 40.62
+    },
+    {
+     "text": "so a later retry might work",
+     "start": 40.64,
+     "end": 42.9
+    },
+    {
+     "text": "Keep servers stateless",
+     "start": 42.92,
+     "end": 44.82
+    },
+    {
+     "text": "each request carries a token",
+     "start": 44.84,
+     "end": 46.46
+    },
+    {
+     "text": "that says who is asking",
+     "start": 46.48,
+     "end": 47.94
+    },
+    {
+     "text": "so any server can answer it",
+     "start": 47.96,
+     "end": 49.82
+    },
+    {
+     "text": "And encrypted does not mean trusted",
+     "start": 49.84,
+     "end": 52.54
+    },
+    {
+     "text": "Priya could change the order",
+     "start": 52.56,
+     "end": 53.74
+    },
+    {
+     "text": "number in her request",
+     "start": 53.76,
+     "end": 55.1
+    },
+    {
+     "text": "so the server always checks that",
+     "start": 55.12,
+     "end": 56.82
+    },
+    {
+     "text": "the order is really hers",
+     "start": 56.84,
+     "end": 58.74
+    }
+   ]
+  },
+  {
+   "id": "s05-api-style",
+   "frames": 1314,
+   "offFrames": 7101,
+   "audio": 42.605714,
+   "caps": [
+    {
+     "text": "Which API style should you use?",
+     "start": 0,
+     "end": 2.62
+    },
+    {
+     "text": "Ask one question",
+     "start": 2.64,
+     "end": 4.3
+    },
+    {
+     "text": "who is calling?",
+     "start": 4.32,
+     "end": 5.58
+    },
+    {
+     "text": "If the callers are outside your control",
+     "start": 5.6,
+     "end": 7.94
+    },
+    {
+     "text": "like restaurants, partners and the website",
+     "start": 7.96,
+     "end": 10.78
+    },
+    {
+     "text": "use REST",
+     "start": 10.8,
+     "end": 12.14
+    },
+    {
+     "text": "Every thing has a URL",
+     "start": 12.16,
+     "end": 14.46
+    },
+    {
+     "text": "it works from any language",
+     "start": 14.48,
+     "end": 16.1
+    },
+    {
+     "text": "and reads can be cached",
+     "start": 16.12,
+     "end": 18.1
+    },
+    {
+     "text": "If the callers are your own services",
+     "start": 18.12,
+     "end": 20.3
+    },
+    {
+     "text": "calling each other thousands of times a second",
+     "start": 20.32,
+     "end": 22.86
+    },
+    {
+     "text": "gRPC fits well",
+     "start": 22.88,
+     "end": 24.62
+    },
+    {
+     "text": "a shared schema",
+     "start": 24.64,
+     "end": 25.607
+    },
+    {
+     "text": "and small binary messages",
+     "start": 25.627,
+     "end": 27.9
+    },
+    {
+     "text": "If many app screens change every week",
+     "start": 27.92,
+     "end": 30.46
+    },
+    {
+     "text": "GraphQL lets each screen ask for",
+     "start": 30.48,
+     "end": 32.62
+    },
+    {
+     "text": "exactly the fields it needs",
+     "start": 32.64,
+     "end": 34.26
+    },
+    {
+     "text": "in one request",
+     "start": 34.28,
+     "end": 35.5
+    },
+    {
+     "text": "though caching gets harder",
+     "start": 35.52,
+     "end": 37.42
+    },
+    {
+     "text": "In the interview",
+     "start": 37.44,
+     "end": 38.46
+    },
+    {
+     "text": "start with REST",
+     "start": 38.48,
+     "end": 39.5
+    },
+    {
+     "text": "and spend your time on",
+     "start": 39.52,
+     "end": 40.62
+    },
+    {
+     "text": "good resources and pagination",
+     "start": 40.64,
+     "end": 42.82
+    }
+   ]
+  },
+  {
+   "id": "s06-server-first",
+   "frames": 1592,
+   "offFrames": 8403,
+   "audio": 51.879184,
+   "caps": [
+    {
+     "text": "Sometimes the server has news before anyone asks",
+     "start": 0,
+     "end": 3.5
+    },
+    {
+     "text": "Order status changes about five",
+     "start": 3.52,
+     "end": 5.5
+    },
+    {
+     "text": "times in thirty-five minutes",
+     "start": 5.52,
+     "end": 7.66
+    },
+    {
+     "text": "Asking every two seconds would",
+     "start": 7.68,
+     "end": 9.5
+    },
+    {
+     "text": "take a thousand requests",
+     "start": 9.52,
+     "end": 11.5
+    },
+    {
+     "text": "Instead, use server-sent events",
+     "start": 11.52,
+     "end": 14.14
+    },
+    {
+     "text": "the app makes one request",
+     "start": 14.16,
+     "end": 15.78
+    },
+    {
+     "text": "and the server keeps it open",
+     "start": 15.8,
+     "end": 17.58
+    },
+    {
+     "text": "writing a line each time the status changes",
+     "start": 17.6,
+     "end": 20.46
+    },
+    {
+     "text": "In rider chat",
+     "start": 20.48,
+     "end": 21.58
+    },
+    {
+     "text": "Priya and her rider",
+     "start": 21.6,
+     "end": 22.74
+    },
+    {
+     "text": "Leo, send messages both ways",
+     "start": 22.76,
+     "end": 24.94
+    },
+    {
+     "text": "For that, use a WebSocket",
+     "start": 24.96,
+     "end": 26.94
+    },
+    {
+     "text": "It starts as normal HTTP",
+     "start": 26.96,
+     "end": 28.785
+    },
+    {
+     "text": "then switches",
+     "start": 29.2,
+     "end": 30.14
+    },
+    {
+     "text": "and either side can send at any time",
+     "start": 30.16,
+     "end": 32.78
+    },
+    {
+     "text": "A rider call needs voice",
+     "start": 32.8,
+     "end": 34.58
+    },
+    {
+     "text": "phone to phone",
+     "start": 34.6,
+     "end": 35.58
+    },
+    {
+     "text": "but both phones are behind NAT",
+     "start": 35.6,
+     "end": 37.74
+    },
+    {
+     "text": "WebRTC helps them find each other",
+     "start": 37.76,
+     "end": 40.1
+    },
+    {
+     "text": "and a relay server carries the",
+     "start": 40.12,
+     "end": 41.66
+    },
+    {
+     "text": "audio if no direct path works",
+     "start": 41.68,
+     "end": 44.14
+    },
+    {
+     "text": "The rule: one way",
+     "start": 44.16,
+     "end": 45.9
+    },
+    {
+     "text": "server-sent events",
+     "start": 45.92,
+     "end": 47.34
+    },
+    {
+     "text": "Both ways, a WebSocket",
+     "start": 47.36,
+     "end": 49.38
+    },
+    {
+     "text": "And if plain requests are enough",
+     "start": 49.4,
+     "end": 51.18
+    },
+    {
+     "text": "use them",
+     "start": 51.2,
+     "end": 52.1
+    }
+   ]
+  },
+  {
+   "id": "s07-load-balancing",
+   "frames": 1640,
+   "offFrames": 9983,
+   "audio": 53.472653,
+   "caps": [
+    {
+     "text": "One big server goes a long way",
+     "start": 0,
+     "end": 2.94
+    },
+    {
+     "text": "But when it fails",
+     "start": 2.96,
+     "end": 4.22
+    },
+    {
+     "text": "everything stops",
+     "start": 4.24,
+     "end": 5.74
+    },
+    {
+     "text": "So we run many servers",
+     "start": 5.76,
+     "end": 7.9
+    },
+    {
+     "text": "A load balancer decides which",
+     "start": 7.92,
+     "end": 9.66
+    },
+    {
+     "text": "one gets each request",
+     "start": 9.68,
+     "end": 11.5
+    },
+    {
+     "text": "The app knows one name",
+     "start": 11.52,
+     "end": 13.42
+    },
+    {
+     "text": "Behind it, the load balancer checks every few",
+     "start": 13.44,
+     "end": 16.14
+    },
+    {
+     "text": "seconds which servers are healthy",
+     "start": 16.16,
+     "end": 18.1
+    },
+    {
+     "text": "and spreads traffic across them",
+     "start": 18.12,
+     "end": 20.3
+    },
+    {
+     "text": "A layer four load balancer picks",
+     "start": 20.32,
+     "end": 22.22
+    },
+    {
+     "text": "a server once per connection",
+     "start": 22.24,
+     "end": 24.1
+    },
+    {
+     "text": "and passes everything through unread",
+     "start": 24.12,
+     "end": 26.54
+    },
+    {
+     "text": "That suits long chat connections",
+     "start": 26.56,
+     "end": 28.86
+    },
+    {
+     "text": "A layer seven load balancer",
+     "start": 28.88,
+     "end": 30.54
+    },
+    {
+     "text": "reads each HTTP request",
+     "start": 30.56,
+     "end": 32.86
+    },
+    {
+     "text": "so it can send different",
+     "start": 32.88,
+     "end": 33.9
+    },
+    {
+     "text": "paths to different servers",
+     "start": 33.92,
+     "end": 35.82
+    },
+    {
+     "text": "That suits the public API",
+     "start": 35.84,
+     "end": 37.52
+    },
+    {
+     "text": "To pick a server",
+     "start": 38,
+     "end": 39.02
+    },
+    {
+     "text": "it can go round robin",
+     "start": 39.04,
+     "end": 40.66
+    },
+    {
+     "text": "choose the least busy one",
+     "start": 40.68,
+     "end": 42.22
+    },
+    {
+     "text": "or hash the user id to keep",
+     "start": 42.24,
+     "end": 44.38
+    },
+    {
+     "text": "a user on the same server",
+     "start": 44.4,
+     "end": 46.38
+    },
+    {
+     "text": "In the interview",
+     "start": 46.4,
+     "end": 47.58
+    },
+    {
+     "text": "put a load balancer with health",
+     "start": 47.6,
+     "end": 49.1
+    },
+    {
+     "text": "checks in front of identical servers",
+     "start": 49.12,
+     "end": 51.42
+    },
+    {
+     "text": "and say which kind",
+     "start": 51.44,
+     "end": 52.7
+    },
+    {
+     "text": "and why",
+     "start": 52.72,
+     "end": 53.7
+    }
+   ]
+  },
+  {
+   "id": "s08-closer",
+   "frames": 1472,
+   "offFrames": 11611,
+   "audio": 47.882449,
+   "caps": [
+    {
+     "text": "Distance costs time",
+     "start": 0,
+     "end": 1.94
+    },
+    {
+     "text": "so get closer to users",
+     "start": 1.96,
+     "end": 4.14
+    },
+    {
+     "text": "A cloud region",
+     "start": 4.16,
+     "end": 5.18
+    },
+    {
+     "text": "like Virginia, has several zones",
+     "start": 5.2,
+     "end": 7.58
+    },
+    {
+     "text": "separate buildings, a millisecond or two apart",
+     "start": 7.6,
+     "end": 10.62
+    },
+    {
+     "text": "Run in three zones",
+     "start": 10.64,
+     "end": 11.94
+    },
+    {
+     "text": "and you survive a building going down",
+     "start": 11.96,
+     "end": 14.3
+    },
+    {
+     "text": "For things many people read",
+     "start": 14.32,
+     "end": 15.98
+    },
+    {
+     "text": "like restaurant photos",
+     "start": 16,
+     "end": 17.42
+    },
+    {
+     "text": "use a CDN",
+     "start": 17.44,
+     "end": 18.56
+    },
+    {
+     "text": "The first person in Chicago",
+     "start": 19.04,
+     "end": 20.62
+    },
+    {
+     "text": "fetches the photo from Zotato",
+     "start": 20.64,
+     "end": 22.58
+    },
+    {
+     "text": "and everyone else in Chicago",
+     "start": 22.6,
+     "end": 24.06
+    },
+    {
+     "text": "gets a nearby copy",
+     "start": 24.08,
+     "end": 25.54
+    },
+    {
+     "text": "in milliseconds",
+     "start": 25.56,
+     "end": 27.1
+    },
+    {
+     "text": "And keep a city's data near the city",
+     "start": 27.12,
+     "end": 29.82
+    },
+    {
+     "text": "A New York order never",
+     "start": 29.84,
+     "end": 31.26
+    },
+    {
+     "text": "needs a London rider",
+     "start": 31.28,
+     "end": 32.9
+    },
+    {
+     "text": "So Zotato runs a region",
+     "start": 32.92,
+     "end": 34.46
+    },
+    {
+     "text": "on each continent it serves",
+     "start": 34.48,
+     "end": 36.54
+    },
+    {
+     "text": "US East in Virginia",
+     "start": 36.56,
+     "end": 38.22
+    },
+    {
+     "text": "Europe in Frankfurt",
+     "start": 38.24,
+     "end": 39.62
+    },
+    {
+     "text": "and Asia in Mumbai",
+     "start": 39.64,
+     "end": 41.34
+    },
+    {
+     "text": "Each keeps working if another fails",
+     "start": 41.36,
+     "end": 43.9
+    },
+    {
+     "text": "In the interview",
+     "start": 43.92,
+     "end": 44.94
+    },
+    {
+     "text": "ask where the users are",
+     "start": 44.96,
+     "end": 46.22
+    },
+    {
+     "text": "before you draw regions",
+     "start": 46.24,
+     "end": 48.1
+    }
+   ]
+  },
+  {
+   "id": "s09-failures",
+   "frames": 1940,
+   "offFrames": 13071,
+   "audio": 63.477551,
+   "caps": [
+    {
+     "text": "Last: what happens when a call fails?",
+     "start": 0,
+     "end": 0.701
+    },
+    {
+     "text": "Priya pays $24.90",
+     "start": 1.057,
+     "end": 1.711
+    },
+    {
+     "text": "and Payments calls the provider",
+     "start": 1.731,
+     "end": 3.026
+    },
+    {
+     "text": "The call might be lost",
+     "start": 3.459,
+     "end": 5.975
+    },
+    {
+     "text": "slow, or refused",
+     "start": 5.995,
+     "end": 8.326
+    },
+    {
+     "text": "Or it might work",
+     "start": 8.346,
+     "end": 10.214
+    },
+    {
+     "text": "but the reply gets lost",
+     "start": 10.234,
+     "end": 12.772
+    },
+    {
+     "text": "which looks exactly like the first case",
+     "start": 12.792,
+     "end": 16.85
+    },
+    {
+     "text": "Rule one: every call gets a time limit",
+     "start": 17.317,
+     "end": 18.402
+    },
+    {
+     "text": "Rule two: retry",
+     "start": 18.422,
+     "end": 19.316
+    },
+    {
+     "text": "but spread out",
+     "start": 19.336,
+     "end": 20.222
+    },
+    {
+     "text": "Wait longer each time",
+     "start": 20.715,
+     "end": 22.961
+    },
+    {
+     "text": "and add some randomness",
+     "start": 22.981,
+     "end": 25.406
+    },
+    {
+     "text": "so a thousand phones don't retry together",
+     "start": 25.426,
+     "end": 29.67
+    },
+    {
+     "text": "Retry in one layer only",
+     "start": 29.69,
+     "end": 31.579
+    },
+    {
+     "text": "three layers that each try three times",
+     "start": 31.599,
+     "end": 34.383
+    },
+    {
+     "text": "turn one failure into twenty-seven calls",
+     "start": 34.403,
+     "end": 37.463
+    },
+    {
+     "text": "Rule three: make the retry harmless",
+     "start": 37.869,
+     "end": 38.988
+    },
+    {
+     "text": "The app gives the payment a unique key",
+     "start": 39.008,
+     "end": 39.986
+    },
+    {
+     "text": "and sends it on every retry",
+     "start": 40.006,
+     "end": 40.869
+    },
+    {
+     "text": "Payments stores each key with its result",
+     "start": 41.232,
+     "end": 45.988
+    },
+    {
+     "text": "so a repeat gets the stored answer",
+     "start": 46.008,
+     "end": 50.313
+    },
+    {
+     "text": "Priya is charged once",
+     "start": 50.333,
+     "end": 52.01
+    },
+    {
+     "text": "Rule four: stop calling what is down",
+     "start": 52.426,
+     "end": 55.684
+    },
+    {
+     "text": "A circuit breaker counts failures",
+     "start": 55.704,
+     "end": 57.732
+    },
+    {
+     "text": "stops calling for a while",
+     "start": 57.752,
+     "end": 59.344
+    },
+    {
+     "text": "and uses a fallback",
+     "start": 59.364,
+     "end": 60.616
+    },
+    {
+     "text": "until one test call shows",
+     "start": 60.636,
+     "end": 62.091
+    },
+    {
+     "text": "the service is back",
+     "start": 62.111,
+     "end": 63.443
+    }
+   ]
+  },
+  {
+   "id": "s10-recap",
+   "frames": 1002,
+   "offFrames": 14999,
+   "audio": 32.20898,
+   "caps": [
+    {
+     "text": "Let's put it together",
+     "start": 0,
+     "end": 1.58
+    },
+    {
+     "text": "Count round trips",
+     "start": 1.6,
+     "end": 3.58
+    },
+    {
+     "text": "Know what is public and what is private",
+     "start": 3.6,
+     "end": 6.54
+    },
+    {
+     "text": "Use TCP for data",
+     "start": 6.56,
+     "end": 8.86
+    },
+    {
+     "text": "Keep servers stateless",
+     "start": 8.88,
+     "end": 11.02
+    },
+    {
+     "text": "Choose the API style by who is calling",
+     "start": 11.04,
+     "end": 13.98
+    },
+    {
+     "text": "Put a load balancer in",
+     "start": 14,
+     "end": 15.26
+    },
+    {
+     "text": "front of identical servers",
+     "start": 15.28,
+     "end": 17.18
+    },
+    {
+     "text": "and get close to your users",
+     "start": 17.2,
+     "end": 19.82
+    },
+    {
+     "text": "And for every remote call",
+     "start": 19.84,
+     "end": 21.7
+    },
+    {
+     "text": "a timeout, careful retries",
+     "start": 21.72,
+     "end": 24.14
+    },
+    {
+     "text": "a key that makes them safe",
+     "start": 24.16,
+     "end": 25.98
+    },
+    {
+     "text": "and a fallback",
+     "start": 26,
+     "end": 27.66
+    },
+    {
+     "text": "Read the full article",
+     "start": 27.68,
+     "end": 29.02
+    },
+    {
+     "text": "and try the lab",
+     "start": 29.04,
+     "end": 30.1
+    },
+    {
+     "text": "at tech.katta.cc",
+     "start": 30.12,
+     "end": 32.42
+    }
+   ]
+  }
+ ]
+}
