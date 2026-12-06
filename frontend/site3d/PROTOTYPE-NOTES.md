@@ -356,6 +356,7 @@ videos, so leave spaces for that in every article page"). Every article has a ti
 a 16:9 space for its video (`scripts/videos.js`), the text in a panel, "Used in" beside it (the
 problems that use it, or, for an answer, what it uses: `scripts/used-in.js`), and a bar fixed to the bottom: the section,
 "Core 4/9" with the group's list, Video, Share, a done tick and Next. On phones the bar replaces the tab bar while you
-read. The sidebar opens the group you are reading. The 3D story and the Story | Text switch are gone ("Drop the 3D story.
+read. The sidebar lists every lesson of the section, by group, in a box with its own thin scroll bar, opened at the
+lesson you are on. The 3D story and the Story | Text switch are gone ("Drop the 3D story.
 It will become too heavy at the client's browser"): none of the three sites has one, and an article now draws no 3D.
 `SITE-REVIEW.md` ("The article as a lesson") has the detail.

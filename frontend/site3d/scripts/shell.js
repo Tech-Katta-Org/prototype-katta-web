@@ -72,10 +72,15 @@ function draw() {
   const active = nav === 'learn' ? sec : nav === 'sim' || onList ? 'problems' : nav === 'problems' ? (path === '/problems/sandbox' ? 'sandbox' : 'problems') : nav;
   const row = (p, label = p.name, cls = '') => { const t = p.section || p.id === 'problems' ? tally(p.id, list) : null;
     return `<a class="side-row${cls}${p.id === active ? ' on' : ''}" href="${p.href}" title="${esc(label)}" ${label !== p.name && label !== 'Sign in' ? 'data-private ' : ''}${p.id === active ? 'aria-current="page"' : ''}>${icon(p)}<span class="lbl">${esc(label)}</span>${t ? `<small class="lbl">${t.done}/${t.total}</small>` : ''}</a>`; };
-  // on an article: its group's lessons under the section's row, as fanout.sh opens the module you are in (2026-12-06, SITE-REVIEW.md "The article as a lesson")
+  // on an article: every lesson of its section under the section's row, in its groups, in a box that scrolls with a scrollbar you can see;
+  // it opens at the lesson you are reading (2026-12-06, after fanout.sh's course outline; SITE-REVIEW.md "The article as a lesson")
   const slug = (path.match(/^\/learn\/[\w-]+\/([\w-]+)/) || [])[1], cur = slug && list.find((a) => a.section === sec && a.slug === slug), read = store.get().read;
-  const lessons = (id) => { if (!cur || id !== sec) return ''; const grp = list.filter((a) => a.section === sec && a.group === cur.group);
-    return `<ol class="side-sub lbl" aria-label="${esc((SECTIONS.find((x) => x.id === sec)?.groups.find(([g]) => g === cur.group) || [])[1] || 'Lessons')}">${grp.map((a) => `<li><a href="/learn/${a.section}/${a.slug}"${a === cur ? ' aria-current="page"' : ''}><span>${esc(splitTitle(a.title)[0])}</span>${read[`${a.section}/${a.slug}`] ? '<i class="tk" role="img" aria-label="Done"></i>' : ''}</a></li>`).join('')}</ol>`; };
+  const lessons = (id) => { if (!cur || id !== sec) return ''; const s = SECTIONS.find((x) => x.id === sec), mine = list.filter((a) => a.section === sec);
+    const groups = (s?.groups || []).map(([g, name]) => [name, mine.filter((a) => a.group === g)]).filter(([, l]) => l.length);
+    const item = (a) => `<li><a href="/learn/${a.section}/${a.slug}"${a === cur ? ' aria-current="page"' : ''}><span>${esc(splitTitle(a.title)[0])}</span>${read[`${a.section}/${a.slug}`] ? '<i class="tk" role="img" aria-label="Done"></i>' : ''}</a></li>`;
+    return `<div class="side-sub lbl" role="group" tabindex="0" aria-label="${esc(s?.name || 'Lessons')}: every lesson">${groups.map(([name, l]) => `${groups.length > 1 ? `<p class="side-sub-h mono">${esc(name)}</p>` : ''}<ol>${l.map(item).join('')}</ol>`).join('')}</div>`; };
+  const was = side.querySelector('.side-sub'), keep = was && side.dataset.sub === `${sec}/${cur?.slug}` ? was.scrollTop : null;
+  side.dataset.sub = cur ? `${sec}/${cur.slug}` : '';
   side.innerHTML = `
     <div class="side-top"><a class="logo" href="/" aria-label="tech katta, the landing page"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span class="lbl">tech katta</span></a>
       <button type="button" class="side-btn icon-btn" data-rail aria-label="Fold the sidebar" title="Fold the sidebar  [">${`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.rail}</svg>`}</button></div>
@@ -94,6 +99,14 @@ function draw() {
   side.querySelector('[data-rail]').addEventListener('click', toggleRail);
   document.dispatchEvent(new CustomEvent('tk-theme-buttons'));
   requestAnimationFrame(placeMark);
+  // the lesson list: opens with your lesson in its middle (a redraw of the same lesson keeps where you scrolled); its edges fade where there is more
+  const sub = side.querySelector('.side-sub');
+  if (sub) {
+    const edges = () => { sub.classList.toggle('more-up', sub.scrollTop > 2); sub.classList.toggle('more-down', sub.scrollTop + sub.clientHeight < sub.scrollHeight - 2); };
+    const on = sub.querySelector('[aria-current]');
+    if (keep !== null) sub.scrollTop = keep; else if (on) sub.scrollTop = on.offsetTop - (sub.clientHeight - on.offsetHeight) / 2;
+    sub.addEventListener('scroll', edges, { passive: true }); edges();
+  }
 }
 /** the active row's fill: one shape that slides to the row you are on */
 function placeMark() {

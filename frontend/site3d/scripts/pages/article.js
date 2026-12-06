@@ -76,9 +76,10 @@ function fromPrerender(slug) {
 }
 
 /** the lesson's number, after fanout.sh: "01.04" is the 4th lesson of its section's 1st group (the list's own order) */
-function lessonNo(x, list, sec) {
-  const gi = sec.groups.findIndex(([g]) => g === x.group), k = list.filter((y) => y.section === x.section && y.group === x.group).findIndex((y) => y.slug === x.slug);
-  return gi < 0 || k < 0 ? numOf(x.no) : `${String(gi + 1).padStart(2, '0')}.${String(k + 1).padStart(2, '0')}`;
+function lessonNos(list, sec) {
+  const at = {}, n = {};
+  for (const y of list) if (y.section === sec.id) { const gi = sec.groups.findIndex(([g]) => g === y.group); if (gi >= 0) { n[y.group] = (n[y.group] || 0) + 1; at[y.slug] = `${String(gi + 1).padStart(2, '0')}.${String(n[y.group]).padStart(2, '0')}`; } }
+  return (x) => at[x.slug] || numOf(x.no);
 }
 
 export function mount(view, [section, slug], { reduced }) {
@@ -90,7 +91,7 @@ export function mount(view, [section, slug], { reduced }) {
   const hGroup = head ? ((sec.groups.find(([g]) => g === head.group) || [])[1] || '') : '', [h1a, h1b] = head ? splitTitle(head.title) : ['One moment', ''], h2b = h1b || (head ? SECOND[slug] : '') || '';
   view.innerHTML = `<article class="reader lesson-page reader-wait" aria-busy="true"><div class="reader-grid"><div class="lesson-main"><header class="lesson-card">
     <nav class="lesson-crumb" aria-label="Breadcrumb"><a href="/learn/${esc(sec.id)}">${BACK}${esc(sec.name)}</a>${hGroup ? `<span aria-hidden="true">/</span><span>${esc(hGroup)}</span>` : ''}</nav>
-    <p class="lesson-no mono">${head ? esc(lessonNo(head, listNow(), sec)) : '&nbsp;'}</p>
+    <p class="lesson-no mono">${head ? esc(lessonNos(listNow(), sec)(head)) : '&nbsp;'}</p>
     <div class="lesson-title"><h1>${esc(h1a)}${h2b ? `<span>${esc(h2b)}</span>` : ''}</h1></div>
     <p class="lead">${esc(head?.dek || '\u00a0')}</p>
     <p class="meta mono skel-meta" role="status" aria-label="Loading">&nbsp;</p>
@@ -125,13 +126,13 @@ export function mount(view, [section, slug], { reduced }) {
     if (!cut) stopReading = trackReading(a.section, a.slug);
     const mine = list.filter((x) => x.section === a.section), at = mine.findIndex((x) => x.slug === a.slug);
     if (at >= 0) { a.group = mine[at].group; a.no = mine[at].no; } // the list carries the real group and number
-    const next = mine[at + 1], prev = mine[at - 1];
+    const next = at >= 0 ? mine[at + 1] : undefined, prev = at > 0 ? mine[at - 1] : undefined; // not in the list: no place, no arrows
     const id = `${a.section}/${a.slug}`, groupName = (sec.groups.find(([g]) => g === a.group) || [])[1] || '';
     const [t1, t2a] = splitTitle(a.title), t2 = t2a || SECOND[a.slug] || '';
     const h2s = visible.filter((b) => b.t === 'h2');
     const colour = (PLACES.find((p) => p.id === a.section) || PLACES[2]).colour;
     const isDone = !!store.get().read[id], isProblem = a.section === 'interview-questions' && a.group !== 'start';
-    const noOf = (x) => lessonNo(x, list, sec);
+    const noOf = lessonNos(list, sec);
     const me = mine[at] || { ...a, group: a.group }, group = mine.filter((x) => x.group === a.group), pos = group.findIndex((x) => x.slug === a.slug) + 1;
     const hrefOf = (x) => `/learn/${x.section}/${x.slug}`, read = store.get().read;
     // "Used in": the problems that use this concept or component; beside a problem's answer, what it uses (used-in.js)
@@ -148,6 +149,8 @@ export function mount(view, [section, slug], { reduced }) {
       ${vid ? `<video class="lv-frame" controls preload="none" playsinline${vid.poster ? ` poster="${esc(vid.poster)}"` : ''} src="${esc(vid.src)}">${vid.captions ? `<track kind="captions" srclang="en" label="English" src="${esc(vid.captions)}" default>` : ''}</video>`
         : `<div class="lv-frame lv-soon"><span class="lv-play">${PLAY}</span><p><b>The video for this lesson is on its way.</b><span>Everything it will cover is in the text below.</span></p></div>`}
     </section>`;
+    const DONE_META = ' · <span class="ok">done</span>';
+    const completeLabel = (d) => (d ? (next ? 'Next' : `All ${sec.name.toLowerCase()}`) : `Mark complete${next ? ' & next' : ''}`);
     const solve = isProblem ? `<a class="btn dark" href="/problems/${esc(a.slug)}" data-solve>Solve it on the canvas<span class="chip">→</span></a>` : '';
     const ARROW = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     view.innerHTML = `
@@ -160,7 +163,7 @@ export function mount(view, [section, slug], { reduced }) {
             <p class="lesson-no mono">${esc(noOf(me))}</p>
             <div class="lesson-title"><h1>${esc(t1)}${t2 ? `<span>${esc(t2)}</span>` : ''}</h1></div>
             <p class="lead">${inline(a.dek)}</p>
-            <p class="meta mono">${minutes(a)} min read${a.date ? ` · Updated ${esc(a.date)}` : ''}${read[id] ? ' · <span class="ok">done</span>' : ''}</p>
+            <p class="meta mono">${minutes(a)} min read${a.date ? ` · Updated ${esc(a.date)}` : ''}${read[id] ? DONE_META : ''}</p>
             ${solve ? `<div class="actions">${solve}</div>` : ''}
           </header>
           ${videoHtml}
@@ -171,7 +174,7 @@ export function mount(view, [section, slug], { reduced }) {
           </div>
           ${usedHtml('used-inline')}
           <footer class="rd-foot">
-            <div class="rd-end"><div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete>${isDone ? 'Next' : 'Mark complete'}${next ? ' & next' : ''}<span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div></div>
+            <div class="rd-end"><div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete><span data-cl>${completeLabel(isDone)}</span><span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div></div>
             <div class="pager">
               ${prev ? `<a class="page-link" href="${hrefOf(prev)}"><small>Previous</small><span><b class="mono">${esc(noOf(prev))}</b>${esc(prev.title)}</span></a>` : '<span></span>'}
               ${next ? `<a class="page-link next" href="${hrefOf(next)}"><small>Next</small><span><b class="mono">${esc(noOf(next))}</b>${esc(next.title)}</span></a>` : `<a class="page-link next" href="/learn/${a.section}"><small>Done</small><span>Back to ${esc(sec.name.toLowerCase())}</span></a>`}
@@ -188,7 +191,7 @@ export function mount(view, [section, slug], { reduced }) {
       <a class="lb-sec" href="/learn/${a.section}"><i class="sq" style="--c:var(--${colour})" aria-hidden="true"></i>${esc(sec.name)}</a>
       <div class="lb-mid">
         ${prev ? `<a class="lb-arrow" href="${hrefOf(prev)}" aria-label="Previous: ${esc(prev.title)}" title="Previous">${ARROW('M15 6l-6 6 6 6')}</a>` : `<span class="lb-arrow" aria-hidden="true">${ARROW('M15 6l-6 6 6 6')}</span>`}
-        <button type="button" class="lb-list" aria-expanded="false" aria-controls="lb-pop" aria-label="${esc(groupName || sec.name)}: lesson ${pos} of ${group.length}. Show the lessons"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lb-g">${esc(groupName || sec.name)}</span><small class="mono">${pos}/${group.length}</small></button>
+        <button type="button" class="lb-list" aria-expanded="false" aria-controls="lb-pop" aria-label="${esc(groupName || sec.name)}${pos ? `: lesson ${pos} of ${group.length}` : ''}. Show the lessons"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lb-g">${esc(groupName || sec.name)}</span>${pos ? `<small class="mono">${pos}/${group.length}</small>` : ''}</button>
         ${next ? `<a class="lb-arrow" href="${hrefOf(next)}" aria-label="Next: ${esc(next.title)}" title="Next">${ARROW('M9 6l6 6-6 6')}</a>` : `<span class="lb-arrow" aria-hidden="true">${ARROW('M9 6l6 6-6 6')}</span>`}
       </div>
       <div class="lb-end">
@@ -209,10 +212,11 @@ export function mount(view, [section, slug], { reduced }) {
     const go = (top) => scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     // the bar's lesson list: opens above the bar; Escape, a click outside or a chosen lesson closes it
     const bar = view.querySelector('.lesson-bar'), listBtn = bar.querySelector('.lb-list'), pop = bar.querySelector('.lb-pop');
-    const setPop = (open) => { pop.hidden = !open; listBtn.setAttribute('aria-expanded', String(open)); if (open) pop.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); };
+    const setPop = (open) => { pop.hidden = !open; listBtn.setAttribute('aria-expanded', String(open)); if (open) { const c = pop.querySelector('[aria-current]') || pop.querySelector('a'); c?.scrollIntoView({ block: 'nearest' }); c?.focus({ preventScroll: true }); } };
     listBtn.addEventListener('click', () => setPop(pop.hidden));
     document.addEventListener('click', (e) => { if (!pop.hidden && !bar.contains(e.target)) setPop(false); }, { signal: ac.signal });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { setPop(false); listBtn.focus(); } }, { signal: ac.signal });
+    bar.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); setPop(false); listBtn.focus(); } });
+    bar.addEventListener('focusout', (e) => { if (!pop.hidden && e.relatedTarget && !bar.contains(e.relatedTarget)) setPop(false); });
     bar.querySelector('[data-video]').addEventListener('click', (e) => { e.preventDefault(); const v = view.querySelector('#video'); if (v) go(v.getBoundingClientRect().top + scrollY - 90); });
     // the bar's tick: marks the lesson done where you are, without leaving it
     const doneBtn = bar.querySelector('[data-done]');
@@ -221,6 +225,8 @@ export function mount(view, [section, slug], { reduced }) {
       store.markRead(id); toast('Marked complete');
       doneBtn.classList.add('on'); doneBtn.setAttribute('aria-label', 'Done'); doneBtn.title = 'Done'; doneBtn.setAttribute('aria-disabled', 'true');
       const item = pop.querySelector('[aria-current]'); if (item && !item.querySelector('.tk')) item.insertAdjacentHTML('beforeend', '<i class="tk" role="img" aria-label="Done"></i>');
+      const cl = view.querySelector('[data-cl]'); if (cl) cl.textContent = completeLabel(true); // the rest of the page says done too
+      const meta = view.querySelector('.lesson-card .meta'); if (meta && !meta.querySelector('.ok')) meta.insertAdjacentHTML('beforeend', DONE_META);
     });
     view.querySelectorAll('[data-jump]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const el = view.querySelector(l.getAttribute('href')); if (el) go(el.getBoundingClientRect().top + scrollY - 90); }));
 
