@@ -127,7 +127,7 @@ export function updateShell(nav, path) {
     onAccount(() => side && document.body.classList.contains('in-app') && draw());
     // "Free" marks the sample that opens without signing in. Where everything is open to this reader (sign-in is optional, or they
     // are signed in) it tells them nothing, so it is hidden (SITE-REVIEW.md round 4)
-    const allOpen = () => { const a = accountState(); document.documentElement.classList.toggle('all-open', a.required === false || !!a.user); }; allOpen(); onAccount(allOpen);
+    const allOpen = () => { const a = accountState(); document.documentElement.classList.toggle('all-open', !a.ready || a.required === false || !!a.user); }; /* not shown until the account is known: no flash of it on tech.katta.cc */ allOpen(); onAccount(allOpen);
     // the phone bar's You: the account's initial once signed in
     const you = document.querySelector('.tabbar [data-you]');
     if (you) { const mark = () => { const u = accountState().user, t = (u?.name || u?.email || '').trim().charAt(0).toUpperCase(); you.classList.toggle('has-i', !!t); you.querySelector('i').dataset.i = t; }; mark(); onAccount(mark); }
