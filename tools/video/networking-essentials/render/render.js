@@ -51,7 +51,7 @@ async function video(id) {
     await Promise.all(Array.from({ length: jobs }, async () => {
       while (next < list.length) {
         const id = list[next++];
-        await new Promise(res => cp.spawn('node', [__filename, id, '--video'], { stdio: 'inherit' }).on('close', c => { if (c) { console.error('FAILED', id); failed.push(id); } res(); }));
+        await new Promise(res => cp.spawn('node', [__filename, id, '--video'], { stdio: 'inherit' }).on('error', () => { failed.push(id); res(); }).on('close', (c, sig) => { if (c !== 0 || sig) { console.error('FAILED', id, sig || c); failed.push(id); } res(); }));
       }
     }));
     console.log('all done', ((Date.now() - t0) / 1000).toFixed(0) + 's');
