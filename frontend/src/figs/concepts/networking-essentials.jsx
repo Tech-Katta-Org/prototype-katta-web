@@ -242,14 +242,14 @@ base={null} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 2: regional partitioning: each region serves its own cities.
 function RegionsFig({still,uid=""}){const D=pace(14);
-const reg=(x,n,c,cities)=><g><rect x={x} y={42} width={200} height={150} fill={SURFACE_2} stroke={GREY}/><T x={x+10} y={60} t={n} b/><T x={x+10} y={76} t={cities}/><Bx x={x+12} y={86} w={176} h={28} t="Orders, Dispatch"/><Bx x={x+12} y={122} w={176} h={28} t={`Database (${c})`}/></g>;
-const base=<g>{reg(10,"US East · Virginia","US","New York, Boston, Toronto")}{reg(220,"Europe · Frankfurt","EU","London, Paris, Berlin")}{reg(430,"Asia · Mumbai","Asia","Mumbai, Bengaluru")}</g>;
-const s1=<g><T x={20} y={176} t="New York order: all local" c={BLUE}/>{!still&&<Dot x1={110} x2={110} y={114} y2={122} t0={.05} t1={.18} dur={D}/>}</g>;
-const s2=<g><T x={230} y={176} t="London order: all local" c={BLUE}/>{!still&&<Dot x1={320} x2={320} y={114} y2={122} t0={.3} t1={.43} dur={D}/>}</g>;
-const s3=<g><T x={320} y={212} t="no New York order ever needs a London rider: nothing crosses" a="middle" c={BLUE}/></g>;
-const s4=<g><rect x={10} y={224} width={620} height={34} fill={LB} stroke={BLUE}/><T x={20} y={245} t="CDN edges in every big city: menu photos and app files from nearby" c={BLUE}/></g>;
-const caps=[["1 · a New York order is handled by servers and a database in US East",BLUE],["2 · a London order, by the Europe region's own servers and database",BLUE],["3 · deliveries are local, so the data splits cleanly by region",BLUE],["4 · a CDN brings the files every region shares, like photos, closer still",BLUE]];
-return <Fig still={still} h={266} id={`n0t${uid}`} caps={caps} title="Splitting Zotato by region. The US East region in Virginia serves New York, Boston and Toronto with its own Orders and Dispatch services and its own database; the Europe region in Frankfurt serves London, Paris and Berlin the same way, and the Asia region in Mumbai serves Mumbai and Bengaluru. A New York order and New York's riders are handled entirely in US East; a London order entirely in Europe. No New York order ever needs a London rider, so nothing has to cross regions. A CDN with edges in every big city brings shared files such as menu photos closer still."
+const reg=(x,n,c,cities)=><g><rect x={x} y={42} width={200} height={156} fill={SURFACE_2} stroke={GREY}/><T x={x+10} y={60} t={n} b/><T x={x+10} y={76} t={cities}/><Bx x={x+12} y={86} w={176} h={28} t="Orders, Dispatch"/><Bx x={x+12} y={146} w={176} h={28} t={`Database (${c})`}/></g>;
+const base=<g>{reg(10,"US East · Virginia","US","New York, Toronto …")}{reg(220,"Europe · Frankfurt","EU","London, Paris …")}{reg(430,"Asia · Mumbai","Asia","Mumbai, Bengaluru …")}</g>;
+const s1=<g><T x={20} y={190} t="NY order + NY riders: local" c={BLUE}/>{!still&&<Dot x1={100} x2={100} y={116} y2={144} t0={.05} t1={.18} dur={D}/>}</g>;
+const s2=<g><T x={230} y={190} t="London order + riders: local" c={BLUE}/>{!still&&<Dot x1={310} x2={310} y={116} y2={144} t0={.3} t1={.43} dur={D}/>}</g>;
+const s3=<g><g><T x={440} y={190} t="Mumbai order + riders: local" c={BLUE}/><T x={320} y={216} t="no New York order ever needs a London or Mumbai rider: nothing crosses" a="middle" c={BLUE}/></g></g>;
+const s4=<g><rect x={10} y={228} width={620} height={34} fill={LB} stroke={BLUE}/><T x={20} y={249} t="CDN edges in every big city: menu photos and app files from nearby" c={BLUE}/></g>;
+const caps=[["1 · a New York order is handled by servers and a database in US East",BLUE],["2 · a London order, by the Europe region's own servers and database",BLUE],["3 · Mumbai the same: deliveries are local, so the data splits cleanly by region",BLUE],["4 · a CDN brings the files every region shares, like photos, closer still",BLUE]];
+return <Fig still={still} h={270} id={`n0t${uid}`} caps={caps} title="Splitting Zotato by region. The US East region in Virginia serves New York and Toronto with its own Orders and Dispatch services and its own database; the Europe region in Frankfurt serves London and Paris the same way, and the Asia region in Mumbai serves Mumbai and Bengaluru. A New York order and New York's riders are handled entirely in US East; a London order entirely in Europe. No New York order ever needs a London rider, so nothing has to cross regions. A CDN with edges in every big city brings shared files such as menu photos closer still."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 11 Failures ----------
@@ -340,7 +340,7 @@ export const FIGS={
 "nw-lb-conn":{C:L4Fig,ar:640/238,title:()=>"LAYER 4: THE CONNECTION GOES STRAIGHT THROUGH"},
 "nw-lb-request":{C:L7Fig,ar:640/220,title:()=>"LAYER 7: READ THE REQUEST, THEN ROUTE IT"},
 "nw-light":{C:LightFig,ar:640/244,title:()=>"ROUND TRIPS FROM VIRGINIA"},
-"nw-regions":{C:RegionsFig,ar:640/266,title:()=>"EACH REGION SERVES ITS OWN CITIES"},
+"nw-regions":{C:RegionsFig,ar:640/270,title:()=>"EACH REGION SERVES ITS OWN CITIES"},
 "nw-backoff":{C:BackoffFig,ar:640/264,title:()=>"RETRIES THAT DON'T ARRIVE TOGETHER"},
 "nw-idem":{C:IdemFig,ar:640/232,title:()=>"THE SAME PAYMENT, SENT TWICE"},
 "nw-breaker":{C:BreakerFig,ar:640/232,title:()=>"A CIRCUIT BREAKER'S THREE STATES"},
