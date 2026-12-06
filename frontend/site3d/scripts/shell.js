@@ -2,8 +2,10 @@
 // then Learn by section with how much is read, then Solve, then one account row: "Sign in" while signed out, your name once signed in,
 // both opening /me, where signing in and out happen; since 2026-12-05 there is no list of a section's articles under its row, SITE-REVIEW.md round 2; the active row's
 // fill slides between rows; "[" folds it to a rail of icons) and the glass bottom bar on phones. The landing keeps
-// its own top bar; this frame is for working in the app.
-import { listNow, listArticles, SECTIONS } from './articles.js';
+// its own top bar; this frame is for working in the app. Since 2026-12-06 that top bar also runs over app pages on wide
+// screens, beside the sidebar: the breadcrumb, search, theme and the account (SITE-REVIEW.md "One frame"); the sidebar's
+// Search, Account and Theme (.side-x) are hidden there, and stay for the workspace and the simulator.
+import { listNow, listArticles, SECTIONS, splitTitle } from './articles.js';
 import { INCIDENTS } from './sim.js';
 import { store } from './store.js';
 import { accountState, onAccount, signInUnavailable } from './account.js';
@@ -67,23 +69,23 @@ function draw() {
   const onList = nav === 'problems' && path === '/problems';
   // Solve is two rows since 2026-12-05 (SITE-REVIEW.md): Problems (its page has the Problems | Warm-ups filter) and the Sandbox
   const active = nav === 'learn' ? sec : nav === 'sim' || onList ? 'problems' : nav === 'problems' ? (path === '/problems/sandbox' ? 'sandbox' : 'problems') : nav;
-  const row = (p, label = p.name) => { const t = p.section || p.id === 'problems' ? tally(p.id, list) : null;
-    return `<a class="side-row${p.id === active ? ' on' : ''}" href="${p.href}" title="${esc(label)}" ${label !== p.name && label !== 'Sign in' ? 'data-private ' : ''}${p.id === active ? 'aria-current="page"' : ''}>${icon(p)}<span class="lbl">${esc(label)}</span>${t ? `<small class="lbl">${t.done}/${t.total}</small>` : ''}</a>`; };
+  const row = (p, label = p.name, cls = '') => { const t = p.section || p.id === 'problems' ? tally(p.id, list) : null;
+    return `<a class="side-row${cls}${p.id === active ? ' on' : ''}" href="${p.href}" title="${esc(label)}" ${label !== p.name && label !== 'Sign in' ? 'data-private ' : ''}${p.id === active ? 'aria-current="page"' : ''}>${icon(p)}<span class="lbl">${esc(label)}</span>${t ? `<small class="lbl">${t.done}/${t.total}</small>` : ''}</a>`; };
   side.innerHTML = `
     <div class="side-top"><a class="logo" href="/" aria-label="tech katta, the landing page"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span class="lbl">tech katta</span></a>
       <button type="button" class="side-btn icon-btn" data-rail aria-label="Fold the sidebar" title="Fold the sidebar  [">${`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.rail}</svg>`}</button></div>
     <nav class="side-nav" aria-label="App"><i class="side-mark" aria-hidden="true"></i>
-      <button type="button" class="side-row" data-search title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span class="lbl">Search</span><small class="lbl">⌘K</small></button>
+      <button type="button" class="side-row side-x" data-search title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span class="lbl">Search</span><small class="lbl">⌘K</small></button>
       ${row(PLACES[0])}
       <p class="side-head lbl">Learn</p>
       ${PLACES.filter((p) => p.section).map((p) => row(p)).join('')}
       ${row(PLACES.find((p) => p.id === 'quick-notes'))}
       <p class="side-head lbl">Solve</p>
       ${['problems', 'sandbox'].map((id) => row(PLACES.find((p) => p.id === id))).join('')}
-      <p class="side-head lbl">Account</p>
-      ${row(PLACES.find((p) => p.id === 'you'), accountLabel())}
+      <p class="side-head lbl side-x">Account</p>
+      ${row(PLACES.find((p) => p.id === 'you'), accountLabel(), ' side-x')}
     </nav>
-    <div class="side-foot"><button class="theme" type="button" data-theme-btn></button></div>`;
+    <div class="side-foot side-x"><button class="theme" type="button" data-theme-btn></button></div>`;
   side.querySelector('[data-rail]').addEventListener('click', toggleRail);
   document.dispatchEvent(new CustomEvent('tk-theme-buttons'));
   requestAnimationFrame(placeMark);
@@ -109,6 +111,29 @@ function applyRail() { const rail = !touchOnly() && (focusPage() ? !openHere : r
 export function syncRail() { applyRail(); }
 function toggleRail() { if (touchOnly()) return; document.documentElement.classList.add('rail-anim'); setTimeout(() => document.documentElement.classList.remove('rail-anim'), 400); if (focusPage()) openHere = !openHere; else { railSaved = !railSaved; try { localStorage.setItem(RAIL_KEY, railSaved ? 'rail' : 'full'); } catch { /* blocked */ } } applyRail(); }
 
+/** the top header's breadcrumb on wide screens (2026-12-06, after fanout.sh, internals.build and Hello Interview: one slim bar over the
+ *  page says where you are, with search, theme and the account on its right; the sidebar is for moving around). The page's
+ *  own breadcrumb is hidden there (app.css), so it is never said twice. The current page's name is the tab title's first part. */
+function crumbTrail() {
+  const { path } = here, title = document.title.split(' · ')[0] || '';
+  const sec = (id) => SECTIONS.find((x) => x.id === id);
+  let m;
+  if ((m = path.match(/^\/learn\/([\w-]+)\/([\w-]+)/))) {
+    const a = listNow().find((x) => x.section === m[1] && x.slug === m[2]);
+    return [[sec(m[1])?.name || 'Learn', `/learn/${m[1]}`], [splitTitle(a ? a.title : title)[0]]];
+  }
+  if ((m = path.match(/^\/learn\/([\w-]+)$/))) return [[sec(m[1])?.name || title]];
+  if (/^\/guides\/[\w-]+/.test(path)) return [['Decision guides', '/guides'], [title]];
+  if (/^\/simulator\/[\w-]+/.test(path)) return [['Warm-ups', '/problems#warm-ups'], [title]];
+  return [[title]];
+}
+function drawCrumbs() {
+  const el = document.querySelector('.top-crumbs');
+  if (!el || !document.body.classList.contains('top-on')) return;
+  const trail = crumbTrail();
+  el.innerHTML = trail.map(([name, href], i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(name)}</span>` : `<a href="${href}">${esc(name)}</a><span class="sep" aria-hidden="true">/</span>`)).join('');
+}
+
 /** called by the router on every page: shows the frame on app pages, marks where you are */
 export function updateShell(nav, path) {
   if (path !== here.path) openHere = false;
@@ -117,6 +142,8 @@ export function updateShell(nav, path) {
   document.body.classList.toggle('in-app', !!app);
   document.body.classList.toggle('focus-page', /^\/simulator\/[\w-]+/.test(path)); // the full-screen simulator
   document.body.classList.toggle('ws-page', WS.test(path)); // the workspace pages: no page scroll, the island fills the area
+  // the top header over app pages on wide screens; not over the full-screen simulator or the workspace, which have their own bars
+  document.body.classList.toggle('top-on', !!app && !WS.test(path) && !/^\/simulator\/[\w-]+/.test(path));
   if (!side) {
     side = document.createElement('aside'); side.className = 'side'; side.setAttribute('aria-label', 'Sidebar');
     document.body.prepend(side);
@@ -134,6 +161,20 @@ export function updateShell(nav, path) {
     // the top bar's "Sign in" (phones, and the landing on wide screens): always there while signed out
     const topIn = document.querySelector('.top-signin');
     if (topIn) { topIn.addEventListener('click', () => openSignIn()); const sync = () => { topIn.hidden = !!accountState().user || signInUnavailable(); }; /* not offered when sign-in is down (the sidebar row then says You) */ sync(); onAccount(sync); }
+    // the top header's breadcrumb and account (wide screens): the breadcrumb follows the tab title, which pages set once their content loads
+    const top = document.querySelector('.top');
+    if (top) {
+      top.querySelector('.logo')?.insertAdjacentHTML('afterend', '<nav class="top-crumbs mono" aria-label="Breadcrumb"></nav>');
+      top.insertAdjacentHTML('beforeend', `<a class="top-you" href="/me" hidden><i aria-hidden="true"></i><span data-private></span></a>`);
+      const you = top.querySelector('.top-you');
+      // signed in: your initial and name, opening /me; where sign-in is off or down: "You", as the sidebar row said
+      const sync = () => { const u = accountState().user, name = (u?.name || u?.email || '').trim(); you.hidden = !u && !signInUnavailable(); you.querySelector('span').textContent = name || 'You'; you.querySelector('i').textContent = name.charAt(0).toUpperCase(); you.title = name ? `${name}: your account` : 'You'; };
+      sync(); onAccount(sync);
+      const t = document.querySelector('title');
+      if (t) new MutationObserver(drawCrumbs).observe(t, { childList: true, characterData: true, subtree: true });
+      listArticles().then(drawCrumbs, () => {});
+    }
   }
   if (app) { draw(); applyRail(); }
+  drawCrumbs();
 }

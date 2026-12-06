@@ -302,6 +302,33 @@ machine's network, or from Google's sign-in script.
 API could not deploy (the server could not fetch the now-private repo). That was fixed on 2026-12-06
 (`yashbhoomkar/tech-katta` #450), and both are live.
 
+## One frame, like the courses people already use (2026-12-06)
+
+The owner compared three sites people prepare on (fanout.sh's course overview, internals.build's system design course,
+Hello Interview's dashboard): "I think the three websites follow a pattern. We need the same pattern for easier user
+intuition." They share one frame:
+
+- **A slim bar over the page.** Left: where you are (fanout: "System Design ◇ Overview"; internals: the course and the
+  page). Right: search, theme and Sign in. Hello Interview puts search on the left, but theme and the account are on
+  the right too.
+- **A left sidebar only for moving around**: the places, then the course outline.
+- **A main column** with the title, your progress and the outline of the course.
+
+This site already had the sidebar and the main column, and its section lists are the outline, with a tick per lesson.
+What it lacked was the bar. On wide screens Search, Theme and Sign in sat in the sidebar, and the breadcrumb sat in the
+page, so the account was in a different place from every other site. Changed (wide screens, 1000 px and up):
+
+1. **A header over every app page**, 56 px, from the sidebar's edge to the right. Left: the breadcrumb
+   ("Concepts / Caching"; one word on a top page). Right: "Search ⌘K", the theme switch and Sign in. Signed in, Sign in
+   becomes your initial and name, which opens /me.
+2. **The sidebar lost Search, Account and Theme**: they are in the header. It is now only Home, Learn and Solve.
+3. **The page's own breadcrumb is hidden there**, so where you are is said once.
+
+**Kept as they were:** phones (their top bar already had search, theme and Sign in, and the tab bar has You); the
+landing; the workspace and the simulator, which fill the screen with their own toolbars, so there the sidebar keeps
+Search, Theme and the account. The sidebar does not list each section's lessons again: that was removed on purpose in
+round 2, and the section pages show them.
+
 ## For tech.katta.cc
 
 Rounds 1 to 3 are on tech.katta.cc: round 1 with tech-katta-web PR #35, round 2 with #37 and round 3 with #39. Round 4 goes the same way. There sign-in is optional, so the sign-in card says what signing in adds.

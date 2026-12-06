@@ -1738,3 +1738,42 @@ body.past-story .play3d { visibility: hidden; }
 }
 /* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */
 @media (hover: none) and (pointer: coarse) { .you-keys { display: none; } }
+
+/* ---------- the top header over app pages (2026-12-06) ----------
+   fanout.sh, internals.build and Hello Interview share one frame: a slim bar over the page says where you are on the left
+   and holds search, theme and the account on the right; the sidebar is only for moving around. Wide screens get the same:
+   the landing's top bar, moved beside the sidebar, its logo, links and "Start preparing" hidden (the sidebar has the logo).
+   The sidebar's own Search, Account and Theme rows (.side-x) hide while it shows; the full-screen simulator and the
+   workspace have their own bars, so there (body without .top-on) the sidebar keeps them. */
+.top-crumbs, .top-you, .top kbd.lbl-s { display: none; }
+/* the search button's name: read out everywhere, shown only in the wide header (an icon alone elsewhere) */
+.top span.lbl-s { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.top-you[hidden] { display: none !important; }
+@media (min-width: 1000px) {
+  body.in-app.top-on .top { display: flex; left: var(--side-w); min-height: 56px; gap: 8px; padding: 8px 20px 8px max(28px, calc((100vw - var(--side-w) - 1120px) / 2)); transform: none; }
+  body.in-app.top-on .top .logo, body.in-app.top-on .top .links, body.in-app.top-on .top .top-cta { display: none !important; }
+  body.in-app.top-on .top-crumbs { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
+  .top-crumbs a { color: var(--ink-2); text-decoration: none; } .top-crumbs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .top-crumbs .sep { color: var(--ink-3); }
+  .top-crumbs [aria-current] { color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+  body.in-app.top-on .top .search-btn { margin-left: auto; min-height: 36px; justify-content: flex-start; min-width: 200px; color: var(--ink-2); font-weight: 500; }
+  body.in-app.top-on .top span.lbl-s { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  body.in-app.top-on .top kbd.lbl-s { display: inline; }
+  body.in-app.top-on .top kbd.lbl-s { margin-left: auto; font: 400 12px var(--mono); color: var(--ink-3); }
+  body.in-app.top-on .top .theme { min-height: 36px; }
+  body.in-app.top-on .top .top-signin { min-height: 36px; margin-left: 0; }
+  body.in-app.top-on .top-you { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 180px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink); text-decoration: none; font: 600 14px var(--sans); }
+  .top-you span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-you i { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--sky); color: #111; font: 700 13px var(--sans); font-style: normal; }
+  .top-you i:empty { display: none; }
+  .top-you:has(i:not(:empty)) { padding-left: 4px; }
+  .top-you:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  body.in-app.top-on .side .side-x { display: none; }
+  /* the header says where you are: the page's own breadcrumb would say it twice */
+  body.in-app.top-on .crumbs { display: none; }
+  body.in-app.top-on .page { padding-top: 88px; }
+  body.in-app.top-on .article-story.text-mode .step.hero { padding-top: 88px; }
+  body.in-app.top-on .read-line { top: 56px; }
+  body.in-app.top-on .reader-rail { top: 76px; max-height: calc(100vh - 96px); }
+  body.in-app.top-on .learn .track-block { scroll-margin-top: 80px; }
+}

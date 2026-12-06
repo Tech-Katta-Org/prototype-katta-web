@@ -55,10 +55,63 @@ test("the sidebar groups Learn and Solve, one row per place, and no menu says Pr
   await open(page);
   await page.goto("/problems#warm-ups");
   const side = page.locator("aside.side");
-  await expect(side.locator(".side-head")).toHaveText(["Learn", "Solve", "Account"]);
+  await expect(side.locator(".side-head:visible")).toHaveText(["Learn", "Solve"]); // the account is in the top header since 2026-12-06
   await expect(side.locator(".side-row.on")).toHaveText(/Problems/); // the list's tabs pick Problems or Warm-ups; the sidebar does not repeat them
   const text = await side.innerText();
   expect(text).not.toMatch(/Practice|Simulator|Challenges|Warm-ups|Dashboard|Interview questions/);
+});
+
+// 2026-12-06: fanout.sh, internals.build and Hello Interview share one frame, and so does this site on wide screens: a slim header over the page
+// says where you are and holds search, theme and the account; the sidebar only moves you around. The workspace and the simulator keep their own bars.
+test("wide screens: the top header has the breadcrumb, search, theme and the account; the sidebar has none of them", async ({ page }) => {
+  await open(page, "out");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/learn/concepts/caching");
+  const top = page.locator(".top");
+  await expect(top.locator(".top-crumbs")).toHaveText(/^Concepts\/Caching$/);
+  await expect(top.locator(".top-crumbs a")).toHaveAttribute("href", "/learn/concepts");
+  await expect(top.locator(".search-btn")).toBeVisible();
+  await expect(top.locator("#theme")).toBeVisible();
+  await expect(top.locator(".top-signin")).toBeVisible();
+  await expect(top.locator(".top-you")).toBeHidden();
+  await expect(top.locator(".logo, .links, .top-cta")).toHaveCount(3);
+  for (const s of [".logo", ".links", ".top-cta"]) await expect(top.locator(s)).toBeHidden();
+  await expect(page.locator("#view .crumbs:visible")).toHaveCount(0); // said once, in the header
+  await expect(page.locator("aside.side [data-search], aside.side [data-theme-btn], aside.side .side-row[href='/me']")).toHaveCount(3);
+  await expect(page.locator("aside.side [data-search]:visible, aside.side [data-theme-btn]:visible, aside.side .side-row[href='/me']:visible")).toHaveCount(0);
+  const none = { x: -1, y: 0, width: -1, height: 999 };
+  const b = (await top.boundingBox()) ?? none, side = (await page.locator("aside.side").boundingBox()) ?? none;
+  expect(b.x, "the header starts at the sidebar's edge").toBeCloseTo(side.width, 0);
+  expect(b.height, "a slim bar").toBeLessThanOrEqual(64);
+  await page.goto("/problems");
+  await expect(top.locator(".top-crumbs")).toHaveText("Problems");
+  // the workspace has its own bar: no header there, and the sidebar keeps search and theme
+  await page.goto("/problems/sandbox");
+  await expect(top).toBeHidden();
+  await expect(page.locator("aside.side [data-search]")).toBeVisible();
+});
+
+test("wide screens, signed in: the header's account shows your initial and name and opens /me", async ({ page }) => {
+  await open(page, "in");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/home");
+  const you = page.locator(".top .top-you");
+  await expect(you).toBeVisible();
+  await expect(you).toHaveText("AAsha");
+  await expect(page.locator(".top .top-signin")).toBeHidden();
+  await expect(page.locator(".top .top-crumbs")).toHaveText("Home");
+  await you.click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.locator(".top .top-crumbs")).toHaveText("You");
+});
+
+test("phones: no breadcrumb in the top bar and no account chip; the page keeps its own breadcrumb @phone", async ({ page }) => {
+  await open(page, "out");
+  await page.goto("/learn/concepts/caching");
+  await expect(page.locator(".top .top-crumbs, .top .top-you, .top .lbl-s")).toHaveCount(4); // drawn, but hidden on phones
+  for (const s of [".top-crumbs", ".top-you"]) await expect(page.locator(`.top ${s}`)).toBeHidden();
+  await expect(page.locator(".top kbd.lbl-s")).toBeHidden(); // the search button is an icon here (its name is still read out)
+  await expect(page.locator("#view .crumbs").first()).toBeVisible();
 });
 
 test("Interview guides: every problem's answer is a row to read, with no second Solve button", async ({ page }) => {

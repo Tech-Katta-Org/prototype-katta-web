@@ -86,8 +86,9 @@ test("one of each (round 2, 2026-12-05): one account row, no article list in the
   await visitor(page, "out");
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/learn/concepts");
-  const acct = page.locator("aside.side .side-row[href='/me']");
+  const acct = page.locator("aside.side .side-row[href='/me']"); // hidden while the top header shows the account (2026-12-06); the workspace's sidebar still has it
   await expect(acct).toHaveText("Sign in");
+  await expect(page.locator(".top .top-signin")).toBeVisible();
   await expect(page.locator("aside.side [data-signin], aside.side [data-signout]")).toHaveCount(0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await visitor(page, "in");
@@ -225,7 +226,7 @@ test("search finds a problem (Ctrl K)", async ({ page }) => {
 test("the theme switch persists across pages", async ({ page }) => {
   await visitor(page, "in");
   await page.goto("/home");
-  await page.locator("aside.side [data-theme-btn]").click(); // the sidebar's switch (/me has none since SITE-REVIEW.md): Dark, then Light
+  await page.locator(".top #theme").click(); // the top header's switch (the sidebar's moved there on 2026-12-06; /me has none since SITE-REVIEW.md): Dark, then Light
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.goto("/learn/concepts");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

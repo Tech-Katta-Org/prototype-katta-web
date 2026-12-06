@@ -335,3 +335,13 @@ Checked by tools (links, axe, tap targets, cut-off text), then by eye. The warm-
 it means something; a problem's tabs fit or fade; the warm-up's parts all show; Quick Notes says its name once; the
 phone's "Try it in 2D" is solid; footer links and the sideways table are easier to reach. `SITE-REVIEW.md` ("Round 4")
 has the detail.
+
+### 2026-12-06: one frame, like the courses people already use
+
+Owner: "I think the three websites follow a pattern. We need the same pattern for easier user intuition." fanout.sh,
+internals.build and Hello Interview all put a slim bar over the page: where you are on the left; search, theme and the
+account on the right. The sidebar is only for moving around. On wide screens the app pages now do the same. The
+breadcrumb moved from the page into that bar, and Search, Theme and Sign in moved out of the sidebar. Signed in, the bar
+shows your initial and name, opening /me. The workspace and the simulator keep their own bars; there the sidebar still
+has Search, Theme and the account. Phones and the landing are unchanged. `SITE-REVIEW.md` ("One frame") has the detail.
+
