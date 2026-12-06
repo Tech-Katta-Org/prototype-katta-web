@@ -211,7 +211,7 @@ export function mount(view, [section, slug], { reduced }) {
     </nav>
     ${footer()}`;
     document.body.classList.add('has-lesson-bar');
-    drawFigures(view, { example: a.example?.name, reduced, signal: ac.signal });
+    drawFigures(view, { article: `${a.section}/${a.slug}`, example: a.example?.name, reduced, signal: ac.signal });
 
     const go = (top) => scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     // the bar's lesson list: opens above the bar; Escape, a click outside or a chosen lesson closes it

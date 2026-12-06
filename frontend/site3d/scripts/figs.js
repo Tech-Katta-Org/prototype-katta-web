@@ -12,6 +12,10 @@ const loadFile = (f) => (files[f] ||= getJSON(BASE + f).catch((e) => { delete fi
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // phones get the portrait drawing where there is one; other wide drawings scroll sideways inside their frame
 const PHONE = '(max-width: 560px)';
+// One article at a time (owner, 2026-12-06): figures are drawn only on the articles rewritten so far (with their modules in
+// build-figs.mjs READY_MODULES). Elsewhere, even where a figure from a ready module appears (Caching uses cdn-edge), the
+// caption stays on its own until that article's turn.
+export const READY = new Set(['concepts/networking-essentials']);
 
 /** the figure blocks' markup: the caption now (`cap`, already made safe by the caller), the drawing when it arrives */
 export function figureHtml(b, n, cap) {
@@ -19,7 +23,8 @@ export function figureHtml(b, n, cap) {
 }
 
 /** draws every figure in `root`; `example` is the article's example system's name (Zotato unless it says otherwise) */
-export async function drawFigures(root, { example = 'Zotato', reduced = false, signal } = {}) {
+export async function drawFigures(root, { article = '', example = 'Zotato', reduced = false, signal } = {}) {
+  if (!READY.has(article)) return;
   const els = [...root.querySelectorAll('figure.fig2[data-fig]')];
   if (!els.length) return;
   let m;

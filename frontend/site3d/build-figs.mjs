@@ -2,7 +2,7 @@
 // src/figs/<tab>/<sub-tab>.jsx, as React components for the older app. The 3D site has no React on its article
 // page, so this script draws every figure at build time, as plain SVG, and writes one JSON file per module:
 //
-//   site3d-figs/manifest.json          { figure id: module file }
+//   site3d-figs/manifest.json          { figure id: module file } (the modules in READY_MODULES only)
 //   site3d-figs/<tab>--<sub-tab>.json  { figure id: { t, ar, svg, still, phone? } }
 //
 // hosting/switch.mjs copies them to dist/3d/figs/, and site3d/scripts/figs.js puts them into the article page.
@@ -37,8 +37,14 @@ export const MAP = {
   "cat-green": "mint", "cat-amber": "peach", "cat-violet": "lilac", "cat-teal": "sky", "cat-pink": "rose",
 };
 
-const modules = readdirSync(figsDir, { withFileTypes: true }).filter((d) => d.isDirectory())
-  .flatMap((d) => readdirSync(join(figsDir, d.name)).filter((f) => f.endsWith(".jsx")).map((f) => `${d.name}/${f.slice(0, -4)}`)).sort();
+// One article at a time (owner, 2026-12-06): only the modules of articles that have been rewritten are drawn for the
+// 3D site; every other article keeps its captions until its turn. Add a module here when its article is ready
+// (and the article's slug to READY in scripts/figs.js).
+export const READY_MODULES = ["concepts/networking-essentials"];
+const all = readdirSync(figsDir, { withFileTypes: true }).filter((d) => d.isDirectory())
+  .flatMap((d) => readdirSync(join(figsDir, d.name)).filter((f) => f.endsWith(".jsx")).map((f) => `${d.name}/${f.slice(0, -4)}`));
+for (const m of READY_MODULES) if (!all.includes(m)) throw new Error(`no figure module ${m}`);
+const modules = READY_MODULES.slice().sort();
 
 // one entry: set the palette first (some modules read colours when they load), then load every module and draw
 rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
