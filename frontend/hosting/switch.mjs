@@ -25,7 +25,7 @@ const dist = path.join(frontend, "dist");
 const contentDir = path.resolve(frontend, "..", "content");
 const site3d = path.join(frontend, "site3d");
 
-for (const [file, hint] of [[path.join(dist, "analytics", "index.html"), "vite build"], [path.join(frontend, "site3d-dist", "legacy.js"), "npm run build:site3d"], [path.join(frontend, "next", "dist-islands", "islands.js"), "npm run build:islands"]]) {
+for (const [file, hint] of [[path.join(dist, "analytics", "index.html"), "vite build"], [path.join(frontend, "site3d-dist", "legacy.js"), "npm run build:site3d"], [path.join(frontend, "site3d-figs", "manifest.json"), "npm run build:site3d"], [path.join(frontend, "next", "dist-islands", "islands.js"), "npm run build:islands"]]) {
   if (!existsSync(file)) { console.error(`switch: ${path.relative(frontend, file)} is missing: run ${hint} first`); process.exit(1); }
 }
 
@@ -53,6 +53,7 @@ for (const p of ["index.html", "dashboard", "next", "llms.txt", "sitemap.xml"]) 
 rmSync(path.join(dist, "3d"), { recursive: true, force: true });
 for (const d of ["scripts", "styles", "posters"]) cpSync(path.join(site3d, d), path.join(dist, "3d", d), { recursive: true });
 cpSync(path.join(frontend, "site3d-dist"), path.join(dist, "3d", "legacy"), { recursive: true });
+cpSync(path.join(frontend, "site3d-figs"), path.join(dist, "3d", "figs"), { recursive: true }); // the article figures (site3d/build-figs.mjs)
 cpSync(path.join(frontend, "next", "dist-islands"), path.join(dist, "3d", "islands"), { recursive: true });
 // the Report button on the two pages the shell does not draw (it is on every other page through the shell's app.js)
 for (const html of [path.join(dist, "health.html"), path.join(dist, "analytics", "index.html")]) {

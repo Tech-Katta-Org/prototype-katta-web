@@ -9,7 +9,7 @@ function StackFig({still,uid=""}){const M=`ns${uid}`,D=pace(14);
 const L=[["Application","HTTP"],["Transport","TCP"],["Network","IP"],["Link","Wi-Fi, fibre"]],Y=[44,86,128,170];
 const stack=(x,hi)=>L.map(([t,s],i)=><Bx key={i} x={x} y={Y[i]} w={150} h={34} t={t} s={s} c={hi?BLUE:GREY} fill={hi?LB:BG}/>);
 const pay=y=><Bx x={364} y={y} w={104} h={34} t="GET /menu/42" c={BLUE} fill={LB}/>;
-const tcp=y=><Bx x={262} y={y} w={100} h={34} t="TCP" s="port 443, seq 1"/>,ip=y=><Bx x={164} y={y} w={96} h={34} t="IP" s="to 13.235.4.20"/>;
+const tcp=y=><Bx x={262} y={y} w={100} h={34} t="TCP" s="port 443, seq 1"/>,ip=y=><Bx x={164} y={y} w={96} h={34} t="IP" s="to 203.0.113.20"/>;
 const caps=[["1 · the app writes a request. It knows nothing about cables or radio",INK],["2 · TCP wraps it with ports and a sequence number, so it can be ordered and resent",BLUE],["3 · IP wraps that with addresses, so routers can carry it between networks",BLUE],["4 · the link sends the bits; the server unwraps the layers in reverse, up to its app",BLUE]];
 const s1=pay(Y[0]),s2=<g>{tcp(Y[1])}{pay(Y[1])}</g>,s3=<g>{ip(Y[2])}{tcp(Y[2])}{pay(Y[2])}</g>;
 const s4=<g><Ar x1={162} y1={187} x2={476} y2={187} m={M} c={BLUE}/><T x={319} y={208} t="0100 0111 0100 0101 …" a="middle" c={BLUE}/>{stack(480,1)}<Ar x1={636} y1={196} x2={636} y2={52} m={M} c={BLUE}/>{!still&&<Dot x1={162} x2={476} y={187} t0={.78} t1={.9} dur={D}/>}</g>;
@@ -18,14 +18,14 @@ base={<g>{stack(10)}{stack(480)}<T x={85} y={216} t="phone" a="middle"/><T x={55
 
 // FIG 2: private addresses inside a network, public ones on the internet.
 function IpFig({still,uid=""}){const M=`ni${uid}`,D=pace(14);
-const base=<g><Bx x={10} y={96} w={120} h={44} t="Phone" s="192.168.1.23"/><Ar x1={132} y1={118} x2={186} y2={118} m={M}/><Bx x={190} y={96} w={130} h={44} t="Home router" s="public 49.36.80.14"/><Ar x1={322} y1={118} x2={366} y2={118} m={M}/><Bx x={370} y={96} w={90} h={44} t="Internet" s="many routers"/><Ar x1={462} y1={118} x2={486} y2={118} m={M}/><Bx x={490} y={96} w={140} h={44} t="Zotato LB" s="13.235.4.20"/>
+const base=<g><Bx x={10} y={96} w={120} h={44} t="Phone" s="192.168.1.23"/><Ar x1={132} y1={118} x2={186} y2={118} m={M}/><Bx x={190} y={96} w={130} h={44} t="Home router" s="public 198.51.100.14"/><Ar x1={322} y1={118} x2={366} y2={118} m={M}/><Bx x={370} y={96} w={90} h={44} t="Internet" s="many routers"/><Ar x1={462} y1={118} x2={486} y2={118} m={M}/><Bx x={490} y={96} w={140} h={44} t="Zotato LB" s="203.0.113.20"/>
 <rect x={4} y={58} width={322} height={132} fill="none" stroke={GREY} strokeDasharray="3 3"/><T x={10} y={72} t="home Wi-Fi: private addresses"/><rect x={484} y={58} width={152} height={176} fill="none" stroke={GREY} strokeDasharray="3 3"/><T x={490} y={72} t="Zotato's network"/></g>;
 const caps=[["1 · the home router lends the phone a private address with DHCP",INK],["2 · private addresses can't cross the internet: the router swaps in its public one (NAT)",BLUE],["3 · routers on the way forward it by the destination address's prefix",BLUE],["4 · inside Zotato, the load balancer passes it on to a server's private address",BLUE]];
 const s1=<g><T x={70} y={160} t="DHCP lease:" a="middle"/><T x={70} y={174} t="192.168.1.23, 24 h" a="middle" c={BLUE}/></g>;
-const s2=<g><T x={255} y={160} t="from 192.168.1.23" a="middle"/><T x={255} y={174} t="becomes 49.36.80.14" a="middle" c={BLUE}/>{!still&&<Dot x1={132} x2={366} y={118} t0={.27} t1={.4} dur={D}/>}</g>;
-const s3=<g><T x={415} y={160} t="13.235.0.0/16" a="middle"/><T x={415} y={174} t="→ Mumbai" a="middle" c={BLUE}/>{!still&&<Dot x1={366} x2={486} y={118} t0={.52} t1={.62} dur={D}/>}</g>;
+const s2=<g><T x={255} y={160} t="from 192.168.1.23" a="middle"/><T x={255} y={174} t="becomes 198.51.100.14" a="middle" c={BLUE}/>{!still&&<Dot x1={132} x2={366} y={118} t0={.27} t1={.4} dur={D}/>}</g>;
+const s3=<g><T x={415} y={160} t="203.0.113.0/24" a="middle"/><T x={415} y={174} t="→ Virginia" a="middle" c={BLUE}/>{!still&&<Dot x1={366} x2={486} y={118} t0={.52} t1={.62} dur={D}/>}</g>;
 const s4=<g><Ar x1={560} y1={142} x2={560} y2={184} m={M} c={BLUE}/><Bx x={500} y={188} w={120} h={40} t="Server" s="10.0.1.5" c={BLUE} fill={LB}/></g>;
-return <Fig still={still} h={240} id={`nit${uid}`} M={M} caps={caps} title="Private and public addresses. At home, the router lends the phone a private address, 192.168.1.23, with DHCP. Private addresses can't travel across the internet, so the router replaces the phone's address with its own public one, 49.36.80.14; this is NAT. Routers on the internet forward the packet by the prefix of the destination address, 13.235.4.20, toward Zotato in Mumbai. Inside Zotato's network the load balancer passes it to a server on a private address, 10.0.1.5."
+return <Fig still={still} h={240} id={`nit${uid}`} M={M} caps={caps} title="Private and public addresses. At home, the router lends the phone a private address, 192.168.1.23, with DHCP. Private addresses can't travel across the internet, so the router replaces the phone's address with its own public one, 198.51.100.14; this is NAT. Routers on the internet forward the packet by the prefix of the destination address, 203.0.113.20, toward Zotato in Virginia. Inside Zotato's network the load balancer passes it to a server on a private address, 10.0.1.5."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 02 One request ----------
@@ -34,12 +34,12 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 function JourneyFig({still,uid=""}){const M=`nj${uid}`,P=80,DN=300,S=540;
 const base=<g><Life x={P} t="Phone" y0={44} y1={312}/><Life x={DN} t="DNS resolver" y0={44} y1={312}/><Life x={S} t="Zotato server" y0={44} y1={312}/></g>;
 const ph=(y,t)=><T x={634} y={y} t={t} a="end" c={BLUE}/>;
-const s1=<g><Msg x1={P} x2={DN} y={84} t="api.zotato.in?" m={M}/><Msg x1={DN} x2={P} y={102} t="13.235.4.20" m={M} c={BLUE}/>{ph(96,"DNS")}</g>;
+const s1=<g><Msg x1={P} x2={DN} y={84} t="api.zotato.com?" m={M}/><Msg x1={DN} x2={P} y={102} t="203.0.113.20" m={M} c={BLUE}/>{ph(96,"DNS")}</g>;
 const s2=<g><Msg x1={P} x2={S} y={126} t="SYN" tx={420} m={M}/><Msg x1={S} x2={P} y={142} t="SYN-ACK" tx={420} m={M}/><Msg x1={P} x2={S} y={158} t="ACK" tx={420} m={M}/><Msg x1={P} x2={S} y={180} t="TLS hello" tx={420} m={M}/><Msg x1={S} x2={P} y={196} t="TLS keys, certificate" tx={420} m={M}/>{ph(140,"TCP")}{ph(190,"TLS")}</g>;
 const s3=<g><Msg x1={P} x2={S} y={220} t="GET /menu/42" tx={420} m={M} c={BLUE}/><rect x={S-4} y={224} width={8} height={18} fill={BLUE}/><T x={S-10} y={238} t="builds the menu: 40 ms" a="end"/><Msg x1={S} x2={P} y={254} t="200 OK, 18 KB" tx={190} m={M} c={BLUE}/>{ph(246,"HTTP")}</g>;
 const s4=<g><Msg x1={P} x2={S} y={274} t="FIN" tx={420} m={M} c={GREY}/><Msg x1={S} x2={P} y={290} t="ACK, FIN" tx={420} m={M} c={GREY}/><Msg x1={P} x2={S} y={306} t="ACK" tx={420} m={M} c={GREY}/>{ph(292,"close")}</g>;
-const caps=[["1 · DNS: the phone asks for api.zotato.in's address, then caches the answer",INK],["2 · TCP's three-way handshake, then TLS 1.3 agrees keys: two more round trips",INK],["3 · only now does the request go out; the server works and answers",BLUE],["4 · closing costs more messages, so apps keep the connection and reuse it",GREY]];
-return <Fig still={still} h={320} id={`njt${uid}`} M={M} caps={caps} c={INK} title="One menu request on the wire, between the phone, a DNS resolver and Zotato's server. First DNS: the phone asks for api.zotato.in's address and gets 13.235.4.20, which it caches. Then TCP's three-way handshake: SYN, SYN-ACK, ACK. Then TLS 1.3 agrees keys in one more round trip. Only then does GET /menu/42 go out; the server spends 40 milliseconds building the menu and answers 200 OK with 18 kilobytes. Closing the connection takes more messages, a FIN and an ACK from each side, which is why apps keep connections open and reuse them."
+const caps=[["1 · DNS: the phone asks for api.zotato.com's address, then caches the answer",INK],["2 · TCP's three-way handshake, then TLS 1.3 agrees keys: two more round trips",INK],["3 · only now does the request go out; the server works and answers",BLUE],["4 · closing costs more messages, so apps keep the connection and reuse it",GREY]];
+return <Fig still={still} h={320} id={`njt${uid}`} M={M} caps={caps} c={INK} title="One menu request on the wire, between the phone, a DNS resolver and Zotato's server. First DNS: the phone asks for api.zotato.com's address and gets 203.0.113.20, which it caches. Then TCP's three-way handshake: SYN, SYN-ACK, ACK. Then TLS 1.3 agrees keys in one more round trip. Only then does GET /menu/42 go out; the server spends 40 milliseconds building the menu and answers 200 OK with 18 kilobytes. Closing the connection takes more messages, a FIN and an ACK from each side, which is why apps keep connections open and reuse them."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 2: three requests on new connections, on one kept-alive connection, and over HTTP/2.
@@ -82,13 +82,13 @@ base={null} g={[r1,r2,r3,r4]} last={<g>{r1}{r2}{r3}{r4}</g>}/>}
 
 // FIG 1: an HTTP request and its response, as the text that is actually sent.
 function HttpFig({still,uid=""}){
-const Q=["GET /restaurants/42/menu HTTP/1.1","Host: api.zotato.in","Accept: application/json","Accept-Encoding: gzip, br","Authorization: Bearer eyJhbGci…","","(no body)"];
-const R=["HTTP/1.1 200 OK","Content-Type: application/json","Content-Encoding: br","Cache-Control: max-age=60","Content-Length: 4210","",'{"dishes":[{"id":9,"name":"Misal pav"…'];
+const Q=["GET /restaurants/42/menu HTTP/1.1","Host: api.zotato.com","Accept: application/json","Accept-Encoding: gzip, br","Authorization: Bearer eyJhbGci…","","(no body)"];
+const R=["HTTP/1.1 200 OK","Content-Type: application/json","Content-Encoding: br","Cache-Control: max-age=60","Content-Length: 4210","",'{"dishes":[{"id":9,"name":"Pad thai"…'];
 const panel=(x,h,L)=><g><rect x={x} y={40} width={300} height={168} fill={SURFACE_2} stroke={GREY}/><T x={x+10} y={58} t={h} b/>{L.map((l,i)=><T key={i} x={x+10} y={82+i*18} t={l}/>)}</g>;
 const hl=(x,i,n=1,c=BLUE)=><rect x={x+4} y={70+i*18} width={292} height={n*18} fill="none" stroke={c} strokeWidth="2"/>;
 const caps=[["1 · the request line: a method, a path and the HTTP version",BLUE],["2 · headers carry the rest: the host, formats, compression accepted, who is asking",BLUE],["3 · the response starts with a status: 200 OK",BLUE],["4 · the server chose br from the client's list, says so, and sends the body",BLUE]];
 const s=[hl(10,0),hl(10,1,4),hl(330,0),<g>{hl(10,3)}{hl(330,2)}{hl(330,6)}</g>];
-return <Fig still={still} h={216} id={`nht${uid}`} caps={caps} title="An HTTP request and its response as the text that is sent. The request: GET /restaurants/42/menu HTTP/1.1, then headers: Host api.zotato.in, Accept application/json, Accept-Encoding gzip and br, and an Authorization bearer token; a GET has no body. The response: HTTP/1.1 200 OK, then headers: Content-Type application/json, Content-Encoding br, Cache-Control max-age 60, Content-Length 4210, then the JSON body with the dishes. The server picked br from the encodings the client offered and says so in Content-Encoding."
+return <Fig still={still} h={216} id={`nht${uid}`} caps={caps} title="An HTTP request and its response as the text that is sent. The request: GET /restaurants/42/menu HTTP/1.1, then headers: Host api.zotato.com, Accept application/json, Accept-Encoding gzip and br, and an Authorization bearer token; a GET has no body. The response: HTTP/1.1 200 OK, then headers: Content-Type application/json, Content-Encoding br, Cache-Control max-age 60, Content-Length 4210, then the JSON body with the dishes. The server picked br from the encodings the client offered and says so in Content-Encoding."
 base={<g>{panel(10,"Request",Q)}{panel(330,"Response",R)}</g>} g={s} only={[0,1,2,3]} last={s[3]}/>}
 
 // FIG 2: TLS protects a request on the way, but not from its own sender.
@@ -107,12 +107,12 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 // FIG 1: under-fetching: one screen needs many REST calls; GraphQL asks once.
 function UnderFetchFig({still,uid=""}){const M=`nf${uid}`,P=80,S=500;
 const base=<g><Life x={P} t="Home screen" y0={44} y1={240}/><Life x={S} t="Zotato API" y0={44} y1={240}/></g>;
-const s1=<g><Msg x1={P} x2={S} y={82} t="GET /restaurants?near=pune" m={M}/><Msg x1={S} x2={P} y={98} t="20 restaurant ids" m={M}/></g>;
+const s1=<g><Msg x1={P} x2={S} y={82} t="GET /restaurants?near=10001" m={M}/><Msg x1={S} x2={P} y={98} t="20 restaurant ids" m={M}/></g>;
 const s2=<g>{[0,1].map(k=><g key={k}><Msg x1={P} x2={S} y={120+k*30} t={`GET /restaurants/${[42,57][k]}/offers`} m={M}/><Msg x1={S} x2={P} y={134+k*30} m={M}/></g>)}<T x={290} y={196} t="… and the same for ratings, ×20 each" a="middle"/></g>;
 const s3=<g><rect x={512} y={120} width={122} height={60} fill={LR} stroke={RED}/><T x={573} y={140} t="41 calls" a="middle" c={RED} b/><T x={573} y={156} t="for one screen;" a="middle"/><T x={573} y={170} t="seconds on 4G" a="middle"/></g>;
 const s4=<g><Msg x1={P} x2={S} y={218} t="POST /graphql: restaurants(near) { name rating offers }" m={M} c={BLUE}/><Msg x1={S} x2={P} y={234} t="exactly those fields, one round trip" m={M} c={BLUE}/></g>;
 const caps=[["1 · the home screen first asks for nearby restaurants: 20 ids come back",INK],["2 · then one call per restaurant for its offers, and one more for its rating",INK],["3 · 41 calls for one screen: on a phone, the round trips add up to seconds",RED],["4 · with GraphQL the screen asks once, naming every field it needs",BLUE]];
-return <Fig still={still} h={248} id={`nft${uid}`} M={M} caps={caps} title="Under-fetching. Zotato's home screen first calls GET /restaurants near Pune and gets 20 restaurant ids. Then it calls once per restaurant for its offers and once more for its rating: 41 calls for one screen, which on a phone adds up to seconds of round trips. With GraphQL the screen sends one query naming every field it needs, restaurants near Pune with name, rating and offers, and gets exactly those fields in one round trip."
+return <Fig still={still} h={248} id={`nft${uid}`} M={M} caps={caps} title="Under-fetching. Zotato's home screen first calls GET /restaurants near Priya's zip code and gets 20 restaurant ids. Then it calls once per restaurant for its offers and once more for its rating: 41 calls for one screen, which on a phone adds up to seconds of round trips. With GraphQL the screen sends one query naming every field it needs, restaurants near her with name, rating and offers, and gets exactly those fields in one round trip."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 2: over-fetching: the card needs 4 fields; the full object has 40.
@@ -133,10 +133,10 @@ const base=<g><Bx x={10} y={52} w={120} h={40} t="Customer app"/><Bx x={10} y={1
 <Ar x1={132} y1={72} x2={186} y2={104} m={M}/><Ar x1={132} y1={152} x2={186} y2={120} m={M}/><Ar x1={302} y1={112} x2={346} y2={112} m={M}/>{[60,112,164].map(y=><Ar key={y} x1={462} y1={112} x2={506} y2={y} m={M}/>)}</g>;
 const s1=<g><rect x={6} y={36} width={300} height={144} fill="none" stroke={INK} strokeDasharray="3 3"/><T x={160} y={198} t="REST + JSON over HTTPS" a="middle" b/></g>;
 const s2=<g><rect x={342} y={34} width={294} height={156} fill="none" stroke={BLUE} strokeDasharray="3 3"/><T x={489} y={208} t="gRPC: protobuf over HTTP/2" a="middle" b c={BLUE}/></g>;
-const s3=<g><T x={10} y={232} t="one order as JSON"/><rect x={150} y={222} width={196} height={14} fill={BG} stroke={INK}/><T x={354} y={233} t="49 bytes"/><T x={10} y={252} t="as protobuf"/><rect x={150} y={242} width={72} height={14} fill={LB} stroke={BLUE}/><T x={230} y={253} t="18 bytes" c={BLUE}/></g>;
+const s3=<g><T x={10} y={232} t="one order as JSON"/><rect x={150} y={222} width={196} height={14} fill={BG} stroke={INK}/><T x={354} y={233} t="51 bytes"/><T x={10} y={252} t="as protobuf"/><rect x={150} y={242} width={72} height={14} fill={LB} stroke={BLUE}/><T x={230} y={253} t="19 bytes" c={BLUE}/></g>;
 const s4=<g><T x={420} y={240} t="stubs generated from" c={BLUE}/><T x={420} y={254} t="orders.proto, both sides" c={BLUE}/></g>;
-const caps=[["1 · outside, apps and browsers speak REST with JSON: easy to read, works everywhere",INK],["2 · inside, services call each other with gRPC: binary messages over HTTP/2",BLUE],["3 · the same order is 49 bytes as JSON and 18 as protobuf, and cheaper to parse",BLUE],["4 · both sides' code is generated from one schema, so a mismatch fails the build",BLUE]];
-return <Fig still={still} h={262} id={`ngt${uid}`} M={M} caps={caps} title="REST outside, gRPC inside. The customer app and browsers call Zotato's API gateway with REST and JSON over HTTPS: easy to read and supported everywhere, including browsers. Behind the gateway, the Orders service calls Payments, Dispatch and Menu with gRPC, binary protobuf messages over HTTP/2. The same order is 49 bytes as JSON and 18 bytes as protobuf, and cheaper to parse. The client and server code on both sides is generated from one schema file, so a mismatch fails the build instead of production."
+const caps=[["1 · outside, apps and browsers speak REST with JSON: easy to read, works everywhere",INK],["2 · inside, services call each other with gRPC: binary messages over HTTP/2",BLUE],["3 · the same order is 51 bytes as JSON and 19 as protobuf, and cheaper to parse",BLUE],["4 · both sides' code is generated from one schema, so a mismatch fails the build",BLUE]];
+return <Fig still={still} h={262} id={`ngt${uid}`} M={M} caps={caps} title="REST outside, gRPC inside. The customer app and browsers call Zotato's API gateway with REST and JSON over HTTPS: easy to read and supported everywhere, including browsers. Behind the gateway, the Orders service calls Payments, Dispatch and Menu with gRPC, binary protobuf messages over HTTP/2. The same order is 51 bytes as JSON and 19 bytes as protobuf, and cheaper to parse. The client and server code on both sides is generated from one schema file, so a mismatch fails the build instead of production."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 06 Server push ----------
@@ -169,11 +169,11 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 function WebRtcFig({still,uid=""}){const M=`nc${uid}`,D=pace(14);
 const base=<g><Bx x={10} y={120} w={120} h={44} t="Customer" s="behind NAT"/><Bx x={510} y={120} w={120} h={44} t="Rider" s="behind NAT"/><Bx x={255} y={42} w={130} h={36} t="Signalling server"/><Bx x={170} y={214} w={120} h={34} t="STUN server"/></g>;
 const s1=<g><line x1={110} y1={120} x2={265} y2={78} stroke={INK}/><line x1={530} y1={120} x2={375} y2={78} stroke={INK}/><T x={150} y={92} t="WebSocket" a="end"/><T x={490} y={92} t="WebSocket"/></g>;
-const s2=<g><Ar x1={60} y1={166} x2={192} y2={212} m={M} c={BLUE} dash/><Ar x1={520} y1={166} x2={290} y2={212} m={M} c={BLUE} dash/><T x={10} y={268} t="you are 49.36.80.14:53012" c={BLUE}/><T x={630} y={268} t="you are 106.51.7.9:41877" a="end" c={BLUE}/></g>;
+const s2=<g><Ar x1={60} y1={166} x2={192} y2={212} m={M} c={BLUE} dash/><Ar x1={520} y1={166} x2={290} y2={212} m={M} c={BLUE} dash/><T x={10} y={268} t="you are 198.51.100.14:53012" c={BLUE}/><T x={630} y={268} t="you are 192.0.2.7:41877" a="end" c={BLUE}/></g>;
 const s3=<g><rect x={255} y={42} width={130} height={36} fill="none" stroke={BLUE} strokeWidth="2"/><T x={320} y={98} t="swaps addresses, audio settings" a="middle" c={BLUE}/></g>;
 const s4=<g><line x1={132} y1={142} x2={508} y2={142} stroke={BLUE} strokeWidth="3"/><T x={320} y={134} t="audio over UDP, phone to phone" a="middle" b c={BLUE}/><Bx x={350} y={214} w={120} h={34} t="TURN relay" c={RED}/><line x1={110} y1={166} x2={350} y2={214} stroke={RED} strokeDasharray="4 3"/><line x1={560} y1={166} x2={470} y2={231} stroke={RED} strokeDasharray="4 3"/><T x={410} y={264} t="if direct fails" a="middle" c={RED}/>{!still&&<Dot x1={134} x2={506} y={142} t0={.8} t1={.9} dur={D}/>}</g>;
 const caps=[["1 · both phones connect to Zotato's signalling server, which knows who calls whom",INK],["2 · each asks a STUN server what its address looks like from the internet",BLUE],["3 · they swap those addresses and audio settings through the signalling server",BLUE],["4 · audio then flows phone to phone over UDP; if that fails, through a TURN relay",BLUE]];
-return <Fig still={still} h={274} id={`nct${uid}`} M={M} caps={caps} title="Setting up a WebRTC call between a customer and a rider, both behind NAT. First both phones connect to Zotato's signalling server over a WebSocket. Each asks a STUN server what its address looks like from the internet: 49.36.80.14 port 53012 for the customer, 106.51.7.9 port 41877 for the rider. They exchange those addresses and audio settings through the signalling server. Then the audio flows directly from phone to phone over UDP; if a direct path can't be opened, it goes through a TURN relay instead."
+return <Fig still={still} h={274} id={`nct${uid}`} M={M} caps={caps} title="Setting up a WebRTC call between a customer and a rider, both behind NAT. First both phones connect to Zotato's signalling server over a WebSocket. Each asks a STUN server what its address looks like from the internet: 198.51.100.14 port 53012 for the customer, 192.0.2.7 port 41877 for the rider. They exchange those addresses and audio settings through the signalling server. Then the audio flows directly from phone to phone over UDP; if a direct path can't be opened, it goes through a TURN relay instead."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 08 Spreading load ----------
@@ -191,13 +191,13 @@ base={<line x1={250} y1={44} x2={250} y2={240} stroke={GREY} strokeDasharray="3 
 
 // FIG 2: a load balancer, health checks and a new server.
 function DedicatedFig({still,uid=""}){const M=`nb${uid}`,D=pace(14),Y=[48,96,144,192];
-const base=<g><Bx x={10} y={100} w={130} h={50} t="Apps, browsers" s="know one address"/><Ar x1={142} y1={125} x2={206} y2={125} m={M}/><Bx x={210} y={100} w={130} h={50} t="Load balancer" s="api.zotato.in"/>{Y.slice(0,3).map((y,i)=><Bx key={y} x={480} y={y} w={150} h={36} t={`server ${i+1}`}/>)}</g>;
+const base=<g><Bx x={10} y={100} w={130} h={50} t="Apps, browsers" s="know one address"/><Ar x1={142} y1={125} x2={206} y2={125} m={M}/><Bx x={210} y={100} w={130} h={50} t="Load balancer" s="api.zotato.com"/>{Y.slice(0,3).map((y,i)=><Bx key={y} x={480} y={y} w={150} h={36} t={`server ${i+1}`}/>)}</g>;
 const ln=(y,c=INK,dash)=><Ar key={y} x1={342} y1={125} x2={476} y2={y+18} m={M} c={c} dash={dash}/>;
 const s2=<g>{Y.slice(0,3).map(y=>ln(y,BLUE))}{!still&&Y.slice(0,3).map((y,k)=><Dot key={y} x1={342} x2={476} y={125} y2={y+18} t0={.28+k*.06} t1={.34+k*.06} dur={D}/>)}</g>;
 const s3=<g><rect x={480} y={144} width={150} height={36} fill={LR} stroke={RED}/><T x={555} y={166} t="server 3: failing" a="middle" c={RED}/>{ln(144,RED,1)}<X x={409} y={148}/></g>;
 const s4=<g><Bx x={480} y={192} w={150} h={36} t="server 4: new" c={BLUE} fill={LB}/>{ln(192,BLUE)}<T x={275} y={176} t="health check every 5 s" a="middle"/></g>;
 const caps=[["1 · every client knows one address: the load balancer's",INK],["2 · it spreads requests over the servers behind it",BLUE],["3 · server 3 fails two health checks in a row and gets no more requests",RED],["4 · a new server passes its checks and gets traffic at once; no client had to know",BLUE]];
-return <Fig still={still} h={240} id={`nbt${uid}`} M={M} caps={caps} title="A dedicated load balancer. Apps and browsers know one address, api.zotato.in, which is the load balancer's. It spreads requests over the servers behind it. It checks every server every 5 seconds; server 3 fails two checks in a row and gets no more requests. A new server, server 4, passes its checks and starts getting traffic at once, and no client had to be told."
+return <Fig still={still} h={240} id={`nbt${uid}`} M={M} caps={caps} title="A dedicated load balancer. Apps and browsers know one address, api.zotato.com, which is the load balancer's. It spreads requests over the servers behind it. It checks every server every 5 seconds; server 3 fails two checks in a row and gets no more requests. A new server, server 4, passes its checks and starts getting traffic at once, and no client had to be told."
 base={base} g={[null,s2,s3,s4]} last={<g>{s2}{s3}{s4}</g>}/>}
 
 // ---------- 09 Layer 4 and layer 7 ----------
@@ -226,30 +226,30 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 10 Distance ----------
 
-// FIG 1: round trips from Mumbai: the speed-of-light floor and typical real numbers.
+// FIG 1: round trips from Virginia: the speed-of-light floor and typical real numbers.
 function LightFig({still,uid=""}){const x0=180,k=1.5;
-const R=[["Pune","120 km",1.2,4],["Delhi","1,150 km",11.5,30],["Singapore","3,900 km",39,60],["London","7,200 km",72,115],["US east coast","13,000 km",130,200]];
+const R=[["New York","350 km",3.5,8],["Chicago","1,000 km",10,25],["London","5,900 km",59,80],["Frankfurt","6,600 km",66,90],["Mumbai","13,000 km",130,200]];
 const yy=i=>56+i*32;
 const head=<g><T x={530} y={50} t="floor" a="end"/><T x={600} y={50} t="real" a="end" c={BLUE}/></g>;
 const row=(i,typ)=>{const [n,d,mn,ty]=R[i],y=yy(i);return <g key={`${i}${typ}`}>{!typ&&<g><T x={10} y={y+12} t={n} b/><T x={110} y={y+12} t={d}/></g>}
 {typ?<g><rect x={x0} y={y+9} width={ty*k} height={8} fill={LB} stroke={BLUE}/><T x={600} y={y+12} t={`≈ ${ty} ms`} a="end" c={BLUE}/></g>:<g><rect x={x0} y={y} width={Math.max(2,mn*k)} height={8} fill={INK}/><T x={530} y={y+12} t={`${mn} ms`} a="end"/></g>}</g>};
 const s1=<g>{head}{R.map((_,i)=>row(i,0))}</g>,s2=<g>{R.map((_,i)=>row(i,1))}</g>;
 const s3=<rect x={4} y={178} width={630} height={30} fill="none" stroke={RED} strokeWidth="2"/>;
-const s4=<g><T x={10} y={232} t="app and database both in Mumbai: well under 1 ms per query" b c={BLUE}/></g>;
-const caps=[["1 · light in fibre covers about 200 km a millisecond: the floor for a round trip",INK],["2 · real round trips are about 1.5 to 3 times that: cables bend, routers add time",BLUE],["3 · from Mumbai, a US server costs about 200 ms a round trip, whatever the code does",RED],["4 · so keep users, servers and data in the same region",BLUE]];
-return <Fig still={still} h={244} id={`n9t${uid}`} caps={caps} title="Round trips from Mumbai. Light in fibre travels about 200 kilometres per millisecond, which sets a floor: Pune, 120 kilometres away, 1.2 milliseconds; Delhi, 1,150 kilometres, 11.5; Singapore, 3,900 kilometres, 39; London, 7,200 kilometres, 72; the US east coast, 13,000 kilometres, 130. Real round trips are roughly one and a half to three times that: about 4, 30, 60, 115 and 200 milliseconds, because cables don't run straight and routers add time. A server in the US costs about 200 milliseconds per round trip whatever the code does; an app and database both in Mumbai take well under 1 millisecond per query."
+const s4=<g><T x={10} y={232} t="app and database both in Virginia: well under 1 ms per query" b c={BLUE}/></g>;
+const caps=[["1 · light in fibre covers about 200 km a millisecond: the floor for a round trip",INK],["2 · real round trips are about 1.5 to 3 times that: cables bend, routers add time",BLUE],["3 · from Mumbai, a server in Virginia costs about 200 ms a round trip, whatever the code does",RED],["4 · so keep users, servers and data in the same region",BLUE]];
+return <Fig still={still} h={244} id={`n9t${uid}`} caps={caps} title="Round trips from Zotato's servers in Virginia. Light in fibre travels about 200 kilometres per millisecond, which sets a floor: New York, 350 kilometres away, 3.5 milliseconds; Chicago, 1,000 kilometres, 10; London, 5,900 kilometres, 59; Frankfurt, 6,600 kilometres, 66; Mumbai, 13,000 kilometres, 130. Real round trips are roughly one and a half to three times that: about 8, 25, 80, 90 and 200 milliseconds, because cables don't run straight and routers add time. A user in Mumbai pays about 200 milliseconds per round trip to Virginia whatever the code does; an app and database both in Virginia take well under 1 millisecond per query."
 base={null} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 2: regional partitioning: each region serves its own cities.
 function RegionsFig({still,uid=""}){const D=pace(14);
-const reg=(x,n,c,cities)=><g><rect x={x} y={42} width={300} height={130} fill={SURFACE_2} stroke={GREY}/><T x={x+10} y={60} t={n} b/><T x={x+10} y={76} t={cities}/><Bx x={x+16} y={92} w={130} h={36} t="Orders, Dispatch"/><Bx x={x+156} y={92} w={130} h={36} t={`Database (${c})`}/></g>;
-const base=<g>{reg(10,"West region · Mumbai","west","Mumbai, Pune, Ahmedabad …")}{reg(330,"South region · Hyderabad","south","Bengaluru, Chennai, Hyderabad …")}</g>;
-const s1=<g><T x={26} y={152} t="Pune order + Pune riders: all local" c={BLUE}/>{!still&&<Dot x1={80} x2={240} y={140} t0={.05} t1={.18} dur={D}/>}</g>;
-const s2=<g><T x={346} y={152} t="Chennai order + Chennai riders" c={BLUE}/>{!still&&<Dot x1={400} x2={560} y={140} t0={.3} t1={.43} dur={D}/>}</g>;
-const s3=<g><T x={320} y={192} t="no Pune order ever needs a Chennai rider: nothing crosses" a="middle" c={BLUE}/></g>;
-const s4=<g><rect x={10} y={204} width={620} height={34} fill={LB} stroke={BLUE}/><T x={20} y={225} t="CDN edges in every big city: menu photos and app files from nearby" c={BLUE}/></g>;
-const caps=[["1 · a Pune order is handled by servers and a database in the west region",BLUE],["2 · a Chennai order, by the south region's own servers and database",BLUE],["3 · deliveries are local, so the data splits cleanly by region",BLUE],["4 · a CDN brings the files every region shares, like photos, closer still",BLUE]];
-return <Fig still={still} h={246} id={`n0t${uid}`} caps={caps} title="Splitting Zotato by region. The west region in Mumbai serves Mumbai, Pune and Ahmedabad with its own Orders and Dispatch services and its own database; the south region in Hyderabad serves Bengaluru, Chennai and Hyderabad the same way. A Pune order and Pune's riders are handled entirely in the west; a Chennai order entirely in the south. No Pune order ever needs a Chennai rider, so nothing has to cross regions. A CDN with edges in every big city brings shared files such as menu photos closer still."
+const reg=(x,n,c,cities)=><g><rect x={x} y={42} width={200} height={156} fill={SURFACE_2} stroke={GREY}/><T x={x+10} y={60} t={n} b/><T x={x+10} y={76} t={cities}/><Bx x={x+12} y={86} w={176} h={28} t="Orders, Dispatch"/><Bx x={x+12} y={146} w={176} h={28} t={`Database (${c})`}/></g>;
+const base=<g>{reg(10,"US East · Virginia","US","New York, Toronto …")}{reg(220,"Europe · Frankfurt","EU","London, Paris …")}{reg(430,"Asia · Mumbai","Asia","Mumbai, Bengaluru …")}</g>;
+const s1=<g><T x={20} y={190} t="NY order + NY riders: local" c={BLUE}/>{!still&&<Dot x1={100} x2={100} y={116} y2={144} t0={.05} t1={.18} dur={D}/>}</g>;
+const s2=<g><T x={230} y={190} t="London order + riders: local" c={BLUE}/>{!still&&<Dot x1={310} x2={310} y={116} y2={144} t0={.3} t1={.43} dur={D}/>}</g>;
+const s3=<g><g><T x={440} y={190} t="Mumbai order + riders: local" c={BLUE}/><T x={320} y={216} t="no New York order ever needs a London or Mumbai rider: nothing crosses" a="middle" c={BLUE}/></g></g>;
+const s4=<g><rect x={10} y={228} width={620} height={34} fill={LB} stroke={BLUE}/><T x={20} y={249} t="CDN edges in every big city: menu photos and app files from nearby" c={BLUE}/></g>;
+const caps=[["1 · a New York order is handled by servers and a database in US East",BLUE],["2 · a London order, by the Europe region's own servers and database",BLUE],["3 · Mumbai the same: deliveries are local, so the data splits cleanly by region",BLUE],["4 · a CDN brings the files every region shares, like photos, closer still",BLUE]];
+return <Fig still={still} h={270} id={`n0t${uid}`} caps={caps} title="Splitting Zotato by region. The US East region in Virginia serves New York and Toronto with its own Orders and Dispatch services and its own database; the Europe region in Frankfurt serves London and Paris the same way, and the Asia region in Mumbai serves Mumbai and Bengaluru. A New York order and New York's riders are handled entirely in US East; a London order entirely in Europe. No New York order ever needs a London rider, so nothing has to cross regions. A CDN with edges in every big city brings shared files such as menu photos closer still."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 11 Failures ----------
@@ -269,12 +269,12 @@ base={null} g={[r1,r2,r3,r4]} last={<g>{r1}{r2}{r3}{r4}</g>}/>}
 // FIG 2: an idempotency key makes a retried payment charge once.
 function IdemFig({still,uid=""}){const M=`nk${uid}`,A=70,P=330,K=560;
 const base=<g><Life x={A} t="Customer app" y0={44} y1={226}/><Life x={P} t="Payments" y0={44} y1={226}/><Life x={K} t="Keys table" y0={44} y1={226}/></g>;
-const s1=<g><Msg x1={A} x2={P} y={84} t="POST /payments  ₹349  key: o9101-1" m={M}/><Msg x1={P} x2={K} y={100} t="o9101-1: charging" m={M}/><T x={P+8} y={120} t="charges ₹349 once"/></g>;
+const s1=<g><Msg x1={A} x2={P} y={84} t="POST /payments  $24.90  key: o9101-1" m={M}/><Msg x1={P} x2={K} y={100} t="o9101-1: charging" m={M}/><T x={P+8} y={120} t="charges $24.90 once"/></g>;
 const s2=<g><line x1={P} y1={138} x2={208} y2={138} stroke={RED} strokeDasharray="4 3"/><X x={200} y={138}/><T x={210} y={132} t="reply lost" c={RED}/><T x={A+6} y={158} t="no answer in 5 s" c={RED}/></g>;
 const s3=<g><Msg x1={A} x2={P} y={178} t="retry: same key o9101-1" m={M} c={BLUE}/><Msg x1={P} x2={K} y={190} t="o9101-1?" m={M}/><Msg x1={K} x2={P} y={204} t="done: p_77" m={M} c={BLUE}/></g>;
 const s4=<g><Msg x1={P} x2={A} y={220} t="200: payment p_77 (no second charge)" m={M} c={BLUE}/></g>;
 const caps=[["1 · the app pays with a key that names this attempt; Payments records it and charges",INK],["2 · the charge worked, but the reply is lost: the app can't tell",RED],["3 · it retries with the same key, and Payments finds it already done",BLUE],["4 · so it returns the first result: the customer is charged once",BLUE]];
-return <Fig still={still} h={232} id={`nkt${uid}`} M={M} caps={caps} title="A retried payment with an idempotency key. The customer app posts a payment of 349 rupees with the key o9101-1. Payments records the key in its keys table and charges once. The charge worked but the reply is lost, so after 5 seconds the app can't tell what happened. It retries with the same key. Payments finds the key already done, with payment p_77, and returns that result instead of charging again."
+return <Fig still={still} h={232} id={`nkt${uid}`} M={M} caps={caps} title="A retried payment with an idempotency key. The customer app posts a payment of $24.90 with the key o9101-1. Payments records the key in its keys table and charges once. The charge worked but the reply is lost, so after 5 seconds the app can't tell what happened. It retries with the same key. Payments finds the key already done, with payment p_77, and returns that result instead of charging again."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 3: a circuit breaker's three states.
@@ -303,15 +303,15 @@ return <svg viewBox="0 0 640 330" role="img" aria-labelledby={`lbat${uid}`}><tit
 <circle cx={X} cy={yc} r="16" fill={LB} stroke={BLUE}/><text x={X} y={yc+4} textAnchor="middle" className="fb">LB</text>{r.key&&<text x={X} y={yc-24} textAnchor="middle" className="fl">{r.key}</text>}
 {ys.map((y,j)=><g key={j}><Line x1={X+16} y1={yc} x2={BX-2} y2={y} m={M} c={GREY}/><SBox x={BX} y={y} w={96} t={`Server ${"ABC"[j]}`}/><text x={BX+106} y={y+4} className="fl">{r.notes[j]}</text></g>)}
 {!still&&<g aria-hidden="true">{r.to.map((j,k)=>{const n=r.to.length,t0=.04+k*(.9/n),t1=t0+.9/n*.8;return <Dot key={k} x1={X+18} x2={BX-4} y={yc} y2={ys[j]} t0={+t0.toFixed(3)} t1={+t1.toFixed(3)} dur={D}/>})}{r.glow!==undefined&&<Glow x={BX} y={ys[r.glow]-12} w={96} h={24} t0={.04} t1={.94} dur={D}/>}</g>}</g>})}</svg>}
-// CDN, FIG: three cities. Pune's edge has the image (hit); Delhi's misses and fetches it through the
-// origin shield from the origin once; Chennai's edge misses but the shield now has it.
+// CDN, FIG: three cities. New York's edge has the image (hit); Chicago's misses and fetches it through the
+// origin shield from the origin once; Toronto's edge misses but the shield now has it.
 function CdnEdgeFig({still,uid=""}){const M=`cde${uid}`,D=pace(10),Y=[60,160,260],EX=150,EW=130,SX=350,SW=120,OX=510;
 const notes=["hit · answered here","miss · fetched once","miss · the shield has it"];
-return <svg viewBox="0 0 640 320" role="img" aria-labelledby={`cdet${uid}`}><title id={`cdet${uid}`}>Users in Pune, Delhi and Chennai each reach the CDN edge in their own city. Pune's edge already has the restaurant photo and answers in about 10 milliseconds. Delhi's edge does not, so it asks the origin shield, which fetches it from Zotato's origin once and keeps a copy. When Chennai's edge misses, the shield already has it, so the origin is not asked again.</title><Mark m={M}/>
+return <svg viewBox="0 0 640 320" role="img" aria-labelledby={`cdet${uid}`}><title id={`cdet${uid}`}>Users in New York, Chicago and Toronto each reach the CDN edge in their own city. New York's edge already has the restaurant photo and answers in about 10 milliseconds. Chicago's edge does not, so it asks the origin shield, which fetches it from Zotato's origin once and keeps a copy. When Toronto's edge misses, the shield already has it, so the origin is not asked again.</title><Mark m={M}/>
 {Y.map(y=><Line key={y} x1={96} y1={y} x2={EX-2} y2={y} m={M}/>)}
 {Y.map(y=><Line key={y} x1={EX+EW} y1={y} x2={SX-2} y2={160} m={M} c={GREY}/>)}
 <Line x1={SX+SW} y1={160} x2={OX-2} y2={160} m={M}/>
-{["Pune","Delhi","Chennai"].map((c,i)=><g key={c}><Box x={0} y={Y[i]} w={96} t={`User · ${c}`}/><Box x={EX} y={Y[i]} w={EW} t={`Edge · ${c}`} blue/><text x={EX+EW/2} y={Y[i]+31} textAnchor="middle" className="fl">{notes[i]}</text></g>)}
+{["New York","Chicago","Toronto"].map((c,i)=><g key={c}><Box x={0} y={Y[i]} w={96} t={`User · ${c}`}/><Box x={EX} y={Y[i]} w={EW} t={`Edge · ${c}`} blue/><text x={EX+EW/2} y={Y[i]+31} textAnchor="middle" className="fl">{notes[i]}</text></g>)}
 <Box x={SX} y={160} w={SW} t="Origin shield"/><text x={SX+SW/2} y={191} textAnchor="middle" className="fl">one cache tier</text>
 <Box x={OX} y={160} w={130} t="Zotato origin"/><text x={OX+65} y={191} textAnchor="middle" className="fl">servers + storage</text>
 {!still&&<g aria-hidden="true">
@@ -339,8 +339,8 @@ export const FIGS={
 "nw-dedicated":{C:DedicatedFig,ar:640/240,title:()=>"ONE ADDRESS IN FRONT OF MANY SERVERS"},
 "nw-lb-conn":{C:L4Fig,ar:640/238,title:()=>"LAYER 4: THE CONNECTION GOES STRAIGHT THROUGH"},
 "nw-lb-request":{C:L7Fig,ar:640/220,title:()=>"LAYER 7: READ THE REQUEST, THEN ROUTE IT"},
-"nw-light":{C:LightFig,ar:640/244,title:()=>"ROUND TRIPS FROM MUMBAI"},
-"nw-regions":{C:RegionsFig,ar:640/246,title:()=>"EACH REGION SERVES ITS OWN CITIES"},
+"nw-light":{C:LightFig,ar:640/244,title:()=>"ROUND TRIPS FROM VIRGINIA"},
+"nw-regions":{C:RegionsFig,ar:640/270,title:()=>"EACH REGION SERVES ITS OWN CITIES"},
 "nw-backoff":{C:BackoffFig,ar:640/264,title:()=>"RETRIES THAT DON'T ARRIVE TOGETHER"},
 "nw-idem":{C:IdemFig,ar:640/232,title:()=>"THE SAME PAYMENT, SENT TWICE"},
 "nw-breaker":{C:BreakerFig,ar:640/232,title:()=>"A CIRCUIT BREAKER'S THREE STATES"},
