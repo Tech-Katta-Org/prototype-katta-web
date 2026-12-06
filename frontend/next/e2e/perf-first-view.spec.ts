@@ -136,10 +136,10 @@ test("reduced motion: no WebGL context on the landing, Home or an article until 
     await page.waitForTimeout(8000); // longer than the time after which the engine would start by itself
     expect(await gl(page), "landing: nothing started by itself").toBe(0);
     expect(await page.evaluate(() => performance.getEntriesByType("resource").some((r) => /three\.module/.test(r.name))), "three.js was not even fetched").toBe(false);
-    await page.goto("/home");
-    await expect(page.locator(".play3d")).toBeVisible();
-    await page.waitForTimeout(7000);
-    expect(await gl(page), "Home: nothing started by itself").toBe(0);
+    await page.goto("/home"); // Home has no 3D at all since 2026-12-06: nothing to start
+    await expect(page.locator(".ov-box")).toBeVisible();
+    await expect(page.locator(".play3d, #view canvas")).toHaveCount(0);
+    expect(await gl(page), "Home: no WebGL").toBe(0);
     await page.goto("/learn/concepts/caching");
     await expect(page.locator(".reader")).toBeVisible(); // reduced motion opens the text, not the story
     await expect(page.locator(".stage canvas")).toHaveCount(0);
@@ -164,8 +164,8 @@ test("a weak phone (4 cores, iPhone-like) starts the 3D by itself, and Try it in
   try {
     // Home has no 3D on phones since 2026-12-05 (round 2, SITE-REVIEW.md), so the landing's story carries this check
     await page.goto("/home");
-    await expect(page.locator(".dash .continue-box")).toBeVisible(); // Home has drawn
-    await expect(page.locator(".dash-stage, .dash-stage canvas")).toHaveCount(0);
+    await expect(page.locator(".ov .ov-box")).toBeVisible(); // Home has drawn
+    await expect(page.locator("#view canvas")).toHaveCount(0); // Home has no 3D at all since 2026-12-06
     await page.goto("/");
     await page.evaluate(() => scrollTo(0, 900)); // on a phone the button shows once the story has started (the first screen has its own hint)
     await expect(page.locator(".stage[data-three='on']")).toBeVisible({ timeout: 40_000 });

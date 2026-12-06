@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CORS, LIVE, localApi, questionCount } from "./api";
+import { CORS, LIVE, OPEN, localApi, questionCount } from "./api";
 
 // Three places and You (tech-katta-context 53, phase 2): the phone bar, the sidebar, one Solve list (Problems and Warm-ups), the old Simulator address.
 
@@ -55,10 +55,103 @@ test("the sidebar groups Learn and Solve, one row per place, and no menu says Pr
   await open(page);
   await page.goto("/problems#warm-ups");
   const side = page.locator("aside.side");
-  await expect(side.locator(".side-head")).toHaveText(["Learn", "Solve", "Account"]);
+  await expect(side.locator(".side-head:visible")).toHaveText(["Learn", "Solve"]); // the account is in the top header since 2026-12-06
   await expect(side.locator(".side-row.on")).toHaveText(/Problems/); // the list's tabs pick Problems or Warm-ups; the sidebar does not repeat them
   const text = await side.innerText();
   expect(text).not.toMatch(/Practice|Simulator|Challenges|Warm-ups|Dashboard|Interview questions/);
+});
+
+// 2026-12-06: fanout.sh, internals.build and Hello Interview share one frame, and so does this site on wide screens: a slim header over the page
+// says where you are and holds search, theme and the account; the sidebar only moves you around. The workspace and the simulator keep their own bars.
+test("wide screens: the top header has the breadcrumb, search, theme and the account; the sidebar has none of them", async ({ page }) => {
+  await open(page, "out");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/learn/concepts/caching");
+  const top = page.locator(".top");
+  await expect(top.locator(".top-crumbs")).toHaveText(/^Concepts\/Caching$/);
+  await expect(top.locator(".top-crumbs a")).toHaveAttribute("href", "/learn/concepts");
+  await expect(top.locator(".search-btn")).toBeVisible();
+  await expect(top.locator("#theme")).toBeVisible();
+  await expect(top.locator(".top-signin")).toBeVisible();
+  await expect(top.locator(".top-you")).toBeHidden();
+  await expect(top.locator(".logo, .links, .top-cta")).toHaveCount(3);
+  for (const s of [".logo", ".links", ".top-cta"]) await expect(top.locator(s)).toBeHidden();
+  await expect(page.locator("#view .crumbs:visible")).toHaveCount(0); // said once, in the header
+  await expect(page.locator("aside.side [data-search], aside.side [data-theme-btn], aside.side .side-row[href='/me']")).toHaveCount(3);
+  await expect(page.locator("aside.side [data-search]:visible, aside.side [data-theme-btn]:visible, aside.side .side-row[href='/me']:visible")).toHaveCount(0);
+  const none = { x: -1, y: 0, width: -1, height: 999 };
+  const b = (await top.boundingBox()) ?? none, side = (await page.locator("aside.side").boundingBox()) ?? none;
+  expect(b.x, "the header starts at the sidebar's edge").toBeCloseTo(side.width, 0);
+  expect(b.height, "a slim bar").toBeLessThanOrEqual(64);
+  await page.goto("/problems");
+  await expect(top.locator(".top-crumbs")).toHaveText("Problems");
+  // the workspace has its own bar: no header there, and the sidebar keeps search and theme
+  await page.goto("/problems/sandbox");
+  await expect(top).toBeHidden();
+  await expect(page.locator("aside.side [data-search]")).toBeVisible();
+});
+
+test("wide screens, signed in: the header's account shows your initial and name and opens /me", async ({ page }) => {
+  await open(page, "in");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/home");
+  const you = page.locator(".top .top-you");
+  await expect(you).toBeVisible();
+  await expect(you).toHaveText("AAsha");
+  await expect(page.locator(".top .top-signin")).toBeHidden();
+  await expect(page.locator(".top .top-crumbs")).toHaveText("Home");
+  await you.click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.locator(".top .top-crumbs")).toHaveText("You");
+});
+
+test("phones: no breadcrumb in the top bar and no account chip; the page keeps its own breadcrumb @phone", async ({ page }) => {
+  await open(page, "out");
+  await page.goto("/learn/concepts/caching");
+  await expect(page.locator(".top .top-crumbs, .top .top-you, .top .lbl-s")).toHaveCount(4); // drawn, but hidden on phones
+  for (const s of [".top-crumbs", ".top-you"]) await expect(page.locator(`.top ${s}`)).toBeHidden();
+  await expect(page.locator(".top kbd.lbl-s")).toBeHidden(); // the search button is an icon here (its name is still read out)
+  await expect(page.locator("#view .crumbs").first()).toBeVisible();
+});
+
+// 2026-12-06 (owner, after fanout.sh's overview): Home is calm, with no 3D. Box 1 has a Concepts, a Components and a Practice
+// row of three items each, the next ones not done; box 2 has every lesson as a card, one section at a time.
+test("Home is a course overview: three rows of what is next, then every lesson by section, and no 3D", async ({ page }) => {
+  await open(page, "in");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("tk-r3d-progress", JSON.stringify({ read: { "concepts/networking-essentials": 1 }, best: {} })));
+  await page.goto("/home");
+  const rows = page.locator(".ov-box .ov-row");
+  await expect(rows.locator("h3")).toHaveText(["Concepts", "Components", "Practice"]);
+  for (const r of await rows.all()) await expect(r.locator(".ov-tile")).toHaveCount(3);
+  const firstConcept = rows.first().locator(".ov-tile").first();
+  await expect(firstConcept).not.toContainText("Networking essentials"); // read already: the next one leads
+  await expect(rows.nth(2).locator(".ov-tile").first()).toHaveAttribute("href", /^\/problems\/[\w-]+$/);
+  await expect(page.locator("#view canvas")).toHaveCount(0);
+  // box 2: Concepts first; another section replaces it
+  const all = page.locator(".ov-all");
+  await expect(all.locator("[data-ov-pane=concepts]")).toBeVisible();
+  await expect(all.locator("[data-ov-pane=concepts] .ov-card.done")).toHaveCount(1);
+  await all.locator("[data-ov-tab=components]").click();
+  await expect(all.locator("[data-ov-pane=concepts]")).toBeHidden();
+  await expect(all.locator("[data-ov-pane=components] .ov-card").first()).toHaveAttribute("href", /^\/learn\/components\//);
+  await expect(all.locator("[data-ov-tab=components]")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".top-crumbs")).toHaveText("Home");
+});
+
+test("Home's Practice row stays full when the problem begun last is the last one", async ({ page }) => {
+  await open(page, "in");
+  // the last problem in the order Home uses (the API's list), not the grouped page's
+  const list = (await (await fetch(`${OPEN}/v1/articles`)).json()) as { articles: { section: string; group: string; slug: string }[] };
+  const last = list.articles.filter((a) => a.section === "interview-questions" && a.group !== "start").pop()?.slug ?? "";
+  await page.goto("/");
+  await page.evaluate((slug) => localStorage.setItem("tk-lab-v1", JSON.stringify({ version: 1, current: "d1", designs: { d1: { id: "d1", name: "a", updated: 500, problem: slug, nodes: [{ id: "a", type: "server", x: 0, y: 0 }, { id: "b", type: "server", x: 0, y: 0 }], edges: [] } } })), last);
+  await page.goto("/home");
+  const tiles = page.locator(".ov-box .ov-row").nth(2).locator(".ov-tile");
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first()).toHaveAttribute("href", `/problems/${last}`);
+  await expect(tiles.first()).toContainText("Continue solving");
 });
 
 test("Interview guides: every problem's answer is a row to read, with no second Solve button", async ({ page }) => {

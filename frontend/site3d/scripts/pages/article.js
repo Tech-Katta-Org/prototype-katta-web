@@ -196,7 +196,7 @@ export function mount(view, [section, slug], { reduced }) {
     view.querySelectorAll('[data-reading]').forEach((b) => b.addEventListener('click', () => { if ((b.dataset.reading === 'text') === text) return; setReading(b.dataset.reading); window.tkRefresh?.(); scrollTo(0, 0); }));
     const go = (top) => scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     root.querySelector('[data-next]')?.addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); go(el.offsetTop + innerHeight * 0.28); });
-    view.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => go(view.querySelector('#read').offsetTop - 20)));
+    view.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => go(view.querySelector('#read').offsetTop - (document.body.classList.contains('top-on') && innerWidth >= 1000 ? 76 : 20)) /* clear of the wide screens' top header */));
     view.querySelectorAll('[data-jump]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const el = view.querySelector(l.getAttribute('href')); if (el) go(el.getBoundingClientRect().top + scrollY - 90); }));
 
     const heads = [...view.querySelectorAll('[data-h2]')];

@@ -556,7 +556,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     e.preventDefault?.();
     if (dead) return;
     running = false; cancelAnimationFrame(raf);
-    canvas.closest('.stage, .dash-stage')?.setAttribute('data-three', 'none');
+    canvas.closest('.stage')?.setAttribute('data-three', 'none');
   };
   const seen = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onVis(); }, { rootMargin: '120px' }) : null;
   const bodyObs = typeof MutationObserver !== 'undefined' ? new MutationObserver(onVis) : null;

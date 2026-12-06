@@ -752,25 +752,11 @@ a.lesson:hover b { color: var(--ink); }
 @media (hover: hover) { .end-card:hover { transform: translateY(-2px); } }
 @media (max-width: 760px) { .end-links { grid-template-columns: 1fr; } .end-links > span:empty { display: none; } }
 
-/* ---- dashboard: the 3D system is the page; the words sit beside it ---- */
-.dash { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 110px var(--gut) 60px; overflow: hidden; }
-.dash-stage { position: absolute; inset: 0; z-index: 0; }
-.dash-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.dash-copy { position: relative; z-index: 1; max-width: 470px; }
-.dash .headline { font-size: clamp(38px, 4.2vw, 60px); }
-.dash .lead { color: var(--ink); font-size: 18px; }
-.dash-more { padding-top: 70px; }
-.dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
-.dash-more .sub-h { font-size: 28px; margin: 0 0 18px; }
-.dash-more .sub-h:not(:first-child) { margin-top: 44px; }
 .prog { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .prog a { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .prog .prog-n { font-weight: 600; color: var(--ink); } .prog .prog-v { font-size: 14px; color: var(--ink-2); }
 .prog .bar { grid-column: 1 / -1; margin-top: 4px; height: 5px; }
 .prog .bar i { background: var(--ink); }
-.recent { list-style: none; margin: 0; padding: 0; }
-.recent a { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
-.recent .mono { font-size: 12px; color: var(--ink-2); } .recent b { color: var(--ink); }
 .empty { font-size: 16px; }
 .parts-map { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
 .parts-map li { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
@@ -782,19 +768,9 @@ a.lesson:hover b { color: var(--ink); }
 .parts-map p { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 14px; }
 .parts-map p a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 .parts-map p a:hover { color: var(--ink); } .parts-map p a.done { color: var(--ok); text-decoration: none; }
-@media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; gap: 0; } .dash-grid > div + div { margin-top: 44px; } }
+
 /* phones and tablets: headline, then the system, then the next step */
-@media (max-width: 999px) {
-  .dash { display: flex; flex-direction: column; align-items: stretch; padding: 84px 16px 10px; min-height: 0; }
-  .dash-copy { display: contents; }
-  .dash-head { order: 0; }
-  .dash-stage { position: relative; order: 1; height: 50svh; min-height: 320px; margin: -6px -16px 0; }
-  .dash-body { order: 2; position: relative; z-index: 1; margin-top: -26px; }
-  .dash .headline { font-size: clamp(32px, 8.8vw, 42px); margin-bottom: 4px; }
-  .dash .lead { font-size: 16px; }
-  .dash-more { padding-top: 40px; }
-  .dash .dash-links { order: 3; }
-}
+
 @media (min-width: 761px) { .article-story .step.hero .kicker { margin-inline: 0; } }
 @media (min-width: 761px) { .article-story .step.hero .headline { font-size: clamp(42px, 4.5vw, 70px); } .article-story .step.hero > * { max-width: 520px; } }
 /* long inline code (a whole SQL statement) wraps instead of widening the page on phones */
@@ -982,7 +958,6 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 .reader { overflow-x: clip; }
 .sec-head > * { min-width: 0; }
 @media (max-width: 900px) { .learn-cols > * { align-self: stretch; } }
-.deck + .deck-dots + .dash-grid, .deck + .dash-grid { margin-top: 48px; }
 
 /* =====================================================================================================================
    One scale for the whole prototype (audit 2026-11-19, items 9 to 22). These are the only sizes the pages may use;
@@ -996,7 +971,7 @@ html[data-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
 @media (max-width: 760px) { :root { --h-hero: clamp(34px, 9.6vw, 46px); --h-app: clamp(30px, 8.2vw, 38px); } }
 /* headings */
 body .step.hero .headline, body .article-story .step.hero .headline { font-size: var(--h-hero); }
-body .dash .headline, body .learn .headline, body .missing .headline, body .reader-wait .headline, body .home-app .headline { font-size: var(--h-app); }
+body .ov .headline, body .learn .headline, body .missing .headline, body .reader-wait .headline, body .home-app .headline { font-size: var(--h-app); }
 /* radii */
 .btn, .seg, .tabs a, .side-row, .side-btn, .theme, .stepper button, .part, .toc, .phone-toc, .tbl-scroll, .code pre, .try-lab, .more, .opt, .parts-map li, .page-link, .end-card { border-radius: var(--r-s); }
 .seg button, .seg-pill, .kicker { border-radius: 8px; }
@@ -1138,10 +1113,6 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 @media (min-width: 1000px) { .part-card.sheet { bottom: 24px; left: auto; right: 24px; width: 340px; } }
 @media (max-width: 760px) { .step.hero .scroll-cue { display: block; margin-top: 14px; text-align: center; color: var(--word-2); } }
 
-/* Dashboard "Everything here" (owner: "the cards scrollable horizontal should be listed vertically for mobile, and for
-   desktop think for it"): phones a vertical list of rows; tablets two columns of rows; wide screens one row of five
-   progress cards, an overview at a glance (the sidebar already carries the same names) */
-.dash-recent { margin-top: 48px; max-width: 720px; }
 .deck-dots { display: none !important; }
 
 /* the hint for how to explore (owner: "make it highlighted or do something so it will be visible a lot"): a glass pill
@@ -1224,8 +1195,6 @@ body .article-story .step.hero .headline { font-size: var(--h-app); }
 .fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 /* 72  the not-found page starts at the same left edge as the other app pages */
 body.in-app .page.narrow.missing, body.in-app .page.narrow.reader-wait { margin-left: 0; max-width: 760px; }
-/* 74  the Dashboard's headline starts where a section's does, rather than centred in the screen */
-@media (min-width: 1000px) { .dash { align-items: flex-start; padding-top: 97px; } }
 /* 51  tablet: an article's hero keeps its words narrow and the figure to the right and further back */
 @media (min-width: 761px) and (max-width: 999px) { .article-story .step.hero > * { max-width: 400px; } }
 .jump a { display: inline-flex; align-items: center; }
@@ -1469,10 +1438,6 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 /* 13  an empty 3D preview panel says what it waits for, quietly */
 /* 14  the article's loading header is the size of the finished one: two title lines, then the dek */
 .reader-wait .headline { min-height: calc(2 * 1.05em); }
-/* 15  the Dashboard intro stops before the 3D laptop on wide screens */
-.dash .dash-body > .lead { max-width: 560px; }
-@media (max-width: 1100px) { .dash .dash-body > .lead { max-width: none; } }
-
 /* UI/UX audit follow-up: the article's loading header is the finished header's own layout; its meta line is a quiet shimmer bar */
 .reader-wait .skel-meta { position: relative; color: transparent; }
 .reader-wait .skel-meta::after { content: ""; position: absolute; left: 50%; top: 50%; width: 180px; height: 10px; margin: -5px 0 0 -90px; border-radius: 5px; background: var(--sunken); opacity: .8; }
@@ -1570,9 +1535,9 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 .eh-dot::after { inset: -4px; }
 
 /* The first view draws no 3D (world-lazy.js): the stage shows a poster, an image of the same scene, until the engine has loaded. It takes the canvas's own look (masks, fades). */
-.stage .poster, .dash-stage .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; pointer-events: none; user-select: none; transition: opacity .5s ease; }
-.stage[data-three="on"] .poster, .stage[data-three="none"] .poster, .dash-stage[data-three="on"] .poster, .dash-stage[data-three="none"] .poster { opacity: 0 !important; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
-.stage[data-three="on"] canvas, .dash-stage[data-three="on"] canvas { animation: tk-fade-in .5s ease; }
+.stage .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; pointer-events: none; user-select: none; transition: opacity .5s ease; }
+.stage[data-three="on"] .poster, .stage[data-three="none"] .poster { opacity: 0 !important; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
+.stage[data-three="on"] canvas { animation: tk-fade-in .5s ease; }
 @keyframes tk-fade-in { from { opacity: 0; } }
 /* "Try it in 3D" (where 3D is off: 2D chosen, less motion asked for) and "Try it in 2D" (on the live scene, .to2d) */
 .play3d { position: absolute; right: 14px; bottom: 14px; z-index: 3; pointer-events: auto; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line, rgb(128 128 150 / .4)); background: color-mix(in srgb, var(--page) 82%, transparent); color: var(--ink, inherit); font: 600 14px/1 var(--sans, inherit); cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -1710,31 +1675,103 @@ body.past-story .play3d { visibility: hidden; }
 .prog-line { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 4px; font-size: 14px; color: var(--ink-2); }
 .prog-line b { color: var(--ink); font-size: 16px; }
 .prog-line a { color: var(--ink); text-underline-offset: 3px; display: inline-block; min-height: 24px; }
-.dash-signin { margin: 14px 0 6px; }
-.continue-box { display: flex; flex-direction: column; margin: 14px 0 10px; border-radius: var(--r-m); background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); overflow: hidden; }
-.cb-pair { display: flex; flex-direction: column; }
-.cb-item, .cb-inc { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; text-decoration: none; color: var(--ink); transition: background .2s; }
-.cb-item + .cb-item, .cb-inc { border-top: 1px solid var(--line); }
-.cb-item .mono, .cb-inc .mono { font-size: var(--label); letter-spacing: 0; color: var(--ink-2); }
-.cb-item b { font-size: 20px; letter-spacing: -.02em; }
-.cb-item .go, .cb-inc .go { font-weight: 600; font-size: 14px; }
-.cb-inc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 12px 20px; }
-.cb-inc .mono { grid-column: 1 / -1; }
-.cb-inc b { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) { .cb-item:hover, .cb-inc:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
-.cb-item:focus-visible, .cb-inc:focus-visible { outline: 2px solid var(--focus, var(--sky)); outline-offset: -2px; }
-.dash .dash-links { position: relative; z-index: 1; margin-top: 14px; }
-.dash .dash-links a { display: inline-block; padding: 10px 0; }
-/* "Tap a part" only while the 3D answers taps; the picture (2D, reduced motion, no WebGL) gets the plain line */
-.dash .if-3d { display: none; } .dash-stage[data-three="on"] ~ .dash-copy .if-3d { display: inline; } .dash-stage[data-three="on"] ~ .dash-copy .if-flat { display: none; }
-.dash-more .dash-recent { margin-top: 0; }
-/* Home's 2D/3D button sits in the figure's top corner: never under the words that overlap the figure's foot on phones, never below the fold */
-.dash-stage > .play3d { top: 96px; bottom: auto; }
-/* tablets (761-999 px) stack the dashboard full width and the Report tab there is 20 px wide: a 24 px side margin keeps it clear of the Continue block's links */
-@media (min-width: 761px) and (max-width: 999px) { .dash { padding-left: 24px; padding-right: 24px; } .dash-stage { margin-left: -24px; margin-right: -24px; } }
-@media (max-width: 760px) {
-  .dash .dash-signin, .dash .continue-box { order: 0; position: relative; z-index: 1; }
-  .dash .continue-box { margin: 6px 0 14px; }
-}
+
 /* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */
 @media (hover: none) and (pointer: coarse) { .you-keys { display: none; } }
+
+/* ---------- the top header over app pages (2026-12-06) ----------
+   fanout.sh, internals.build and Hello Interview share one frame: a slim bar over the page says where you are on the left
+   and holds search, theme and the account on the right; the sidebar is only for moving around. Wide screens get the same:
+   the landing's top bar, moved beside the sidebar, its logo, links and "Start preparing" hidden (the sidebar has the logo).
+   The sidebar's own Search, Account and Theme rows (.side-x) hide while it shows; the full-screen simulator and the
+   workspace have their own bars, so there (body without .top-on) the sidebar keeps them. */
+.top-crumbs, .top-you, .top kbd.lbl-s { display: none; }
+/* the search button's name: read out everywhere, shown only in the wide header (an icon alone elsewhere) */
+.top span.lbl-s { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.top-you[hidden] { display: none !important; }
+@media (min-width: 1000px) {
+  body.in-app.top-on .top { display: flex; left: var(--side-w); min-height: 56px; gap: 8px; padding: 8px 20px 8px max(28px, calc((100vw - var(--side-w) - 1120px) / 2)); transform: none; }
+  body.in-app.top-on .top .logo, body.in-app.top-on .top .links, body.in-app.top-on .top .top-cta { display: none !important; }
+  body.in-app.top-on .top-crumbs { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
+  .top-crumbs a { color: var(--ink-2); text-decoration: none; } .top-crumbs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .top-crumbs .sep { color: var(--ink-3); }
+  .top-crumbs [aria-current] { color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+  body.in-app.top-on .top .search-btn { margin-left: auto; min-height: 36px; justify-content: flex-start; min-width: 200px; color: var(--ink-2); font-weight: 500; }
+  body.in-app.top-on .top span.lbl-s { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  body.in-app.top-on .top kbd.lbl-s { display: inline; }
+  body.in-app.top-on .top kbd.lbl-s { margin-left: auto; font: 400 12px var(--mono); color: var(--ink-3); }
+  body.in-app.top-on .top .theme { min-height: 36px; }
+  body.in-app.top-on .top .top-signin { min-height: 36px; margin-left: 0; }
+  body.in-app.top-on .top-you { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 180px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink); text-decoration: none; font: 600 14px var(--sans); }
+  .top-you span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-you i { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--sky); color: #111; font: 700 13px var(--sans); font-style: normal; }
+  .top-you i:empty { display: none; }
+  .top-you:has(i:not(:empty)) { padding-left: 4px; }
+  .top-you:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  body.in-app.top-on .side .side-x { display: none; }
+  /* the header says where you are: the page's own breadcrumb would say it twice */
+  body.in-app.top-on .crumbs { display: none; }
+  body.in-app.top-on .page:not(.foot) { padding-top: 88px; }
+  body.in-app.top-on .article-story.text-mode .step.hero { padding-top: 88px; }
+  body.in-app.top-on .read-line { top: 56px; }
+  body.in-app.top-on .reader-rail { top: 76px; max-height: calc(100vh - 96px); }
+  body.in-app.top-on .learn .track-block { scroll-margin-top: 80px; }
+}
+
+/* ---------- Home: a course overview (2026-12-06) ----------
+   After fanout.sh's overview: the title, one slim progress bar, box 1 (what is next: Concepts, Components and Practice
+   rows, three items each) and box 2 (every lesson as a card, one section at a time). Calm: no 3D, no motion beyond a hover. */
+.ov-head .headline { margin-bottom: 10px; }
+.ov-head .lead { max-width: 44em; margin: 0 0 22px; color: var(--ink-2); }
+.ov-track { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: 56px; margin: 0 0 22px; padding: 10px 18px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); font-size: 15px; }
+.ov-track svg { flex: none; color: var(--ink-2); margin-right: -8px; }
+.ov-track .btn { min-height: 36px; }
+.ov-track b { font-weight: 700; }
+.ov-track a { color: var(--ink); }
+.ov-path { margin-left: auto; font-weight: 600; text-decoration: none; }
+.ov-path:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ov-box, .ov-all { margin: 0 0 28px; padding: 22px 24px 24px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--card); }
+.ov-label { margin: 0 0 16px; font: 400 var(--label) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.ov-row + .ov-row { margin-top: 22px; }
+.ov-row-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.ov-row-head h3 { display: flex; align-items: center; gap: 2px; margin: 0; font-size: 17px; font-weight: 650; }
+.ov-row-head h3 .sq { --c: inherit; background: var(--c); margin-left: 0; }
+.ov-row-head a { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.ov-row-head a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ov-tiles, .ov-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ov-tile, .ov-card { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 92px; padding: 14px 40px 14px 16px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--page); color: var(--ink); text-decoration: none; }
+.ov-tile:hover, .ov-card:hover { border-color: var(--line-2); background: color-mix(in srgb, var(--ink) 4%, var(--page)); }
+.ov-tile .mono, .ov-card .mono { font-size: var(--label); color: var(--ink-3); }
+.ov-tile b, .ov-card b { font-size: 15.5px; font-weight: 650; line-height: 1.3; }
+.ov-tile .muted, .ov-card .muted { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ov-tile > .go, .ov-card > .go, .ov-tile > .tk, .ov-card > .tk { position: absolute; top: 14px; right: 16px; color: var(--ink-3); }
+.ov-tile > .tk, .ov-card > .tk { color: var(--ok); top: 16px; right: 20px; }
+.ov-tile.done b, .ov-card.done b { color: var(--ink-2); }
+.ov-inc { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 10px; padding: 12px 16px; border: 1px dashed var(--line-2); border-radius: var(--r-s); color: var(--ink); text-decoration: none; }
+.ov-inc .mono { font-size: var(--label); color: var(--ink-3); }
+.ov-inc b { font-weight: 650; }
+.ov-inc .go { margin-left: auto; font-weight: 600; }
+.ov-inc:hover { border-style: solid; }
+.ov-all-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 6px; }
+.ov-all-head .ov-label { margin: 0; }
+.ov-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ov-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--ink-2); font: 600 14px var(--sans); cursor: pointer; }
+.ov-tabs button .mono { font-size: var(--label); color: var(--ink-3); }
+.ov-tabs button:hover { color: var(--ink); }
+.ov-tabs button[aria-pressed="true"] { border-color: var(--line-2); background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.ov-group { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 10px; font-size: 16px; font-weight: 650; }
+.ov-group .mono { font-size: var(--label); color: var(--ink-3); font-weight: 400; }
+@media (max-width: 900px) {
+  .ov-tiles, .ov-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .ov-box, .ov-all { margin-left: -4px; margin-right: -4px; padding: 16px 14px 18px; border-radius: var(--r-m); }
+  .ov-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  /* box 1 on phones: each row is a strip you swipe sideways, so the three rows stay one screen tall */
+  .ov-tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-right: -14px; padding-right: 14px; }
+  .ov-tiles::-webkit-scrollbar { display: none; }
+  .ov-tiles > * { scroll-snap-align: start; }
+  .ov-tile, .ov-card { min-height: 0; }
+  .ov-path { margin-left: 0; }
+  .ov-track { padding: 10px 14px; }
+}

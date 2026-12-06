@@ -1,40 +1,33 @@
-// Dashboard: your prep, on this device. The centre is one 3D system whose parts are the 21 concepts: a part turns
-// amber when you have started its concepts and green when all are done, so the system you can explain grows
-// as you learn. Tap a part (or its row) to open its next concept. No streaks, no badges.
+// Home: a course overview, after fanout.sh's (owner, 2026-12-06: "I think we should follow this layout"). Calm on purpose:
+// no 3D and no animation ("We don't want our dashboard to have over animations"). From the top:
+//   the title, then one slim bar: signed out "Track your progress · Sign in", signed in your progress in one line;
+//   box 1, what is next: a Concepts row, a Components row and a Practice row, three items each (the next ones you have not
+//     done; signed out, the first ones), and this week's incident under Practice;
+//   box 2, everything: every lesson as a card, one section at a time.
+// Signed out nothing personal shows (no ticks, no counts): the owner's rule of 2026-11-24, Home is personal.
 import { solveState } from '../solving.js';
-import { createWorld } from '../world-lazy.js';
-import { posterHtml, followTheme } from '../story.js';
 import { listArticles, listNow, splitTitle, SECTIONS } from '../articles.js';
 import { store } from '../store.js';
 import { footer } from './landing.js';
-import { tally } from '../shell.js';
-import { gateNow, watchGate } from '../gating.js';
-import { signInCard, wireSignInCard } from '../signin.js';
+import { PLACES, tally } from '../shell.js';
+import { gateNow, watchGate, UNAVAILABLE } from '../gating.js';
+import { openSignIn } from '../signin.js';
+import { accountState, onAccount, signInUnavailable } from '../account.js';
 import { summary, chosenPath } from '../paths.js';
 import { weeklyIncident } from '../weekly.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const P = (kind, x, z, name, concepts, extra = {}) => ({ kind, x, z, name, concepts, ...extra });
-/** the system you learn to explain: each part carries the concepts that teach it */
-const MAP = {
-  users: P('laptop', -2.6, 0.4, 'Users', ['networking-essentials']),
-  cdn: P('globe', 0.6, -2.8, 'CDN', ['big-files']),
-  gw: P('lb', 1.8, 0.4, 'API gateway', ['api-design']),
-  a1: P('server', 5.2, -0.8, 'App servers', ['numbers-to-know', 'contention']),
-  a2: P('server', 5.2, 1.6, 'App servers', []),
-  cache: P('cache', 8.6, -2.8, 'Cache', ['caching', 'scaling-reads']),
-  db: P('db', 9.4, 0.4, 'Database', ['data-modelling', 'database-indexing']),
-  shards: P('db', 12.8, -1.6, 'Shards', ['sharding', 'consistent-hashing'], { layers: 2 }),
-  rep: P('db', 12.8, 1.8, 'Replica', ['cap-theorem'], { layers: 2 }),
-  kafka: P('kafka', 8.8, 4.6, 'Kafka', ['real-time-updates', 'change-capture', 'scaling-writes'], { partitions: 3 }),
-  workers: P('consumer', 12.8, 5.2, 'Workers', ['long-jobs', 'workflows']),
-  special: P('db', 16, 3.6, 'Special stores', ['nearby-search', 'vector-search', 'time-series', 'sketches'], { layers: 1 }),
-};
-const SYSTEM = {
-  parts: Object.fromEntries(Object.entries(MAP).map(([id, p]) => [id, { kind: p.kind, x: p.x, z: p.z, name: p.name, layers: p.layers, partitions: p.partitions }])),
-  paths: { u1: ['users', 'cdn'], u2: ['users', 'gw'], g1: ['gw', 'a1'], g2: ['gw', 'a2'], c1: ['a1', 'cache'], d1: ['a1', 'db'], d2: ['a2', 'db'],
-    s: ['db', 'shards'], r: ['db', 'rep'], k: ['a2', 'kafka'], w: ['kafka', 'workers'], x: ['workers', 'special'] },
-};
+const num = (a) => (a.no?.match(/\d+/) || [''])[0];
+const colour = (id) => (PLACES.find((p) => p.id === id) || PLACES[1]).colour;
+const isProblem = (a) => a.section === 'interview-questions' && a.group !== 'start';
+const groupName = (a) => SECTIONS.find((s) => s.id === a.section)?.groups.find(([g]) => g === a.group)?.[1] || '';
+const ARROW = '<span class="go" aria-hidden="true">→</span>';
+const TICK = '<i class="tk" aria-hidden="true"></i>';
+const TREND = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="m5 15 4-4 3 3 7-7"/><path d="M15 7h4v4"/></svg>';
+
+/** the next n items not yet done, in order; when all are done, the last n (ticked) */
+const nextOf = (items, done, n = 3) => { const open = items.filter((a) => !done(a)); return (open.length ? open : items.slice(-n)).slice(0, n); };
+
 let islandsPrefetched = false;
 const prefetchIslands = () => {
   if (islandsPrefetched || navigator.connection?.saveData) return;
@@ -42,105 +35,112 @@ const prefetchIslands = () => {
   const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = '/3d/islands/islands.js';
   document.head.appendChild(l);
 };
+let tab = 'concepts'; // box 2's section, kept while you move around the site
 
-export function mount(view, _p, { reduced, go }) {
-  const phoneQ = matchMedia('(max-width: 760px)');
-  let world = null, alive = true, offWire = null, offGate = null; let offTheme = null;
-  // signed out (or not known yet): no progress, no recent work, no counts; the sign-in card stands in their place
+export function mount(view) {
+  let alive = true, offAcc = null;
   const draw = (list) => {
-    const gate = gateNow('personal'), locked = gate !== 'open', asking = gate === 'locked'; // 'wait': the account is not known yet, so no sign-in card (it would flash for a signed-in reader)
-    offWire?.(); offWire = null;
+    const gate = gateNow('personal'), locked = gate !== 'open', asking = gate === 'locked'; // 'wait': the account is not known yet, so no sign-in bar (it would flash for a signed-in reader)
     const { read, best } = locked ? { read: {}, best: {} } : store.get();
-    const isRead = (a) => !!read[`${a.section}/${a.slug}`];
-    const bySlug = Object.fromEntries(list.filter((a) => a.section === 'concepts').map((a) => [a.slug, a]));
-    const concepts = list.filter((a) => a.section === 'concepts');
-    const conceptsRead = concepts.filter(isRead).length;
-    const nextConcept = concepts.find((a) => !isRead(a));
-    const partInfo = (id) => { const cs = MAP[id].concepts.map((s) => bySlug[s]).filter(Boolean); const r = cs.filter(isRead).length; return { cs, r, tone: !cs.length ? '' : r === cs.length ? 'ok' : r ? 'warn' : '' }; };
-    const recent = store.recent().map((id) => { const [section, slug] = id.split('/'); return list.find((a) => a.section === section && a.slug === slug); }).filter(Boolean).slice(0, 5);
-    const rowsIds = Object.keys(MAP).filter((id) => MAP[id].concepts.length);
-    // the canvas is the heart of the site: Home always points at the problem to open next (signed out: the first one, no progress shown)
+    const isRead = (a) => !locked && !!read[`${a.section}/${a.slug}`];
+    const of = (id) => list.filter((a) => a.section === id);
+    const concepts = of('concepts'), conceptsRead = concepts.filter(isRead).length;
     const sv = locked ? solveState(list, {}, {}, {}) : solveState(list); // signed out: no record at all, not even a canvas design
-    const resume = !!(sv.next && sv.rec[sv.next.slug]?.started); // the next problem is one already begun: say Continue
-    // one Continue block: what to read next and what to solve next, then this week's incident as one line
+    const solved = (a) => !locked && !!sv.rec[a.slug]?.solved;
     const pg = locked ? null : summary(list, { read, chosen: chosenPath() });
-    // the chosen path's next step takes the slot it belongs to (an article: the reading slot; a problem: the canvas slot), so nothing shows twice
-    const pathNext = pg?.path && pg.next ? pg.next : null;
-    const pathIsProblem = !!pathNext && pathNext.a.section === 'interview-questions' && pathNext.a.group !== 'start';
-    const conceptItem = pathNext && !pathIsProblem
-      ? `<a class="cb-item" href="/learn/${esc(pathNext.a.section)}/${esc(pathNext.a.slug)}"><span class="mono">${esc(pathNext.why)}</span><b>${esc(splitTitle(pathNext.a.title)[0])}</b><span class="go">Read →</span></a>`
-      : nextConcept
-        ? `<a class="cb-item" href="/learn/concepts/${esc(nextConcept.slug)}"><span class="mono">${conceptsRead ? 'Continue' : 'Start here'} · Concept ${(nextConcept.no.match(/\d+/) || [''])[0]}</span><b>${esc(splitTitle(nextConcept.title)[0])}</b><span class="go">Read →</span></a>`
-        : `<a class="cb-item" href="/learn/components"><span class="mono">All concepts done</span><b>Components next</b><span class="go">Open →</span></a>`;
-    const problemItem = pathIsProblem
-      ? `<a class="cb-item cb-solve" href="/problems/${esc(pathNext.a.slug)}"><span class="mono">${esc(pathNext.why)}</span><b>${esc(splitTitle(pathNext.a.title)[0])}</b><span class="go">Open the canvas →</span></a>`
-      : sv.total ? `<a class="cb-item cb-solve" href="${sv.next ? `/problems/${esc(sv.next.slug)}` : '/problems'}"><span class="mono">${sv.next ? (resume ? 'Continue solving' : sv.started ? 'Next problem' : 'Solve your first problem') : 'Every problem solved'}</span><b>${esc(sv.next ? splitTitle(sv.next.title)[0] : 'See all problems')}</b><span class="go">${sv.next ? 'Open the canvas' : 'Open'} →</span></a>` : '';
-    // this week's incident: one of the Warm-ups, a new one every ISO week, the same for everyone (weekly.js)
-    const wk = weeklyIncident(), inc = wk.incident, incBest = best[inc.id];
-    const incidentLine = `<a class="cb-inc" href="/simulator/${esc(inc.id)}"><span class="mono">This week's incident${incBest?.passed ? ' · survived' : ''}</span><b>${esc(inc.title)}</b><span class="go">${incBest?.passed ? 'Try again' : 'Fix it'} →</span></a>`;
-    const continueBox = `<section class="continue-box" aria-label="${locked ? 'Where you would start' : 'Continue'}"><div class="cb-pair">${conceptItem}${problemItem}</div>${incidentLine}</section>`;
-    // your progress in one row, with the same totals the sidebar shows (shell.js tally); the concepts count only while the headline does not say it
-    const tc = tally('concepts', list), tp = tally('problems', list), tw = tally('practice', list);
-    const progRow = locked ? '' : `<p class="prog-line" aria-label="Your progress">${conceptsRead ? '' : `<span><b>${tc.done}</b> of ${tc.total} concepts</span>`}<span><b>${tp.done}</b> of ${tp.total} problems</span><span><b>${tw.done}</b> of ${tw.total} warm-ups</span>${pg?.weakest ? `<span class="prog-weak">Weakest: <a href="/problems/${esc(pg.weakest.slug)}">${esc(pg.weakest.name)}</a></span>` : ''}${!pg?.path && !Object.keys(read).length && !tp.done && !tw.done ? '<span><a href="/start">New here? Pick a path</a></span>' : ''}</p>`;
-    view.innerHTML = `
-    <section class="dash${locked ? ' locked' : ''}">
-      ${phoneQ.matches ? '' : `<div class="dash-stage">${posterHtml('home')}<canvas></canvas><div class="overlay" aria-hidden="true"></div></div>`}
-      <div class="dash-copy">
-        <div class="dash-head">
-        <h1 class="headline"><span class="thin">The system you can explain</span><span class="heavy accent">${conceptsRead ? `${conceptsRead} of ${concepts.length} concepts done` : 'Grows as you learn'}</span></h1>${progRow}</div>
-        ${asking ? `<div class="dash-signin">${signInCard('dashboard')}</div>` : ''}
-        ${continueBox}
-        ${phoneQ.matches ? '' : `<div class="dash-body"><p class="lead">${locked ? 'Each part of this system is taught by a concept. Signed in, it lights up as you learn.' : '<span class="if-3d">Tap a part to open its next concept. Green parts are done, amber ones started.</span><span class="if-flat">Each part of this system is taught by a concept.</span>'}</p></div>`}
-        ${locked ? '' : '<p class="muted dash-links">Revising? <a href="/drills">One-minute drills</a> · <a href="/guides">Decision guides</a></p>'}
-      </div>
-    </section>
-    ${locked || !recent.length ? '' : `<section class="page dash-more">
-      ${`<div class="dash-recent">
-        <h2 class="sub-h">Recently completed</h2>
-        <ol class="recent">${recent.map((a) => `<li><a href="/learn/${esc(a.section)}/${esc(a.slug)}"><span class="mono">${esc(SECTIONS.find((s) => s.id === a.section)?.name || '')}</span><b>${esc(splitTitle(a.title)[0])}</b></a></li>`).join('')}</ol>
-      </div>`}
-    </section>`}
-    ${footer()}`;
-    if (asking) offWire = wireSignInCard(view);
-    view.querySelector('.cb-solve')?.addEventListener('pointerenter', prefetchIslands, { once: true });
-    view.querySelector('.cb-solve')?.addEventListener('focus', prefetchIslands, { once: true });
 
-    // phones have no 3D map (it filled a screen under the Continue block; 2026-12-05 round 2, SITE-REVIEW.md): nothing to draw
-    const stage = view.querySelector('.dash-stage');
-    if (!stage) { offTheme?.(); offTheme = null; world?.destroy(); world = null; return; }
-    offTheme?.(); offTheme = followTheme(stage);
-    world?.destroy(); world = null;
-    try { world = createWorld(stage.querySelector('canvas'), stage.querySelector('.overlay'), { reduced, label: 'Your system, part by part. Tap a part to open its next concept.', onFail: () => stage.classList.add('flat') }); } catch { world = null; }
-    stage.classList.toggle('flat', !world);
-    if (!world) return;
-    world.setSystem(SYSTEM);
-    const f = world.frame(), phone = innerWidth < 1000; // tablets stack the figure under the words, like phones
-    world.setCamera({ t: f.t, dist: f.dist * (phone ? (innerWidth < 380 ? 0.86 : 0.78) : 0.9), az: 40, el: 34, sx: phone ? 0.5 : (innerWidth >= 1700 ? 0.74 : 0.7), sy: phone ? 0.4 : 0.54, phoneSy: 0.47 }, { instant: true });
-    world.setLabelBand(phone ? 0.98 : 0.94); world.setLabelTop(10); world.setLabelMode(phone ? 'edge' : 'free');
-    const parts = {}, labels = {};
-    for (const id of rowsIds) { const { tone } = partInfo(id); parts[id] = tone; labels[id] = ['', tone]; /* the pills carry the name and the colour only: the counts are the sidebar's and the line under the title (round 2) */ }
-    parts.a2 = parts.a1;
-    // wide screens: every label stays, but none may sit left of the intro text's right edge (the laptop's "Users" pill shifts right instead of over the words)
-    world.setLabelMinX(phone ? 0 : (view.querySelector('.dash-body')?.getBoundingClientRect().right || 0) + 8 - stage.getBoundingClientRect().left); // overlay coordinates start at the stage's left edge
-    world.setState({ parts, labels, speed: 0.6 + (conceptsRead / Math.max(1, concepts.length)) * 1.4 });
-    world.onPick((id) => {
-      const key = id === 'a2' ? 'a1' : id;
-      if (!key || !MAP[key]?.concepts.length) return;
-      const { cs } = partInfo(key);
-      const a = cs.find((x) => !isRead(x)) || cs[0];
-      if (a) go(`/learn/concepts/${a.slug}`);
-    });
+    // box 1's items, worked out first: the bar under the title names the path's next step only where no tile does
+    const comps = of('components');
+    // practice: the problem to open next first (one already begun says Continue), then the next ones not solved after it,
+    // then from the start of the list, so the row is always full
+    const probs = sv.probs || [];
+    const after = sv.next ? probs.slice(probs.indexOf(sv.next)) : probs;
+    const practice = [...new Set([sv.next, ...nextOf(after, solved, 3), ...nextOf(probs, solved, 3)].filter(Boolean))].slice(0, 3);
+    const rows = { concepts: nextOf(concepts, isRead), components: nextOf(comps, isRead), practice };
+    const pathNext = pg?.path && pg.next ? pg.next.a : null;
+    const same = (a, b) => a.section === b.section && a.slug === b.slug;
+    const shown = (a) => Object.values(rows).some((l) => l.some((x) => same(x, a)));
+    const why = (a, label) => (pathNext && same(a, pathNext) ? pg.next.why : label);
+
+    // the bar under the title
+    const first = concepts[0];
+    let track = '';
+    if (asking) track = `<div class="ov-track" role="group" aria-label="Your progress">${TREND}<span>Track your progress.</span>${signInUnavailable()
+      ? `<span class="muted">${esc(UNAVAILABLE)}</span>`
+      : `<button type="button" class="btn light sm" data-ov-signin>Sign in</button>${first ? `<span class="muted">or start with <a href="/learn/concepts/${esc(first.slug)}">${esc(splitTitle(first.title)[0])}</a></span>` : ''}`}</div>`;
+    else if (!locked) {
+      const tc = tally('concepts', list), tp = tally('problems', list), tw = tally('practice', list);
+      // the path's next step: named on its tile when one of the rows shows it, else here, so it shows once
+      const path = pathNext && !shown(pathNext) ? `<a class="ov-path" href="${isProblem(pg.next.a) ? `/problems/${esc(pg.next.a.slug)}` : `/learn/${esc(pg.next.a.section)}/${esc(pg.next.a.slug)}`}">${esc(pg.next.why)}: <b>${esc(splitTitle(pg.next.a.title)[0])}</b> →</a>` : '';
+      const fresh = !pg?.path && !Object.keys(read).length && !tp.done && !tw.done;
+      track = `<div class="ov-track prog-line" role="group" aria-label="Your progress">${TREND}${conceptsRead ? '' : `<span><b>${tc.done}</b> of ${tc.total} concepts</span>`}<span><b>${tp.done}</b> of ${tp.total} problems</span><span><b>${tw.done}</b> of ${tw.total} warm-ups</span>${pg?.weakest ? `<span class="prog-weak">Weakest: <a href="/problems/${esc(pg.weakest.slug)}">${esc(pg.weakest.name)}</a></span>` : ''}${path}${fresh ? '<a class="ov-path" href="/start">New here? Pick a path →</a>' : ''}</div>`;
+    }
+
+    // box 1: one row per place, three items each
+    const tile = (a, { href, label, sub, done, cls = '' }) => `<a class="ov-tile${done ? ' done' : ''}${cls}" href="${href}"><span class="mono">${esc(label)}</span><b>${esc(splitTitle(a.title)[0])}</b><span class="muted">${esc(sub)}</span>${done ? TICK : ARROW}</a>`;
+    const learnTile = (a) => tile(a, { href: `/learn/${esc(a.section)}/${esc(a.slug)}`, label: why(a, `${a.section === 'concepts' ? 'Concept' : 'Component'} ${num(a)}`), sub: splitTitle(a.title)[1] || a.dek || '', done: isRead(a) });
+    // no count per row: the bar under the title and the sidebar have them (progress is shown once, SITE-REVIEW.md round 1)
+    const row = (id, name, all, tiles, extra = '') => `<div class="ov-row" style="--c: var(--${colour(id)})">
+      <div class="ov-row-head"><h3><i class="sq" aria-hidden="true"></i>${esc(name)}</h3><a href="${all[0]}">${esc(all[1])} →</a></div>
+      <div class="ov-tiles">${tiles}</div>${extra}</div>`;
+    const resume = (a) => !!sv.rec[a.slug]?.started && !solved(a);
+    const wk = weeklyIncident(), inc = wk.incident, incBest = best[inc.id];
+    const incident = `<a class="ov-inc" href="/simulator/${esc(inc.id)}"><span class="mono">This week's incident${incBest?.passed ? ' · survived' : ''}</span><b>${esc(inc.title)}</b><span class="go">${incBest?.passed ? 'Try again' : 'Fix it'} →</span></a>`;
+    const box1 = `<section class="ov-box" aria-labelledby="ov-next">
+      <h2 class="ov-label mono" id="ov-next">${locked ? 'Where to start' : conceptsRead || sv.started ? 'Up next' : 'Start here'}</h2>
+      ${row('concepts', 'Concepts', ['/learn/concepts', 'All concepts'], rows.concepts.map(learnTile).join(''))}
+      ${row('components', 'Components', ['/learn/components', 'All components'], rows.components.map(learnTile).join(''))}
+      ${row('problems', 'Practice', ['/problems', 'All problems'], practice.map((a, i) => tile(a, { href: `/problems/${esc(a.slug)}`, label: i === 0 && resume(a) ? 'Continue solving' : why(a, `Problem ${num(a)} · ${groupName(a)}`), sub: i === 0 && resume(a) && pathNext && same(a, pathNext) ? pg.next.why : 'Draw it on the canvas', done: solved(a), cls: i === 0 ? ' ov-solve' : '' })).join(''), incident)}
+    </section>`;
+
+    // box 2: every lesson, one section at a time
+    const cards = (sec) => sec.groups.map(([g, gname]) => { const items = list.filter((a) => a.section === sec.id && a.group === g); return items.length ? `<h3 class="ov-group">${esc(gname)}<span class="mono">${items.length}</span></h3>
+      <div class="ov-cards">${items.map((a) => `<a class="ov-card${isRead(a) ? ' done' : ''}" href="/learn/${esc(a.section)}/${esc(a.slug)}"><span class="mono">${esc(num(a))}</span><b>${esc(splitTitle(a.title)[0])}</b><span class="muted">${esc(splitTitle(a.title)[1] || a.dek || '')}</span>${isRead(a) ? TICK : ARROW}</a>`).join('')}</div>` : ''; }).join('');
+    if (!SECTIONS.some((s) => s.id === tab)) tab = 'concepts';
+    const box2 = `<section class="ov-all" aria-labelledby="ov-all-h">
+      <div class="ov-all-head"><h2 class="ov-label mono" id="ov-all-h">Everything</h2>
+        <div class="ov-tabs" role="group" aria-label="Section">${SECTIONS.map((s) => `<button type="button" data-ov-tab="${s.id}" aria-pressed="${s.id === tab}">${esc(s.name)}<span class="mono">${of(s.id).length}</span></button>`).join('')}</div></div>
+      ${SECTIONS.map((s) => `<div class="ov-pane" data-ov-pane="${s.id}"${s.id === tab ? '' : ' hidden'}>${cards(s)}</div>`).join('')}
+    </section>`;
+
+    // a redraw (progress from another tab, the list arriving) keeps your place: the focused control and each strip's sideways scroll
+    const focusables = () => [...view.querySelectorAll('a[href], button')]; // by position: the same address can be on a tile, a card and the footer
+    const focusAt = focusables().indexOf(document.activeElement);
+    const strips = [...view.querySelectorAll('.ov-tiles')].map((t) => t.scrollLeft);
+    view.innerHTML = `
+    <section class="page ov${locked ? ' locked' : ''}">
+      <header class="ov-head">
+        <h1 class="headline"><span class="thin">Your system design prep</span><span class="heavy accent">${conceptsRead ? `${conceptsRead} of ${concepts.length} concepts done` : 'Learn the ideas, then solve'}</span></h1>
+        <p class="lead">Read the concepts and the components, then design real interview problems on the canvas and get them judged.</p>
+      </header>
+      ${track}
+      ${box1}
+      ${box2}
+    </section>
+    ${footer()}`;
+    view.querySelectorAll('.ov-tiles').forEach((t, i) => { if (strips[i]) t.scrollLeft = strips[i]; });
+    if (focusAt >= 0) focusables()[focusAt]?.focus({ preventScroll: true });
+    view.querySelector('[data-ov-signin]')?.addEventListener('click', () => openSignIn('dashboard'));
+    const solve = view.querySelector('.ov-solve');
+    solve?.addEventListener('pointerenter', prefetchIslands, { once: true });
+    solve?.addEventListener('focus', prefetchIslands, { once: true });
+    view.querySelectorAll('[data-ov-tab]').forEach((b) => b.addEventListener('click', () => {
+      tab = b.dataset.ovTab;
+      view.querySelectorAll('[data-ov-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      view.querySelectorAll('[data-ov-pane]').forEach((p) => { p.hidden = p.dataset.ovPane !== tab; });
+    }));
   };
   const first = listNow();
   draw(first);
   listArticles().then((l) => { if (alive && JSON.stringify(l) !== JSON.stringify(first)) draw(l); });
-  const onProgress = () => { if (alive) draw(listNow()); };
-  addEventListener('tk-progress', onProgress);
-  // crossing the phone width adds or drops the 3D map; another tab's canvas save or progress redraws Home
-  const onWide = () => { if (alive) draw(listNow()); };
-  phoneQ.addEventListener('change', onWide);
-  const onStorage = (e) => { if (alive && ['tk-lab-v1', 'tk-progress-v1', 'tk-subs-v1', 'tk-r3d-progress'].includes(e.key)) draw(listNow()); };
+  const redraw = () => { if (alive) draw(listNow()); };
+  addEventListener('tk-progress', redraw);
+  // another tab's canvas save or progress redraws Home
+  const onStorage = (e) => { if (['tk-lab-v1', 'tk-progress-v1', 'tk-subs-v1', 'tk-r3d-progress'].includes(e.key)) redraw(); };
   addEventListener('storage', onStorage);
-  offGate = watchGate('personal', () => { if (alive) window.tkRefresh?.(); });
-  return () => { alive = false; removeEventListener('tk-progress', onProgress); phoneQ.removeEventListener('change', onWide); removeEventListener('storage', onStorage); offGate?.(); offWire?.(); offTheme?.(); world?.destroy(); };
+  // sign-in turning out to be down (or back): the bar says so. Signing in or out is the gate's change, which redraws the page itself
+  let down = signInUnavailable();
+  offAcc = onAccount(() => { const d = signInUnavailable(); if (d !== down && !accountState().user) { down = d; redraw(); } });
+  const offGate = watchGate('personal', () => { if (alive) window.tkRefresh?.(); });
+  return () => { alive = false; removeEventListener('tk-progress', redraw); removeEventListener('storage', onStorage); offGate?.(); offAcc?.(); };
 }
