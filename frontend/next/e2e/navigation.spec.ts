@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CORS, LIVE, localApi, questionCount } from "./api";
+import { CORS, LIVE, OPEN, localApi, questionCount } from "./api";
 
 // Three places and You (tech-katta-context 53, phase 2): the phone bar, the sidebar, one Solve list (Problems and Warm-ups), the old Simulator address.
 
@@ -142,8 +142,10 @@ test("Home is a course overview: three rows of what is next, then every lesson b
 
 test("Home's Practice row stays full when the problem begun last is the last one", async ({ page }) => {
   await open(page, "in");
-  await page.goto("/learn/interview-questions");
-  const last = ((await page.locator("li.ans a.lesson").last().getAttribute("href")) ?? "").split("/").pop() ?? "";
+  // the last problem in the order Home uses (the API's list), not the grouped page's
+  const list = (await (await fetch(`${OPEN}/v1/articles`)).json()) as { articles: { section: string; group: string; slug: string }[] };
+  const last = list.articles.filter((a) => a.section === "interview-questions" && a.group !== "start").pop()?.slug ?? "";
+  await page.goto("/");
   await page.evaluate((slug) => localStorage.setItem("tk-lab-v1", JSON.stringify({ version: 1, current: "d1", designs: { d1: { id: "d1", name: "a", updated: 500, problem: slug, nodes: [{ id: "a", type: "server", x: 0, y: 0 }, { id: "b", type: "server", x: 0, y: 0 }], edges: [] } } })), last);
   await page.goto("/home");
   const tiles = page.locator(".ov-box .ov-row").nth(2).locator(".ov-tile");

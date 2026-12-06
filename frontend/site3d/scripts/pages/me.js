@@ -90,7 +90,7 @@ export function mount(view) {
       <h2 class="ov-label mono" id="ov-next">${locked ? 'Where to start' : conceptsRead || sv.started ? 'Up next' : 'Start here'}</h2>
       ${row('concepts', 'Concepts', ['/learn/concepts', 'All concepts'], rows.concepts.map(learnTile).join(''))}
       ${row('components', 'Components', ['/learn/components', 'All components'], rows.components.map(learnTile).join(''))}
-      ${row('problems', 'Practice', ['/problems', 'All problems'], practice.map((a, i) => tile(a, { href: `/problems/${esc(a.slug)}`, label: why(a, i === 0 && resume(a) ? 'Continue solving' : `Problem ${num(a)} · ${groupName(a)}`), sub: 'Draw it on the canvas', done: solved(a), cls: i === 0 ? ' ov-solve' : '' })).join(''), incident)}
+      ${row('problems', 'Practice', ['/problems', 'All problems'], practice.map((a, i) => tile(a, { href: `/problems/${esc(a.slug)}`, label: i === 0 && resume(a) ? 'Continue solving' : why(a, `Problem ${num(a)} · ${groupName(a)}`), sub: i === 0 && resume(a) && pathNext && same(a, pathNext) ? pg.next.why : 'Draw it on the canvas', done: solved(a), cls: i === 0 ? ' ov-solve' : '' })).join(''), incident)}
     </section>`;
 
     // box 2: every lesson, one section at a time
@@ -104,7 +104,8 @@ export function mount(view) {
     </section>`;
 
     // a redraw (progress from another tab, the list arriving) keeps your place: the focused control and each strip's sideways scroll
-    const was = document.activeElement, focusKey = was && view.contains(was) ? (was.dataset.ovTab ? `[data-ov-tab="${was.dataset.ovTab}"]` : was.matches('a[href]') ? `a[href="${was.getAttribute('href')}"]` : '') : '';
+    const focusables = () => [...view.querySelectorAll('a[href], button')]; // by position: the same address can be on a tile, a card and the footer
+    const focusAt = focusables().indexOf(document.activeElement);
     const strips = [...view.querySelectorAll('.ov-tiles')].map((t) => t.scrollLeft);
     view.innerHTML = `
     <section class="page ov${locked ? ' locked' : ''}">
@@ -118,7 +119,7 @@ export function mount(view) {
     </section>
     ${footer()}`;
     view.querySelectorAll('.ov-tiles').forEach((t, i) => { if (strips[i]) t.scrollLeft = strips[i]; });
-    if (focusKey) view.querySelector(focusKey)?.focus({ preventScroll: true });
+    if (focusAt >= 0) focusables()[focusAt]?.focus({ preventScroll: true });
     view.querySelector('[data-ov-signin]')?.addEventListener('click', () => openSignIn('dashboard'));
     const solve = view.querySelector('.ov-solve');
     solve?.addEventListener('pointerenter', prefetchIslands, { once: true });
