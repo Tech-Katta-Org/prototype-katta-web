@@ -392,5 +392,5 @@ its 3D and 2D.
 
 ## For tech.katta.cc
 
-Rounds 1 to 3 are on tech.katta.cc: round 1 with tech-katta-web PR #35, round 2 with #37 and round 3 with #39. Round 4 goes the same way. There sign-in is optional, so the sign-in card says what signing in adds.
+All four rounds are on tech.katta.cc: round 1 with tech-katta-web PR #35, round 2 with #37, round 3 with #39 and round 4 with #41. The one frame, Home as a course overview and the article as a lesson went there together, on the owner's "Merge and deploy on tech katta" (2026-12-06). There sign-in is optional, so the sign-in card says what signing in adds.
 The context repo's 06-PLAN ("From the prototype to tech.katta.cc") records the ports.
