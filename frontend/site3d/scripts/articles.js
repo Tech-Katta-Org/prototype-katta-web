@@ -1,7 +1,6 @@
 // The real articles, from the live API (public; the site's CSP allows it). The list and each article are fetched
 // once and kept in memory and sessionStorage; if the API cannot be reached, the list falls back to a bundled snapshot.
 import { ARTICLES_FALLBACK } from './data/articles.js';
-import { accountState } from './account.js';
 
 export const API = 'https://prototype-api.katta.cc';
 export const SECTIONS = [
@@ -37,10 +36,10 @@ export const FREE = '<i class="free-tag">Free</i>';
 const mem = new Map();
 const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* full or blocked */ } } };
 
-// The text behind the sign-in (a full article, the Lab catalogue, the 3D stories) is fetched with the session cookie. If the browser
+// The text behind the sign-in (a full article, the Lab catalogue) is fetched with the session cookie. If the browser
 // refuses the credentialed request (a site the API doesn't list, such as a preview), the same request is made without it and
 // returns the public part. These answers depend on who asks, so they live in memory only and are forgotten when anyone signs in or out.
-const GATED = /^\/v1\/(lab|stories|articles\/[^?]+)$/;
+const GATED = /^\/v1\/(lab|articles\/[^?]+)$/;
 export async function apiFetch(path, init = {}) {
   if (globalThis.tkGet && (!init.method || init.method === 'GET') && !init.body) return globalThis.tkGet(path, { signal: init.signal }); // one request per address (boot-theme.js)
   if (GATED.test(path)) { try { return await fetch(API + path, { ...init, credentials: 'include' }); } catch (e) { if (e?.name === 'AbortError') throw e; } }
@@ -86,14 +85,6 @@ export async function getArticle(slug) {
 }
 const asking = new Map();
 
-/** the 3D stories' words and sentences (signed-in readers only), put back into the figures; true when they are in */
-let storiesP = null;
-export function ensureStories(signedIn) {
-  if (!signedIn) return Promise.resolve(false);
-  return (storiesP ||= getJson('/v1/stories').then(async (r) => { (await import('./figures.js')).applyStories(r.stories); return true; }).catch(() => { storiesP = null; return false; }));
-}
-export async function forgetStories() { storiesP = null; try { (await import('./figures.js')).clearStories(); } catch { /* not loaded */ } }
-try { addEventListener('tk-account', () => { storiesP = null; if (!accountState().user) forgetStories(); }); } catch { /* no window */ }
 
 /** "Caching: when to add a cache" → ["Caching", "when to add a cache"] */
 export function splitTitle(t) {

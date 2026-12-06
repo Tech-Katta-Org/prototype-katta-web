@@ -1,17 +1,14 @@
-// An article: the real article from the API, every block type rendered, with its 3D story (figures.js; the scroll plays
-// it, as on the landing) one tap away in the Story | Text switch. Text is the default on every screen.
-// Since 2026-12-06 it is laid out as fanout.sh lays out a lesson (SITE-REVIEW.md "The article as a lesson"): a title card
-// (back to the section, the lesson's number, the title and the Story | Text switch), the text in a panel, "Used in" and
-// "On this page" beside it, numbered Previous / Next cards, and a bar fixed to the bottom with the lesson's place in its group.
+// An article: the real article from the API, every block type rendered. Since 2026-12-06 it is laid out as fanout.sh lays
+// out a lesson (SITE-REVIEW.md "The article as a lesson"): a title card (back to the section, the lesson's number, the title),
+// the space for its video, the text in a panel, "Used in" and "On this page" beside it, numbered Previous / Next cards, and a
+// bar fixed to the bottom with the lesson's place in its group. The 3D story and the Story | Text switch are gone (owner,
+// 2026-12-06: none of fanout.sh, internals.build or Hello Interview has one, and it was the heaviest thing on the page).
 import { labHref } from '../solving.js';
-import { mountStory, stageHtml } from '../story.js';
-import { getArticle, listNow, listArticles, splitTitle, minutes, SECTIONS, SECOND, ensureStories } from '../articles.js';
-import { recipeFor } from '../figures.js';
+import { getArticle, listNow, listArticles, splitTitle, minutes, SECTIONS, SECOND } from '../articles.js';
 import { store } from '../store.js';
 import { footer } from './landing.js';
 import { PLACES } from '../shell.js';
 import { watchGate } from '../gating.js';
-import { readingNow, setReading, readingControl } from '../reading.js';
 import { articlePublicHtml, problemPublicHtml, wirePublic } from './public.js';
 import { readArticle as trackReading } from '../analytics.js';
 import { usedIn } from '../used-in.js';
@@ -22,13 +19,13 @@ function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
   document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 1800); setTimeout(() => t.remove(), 2300);
 }
-const sentenceNo = (t = '') => sentence(t.replace(/\s*\/\/\s*/, ' '));
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** running text: escaped, with `code` spans */
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 // the contents list never numbers: the walkthrough's five steps are numbered in the text, the extra sections after them are not
 const NUM = /^\d+\.\s*/;
+const BACK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const numOf = (no = '') => (no.match(/(\d+)/) || [])[1] || '';
 // option labels arrive in capitals ("SQS, RABBITMQ"): sentence case, with names and acronyms restored
@@ -78,21 +75,26 @@ function fromPrerender(slug) {
   } catch { return null; }
 }
 
+/** the lesson's number, after fanout.sh: "01.04" is the 4th lesson of its section's 1st group (the list's own order) */
+function lessonNo(x, list, sec) {
+  const gi = sec.groups.findIndex(([g]) => g === x.group), k = list.filter((y) => y.section === x.section && y.group === x.group).findIndex((y) => y.slug === x.slug);
+  return gi < 0 || k < 0 ? numOf(x.no) : `${String(gi + 1).padStart(2, '0')}.${String(k + 1).padStart(2, '0')}`;
+}
+
 export function mount(view, [section, slug], { reduced }) {
   const pre = fromPrerender(slug);
-  let alive = true, story = null, io = null, offGate = null, stopReading = null, offPublic = null; const ac = new AbortController();
+  let alive = true, io = null, offGate = null, stopReading = null, offPublic = null; const ac = new AbortController();
   const head = listNow().find((x) => x.slug === slug && x.section === section);
   const sec = SECTIONS.find((s) => s.id === section) || SECTIONS[0];
-  // the loading header is the finished header's own layout (the same hero step, label, title, dek, meta line and buttons), so nothing moves when the text arrives
+  // the loading header is the finished title card's own layout (back link, number, title, summary, meta line), so nothing moves when the text arrives
   const hGroup = head ? ((sec.groups.find(([g]) => g === head.group) || [])[1] || '') : '', [h1a, h1b] = head ? splitTitle(head.title) : ['One moment', ''], h2b = h1b || (head ? SECOND[slug] : '') || '';
-  view.innerHTML = `<section class="story landing-story article-story reader-wait"><div class="step hero" data-step="0" aria-busy="true">
-    <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><a href="/learn/${esc(sec.id)}">${esc(sec.name)}</a></nav>
-    <p class="kicker"><span>${esc(sec.name.replace(/s$/, ''))} ${head ? numOf(head.no) : ''}</span><i></i>${esc(hGroup)}</p>
-    <h1 class="headline"><span class="thin">${esc(h1a)}</span>${h2b ? `<span class="heavy accent">${esc(h2b)}</span>` : ''}</h1>
+  view.innerHTML = `<article class="reader lesson-page reader-wait" aria-busy="true"><div class="reader-grid"><div class="lesson-main"><header class="lesson-card">
+    <nav class="lesson-crumb" aria-label="Breadcrumb"><a href="/learn/${esc(sec.id)}">${BACK}${esc(sec.name)}</a>${hGroup ? `<span aria-hidden="true">/</span><span>${esc(hGroup)}</span>` : ''}</nav>
+    <p class="lesson-no mono">${head ? esc(lessonNo(head, listNow(), sec)) : '&nbsp;'}</p>
+    <div class="lesson-title"><h1>${esc(h1a)}${h2b ? `<span>${esc(h2b)}</span>` : ''}</h1></div>
     <p class="lead">${esc(head?.dek || '\u00a0')}</p>
     <p class="meta mono skel-meta" role="status" aria-label="Loading">&nbsp;</p>
-    <div class="actions"><button class="btn dark" type="button" disabled>Play the story<span class="chip">↓</span></button><button class="btn light" type="button" disabled>Skip to the article</button></div>
-  </div></section>`;
+  </header></div></div></article>`;
 
   getArticle(slug).then(async (a) => {
     if (!alive) return;
@@ -119,8 +121,6 @@ export function mount(view, [section, slug], { reduced }) {
     }
     // the content lock (gate.js): signed in, everything
     const cut = false;
-    await ensureStories(true); // the 3D story's words and sentences come from the API, for signed-in readers
-    if (!alive) return;
     const visible = a.body;
     if (!cut) stopReading = trackReading(a.section, a.slug);
     const mine = list.filter((x) => x.section === a.section), at = mine.findIndex((x) => x.slug === a.slug);
@@ -128,33 +128,10 @@ export function mount(view, [section, slug], { reduced }) {
     const next = mine[at + 1], prev = mine[at - 1];
     const id = `${a.section}/${a.slug}`, groupName = (sec.groups.find(([g]) => g === a.group) || [])[1] || '';
     const [t1, t2a] = splitTitle(a.title), t2 = t2a || SECOND[a.slug] || '';
-    const phone = innerWidth <= 760;
-    // phones: every chapter keeps its system centred in the top part of the screen, above the glass panel of words
-    const span = (sy) => { const ps = Object.values(sy.parts), xs = ps.map((q) => q.x), zs = ps.map((q) => q.z); return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); };
-    const heroZoom = (sy) => { const w = span(sy); return w < 7 ? 1.55 : w < 10 ? 1.32 : 1.18; }; // small systems sit further back, clear of the headline
-    // a chapter may name a section of the article (step.h2): its words then come from that section's own opening
-    const fromBody = (step) => {
-      if (!step.h2) return step;
-      const k = a.body.findIndex((b) => b.t === 'h2' && b.x.toLowerCase().startsWith(step.h2.toLowerCase()));
-      if (k < 0) return step;
-      let text = '';
-      for (let j = k + 1; j < a.body.length && a.body[j].t !== 'h2' && text.length < 140; j++) { const b = a.body[j], x = b.t === 'p' ? b.x : b.t === 'list' ? b.items.slice(0, 2).join(' ') : ''; if (x) text += (text ? ' ' : '') + x.replace(/`/g, ''); }
-      if (text.length > 260) { const cut = text.slice(0, 260), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? ')); text = end > 80 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`; }
-      if (!text) { for (let j = k + 1; j < a.body.length && a.body[j].t !== 'h2'; j++) if (a.body[j].t === 'type' && a.body[j].what) text = a.body[j].what; }
-      if (!text) { const tb = a.body.slice(k + 1).find((b, j, arr) => b.t === 'table' && !arr.slice(0, j).some((x) => x.t === 'h2')); if (tb) text = `${tb.rows.map((r) => r[0]).join(', ')}.`; }
-      if (text.length > 260) { const cut = text.slice(0, 260), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? ')); text = end > 80 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`; }
-      return { ...step, words: [step.words?.[0] || a.body[k].x, step.words?.[1] || ''], text: text || step.text };
-    };
-    const steps = recipeFor(a).map(fromBody).map((s, i) => (i === 0 ? { ...s, cam: { side: false, cx: innerWidth >= 1000 ? 0.7 : innerWidth > 760 ? 0.8 : 0.75, sy: 0.56, el: 30, zoom: heroZoom(s.system) * (innerWidth >= 1000 ? 1.14 : innerWidth > 760 ? 1.3 : 1), phoneSy: 0.74, phoneZoom: 1.06, ...(s.cam || {}) } }
-      : phone ? { ...s, cam: { ...(s.cam || {}), side: false, phoneSy: 0.3, phoneZoom: 1.75 } } : s));
     const h2s = visible.filter((b) => b.t === 'h2');
     const colour = (PLACES.find((p) => p.id === a.section) || PLACES[2]).colour;
     const isDone = !!store.get().read[id], isProblem = a.section === 'interview-questions' && a.group !== 'start';
-    const text = readingNow() === 'text'; // Text: straight to the words, still figures, no 3D
-    // the lesson's place, after fanout.sh (2026-12-06): "01.04" is the 4th lesson of the section's 1st group; the group's own list
-    const lessonNo = (x) => { const gi = sec.groups.findIndex(([g]) => g === x.group), grp = mine.filter((y) => y.group === x.group);
-      const k = grp.findIndex((y) => y.slug === x.slug);
-      return gi < 0 || k < 0 ? numOf(x.no) : `${String(gi + 1).padStart(2, '0')}.${String(k + 1).padStart(2, '0')}`; };
+    const noOf = (x) => lessonNo(x, list, sec);
     const me = mine[at] || { ...a, group: a.group }, group = mine.filter((x) => x.group === a.group), pos = group.findIndex((x) => x.slug === a.slug) + 1;
     const hrefOf = (x) => `/learn/${x.section}/${x.slug}`, read = store.get().read;
     // "Used in": the problems that use this concept or component; beside a problem's answer, what it uses (used-in.js)
@@ -167,42 +144,25 @@ export function mount(view, [section, slug], { reduced }) {
     // the lesson's video, under the title card as on fanout.sh: every article has the space; until its video is made, the frame says so (videos.js)
     const vid = videoFor(a.section, a.slug), PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
     const videoHtml = `<section class="lesson-video" id="video" aria-labelledby="video-h">
-      <p class="lv-head mono" id="video-h">Video<span aria-hidden="true">·</span>${esc(lessonNo(me))}${vid?.length ? `<span aria-hidden="true">·</span>${esc(vid.length)}` : ''}</p>
+      <p class="lv-head mono" id="video-h">Video<span aria-hidden="true">·</span>${esc(noOf(me))}${vid?.length ? `<span aria-hidden="true">·</span>${esc(vid.length)}` : ''}</p>
       ${vid ? `<video class="lv-frame" controls preload="none" playsinline${vid.poster ? ` poster="${esc(vid.poster)}"` : ''} src="${esc(vid.src)}">${vid.captions ? `<track kind="captions" srclang="en" label="English" src="${esc(vid.captions)}" default>` : ''}</video>`
         : `<div class="lv-frame lv-soon"><span class="lv-play">${PLAY}</span><p><b>The video for this lesson is on its way.</b><span>Everything it will cover is in the text below.</span></p></div>`}
     </section>`;
     const solve = isProblem ? `<a class="btn dark" href="/problems/${esc(a.slug)}" data-solve>Solve it on the canvas<span class="chip">→</span></a>` : '';
     const ARROW = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     view.innerHTML = `
-    ${text ? '' : `<section class="story landing-story article-story">
-      ${stageHtml(`<div class="progress"><span class="mono n">00 / 0${steps.length - 1}</span><span class="segs">${steps.slice(1).map(() => '<i></i>').join('')}</span></div>`)}
-      <div class="step hero" data-step="0">
-        <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/home">Home</a><span>/</span><a href="/learn/${a.section}">${esc(sec.name)}</a></nav>
-        <p class="kicker"><span>${esc(sec.name.replace(/s$/, ''))} ${numOf(a.no)}</span><i></i>${esc(groupName)}</p>
-        <h1 class="headline"><span class="thin">${esc(t1)}</span>${t2 ? `<span class="heavy accent">${esc(t2)}</span>` : ''}</h1>
-        <p class="lead">${inline(a.dek)}</p>
-        <p class="meta mono">${minutes(a)} min read${a.date ? ` · Updated ${esc(a.date)}` : ''}${read[id] ? ' · <span class="ok">done</span>' : ''}</p>
-        <div class="actions">${isProblem ? `${solve}<button class="btn light" type="button" data-next>Play the story<span class="chip violet">↓</span></button><button class="btn light skip-wide" type="button" data-skip>Skip to the article</button>` : `<button class="btn dark" type="button" data-next>Play the story<span class="chip">↓</span></button><button class="btn light" type="button" data-skip>Skip to the article</button>`}${readingControl('story')}</div>
-      </div>
-      ${steps.slice(1).map((s, i) => `<div class="step" data-step="${i + 1}">
-        <p class="kicker"><span>0${i + 1}</span><i></i>${esc(t1)}</p>
-        <h2 class="headline"><span class="thin">${esc(s.words?.[0] || '')}</span><span class="heavy accent">${esc(s.words?.[1] || '')}</span></h2>
-        <p class="lead">${inline(s.text || '')}</p>
-        ${i === steps.length - 2 ? '<div class="actions"><button class="btn light" type="button" data-skip>Read the article<span class="chip violet">↓</span></button></div>' : ''}
-      </div>`).join('')}
-    </section>`}
-    <article class="reader lesson-page${text ? ' text-mode' : ''}" id="read" style="--acc: var(--${colour})">
+    <article class="reader lesson-page" id="read" style="--acc: var(--${colour})">
       <i class="read-line" aria-hidden="true"></i>
       <div class="reader-grid">
         <div class="lesson-main">
-          ${text ? `<header class="lesson-card">
-            <nav class="lesson-crumb" aria-label="Breadcrumb"><a href="/learn/${a.section}">${ARROW('M15 6l-6 6 6 6')}${esc(sec.name)}</a>${groupName ? `<span aria-hidden="true">/</span><span>${esc(groupName)}</span>` : ''}</nav>
-            <p class="lesson-no mono">${esc(lessonNo(me))}</p>
-            <div class="lesson-title"><h1>${esc(t1)}${t2 ? `<span>${esc(t2)}</span>` : ''}</h1>${readingControl('text')}</div>
+          <header class="lesson-card">
+            <nav class="lesson-crumb" aria-label="Breadcrumb"><a href="/learn/${a.section}">${BACK}${esc(sec.name)}</a>${groupName ? `<span aria-hidden="true">/</span><span>${esc(groupName)}</span>` : ''}</nav>
+            <p class="lesson-no mono">${esc(noOf(me))}</p>
+            <div class="lesson-title"><h1>${esc(t1)}${t2 ? `<span>${esc(t2)}</span>` : ''}</h1></div>
             <p class="lead">${inline(a.dek)}</p>
             <p class="meta mono">${minutes(a)} min read${a.date ? ` · Updated ${esc(a.date)}` : ''}${read[id] ? ' · <span class="ok">done</span>' : ''}</p>
             ${solve ? `<div class="actions">${solve}</div>` : ''}
-          </header>` : ''}
+          </header>
           ${videoHtml}
           <div class="prose lesson-body">
             ${h2s.length > 2 ? `<header class="prose-head"><details class="phone-toc"><summary>On this page</summary><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></details></header>` : ''}
@@ -213,8 +173,8 @@ export function mount(view, [section, slug], { reduced }) {
           <footer class="rd-foot">
             <div class="rd-end"><div class="complete-wrap" ${cut ? 'hidden' : ''}><button type="button" class="btn dark complete" data-complete>${isDone ? 'Next' : 'Mark complete'}${next ? ' & next' : ''}<span class="chip">→</span></button><span class="burst" aria-hidden="true"></span></div></div>
             <div class="pager">
-              ${prev ? `<a class="page-link" href="${hrefOf(prev)}"><small>Previous</small><span><b class="mono">${esc(lessonNo(prev))}</b>${esc(prev.title)}</span></a>` : '<span></span>'}
-              ${next ? `<a class="page-link next" href="${hrefOf(next)}"><small>Next</small><span><b class="mono">${esc(lessonNo(next))}</b>${esc(next.title)}</span></a>` : `<a class="page-link next" href="/learn/${a.section}"><small>Done</small><span>Back to ${esc(sec.name.toLowerCase())}</span></a>`}
+              ${prev ? `<a class="page-link" href="${hrefOf(prev)}"><small>Previous</small><span><b class="mono">${esc(noOf(prev))}</b>${esc(prev.title)}</span></a>` : '<span></span>'}
+              ${next ? `<a class="page-link next" href="${hrefOf(next)}"><small>Next</small><span><b class="mono">${esc(noOf(next))}</b>${esc(next.title)}</span></a>` : `<a class="page-link next" href="/learn/${a.section}"><small>Done</small><span>Back to ${esc(sec.name.toLowerCase())}</span></a>`}
             </div>
           </footer>
         </div>
@@ -239,22 +199,14 @@ export function mount(view, [section, slug], { reduced }) {
       </div>
       <div class="lb-pop" id="lb-pop" hidden>
         <p class="mono">${esc(groupName || sec.name)} · ${group.length} lessons</p>
-        <ol>${group.map((x) => `<li><a href="${hrefOf(x)}"${x.slug === a.slug ? ' aria-current="page"' : ''}><span class="mono">${esc(lessonNo(x))}</span><span>${esc(splitTitle(x.title)[0])}</span>${read[`${x.section}/${x.slug}`] ? '<i class="tk" role="img" aria-label="Done"></i>' : ''}</a></li>`).join('')}</ol>
+        <ol>${group.map((x) => `<li><a href="${hrefOf(x)}"${x.slug === a.slug ? ' aria-current="page"' : ''}><span class="mono">${esc(noOf(x))}</span><span>${esc(splitTitle(x.title)[0])}</span>${read[`${x.section}/${x.slug}`] ? '<i class="tk" role="img" aria-label="Done"></i>' : ''}</a></li>`).join('')}</ol>
         <a class="lb-all" href="/learn/${a.section}">All ${esc(sec.name.toLowerCase())}<span aria-hidden="true">→</span></a>
       </div>
     </nav>
     ${footer()}`;
     document.body.classList.add('has-lesson-bar');
 
-    const root = view.querySelector('.story');
-    if (root) {
-      const n = root.querySelector('.progress .n'), segs = [...root.querySelectorAll('.segs i')];
-      story = mountStory(root, steps, { reduced, intro: true, label: `${t1}, as a 3D system that changes as you scroll. The words beside it say the same.`, onStep: (i) => { n.textContent = `0${i} / 0${steps.length - 1}`; segs.forEach((s, k) => s.classList.toggle('on', k < i)); }, to2d: () => { setReading('text'); window.tkRefresh?.(); scrollTo(0, 0); } }); // "Try it in 2D": the article's flat version is Text reading
-    }
-    // Reading: Story | Text, remembered; the page is drawn again in the other mode
-    view.querySelectorAll('[data-reading]').forEach((b) => b.addEventListener('click', () => { if ((b.dataset.reading === 'text') === text) return; setReading(b.dataset.reading); window.tkRefresh?.(); scrollTo(0, 0); }));
     const go = (top) => scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
-    root?.querySelector('[data-next]')?.addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); go(el.offsetTop + innerHeight * 0.28); });
     // the bar's lesson list: opens above the bar; Escape, a click outside or a chosen lesson closes it
     const bar = view.querySelector('.lesson-bar'), listBtn = bar.querySelector('.lb-list'), pop = bar.querySelector('.lb-pop');
     const setPop = (open) => { pop.hidden = !open; listBtn.setAttribute('aria-expanded', String(open)); if (open) pop.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); };
@@ -270,7 +222,6 @@ export function mount(view, [section, slug], { reduced }) {
       doneBtn.classList.add('on'); doneBtn.setAttribute('aria-label', 'Done'); doneBtn.title = 'Done'; doneBtn.setAttribute('aria-disabled', 'true');
       const item = pop.querySelector('[aria-current]'); if (item && !item.querySelector('.tk')) item.insertAdjacentHTML('beforeend', '<i class="tk" role="img" aria-label="Done"></i>');
     });
-    view.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => go(view.querySelector('#read').offsetTop - (document.body.classList.contains('top-on') && innerWidth >= 1000 ? 76 : 20)) /* clear of the wide screens' top header */));
     view.querySelectorAll('[data-jump]').forEach((l) => l.addEventListener('click', (e) => { e.preventDefault(); const el = view.querySelector(l.getAttribute('href')); if (el) go(el.getBoundingClientRect().top + scrollY - 90); }));
 
     const heads = [...view.querySelectorAll('[data-h2]')];
@@ -303,5 +254,5 @@ export function mount(view, [section, slug], { reduced }) {
     });
     io = { disconnect() {}, _off: () => removeEventListener('scroll', onScroll) };
   });
-  return () => { alive = false; document.body.classList.remove('has-lesson-bar'); offGate?.(); offPublic?.(); stopReading?.(); ac.abort(); story?.destroy(); io?.disconnect(); io?._off?.(); };
+  return () => { alive = false; document.body.classList.remove('has-lesson-bar'); offGate?.(); offPublic?.(); stopReading?.(); ac.abort(); io?.disconnect(); io?._off?.(); };
 }

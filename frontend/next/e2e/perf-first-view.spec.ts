@@ -141,7 +141,7 @@ test("reduced motion: no WebGL context on the landing, Home or an article until 
     await expect(page.locator(".play3d, #view canvas")).toHaveCount(0);
     expect(await gl(page), "Home: no WebGL").toBe(0);
     await page.goto("/learn/concepts/caching");
-    await expect(page.locator(".reader")).toBeVisible(); // reduced motion opens the text, not the story
+    await expect(page.locator(".reader")).toBeVisible(); // an article has no 3D at all since 2026-12-06
     await expect(page.locator(".stage canvas")).toHaveCount(0);
     await page.waitForTimeout(7000);
     expect(await gl(page), "article: nothing started by itself").toBe(0);
@@ -203,52 +203,28 @@ test("a strong device starts the 3D by itself after the first view, and the post
   expect(await gl(page)).toBeGreaterThan(0);
 });
 
-// ---- Reading: Story | Text ----
-test.describe("Reading: Story | Text", () => {
-  test("wide screens open the text, with Used in and the contents beside it and no WebGL; the choice is remembered", async ({ page }) => {
+// ---- An article is text only (2026-12-06: the 3D story and the Story | Text switch left the article) ----
+test.describe("An article is text only", () => {
+  test("wide screens: the text, Used in and the contents beside it, no story, no switch and no WebGL", async ({ page }) => {
+    await visitor(page);
+    await page.addInitScript(countGl);
+    await page.addInitScript(() => { try { localStorage.setItem("tk-reading", "story"); } catch { /* blocked */ } }); // an old choice of the story changes nothing
+    await page.goto("/learn/concepts/caching");
+    await expect(page.locator(".reader")).toBeVisible();
+    await expect(page.locator(".stage, .article-story, [data-reading], .play3d")).toHaveCount(0);
+    await expect(page.locator(".rail-toc")).toBeVisible(); // beside the text: Used in, then the contents
+    await expect(page.locator(".used-rail")).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(await gl(page), "an article draws no 3D").toBe(0);
+  });
+
+  test("phones: the text, no story and no WebGL @phone", async ({ page }) => {
     await visitor(page);
     await page.addInitScript(countGl);
     await page.goto("/learn/concepts/caching");
     await expect(page.locator(".reader")).toBeVisible();
-    await expect(page.locator(".stage")).toHaveCount(0);
-    await expect(page.locator(".reading [data-reading=text]")).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator(".rail-toc")).toBeVisible(); // beside the text: Used in, then the contents (2026-12-06)
-    await expect(page.locator(".used-rail")).toBeVisible();
-    await expect(page.locator(".fig-card, .rail-group")).toHaveCount(0);
+    await expect(page.locator(".stage, [data-reading]")).toHaveCount(0);
     await page.waitForTimeout(1500);
-    expect(await gl(page), "Text mode: no WebGL").toBe(0);
-    // the other mode, and it sticks across a reload
-    await page.locator(".reading [data-reading=story]").click();
-    await expect(page.locator(".stage")).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem("tk-reading"))).toBe("story");
-    await page.reload();
-    await expect(page.locator(".stage")).toBeVisible();
-    await expect(page.locator(".reading [data-reading=story]")).toHaveAttribute("aria-checked", "true");
-    await page.locator(".reading [data-reading=text]").click();
-    await expect(page.locator(".stage")).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem("tk-reading"))).toBe("text");
-  });
-
-  test("phones open the text too; the story is one tap away and remembered @phone", async ({ page }) => {
-    await visitor(page);
-    await page.goto("/learn/concepts/caching");
-    await expect(page.locator(".reader")).toBeVisible();
-    await expect(page.locator(".stage")).toHaveCount(0); // the text first (SITE-REVIEW.md: the story put seven screens before the first section)
-    await expect(page.locator(".reading [data-reading=text]")).toHaveAttribute("aria-checked", "true");
-    await page.locator(".reading [data-reading=story]").click();
-    await expect(page.locator(".stage")).toBeVisible();
-    await page.goto("/learn/concepts/sharding");
-    await expect(page.locator(".stage")).toBeVisible(); // remembered for every article
-  });
-
-  test("with storage blocked the control still works for the page", async ({ page }) => {
-    await visitor(page);
-    await page.addInitScript(() => { Object.defineProperty(window, "localStorage", { get: () => { throw new Error("blocked"); } }); });
-    const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto("/learn/concepts/caching");
-    await expect(page.locator(".reader")).toBeVisible();
-    await page.locator(".reading [data-reading=story]").click();
-    await expect(page.locator(".stage")).toBeVisible();
-    expect(errors).toEqual([]);
+    expect(await gl(page)).toBe(0);
   });
 });

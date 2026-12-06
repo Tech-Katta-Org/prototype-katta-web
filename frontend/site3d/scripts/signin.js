@@ -82,7 +82,7 @@ export function openSignIn(kind = 'action') {
   (back.querySelector('input') || back.querySelector('.si-close')).focus({ preventScroll: true });
 }
 
-/** for a gated action (Run, Submit, Play the story, mark complete, star, note): true when the reader is signed in; otherwise the dialog opens and the action does not run */
+/** for a gated action (Run, Submit, mark complete, star, note): true when the reader is signed in; otherwise the dialog opens and the action does not run */
 export function requireSignIn(kind = 'action') {
   const a = accountState();
   if (a.user) return true;

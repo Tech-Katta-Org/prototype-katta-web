@@ -217,7 +217,7 @@ test("an article is a lesson: title card, Used in, numbered pager, and a bar wit
   await expect(card.locator("h1")).toContainText("Caching");
   await expect(card.locator(".lesson-no")).toHaveText("01.04"); // the 4th lesson of Concepts' 1st group, Core
   await expect(card.locator(".lesson-crumb a")).toHaveAttribute("href", "/learn/concepts");
-  await expect(card.locator(".reading [data-reading=text]")).toHaveAttribute("aria-checked", "true");
+  await expect(card.locator("[data-reading]")).toHaveCount(0); // one way to read: no Story | Text switch
   // the video's space, under the title card: until the video is made, the frame says so; the bar's Video goes to it
   await expect(page.locator(".lesson-video .lv-head")).toContainText("01.04");
   await expect(page.locator(".lesson-video .lv-soon")).toBeVisible();
