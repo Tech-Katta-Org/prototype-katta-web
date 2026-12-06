@@ -1,4 +1,4 @@
-// Concepts › Networking essentials: the figures this sub-tab's articles draw (site.json dashboard.groups.concepts, "networking").
+// Concepts › Networking for system design: the figures this sub-tab's articles draw (site.json dashboard.groups.concepts, "networking").
 // Shared drawing parts and conventions are in ../parts.jsx. FIGS maps each figure id to { C, ar, title }.
 import{BG,LINE,SURFACE_2}from"../../theme/palette.js";import React from"react";import{Dot,Bx,Ar,Life,Msg,INK,GREY,RED,BLUE,LB,LR,T,Fig,X,Mark,Line,SBox,Glow,Box,pace}from"../parts.jsx";
 
@@ -189,29 +189,7 @@ const caps=[["1 · one 8-core server answers about 2,000 menu requests a second"
 return <Fig still={still} h={244} id={`nvt${uid}`} M={M} caps={caps} title="Scaling up or out. One 8-core server answers about 2,000 menu requests a second. Scaling up means a bigger machine: 96 cores handle about 20,000 a second, but it is still one machine that can fail and has a ceiling. Scaling out means more machines: four 8-core servers, any of which can answer. Then every client has to be sent to one of them, which is the job of load balancing."
 base={<line x1={250} y1={44} x2={250} y2={240} stroke={GREY} strokeDasharray="3 3"/>} g={[s1,s2,s3,s4]} only={[0]} last={<g>{s2}{s3}{s4}</g>}/>}
 
-// FIG 2: client-side load balancing with a service registry.
-function ClientLbFig({still,uid=""}){const M=`nl${uid}`,D=pace(14),I=[["A",84],["B",134],["C",184]];
-const base=<g><Bx x={250} y={42} w={140} h={36} t="Service registry"/><Bx x={10} y={126} w={160} h={50} t="Dispatch" s="calls Orders"/>{I.map(([n,y])=><Bx key={n} x={480} y={y} w={150} h={34} t={`Orders ${n}`}/>)}</g>;
-const s1=<g>{I.map(([n,y])=><Ar key={n} x1={478} y1={y+17} x2={392} y2={70} m={M} dash/>)}<T x={436} y={58} t="I'm alive" a="middle"/></g>;
-const s2=<g><Ar x1={262} y1={80} x2={140} y2={124} m={M} c={BLUE}/><T x={196} y={92} t="A, B, C" a="end" c={BLUE}/><T x={90} y={194} t="cached: A B C" a="middle" c={BLUE}/></g>;
-const s3=<g>{I.map(([n,y])=><Ar key={n} x1={172} y1={151} x2={476} y2={y+17} m={M} c={BLUE}/>)}{!still&&I.map(([n,y],k)=><Dot key={n} x1={172} x2={476} y={151} y2={y+17} t0={.53+k*.06} t1={.6+k*.06} dur={D}/>)}<T x={320} y={226} t="Dispatch picks; no hop in between" a="middle" c={BLUE}/></g>;
-const s4=<g><rect x={480} y={184} width={150} height={34} fill={LR} stroke={RED}/><T x={555} y={205} t="Orders C: down" a="middle" c={RED} b/><T x={90} y={208} t="list updates in seconds;" a="middle" c={RED}/><T x={90} y={220} t="calls to C fail until then" a="middle" c={RED}/></g>;
-const caps=[["1 · every Orders instance registers itself and keeps sending heartbeats",INK],["2 · Dispatch fetches the list once and keeps a copy",BLUE],["3 · it picks an instance itself for every call: there is no box in the middle",BLUE],["4 · C dies: the registry pushes the change, but calls in the meantime still fail",RED]];
-return <Fig still={still} h={236} id={`nlt${uid}`} M={M} caps={caps} title="Client-side load balancing. Each Orders instance, A, B and C, registers with a service registry and keeps sending heartbeats. The Dispatch service fetches the list once and keeps a copy. For every call, Dispatch itself picks an instance and connects to it directly, so there is no extra hop in the middle. When instance C dies, the registry pushes the change to Dispatch within seconds, but calls sent to C in the meantime fail."
-base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
-
-// FIG 3: DNS returns the addresses in a different order to different users.
-function DnsLbFig({still,uid=""}){const M=`nd${uid}`;
-const base=<g><Bx x={10} y={60} w={140} h={40} t="Customer, Pune"/><Bx x={10} y={200} w={140} h={40} t="Customer, Chennai"/><Bx x={245} y={130} w={150} h={50} t="DNS" s="api.zotato.in"/><Bx x={470} y={60} w={160} h={40} t="LB 1" s="13.235.4.20"/><Bx x={470} y={200} w={160} h={40} t="LB 2" s="13.126.9.31"/></g>;
-const s1=<g><Ar x1={110} y1={102} x2={250} y2={128} m={M} dash/><T x={168} y={126} t="LB 1, LB 2" a="end" c={BLUE}/><Ar x1={152} y1={76} x2={466} y2={76} m={M} c={BLUE}/></g>;
-const s2=<g><Ar x1={110} y1={198} x2={250} y2={182} m={M} dash/><T x={168} y={182} t="LB 2, LB 1" a="end" c={BLUE}/><Ar x1={152} y1={224} x2={466} y2={224} m={M} c={BLUE}/></g>;
-const s3=<g><rect x={470} y={60} width={160} height={40} fill={LR} stroke={RED}/><T x={550} y={84} t="LB 1: down" a="middle" c={RED} b/><path d="M152 92 H420 L520 196" fill="none" stroke={BLUE} markerEnd={`url(#${M})`}/><T x={300} y={108} t="next address in the answer" a="middle" c={BLUE}/></g>;
-const s4=<g><T x={320} y={264} t="DNS stops giving out LB 1, but cached answers last until their TTL (60 s)" a="middle"/></g>;
-const caps=[["1 · Pune's lookup returns LB 1 first, so that is where its requests go",BLUE],["2 · Chennai's returns the same two in the other order: traffic splits",BLUE],["3 · LB 1 fails: apps that got both addresses move on to the next one",RED],["4 · DNS drops LB 1, but answers already cached keep it until their TTL runs out",INK]];
-return <Fig still={still} h={272} id={`ndt${uid}`} M={M} caps={caps} title="Load balancing with DNS. Looking up api.zotato.in from Pune returns LB 1 first and then LB 2, so Pune's requests go to LB 1. From Chennai the same two addresses come back in the other order, so traffic splits between the two. When LB 1 fails, apps that received both addresses move on to the next one. DNS stops giving out LB 1, but answers already cached keep it until their time to live, 60 seconds, runs out."
-base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
-
-// FIG 4: a dedicated load balancer, health checks and a new server.
+// FIG 2: a load balancer, health checks and a new server.
 function DedicatedFig({still,uid=""}){const M=`nb${uid}`,D=pace(14),Y=[48,96,144,192];
 const base=<g><Bx x={10} y={100} w={130} h={50} t="Apps, browsers" s="know one address"/><Ar x1={142} y1={125} x2={206} y2={125} m={M}/><Bx x={210} y={100} w={130} h={50} t="Load balancer" s="api.zotato.in"/>{Y.slice(0,3).map((y,i)=><Bx key={y} x={480} y={y} w={150} h={36} t={`server ${i+1}`}/>)}</g>;
 const ln=(y,c=INK,dash)=><Ar key={y} x1={342} y1={125} x2={476} y2={y+18} m={M} c={c} dash={dash}/>;
@@ -221,17 +199,6 @@ const s4=<g><Bx x={480} y={192} w={150} h={36} t="server 4: new" c={BLUE} fill={
 const caps=[["1 · every client knows one address: the load balancer's",INK],["2 · it spreads requests over the servers behind it",BLUE],["3 · server 3 fails two health checks in a row and gets no more requests",RED],["4 · a new server passes its checks and gets traffic at once; no client had to know",BLUE]];
 return <Fig still={still} h={240} id={`nbt${uid}`} M={M} caps={caps} title="A dedicated load balancer. Apps and browsers know one address, api.zotato.in, which is the load balancer's. It spreads requests over the servers behind it. It checks every server every 5 seconds; server 3 fails two checks in a row and gets no more requests. A new server, server 4, passes its checks and starts getting traffic at once, and no client had to be told."
 base={base} g={[null,s2,s3,s4]} last={<g>{s2}{s3}{s4}</g>}/>}
-
-// FIG 5: choosing where the balancing happens: two questions.
-function LbChooseFig({still,uid=""}){const M=`nh${uid}`;
-const base=<g><Bx x={190} y={42} w={260} h={40} t="Do you deploy every caller yourself?"/></g>;
-const s1=<g><Ar x1={230} y1={84} x2={120} y2={144} m={M} c={BLUE}/><T x={160} y={108} t="yes" a="end" c={BLUE}/><Bx x={20} y={148} w={200} h={48} t="Client-side balancing" s="gRPC, Redis Cluster clients" c={BLUE} fill={LB}/><T x={120} y={214} t="no extra hop; you push the list" a="middle"/></g>;
-const s2=<g><Ar x1={410} y1={84} x2={470} y2={110} m={M}/><T x={452} y={92} t="no"/><Bx x={330} y={114} w={300} h={40} t="Can a change take a minute to reach them?"/></g>;
-const s3=<g><Ar x1={420} y1={156} x2={400} y2={190} m={M} c={BLUE}/><T x={404} y={176} t="yes" a="end" c={BLUE}/><Bx x={330} y={194} w={140} h={48} t="DNS" s="users across regions" c={BLUE} fill={LB}/></g>;
-const s4=<g><Ar x1={560} y1={156} x2={570} y2={190} m={M} c={BLUE}/><T x={574} y={176} t="no" c={BLUE}/><Bx x={490} y={194} w={140} h={48} t="Load balancer" s="apps, browsers" c={BLUE} fill={LB}/></g>;
-const caps=[["1 · if every caller is a service you deploy, they can do the balancing themselves",BLUE],["2 · otherwise: can a change reach callers slowly?",INK],["3 · yes: DNS can spread them, as long as minutes-old answers are fine",BLUE],["4 · no, it must take effect now: put a load balancer in front",BLUE]];
-return <Fig still={still} h={250} id={`nht${uid}`} M={M} caps={caps} title="Choosing where load balancing happens. First question: do you deploy every caller yourself? If yes, as with your own services, the callers can balance on the client side, as gRPC and Redis Cluster clients do, with no extra hop. If not, can a change take a minute or more to reach the callers? If yes, DNS can spread them, for example users across regions. If a change must take effect immediately, as with apps and browsers you don't control, put a dedicated load balancer in front."
-base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 09 Layer 4 and layer 7 ----------
 
@@ -369,9 +336,6 @@ export const FIGS={
 "nw-ws":{C:WsFig,ar:640/232,title:()=>"UPGRADE, THEN BOTH SIDES TALK"},
 "nw-webrtc":{C:WebRtcFig,ar:640/274,title:()=>"SETTING UP A CALL BETWEEN TWO PHONES"},
 "nw-scale":{C:ScaleFig,ar:640/244,title:()=>"A BIGGER SERVER, OR MORE SERVERS"},
-"nw-client-lb":{C:ClientLbFig,ar:640/236,title:()=>"THE CALLER PICKS THE SERVER"},
-"nw-dns-lb":{C:DnsLbFig,ar:640/272,title:()=>"DNS HANDS OUT THE ADDRESSES"},
-"nw-lb-choose":{C:LbChooseFig,ar:640/250,title:()=>"WHERE SHOULD THE BALANCING HAPPEN?"},
 "nw-dedicated":{C:DedicatedFig,ar:640/240,title:()=>"ONE ADDRESS IN FRONT OF MANY SERVERS"},
 "nw-lb-conn":{C:L4Fig,ar:640/238,title:()=>"LAYER 4: THE CONNECTION GOES STRAIGHT THROUGH"},
 "nw-lb-request":{C:L7Fig,ar:640/220,title:()=>"LAYER 7: READ THE REQUEST, THEN ROUTE IT"},

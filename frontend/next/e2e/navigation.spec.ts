@@ -126,7 +126,7 @@ test("Home is a course overview: three rows of what is next, then every lesson b
   await expect(rows.locator("h3")).toHaveText(["Concepts", "Components", "Practice"]);
   for (const r of await rows.all()) await expect(r.locator(".ov-tile")).toHaveCount(3);
   const firstConcept = rows.first().locator(".ov-tile").first();
-  await expect(firstConcept).not.toContainText("Networking essentials"); // read already: the next one leads
+  await expect(firstConcept).not.toContainText("Networking for system design"); // read already: the next one leads
   await expect(rows.nth(2).locator(".ov-tile").first()).toHaveAttribute("href", /^\/problems\/[\w-]+$/);
   await expect(page.locator("#view canvas")).toHaveCount(0);
   // box 2: Concepts first; another section replaces it
