@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build && npm run build:site3d && npm run build:islands && node hosting/switch.mjs",
     "build:islands": "npm ci --prefix next --no-audit --no-fund && npm run build:islands --prefix next",
-    "build:site3d": "vite build -c vite.site3d.config.js",
+    "build:site3d": "vite build -c vite.site3d.config.js && node site3d/build-figs.mjs",
     "check:islands": "npm ci --prefix next --no-audit --no-fund && npm run check --prefix next",
     "build:cloudflare": "VITE_HOST_ANALYTICS=none vite build && VITE_HOST_ANALYTICS=none npm run build:site3d && npm run build:islands && node hosting/switch.mjs && node hosting/emit.mjs cloudflare dist",
     "hosting:vercel": "node hosting/emit.mjs vercel",

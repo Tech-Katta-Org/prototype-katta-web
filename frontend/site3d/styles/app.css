@@ -738,7 +738,24 @@ a.lesson:hover b { color: var(--ink); }
 .more > div { padding: 0 18px 8px; font-size: 16px; }
 .more > div > p { margin: 0 0 14px; } /* neutral: the owner did not like the peach tint */
 /* a figure with no drawing is one plain line, and the running example is a paragraph with its parts folded (SITE-REVIEW.md) */
-.prose > p.fig-line { color: var(--ink-2); font-size: 15px; padding-left: 14px; border-left: 2px solid var(--line-2); }
+/* an article's figure (scripts/figs.js): drawn at build time in this site's own colours (no marigold, owner 2026-12-06), on
+   a card; its highlight is the section's pastel (--acc, with --acc-edge for lines and text, set by pages/article.js);
+   until the drawing arrives, or if it can't, only the caption shows, as the plain line it used to be */
+.fig2 { --fig-accent: var(--acc-edge, var(--accent-ink)); --fig-accent-soft: color-mix(in srgb, var(--acc, var(--accent)) 18%, var(--card));
+  --fig-line: color-mix(in srgb, var(--ink) 34%, transparent); }
+.prose > figure.fig2 { margin: 26px 0; }
+.fig2 .fig2-title { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; color: var(--ink-3); }
+.fig2:not(.fig2-on) .fig2-title, .fig2:not(.fig2-on) .fig2-art { display: none; }
+.fig2 .fig2-art { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.fig2 .fig2-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fig2 .fig2-art.fig2-wide { overflow-x: auto; }
+@media (max-width: 560px) { .fig2 .fig2-art.fig2-wide svg { min-width: 560px; } }
+.fig2 figcaption { margin: 10px 0 0; font: 400 15px/1.55 var(--sans); color: var(--ink-2); }
+.fig2:not(.fig2-on) figcaption { margin: 0; padding-left: 14px; border-left: 2px solid var(--line-2); }
+.fig2 svg .fb { font: 600 12px var(--sans); fill: var(--ink); }
+.fig2 svg .fl { font: 500 10px var(--mono); fill: var(--ink-3); }
+.fig2 svg .fk { font: 600 10px var(--mono); letter-spacing: .06em; fill: var(--fig-accent); }
+.fig2 svg .fsub { font: 12px var(--sans); fill: var(--ink-3); }
 .example-parts dl { margin: 0 0 10px; }
 .example-parts dl div { display: grid; grid-template-columns: minmax(90px, 30%) 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .example-parts dl div:first-child { border-top: 0; }

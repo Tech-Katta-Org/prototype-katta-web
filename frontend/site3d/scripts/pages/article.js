@@ -13,6 +13,7 @@ import { articlePublicHtml, problemPublicHtml, wirePublic } from './public.js';
 import { readArticle as trackReading } from '../analytics.js';
 import { usedIn } from '../used-in.js';
 import { videoFor } from '../videos.js';
+import { figureHtml, drawFigures } from '../figs.js';
 
 /** a small note that slides up from the bottom and goes */
 function toast(msg) {
@@ -32,6 +33,8 @@ const numOf = (no = '') => (no.match(/(\d+)/) || [])[1] || '';
 const PROPER = { sqs: 'SQS', sns: 'SNS', cdn: 'CDN', url: 'URL', sql: 'SQL', rabbitmq: 'RabbitMQ', kafka: 'Kafka', kinesis: 'Kinesis', pulsar: 'Pulsar', google: 'Google', 'pub/sub': 'Pub/Sub', api: 'API', cap: 'CAP', cdc: 'CDC', ai: 'AI', ind: 'IND', pak: 'PAK', vs: 'vs' };
 const sentence = (t) => { const s = t.toLowerCase().replace(/[a-z/]+/g, (w) => PROPER[w] || w); return s.charAt(0).toUpperCase() + s.slice(1); };
 
+// figures are numbered in reading order, from 1 on each page (set to 0 before the body is written)
+let figNo = 0;
 function block(b, a) {
   switch (b.t) {
     case 'p': return `<p>${inline(b.x)}</p>`;
@@ -43,8 +46,8 @@ function block(b, a) {
       <tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${b.say ? `<p class="say"><span>Say it</span>${inline(b.say)}</p>` : ''}</figure>`;
     case 'code': return `<figure class="code">${b.label ? `<figcaption>${inline(b.label)}</figcaption>` : ''}<pre tabindex="0"><code>${esc(b.x)}</code></pre>${b.say ? `<p class="say"><span>Say it</span>${inline(b.say)}</p>` : ''}</figure>`;
-    // a figure the 3D site cannot draw yet: its caption as a plain line, not an empty framed box (SITE-REVIEW.md, 2026-12-05)
-    case 'fig': return `<p class="fig-line" data-fig>${inline(b.cap)}</p>`;
+    // a figure: its caption now, its drawing from the build's figure files (figs.js); a figure that can't be drawn keeps its caption
+    case 'fig': return figureHtml(b, ++figNo, b.cap ? inline(b.cap) : '');
     case 'more': return `<details class="more"><summary>${inline(b.label)}</summary><div>${(b.body || []).map((x) => block(x, a)).join('')}</div></details>`;
     // the article's example system: a plain paragraph, its parts in a fold for whoever wants them (no card above the first section)
     case 'example': { const e = a.example; if (!e) return ''; return `<p class="example-line">${inline(e.text)}</p>
@@ -154,7 +157,7 @@ export function mount(view, [section, slug], { reduced }) {
     const solve = isProblem ? `<a class="btn dark" href="/problems/${esc(a.slug)}" data-solve>Solve it on the canvas<span class="chip">→</span></a>` : '';
     const ARROW = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     view.innerHTML = `
-    <article class="reader lesson-page" id="read" style="--acc: var(--${colour})">
+    <article class="reader lesson-page" id="read" style="--acc: var(--${colour}); --acc-edge: var(--${colour}-edge)">
       <i class="read-line" aria-hidden="true"></i>
       <div class="reader-grid">
         <div class="lesson-main">
@@ -169,7 +172,7 @@ export function mount(view, [section, slug], { reduced }) {
           ${videoHtml}
           <div class="prose lesson-body">
             ${h2s.length > 2 ? `<header class="prose-head"><details class="phone-toc"><summary>On this page</summary><ol>${h2s.map((h) => `<li><a href="#${slugify(h.x)}" data-jump>${inline(h.x.replace(NUM, ''))}</a></li>`).join('')}</ol></details></header>` : ''}
-            <div class="rd-full${cut ? ' preview-fade' : ''}">${visible.map((b) => block(b, a)).join('')}</div>
+            <div class="rd-full${cut ? ' preview-fade' : ''}">${(figNo = 0, visible.map((b) => block(b, a)).join(''))}</div>
             ${!cut && Array.isArray(a.sources) && a.sources.length ? `<aside class="sources" aria-label="Sources"><h2 class="mono">Sources</h2><ul>${a.sources.filter((s) => s && /^https:\/\//.test(s.url)).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a></li>`).join('')}</ul></aside>` : ''}
           </div>
           ${usedHtml('used-inline')}
@@ -208,6 +211,7 @@ export function mount(view, [section, slug], { reduced }) {
     </nav>
     ${footer()}`;
     document.body.classList.add('has-lesson-bar');
+    drawFigures(view, { example: a.example?.name, reduced, signal: ac.signal });
 
     const go = (top) => scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     // the bar's lesson list: opens above the bar; Escape, a click outside or a chosen lesson closes it

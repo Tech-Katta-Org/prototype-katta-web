@@ -10,3 +10,4 @@ node_modules/
 !.env.example
 .wrangler/
 site3d-dist/
+site3d-figs/

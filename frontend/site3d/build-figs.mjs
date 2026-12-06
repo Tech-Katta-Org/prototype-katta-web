@@ -1,0 +1,90 @@
+// The article figures for the 3D site (owner, 2026-12-06: "figures first"). The figures are drawn once, in
+// src/figs/<tab>/<sub-tab>.jsx, as React components for the older app. The 3D site has no React on its article
+// page, so this script draws every figure at build time, as plain SVG, and writes one JSON file per module:
+//
+//   site3d-figs/manifest.json          { figure id: module file }
+//   site3d-figs/<tab>--<sub-tab>.json  { figure id: { t, ar, svg, still, phone? } }
+//
+// hosting/switch.mjs copies them to dist/3d/figs/, and site3d/scripts/figs.js puts them into the article page.
+//
+// Colours: the figures never write a colour of their own; they read the palette (src/theme/palette.js). Here the
+// palette is set to the 3D site's own CSS variables (styles/app.css: --card, --ink-2, --alert …), so one SVG follows
+// the 3D site's light and dark themes. No marigold (owner, 2026-12-06): the old app's brand and accent map to
+// --fig-accent, the pastel of the article's section (lilac for Concepts, peach for Components …), set in app.css. `t` is the figure's heading with {{EX}} where the example system's name goes.
+import { build } from "esbuild";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const frontend = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const figsDir = join(frontend, "src", "figs");
+const out = join(frontend, "site3d-figs");
+const tmp = join(frontend, "node_modules", ".site3d-figs");
+
+// the old app's palette token → the 3D site's CSS variable
+export const MAP = {
+  page: "page", bg: "card", surface: "sunken", "surface-2": "sunken", hover: "sunken", inverse: "ink", "on-inverse": "page",
+  ink: "ink-2", "ink-2": "ink-2", "ink-3": "ink-3", muted: "ink-3", "muted-2": "ink-3", faint: "ink-3", disabled: "fig-line",
+  "line-strong": "fig-line", line: "line", "line-soft": "line", grid: "grid",
+  brand: "fig-accent", "brand-strong": "fig-accent", "brand-edge": "fig-accent", "brand-ink": "fig-accent", "brand-line": "fig-accent",
+  "brand-tint": "fig-accent-soft", "on-brand": "page", mark: "fig-accent-soft",
+  accent: "fig-accent", "accent-strong": "fig-accent", "accent-mid": "fig-accent", "accent-line": "fig-accent", "accent-soft": "fig-accent-soft",
+  "accent-tint-2": "fig-accent-soft", "accent-tint": "fig-accent-soft", "on-accent": "page",
+  danger: "alert", red: "alert", "danger-line": "alert", "danger-soft": "alert-soft", "danger-tint": "alert-soft",
+  success: "ok", "success-line": "ok", "success-tint": "ok-soft",
+  warn: "warn", "warn-strong": "warn", "warn-mid": "warn-fill", "warn-line": "warn", "warn-tint": "warn-soft", star: "warn-fill",
+  "cat-green": "mint", "cat-amber": "peach", "cat-violet": "lilac", "cat-teal": "sky", "cat-pink": "rose",
+};
+
+const modules = readdirSync(figsDir, { withFileTypes: true }).filter((d) => d.isDirectory())
+  .flatMap((d) => readdirSync(join(figsDir, d.name)).filter((f) => f.endsWith(".jsx")).map((f) => `${d.name}/${f.slice(0, -4)}`)).sort();
+
+// one entry: set the palette first (some modules read colours when they load), then load every module and draw
+rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
+const setup = join(tmp, "setup.js");
+writeFileSync(setup, `import { readTokens } from ${JSON.stringify(join(frontend, "src/theme/palette.js"))};
+const MAP = ${JSON.stringify(MAP)};
+globalThis.getComputedStyle = () => ({ getPropertyValue: (k) => { const v = MAP[k.slice(2)]; if (!v) throw new Error("no 3D colour for " + k); return "var(--" + v + ")"; } });
+readTokens({});
+`);
+const entry = join(tmp, "entry.jsx");
+writeFileSync(entry, `import ${JSON.stringify(setup)};
+import React from "react"; import { renderToStaticMarkup } from "react-dom/server";
+import { PHONE_FIGS } from ${JSON.stringify(join(figsDir, "phone.jsx"))};
+${modules.map((m, i) => `import { FIGS as M${i} } from ${JSON.stringify(join(figsDir, m + ".jsx"))};`).join("\n")}
+const MODS = { ${modules.map((m, i) => `${JSON.stringify(m)}: M${i}`).join(", ")} };
+const draw = (C, still, uid) => renderToStaticMarkup(React.createElement(C, { still, uid }));
+export function run() {
+  const files = {}, manifest = {};
+  for (const [m, FIGS] of Object.entries(MODS)) {
+    const file = m.replace("/", "--") + ".json", figs = {};
+    for (const [id, f] of Object.entries(FIGS)) {
+      const uid = "-" + id;
+      figs[id] = { t: f.title("{{EX}}"), ar: f.ar, svg: draw(f.C, false, uid), still: draw(f.C, true, uid) };
+      const P = PHONE_FIGS[id];
+      if (P) figs[id].phone = { ar: P.ar, svg: draw(P.C, false, uid + "-p"), still: draw(P.C, true, uid + "-p") };
+      if (manifest[id]) throw new Error("figure " + id + " is drawn by two modules: " + manifest[id] + " and " + file);
+      manifest[id] = file;
+    }
+    files[file] = figs;
+  }
+  return { files, manifest };
+}
+`);
+const bundle = join(tmp, "bundle.cjs");
+await build({ entryPoints: [entry], bundle: true, platform: "node", format: "cjs", outfile: bundle, jsx: "automatic",
+  loader: { ".js": "jsx" }, define: { "process.env.NODE_ENV": '"production"' }, logLevel: "warning",
+  nodePaths: [join(frontend, "node_modules")] });
+const { run } = createRequire(import.meta.url)(bundle);
+const { files, manifest } = run();
+// a colour the 3D site doesn't know would leave a figure black or invisible
+for (const [file, figs] of Object.entries(files)) for (const [id, f] of Object.entries(figs)) {
+  const bad = (f.svg + f.still).match(/#[0-9a-fA-F]{3,8}\b(?![^<]*<\/title>)/);
+  if (bad && /(fill|stroke|stop-color)="#/.test(f.svg + f.still)) throw new Error(`${file} ${id}: a colour that isn't one of the 3D site's variables (${bad[0]})`);
+}
+rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+for (const [file, figs] of Object.entries(files)) writeFileSync(join(out, file), JSON.stringify(figs));
+writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
+rmSync(tmp, { recursive: true, force: true });
+console.log(`site3d figures: ${Object.keys(manifest).length} figures in ${Object.keys(files).length} files → site3d-figs/`);
