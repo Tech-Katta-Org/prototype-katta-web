@@ -137,6 +137,19 @@ test("Home is a course overview: three rows of what is next, then every lesson b
   await expect(all.locator("[data-ov-pane=concepts]")).toBeHidden();
   await expect(all.locator("[data-ov-pane=components] .ov-card").first()).toHaveAttribute("href", /^\/learn\/components\//);
   await expect(all.locator("[data-ov-tab=components]")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".top-crumbs")).toHaveText("Home");
+});
+
+test("Home's Practice row stays full when the problem begun last is the last one", async ({ page }) => {
+  await open(page, "in");
+  await page.goto("/learn/interview-questions");
+  const last = ((await page.locator("li.ans a.lesson").last().getAttribute("href")) ?? "").split("/").pop() ?? "";
+  await page.evaluate((slug) => localStorage.setItem("tk-lab-v1", JSON.stringify({ version: 1, current: "d1", designs: { d1: { id: "d1", name: "a", updated: 500, problem: slug, nodes: [{ id: "a", type: "server", x: 0, y: 0 }, { id: "b", type: "server", x: 0, y: 0 }], edges: [] } } })), last);
+  await page.goto("/home");
+  const tiles = page.locator(".ov-box .ov-row").nth(2).locator(".ov-tile");
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first()).toHaveAttribute("href", `/problems/${last}`);
+  await expect(tiles.first()).toContainText("Continue solving");
 });
 
 test("Interview guides: every problem's answer is a row to read, with no second Solve button", async ({ page }) => {

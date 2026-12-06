@@ -53,6 +53,7 @@ export function tally(id, list = listNow()) {
 
 const RAIL_KEY = 'tk-r3d-side';
 let side = null, railSaved = false, here = { nav: '', path: '' }, openHere = false;
+let routeTitle = ''; // the tab title when this address opened: until a page sets its own, it still names the last page
 try { railSaved = localStorage.getItem(RAIL_KEY) === 'rail'; } catch { /* storage blocked */ }
 
 /** the one account row's label: your name once signed in; "Sign in" while signed out (or not yet known); "You" where sign-in is off or down, so the row
@@ -116,15 +117,19 @@ function toggleRail() { if (touchOnly()) return; document.documentElement.classL
  *  own breadcrumb is hidden there (app.css), so it is never said twice. The current page's name is the tab title's first part. */
 function crumbTrail() {
   const { path } = here, title = document.title.split(' · ')[0] || '';
+  const fresh = document.title !== routeTitle; // a page that sets its title once loaded (an article, a guide) has done so
   const sec = (id) => SECTIONS.find((x) => x.id === id);
   let m;
   if ((m = path.match(/^\/learn\/([\w-]+)\/([\w-]+)/))) {
+    const s = sec(m[1]), parent = [s?.name || 'Learn', `/learn/${m[1]}`];
     const a = listNow().find((x) => x.section === m[1] && x.slug === m[2]);
-    return [[sec(m[1])?.name || 'Learn', `/learn/${m[1]}`], [splitTitle(a ? a.title : title)[0]]];
+    if (a) return [parent, [splitTitle(a.title)[0]]];
+    // not in the list (yet, or at all): the article's own title once it has set one; never the section's name twice
+    return fresh && title && title !== s?.name ? [parent, [splitTitle(title)[0]]] : [[parent[0]]];
   }
   if ((m = path.match(/^\/learn\/([\w-]+)$/))) return [[sec(m[1])?.name || title]];
-  if (/^\/guides\/[\w-]+/.test(path)) return [['Decision guides', '/guides'], [title]];
-  if (/^\/simulator\/[\w-]+/.test(path)) return [['Warm-ups', '/problems#warm-ups'], [title]];
+  // a guide sets its title when it has loaded; until then (or if it fails) only the parent shows
+  if (/^\/guides\/[\w-]+/.test(path)) return fresh && title !== 'Decision guides' ? [['Decision guides', '/guides'], [title]] : [['Decision guides']];
   return [[title]];
 }
 function drawCrumbs() {
@@ -136,7 +141,7 @@ function drawCrumbs() {
 
 /** called by the router on every page: shows the frame on app pages, marks where you are */
 export function updateShell(nav, path) {
-  if (path !== here.path) openHere = false;
+  if (path !== here.path) { openHere = false; routeTitle = here.path ? document.title : ''; } // the first page's title is the server's own, for this address
   here = { nav, path };
   const app = nav && nav !== 'home';
   document.body.classList.toggle('in-app', !!app);

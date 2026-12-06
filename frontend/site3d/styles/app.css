@@ -752,16 +752,11 @@ a.lesson:hover b { color: var(--ink); }
 @media (hover: hover) { .end-card:hover { transform: translateY(-2px); } }
 @media (max-width: 760px) { .end-links { grid-template-columns: 1fr; } .end-links > span:empty { display: none; } }
 
-/* ---- dashboard: the 3D system is the page; the words sit beside it ---- */
-
 .prog { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .prog a { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .prog .prog-n { font-weight: 600; color: var(--ink); } .prog .prog-v { font-size: 14px; color: var(--ink-2); }
 .prog .bar { grid-column: 1 / -1; margin-top: 4px; height: 5px; }
 .prog .bar i { background: var(--ink); }
-.recent { list-style: none; margin: 0; padding: 0; }
-.recent a { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
-.recent .mono { font-size: 12px; color: var(--ink-2); } .recent b { color: var(--ink); }
 .empty { font-size: 16px; }
 .parts-map { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
 .parts-map li { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
@@ -1118,10 +1113,6 @@ main:focus, main:focus-visible, #view:focus-visible { outline: none; }
 @media (min-width: 1000px) { .part-card.sheet { bottom: 24px; left: auto; right: 24px; width: 340px; } }
 @media (max-width: 760px) { .step.hero .scroll-cue { display: block; margin-top: 14px; text-align: center; color: var(--word-2); } }
 
-/* Dashboard "Everything here" (owner: "the cards scrollable horizontal should be listed vertically for mobile, and for
-   desktop think for it"): phones a vertical list of rows; tablets two columns of rows; wide screens one row of five
-   progress cards, an overview at a glance (the sidebar already carries the same names) */
-
 .deck-dots { display: none !important; }
 
 /* the hint for how to explore (owner: "make it highlighted or do something so it will be visible a lot"): a glass pill
@@ -1204,8 +1195,6 @@ body .article-story .step.hero .headline { font-size: var(--h-app); }
 .fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 /* 72  the not-found page starts at the same left edge as the other app pages */
 body.in-app .page.narrow.missing, body.in-app .page.narrow.reader-wait { margin-left: 0; max-width: 760px; }
-/* 74  the Dashboard's headline starts where a section's does, rather than centred in the screen */
-
 /* 51  tablet: an article's hero keeps its words narrow and the figure to the right and further back */
 @media (min-width: 761px) and (max-width: 999px) { .article-story .step.hero > * { max-width: 400px; } }
 .jump a { display: inline-flex; align-items: center; }
@@ -1449,8 +1438,6 @@ body.in-app .page.narrow { margin-left: 0; margin-right: auto; }
 /* 13  an empty 3D preview panel says what it waits for, quietly */
 /* 14  the article's loading header is the size of the finished one: two title lines, then the dek */
 .reader-wait .headline { min-height: calc(2 * 1.05em); }
-/* 15  the Dashboard intro stops before the 3D laptop on wide screens */
-
 /* UI/UX audit follow-up: the article's loading header is the finished header's own layout; its meta line is a quiet shimmer bar */
 .reader-wait .skel-meta { position: relative; color: transparent; }
 .reader-wait .skel-meta::after { content: ""; position: absolute; left: 50%; top: 50%; width: 180px; height: 10px; margin: -5px 0 0 -90px; border-radius: 5px; background: var(--sunken); opacity: .8; }
@@ -1689,12 +1676,6 @@ body.past-story .play3d { visibility: hidden; }
 .prog-line b { color: var(--ink); font-size: 16px; }
 .prog-line a { color: var(--ink); text-underline-offset: 3px; display: inline-block; min-height: 24px; }
 
-/* "Tap a part" only while the 3D answers taps; the picture (2D, reduced motion, no WebGL) gets the plain line */
-
-/* Home's 2D/3D button sits in the figure's top corner: never under the words that overlap the figure's foot on phones, never below the fold */
-
-/* tablets (761-999 px) stack the dashboard full width and the Report tab there is 20 px wide: a 24 px side margin keeps it clear of the Continue block's links */
-
 /* touch targets: the small text links of /me (the breadcrumb already has a larger hit area, .crumbs a::after) */
 @media (hover: none) and (pointer: coarse) { .you-keys { display: none; } }
 
@@ -1730,7 +1711,7 @@ body.past-story .play3d { visibility: hidden; }
   body.in-app.top-on .side .side-x { display: none; }
   /* the header says where you are: the page's own breadcrumb would say it twice */
   body.in-app.top-on .crumbs { display: none; }
-  body.in-app.top-on .page { padding-top: 88px; }
+  body.in-app.top-on .page:not(.foot) { padding-top: 88px; }
   body.in-app.top-on .article-story.text-mode .step.hero { padding-top: 88px; }
   body.in-app.top-on .read-line { top: 56px; }
   body.in-app.top-on .reader-rail { top: 76px; max-height: calc(100vh - 96px); }
@@ -1740,7 +1721,6 @@ body.past-story .play3d { visibility: hidden; }
 /* ---------- Home: a course overview (2026-12-06) ----------
    After fanout.sh's overview: the title, one slim progress bar, box 1 (what is next: Concepts, Components and Practice
    rows, three items each) and box 2 (every lesson as a card, one section at a time). Calm: no 3D, no motion beyond a hover. */
-.ov { max-width: 1120px; }
 .ov-head .headline { margin-bottom: 10px; }
 .ov-head .lead { max-width: 44em; margin: 0 0 22px; color: var(--ink-2); }
 .ov-track { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: 56px; margin: 0 0 22px; padding: 10px 18px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); font-size: 15px; }

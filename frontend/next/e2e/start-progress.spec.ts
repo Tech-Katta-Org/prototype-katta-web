@@ -53,8 +53,8 @@ test("Home shows progress in one line and one Continue block, from this browser'
   await expect(line).not.toContainText("concepts");
   await expect(line).toContainText(`1 of ${await questionCount()} problems`);
   await expect(line).toContainText("Weakest: Cache failure");
-  // the chosen path's next step stands in the progress bar, once: no second "Next recommended" card
-  await expect(page.locator(".ov-track")).toContainText("Next on your Beginner path");
+  // the chosen path's next step shows once: on its tile when a row shows it, else in the progress bar; no "Next recommended" card
+  await expect(page.locator(".ov").getByText(/Next on your Beginner path/)).toHaveCount(1);
   await expect(page.getByText("Next recommended")).toHaveCount(0);
   // at most three boxed blocks, and clearing progress lives on /me only
   await expect(page.locator(".solve-card, .next-card, .prog-panel, .place")).toHaveCount(0);

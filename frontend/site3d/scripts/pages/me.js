@@ -49,6 +49,19 @@ export function mount(view) {
     const solved = (a) => !locked && !!sv.rec[a.slug]?.solved;
     const pg = locked ? null : summary(list, { read, chosen: chosenPath() });
 
+    // box 1's items, worked out first: the bar under the title names the path's next step only where no tile does
+    const comps = of('components');
+    // practice: the problem to open next first (one already begun says Continue), then the next ones not solved after it,
+    // then from the start of the list, so the row is always full
+    const probs = sv.probs || [];
+    const after = sv.next ? probs.slice(probs.indexOf(sv.next)) : probs;
+    const practice = [...new Set([sv.next, ...nextOf(after, solved, 3), ...nextOf(probs, solved, 3)].filter(Boolean))].slice(0, 3);
+    const rows = { concepts: nextOf(concepts, isRead), components: nextOf(comps, isRead), practice };
+    const pathNext = pg?.path && pg.next ? pg.next.a : null;
+    const same = (a, b) => a.section === b.section && a.slug === b.slug;
+    const shown = (a) => Object.values(rows).some((l) => l.some((x) => same(x, a)));
+    const why = (a, label) => (pathNext && same(a, pathNext) ? pg.next.why : label);
+
     // the bar under the title
     const first = concepts[0];
     let track = '';
@@ -57,31 +70,27 @@ export function mount(view) {
       : `<button type="button" class="btn light sm" data-ov-signin>Sign in</button>${first ? `<span class="muted">or start with <a href="/learn/concepts/${esc(first.slug)}">${esc(splitTitle(first.title)[0])}</a></span>` : ''}`}</div>`;
     else if (!locked) {
       const tc = tally('concepts', list), tp = tally('problems', list), tw = tally('practice', list);
-      const path = pg?.path && pg.next ? `<a class="ov-path" href="${isProblem(pg.next.a) ? `/problems/${esc(pg.next.a.slug)}` : `/learn/${esc(pg.next.a.section)}/${esc(pg.next.a.slug)}`}">${esc(pg.next.why)}: <b>${esc(splitTitle(pg.next.a.title)[0])}</b> →</a>` : '';
+      // the path's next step: named on its tile when one of the rows shows it, else here, so it shows once
+      const path = pathNext && !shown(pathNext) ? `<a class="ov-path" href="${isProblem(pg.next.a) ? `/problems/${esc(pg.next.a.slug)}` : `/learn/${esc(pg.next.a.section)}/${esc(pg.next.a.slug)}`}">${esc(pg.next.why)}: <b>${esc(splitTitle(pg.next.a.title)[0])}</b> →</a>` : '';
       const fresh = !pg?.path && !Object.keys(read).length && !tp.done && !tw.done;
       track = `<div class="ov-track prog-line" role="group" aria-label="Your progress">${TREND}${conceptsRead ? '' : `<span><b>${tc.done}</b> of ${tc.total} concepts</span>`}<span><b>${tp.done}</b> of ${tp.total} problems</span><span><b>${tw.done}</b> of ${tw.total} warm-ups</span>${pg?.weakest ? `<span class="prog-weak">Weakest: <a href="/problems/${esc(pg.weakest.slug)}">${esc(pg.weakest.name)}</a></span>` : ''}${path}${fresh ? '<a class="ov-path" href="/start">New here? Pick a path →</a>' : ''}</div>`;
     }
 
     // box 1: one row per place, three items each
     const tile = (a, { href, label, sub, done, cls = '' }) => `<a class="ov-tile${done ? ' done' : ''}${cls}" href="${href}"><span class="mono">${esc(label)}</span><b>${esc(splitTitle(a.title)[0])}</b><span class="muted">${esc(sub)}</span>${done ? TICK : ARROW}</a>`;
-    const learnTile = (a) => tile(a, { href: `/learn/${esc(a.section)}/${esc(a.slug)}`, label: `${a.section === 'concepts' ? 'Concept' : 'Component'} ${num(a)}`, sub: splitTitle(a.title)[1] || a.dek || '', done: isRead(a) });
+    const learnTile = (a) => tile(a, { href: `/learn/${esc(a.section)}/${esc(a.slug)}`, label: why(a, `${a.section === 'concepts' ? 'Concept' : 'Component'} ${num(a)}`), sub: splitTitle(a.title)[1] || a.dek || '', done: isRead(a) });
     // no count per row: the bar under the title and the sidebar have them (progress is shown once, SITE-REVIEW.md round 1)
     const row = (id, name, all, tiles, extra = '') => `<div class="ov-row" style="--c: var(--${colour(id)})">
       <div class="ov-row-head"><h3><i class="sq" aria-hidden="true"></i>${esc(name)}</h3><a href="${all[0]}">${esc(all[1])} →</a></div>
       <div class="ov-tiles">${tiles}</div>${extra}</div>`;
-    const comps = of('components');
-    // practice: the problem to open next first (one already begun says Continue), then the next ones not solved
-    const probs = sv.probs || [];
-    const after = sv.next ? probs.slice(probs.indexOf(sv.next)) : probs;
-    const practice = [...new Set([sv.next, ...nextOf(after, solved, 3)].filter(Boolean))].slice(0, 3);
     const resume = (a) => !!sv.rec[a.slug]?.started && !solved(a);
     const wk = weeklyIncident(), inc = wk.incident, incBest = best[inc.id];
     const incident = `<a class="ov-inc" href="/simulator/${esc(inc.id)}"><span class="mono">This week's incident${incBest?.passed ? ' · survived' : ''}</span><b>${esc(inc.title)}</b><span class="go">${incBest?.passed ? 'Try again' : 'Fix it'} →</span></a>`;
     const box1 = `<section class="ov-box" aria-labelledby="ov-next">
       <h2 class="ov-label mono" id="ov-next">${locked ? 'Where to start' : conceptsRead || sv.started ? 'Up next' : 'Start here'}</h2>
-      ${row('concepts', 'Concepts', ['/learn/concepts', 'All concepts'], nextOf(concepts, isRead).map(learnTile).join(''))}
-      ${row('components', 'Components', ['/learn/components', 'All components'], nextOf(comps, isRead).map(learnTile).join(''))}
-      ${row('problems', 'Practice', ['/problems', 'All problems'], practice.map((a, i) => tile(a, { href: `/problems/${esc(a.slug)}`, label: i === 0 && resume(a) ? 'Continue solving' : `Problem ${num(a)} · ${groupName(a)}`, sub: 'Draw it on the canvas', done: solved(a), cls: i === 0 ? ' ov-solve' : '' })).join(''), incident)}
+      ${row('concepts', 'Concepts', ['/learn/concepts', 'All concepts'], rows.concepts.map(learnTile).join(''))}
+      ${row('components', 'Components', ['/learn/components', 'All components'], rows.components.map(learnTile).join(''))}
+      ${row('problems', 'Practice', ['/problems', 'All problems'], practice.map((a, i) => tile(a, { href: `/problems/${esc(a.slug)}`, label: why(a, i === 0 && resume(a) ? 'Continue solving' : `Problem ${num(a)} · ${groupName(a)}`), sub: 'Draw it on the canvas', done: solved(a), cls: i === 0 ? ' ov-solve' : '' })).join(''), incident)}
     </section>`;
 
     // box 2: every lesson, one section at a time
@@ -94,6 +103,9 @@ export function mount(view) {
       ${SECTIONS.map((s) => `<div class="ov-pane" data-ov-pane="${s.id}"${s.id === tab ? '' : ' hidden'}>${cards(s)}</div>`).join('')}
     </section>`;
 
+    // a redraw (progress from another tab, the list arriving) keeps your place: the focused control and each strip's sideways scroll
+    const was = document.activeElement, focusKey = was && view.contains(was) ? (was.dataset.ovTab ? `[data-ov-tab="${was.dataset.ovTab}"]` : was.matches('a[href]') ? `a[href="${was.getAttribute('href')}"]` : '') : '';
+    const strips = [...view.querySelectorAll('.ov-tiles')].map((t) => t.scrollLeft);
     view.innerHTML = `
     <section class="page ov${locked ? ' locked' : ''}">
       <header class="ov-head">
@@ -105,7 +117,9 @@ export function mount(view) {
       ${box2}
     </section>
     ${footer()}`;
-    view.querySelector('[data-ov-signin]')?.addEventListener('click', () => openSignIn('page'));
+    view.querySelectorAll('.ov-tiles').forEach((t, i) => { if (strips[i]) t.scrollLeft = strips[i]; });
+    if (focusKey) view.querySelector(focusKey)?.focus({ preventScroll: true });
+    view.querySelector('[data-ov-signin]')?.addEventListener('click', () => openSignIn('dashboard'));
     const solve = view.querySelector('.ov-solve');
     solve?.addEventListener('pointerenter', prefetchIslands, { once: true });
     solve?.addEventListener('focus', prefetchIslands, { once: true });
@@ -123,7 +137,9 @@ export function mount(view) {
   // another tab's canvas save or progress redraws Home
   const onStorage = (e) => { if (['tk-lab-v1', 'tk-progress-v1', 'tk-subs-v1', 'tk-r3d-progress'].includes(e.key)) redraw(); };
   addEventListener('storage', onStorage);
-  offAcc = onAccount(() => { if (!accountState().user) redraw(); }); // sign-in turning out to be down: the bar says so
+  // sign-in turning out to be down (or back): the bar says so. Signing in or out is the gate's change, which redraws the page itself
+  let down = signInUnavailable();
+  offAcc = onAccount(() => { const d = signInUnavailable(); if (d !== down && !accountState().user) { down = d; redraw(); } });
   const offGate = watchGate('personal', () => { if (alive) window.tkRefresh?.(); });
   return () => { alive = false; removeEventListener('tk-progress', redraw); removeEventListener('storage', onStorage); offGate?.(); offAcc?.(); };
 }
