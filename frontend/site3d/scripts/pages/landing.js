@@ -150,7 +150,7 @@ export function mount(view, _p, { reduced, go = (h) => { location.href = h; } })
       cvWorld = createWorld(cvStage.querySelector('canvas'), cvStage.querySelector('.overlay'), { reduced, start: 'manual', button: false,
         label: "The URL shortener's starting design in 3D: clients, a load balancer and a server, and the database it still needs. Tap a part to start the problem.",
         onFail: () => cvBoard.classList.remove('is-3d') });
-      lay3d = (instant = true) => { const d = starter3d(cvPhone.matches); cvWorld.setSystem(d.system, { instant }); cvWorld.setState(d.state); cvWorld.setCamera(d.cam, { instant }); };
+      lay3d = () => { const d = starter3d(cvPhone.matches); cvWorld.setSystem(d.system, { instant: true }); cvWorld.setState(d.state); cvWorld.setCamera(d.cam, { instant: true }); };
       cvWorld.setLabelBand(0.94); cvWorld.setLabelTop(8); // a card, not the full-screen story: labels may sit anywhere in it
       lay3d(); onPhone(lay3d); // a phone turned, a window narrowed: the row and the column swap, parts and camera together
       cvWorld.onPick((id) => { if (id) tapCanvas(); });
