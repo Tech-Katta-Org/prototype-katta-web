@@ -6,7 +6,8 @@ import { KIND_PASTEL } from '../palette.js';
 import { listNow, listArticles } from '../articles.js';
 import { accountState, onAccount } from '../account.js';
 import { openSignIn } from '../signin.js';
-import { sectionsHtml, chapterCounts } from './landing-lab.js';
+import { sectionsHtml, chapterCounts, starter3d } from './landing-lab.js';
+import { createWorld, whyNotAuto } from '../world-lazy.js';
 
 /** the parts of this page's system, for the colour key (colours from palette.js) */
 const LEGEND = [['laptop', 'Users', 'mist'], ['server', 'App server', 'sky'], ['kafka', 'Kafka topic', 'lemon'], ['consumer', 'Consumer', 'lime'], ['db', 'SQL database', 'mint']];
@@ -135,10 +136,33 @@ export function mount(view, _p, { reduced, go = (h) => { location.href = h; } })
   const syncSign = () => { if (signBtn) signBtn.hidden = !!accountState().user; };
   const ask = (kind) => { try { sessionStorage.setItem(NEXT_KEY, JSON.stringify({ to: '/home', at: Date.now() })); } catch { /* blocked: the dialog still opens */ } openSignIn(kind); };
   signBtn?.addEventListener('click', () => ask('action'));
-  view.querySelector('.cv-glimpse')?.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-cv]')) return;
-    if (accountState().user) go('/problems/url-shortener'); else ask('problem');
-  });
+  const tapCanvas = () => { if (accountState().user) go('/problems/url-shortener'); else ask('problem'); };
+  view.querySelector('.cv-glimpse')?.addEventListener('click', (e) => { if (e.target.closest('[data-cv]')) tapCanvas(); });
+  // the glimpse's design in 3D (2026-12-07): it starts when the glimpse comes into view, unless the reader chose 2D (even
+  // on the story above, after this page opened) or asked for less motion; then, and wherever 3D fails, the flat row stays.
+  // A tap on a 3D part does what a tap on its flat button does. No buttons of its own (button: false).
+  const cvBoard = view.querySelector('.cv-board'), cvStage = cvBoard?.querySelector('.cv-stage');
+  const cvPhone = matchMedia('(max-width: 760px)');
+  const onPhone = (f, on = true) => { if (cvPhone.addEventListener) cvPhone[on ? 'addEventListener' : 'removeEventListener']('change', f); else cvPhone[on ? 'addListener' : 'removeListener'](f); };
+  let cvWorld = null, cvSeen = null, lay3d = null;
+  if (cvStage) {
+    try {
+      cvWorld = createWorld(cvStage.querySelector('canvas'), cvStage.querySelector('.overlay'), { reduced, start: 'manual', button: false,
+        label: "The URL shortener's starting design in 3D: clients, a load balancer and a server, and the database it still needs. Tap a part to start the problem.",
+        onFail: () => cvBoard.classList.remove('is-3d') });
+      lay3d = () => { const d = starter3d(cvPhone.matches); cvWorld.setSystem(d.system, { instant: true }); cvWorld.setState(d.state); cvWorld.setCamera(d.cam, { instant: true }); };
+      cvWorld.setLabelBand(0.94); cvWorld.setLabelTop(8); // a card, not the full-screen story: labels may sit anywhere in it
+      lay3d(); onPhone(lay3d); // a phone turned, a window narrowed: the row and the column swap, parts and camera together
+      cvWorld.onPick((id) => { if (id) tapCanvas(); });
+      cvWorld.onReady(() => { if (alive) cvBoard.classList.add('is-3d'); });
+      const start = () => { if (!whyNotAuto()) cvWorld.play(); }; // asked at the moment it would start, so a later 2D choice counts
+      if (typeof IntersectionObserver === 'undefined') start();
+      else { cvSeen = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { cvSeen.disconnect(); start(); } }, { rootMargin: '200px' }); cvSeen.observe(cvBoard); }
+    } catch {
+      cvSeen?.disconnect(); if (lay3d) onPhone(lay3d, false); try { cvWorld?.destroy(); } catch { /* gone */ }
+      cvWorld = null; lay3d = null; cvBoard?.classList.remove('is-3d');
+    }
+  }
   const onAcc = () => { syncSign(); const to = signedInNext(); if (to) setTimeout(() => alive && go(to), 0); }; // after this mount, not inside it
   onAcc();
   const offAcc = onAccount(onAcc);
@@ -207,7 +231,7 @@ export function mount(view, _p, { reduced, go = (h) => { location.href = h; } })
   const onScroll2 = () => { if (openId && Math.abs(scrollY - openY) > 80) close(); }; // scrolling moves the story on
   addEventListener('keydown', onKey); addEventListener('scroll', onScroll2, { passive: true });
   root.querySelector('[data-next]').addEventListener('click', () => { const el = root.querySelector('[data-step="1"]'); scrollTo({ top: el.offsetTop + innerHeight * 0.28, behavior: reduced ? 'auto' : 'smooth' }); });
-  return () => { alive = false; offAcc(); try { sessionStorage.removeItem(NEXT_KEY); } catch { /* blocked */ } /* leaving the landing in the app: a sign-in elsewhere does not bring a later visit here to /home */ removeEventListener('scroll', onPast); removeEventListener('resize', measure); document.body.classList.remove('past-story'); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); };
+  return () => { alive = false; offAcc(); try { sessionStorage.removeItem(NEXT_KEY); } catch { /* blocked */ } /* leaving the landing in the app: a sign-in elsewhere does not bring a later visit here to /home */ removeEventListener('scroll', onPast); removeEventListener('resize', measure); document.body.classList.remove('past-story'); cancelAnimationFrame(ringRaf); ring.remove(); pc.remove(); removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll2); offTheme(); story.destroy(); cvSeen?.disconnect(); cvWorld?.destroy(); if (lay3d) onPhone(lay3d, false); };
 }
 
 // the footer: six links since 2026-12-05 (round 2, SITE-REVIEW.md). Home is the sidebar's first row, Warm-ups is a tab of Problems,
