@@ -7,11 +7,16 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VENV="${1:-$HERE/.venv}"
 command -v ffmpeg >/dev/null || { echo "ffmpeg is missing: install it first (apt-get install -y ffmpeg)"; exit 1; }
-[ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
-"$VENV/bin/pip" install -q kokoro-onnx==0.6.1 soundfile
+# a venv whose pip is missing (python3-venv wasn't installed the first time) is broken: make it again
+"$VENV/bin/python" -m pip --version >/dev/null 2>&1 || { rm -rf "$VENV"; python3 -m venv "$VENV"; }
+"$VENV/bin/python" -m pip install -q kokoro-onnx==0.6.1 soundfile
 mkdir -p "$HERE/models"
-for f in kokoro-v1.0.onnx voices-v1.0.bin; do
-  [ -s "$HERE/models/$f" ] || curl -fL --retry 3 -o "$HERE/models/$f" \
-    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
+# exact sizes of the release files: a partial or wrong download is fetched again
+for fs in kokoro-v1.0.onnx:325532387 voices-v1.0.bin:28214398; do
+  f="${fs%%:*}"; size="${fs##*:}"; dst="$HERE/models/$f"
+  [ "$(stat -c %s "$dst" 2>/dev/null || echo 0)" = "$size" ] && continue
+  curl -fL --retry 3 -o "$dst.part" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
+  [ "$(stat -c %s "$dst.part")" = "$size" ] || { echo "$f: wrong size after download"; rm -f "$dst.part"; exit 1; }
+  mv "$dst.part" "$dst"
 done
 echo "Ready. Run: $VENV/bin/python $HERE/standin_voice.py <video folder> [--id reel]"
