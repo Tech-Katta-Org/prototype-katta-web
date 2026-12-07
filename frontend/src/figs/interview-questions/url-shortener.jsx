@@ -37,7 +37,7 @@ base={null} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 3 The table ----------
 
-function RowFig({still,uid=""}){const M=`u3${uid}`,D=pace(12),R=[["4fRk2QxT9mb","…/track/9101?ref=sms","8 Dec 2026"],["pizza-friday","…/offers/pizza-friday","31 Dec 2026"],["2Bi81Kq","…/menu/42","never"]];
+function RowFig({still,uid=""}){const M=`u3${uid}`,D=pace(14),R=[["4fRk2QxT9mb","…/track/9101?ref=sms","8 Dec 2026"],["pizza-friday","…/offers/pizza-friday","31 Dec 2026"],["2Bi81Kq","…/menu/42","never"]];
 const ry=i=>72+i*28;
 const base=<g><Bx x={10} y={92} w={150} h={40} t="GET /pizza-friday" s="from Priya's phone"/><rect x={196} y={44} width={434} height={112} rx="6" fill={BG} stroke={GREY}/>
 <T x={208} y={62} t="code (key)" b/><T x={328} y={62} t="long_url" b/><T x={540} y={62} t="expires_at" b/>
@@ -177,7 +177,7 @@ const caps=[["1 · a link is made in Virginia; its copy to Mumbai is on its way"
 return <Fig still={still} h={266} id={`unt${uid}`} M={M} caps={caps} title="A link opened before its copy arrives. At time zero a link is made in Virginia and the text is sent; its copy to the Mumbai region is on its way. Arjun taps it 100 milliseconds later and Mumbai's copy doesn't have the code yet. Instead of answering 404, Mumbai asks Virginia, gets the long URL and answers 302. The copy then arrives and every later tap is answered in Mumbai. So: ask the home region before answering 404, and cache a 404 for a few seconds at most."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
-function ShardsFig({still,uid=""}){const M=`us${uid}`,D=pace(12),C=[["pizza-friday",2],["4fRk2QxT9mb",0],["2Bi81Kq",3]],cy=[56,104,152],sy=i=>40+i*46;
+function ShardsFig({still,uid=""}){const M=`us${uid}`,D=pace(14),C=[["pizza-friday",2],["4fRk2QxT9mb",0],["2Bi81Kq",3]],cy=[56,104,152],sy=i=>40+i*46;
 const base=<g><Bx x={220} y={86} w={140} h={48} t="hash(code)" s="picks the shard"/>{[0,1,2,3].map(i=><g key={i}><Bx x={460} y={sy(i)} w={170} h={34} t={`Shard ${i}`} s="+ standby, other zone"/></g>)}</g>;
 const go=k=>{const [c,s]=C[k];return <g><Bx x={10} y={cy[k]} w={150} h={30} t={c} c={BLUE} fill={LB}/><Ar x1={162} y1={cy[k]+15} x2={216} y2={98+k*12} m={M} c={GREY}/><Ar x1={362} y1={110} x2={456} y2={sy(s)+17} m={M} c={BLUE}/><rect x={460} y={sy(s)} width={170} height={34} rx="7" fill="none" stroke={BLUE} strokeWidth="2"/>{!still&&<Dot x1={362} x2={456} y={110} y2={sy(s)+17} t0={.1+k*.25} t1={.2+k*.25} dur={D}/>}</g>};
 const s4=<g><T x={10} y={236} t="every open names one code, so every lookup touches exactly one shard" b c={BLUE}/></g>;
