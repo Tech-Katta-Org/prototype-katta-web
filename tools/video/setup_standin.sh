@@ -9,7 +9,9 @@ VENV="${1:-$HERE/.venv}"
 command -v ffmpeg >/dev/null || { echo "ffmpeg is missing: install it first (apt-get install -y ffmpeg)"; exit 1; }
 # a venv whose pip is missing (python3-venv wasn't installed the first time) is broken: make it again
 if ! "$VENV/bin/python" -m pip --version >/dev/null 2>&1; then
-  [ -f "$VENV/pyvenv.cfg" ] && rm -rf "$VENV"              # only ever delete a folder that is a venv
+  if [ -f "$VENV/pyvenv.cfg" ]; then rm -rf "$VENV"         # a venv without pip: make it again
+  elif [ -e "$VENV" ] && [ -n "$(ls -A "$VENV")" ]; then echo "$VENV exists and is not a venv: pass another path"; exit 1
+  fi
   python3 -m venv "$VENV"
 fi
 "$VENV/bin/python" -m pip install -q kokoro-onnx==0.6.1 soundfile
