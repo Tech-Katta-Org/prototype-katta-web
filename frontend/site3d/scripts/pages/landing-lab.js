@@ -1,10 +1,13 @@
 // The sections of the landing under the 3D story: a glimpse of the design canvas, then one closing block (free while in beta,
 // sign in, and a line to the paths on /start). Since 2026-12-05 (round 2, SITE-REVIEW.md) the three path cards are that one
 // line: /start has the paths in full.
-// The glimpse is the canvas every problem opens in (the React island, /3d/islands), drawn as plain HTML in its own layout: its
-// parts rail (Edge, Compute, Data), the URL shortener's starting design and its "1 thing to fix" bar. It loads nothing extra,
-// so the landing's first view keeps its budget. Every part, arrow and button in it is a button: tapping one asks for the
-// sign-in (landing.js wires the taps; owner, 2026-12-05). It replaced the "Fix the failing system" chart demo.
+// The glimpse is the canvas every problem opens in (the React island, /3d/islands): its parts rail (Edge, Compute, Data), the
+// URL shortener's starting design and its "1 thing to fix" bar. Since 2026-12-07 the design is drawn in 3D (owner: "a 2d
+// canvas is not attractive, have a 3d canvas there"): the same engine and pastels as the story above, started when the
+// glimpse scrolls into view (world-lazy.js, so the first view keeps its budget). The flat HTML row stays underneath: it is
+// what shows until the 3D is live, and the whole look where 3D can't run (no WebGL, less motion asked for, 2D chosen).
+// Every part, arrow and button is a button: tapping one asks for the sign-in (landing.js wires the taps; owner,
+// 2026-12-05). It replaced the "Fix the failing system" chart demo.
 import { esc } from '../ui.js';
 import { KIND_PASTEL } from '../palette.js';
 
@@ -21,6 +24,21 @@ export const STARTER = {
   arrows: ['HTTPS', 'REST'],
   fix: 'Server reaches no database: draw an arrow from it to the store that keeps links.',
 };
+/** the same starting design as 3D parts: clients → load balancer → server, and the database it lacks (pulsing, its path
+ *  failing). Ids are the names landing.js answers a tap with. Wide screens lay it out as a row; phones (a tall, narrow
+ *  board) stand it up as a column that comes toward you, the missing database nearest. */
+export function starter3d(phone = false) {
+  const names = ['Clients', 'Load Balancer', 'Server', 'Database'], kinds = ['laptop', 'lb', 'server', 'db'];
+  const parts = Object.fromEntries(names.map((n, i) => [n, { kind: kinds[i], name: n, x: phone ? 0 : i * 4.2, z: phone ? (i - 1.5) * 4.6 : 0 }]));
+  return {
+    system: { parts, paths: { https: ['Clients', 'Load Balancer'], rest: ['Load Balancer', 'Server'], missing: ['Server', 'Database'] } },
+    state: {
+      parts: { Clients: 'ok', 'Load Balancer': 'ok', Server: 'warn', Database: 'alert' }, paths: { missing: 'alert' },
+      labels: { Clients: ['users'], 'Load Balancer': ['HTTPS in, REST out'], Server: ['2 × m5.large', 'warn'], Database: ['Add a database', 'alert'] }, speed: 0.8,
+    },
+    cam: phone ? { t: [-0.6, 2.6], dist: 31, az: 16, el: 44 } : { t: [6.3, 0], dist: 25, az: 28, el: 30 },
+  };
+}
 const dot = (kind) => `<i class="cv-ico" style="--c:var(--${KIND_PASTEL[kind] || 'lilac'});--e:var(--${KIND_PASTEL[kind] || 'lilac'}-edge)" aria-hidden="true"></i>`;
 
 /** how many articles each chapter of the story talks about, from the article list (the "start here" guides are not questions) */
@@ -41,6 +59,7 @@ export function canvasHtml() {
       <div class="cv-body">
         <div class="cv-rail" aria-label="Parts to add">${RAIL.map(([g, items]) => `<p class="cv-group mono">${g}</p>${items.map(([n, k]) => `<button type="button" class="cv-part" data-cv="${esc(n)}">${dot(k)}<span>${esc(n)}</span></button>`).join('')}`).join('')}</div>
         <div class="cv-board">
+          <div class="cv-stage"><canvas></canvas><div class="overlay" aria-hidden="true"></div></div>
           <div class="cv-flow">${node(a)}${arrow(STARTER.arrows[0])}${node(b)}${arrow(STARTER.arrows[1])}${node(c)}<span class="cv-arrow cv-missing" aria-hidden="true"><i></i><span class="mono">?</span><i></i></span><button type="button" class="cv-node cv-ghost" data-cv="Database"><span class="cv-nm"><b>Add a database</b><span>Data</span></span></button></div>
         </div>
       </div>

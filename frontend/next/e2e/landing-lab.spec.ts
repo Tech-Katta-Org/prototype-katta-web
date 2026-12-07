@@ -31,7 +31,9 @@ test("landing: today's hero is kept, and the canvas glimpse asks for the sign-in
   await page.locator("#demo").scrollIntoViewIfNeeded();
   await expect(page.locator(".cv-glimpse")).toBeVisible();
   await expect(page.locator(".cv-fix")).toContainText("1 thing to fix");
-  await expect(page.locator('.cv-node[data-cv="Server"]')).toBeVisible();
+  // the starting design is drawn flat until the 3D takes over (2026-12-07), so it is in the page either way
+  await expect(page.locator('.cv-node[data-cv="Server"]')).toBeAttached();
+  await expect(page.locator(".cv-stage canvas")).toBeAttached();
   // a tap on a part opens the sign-in, and remembers to go to the dashboard afterwards
   await page.locator('.cv-part[data-cv="Database"]').click();
   await expect(page.locator('.signin[role="dialog"]')).toBeVisible();
@@ -49,7 +51,7 @@ test("signed in, a tap on the canvas glimpse opens the real problem", async ({ p
   await signedIn(page);
   await page.goto("/");
   await page.locator("#demo").scrollIntoViewIfNeeded();
-  await page.locator('.cv-node[data-cv="Server"]').click();
+  await page.locator('.cv-part[data-cv="Server"]').click(); // the rail: visible whether the design is flat or 3D
   await expect(page).toHaveURL(/\/problems\/url-shortener$/);
 });
 
