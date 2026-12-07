@@ -11,3 +11,7 @@ node_modules/
 .wrangler/
 site3d-dist/
 site3d-figs/
+
+# Stand-in voice: local venv and model files (tools/video/setup_standin.sh)
+tools/video/.venv/
+tools/video/models
