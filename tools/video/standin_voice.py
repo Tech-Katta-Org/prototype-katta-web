@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.environ.get('KOKORO_MODELS', os.path.join(HERE, 'models'))
 VOICE, SPEED, GAP = os.environ.get('KOKORO_VOICE', 'af_heart'), 1.0, 0.28   # pause between sentences (s)
 
-ABBR = {'e.g.', 'i.e.', 'mr.', 'mrs.', 'dr.', 'approx.'}   # a final dot that never ends a sentence
+ABBR = {'e.g.', 'i.e.', 'vs.', 'mr.', 'mrs.', 'dr.', 'approx.'}   # a final dot that never ends a sentence
 WRAP = '()[]"\'\u201c\u201d\u2018\u2019'
 
 def sentences(text):
