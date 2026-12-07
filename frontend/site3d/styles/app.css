@@ -1630,12 +1630,14 @@ body.past-story .play3d { visibility: hidden; }
 .cv-board { position: relative; display: flex; align-items: center; justify-content: center; padding: 28px 22px;
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.2px); background-size: 18px 18px; }
 .cv-flow { display: flex; align-items: center; flex-wrap: nowrap; }
-/* the design in 3D (2026-12-07): the stage lies over the board; while it loads, and where 3D can't run, the flat row shows */
-.cv-board { min-height: 360px; }
+/* the design in 3D (2026-12-07): the stage lies over the board. landing.js adds .is-3d once the 3D is live (a class, not
+   :has, so older browsers never show both); until then, and wherever 3D can't run, the flat row shows. The flat buttons
+   stay in the tab order: a keyboard user who reaches one sees the flat row over the 3D. */
 .cv-stage { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
 .cv-stage canvas { display: block; width: 100%; height: 100%; }
-.cv-stage[data-three="on"] { opacity: 1; pointer-events: auto; }
-.cv-board:has(.cv-stage[data-three="on"]) .cv-flow { visibility: hidden; }
+.cv-board.is-3d .cv-stage { opacity: 1; pointer-events: auto; }
+.cv-board.is-3d .cv-flow { opacity: 0; }
+.cv-board.is-3d .cv-flow:focus-within { opacity: 1; position: relative; z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .cv-stage { transition: none; } }
 .cv-node { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; min-width: 150px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line-2, var(--line));
   background: var(--page); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
