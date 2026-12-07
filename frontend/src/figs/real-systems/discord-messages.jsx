@@ -188,16 +188,16 @@ return <Fig still={still} h={252} id={`drs${uid}`} caps={caps} title="What chang
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 export const FIGS={
-"dm-timeline":{C:TimelineFig,ar:640/238,title:()=>"177 NODES, THEN 72"},
-"dm-snowflake":{C:SnowflakeFig,ar:640/228,title:()=>"AN ID THAT SORTS BY TIME"},
-"dm-partition":{C:PartitionFig,ar:640/240,title:()=>"ONE PARTITION PER CHANNEL, PER WINDOW"},
-"dm-lsm":{C:LsmFig,ar:640/254,title:()=>"CHEAP WRITES, COSTLIER READS"},
-"dm-hot":{C:HotFig,ar:640/254,title:()=>"ONE BUSY CHANNEL, MANY SLOW READS"},
+"discord-timeline":{C:TimelineFig,ar:640/238,title:()=>"177 NODES, THEN 72"},
+"discord-snowflake":{C:SnowflakeFig,ar:640/228,title:()=>"AN ID THAT SORTS BY TIME"},
+"discord-partition":{C:PartitionFig,ar:640/240,title:()=>"ONE PARTITION PER CHANNEL, PER WINDOW"},
+"discord-lsm":{C:LsmFig,ar:640/254,title:()=>"CHEAP WRITES, COSTLIER READS"},
+"discord-hot":{C:HotFig,ar:640/254,title:()=>"ONE BUSY CHANNEL, MANY SLOW READS"},
 "discord-coalesce":{C:CoalesceFig,ar:640/276,title:()=>"MANY READS, ONE QUERY"},
-"dm-route":{C:RouteFig,ar:640/256,title:()=>"THE SAME CHANNEL, THE SAME INSTANCE"},
-"dm-shards":{C:ShardsFig,ar:640/244,title:()=>"NO PAUSES, NO SHARED HEAP"},
-"dm-superdisk":{C:SuperDiskFig,ar:640/246,title:()=>"LOCAL SPEED, NETWORK DURABILITY"},
-"dm-migrate":{C:MigrateFig,ar:640/244,title:()=>"TRILLIONS OF MESSAGES IN NINE DAYS"},
-"dm-shadow":{C:ShadowFig,ar:640/248,title:()=>"COMPARE, THEN SWITCH"},
-"dm-results":{C:ResultsFig,ar:640/252,title:()=>"BEFORE AND AFTER"},
+"discord-route":{C:RouteFig,ar:640/256,title:()=>"THE SAME CHANNEL, THE SAME INSTANCE"},
+"discord-shards":{C:ShardsFig,ar:640/244,title:()=>"NO PAUSES, NO SHARED HEAP"},
+"discord-superdisk":{C:SuperDiskFig,ar:640/246,title:()=>"LOCAL SPEED, NETWORK DURABILITY"},
+"discord-migrate":{C:MigrateFig,ar:640/244,title:()=>"TRILLIONS OF MESSAGES IN NINE DAYS"},
+"discord-shadow":{C:ShadowFig,ar:640/248,title:()=>"COMPARE, THEN SWITCH"},
+"discord-results":{C:ResultsFig,ar:640/252,title:()=>"BEFORE AND AFTER"},
 };
