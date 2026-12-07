@@ -1,0 +1,26 @@
+{
+  "title": "Four round trips (Instagram reel, Networking for system design)",
+  "voice": { "name": "Ava - Clear Warm Educator (American)", "voice_id": "Qm3vYqvY6yNUsbo2dIyn", "model": "eleven_v4" },
+  "format": { "width": 1080, "height": 1920, "fps": 30, "holdAfterVoice": 1.6 },
+  "narration": "Your app is slow before your server even starts. Priya taps Track. Before her request arrives, her phone pays for four round trips. DNS, to find the server. TCP, to connect. TLS, to agree on keys. Then, the request. On 4G, that's a quarter of a second, gone. The fix? Keep the connection open, so every next request costs one round trip. In a system design interview, count round trips first. Learn it free, at tech dot katta dot cc.",
+  "captions": [
+    "Your app is slow", "before your server", "even starts.",
+    "Priya taps Track.",
+    "Before her request arrives,", "her phone pays for", "four round trips.",
+    "DNS, to find", "the server.", "TCP, to connect.", "TLS, to agree", "on keys.", "Then, the request.",
+    "On 4G,", "that's a quarter", "of a second, gone.",
+    "The fix?", "Keep the connection open,", "so every next request", "costs one round trip.",
+    "In a system", "design interview,", "count round trips first.",
+    "Learn it free,", "at tech.katta.cc"
+  ],
+  "beats": [
+    { "at": "0.0", "words": "Your app is slow before your server even starts.", "visual": "Hook: three lines of 108 px text, 'before your server' in lilac, on frame 1; slow scale 1.04 to 1, pulsing glow, an indeterminate 'loading' bar. No captions (the hook is the caption)." },
+    { "at": "3.4", "words": "Priya taps Track.", "visual": "Phone mock-up (Zotato, order #9101), 'New York' pill, tap ripple on 'Track order'." },
+    { "at": "5.0", "words": "Before her request arrives, her phone pays for four round trips.", "visual": "Swim lanes Phone (New York) / Server (Virginia); the waiting request chip drops into slot 4; big '4 round trips'; slots 1-3 appear." },
+    { "at": "9.4", "words": "DNS ... TCP ... TLS ... Then, the request.", "visual": "One round-trip row per word (arrow out, arrow back, ~60 ms); running total 0, 60, 120, 180, 240 ms." },
+    { "at": "18.6", "words": "On 4G, that's a quarter of a second, gone.", "visual": "Total turns alert red, 'before the server does any work'; rows 1-3 dim." },
+    { "at": "22.3", "words": "The fix? Keep the connection open, so every next request costs one round trip.", "visual": "Rows collapse into a solid 'connection open' pipe; three request dots travel it; '1 round trip, ~60 ms'." },
+    { "at": "27.8", "words": "In a system design interview, count round trips first.", "visual": "'IN THE INTERVIEW' card, 'Count round trips first.' lit word by word, DNS/TCP/TLS/Request chips." },
+    { "at": "31.4", "words": "Learn it free, at tech dot katta dot cc.", "visual": "End card: tech.katta.cc, 'Free lesson' / 'Networking for system design', 'link in bio', Tech Katta wordmark; held to 36.0 s." }
+  ]
+}
