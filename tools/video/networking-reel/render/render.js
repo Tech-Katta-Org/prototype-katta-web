@@ -29,7 +29,8 @@ async function segment(f0, f1, outf) {
     const buf = await p.screenshot({ type: 'jpeg', quality: 95 });
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
   }
-  ff.stdin.end(); await new Promise(r => ff.on('close', r)); await b.close();
+  ff.stdin.end(); const code = await new Promise(r => ff.on('close', r)); await b.close();
+  if (code !== 0) throw new Error(`ffmpeg exited ${code} for ${outf}`);
 }
 
 (async () => {
@@ -53,12 +54,13 @@ async function segment(f0, f1, outf) {
   }
   // video: split the frames over parallel browsers, then join the segments without re-encoding
   const jobs = +opt('--jobs', 4), n = TL.frames, per = Math.ceil(n / jobs), tmp = path.join(V, 'out/seg'); fs.mkdirSync(tmp, { recursive: true });
-  const t0 = Date.now(), parts = [];
+  const t0 = Date.now(), parts = Array.from({ length: jobs }, (_, j) => path.join(tmp, `seg${j}.mp4`));
   await Promise.all(Array.from({ length: jobs }, (_, j) => new Promise((res, rej) => {
-    const f0 = j * per, f1 = Math.min(n, f0 + per), f = path.join(tmp, `seg${j}.mp4`); parts.push(f);
-    cp.spawn('node', [__filename, '--segment', f0, '--to', f1, '--out', f], { stdio: 'inherit' }).on('close', c => c ? rej(new Error('segment ' + j + ' failed')) : res());
+    const f0 = j * per, f1 = Math.min(n, f0 + per);
+    cp.spawn('node', [__filename, '--segment', f0, '--to', f1, '--out', parts[j]], { stdio: 'inherit' })
+      .on('error', rej).on('close', (c, sig) => c !== 0 || sig ? rej(new Error('segment ' + j + ' failed')) : res());
   })));
-  fs.writeFileSync(path.join(tmp, 'list.txt'), parts.sort().map(f => `file '${f}'`).join('\n'));
+  fs.writeFileSync(path.join(tmp, 'list.txt'), parts.map(f => `file '${f}'`).join('\n'));
   cp.execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-c', 'copy', path.join(V, 'out/video-noaudio.mp4')]);
   console.log('video done', ((Date.now() - t0) / 1000).toFixed(0) + 's');
 })().catch(e => { console.error(e); process.exit(1); });
