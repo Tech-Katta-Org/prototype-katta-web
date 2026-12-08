@@ -13,6 +13,7 @@ SCENES.reel = S => {
   // ================================================================ 1. hook (frame 1 already shows it)
   const cPriya = cue('Priya');
   const tHookOut = cPriya - .55;                                   // the hook is gone (0.25 s) before the phone arrives
+  window.COVER_AT = Math.max(0, tHookOut - .15);                   // render.js --cover: the hook, settled, before it leaves
   const hookG = S.mk('', 'inset:0');
   const glow = S.mk('', 'left:90px;top:400px;width:900px;height:820px;background:radial-gradient(closest-side, rgba(61,220,151,.32), transparent 100%)', hookG);
   S.mk(mark(60, 50), 'left:0;width:1080px;top:330px;display:flex;justify-content:center;align-items:center;gap:20px', hookG);

@@ -63,7 +63,7 @@
   // ---------------------------------------------------------------- captions (word highlight)
   const capWrap = document.createElement('div'); capWrap.id = 'cap'; capWrap.innerHTML = '<div class="pill"></div>'; S.stage.appendChild(capWrap);
   const pill = capWrap.firstChild; let lastCap = -1, lastHi = -2, spans = [];
-  S.capFrom = 2.4; // the hook is its own caption: captions start just after "wrong." (ends 2.21 s; "Priya" at 2.51 s)
+  S.capFrom = S.cue('Priya') - .1; // the hook is its own caption: captions start at "Priya", just after "wrong."
   const caps = D.caps.filter(c => c.start >= S.capFrom - .3);
   const capEnd = caps.map((c, i) => Math.min(c.end + .22, i + 1 < caps.length ? caps[i + 1].start - .03 : c.end + .22));
   const capFn = t => {
