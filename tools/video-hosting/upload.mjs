@@ -23,7 +23,8 @@ async function put(name, body) {
       if (r.ok) return;
       status = r.status;
     } catch (e) { status = e.cause?.code || e.message; } // a dropped connection is retried like a 5xx
-    if (attempt >= 4 || status === 403 || status === 400) throw new Error(`${name}: ${status}`);
+    const retryable = typeof status !== 'number' || status >= 500 || status === 429; // network errors, 5xx, 429
+    if (!retryable || attempt >= 4) throw new Error(`${name}: ${status}`);
     await new Promise((s) => setTimeout(s, 1000 * 2 ** attempt));
   }
 }

@@ -10,10 +10,8 @@
 // VIDEO_SIGNING_KEY: "<expiry unix seconds>.<base64url HMAC-SHA256 of '<slug>.<expiry>'>". Until that key
 // is set, paid videos are refused.
 
-const TYPES = {
-  m3u8: 'application/vnd.apple.mpegurl', ts: 'video/mp2t', m4s: 'video/iso.segment', mp4: 'video/mp4',
-  jpg: 'image/jpeg', png: 'image/png', vtt: 'text/vtt; charset=utf-8', json: 'application/json',
-};
+// only what package.sh makes (MPEG-TS segments, playlists, a poster) and meta.json
+const TYPES = { m3u8: 'application/vnd.apple.mpegurl', ts: 'video/mp2t', jpg: 'image/jpeg', vtt: 'text/vtt; charset=utf-8', json: 'application/json' };
 const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const FILE = /^[a-z0-9][a-z0-9_.-]{0,80}$/i;
 const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js';
@@ -73,6 +71,7 @@ async function upload(request, env, key) {
   if (top !== 'videos' || !SLUG.test(slug || '') || !FILE.test(file || '') || rest.length) return text(400, 'bad key');
   const ext = key.split('.').pop().toLowerCase();
   if (!TYPES[ext]) return text(400, 'bad type');
+  if (!request.headers.get('content-length')) return text(411, 'length required'); // R2 needs a known length
   await env.VIDEOS.put(key, request.body, { httpMetadata: { contentType: TYPES[ext] } });
   if (file === 'meta.json') metaCache.delete(slug);
   return text(201, 'stored');
@@ -92,15 +91,11 @@ async function stream(request, env, ctx, slug, file) {
     const cached = await caches.default.match(cacheKey);
     if (cached) return cached;
   }
-  const obj = await env.VIDEOS.get(`videos/${slug}/${file}`);
+  const head = request.method === 'HEAD';
+  const obj = head ? await env.VIDEOS.head(`videos/${slug}/${file}`) : await env.VIDEOS.get(`videos/${slug}/${file}`);
   if (!obj) return text(404, 'not found');
-  let body = obj.body;
-  if (!free && ext === 'm3u8') {
-    // a native HLS player (older iOS Safari, TVs) resolves the playlists' relative URIs without our query:
-    // put the token on every one of them
-    const t = encodeURIComponent(new URL(request.url).searchParams.get('t'));
-    body = (await obj.text()).split('\n').map((l) => (l && !l.startsWith('#') ? `${l.trim()}?t=${t}` : l)).join('\n');
-  }
+  let body = head ? null : obj.body;
+  if (!head && !free && ext === 'm3u8') body = withToken(await obj.text(), new URL(request.url).searchParams.get('t'));
   const response = new Response(body, {
     headers: {
       'content-type': TYPES[ext],
@@ -109,8 +104,21 @@ async function stream(request, env, ctx, slug, file) {
       etag: obj.httpEtag,
     },
   });
-  if (free) ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+  if (free && !head) ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
   return response;
+}
+
+// A native HLS player (older iOS Safari, TVs) resolves a playlist's URIs without our query, so a paid
+// playlist gets the token written onto every URI: the plain URI lines and URI="..." inside tags.
+function withToken(playlist, token) {
+  const t = encodeURIComponent(token);
+  const add = (uri) => `${uri}${uri.includes('?') ? '&' : '?'}t=${t}`;
+  return playlist.split(/\r?\n/).map((line) => {
+    const l = line.trim();
+    if (!l) return l;
+    if (l.startsWith('#')) return l.replace(/URI="([^"]+)"/g, (_, uri) => `URI="${add(uri)}"`);
+    return add(l);
+  }).join('\n');
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -148,13 +156,18 @@ if (window.Hls && Hls.isSupported()) {
 
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const parts = url.pathname.split('/').filter(Boolean);
-    if (request.method === 'PUT' && parts[0] === '_upload') return upload(request, env, parts.slice(1).join('/'));
-    if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'method not allowed');
-    if (parts[0] === 'watch' && parts.length === 2 && SLUG.test(parts[1])) return watch(request, env, parts[1]);
-    if (parts[0] === 'v' && parts.length === 3 && SLUG.test(parts[1]) && FILE.test(parts[2])) return stream(request, env, ctx, parts[1], parts[2]);
-    if (url.pathname === '/') return text(200, 'Tech Katta videos');
-    return text(404, 'not found');
+    try { return await route(request, env, ctx); }
+    catch { return text(500, 'error'); } // an R2 fault: a plain 500, nothing internal
   },
 };
+
+async function route(request, env, ctx) {
+  const url = new URL(request.url);
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (request.method === 'PUT' && parts[0] === '_upload') return upload(request, env, parts.slice(1).join('/'));
+  if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'method not allowed');
+  if (parts[0] === 'watch' && parts.length === 2 && SLUG.test(parts[1])) return watch(request, env, parts[1]);
+  if (parts[0] === 'v' && parts.length === 3 && SLUG.test(parts[1]) && FILE.test(parts[2])) return stream(request, env, ctx, parts[1], parts[2]);
+  if (url.pathname === '/') return text(200, 'Tech Katta videos');
+  return text(404, 'not found');
+}

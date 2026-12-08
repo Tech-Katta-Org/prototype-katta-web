@@ -1,0 +1,23 @@
+name: Video hosting
+
+on:
+  pull_request:
+    paths: ['tools/video-hosting/**', '.github/workflows/video-hosting.yml']
+  push:
+    branches: [main]
+    paths: ['tools/video-hosting/**', '.github/workflows/video-hosting.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test the video Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: node --check tools/video-hosting/worker.js && node --check tools/video-hosting/upload.mjs && bash -n tools/video-hosting/package.sh
+      - run: node --test tools/video-hosting/worker.test.js

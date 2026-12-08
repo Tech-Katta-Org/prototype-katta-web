@@ -19,6 +19,9 @@ The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
   videos are refused). The Worker writes the token onto every URI in a paid playlist, so hls.js and native HLS
   players both send it. The token is checked on every request, so its **expiry must outlast the video**: the API
   should give at least the video's length plus an hour (a day is fine).
+- **Changing a video between free and paid needs a new slug.** Free files are cached for a year at the edge and in
+  browsers, and each Worker instance remembers `meta.json` for a minute, so editing `meta.json` in place doesn't
+  lock a video that was free.
 - Uploads need the header `x-upload-token`. The Worker holds only its SHA-256 (`UPLOAD_TOKEN_SHA256`, a plain
   variable: a hash is not a secret). Never write the token itself anywhere.
 

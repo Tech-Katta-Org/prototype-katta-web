@@ -8,6 +8,8 @@ set -euo pipefail
 in="${1:?usage: package.sh <video.mp4> <out-dir>}"; out="${2:?usage: package.sh <video.mp4> <out-dir>}"
 [ -f "$in" ] || { echo "no such file: $in" >&2; exit 1; }
 mkdir -p "$out"
+# a leftover segment from an older cut would be uploaded with the new one
+[ -z "$(ls -A "$out")" ] || { echo "$out is not empty: use a new folder" >&2; exit 1; }
 # diagrams and text compress well: these rates are kept modest, and capped so a busy scene can't spike
 ffmpeg -hide_banner -loglevel error -y -i "$in" \
   -filter_complex "[0:v]split=4[a][b][c][d];[a]scale=-2:1080[v0];[b]scale=-2:720[v1];[c]scale=-2:480[v2];[d]scale=-2:360[v3]" \
@@ -22,5 +24,6 @@ ffmpeg -hide_banner -loglevel error -y -i "$in" \
   -hls_segment_filename "$out/r%v_%04d.ts" -master_pl_name master.m3u8 \
   -var_stream_map "v:0,a:0 v:1,a:1 v:2,a:2 v:3,a:3" "$out/r%v.m3u8"
 # the poster: a frame a few seconds in (past any fade from black)
-ffmpeg -hide_banner -loglevel error -y -ss 3 -i "$in" -frames:v 1 -vf scale=-2:720 -q:v 3 "$out/poster.jpg"
+ffmpeg -hide_banner -loglevel error -y -ss 3 -i "$in" -frames:v 1 -vf scale=-2:720 -q:v 3 "$out/poster.jpg" || true
+[ -s "$out/poster.jpg" ] || ffmpeg -hide_banner -loglevel error -y -i "$in" -frames:v 1 -vf scale=-2:720 -q:v 3 "$out/poster.jpg"
 echo "packaged: $(ls "$out" | wc -l) files, $(du -sh "$out" | cut -f1) in $out"
