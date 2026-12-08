@@ -3,6 +3,7 @@
 #   bash tools/video-hosting/package.sh <video.mp4> <out-dir>
 # Writes <out-dir>/master.m3u8, four renditions (1080p, 720p, 480p, 360p; 6-second segments) and poster.jpg.
 # Only finished videos with the real voice belong on the site; never package a stand-in draft for upload.
+# For the 16:9, 1080p article videos with sound. Reels (9:16) are not hosted here.
 set -euo pipefail
 in="${1:?usage: package.sh <video.mp4> <out-dir>}"; out="${2:?usage: package.sh <video.mp4> <out-dir>}"
 [ -f "$in" ] || { echo "no such file: $in" >&2; exit 1; }
@@ -11,7 +12,7 @@ mkdir -p "$out"
 ffmpeg -hide_banner -loglevel error -y -i "$in" \
   -filter_complex "[0:v]split=4[a][b][c][d];[a]scale=-2:1080[v0];[b]scale=-2:720[v1];[c]scale=-2:480[v2];[d]scale=-2:360[v3]" \
   -map "[v0]" -map "[v1]" -map "[v2]" -map "[v3]" -map 0:a -map 0:a -map 0:a -map 0:a \
-  -c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -sc_threshold 0 -g 48 -keyint_min 48 \
+  -c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -sc_threshold 0 -force_key_frames "expr:gte(t,n_forced*6)" \
   -b:v:0 3000k -maxrate:v:0 3600k -bufsize:v:0 6000k \
   -b:v:1 1600k -maxrate:v:1 1900k -bufsize:v:1 3200k \
   -b:v:2 800k  -maxrate:v:2 950k  -bufsize:v:2 1600k \

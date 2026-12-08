@@ -16,7 +16,9 @@ The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
   place: upload a new cut under a new slug, e.g. `redis-v2`).
 - **Paid:** each request needs `?t=<expiry>.<signature>`, an HMAC-SHA256 of `<slug>.<expiry>` keyed with the Worker
   secret `VIDEO_SIGNING_KEY`. The API will issue these to signed-in users (follow-up; until the secret exists, paid
-  videos are refused). The player page passes the token on to every playlist and segment request.
+  videos are refused). The Worker writes the token onto every URI in a paid playlist, so hls.js and native HLS
+  players both send it. The token is checked on every request, so its **expiry must outlast the video**: the API
+  should give at least the video's length plus an hour (a day is fine).
 - Uploads need the header `x-upload-token`. The Worker holds only its SHA-256 (`UPLOAD_TOKEN_SHA256`, a plain
   variable: a hash is not a secret). Never write the token itself anywhere.
 

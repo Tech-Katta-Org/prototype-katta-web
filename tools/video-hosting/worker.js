@@ -36,35 +36,45 @@ function same(a, b) {
 
 // meta.json per video, kept in memory for a minute so a playback doesn't read it once per segment
 const metaCache = new Map();
+const META_MAX = 500; // made-up slugs must not grow memory without bound
 async function metaOf(env, slug) {
   const hit = metaCache.get(slug);
   if (hit && hit.until > Date.now()) return hit.meta;
+  metaCache.delete(slug);
   const obj = await env.VIDEOS.get(`videos/${slug}/meta.json`);
   let meta = null;
   if (obj) { try { meta = await obj.json(); } catch { meta = null; } }
   if (meta && meta.access !== 'free' && meta.access !== 'paid') meta = null;
   // a missing video is remembered only briefly, so a fresh upload shows up within seconds everywhere
+  if (metaCache.size >= META_MAX) metaCache.delete(metaCache.keys().next().value); // the oldest entry
   metaCache.set(slug, { meta, until: Date.now() + (meta ? 60_000 : 5_000) });
   return meta;
 }
 
+// The API issues tokens that outlast the video (README: expiry at least the video's length plus an hour);
+// every playlist and segment request is checked against it.
+let signingKey = null, signingKeyFor = '';
 async function tokenOk(env, slug, token) {
   if (!env.VIDEO_SIGNING_KEY || !token) return false;
   const [exp, sig] = String(token).split('.');
   if (!/^\d{9,11}$/.test(exp || '') || !sig || Number(exp) < Date.now() / 1000) return false;
-  const key = await crypto.subtle.importKey('raw', enc.encode(env.VIDEO_SIGNING_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return same(b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`${slug}.${exp}`))), sig);
+  if (signingKeyFor !== env.VIDEO_SIGNING_KEY) {
+    signingKey = await crypto.subtle.importKey('raw', enc.encode(env.VIDEO_SIGNING_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    signingKeyFor = env.VIDEO_SIGNING_KEY;
+  }
+  return same(b64url(await crypto.subtle.sign('HMAC', signingKey, enc.encode(`${slug}.${exp}`))), sig);
 }
 
 async function upload(request, env, key) {
   const given = request.headers.get('x-upload-token') || '';
   if (!env.UPLOAD_TOKEN_SHA256 || !given) return text(403, 'forbidden');
-  if (!same(hex(await crypto.subtle.digest('SHA-256', enc.encode(given))), env.UPLOAD_TOKEN_SHA256)) return text(403, 'forbidden');
-  if (!/^videos\/[a-z0-9][a-z0-9-]{0,80}\/[a-z0-9][a-z0-9_.-]{0,80}$/i.test(key)) return text(400, 'bad key');
+  if (!same(hex(await crypto.subtle.digest('SHA-256', enc.encode(given))), env.UPLOAD_TOKEN_SHA256.trim().toLowerCase())) return text(403, 'forbidden');
+  const [top, slug, file, ...rest] = key.split('/');
+  if (top !== 'videos' || !SLUG.test(slug || '') || !FILE.test(file || '') || rest.length) return text(400, 'bad key');
   const ext = key.split('.').pop().toLowerCase();
   if (!TYPES[ext]) return text(400, 'bad type');
   await env.VIDEOS.put(key, request.body, { httpMetadata: { contentType: TYPES[ext] } });
-  if (key.endsWith('/meta.json')) metaCache.delete(key.split('/')[1]);
+  if (file === 'meta.json') metaCache.delete(slug);
   return text(201, 'stored');
 }
 
@@ -84,7 +94,14 @@ async function stream(request, env, ctx, slug, file) {
   }
   const obj = await env.VIDEOS.get(`videos/${slug}/${file}`);
   if (!obj) return text(404, 'not found');
-  const response = new Response(obj.body, {
+  let body = obj.body;
+  if (!free && ext === 'm3u8') {
+    // a native HLS player (older iOS Safari, TVs) resolves the playlists' relative URIs without our query:
+    // put the token on every one of them
+    const t = encodeURIComponent(new URL(request.url).searchParams.get('t'));
+    body = (await obj.text()).split('\n').map((l) => (l && !l.startsWith('#') ? `${l.trim()}?t=${t}` : l)).join('\n');
+  }
+  const response = new Response(body, {
     headers: {
       'content-type': TYPES[ext],
       'cache-control': free ? 'public, max-age=31536000, immutable' : 'private, max-age=300',
@@ -113,9 +130,9 @@ async function watch(request, env, slug) {
 </head><body><video id="v" controls playsinline preload="metadata" poster="/v/${slug}/poster.jpg${q}"></video>
 <script src="${HLS_JS}" integrity="${HLS_SRI}" crossorigin="anonymous"></script>
 <script>
-const v = document.getElementById('v'), src = ${JSON.stringify(src)}, q = ${JSON.stringify(q)};
+const v = document.getElementById('v'), src = ${JSON.stringify(src)};
 if (window.Hls && Hls.isSupported()) {
-  const hls = new Hls({ xhrSetup: (xhr, url) => { if (q && !url.includes('?t=')) xhr.open('GET', url + q, true); } });
+  const hls = new Hls(); // paid playlists already carry the token on every URI
   hls.loadSource(src); hls.attachMedia(v);
 } else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; }
 </script></body></html>`;

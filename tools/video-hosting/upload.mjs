@@ -17,9 +17,13 @@ if (!files.includes('master.m3u8')) { console.error('no master.m3u8 in', dir); p
 
 async function put(name, body) {
   for (let attempt = 1; ; attempt++) {
-    const r = await fetch(`${base}/_upload/videos/${slug}/${name}`, { method: 'PUT', headers: { 'x-upload-token': token }, body });
-    if (r.ok) return;
-    if (attempt >= 4 || r.status === 403 || r.status === 400) throw new Error(`${name}: HTTP ${r.status}`);
+    let status;
+    try {
+      const r = await fetch(`${base}/_upload/videos/${slug}/${name}`, { method: 'PUT', headers: { 'x-upload-token': token }, body });
+      if (r.ok) return;
+      status = r.status;
+    } catch (e) { status = e.cause?.code || e.message; } // a dropped connection is retried like a 5xx
+    if (attempt >= 4 || status === 403 || status === 400) throw new Error(`${name}: ${status}`);
     await new Promise((s) => setTimeout(s, 1000 * 2 ** attempt));
   }
 }
