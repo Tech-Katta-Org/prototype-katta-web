@@ -3,7 +3,7 @@ SCENES['s09-results'] = S => {
   S.chapterHold = 0.9;
   const tipAt = C('In the interview');
   const t177 = C('One hundred seventy-seven'), t72 = C('seventy-two'), t9 = C('nine terabytes'), t4 = C('up from about four');
-  const tRead = C('Reading old messages'), tR40 = C('of forty'), tR15 = C('a steady fifteen'), tIns = C('Inserting a message'), tI5 = C('from five'), tI5b = C('a steady five'), tOn = C('The on-call load');
+  const tRead = C('Reading old messages'), tR40 = C('of forty'), tR15 = C('to fifteen'), tIns = C('Inserting a message'), tI5 = C('from five'), tI5b = C('a steady five'), tOn = C('The on-call load');
   const tWC = C('During the'), tGoal = C('every goal'), tSpike = C('a spike'), tTook = C('the database took'), tTrouble = C('without trouble');
 
   // ============================================================ A: big numbers

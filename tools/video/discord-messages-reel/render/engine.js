@@ -63,8 +63,8 @@
   // ---------------------------------------------------------------- captions (word highlight)
   const capWrap = document.createElement('div'); capWrap.id = 'cap'; capWrap.innerHTML = '<div class="pill"></div>'; S.stage.appendChild(capWrap);
   const pill = capWrap.firstChild; let lastCap = -1, lastHi = -2, spans = [];
-  S.capFrom = 4.3; // the hook is its own caption
-  const caps = D.caps.filter(c => c.start >= S.capFrom - .3);
+  S.capFrom = S.cue('At Discord'); // the hook is its own caption: captions start with the first word after it
+  const caps = D.caps.filter(c => c.start >= S.capFrom - .05);
   const capEnd = caps.map((c, i) => Math.min(c.end + .22, i + 1 < caps.length ? caps[i + 1].start - .03 : c.end + .22));
   const capFn = t => {
     let idx = -1;

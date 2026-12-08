@@ -108,7 +108,7 @@
   {
    "id": "s09-results",
    "heading": "9. What changed",
-   "narration": "The results. One hundred seventy-seven Cassandra nodes became seventy-two ScyllaDB nodes, each with nine terabytes of disk, up from about four. Reading old messages went from a p ninety-nine of forty to one hundred twenty-five milliseconds, to a steady fifteen. Inserting a message went from five to seventy milliseconds, to a steady five. The on-call load fell too. During the twenty twenty-two World Cup final, every goal showed up as a spike in messages, and the database took each one without trouble. In the interview, quote the tail, not the average.",
+   "narration": "The results. One hundred seventy-seven Cassandra nodes became seventy-two ScyllaDB nodes, each with nine terabytes of disk, up from about four. Reading old messages went from a p ninety-nine of forty to one hundred twenty-five milliseconds, to fifteen. Inserting a message went from five to seventy milliseconds, to a steady five. The on-call load fell too. During the twenty twenty-two World Cup final, every goal showed up as a spike in messages, and the database took each one without trouble. In the interview, quote the tail, not the average.",
    "visuals": [
     "Big numbers: '177 → 72 nodes', '4 TB → 9 TB per node'.",
     "Two latency bars per row (Cassandra range in alert red, ScyllaDB in the accent): 'p99 read, old messages 40–125 ms → 15 ms', 'p99 insert 5–70 ms → 5 ms'.",

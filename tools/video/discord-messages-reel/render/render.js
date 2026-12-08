@@ -44,7 +44,7 @@ async function segment(f0, f1, outf) {
   if (args.includes('--cover')) {
     fs.mkdirSync(path.join(V, 'out'), { recursive: true });
     const { b, p } = await open('?cover=1');
-    await p.evaluate(() => window.seek(1.9)); await p.screenshot({ path: path.join(V, 'out/cover.png') }); await b.close(); return;
+    await p.evaluate(() => window.seek(window.S.cue('At Discord') - .4)); // the whole hook is on screen await p.screenshot({ path: path.join(V, 'out/cover.png') }); await b.close(); return;
   }
   if (args.includes('--audit')) {
     const { b, p } = await open();

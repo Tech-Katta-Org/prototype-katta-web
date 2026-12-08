@@ -53,7 +53,7 @@
       o = { ...o, tin, el };
       if (o.tilt || o.panel) S.panels.push(o);
       const dy = o.dy ?? 34, dx = o.dx ?? 0, s0 = o.s ?? .965, f = o.ease || ease.o4;
-      const tilt = o.tilt, base = o.base || '', sx = o.so ?? 1, oy = o.oy ?? -20, ph = o.ph ?? Math.random() * 6;
+      const tilt = o.tilt, base = o.base || '', sx = o.so ?? 1, oy = o.oy ?? -20, ph = o.ph ?? (S.panels.length * 2.399) % 6; // fixed per panel, so --png frames match the video
       el.style.willChange = 'transform, opacity';
       S.each(t => {
         const d = o.d ?? .7, out = o.out ?? Infinity, od = o.od ?? .5;
