@@ -48,10 +48,10 @@ def build_audio():
     mix = os.path.join(OUT, 'mix.wav')
     run(['ffmpeg', '-y', '-loglevel', 'error'] + ins + ['-filter_complex', ';'.join(fl), '-map', '[mix]', '-ar', '48000', '-c:a', 'pcm_s16le', mix])
     # pass 1: measure
-    p = subprocess.run(['ffmpeg', '-hide_banner', '-i', mix, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True)
+    p = subprocess.run(['ffmpeg', '-hide_banner', '-i', mix, '-af', 'loudnorm=I=-16:TP=-1.7:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True)
     m = json.loads(re.search(r'\{[^{}]*"input_i"[^{}]*\}', p.stderr, re.S).group(0))
     print('measured', {k: m[k] for k in ('input_i', 'input_tp', 'input_lra', 'input_thresh', 'target_offset')})
-    af = 'loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true' % (m['input_i'], m['input_tp'], m['input_lra'], m['input_thresh'], m['target_offset'])
+    af = 'loudnorm=I=-16:TP=-1.7:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true' % (m['input_i'], m['input_tp'], m['input_lra'], m['input_thresh'], m['target_offset'])
     norm = os.path.join(OUT, 'mix-norm.wav')
     run(['ffmpeg', '-y', '-loglevel', 'error', '-i', mix, '-af', af + ',aresample=48000', '-c:a', 'pcm_s16le', norm])
     return norm
