@@ -3,10 +3,11 @@
 A 29.4-second vertical reel (1080x1920, 30 fps) for Instagram, YouTube Shorts and LinkedIn: why a URL shortener answers
 with 302 and not 301 (a 301 is remembered by the browser, so the second tap never reaches zot.to and is never counted).
 The brief is `BRIEF.md`. It uses the same pipeline as `../networking-reel/` (a pure `seek(t)` page drawn by Playwright,
-joined with ffmpeg). Accent: the Interview guides mint. Nothing here calls a voice service: the voice-over is already in
-`audio/`.
+joined with ffmpeg). Accent: the Interview guides mint. Nothing here calls a voice service.
 
-**Draft:** `audio/reel.mp3` is a stand-in voice (see `audio/STANDIN.txt`). When the real voice-over replaces it (same
+**Draft:** the draft used a stand-in voice, and `audio/` is not committed until the real voice is made. To rebuild
+before then, make the stand-in first: `bash ../setup_standin.sh` once, then `../standin_voice.py` for this reel (guide
+section 7.5), which writes `audio/reel.mp3` and `audio/reel.words.json`. When the real voice-over replaces it (same
 words), rerun the steps below: every time in the scene is a word cue, so the picture follows the new voice.
 
 ```

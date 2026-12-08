@@ -2,7 +2,8 @@
 
 The narrated video for `interview-questions/url-shortener`. The draft runs about 7:40 at 1920×1080 and 30 fps, with 11
 chapters, and uses a stand-in voice (Kokoro, `../standin_voice.py`); `audio/` is not committed until the real voice is
-made. It was made the way context `08-VIDEOS-AND-REELS.md` describes; follow that file for a new video, and copy
+made (to rebuild before then, make the stand-in with `bash ../setup_standin.sh` and `../standin_voice.py`, guide
+section 7.5). It was made the way context `08-VIDEOS-AND-REELS.md` describes; follow that file for a new video, and copy
 this folder as the starting point.
 
 ```
@@ -32,6 +33,7 @@ From this folder, with Node, Python 3, ffmpeg and Playwright's Chromium:
 ```sh
 mkdir -p render/src
 cp ../../../frontend/site3d-figs/interview-questions--url-shortener.json render/src/figs.json   # after npm run build:site3d
+# (build:site3d writes that file once interview-questions/url-shortener is in READY_MODULES in frontend/site3d/build-figs.mjs)
 node render/prep_data.js
 node render/render.js --all --jobs 2   # each chapter to out/scenes/
 python3 render/compose.py        # (run it only if render.js finished without "failed chapters") out/url-shortener.mp4, .srt, out/check/, out/contact-sheet.png
