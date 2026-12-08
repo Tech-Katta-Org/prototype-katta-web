@@ -1,0 +1,27 @@
+@font-face { font-family: "Instrument Sans"; src: url("fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; }
+
+:root {
+  --page: #121218; --card: #1C1B24; --sunken: #26242F;
+  --ink: #FFFFFF; --ink-2: #D9D5E6; --ink-3: #ABA6BC;
+  --alert: #FF8A8A; --ok: #75D079;
+  --sky: #3DB5FF; --sky-edge: #BDE6FF; --lilac: #C98BFF; --lilac-edge: #E8D2FF; --peach: #FFA24D; --peach-edge: #FFD7B0;
+  --acc: var(--peach); --acc-edge: var(--peach-edge);
+  --sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --shadow: 0 0 0 1px rgba(242, 240, 235, .07), 0 18px 40px -22px rgba(0, 0, 0, .8);
+  --shadow-lg: 0 0 0 1px rgba(242, 240, 235, .08), 0 40px 80px -30px rgba(0, 0, 0, .9);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--page); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; inset: 0; overflow: hidden; background: var(--page); }
+#main { position: absolute; inset: 0; }
+.abs { position: absolute; }
+.c { text-align: center; left: 0; width: 1080px; }
+.card { position: absolute; background: var(--card); border-radius: 28px; box-shadow: var(--shadow); border: 1px solid rgba(237, 234, 245, .06); }
+
+/* captions: 2-4 words, the spoken word in the accent (peach), on a soft dark pill centred at y 1380 */
+#cap { position: absolute; left: 0; top: 1330px; width: 1080px; height: 100px; display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 30; }
+#cap .pill { display: inline-block; white-space: nowrap; background: rgba(10, 10, 16, .78); color: #fff; font: 700 64px/1.1 var(--sans); letter-spacing: -.015em; padding: 12px 40px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.09); }
+#cap .pill b { font-weight: 700; color: #fff; }
+#cap .pill b.on { color: var(--acc); }

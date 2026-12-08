@@ -42,7 +42,7 @@ export const MAP = {
 // One article at a time (owner, 2026-12-06): only the modules of articles that have been rewritten are drawn for the
 // 3D site; every other article keeps its captions until its turn. Add a module here when its article is ready
 // (and the article's slug to READY in scripts/figs.js).
-export const READY_MODULES = ["concepts/networking-essentials"];
+export const READY_MODULES = ["concepts/networking-essentials", "components/redis"];
 const all = readdirSync(figsDir, { withFileTypes: true }).filter((d) => d.isDirectory())
   .flatMap((d) => readdirSync(join(figsDir, d.name)).filter((f) => f.endsWith(".jsx")).map((f) => `${d.name}/${f.slice(0, -4)}`));
 for (const m of READY_MODULES) if (!all.includes(m)) throw new Error(`no figure module ${m}`);

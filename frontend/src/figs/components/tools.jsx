@@ -1,29 +1,8 @@
 // Components › Tools by name: the figures this sub-tab's articles draw (site.json dashboard.groups.components, "tools").
 // Shared drawing parts and conventions are in ../parts.jsx. FIGS maps each figure id to { C, ar, title }.
-// The tools: Redis, Elasticsearch, Kafka, Temporal, gateways, Cassandra, DynamoDB, PostgreSQL, Flink, ZooKeeper.
+// Redis's figures are in redis.jsx, its own module, since its article was rewritten (2026-12-07).
+// The tools: Elasticsearch, Kafka, Temporal, gateways, Cassandra, DynamoDB, PostgreSQL, Flink, ZooKeeper.
 import{BG,GRID,LINE,LINE_SOFT,SURFACE}from"../../theme/palette.js";import React from"react";import{Glow,Show,Mk,Bx,Ar,Cap,Life,Msg,INK,GREY,RED,BLUE,LB,LR,FB,T,Steps,Mark,Line,Box,Dot,SBox,pace}from"../parts.jsx";
-
-// Redis, FIG 1: five data types, each with one command and the Zotato job it does.
-function RedisTypesFig({still,uid=""}){
-const R=[["String","SET menu:42 '{…}' EX 300","a restaurant's menu, gone after 5 minutes"],["Hash","HINCRBY cart:77 dish:9 1","a cart, one field per dish"],["Sorted set","ZINCRBY top:pune 1 r42","restaurants ranked by today's orders"],["Stream","XADD rider:9 * lat 18.52 lng 73.85","a rider's recent locations, many readers"],["Counter","INCR otp:98201; EXPIRE otp:98201 3600","OTP requests per phone in the last hour"]];
-const caps=[["1 · strings and hashes: a cached menu with an expiry, and a cart kept field by field",INK],["2 · a sorted set keeps a live ranking: add to a score, read the top 10 in order",BLUE],["3 · a stream is an append-only log that several consumers can read",BLUE],["4 · a counter with an expiry is a rate limit in two commands",BLUE]];
-const row=(i,hi)=>{const y=48+i*42;return <g key={i}><Bx x={10} y={y} w={110} h={30} t={R[i][0]} c={hi?BLUE:GREY} fill={hi?LB:BG}/><T x={135} y={y+19} t={R[i][1]} c={hi?BLUE:undefined}/><T x={392} y={y+19} t={R[i][2]}/></g>};
-const base=<g>{R.map((r,i)=>row(i))}</g>;
-return <svg viewBox="0 0 640 264" role="img" aria-labelledby={`rtt${uid}`}><title id={`rtt${uid}`}>Five Redis data types and one job each at Zotato. A string holds a restaurant's menu with a 5-minute expiry. A hash holds a cart, one field per dish. A sorted set ranks restaurants by today's orders. A stream keeps a rider's recent locations for several services to read. A counter with an expiry limits OTP requests per phone per hour.</title>
-{base}{still?<g>{[0,1,2,3,4].map(i=>row(i,true))}<Cap t={caps[3][0]}/></g>:<Steps caps={caps} only={[0,1,2,3]} g={[<g>{row(0,1)}{row(1,1)}</g>,row(2,1),row(3,1),row(4,1)]}/>}</svg>}
-
-// Redis, FIG 2: Redis Cluster. Keys map to 16,384 slots (CRC16 mod 16384); three primaries own a third each,
-// each with a replica; B fails and its replica is promoted; a slot moves and the client gets MOVED.
-function RedisSlotsFig({still,uid=""}){const M=`rs${uid}`;
-const N=[["A","0–5,460",54],["B","5,461–10,922",124],["C","10,923–16,383",194]];
-const caps=[["1 · every key belongs to one of 16,384 slots: CRC16 of the key, mod 16,384",INK],["2 · each primary owns a range of slots; the client keeps the map and goes straight to B",BLUE],["3 · B fails: after the node timeout its replica is promoted and serves B's slots",RED],["4 · when a slot moves to a new node, the old owner answers MOVED and the client updates its map",BLUE]];
-const base=<g><Bx x={10} y={110} w={130} h={44} t="Order API" s="key cart:77"/><T x={10} y={186} t="slot = CRC16(key) mod 16384"/><T x={10} y={202} t="cart:77 → say slot 9,201" c={BLUE}/>
-{N.map(([n,s,y])=><g key={n}><Bx x={300} y={y} w={150} h={44} t={`Primary ${n}`} s={`slots ${s}`}/><Bx x={490} y={y} w={140} h={44} t={`Replica of ${n}`} s="copies everything"/><line x1={452} y1={y+22} x2={488} y2={y+22} stroke={GREY} strokeDasharray="3 3"/></g>)}</g>;
-const s2=<g><Ar x1={142} y1={132} x2={296} y2={146} m={M} c={BLUE}/><Bx x={300} y={124} w={150} h={44} t="Primary B" s="slots 5,461–10,922" c={BLUE} fill={LB}/></g>;
-const s3=<g><Bx x={300} y={124} w={150} h={44} t="B: down" s="no answer" c={RED} fill={LR}/><Bx x={490} y={124} w={140} h={44} t="Now primary" s="serves B's slots" c={BLUE} fill={LB}/></g>;
-const s4=<g><Ar x1={298} y1={160} x2={144} y2={146} m={M} dash/><T x={160} y={236} t="MOVED 9201 → new node" c={BLUE}/></g>;
-return <svg viewBox="0 0 640 256" role="img" aria-labelledby={`rst${uid}`}><title id={`rst${uid}`}>Redis Cluster. Every key belongs to one of 16,384 slots, computed as CRC16 of the key modulo 16,384. Three primaries own the slots in thirds, 0 to 5,460, 5,461 to 10,922 and 10,923 to 16,383, and each has a replica. The client keeps the slot map and sends cart:77, say slot 9,201, straight to primary B. When B fails, after the node timeout its replica is promoted and serves B's slots. When a slot moves to a new node, the old owner answers MOVED and the client updates its map.</title><Mk m={M}/>
-{base}{still?<g>{s2}{s3}{s4}<Cap t={caps[3][0]}/></g>:<Steps caps={caps} only={[1,2]} g={[null,s2,s3,s4]}/>}</svg>}
 
 // Elasticsearch, FIG 1: an inverted index over four dish names; "paneer tikka" reads two short lists;
 // two-word matches score highest, and among one-word matches the shorter name scores a little higher.
@@ -308,8 +287,6 @@ return <svg viewBox="0 0 640 320" role="img" aria-labelledby={`qst${uid}`}><titl
 <Show t0={.78} t1={.98} dur={D}><text x="258" y={S-22} textAnchor="middle" className="fl" style={{fill:BLUE}}>one event, three readers</text></Show></g>}</svg>}
 
 export const FIGS={
-"redis-types":{C:RedisTypesFig,ar:640/264,title:()=>"ONE SERVER, FIVE SHAPES OF DATA"},
-"redis-slots":{C:RedisSlotsFig,ar:640/256,title:()=>"16,384 SLOTS, THREE PRIMARIES"},
 "es-inverted":{C:EsInvertedFig,ar:640/240,title:()=>"FROM DISH NAMES TO AN INVERTED INDEX"},
 "es-sync":{C:EsSyncFig,ar:640/240,title:()=>"THE INDEX IS A COPY"},
 "kafka-group":{C:KafkaGroupFig,ar:640/250,title:()=>"A GROUP SHARES THE PARTITIONS"},

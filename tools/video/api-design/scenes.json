@@ -1,0 +1,135 @@
+{
+  "title": "API design: the contract every app depends on",
+  "voice": { "name": "Ava - Clear Warm Educator (American)", "voice_id": "Qm3vYqvY6yNUsbo2dIyn", "model": "eleven_v4" },
+  "scenes": [
+    {
+      "id": "s00-open",
+      "heading": "The contract every app depends on",
+      "narration": "Priya is in New York. She orders dinner on Zotato: two pizzas and a tiramisu, $24.90. Her app never touches Zotato's database. It only talks to an API. This video shows how to design that API, and what to say about it in a system design interview.",
+      "visuals": [
+        "Phone mock-up (sky) centre-left: Zotato app, Casa Verde, 2 pizzas + 1 tiramisu, total $24.90, a 'Place order' button that gets tapped.",
+        "Right: a wall (the API, lilac) between the phone and a dimmed backend (Orders, Payments, database). The request dot stops at the API wall; 'API' label glows.",
+        "Title card: 'API design' / 'the contract every app depends on'."
+      ]
+    },
+    {
+      "id": "s01-contract",
+      "heading": "1. The contract comes first",
+      "narration": "An API is a contract. These are the requests you may send, and this is what comes back. The code behind it can change in a week. The contract is much harder to change, because apps, partners, and old versions of the app all depend on it. So start with the callers. Zotato has four: Priya's customer app, the restaurant's tablet, the rider app on Leo's phone, and partners, who write code against your API without ever seeing yours. Then turn each requirement into an endpoint. List restaurants. Read a menu. Place an order. Read the order. Cancel it. Let Leo mark it delivered. Add one line on who may call, and one on retries. In the interview, keep this step to about five minutes, and make every endpoint trace back to a requirement.",
+      "visuals": [
+        "A contract card: 'You send' / 'You get back'; the code behind it shimmers and changes (version chips), the contract stays fixed.",
+        "Four caller cards light up in turn: Customer app (Priya), Restaurant tablet (Casa Verde), Rider app (Leo), Partners.",
+        "Endpoint list types in, one line per requirement: GET /v1/restaurants, GET /v1/restaurants/42/menu, POST /v1/orders, GET /v1/orders/9101, POST /v1/orders/9101/cancellation, PATCH /v1/deliveries/9101.",
+        "Two footer lines: 'Every request carries a token' and 'POST /v1/orders takes an Idempotency-Key'; a 5-minute timer.",
+        "Tip card: 'Five minutes. Every endpoint traces to a requirement.'"
+      ]
+    },
+    {
+      "id": "s02-style",
+      "heading": "2. Choosing a style by who is calling",
+      "narration": "Which style should you use? Ask who is calling. For anyone outside your control, use REST: every thing has a URL, any language can call it, and reads can be cached. For your own apps, with many screens that need different data, GraphQL lets each screen ask for exactly what it shows. For your own services, calling each other thousands of times a second, gRPC gives typed contracts and small binary messages. And if the server must send news first, like order status, that is a separate choice: server-sent events, or a WebSocket. One system often uses all of them: REST at the edge, gRPC inside, and one stream for tracking. In the interview, start with REST, and name another style only with its reason.",
+      "visuals": [
+        "Big question 'Who is calling?'.",
+        "Three rows light up in turn, caller on the left, style on the right: 'Callers you don't control' -> REST; 'Your own apps, many screens' -> GraphQL; 'Your own services' -> gRPC.",
+        "A fourth, separate row: 'The server sends first' -> SSE / WebSocket.",
+        "One system diagram: apps -> REST -> gateway; gateway -> gRPC -> Orders, Payments, Dispatch; a dashed SSE stream back to the tracking screen.",
+        "Tip card: 'Start with REST. Name any other style with its reason.'"
+      ]
+    },
+    {
+      "id": "s03-rest",
+      "heading": "3. REST endpoints",
+      "narration": "REST starts with the nouns. Restaurants, menus, orders, deliveries. Each gets a collection and an item, and the HTTP method says what to do. Placing an order is a POST to orders, not a URL called place order. A required link goes in the path, like restaurant forty-two's menu. An optional filter goes in the query, like orders with status cooking. Now the methods. GET reads and changes nothing. PUT replaces, DELETE removes, and both are idempotent: send them twice, and the end state is the same. POST is not. Priya's phone loses signal after sending place order, so it retries, and now there may be two orders. A PATCH that adds one pizza has the same problem. In the interview, say which writes are safe to retry, and which need a key.",
+      "visuals": [
+        "Noun chips (restaurants, menus, orders, deliveries) drop in, each becoming /v1/orders and /v1/orders/{id}.",
+        "A red-struck '/placeOrder' next to a lilac 'POST /v1/orders'.",
+        "Path vs query: '/v1/restaurants/42/menu' (path: required) and '/v1/orders?status=cooking' (query: optional).",
+        "Method rows sent twice: GET, PUT, DELETE end the same (green ticks); POST makes orders 9101 and 9102 (red); PATCH 'add 1 pizza' makes 2 pizzas (red).",
+        "Tip card: 'Say which writes are safe to retry, and which need a key.'"
+      ]
+    },
+    {
+      "id": "s04-request",
+      "heading": "4. One request, piece by piece",
+      "narration": "Look at one request, piece by piece. The path picks the resource. The query narrows the answer. The body carries the data: the restaurant, the dishes, the address. And headers say who is asking, with a token, and which attempt this is, with an idempotency key. The answer starts with a status code. Two oh one Created, with a Location header for order ninety-one oh one. Money travels as whole cents, two thousand four hundred ninety, never as a decimal. The first digit decides what the client does next. Four hundreds: change the request, because repeating it won't help, except four twenty-nine, which means wait. Five hundreds: the server failed, so a retry might work. Errors share one shape, with a stable code, like restaurant closed. The app branches on the code, and the message can change, or be translated, freely. In the interview, give each endpoint its success code, and the one or two errors that matter.",
+      "visuals": [
+        "The POST /v1/orders request card; path, body and the two headers highlight in turn with labels (path, body, headers).",
+        "Response card: '201 Created', 'Location: /v1/orders/9101', body with total_cents 2490 and currency USD; '$24.90 = 2490 cents' chip.",
+        "Status ladder: 2xx worked; 4xx change the request (429: wait); 5xx retry later.",
+        "Problem details body (409, code RESTAURANT_CLOSED, detail); the app branches on the code to 'Show places open now'; the detail switches to French and nothing breaks.",
+        "Tip card: 'Each endpoint: its success code, and the errors that matter.'"
+      ]
+    },
+    {
+      "id": "s05-patterns",
+      "heading": "5. Everyday API patterns",
+      "narration": "A few patterns appear in almost every API. First, lists come in pages. Casa Verde has forty thousand orders. Offset paging counts rows, so when a new order arrives, the next page repeats one. A cursor remembers the last order seen, and asks for the ones after it. Nothing repeats, and the database jumps straight there. Second, retries that can't double charge. Priya taps place order, and her train enters a tunnel. The order was created, but the answer was lost, so the app retries. It sends the same idempotency key, and Zotato returns the stored result. One order, one charge. Third, two edits at once. Sofia changes a price while her manager renames the dish. Each write says which version it was based on. The second one fails with four twelve, and reloads first, so no change is lost. In the interview, say paginated on every list, and put a key on every write that costs money.",
+      "visuals": [
+        "Pagination: page 1 shows orders 50-46; order 51 arrives; offset page 2 repeats 46 (red); cursor page 2 continues at 45 (green).",
+        "Retry: phone -> Zotato with 'Idempotency-Key: 5d2e…'; order created; the reply is lost in a tunnel (red X); retry with the same key; key table returns the stored 201; 'Charged once: $24.90'.",
+        "Two edits: Sofia (price $11.50) and manager (rename) both read v17; Sofia's If-Match v17 -> 200, v18; manager's If-Match v17 -> 412, reload.",
+        "Tip card: 'Paginate every list. A key on every write that costs money.'"
+      ]
+    },
+    {
+      "id": "s06-change",
+      "heading": "6. Changing an API without breaking apps",
+      "narration": "Old apps keep calling. When Zotato ships a new version, older ones stay on phones for years, and a partner's code was written two years ago. So add, don't rename. A new optional field is invisible to old apps. Renaming a field breaks every phone that hasn't updated. Zotato also deploys region by region: Virginia, then Frankfurt, then Mumbai. For an hour, two versions run side by side, so a change must work in both directions. Add the field first, and use it in the apps later. When you truly must break something, start version two, keep version one running, and announce the date it ends, with a Sunset header. In the interview, put version one in the URL, and if asked, say you add, and never rename.",
+      "visuals": [
+        "Three phones: app 3.1, 4.0, 5.2, all calling GET /v1/orders/9101; a partner server too.",
+        "Response JSON: adding eta_range keeps all ticks green; renaming eta -> arrival turns two phones red.",
+        "Region rollout: Virginia, Frankfurt, Mumbai boxes; new code fills them one by one; a period with mixed versions; 'works both ways' check.",
+        "/v1 and /v2 side by side; a 'Sunset' header with a date on /v1.",
+        "Tip card: '/v1/ in the URL. Add; never rename.'"
+      ]
+    },
+    {
+      "id": "s07-graphql",
+      "heading": "7. GraphQL: one query per screen",
+      "narration": "Now GraphQL. Priya's home screen needs nearby restaurants, today's offers, her last order, and its rider. With REST, that is four requests, and the rider can only be fetched after the order. On 4G, the chain costs a quarter of a second, and each response carries fields the screen never shows. With GraphQL, the app sends one query, naming exactly the fields it wants, and gets back JSON in the same shape. The restaurant's tablet asks about the same order with its own query. But there is a catch. Behind each field is a resolver. Ask for fifty orders and each order's restaurant, and a naive server runs fifty-one queries. A batching loader collects the restaurant ids, and runs two. Every field also needs its own permission check, and expensive queries need limits. In the interview, propose GraphQL when screens need different shapes, and name the N plus one problem before the interviewer does.",
+      "visuals": [
+        "Phone home screen with four widgets; four REST calls in a chain on a timeline, 60 ms each, total ~240 ms (on screen); fat responses with unused fields greyed.",
+        "One GraphQL query card (status, eta, rider { name }, items { name qty }) and the JSON answer in the same shape; one round trip.",
+        "Tablet with a different query for the same order (items, notes, prep time).",
+        "N+1: 1 + 50 query bars stacking up (red, counter to 51), then a loader bundles them into 2 (green).",
+        "Two small chips: 'permission per field', 'query limits'.",
+        "Tip card: 'GraphQL when screens need different shapes. Name N+1 and its fix.'"
+      ]
+    },
+    {
+      "id": "s08-grpc",
+      "heading": "8. gRPC between your own services",
+      "narration": "Between your own services, think in actions. Orders doesn't want to create a charge resource. It wants Payments to charge order ninety-one oh one. With gRPC, Orders calls what looks like a local function. A generated stub packs the arguments into a protobuf message, six bytes here, and sends it over HTTP/2. The server's stub unpacks it, and calls the real code. Both stubs come from one definition file, so a mistake fails at build time, not in production. Fields travel by number, so adding a field is safe. And deadlines travel with the call: if Priya's request has eight hundred milliseconds left, Payments knows when to stop. Browsers can't call gRPC directly, which is why it stays inside. In the interview, one sentence is enough: services talk over gRPC, for typed contracts and speed.",
+      "visuals": [
+        "'POST /v1/orders/9101/payments' crossed out beside 'Payments.ChargeOrder(9101, 2490)'.",
+        "Pipeline: Orders -> client stub -> HTTP/2 -> server stub -> Payments; a packet labelled '6 bytes' travels; bytes 08 8D 47 10 BA 13 shown.",
+        "payments.proto card with numbered fields; a new field 5 slides in with a green tick.",
+        "Deadline bar: 800 ms budget shrinking as the call passes from Orders to Payments.",
+        "Browser icon blocked at the edge; REST outside, gRPC inside.",
+        "Tip card: 'Services talk over gRPC: typed contracts and speed.'"
+      ]
+    },
+    {
+      "id": "s09-security",
+      "heading": "9. Who is calling, and may they?",
+      "narration": "Last: who is calling, and may they? Every request answers two questions. Who is this? And may they do this? Partners' programs use API keys: one per partner, stored as a hash, easy to revoke. People use signed tokens. When Priya signs in, the auth service gives her a token with her user id and role, and signs it. Here's why that matters. Priya is in London for work, so her app talks to Frankfurt, but her account lives in Virginia. Checking a session in Virginia would add eighty milliseconds to every request. A signed token is checked right there, in Frankfurt. Keep tokens short-lived, and refresh them. Then check ownership. Another user sends cancel order ninety-one oh one, with a valid token of his own. The token is fine, but the order isn't his, so the answer is four oh three. Finally, rate limits: per user, per IP address, and stricter on sign-in codes, with four twenty-nine and a Retry-After header. In the interview, say how callers prove who they are, and give one ownership check.",
+      "visuals": [
+        "Two questions: 'Who is this?' (authentication) and 'May they do this?' (authorisation).",
+        "Partner key card: 'zk_live_…', 'stored as a hash', 'revoke'.",
+        "Map: London phone -> Frankfurt gateway; Virginia auth far away; a dashed 80 ms detour crossed out; the token checked locally in Frankfurt (green lock).",
+        "Ownership: user 77 cancel 9101 -> 200; user 88 cancel 9101 (valid token) -> 403.",
+        "Rate limit meter: 600/min per user, 60/min per IP (203.0.113.7), 5 codes per 15 min; over the limit -> 429 + Retry-After: 30.",
+        "Tip card: 'Say how callers prove who they are. Give one ownership check.'"
+      ]
+    },
+    {
+      "id": "s10-recap",
+      "heading": "Recap",
+      "narration": "Let's put it together. Start with the callers, and map every requirement to an endpoint. Choose the style by who is calling. Name resources, and know which writes are safe to retry. Return clear status codes, and one error shape. Page every list, and put a key on every write that costs money. Add, never rename. And check who is calling, and whether they may. Read the full article at tech.katta.cc.",
+      "visuals": [
+        "Checklist builds line by line, each with a small icon from its chapter.",
+        "End card: 'Read the full article' + 'tech.katta.cc' + Tech Katta wordmark."
+      ]
+    }
+  ]
+}

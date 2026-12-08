@@ -1,0 +1,53 @@
+# Video: Redis for system design
+
+The narrated video for `components/redis`. It runs 7:48 at 1920×1080 and 30 fps, with 10 chapters: the opening
+(Priya's Friday evening in New York), why Redis is fast, five structures and their jobs, Redis as a cache, expiry and
+eviction, keeping data across a restart, replicas and failover, Redis Cluster, one Redis per region, and the recap.
+It was made the way tech-katta-context `08-VIDEOS-AND-REELS.md` describes, from a copy of `../networking-essentials`,
+in the Components pastel (peach).
+
+**The voice is a stand-in for now** (`audio/STANDIN.txt` lists the clips). The narration in `scenes.json` is final;
+when credits exist, generate the real clips once (08 section 7.5), save them over the stand-ins, delete
+`STANDIN.txt`, and rebuild. Until then, don't commit `audio/`.
+
+```
+scenes.json            the chapters: id, heading, narration (what the voice says), visuals (what the screen shows)
+audio/<id>.mp3         the voice-over, one clip per chapter (stand-in now; ElevenLabs voice "Ava", eleven_v4, later)
+audio/<id>.words.json  each word's start and end, in seconds (every caption and visual cue is timed from these)
+render/                the code that draws and renders the video
+  scenes/<id>.js       one chapter: its panels and when each appears (cued from words)
+  engine.js, kit.js    the timeline engine (seek(t) draws the frame at time t) and the shared panels and helpers;
+                       K.steps() holds a figure's step while its caption shows
+  common.css, fonts/   the look: tech.katta.cc's dark pastel theme, the Components peach, the site's fonts; figure
+                       labels are drawn at 11 px so they read at 28 px or more on screen (figures use maxW 1640)
+  index.html           the page Playwright opens, one chapter at a time (?scene=<id>)
+  prep_data.js         builds render/data.js and render/timeline.json: scenes, words, caption cues and the figures
+  render.js            renders a chapter to out/scenes/<id>.mp4, or sample frames (--png t1,t2…)
+  compose.py           joins the chapters (0.4 s cross-fades), mixes and normalises the audio (−16 LUFS),
+                       writes out/redis.mp4, out/redis.srt, frames every 20 s and the contact sheet
+  lint.js              lists which panels are on screen over time, to catch overlaps and empty frames
+  figtest.js           draws figures alone at given loop times
+```
+
+Figures used (from `frontend/src/figs/components/redis.jsx`): redis-onethread, redis-cache, redis-evict,
+redis-persist, redis-failover, redis-slots, redis-regions.
+
+## Rebuild
+
+From this folder, with Node, Python 3, ffmpeg and Playwright's Chromium:
+
+```sh
+mkdir -p render/src
+cp ../../../frontend/site3d-figs/components--redis.json render/src/figs.json   # after npm run build:site3d
+node render/prep_data.js
+node render/render.js --all --jobs 2   # each chapter to out/scenes/
+python3 render/compose.py              # (only if render.js finished without "failed chapters") out/redis.mp4, .srt,
+                                       # out/check/, out/contact-sheet.png
+```
+
+`components--redis.json` exists once `components/redis` is in `READY_MODULES` (`frontend/site3d/build-figs.mjs`).
+
+`out/`, `render/data.js`, `render/timeline.json` and `render/src/` are generated and not committed.
+
+To check a chapter while changing it, use `node render/render.js <id> --png 3,10,20`: it writes those moments as
+PNGs to `out/samples/`. Look at them, and at `out/contact-sheet.png` after a full build, before sharing a video.
