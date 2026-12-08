@@ -1,0 +1,142 @@
+// video.katta.cc: the article videos, streamed from the R2 bucket `katta-videos` (README.md beside this file).
+//
+//   GET /watch/<slug>             the player page (embeddable in an iframe); paid videos need ?t=<token>
+//   GET /v/<slug>/<file>          the stream: master.m3u8, the renditions' playlists and segments, poster.jpg
+//   PUT /_upload/<key>            uploads, only with the upload token (its SHA-256 is UPLOAD_TOKEN_SHA256)
+//
+// Every video has `videos/<slug>/meta.json` in the bucket: {"title": "...", "access": "free" | "paid"}.
+// A video without one is not served. Free videos are cached at the edge for a year (files never change
+// in place: a new cut gets a new slug or a new folder). Paid videos need a token that the API signs with
+// VIDEO_SIGNING_KEY: "<expiry unix seconds>.<base64url HMAC-SHA256 of '<slug>.<expiry>'>". Until that key
+// is set, paid videos are refused.
+
+const TYPES = {
+  m3u8: 'application/vnd.apple.mpegurl', ts: 'video/mp2t', m4s: 'video/iso.segment', mp4: 'video/mp4',
+  jpg: 'image/jpeg', png: 'image/png', vtt: 'text/vtt; charset=utf-8', json: 'application/json',
+};
+const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
+const FILE = /^[a-z0-9][a-z0-9_.-]{0,80}$/i;
+const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js';
+const HLS_SRI = 'sha384-p9vgU/7IYJWd3I4STrtqxqR/2cAQlhIX7D/HrTnIMEjjcUox165b7se7sxmm3zDg';
+const enc = new TextEncoder();
+
+const text = (status, body, headers = {}) =>
+  new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...headers } });
+
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// constant-time string comparison
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+// meta.json per video, kept in memory for a minute so a playback doesn't read it once per segment
+const metaCache = new Map();
+async function metaOf(env, slug) {
+  const hit = metaCache.get(slug);
+  if (hit && hit.until > Date.now()) return hit.meta;
+  const obj = await env.VIDEOS.get(`videos/${slug}/meta.json`);
+  let meta = null;
+  if (obj) { try { meta = await obj.json(); } catch { meta = null; } }
+  if (meta && meta.access !== 'free' && meta.access !== 'paid') meta = null;
+  metaCache.set(slug, { meta, until: Date.now() + 60_000 });
+  return meta;
+}
+
+async function tokenOk(env, slug, token) {
+  if (!env.VIDEO_SIGNING_KEY || !token) return false;
+  const [exp, sig] = String(token).split('.');
+  if (!/^\d{9,11}$/.test(exp || '') || !sig || Number(exp) < Date.now() / 1000) return false;
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.VIDEO_SIGNING_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return same(b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`${slug}.${exp}`))), sig);
+}
+
+async function upload(request, env, key) {
+  const given = request.headers.get('x-upload-token') || '';
+  if (!env.UPLOAD_TOKEN_SHA256 || !given) return text(403, 'forbidden');
+  if (!same(hex(await crypto.subtle.digest('SHA-256', enc.encode(given))), env.UPLOAD_TOKEN_SHA256)) return text(403, 'forbidden');
+  if (!/^videos\/[a-z0-9][a-z0-9-]{0,80}\/[a-z0-9][a-z0-9_.-]{0,80}$/i.test(key)) return text(400, 'bad key');
+  const ext = key.split('.').pop().toLowerCase();
+  if (!TYPES[ext]) return text(400, 'bad type');
+  await env.VIDEOS.put(key, request.body, { httpMetadata: { contentType: TYPES[ext] } });
+  if (key.endsWith('/meta.json')) metaCache.delete(key.split('/')[1]);
+  return text(201, 'stored');
+}
+
+async function stream(request, env, ctx, slug, file) {
+  const meta = await metaOf(env, slug);
+  if (!meta) return text(404, 'not found');
+  const ext = file.split('.').pop().toLowerCase();
+  if (!TYPES[ext] || file === 'meta.json') return text(404, 'not found');
+  const free = meta.access === 'free';
+  if (!free && !(await tokenOk(env, slug, new URL(request.url).searchParams.get('t')))) return text(403, 'sign in to watch');
+
+  // free files are the same for everyone: cache them at the edge, keyed without the query
+  const cacheKey = new Request(new URL(`/v/${slug}/${file}`, request.url).toString());
+  if (free) {
+    const cached = await caches.default.match(cacheKey);
+    if (cached) return cached;
+  }
+  const obj = await env.VIDEOS.get(`videos/${slug}/${file}`);
+  if (!obj) return text(404, 'not found');
+  const response = new Response(obj.body, {
+    headers: {
+      'content-type': TYPES[ext],
+      'cache-control': free ? 'public, max-age=31536000, immutable' : 'private, max-age=300',
+      'access-control-allow-origin': '*',
+      etag: obj.httpEtag,
+    },
+  });
+  if (free) ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+  return response;
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function watch(request, env, slug) {
+  const meta = await metaOf(env, slug);
+  if (!meta) return text(404, 'not found');
+  const token = new URL(request.url).searchParams.get('t') || '';
+  const free = meta.access === 'free';
+  if (!free && !(await tokenOk(env, slug, token))) return text(403, 'sign in to watch');
+  const q = free ? '' : `?t=${encodeURIComponent(token)}`;
+  const src = `/v/${slug}/master.m3u8${q}`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(meta.title || slug)}</title>
+<meta name="robots" content="${free ? 'index' : 'noindex'}">
+<style>html,body{margin:0;height:100%;background:#000}video{width:100%;height:100%;display:block;background:#000}</style>
+</head><body><video id="v" controls playsinline preload="metadata" poster="/v/${slug}/poster.jpg${q}"></video>
+<script src="${HLS_JS}" integrity="${HLS_SRI}" crossorigin="anonymous"></script>
+<script>
+const v = document.getElementById('v'), src = ${JSON.stringify(src)}, q = ${JSON.stringify(q)};
+if (window.Hls && Hls.isSupported()) {
+  const hls = new Hls({ xhrSetup: (xhr, url) => { if (q && !url.includes('?t=')) xhr.open('GET', url + q, true); } });
+  hls.loadSource(src); hls.attachMedia(v);
+} else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; }
+</script></body></html>`;
+  return new Response(html, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': free ? 'public, max-age=300' : 'private, no-store',
+      'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src blob:; img-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors https://*.katta.cc https://katta.cc",
+      'referrer-policy': 'strict-origin-when-cross-origin',
+    },
+  });
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (request.method === 'PUT' && parts[0] === '_upload') return upload(request, env, parts.slice(1).join('/'));
+    if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'method not allowed');
+    if (parts[0] === 'watch' && parts.length === 2 && SLUG.test(parts[1])) return watch(request, env, parts[1]);
+    if (parts[0] === 'v' && parts.length === 3 && SLUG.test(parts[1]) && FILE.test(parts[2])) return stream(request, env, ctx, parts[1], parts[2]);
+    if (url.pathname === '/') return text(200, 'Tech Katta videos');
+    return text(404, 'not found');
+  },
+};

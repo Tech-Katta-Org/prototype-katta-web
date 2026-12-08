@@ -1,0 +1,50 @@
+# Video hosting: video.katta.cc
+
+The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
+
+| Piece | What |
+|---|---|
+| R2 bucket `katta-videos` | `videos/<slug>/master.m3u8`, the rendition playlists `r0`–`r3`, 6-second segments, `poster.jpg`, `meta.json` |
+| Worker `katta-video` (`worker.js`) | `video.katta.cc`: `/watch/<slug>` player page, `/v/<slug>/<file>` the stream, `PUT /_upload/<key>` uploads |
+| `package.sh` | a finished MP4 → HLS: 1080p 3 Mbps, 720p 1.6, 480p 0.8, 360p 0.45, AAC 128k; poster |
+| `upload.mjs` | uploads a packaged folder, then `meta.json` last |
+
+## How access works
+
+- `meta.json` is `{"title": "...", "access": "free" | "paid"}`. A video without it is never served.
+- **Free:** anyone can watch; every file is cached at Cloudflare's edge for a year (files never change in
+  place: upload a new cut under a new slug, e.g. `redis-v2`).
+- **Paid:** each request needs `?t=<expiry>.<signature>`, an HMAC-SHA256 of `<slug>.<expiry>` keyed with the Worker
+  secret `VIDEO_SIGNING_KEY`. The API will issue these to signed-in users (follow-up; until the secret exists, paid
+  videos are refused). The player page passes the token on to every playlist and segment request.
+- Uploads need the header `x-upload-token`. The Worker holds only its SHA-256 (`UPLOAD_TOKEN_SHA256`, a plain
+  variable: a hash is not a secret). Never write the token itself anywhere.
+
+## Embedding
+
+```html
+<iframe src="https://video.katta.cc/watch/<slug>" allow="fullscreen; picture-in-picture" allowfullscreen
+        style="width:100%;aspect-ratio:16/9;border:0" title="Video: <title>"></iframe>
+```
+
+The page may only be framed by `*.katta.cc`. It loads hls.js 1.7.4 from jsDelivr, pinned with an SRI hash.
+
+## Publishing a video
+
+Only finished videos with the real voice: never a stand-in draft.
+
+```sh
+bash tools/video-hosting/package.sh out/redis.mp4 /tmp/hls/redis
+UPLOAD_TOKEN_FILE=<file holding the token> node tools/video-hosting/upload.mjs /tmp/hls/redis redis free "Redis: one fast server, many data structures"
+```
+
+## Deploying the Worker
+
+The Worker is deployed with the Cloudflare API (it is not part of the site's Deploy workflow): script
+`katta-video`, module `worker.js`, bindings `VIDEOS` (R2 bucket `katta-videos`) and `UPLOAD_TOKEN_SHA256` (plain
+text), custom domain `video.katta.cc`. `VIDEO_SIGNING_KEY` is added as a secret when the API side exists.
+
+## Cost
+
+R2 storage is $0.015 per GB-month after the free 10 GB, reads $0.36 per million after 10 million a month, and
+nothing for bandwidth. 700 minutes of video in four renditions is about 40 GB.
