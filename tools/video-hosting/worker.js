@@ -43,7 +43,8 @@ async function metaOf(env, slug) {
   let meta = null;
   if (obj) { try { meta = await obj.json(); } catch { meta = null; } }
   if (meta && meta.access !== 'free' && meta.access !== 'paid') meta = null;
-  metaCache.set(slug, { meta, until: Date.now() + 60_000 });
+  // a missing video is remembered only briefly, so a fresh upload shows up within seconds everywhere
+  metaCache.set(slug, { meta, until: Date.now() + (meta ? 60_000 : 5_000) });
   return meta;
 }
 
