@@ -1,0 +1,127 @@
+{
+  "title": "Data modelling: from the app's questions to tables, keys and shards",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "scenes": [
+    {
+      "id": "s00-open",
+      "heading": "Data modelling",
+      "narration": "Priya is in New York. She orders dinner on Zotato: two pizzas and a tiramisu, $24.90. In the next forty minutes, four people read and write that one order. The code behind their screens will change many times. The data will not. This video shows how to model it, and what to say about it in a system design interview.",
+      "visuals": [
+        "Priya's phone (sky) with the Casa Verde order: 2 Margherita, 1 Tiramisu, $24.90; Place order is tapped.",
+        "Four people light up around one order card 9101: Sofia's tablet, Leo's rider app, Priya's app, Kenji in support.",
+        "Code chips (v1, v2, v3) swap behind the card while the order rows stay fixed.",
+        "Title card: 'CONCEPT // 03', 'Data modelling', 'from the app's questions to tables, keys and shards'."
+      ]
+    },
+    {
+      "id": "s01-outlives",
+      "heading": "1. The data outlives the code",
+      "narration": "Follow order ninety-one oh one. Sofia's tablet at Casa Verde shows it and marks it ready. Leo's app picks it up, and reports where he is every few seconds. Priya's app shows its status. A week later, Kenji in support opens it to refund the tiramisu. All four read the same rows. So data modelling is not one step of the interview. It comes back four times. With the requirements, name the entities: customers, restaurants, dishes, orders, riders, deliveries. With the API, each endpoint names the data it reads or writes. In the design, choose the database, with one reason, and sketch the main tables. And in the deep dives: indexes, copies, and how the data splits. In the interview, give each decision its moment, and stop when the model serves the requirements.",
+      "visuals": [
+        "Centre: the orders row 9101; four actor cards (Sofia, Leo, Priya, Kenji) each send a read or write line to it as named.",
+        "A timeline of the interview with four stops: Requirements, API, High-level design, Deep dives; each fills in as spoken (entity chips; endpoint lines; 'PostgreSQL + main tables'; 'indexes, copies, splitting').",
+        "Tip card: 'Each decision at its moment. Stop when the model serves the requirements.'"
+      ]
+    },
+    {
+      "id": "s02-questions",
+      "heading": "2. Start from the questions the app asks",
+      "narration": "A schema is an answer, so start with the questions. Who asks, how often, and how fresh must the answer be? Priya places an order: about twelve a second in Virginia, and it must be all or nothing. Casa Verde's tablet asks for its live orders every few seconds, all evening. Everyone reads the menu, the busiest read of all, and it can be a minute old. Leo's app sends his location every four seconds. Three things decide the design. Reads against writes. What must change together: an order, its items and its payment. And size. A million orders a day, about one kilobyte each, is a few hundred gigabytes a year. One server holds that. But fifty thousand riders, one ping every four seconds, is twelve thousand five hundred writes a second. That's a different problem. In the interview, list the main questions, and do one size estimate before anyone says sharding.",
+      "visuals": [
+        "Access-pattern table builds row by row: who asks, question, how often, needs (Place order 12/s all-or-nothing; Live orders every few s fresh; Menu busiest read, a minute old; Location every 4 s).",
+        "Three chips: 'Reads vs writes', 'What changes together' (order + items + payment bracket), 'Size'.",
+        "Size math: 1,000,000 orders/day × 1 KB = 1 GB/day ≈ 365 GB/year (one server ✓); 50,000 riders ÷ 4 s = 12,500 writes/s (red, 'a different store').",
+        "Tip card: 'List the questions. One size estimate before sharding.'"
+      ]
+    },
+    {
+      "id": "s03-models",
+      "heading": "3. Choosing a database model",
+      "narration": "Now choose the kind of database. Relational first. PostgreSQL keeps tables of rows, joins them, and runs transactions. Placing order ninety-one oh one writes the order, two items, and a payment, all or nothing. A crash halfway leaves none of them. That's why money lives here. A document database, like MongoDB, stores the order as one document, with its items inside. One read, no join. But copies must be updated everywhere, and each document has a size limit. Use it when the shape really varies, like rider papers in different countries. A key-value store, like Redis, finds a value by its key, very fast. Zotato keeps Casa Verde's menu there, under menu forty-two. When Sofia changes a price, the database is updated, and the cached menu is deleted. A wide-column database, like Cassandra, groups Leo's pings by rider and day, sorted by time. A new ping is a cheap write at the end. And a graph database walks relationships many hops deep. Zotato doesn't need one. In the interview, say PostgreSQL with one reason, and add another store only for a named job.",
+      "visuals": [
+        "Relational: three table cards (orders, order_items x2, payments) inside a BEGIN … COMMIT bracket; a crash bolt halfway, all rows fade back: 'none of them'.",
+        "Document: the order as one JSON card with items nested; '1 read, no join'; a '16 MiB limit' chip; rider papers differing by country.",
+        "Key-value: API server -> Redis 'menu:42' hit; Sofia's price change -> PostgreSQL updated, menu:42 deleted (red).",
+        "Wide-column: Leo's partition (rider 12, 2026-12-04) as a row of time cells; a new 01:12 cell appends at the end.",
+        "Graph: small node graph, 'many hops deep', with a 'Zotato: not needed' pill.",
+        "Tip card: 'PostgreSQL, with one reason. Another store only for a named job.'"
+      ]
+    },
+    {
+      "id": "s04-tables",
+      "heading": "4. From entities to tables",
+      "narration": "Each entity becomes a table, with only the columns its screens and rules need. Money goes in whole cents, or an exact decimal type, never a floating-point number. Times go in UTC, so three regions agree on when an order was placed. And the order item keeps the price paid. When Sofia later raises the Margherita from $10.90 to $11.50, order ninety-one oh one must still say $10.90. Every table needs a primary key that never changes. Use one the system makes up: a number from a sequence, or a UUID that any region can create. Never a business value, like an email, because customers change their email. Keep those as ordinary columns, marked unique. In the interview, write the tables that matter with their keys, and say how money is stored.",
+      "visuals": [
+        "Entity chips drop into table cards: customers, restaurants, dishes, orders, order_items, payments.",
+        "Column rules: 'price_cents 1090' (✓) vs '10.9 float' (✗); 'created_at 00:30 UTC = 7:30 pm New York'.",
+        "Price paid: menu card Margherita $10.90 -> $11.50; order 9101's item row keeps 1090 (lilac lock).",
+        "Primary keys: 'id 9101 (sequence)' and a UUID chip (✓); 'email as key' (✗) with the email changing; email column tagged UNIQUE.",
+        "Tip card: 'The tables that matter, with keys. Say how money is stored.'"
+      ]
+    },
+    {
+      "id": "s05-relations",
+      "heading": "5. Relationships and constraints",
+      "narration": "Tables link in three ways. One to many: Casa Verde has many dishes, so each dish holds the restaurant's id. Many to many: an order holds many dishes, and a dish is in many orders. That needs a table of its own, order items, with one row for each pair, and its quantity and price. One to one is rare: ask whether it should just be columns. Zotato keeps deliveries apart, because another service writes them. Then let the database keep the rules. A foreign key refuses an order for a restaurant that doesn't exist. A unique constraint refuses the same payment twice, even when the notice arrives twice. A check refuses a negative price, whichever service sent it. One catch: PostgreSQL doesn't index a foreign key's column for you. In the interview, draw a table for every many to many, and name the constraints that protect money.",
+      "visuals": [
+        "One to many: Casa Verde box, dishes 9 and 14 each with 'restaurant_id = 42' pointing back.",
+        "Many to many: orders 9101, 9102 and dishes 9, 14; the order_items table appears between with three rows and arrows both ways.",
+        "One to one: order 9101 -> delivery (rider 12), 'written by Dispatch'.",
+        "Constraint rows: three bad writes hit a database wall and bounce (red ✗: foreign key, UNIQUE, CHECK); one good write passes (✓).",
+        "Footnote chip: 'PostgreSQL: index order_items.dish_id yourself'.",
+        "Tip card: 'A table for every many-to-many. Name the constraints that protect money.'"
+      ]
+    },
+    {
+      "id": "s06-indexes",
+      "heading": "6. Indexes follow the endpoints",
+      "narration": "Without an index, the database reads every row to find the ones you want. Casa Verde's tablet asks every few seconds. With hundreds of millions of orders, that would sink the database. So take each endpoint, and write the index it needs. Priya's order history filters by customer, and sorts by time. One index on customer, then created at, does both. Her orders sit together, already in order, so the database reads her latest twenty and stops. Column order matters: this index helps a query that names the customer. It does nothing for every order placed today. Casa Verde's live orders need restaurant, then status. The menu needs dishes by restaurant. But every index costs work on every write. In the interview, write the index next to each busy endpoint, and say why its columns are in that order.",
+      "visuals": [
+        "A scan: a highlight sweeps down a long table of rows; a counter of rows read climbs (red).",
+        "Endpoint -> index rows: GET /v1/customers/77/orders -> (customer_id, created_at).",
+        "Inside the index: sorted keys (76·…, 77·Nov 28, 77·Dec 1, 77·Dec 4, 78·…); Priya's range lights up and is read backwards; '20 rows, then stop'.",
+        "Column order: 'orders today?' -> ✗ against the same index.",
+        "Two more rows: live orders -> (restaurant_id, status); menu -> dishes (restaurant_id); a 'each index: work on every write' chip.",
+        "Tip card: 'An index next to each busy endpoint. Say why the columns are in that order.'"
+      ]
+    },
+    {
+      "id": "s07-copies",
+      "heading": "7. Each fact once, and the copies worth keeping",
+      "narration": "Store each fact once. Casa Verde's name lives in one row, and orders point at it. Now Casa Verde renames itself. Normalised, one row changes. Denormalised, the name was copied into every order, and every copy must change. Miss one, and the same restaurant has two names. So start normalised, and copy only where a read needs it. Some copies are worth keeping. The price paid is history, frozen on purpose. Casa Verde's rating is shown two thousand times a minute. Working it out each time reads six thousand reviews, every time. Keeping it on the restaurant's row reads one row, and costs one extra update per review, in the same transaction. Or skip the copy, and cache the joined result for a minute. In the interview, say normalised, except, and name each copy with how it stays in step.",
+      "visuals": [
+        "Left: restaurants row 'Casa Verde' with order rows pointing at it; right: four order rows each carrying 'Casa Verde'.",
+        "Rename to 'Casa Verde Pizzeria': left one row flips (✓); right three flip, the fourth stays red: 'two names'.",
+        "Copies worth keeping: 'price paid: frozen' chip; rating: 2,000 views/min × 6,000 reviews = 12 million rows/min (red) vs 2,000 rows/min (green) + '+1 update per review'.",
+        "Cache chip: 'card:42, one minute'.",
+        "Tip card: 'Normalised, except… Name each copy and how it stays in step.'"
+      ]
+    },
+    {
+      "id": "s08-split",
+      "heading": "8. When one database isn't enough",
+      "narration": "Splitting a database is expensive, so use the cheaper steps first: indexes, a cache, read replicas, and partitions for old data. Zotato is already split once, by region. Casa Verde and its orders live in Virginia. A London restaurant's orders live in Frankfurt. When Priya orders from London on a work trip, that order lives in Frankfurt, near the restaurant and the rider. Across the Atlantic, every read would cost about eighty milliseconds. Only a copy for her history crosses, afterwards. Now suppose Virginia's orders outgrow one machine. Choose a shard key. By restaurant, Casa Verde's live orders are on one shard, and an order with its items and payment is still one transaction. But Priya's history is spread over every shard. So keep a smaller copy, keyed by customer, a few seconds behind. Avoid keys that pile up. By city, New York's shard runs hot while the others idle. A hash of restaurant spreads them evenly. In the interview, name the shard key, the queries it keeps on one shard, and the one it makes expensive, with your fix.",
+      "visuals": [
+        "A ladder of cheaper steps ticks in: indexes, cache, read replicas, partitions for old data.",
+        "Region map: Virginia, Frankfurt, Mumbai cards; Casa Verde's orders in Virginia; Priya (London) -> order 9230 in Frankfurt; an 80 ms arc to Virginia crossed out for reads; a dashed 'copy for history' afterwards.",
+        "Shards by hash(restaurant_id): Casa Verde's live orders -> shard 1; order + items + payment in one transaction on shard 1.",
+        "Priya's history: red fan-out to all shards, then an 'orders_by_customer' copy (a few seconds behind).",
+        "Hot shard bars: by city, New York tall and red; by hash of restaurant, four even bars.",
+        "Tip card: 'Name the shard key, what it keeps together, and what it makes expensive.'"
+      ]
+    },
+    {
+      "id": "s09-recap",
+      "heading": "Recap",
+      "narration": "Let's put it together. Start from the questions the app asks. Choose the database with one reason. Turn entities into tables with made-up keys, and money in cents. Draw every link, and let constraints keep the rules. Give every busy endpoint its index. Store each fact once, and name every copy. And split only when the numbers say so, by a key the busy queries share. Read the full article at tech.katta.cc.",
+      "visuals": [
+        "Checklist builds line by line, each with an icon and its chapter number.",
+        "End card: 'Read the full article' + 'tech.katta.cc' + Tech Katta wordmark."
+      ]
+    }
+  ]
+}

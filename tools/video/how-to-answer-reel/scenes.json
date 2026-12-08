@@ -1,0 +1,91 @@
+{
+  "title": "Say the promise first (Instagram reel, How to answer a system design question)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.6
+  },
+  "narration": "Don't draw a single box until you can say one sentence. Priya is asked to design order tracking. She asks four questions. Who uses it? How fresh? How much? What must never happen? Then she says the promise. Each new status within two seconds, the rider within five, and a status never goes backwards. That sentence splits the design in two. Twenty-five thousand positions a second, kept in memory. About four hundred status changes a second, kept for good. In a system design interview, say the promise first. Learn it free, at tech dot katta dot cc.",
+  "captions": [
+    "Don't draw",
+    "a single box",
+    "until you can say",
+    "one sentence.",
+    "Priya is asked",
+    "to design",
+    "order tracking.",
+    "She asks",
+    "four questions.",
+    "Who uses it?",
+    "How fresh?",
+    "How much?",
+    "What must",
+    "never happen?",
+    "Then she says",
+    "the promise.",
+    "Each new status",
+    "within two seconds,",
+    "the rider",
+    "within five,",
+    "and a status",
+    "never goes backwards.",
+    "That sentence",
+    "splits the design",
+    "in two.",
+    "Twenty-five thousand",
+    "positions a second,",
+    "kept in memory.",
+    "About four hundred",
+    "status changes",
+    "a second,",
+    "kept for good.",
+    "In a system",
+    "design interview,",
+    "say the promise first.",
+    "Learn it free,",
+    "at tech.katta.cc"
+  ],
+  "beats": [
+    {
+      "at": "Don't",
+      "words": "Don't draw a single box until you can say one sentence.",
+      "visual": "Hook on frame 1: 'Don't draw a single box / until you can say / one sentence.' at about 108 px, 'one sentence.' in mint; behind it a box outline that an alert-red line strikes through. No captions (the hook is its own caption)."
+    },
+    {
+      "at": "Priya",
+      "words": "Priya is asked to design order tracking.",
+      "visual": "Speech bubble 'Design order tracking.' from 'Kenji, Zotato'; a 'Priya' chip and a 45:00 clock."
+    },
+    {
+      "at": "She asks",
+      "words": "She asks four questions. Who uses it? How fresh? How much? What must never happen?",
+      "visual": "Four question pills stack up, each lighting mint as it is spoken; the last one in alert red."
+    },
+    {
+      "at": "Then she says",
+      "words": "Then she says the promise. Each new status within two seconds, the rider within five, and a status never goes backwards.",
+      "visual": "'THE PROMISE' card: three lines appear as spoken: 'status · 2 s', 'rider · 5 s', 'never backwards'."
+    },
+    {
+      "at": "That sentence",
+      "words": "That sentence splits the design in two. Twenty-five thousand positions a second, kept in memory. About four hundred status changes a second, kept for good.",
+      "visual": "The card splits into two columns; a big '25,000/s' counts up over 'positions · in memory', then '≈ 400/s' over 'statuses · kept for good'."
+    },
+    {
+      "at": "In a system",
+      "words": "In a system design interview, say the promise first.",
+      "visual": "'IN THE INTERVIEW' card: 'Say the promise first.' lit word by word; chips: promise, path, pressure."
+    },
+    {
+      "at": "Learn",
+      "words": "Learn it free, at tech dot katta dot cc.",
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, 'FREE LESSON' / 'How to answer a system design question', 'link in bio' (mint); held 1.6 s after the voice."
+    }
+  ]
+}

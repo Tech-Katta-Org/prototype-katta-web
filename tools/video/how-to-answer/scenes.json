@@ -1,0 +1,108 @@
+{
+  "title": "How to answer a system design question",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "scenes": [
+    {
+      "id": "s00-open",
+      "heading": "One interview, forty-five minutes",
+      "narration": "Priya has forty-five minutes. Kenji, an engineer at Zotato, says one line: design order tracking for Zotato. There is no single right answer, and Kenji isn't looking for one. He is watching how Priya gets to a design. In this video, we follow her whole answer, minute by minute, and the method behind it: promise, path, pressure.",
+      "visuals": [
+        "Title card, then a whiteboard card: 'Kenji' says the question in a speech bubble; a 45:00 clock starts counting down.",
+        "Three words light up one after another as they are spoken: Promise · Path · Pressure."
+      ]
+    },
+    {
+      "id": "s01-grading",
+      "heading": "1. What the interviewer is grading",
+      "narration": "Kenji is grading four things. Did she turn a vague question into a clear goal? Did she make choices, and say why? Did she find where her design breaks, before he did? And could he follow her thinking the whole time? The method has three parts. First, the promise: ask until one sentence says what the system must do, with numbers. Second, the path: follow the one request that carries the promise, end to end, and draw only what it touches. Third, pressure: push on your own design, and fix what gives way first. Then land it: read the promise again, and point to the part of the design that keeps each piece. Each part needs the one before. You can't follow a request until you know which one matters. In the interview, say which part you're in.",
+      "visuals": [
+        "Card 'What Kenji writes down': four rows with icons tick in as each question is asked (a clear goal, choices with reasons, finds the break first, easy to follow).",
+        "Figure hta-method, step by step: promise, path, pressure, land it.",
+        "Tip: 'Say which part you're in.'"
+      ]
+    },
+    {
+      "id": "s02-promise",
+      "heading": "2. The promise",
+      "narration": "Design order tracking is vague on purpose. Kenji wants to hear what Priya asks before she draws. She asks four questions. Who uses it? Customers follow their order on a map, and restaurants and support see the same status. How fresh must it be? A new status within two seconds, and the rider's dot within five. How much? Three regions, two million orders a day, and up to one hundred thousand riders on the road at the evening peak. And what must never happen? An order must never go backwards, a status must never be lost, and nobody may follow someone else's rider. Then she writes one sentence at the top of the board. A customer sees each new status within two seconds, and her rider within five, in all three regions. A status is never lost, and never goes backwards. That is the promise. Every box she draws later must keep a piece of it. She also says what she is leaving out: payments, delivery estimates, and chat. In the interview, say the promise in one sentence, with numbers.",
+      "visuals": [
+        "Figure hta-promise, step by step: the four questions and their answers, then the sentence.",
+        "Card 'The promise': the sentence, large, with '2 s', '5 s', 'never lost', 'never backwards' lighting up as spoken; then 'Left out' chips: payments, delivery estimates, chat.",
+        "Tip: 'Say the promise in one sentence, with numbers.'"
+      ]
+    },
+    {
+      "id": "s03-path",
+      "heading": "3. The path: follow one request",
+      "narration": "Now Priya draws, but not a list of boxes. She follows the requests that carry the promise. The first one starts on Leo's phone. Every four seconds, it sends his position to a location service, which keeps only the latest one. The second is a status change. When Leo taps picked up, the orders service writes it to the orders database, with a version number. Then Sofia's phone asks the tracking service about order ninety-one oh one. It reads the status and Leo's last position, and answers with both. Every box is there because a request passes through it. As each request crosses a box, Priya writes the call next to it, and the fields it needs. That is her API and her data model, and Kenji can see why each field exists. The rider comes from Leo's login, never from the request body, and the track call checks the order belongs to the customer. In the interview, follow one request from end to end, and say each step as you draw it.",
+      "visuals": [
+        "Figure hta-path, step by step: Leo's position, the status change, Sofia's request, the answer.",
+        "Card 'Priya's board': the three calls appear one by one (POST /riders/me/location, POST /orders/9101/status, GET /orders/9101/track); 'me' and 'checks the order is hers' light up.",
+        "Tip: 'Follow one request, end to end.'"
+      ]
+    },
+    {
+      "id": "s04-numbers",
+      "heading": "4. Numbers that decide something",
+      "narration": "Priya doesn't start with a page of estimates. She does a sum when a choice depends on it, and says which choice. Can positions and statuses share one database? Positions first. One hundred thousand riders, one position every four seconds, is twenty-five thousand writes a second. Each one is useless five seconds later. Now statuses. Two million orders a day, six changes each, is about one hundred and forty a second, and about four hundred at the peak. About sixty times apart. So they live apart. The latest position per rider goes in memory, about ten megabytes, overwritten and deleted after a minute. Every status goes in the orders database, where it is durable and in order. One sum, one decision, said out loud. In the interview, do a sum only when it changes a choice.",
+      "visuals": [
+        "Card: the question 'Can positions and statuses share one database?'",
+        "Figure hta-numbers, step by step: 25,000 a second, about 400 a second, 60 times apart, the two homes.",
+        "Tip: 'Do a sum only when it changes a choice.'"
+      ]
+    },
+    {
+      "id": "s05-more",
+      "heading": "5. Pressure: more",
+      "narration": "At minute eighteen, the design works. Priya checks in with Kenji, then pushes on it four ways: more, broken, racing, and far. She starts with more, because the promise has a speed in it. To show a new status within two seconds, each phone must poll about once a second. That is one hundred thousand requests a second at the peak, and almost every answer says nothing new. So the server should speak first. Sofia's phone opens one connection and keeps it open. The tracking service sends the status the moment it changes, and Leo's position every four seconds. The phone only listens, so server-sent events are enough. The cost moves to open connections. If one server holds twenty thousand, Zotato needs about five, plus spares. In the interview, push your own design before the interviewer does.",
+      "visuals": [
+        "Card 'Four pushes': More, Broken, Racing, Far chips light as named; More stays lit.",
+        "Figure hta-push, step by step: polling every second, 100,000 requests a second, one open connection, the cost.",
+        "Tip: 'Push your own design before the interviewer does.'"
+      ]
+    },
+    {
+      "id": "s06-broken-racing",
+      "heading": "6. Pressure: broken, and racing",
+      "narration": "Next, broken. A tracking server dies, and twenty thousand phones lose their connection at once. If they all reconnect in the same instant, the burst can knock over the next server. So each phone waits a random time, and waits longer after each failed try. That is backoff with jitter, and the reconnects spread out over a few seconds. On every reconnect, the phone reads the current status first, then listens again. Now, racing. The restaurant marks the order ready, but the reply is lost, so its tablet sends ready again. Meanwhile, Leo taps picked up. If the late retry lands last, the order goes backwards. The fix is a version number. Every change says which version it expects. Picked up expects version seven, and makes it eight. The retry still expects version six, finds eight, and changes nothing. In the interview, for each push, say what breaks first, the fix, and what it costs.",
+      "visuals": [
+        "Figure hta-reconnect, step by step: the server dies, everyone at once, backoff with jitter, read first then listen.",
+        "Figure hta-race, step by step: ready from v6 (reply lost), picked up from v7, the retry from v6, nothing changes.",
+        "Tip: 'Say what breaks, the fix, and what it costs.'"
+      ]
+    },
+    {
+      "id": "s07-far",
+      "heading": "7. Pressure: far",
+      "narration": "Last, far. Sofia, Leo and the restaurant are all in New York. A customer in London has her restaurant and rider in London. Tracking never needs another continent. So each order, its statuses and its rider's positions live in the region where it is delivered: Virginia, Frankfurt or Mumbai. Nothing on the tracking path crosses an ocean, which would add about eighty milliseconds a round trip to London, or two hundred to India. What does cross is rare and can wait: a support lookup, or a daily report. In the interview, push hardest where the promise is strictest, and follow the interviewer when he steers.",
+      "visuals": [
+        "Figure hta-regions, step by step: Virginia, the other two regions, no ocean crossings, what crosses.",
+        "Tip: 'Push hardest where the promise is strictest.'"
+      ]
+    },
+    {
+      "id": "s08-land",
+      "heading": "8. Talking, and landing it",
+      "narration": "Kenji can only grade what he hears. So Priya says each choice out loud: two options, one pick, and a reason from the promise. Between the parts, she checks in. So far, a working design. Next, I'd like to push on polling. Does that match what you want to see? If Kenji steers her, she follows. At minute thirty-eight, she stops adding things. She reads the promise again, piece by piece. Two seconds: pushed over an open connection. Five seconds: positions in memory. Never lost: the orders database, reread on every reconnect. Never backwards: a version on every change. Three regions: each order in its home region. Then she names the weak spot: the time from Leo's phone to Sofia's screen. She would alert when one percent of updates take longer than five seconds. In the interview, save a few minutes to check your design against your promise.",
+      "visuals": [
+        "Card 'Say the choice': 'Polling or pushing?' two options, one picked, with the reason '2-second promise'.",
+        "Figure hta-checkpoint, step by step: so far, next, ask, Kenji agrees or steers.",
+        "Figure hta-land, step by step: each piece of the promise ticked, then the weak spot.",
+        "Tip: 'Check the design against the promise.'"
+      ]
+    },
+    {
+      "id": "s09-recap",
+      "heading": "Recap",
+      "narration": "Here is the whole answer on one line. About six minutes on the promise. Twelve on the path, with the numbers inside it. Twenty on pressure: more, broken, racing, far. Then a few to land it, and the last few for her questions. Promise, path, pressure, then land it. The same method works for every question, from a URL shortener to payments. Read the full guide, and try the lab, at tech dot katta dot cc.",
+      "visuals": [
+        "Figure hta-clock, with its notes appearing as the parts are named.",
+        "Closing card: 'Promise · Path · Pressure · Land it', then tech.katta.cc and 'How to answer a system design question'."
+      ]
+    }
+  ]
+}
