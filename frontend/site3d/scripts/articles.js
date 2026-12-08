@@ -20,7 +20,7 @@ const tidy = (list) => {
 };
 /** the second, heavier line of an interview question's title (the other articles carry theirs after a colon) */
 export const SECOND = {
-  'how-to-answer': 'Promise, path, pressure', 'core-concepts-guide': 'Nine ideas behind almost every design', 'technologies-guide': 'The names you should be able to explain',
+  'how-to-answer': 'Promise, trace, push, settle', 'core-concepts-guide': 'Nine ideas behind almost every design', 'technologies-guide': 'The names you should be able to explain',
   'patterns-guide': 'The moves that keep coming back', 'questions-guide': 'What each one is really testing',
   'url-shortener': 'Short codes and fast redirects', 'file-sync': 'Big files, chunks and conflicts', 'restaurants-near-me': 'Searching by place',
   'grocery-delivery': 'Stock, slots and riders in ten minutes', 'ticket-booking': 'One seat, thousands of buyers', 'photo-sharing': 'Uploads, resizing and a fast feed',
