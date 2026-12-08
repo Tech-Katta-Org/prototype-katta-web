@@ -13,7 +13,7 @@ SCENES['s09-recap'] = S => {
   S.rv(row, tWords - .1, { panel: true, d: .5, dy: 30, out: tEnd - .3, od: .5 });
   const ws = [...row.querySelectorAll('.w')];
   S.each(t => ws.forEach((w, i) => { const k = P(t, words[i][1] - .08, .3); w.style.color = k > .5 ? 'var(--mint)' : `rgba(255,255,255,${lerp(.25, 1, k).toFixed(3)})`; }));
-  const qs = [['URL shortener', C('from a URL shortener')], ['order tracking', C('from a URL shortener') + .6], ['payments', C('to payments')]];
+  const qs = [['URL shortener', C('a URL shortener')], ['order tracking', C('order tracking')], ['payments', C('or payments')]];
   const chips = S.mk(qs.map(([q]) => `<span class="q">${K.pill(q, 'var(--ink)', 'rgba(255,255,255,.07)', 'font-size:36px;padding:14px 32px')}</span>`).join(''), 'left:0;width:1920px;top:520px;display:flex;justify-content:center;gap:24px');
   S.rv(chips, C('The same method works') - .1, { d: .5, dy: 20, out: tEnd - .3, od: .5 });
   const qe = [...chips.querySelectorAll('.q')];

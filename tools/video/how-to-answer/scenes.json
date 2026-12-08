@@ -11,8 +11,8 @@
       "heading": "One interview, one promise",
       "narration": "Amara has forty-five minutes. Kenji, an engineer at Zotato, says one line: design order tracking for Zotato. There is no single right answer, and Kenji isn't looking for one. He is watching how Amara gets to a design. In this video, we follow her whole answer, and the method behind it: a promise she writes first, and keeps to the end.",
       "visuals": [
-        "Title card, then a whiteboard card: 'Kenji' says the question in a speech bubble; a 45:00 clock starts counting down.",
-        "Words light up as spoken: 'Promise · Trace · Push · Settle'."
+        "Title card, then a whiteboard card: 'Kenji' says the question in a speech bubble; a 45:00 clock starts counting down; 'the one right answer' is struck out and 'how she gets to a design' appears.",
+        "Under the title, a pill 'her whole answer, from first minute to last', then words light up as spoken: 'A promise · written first · kept to the end'."
       ]
     },
     {
@@ -51,8 +51,9 @@
       "heading": "4. A sum where the trace chooses",
       "narration": "The trace left one question open. Can positions live in the orders database, with the statuses? Amara doesn't start with a page of estimates. She does a sum now, because a choice depends on it. Positions first. One hundred thousand riders, one position every four seconds, is twenty-five thousand writes a second. Each one is worthless a few seconds later. Now statuses. Two million orders a day, six changes each, is about one hundred and forty a second, and about four hundred at the peak. About sixty times apart. So they live apart. The latest position per rider goes in memory, about ten megabytes, overwritten and deleted after a minute. Every status goes in the orders database, where it is durable and in order. One sum, one decision, said out loud. In the interview, do a sum only when it changes a choice.",
       "visuals": [
-        "Card: the open box from the trace, and the question 'Can positions live with the statuses?'",
+        "Card: 'A page of estimates' struck through beside 'One sum, for one choice': the open box (can positions live in the orders database, with the statuses?) and two chips, same store or two stores.",
         "Figure hta-numbers, step by step: 25,000 a second, about 400 a second, 60 times apart, the two homes.",
+        "Words 'One sum → one decision', with a 'said out loud' pill.",
         "Tip: 'Do a sum only when it changes a choice.'"
       ]
     },
@@ -61,7 +62,7 @@
       "heading": "5. Push: more",
       "narration": "The plain version works. Amara checks in with Kenji, then pushes on it four ways: more, broken, racing, and far. She starts with more, because the promise has a speed in it. To show a new status within two seconds, each phone must poll about once a second. That is one hundred thousand requests a second at the peak, and almost every answer says nothing new. So the server should speak first. Priya's phone opens one connection and keeps it open. The tracking service sends each status the moment it changes, and forwards each of Leo's positions the moment it arrives. The phone only listens, so server-sent events are enough. The cost moves to open connections. Each region plans for its own evening peak. Up to forty thousand phones, at twenty thousand a server, is two servers per region, plus a spare. In the interview, push your own design before the interviewer does.",
       "visuals": [
-        "Card 'Four pushes': More, Broken, Racing, Far chips light as named; More stays lit.",
+        "Card 'AFTER THE TRACE: It works end to end.', with a 'checks in with Kenji' pill; under 'THEN SHE PUSHES ON IT', more, broken, racing and far light as named; more stays lit.",
         "Figure hta-push, step by step: polling every second, 100,000 requests a second, one open connection, the cost per region.",
         "Tip: 'Push your own design before the interviewer does.'"
       ]
@@ -73,7 +74,7 @@
       "visuals": [
         "Figure hta-reconnect, step by step: the server dies, everyone at once, backoff with jitter, read first then reopen from the last version.",
         "Figure hta-race, step by step: ready from v6 (reply lost), picked up from v7, the retry from v6, nothing changes.",
-        "Tip: 'Say what breaks, the fix, and what it costs.'"
+        "Tip: 'For each push, say what breaks first, the fix, and what it costs.'"
       ]
     },
     {
@@ -88,21 +89,21 @@
     {
       "id": "s08-land",
       "heading": "8. Checkpoints, and settling it",
-      "narration": "Kenji can only grade what he hears. So Amara says each choice out loud: two options, one pick, and a reason from the promise. Whenever she changes direction, she checks in. So far, a design that works end to end. Next, I'd like to push on polling. Does that match what you want to see? If Kenji steers her, she follows. Then, with time to spare, she stops adding things, and settles the contract. She reads the promise again, clause by clause. Two seconds: pushed the moment it changes. Five seconds: each position forwarded as it arrives. Never lost: the orders database, reread on every reconnect. Never backwards: a version on every change. Three regions: each order in its home region. Then she names the clause most likely to break: the age of Leo's dot on Priya's map. She would alert when more than one percent of dots get older than five seconds. In the interview, leave time to check your design against every clause.",
+      "narration": "Kenji can only grade what he hears. So Amara says each choice out loud: two options, one pick, and a reason from the promise. Whenever she changes direction, she checks in. So far, a design that works end to end. Next, I'd like to push on it. Is there a part you want me to start with? Kenji lets her choose. If he steers her, she follows. Then, with time to spare, she stops adding things, and settles the contract. She reads the promise again, clause by clause. Two seconds: pushed the moment it changes. Five seconds: each position forwarded as it arrives. Never lost: the orders database, reread on every reconnect. Never backwards: a version on every change. Three regions: each order in its home region. Nobody else's rider: the order is checked against the login. Then she names the clause most likely to break: the five seconds for Leo's dot. Priya's app reports the dot's age every few seconds: the upload, the servers and the trip, plus its time on screen. She would alert when more than one percent of those reports are over five seconds. In the interview, leave time to check your design against every clause.",
       "visuals": [
-        "Card 'Kenji can only grade what he hears': two options + one pick + a reason from the promise.",
-        "Figure hta-checkpoint, step by step: so far, next, ask, Kenji agrees or steers.",
-        "Figure hta-land, step by step: each clause ticked, then the clause most likely to break.",
+        "Card 'Kenji can only grade what he hears': two options + one pick + a reason from the promise, then the example 'polling or pushing → pushing, because of the 2 seconds'.",
+        "Figure hta-checkpoint, step by step: so far, next, an open question (is there a part he wants first?), Kenji lets her choose or steers her.",
+        "Figure hta-land, step by step: each clause ticked as it is read (the privacy row on its own sentence), then the clause most likely to break and the dot-age reports.",
         "Tip: 'Leave time to check your design against every clause.'"
       ]
     },
     {
       "id": "s09-recap",
       "heading": "Recap",
-      "narration": "Here is what Kenji wrote down. A draft promise, and he fixed the numbers. One order traced, and every box earned its place. One sum, one decision. The polling cost, found before he asked. Versions, so a status can't go backwards. And every clause checked at the end. Promise, trace, push, settle. The same method works for every question, from a URL shortener to payments. Read the full guide, and try the lab, at tech dot katta dot cc.",
+      "narration": "Here is what Kenji wrote down. A draft promise, and he fixed the numbers. One order traced, and every box earned its place. One sum, one decision. The polling cost, found before he asked. Versions, so a status can't go backwards. And every clause checked at the end. Promise, trace, push, settle. The same method works for every question: a URL shortener, order tracking, or payments. Read the full guide, and try the lab, at tech dot katta dot cc.",
       "visuals": [
         "Figure hta-notes, step by step, its notes appearing as they are read.",
-        "Closing card: 'Promise · Trace · Push · Settle', then tech.katta.cc."
+        "Words light up as spoken: 'Promise · Trace · Push · Settle'; chips 'URL shortener', 'order tracking', 'payments' as named; then tech.katta.cc."
       ]
     }
   ]

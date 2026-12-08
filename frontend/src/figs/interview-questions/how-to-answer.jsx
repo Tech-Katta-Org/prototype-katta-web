@@ -4,7 +4,7 @@
 // regions are Virginia, Frankfurt and Mumbai. The method: write the promise as a contract, trace one order through, push
 // on the design (more, broken, racing, far), check in with the interviewer, and settle the contract clause by clause.
 // Shared drawing parts and conventions are in ../parts.jsx. FIGS maps each figure id to { C, ar, title }.
-import{BG,SUCCESS,SUCCESS_TINT}from"../../theme/palette.js";import React from"react";import{Dot,Glow,Bx,Ar,Life,Msg,T,Fig,X,OK,SBox,INK,GREY,RED,BLUE,LB,LR,pace}from"../parts.jsx";
+import{BG,SUCCESS,SUCCESS_TINT}from"../../theme/palette.js";import React from"react";import{Dot,Glow,Bx,Ar,Life,Msg,T,Fig,X,OK,SBox,INK,GREY,RED,BLUE,LB,LR,pace,Show}from"../parts.jsx";
 
 const D=pace(14);
 // a tick in the fix colour, and a small chip
@@ -128,18 +128,18 @@ const caps=[["1 · Priya, Leo and restaurant 42 are all in New York: order 9101 
 return <Fig still={still} h={246} id={`hgt${uid}`} M={M} caps={caps} title="Each region tracks its own orders. Priya, Leo and restaurant 42 are all in New York, so order 9101, its statuses and Leo's positions live in Virginia, next to the Tracking servers that New York's phones talk to. London's orders live in Frankfurt and Mumbai's in Mumbai. Nothing on the tracking path crosses an ocean, which would add about 80 milliseconds a round trip to London, or about 200 to India. What does cross is rare and can wait: a support agent reading an order from its home region, and daily reports copying finished orders."
 base={base} g={[s1,s2,s3,s4]} only={[2]} last={<g>{s1}{s2}{s4}</g>}/>}
 
-// FIG 9: a checkpoint: what Amara has, what she'll do next, a question; Kenji agrees or steers.
+// FIG 9: a checkpoint: what Amara has, what she'll do next, an open question; Kenji lets her choose, or steers.
 function CheckpointFig({still,uid=""}){const M=`hk${uid}`;
 const line=(y,k,t,on)=><g><T x={24} y={y} t={k} c={on?BLUE:undefined} b/><T x={130} y={y} t={t}/></g>;
 const base=<g><rect x={10} y={44} width={400} height={118} rx="12" fill={BG} stroke={GREY}/><T x={24} y={64} t="Amara, after the plain trace"/></g>;
 const s1=<g>{line(90,"So far","it works end to end, with positions",1)}<T x={130} y={104} t="in memory and statuses in the database"/></g>;
-const s2=<g>{line(126,"Next","push on it, starting with polling",1)}</g>;
-const s3=<g>{line(150,"Ask","does that match what you want to see?",1)}</g>;
-const s4=<g><rect x={430} y={44} width={200} height={50} rx="12" fill={LB} stroke={BLUE}/><T x={442} y={64} t={'Kenji: "Go ahead."'} b/><T x={442} y={82} t="she goes on" c={BLUE}/>
+const s2=<g>{line(126,"Next","push on it now",1)}</g>;
+const s3=<g>{line(150,"Ask","is there a part you want me to start with?",1)}</g>;
+const s4=<g><rect x={430} y={44} width={200} height={50} rx="12" fill={LB} stroke={BLUE}/><T x={442} y={64} t={'Kenji: "Your choice."'} b/><T x={442} y={82} t="she starts with speed" c={BLUE}/>
 <rect x={430} y={112} width={200} height={50} rx="12" fill={BG} stroke={GREY}/><T x={442} y={132} t={'or: "Start with failures."'} b/><T x={442} y={150} t="she follows him"/><Ar x1={412} y1={100} x2={428} y2={72} m={M}/><Ar x1={412} y1={110} x2={428} y2={136} m={M}/>
 <T x={10} y={190} t="A checkpoint at each change of direction: about a minute in all." /></g>;
-const caps=[["1 · so far: what she has, in one line",BLUE],["2 · next: what she wants to do, and why",BLUE],["3 · a question: does that match what Kenji wants to see?",BLUE],["4 · he agrees, or steers her somewhere else, and she follows",BLUE]];
-return <Fig still={still} h={200} id={`hkt${uid}`} M={M} caps={caps} title="A checkpoint after the plain trace. Amara says what she has so far: a design that works end to end, with positions in memory and statuses in the database. Then what she will do next: push on it, starting with polling. Then she asks whether that matches what Kenji wants to see. He says go ahead and she goes on, or he steers her, for example to failures, and she follows. A checkpoint at each change of direction costs about a minute in all."
+const caps=[["1 · so far: what she has, in one line",BLUE],["2 · next: what she wants to do",BLUE],["3 · an open question: is there a part Kenji wants first?",BLUE],["4 · he lets her choose, or steers her somewhere else, and she follows",BLUE]];
+return <Fig still={still} h={200} id={`hkt${uid}`} M={M} caps={caps} title="A checkpoint after the plain trace. Amara says what she has so far: a design that works end to end, with positions in memory and statuses in the database. Then what she will do next: push on it now. Then she asks an open question: is there a part he wants her to start with? He lets her choose, and she starts with the speed her contract cares about most; or he steers her, for example to failures, and she follows. A checkpoint at each change of direction costs about a minute in all."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 10: settling the contract: each clause ticked against the part of the design that keeps it.
@@ -149,11 +149,12 @@ const row=(i,on)=>{const y=Y0+i*DY;return <g key={i}><T x={10} y={y} t={R[i][0]}
 const base=<g><T x={10} y={46} t="THE CONTRACT"/><T x={300} y={46} t="WHAT KEEPS IT"/>{R.map((_,i)=>row(i))}</g>;
 const s1=<g>{row(0,1)}{row(1,1)}</g>;
 const s2=<g>{row(2,1)}{row(3,1)}</g>;
-const s3=<g>{row(4,1)}{row(5,1)}</g>;
-const s4=<g><rect x={10} y={204} width={620} height={38} rx="8" fill={LR} stroke={RED}/><T x={22} y={219} t="Most likely to break: the 5 s for Leo's dot. Measure how old the dot gets on Priya's map" b/><T x={22} y={235} t="Leo's gap between sends + the trip · alert when more than 1% of dots get older than 5 s"/></g>;
+// the privacy row ticks half a step after the regions row, so each clause gets its own moment
+const s3=<g>{row(4,1)}<Show t0={.625} t1={1} dur={D}>{row(5,1)}</Show></g>,s3all=<g>{row(4,1)}{row(5,1)}</g>;
+const s4=<g><rect x={10} y={204} width={620} height={38} rx="8" fill={LR} stroke={RED}/><T x={22} y={219} t="Most likely to break: the 5 s for Leo's dot. Priya's app reports its age every few seconds" b/><T x={22} y={235} t="upload + server hold + trip + time on screen · alert when over 1% of reports are past 5 s"/></g>;
 const caps=[["1 · the speeds: statuses pushed, positions forwarded as they arrive",BLUE],["2 · the nevers: the database, rereads on reconnect, versions",BLUE],["3 · the regions and the privacy check",BLUE],["4 · then the clause most likely to break, and how she'd know",RED]];
-return <Fig still={still} h={248} id={`hlt${uid}`} M={M} caps={caps} title="Settling the contract. Amara reads the promise clause by clause and ticks each against what keeps it: a status within 2 seconds, pushed the moment it changes; the rider's dot never more than 5 seconds old, because Leo sends every 4 seconds and each position is forwarded the moment it arrives; never lost, the orders database and a reread on every reconnect; never backwards, a version on every change; all three regions, each order in its home region; nobody follows someone else's rider, the order checked against the signed-in customer. Then she names the clause most likely to break, the 5 seconds for Leo's dot, and how she would know: measure how old the dot gets on Priya's map, the gap between Leo's sends plus the trip, and alert when more than 1% of dots get older than 5 seconds."
-base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
+return <Fig still={still} h={248} id={`hlt${uid}`} M={M} caps={caps} title="Settling the contract. Amara reads the promise clause by clause and ticks each against what keeps it: a status within 2 seconds, pushed the moment it changes; the rider's dot never more than 5 seconds old, because Leo sends every 4 seconds and each position is forwarded the moment it arrives; never lost, the orders database and a reread on every reconnect; never backwards, a version on every change; all three regions, each order in its home region; nobody follows someone else's rider, the order checked against the signed-in customer. Then she names the clause most likely to break, the 5 seconds for Leo's dot, and how she would know: with the servers' clocks in step, the dot's age is Leo's upload, the servers' hold and the trip to Priya's phone, plus the time it has stayed on screen; Priya's app reports that age every few seconds while the map is open, and Amara would alert when more than 1% of those reports show a dot older than 5 seconds."
+base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3all}{s4}</g>}/>}
 
 // FIG 11: what Kenji wrote down: one note for each moment of the answer; checkpoints where she changed direction.
 function NotesFig({still,uid=""}){const M=`ho${uid}`,Y=130,NX=[56,163,270,377,484,591];

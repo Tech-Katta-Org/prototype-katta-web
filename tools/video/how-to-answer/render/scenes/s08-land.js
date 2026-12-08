@@ -19,11 +19,15 @@ SCENES['s08-land'] = S => {
 
   // ================================================== B: a checkpoint (the article's figure)
   S.fig('hta-checkpoint', { in: tCk - .2, out: tLand - .3, maxW: 1640, cy: 520, od: .6,
-    map: K.steps([[C('So far a design that works') - .2, 0], [C('Next Id like to push') - .2, 1], [C('Does that match') - .2, 2], [C('If Kenji steers her') - .2, 3]]) });
+    map: K.steps([[C('So far a design that works') - .2, 0], [C('Next Id like to push') - .2, 1], [C('Is there a part') - .2, 2], [C('Kenji lets her choose') - .2, 3]]) });
 
   // ================================================== C: landing it against the promise (the article's figure)
+  // step 3 ticks the regions row first and the privacy row half a step later (figure loop time 6.125 s); hold short of
+  // that until the voice reaches the privacy clause, then play its fade in
+  const land = K.steps([[C('Two seconds pushed') - .2, 0], [C('Never lost the orders') - .2, 1], [C('Three regions each order') - .2, 2], [C('Then she names the clause') - .2, 3]]);
+  const tNob = C('Nobody elses rider'), ST = 2.45;
   S.fig('hta-land', { in: tLand - .2, out: tipAt - .3, maxW: 1640, cy: 520, od: .6,
-    map: K.steps([[C('Two seconds pushed') - .2, 0], [C('Never lost the orders') - .2, 1], [C('Three regions each order') - .2, 2], [C('Then she names the clause') - .2, 3]]) });
+    map: t => { const v = land(t); return t < tNob + .3 && v > 2 * ST ? Math.min(v, 2 * ST + 1.1 + P(t, tNob - .2, .4) * (2.15 - 1.1)) : v; } });
 
   S.dimMain(tipAt);
   S.tip(tipAt, 'Leave time to check your design<br>against every clause.');

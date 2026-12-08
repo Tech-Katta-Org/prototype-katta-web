@@ -1,6 +1,6 @@
 # Video: How to answer a system design question
 
-The narrated video for `interview-questions/how-to-answer`. It runs 7:39 at 1920×1080 and 30 fps, with 10 chapters:
+The narrated video for `interview-questions/how-to-answer`. It runs 7:52 at 1920×1080 and 30 fps, with 10 chapters:
 the opening (Amara's 45 minutes with Kenji, an engineer at Zotato), what Kenji is listening for, writing the promise
 as a contract, tracing one order (Priya's order 9101, ridden by Leo), a sum where the trace has to choose, three
 chapters of pushing on the design (more; broken and racing; far), checkpoints and settling the contract, and the

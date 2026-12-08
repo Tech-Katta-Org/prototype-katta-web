@@ -10,7 +10,7 @@ const FPS = 30, HOLD = J.format.holdAfterVoice;
 const words = [];
 for (let i = 0; i < raw.length; i++) {
   const w = raw[i];
-  if (w.text.toLowerCase() === 'dot' && i + 1 < raw.length && /^(tech|katta)$/i.test(raw[i - 1].text)) { const n = raw[++i]; words.push({ text: '.' + n.text.replace(/\.$/, ''), start: w.start, end: n.end, glue: true }); }
+  if (w.text.toLowerCase() === 'dot' && i + 1 < raw.length && i > 0 && /^(tech|katta)$/i.test(raw[i - 1].text)) { const n = raw[++i]; words.push({ text: '.' + n.text.replace(/\.$/, ''), start: w.start, end: n.end, glue: true }); }
   else words.push({ text: w.text, start: w.start, end: w.end });
 }
 // caption chunks come from scenes.json (written by hand: 1-4 words, broken at the voice's phrases)
