@@ -6,12 +6,15 @@ The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
 |---|---|
 | R2 bucket `katta-videos` | `videos/<slug>/master.m3u8`, the rendition playlists `r0`–`r3`, 6-second segments, `poster.jpg`, `meta.json` |
 | Worker `katta-video` (`worker.js`) | `video.katta.cc`: `/watch/<slug>` player page, `/v/<slug>/<file>` the stream, `PUT /_upload/<key>` uploads |
-| `package.sh` | a finished MP4 → HLS: 1080p 3 Mbps, 720p 1.6, 480p 0.8, 360p 0.45, AAC 128k; poster |
-| `upload.mjs` | uploads a packaged folder, then `meta.json` last |
+| `package.sh` | a finished MP4 → HLS: 1080p 3 Mbps, 720p 1.6, 480p 0.8, 360p 0.45, AAC 128k; poster; `captions.vtt` from the `.srt` beside the MP4 |
+| `upload.mjs` | uploads a packaged folder, then `meta.json` last (with `"captions": true` when the folder has `captions.vtt`) |
 
 ## How access works
 
-- `meta.json` is `{"title": "...", "access": "free" | "paid"}`. A video without it is never served.
+- `meta.json` is `{"title": "...", "access": "free" | "paid", "captions": true}` (`captions` only when there is a
+  `captions.vtt`: the player then offers English captions, off by default because the videos have them drawn in). A video without it is never served.
+- The player loads only the playlists until the reader presses play, so an article page that shows it costs almost
+  nothing for readers who don't watch.
 - **Free:** anyone can watch; every file is cached at Cloudflare's edge for a year (files never change in
   place: upload a new cut under a new slug, e.g. `redis-v2`).
 - **Paid:** each request needs `?t=<expiry>.<signature>`, an HMAC-SHA256 of `<slug>.<expiry>` keyed with the Worker
@@ -33,6 +36,10 @@ The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
 ```
 
 The page may only be framed by `*.katta.cc`. It loads hls.js 1.7.4 from jsDelivr, pinned with an SRI hash.
+
+On the site, an article's video is a line in `frontend/site3d/scripts/videos.js`:
+`'concepts/networking-essentials': { embed: 'networking-essentials', length: '8:53' }`. The site's CSP allows frames
+from `https://video.katta.cc` (`frontend/hosting/routes.json`).
 
 ## Publishing a video
 

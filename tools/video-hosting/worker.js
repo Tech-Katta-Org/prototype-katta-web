@@ -4,7 +4,9 @@
 //   GET /v/<slug>/<file>          the stream: master.m3u8, the renditions' playlists and segments, poster.jpg
 //   PUT /_upload/<key>            uploads, only with the upload token (its SHA-256 is UPLOAD_TOKEN_SHA256)
 //
-// Every video has `videos/<slug>/meta.json` in the bucket: {"title": "...", "access": "free" | "paid"}.
+// Every video has `videos/<slug>/meta.json` in the bucket: {"title": "...", "access": "free" | "paid", "captions": true?}
+// (captions: the folder has captions.vtt, English, offered by the player but off until the viewer turns them on: the
+// article videos have their captions drawn in, and the track is for screen readers and larger text).
 // A video without one is not served. Free videos are cached at the edge for a year (files never change
 // in place: a new cut gets a new slug or a new folder). Paid videos need a token that the API signs with
 // VIDEO_SIGNING_KEY: "<expiry unix seconds>.<base64url HMAC-SHA256 of '<slug>.<expiry>'>". Until that key
@@ -135,13 +137,16 @@ async function watch(request, env, slug) {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(meta.title || slug)}</title>
 <meta name="robots" content="${free ? 'index' : 'noindex'}">
 <style>html,body{margin:0;height:100%;background:#000}video{width:100%;height:100%;display:block;background:#000}</style>
-</head><body><video id="v" controls playsinline preload="metadata" poster="/v/${slug}/poster.jpg${q}"></video>
+</head><body><video id="v" controls playsinline preload="none" poster="/v/${slug}/poster.jpg${q}">${meta.captions === true ? `<track kind="captions" srclang="en" label="English" src="/v/${slug}/captions.vtt${q}">` : ''}</video>
 <script src="${HLS_JS}" integrity="${HLS_SRI}" crossorigin="anonymous"></script>
 <script>
 const v = document.getElementById('v'), src = ${JSON.stringify(src)};
 if (window.Hls && Hls.isSupported()) {
-  const hls = new Hls(); // paid playlists already carry the token on every URI
+  // paid playlists already carry the token on every URI. Nothing but the playlists loads until the reader presses play:
+  // an article page shows the player to everyone, and most readers never start it.
+  const hls = new Hls({ autoStartLoad: false });
   hls.loadSource(src); hls.attachMedia(v);
+  v.addEventListener('play', () => hls.startLoad(), { once: true });
 } else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; }
 </script></body></html>`;
   return new Response(html, {

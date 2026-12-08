@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Cut a finished video into an HLS stream for video.katta.cc (README.md):
 #   bash tools/video-hosting/package.sh <video.mp4> <out-dir>
-# Writes <out-dir>/master.m3u8, four renditions (1080p, 720p, 480p, 360p; 6-second segments) and poster.jpg.
+# Writes <out-dir>/master.m3u8, four renditions (1080p, 720p, 480p, 360p; 6-second segments) and poster.jpg, and
+# captions.vtt from the captions beside the video (<video>.srt, as the render writes them), when there are any.
 # Only finished videos with the real voice belong on the site; never package a stand-in draft for upload.
 # For the 16:9, 1080p article videos with sound. Reels (9:16) are not hosted here.
 set -euo pipefail
@@ -26,4 +27,7 @@ ffmpeg -hide_banner -loglevel error -y -i "$in" \
 # the poster: a frame a few seconds in (past any fade from black)
 ffmpeg -hide_banner -loglevel error -y -ss 3 -i "$in" -frames:v 1 -vf scale=-2:720 -q:v 3 "$out/poster.jpg" || true
 [ -s "$out/poster.jpg" ] || ffmpeg -hide_banner -loglevel error -y -i "$in" -frames:v 1 -vf scale=-2:720 -q:v 3 "$out/poster.jpg"
+# the captions: the render's .srt beside the video, as WebVTT for the player
+srt="${in%.*}.srt"
+[ -f "$srt" ] && ffmpeg -hide_banner -loglevel error -y -i "$srt" "$out/captions.vtt"
 echo "packaged: $(ls "$out" | wc -l) files, $(du -sh "$out" | cut -f1) in $out"
