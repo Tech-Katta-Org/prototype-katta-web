@@ -1,0 +1,90 @@
+{
+ "title": "One query, not thousands (Instagram reel, Discord's message store)",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "format": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "holdAfterVoice": 1.6
+ },
+ "narration": "Thousands of people read the same message. Your database should answer once. At Discord, one at-everyone ping sends thousands of people to the same channel at once. They all hit the same partition, and it runs hot. So Discord put a data service in front. Every request for that channel goes to the same instance. The first one queries the database. The rest wait, and share its answer. Thousands of reads, one query. In a system design interview, coalesce identical reads, and route by key. Learn it free, at tech dot katta dot cc.",
+ "captions": [
+  "Thousands of people",
+  "read the same message.",
+  "Your database",
+  "should answer once.",
+  "At Discord,",
+  "one at-everyone ping",
+  "sends thousands of people",
+  "to the same channel",
+  "at once.",
+  "They all hit",
+  "the same partition,",
+  "and it runs hot.",
+  "So Discord put",
+  "a data service",
+  "in front.",
+  "Every request",
+  "for that channel",
+  "goes to",
+  "the same instance.",
+  "The first one",
+  "queries the database.",
+  "The rest wait,",
+  "and share its answer.",
+  "Thousands of reads,",
+  "one query.",
+  "In a system",
+  "design interview,",
+  "coalesce identical reads,",
+  "and route by key.",
+  "Learn it free,",
+  "at tech.katta.cc"
+ ],
+ "beats": [
+  {
+   "at": "0.0",
+   "words": "Thousands of people read the same message. Your database should answer once.",
+   "visual": "Hook on frame 1: wordmark, three lines of ~108 px text 'Thousands of reads. / Your database should / answer once.' with 'answer once' in rose; slow scale 1.04 to 1, pulsing glow, a row of small reader dots drifting toward the centre. No captions (the hook is its own caption)."
+  },
+  {
+   "at": "4.35",
+   "words": "At Discord, one at-everyone ping sends thousands of people to the same channel at once.",
+   "visual": "A chat card 'channel 42' with the message '@everyone  The new season is live.' sliding in on 'ping'; reader dots stream in from all sides to the card; 'thousands of people, at once' under it."
+  },
+  {
+   "at": "9.88",
+   "words": "They all hit the same partition, and it runs hot.",
+   "visual": "The card shrinks to a 'channel 42' pill at the top; the dots stream down into a database card 'channel 42's partition', which turns alert red with a pulsing 'HOT PARTITION' pill."
+  },
+  {
+   "at": "12.91",
+   "words": "So Discord put a data service in front. Every request for that channel goes to the same instance.",
+   "visual": "'DATA SERVICES' row of three instances A, B, C slides in between the stream and the database; the stream first spreads over A, B, C, then from 'same instance' routes only to B, which lights rose."
+  },
+  {
+   "at": "18.80",
+   "words": "The first one queries the database. The rest wait, and share its answer.",
+   "visual": "The stream stops; one bright dot runs B to the database ('1 query'); ten waiting dots sit in an arc over B ('the rest wait'); the answer runs back and fans out to all of them, each turning to a tick."
+  },
+  {
+   "at": "23.17",
+   "words": "Thousands of reads, one query.",
+   "visual": "Big '1 query' at the top in rose over a dimmed 'thousands of reads'; the database cools from red to green."
+  },
+  {
+   "at": "25.20",
+   "words": "In a system design interview, coalesce identical reads, and route by key.",
+   "visual": "'IN THE INTERVIEW' card: 'Coalesce identical reads. Route by key.' lit word by word."
+  },
+  {
+   "at": "30.00",
+   "words": "Learn it free, at tech dot katta dot cc.",
+   "visual": "End card: wordmark, tech.katta.cc lit part by part, 'FREE CASE STUDY' / 'Discord's message store', 'link in bio'; held 1.6 s."
+  }
+ ]
+}
