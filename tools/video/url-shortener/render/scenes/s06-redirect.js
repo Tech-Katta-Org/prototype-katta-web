@@ -98,7 +98,7 @@ SCENES['s06-redirect'] = S => {
       <div id="dv" style="position:absolute;left:56px;right:56px;top:350px;height:2px;background:rgba(255,255,255,.1)"></div>
       <div id="ev" style="position:absolute;left:58px;top:384px;font:600 52px/1 var(--sans);letter-spacing:-.03em">Zotato: <span style="font-family:var(--mono);color:var(--acc-edge)">302</span> for every link</div>
       ${ch('c1', 'lock', 'tracking link', 'Cache-Control: private, no-store', 'never cached', 480)}
-      ${ch('c2', 'bell', 'promo link', 'Cache-Control: s-maxage=60', 'cached for 60 s', 590)}`;
+      ${ch('c2', 'bell', 'promo link', 'Cache-Control: max-age=0, s-maxage=60', 'CDN: 60 s', 590)}`;
     const card = S.mk(html, 'left:160px;top:160px;width:1600px;height:730px', S.main, 'card');
     S.rv(card, tIn, { tilt: true, d: .9 });
     const $ = id => card.querySelector('#' + id);
