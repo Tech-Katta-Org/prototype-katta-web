@@ -1,0 +1,98 @@
+{
+  "title": "When Redis is full (Instagram reel, Redis)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.6
+  },
+  "narration": "Your Redis cache fills up, and new writes start failing. That's the default. Zotato caches restaurant menus in Redis, with a max memory limit. When memory runs out, the default policy, no eviction, removes nothing. New writes get an out of memory error. Reads still work. The fix, for a cache: all keys LRU. Redis samples a few keys and removes the one read longest ago, so the write goes through. In a system design interview, say what happens at the limit. Learn it free, at tech dot katta dot cc.",
+  "captions": [
+    "Your Redis cache",
+    "fills up,",
+    "and new writes",
+    "start failing.",
+    "That's the default.",
+    "Zotato caches",
+    "restaurant menus",
+    "in Redis,",
+    "with a max",
+    "memory limit.",
+    "When memory",
+    "runs out,",
+    "the default policy,",
+    "no eviction,",
+    "removes nothing.",
+    "New writes get",
+    "an out of",
+    "memory error.",
+    "Reads still work.",
+    "The fix,",
+    "for a cache:",
+    "all keys LRU.",
+    "Redis samples",
+    "a few keys",
+    "and removes the one",
+    "read longest ago,",
+    "so the write",
+    "goes through.",
+    "In a system",
+    "design interview,",
+    "say what happens",
+    "at the limit.",
+    "Learn it free,",
+    "at tech.katta.cc"
+  ],
+  "beats": [
+    {
+      "at": "0.0",
+      "words": "Your Redis cache fills up, and new writes start failing.",
+      "visual": "Hook on frame 1: four lines of 108 px text, 'Redis' in peach, 'new writes start failing.' in alert red; a MEMORY bar fills to FULL. No captions (the hook is the caption)."
+    },
+    {
+      "at": "3.2",
+      "words": "That's the default.",
+      "visual": "'maxmemory-policy' over a big red-edged 'noeviction' pill, 'THE DEFAULT'."
+    },
+    {
+      "at": "4.5",
+      "words": "Zotato caches restaurant menus in Redis, with a max memory limit.",
+      "visual": "Card: 'policy noeviction'; twelve menu:N blocks fill a dashed frame one by one; 'max memory' under it."
+    },
+    {
+      "at": "9.0",
+      "words": "When memory runs out, the default policy, no eviction, removes nothing.",
+      "visual": "The frame and the label turn red: 'max memory: full'; the blocks pulse once, nothing leaves."
+    },
+    {
+      "at": "13.6",
+      "words": "New writes get an out of memory error. Reads still work.",
+      "visual": "A peach 'menu:88 new write' block shakes and turns red: '✗ OOM error: write refused'; then '✓ GET still works'."
+    },
+    {
+      "at": "17.2",
+      "words": "The fix, for a cache: all keys LRU.",
+      "visual": "Each block shows when it was last read; the policy pill flips to 'allkeys-lru' (peach); 'full · times = last read'."
+    },
+    {
+      "at": "20.0",
+      "words": "Redis samples a few keys and removes the one read longest ago, so the write goes through.",
+      "visual": "Five blocks get a ring (the sample); menu:7 (40 min) turns red and fades; menu:88 slides into its place; '✓ menu:7 removed, the write goes in'."
+    },
+    {
+      "at": "25.4",
+      "words": "In a system design interview, say what happens at the limit.",
+      "visual": "'IN THE INTERVIEW' card, 'Say what happens at the limit.' lit word by word; chips maxmemory, allkeys-lru."
+    },
+    {
+      "at": "29.0",
+      "words": "Learn it free, at tech dot katta dot cc.",
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, 'FREE LESSON' / 'Redis', 'link in bio' (peach); held to 33.3 s."
+    }
+  ]
+}

@@ -16,7 +16,7 @@ const PHONE = '(max-width: 680px)';
 // One article at a time (owner, 2026-12-06): figures are drawn only on the articles rewritten so far (with their modules in
 // build-figs.mjs READY_MODULES). Elsewhere, even where a figure from a ready module appears (Caching uses cdn-edge), the
 // caption stays on its own until that article's turn.
-export const READY = new Set(['concepts/networking-essentials']);
+export const READY = new Set(['concepts/networking-essentials', 'components/redis']);
 
 /** the figure blocks' markup: the caption now (`cap`, already made safe by the caller), the drawing when it arrives */
 export function figureHtml(b, n, cap) {

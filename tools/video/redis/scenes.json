@@ -1,0 +1,122 @@
+{
+ "title": "Redis: one fast server, many data structures",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "scenes": [
+  {
+   "id": "s00-open",
+   "heading": "Friday evening in New York",
+   "narration": "It is Friday evening in New York. Priya opens the Zotato app. Her session, her cart, and tonight's top restaurants appear before she can blink. None of them came from the database. They came from Redis, in under a millisecond each. This video shows what Redis is, what to use it for, and what to say about it in a system design interview.",
+   "visuals": [
+    "Title card 'Friday evening in New York', then docks.",
+    "Left: a phone with the Zotato app; 'Hi, Priya', 'Cart · 2 dishes' and 'Top tonight' (restaurants 42, 7, 19) fill in as they are named.",
+    "Right: Zotato API (Virginia) → Redis (peach, 'in memory'); a dot travels there and back for each of sess:77, cart:77, top:nyc. The database dims: 'not touched'. '< 1 ms each'.",
+    "Title: 'Redis', then three pills: what it is / what to use it for / what to say in the interview; Tech Katta wordmark."
+   ]
+  },
+  {
+   "id": "s01-fast",
+   "heading": "1. Why Redis is fast",
+   "narration": "Redis is a server that keeps its data in memory. It doesn't store rows. It stores data structures: strings, hashes, sorted sets, streams. And each command changes one of them, right on the server. Memory is why Redis is fast. Reading memory takes nanoseconds, so almost all of a call's time is the network: under a millisecond inside one data centre. Memory is also why Redis is expensive: one server holds only as much as its RAM. Here is the other big idea. Redis runs commands one at a time, on a single thread. So when two servers add one to the same counter, the two commands can't interleave. No locks needed. The flip side: one slow command makes everyone wait. Listing every key, over millions of keys, can freeze Redis for seconds. Use the scan command to walk keys a few at a time, and unlink to delete big keys in the background. In the interview, say why Redis is fast: memory, simple commands, and one command at a time.",
+   "visuals": [
+    "Card 'Redis · all in memory': 'rows and columns' struck out ('not rows'); four tiles appear as named: String orders:today, Hash cart:77, Sorted set top:nyc, Stream rider:leo; 'INCR orders:today' draws an arrow into the string: 41 → 42.",
+    "Card 'Where one call's time goes': a peach sliver 'reading memory: nanoseconds', a long bar 'the network: under 1 ms in one data centre'; then 'Memory is also the limit': a bar fills to red, 'one server holds only as much as its RAM'.",
+    "Figure redis-onethread, step by step: one line for one thread; INCR 41 then 42, no locks; KEYS * holds everyone; SCAN 0 COUNT 100 and UNLINK.",
+    "Tip: 'Memory, simple commands, one command at a time.'"
+   ]
+  },
+  {
+   "id": "s02-structures",
+   "heading": "2. Five structures, five jobs",
+   "narration": "Pick the structure that answers your question in one command. A string holds a value, like restaurant forty-two's menu, with an expiry of five minutes. A string can also be a counter. A hash holds fields inside one key. Priya's cart is one hash, one field per dish, so adding a dish touches only that field. A sorted set keeps members in order of a score. Every order adds one to a restaurant's score, and tonight's top ten in New York come back in one command. A stream is an append-only log. Leo, Priya's rider, adds his location every few seconds, and several services read it at their own pace. Plain publish and subscribe is different: it only reaches whoever is listening right now. And geo commands find what is nearby: restaurants within three kilometres of Priya, nearest first. In the interview, name the structure, not just Redis: a hash for the cart, a sorted set for the ranking.",
+   "visuals": [
+    "One card per structure, name and command on the left, the data on the right.",
+    "String: SET menu:42 '{…}' EX 300 with a TTL counting down; then INCR orders:today counting 41 → 44.",
+    "Hash: cart:77 with dish:9 and dish:4; HINCRBY cart:77 dish:12 1 adds one row: 'only this field changes'.",
+    "Sorted set: top:nyc with r7 121, r19 119, r42 118, r3 96; ZINCRBY top:nyc 1 r42 five times and r42 climbs to first; ZRANGE top:nyc 0 9 REV.",
+    "Stream: rider:leo entries 1–6 appended; readers 'tracking' at the end and 'ETA' behind. Then 'Plain pub/sub': PUBLISH → 'listening ✓', 'offline: missed'.",
+    "Geo: a 3 km circle grows around Priya; the restaurants inside turn peach and are numbered nearest first; GEOSEARCH rest:nyc … BYRADIUS 3 km ASC.",
+    "Tip: 'Name the structure: a hash for the cart, a sorted set for the ranking.'"
+   ]
+  },
+  {
+   "id": "s03-cache",
+   "heading": "3. Redis as a cache",
+   "narration": "The most common job is a cache. Restaurant forty-two's menu lives in Zotato's database. Building it takes a few joins and several milliseconds. The usual pattern is called cache-aside, and the app does the work. It asks Redis first. On a miss, it reads the database, stores the result in Redis with an expiry, and answers. Everyone after that gets a hit, in well under a millisecond. Every copy can go stale. The expiry limits how stale. And when the restaurant changes a price, the app updates the database, then deletes the key, so the next read fetches the new menu. Delete the key, don't overwrite it: two writers racing to overwrite can leave the older value behind. One more trap. When a popular key expires, hundreds of requests miss together and all hit the database at once. Add a little randomness to expiries, and let one request refill the key. In the interview, say cache-aside, and say how a change reaches the cache.",
+   "visuals": [
+    "Card 'Zotato's database': restaurants, dishes, prices JOIN into 'Restaurant 42's menu'; 'several ms, every time' in red.",
+    "Figure redis-cache, step by step: miss; read the database and SET … EX 300; the next readers hit; price change: UPDATE, then DEL menu:42.",
+    "Card 'Overwrite: two writers race': Writer A (v1, before the change) and Writer B (v2, after); B's SET lands first, A's last: Redis shows v1 in red. 'DEL instead: the next read loads the new menu'.",
+    "Card 'A popular key expires': many requests miss at Redis ('expired') and hit the database ('overloaded'); fixes appear: 'Spread the expiries: EX 300 + a few random seconds' and 'One request refills the key; the others wait for it' (one dot goes on, the rest wait).",
+    "Tip: 'Say cache-aside, and say how a change reaches the cache.'"
+   ]
+  },
+  {
+   "id": "s04-memory",
+   "heading": "4. Expiry, and running out of memory",
+   "narration": "Any key can have an expiry. Redis deletes expired keys when someone touches them, and in a background task that checks a few random keys, many times a second. Now, memory runs out. The max memory setting caps it, and the eviction policy decides what happens next. The default is no eviction. Nothing is removed, and new writes fail with an out of memory error. Reads still work. That is right for data that must not vanish. For a cache, choose all keys LRU: least recently used. Redis samples a few keys and removes the one read longest ago, so the write goes through. And count the bill early. Two million carts of two kilobytes each is about four gigabytes, before overhead and replicas. In the interview, for a cache, say max memory with all keys LRU, and say what happens at the limit.",
+   "visuals": [
+    "Card 'Any key can have an expiry': 12 keys with TTLs, 4 expired (dashed red). GET menu:42 removes one on access; then a background sampler lights 3 random keys at a time and the expired ones fade.",
+    "Figure redis-evict: memory fills to maxmemory; a new write, no room; noeviction (the default): the write fails with the OOM error, reads still work; then allkeys-lru removes menu:7, read 40 min ago.",
+    "Card 'Count the bill early': 2,000,000 carts × 2 KB, '≈ 4 GB' counting up; pills '+ overhead per key', '× each replica'.",
+    "Tip: 'For a cache: maxmemory with allkeys-lru. Say what happens at the limit.'"
+   ]
+  },
+  {
+   "id": "s05-persistence",
+   "heading": "5. Keeping data across a restart",
+   "narration": "Memory empties when Redis stops. For a cache, that's fine: it refills from the database. For Priya's cart, Zotato wants it back. Redis can write to disk in two ways. A snapshot writes the whole dataset to one file, for example every sixty seconds. It loads fast, but a crash loses everything since the last snapshot. Crash at fifty seconds, and fifty seconds of writes are gone. The append-only file logs every write and flushes it to disk once a second. A crash loses about the last second. You can run both together. Writing a snapshot needs a fork, and with a large dataset the fork can pause Redis briefly, so leave memory to spare. In the interview, say what a crash loses, and keep data you can't lose in a database.",
+   "visuals": [
+    "Card 'Redis restarts' with 'memory: empty': menu:42 (✓ fine: it refills from the database) and cart:77 (✗ Zotato wants it back).",
+    "Figure redis-persist: the crash at 0:50; snapshots every 60 s lose 50 s; the append-only file (everysec) loses about 1 s.",
+    "Card 'Snapshot + append-only file, together': Redis forks a copy that writes dump.rdb; 'pauses briefly'; a memory bar with hatched room for pages changed meanwhile.",
+    "Tip: 'Say what a crash loses. Keep data you can't lose in a database.'"
+   ]
+  },
+  {
+   "id": "s06-failover",
+   "heading": "6. Replicas and failover",
+   "narration": "A file on disk brings data back after a restart, but Redis is down until then. A replica keeps a second copy running. Replication is asynchronous. The primary answers the app first, and sends the write to the replica a moment later. Now watch what can go wrong. Priya adds a second dish. The primary says OK. Then it crashes, before sending that write on. A replica is promoted, by Sentinel, by Redis Cluster, or by your managed service. But the new primary never had the second dish. An acknowledged write is lost. The wait command makes the client wait until a replica has the write. That makes a loss much less likely, but not impossible. In the interview, say that replicas are asynchronous, so a failover can lose the last writes.",
+   "visuals": [
+    "Card: 'A file on disk' (Redis restarting, 'down until it has loaded') beside 'A replica' (Primary ⇢ Replica, 'a copy keeps running').",
+    "Figure redis-failover, step by step: the primary answers, then copies; HSET dish:4, OK; the primary crashes before copying; the replica is promoted and HGETALL shows 1 dish.",
+    "Card 'WAIT' with WAIT 1 100: Cart API 'waiting…' until the replica has the write, then OK and '1: a replica has it'; '✓ a loss is much less likely' and '✗ but not impossible'.",
+    "Tip: 'Replicas are asynchronous: a failover can lose the last writes.'"
+   ]
+  },
+  {
+   "id": "s07-cluster",
+   "heading": "7. Redis Cluster: splitting keys",
+   "narration": "One primary holds what fits in one machine's memory, and runs commands on one core. To grow past that, Redis Cluster splits the keys over several primaries. Every key belongs to one of sixteen thousand three hundred eighty-four slots. The slot is a hash of the key. Each primary owns a range of slots, and each has a replica. The client keeps a map of who owns which slot, so a command goes straight to the right node. If a slot has moved, the old owner answers with a moved error, and the client updates its map. A command that touches several keys needs them all in one slot. A hash tag does that: only the part in braces is hashed, so one user's cart and profile land together. And watch for hot keys. Splitting spreads keys, not traffic. If one menu gets fifty thousand reads a second, all of them hit one node. In the interview, say sixteen thousand three hundred eighty-four slots, clients route by slot, and name your hot keys.",
+   "visuals": [
+    "Card 'One primary': a memory bar filling to red, 'commands: one core' (1 of 8 cores lit); then 'Redis Cluster: several primaries' A, B, C, each 'a third of the slots, own memory, own core'.",
+    "Figure redis-slots: CRC16 mod 16,384, cart:77 → slot 14,451; the client goes straight to Primary C; a moved slot answers MOVED 14451.",
+    "Card 'Several keys, one slot': MGET cart:77 profile:77 → slots 14,451 and 3,120 → CROSSSLOT error; MGET {user:77}:cart {user:77}:profile → hashes user:77 → slot 15,358 → one node: OK.",
+    "Card 'Spread keys are not spread traffic': keys and reads bars for primaries A, B, C; C's reads bar grows red: 'menu:42: 50,000 reads/s'.",
+    "Tip: '16,384 slots; clients route by slot. Name your hot keys.'"
+   ]
+  },
+  {
+   "id": "s08-regions",
+   "heading": "8. One Redis per region",
+   "narration": "Zotato runs in three regions: Virginia for the US, Frankfurt for Europe, and Mumbai for Asia. Each region runs its own Redis, next to its own servers. A call inside a region takes under a millisecond. The same call from Frankfurt to Virginia crosses the Atlantic: about ninety milliseconds. That is slower than the database query the cache was saving. So a cache lives in the region that reads it. A customer in London reads Frankfurt's Redis. When a change must reach every region, like switching a feature off, publish it once, and let each region delete its own copy. In the interview, put Redis in each region, next to the servers that read it.",
+   "visuals": [
+    "Card 'Zotato's three regions': pins for Virginia (for the US), Frankfurt (for Europe), Mumbai (for Asia) appear as named; each gets 'API' and 'Redis' pills.",
+    "Figure redis-regions: every read stays in its region (< 1 ms); Frankfurt → Virginia's Redis ~90 ms; back to reads in region for London → Frankfurt; a feature switch is published once and each region deletes its own copy.",
+    "Tip: 'Put Redis in each region, next to the servers that read it.'"
+   ]
+  },
+  {
+   "id": "s09-recap",
+   "heading": "Recap",
+   "narration": "Let's put it together. Redis is fast because of memory, and because it runs one command at a time. Name the structure for each job. Use Redis as a cache with an expiry, and delete on change. Set max memory and an eviction policy. Know what a crash and a failover can lose. Split keys with Redis Cluster, and keep each cache in its own region. And keep data you can't lose in a database. Read the full article, free, at tech dot katta dot cc.",
+   "visuals": [
+    "Checklist of seven lines, each appearing as it is said, with its chapter number.",
+    "End card: 'Read the full article, free', tech.katta.cc, the Tech Katta wordmark."
+   ]
+  }
+ ]
+}
