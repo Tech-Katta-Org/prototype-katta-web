@@ -1,6 +1,6 @@
 SCENES['s08-land'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
-  const tipAt = C('In the interview'), tCk = C('Between the parts'), tLand = C('At minute thirty-eight');
+  const tipAt = C('In the interview'), tCk = C('Whenever she changes direction'), tLand = C('Then with time to spare');
 
   // ================================================== A: each choice, out loud
   const parts = [['two options', C('two options')], ['one pick', C('one pick')], ['a reason from the promise', C('and a reason')]];
@@ -19,12 +19,12 @@ SCENES['s08-land'] = S => {
 
   // ================================================== B: a checkpoint (the article's figure)
   S.fig('hta-checkpoint', { in: tCk - .2, out: tLand - .3, maxW: 1640, cy: 520, od: .6,
-    map: K.steps([[C('So far a working design') - .2, 0], [C('Next Id like to push') - .2, 1], [C('Does that match') - .2, 2], [C('If Kenji steers her') - .2, 3]]) });
+    map: K.steps([[C('So far a design that works') - .2, 0], [C('Next Id like to push') - .2, 1], [C('Does that match') - .2, 2], [C('If Kenji steers her') - .2, 3]]) });
 
   // ================================================== C: landing it against the promise (the article's figure)
   S.fig('hta-land', { in: tLand - .2, out: tipAt - .3, maxW: 1640, cy: 520, od: .6,
-    map: K.steps([[C('Two seconds pushed') - .2, 0], [C('Never lost the orders') - .2, 1], [C('Three regions each order') - .2, 2], [C('Then she names the weak spot') - .2, 3]]) });
+    map: K.steps([[C('Two seconds pushed') - .2, 0], [C('Never lost the orders') - .2, 1], [C('Three regions each order') - .2, 2], [C('Then she names the clause') - .2, 3]]) });
 
   S.dimMain(tipAt);
-  S.tip(tipAt, 'Save a few minutes to check<br>your design against your promise.');
+  S.tip(tipAt, 'Leave time to check your design<br>against every clause.');
 };

@@ -1,4 +1,4 @@
-# Reel: "Say the promise first" (How to answer a system design question)
+# Reel: "Write the promise first" (How to answer a system design question)
 
 A 37-second vertical reel (1080x1920, 30 fps) for Instagram and YouTube Shorts, for the free guide
 `interview-questions/how-to-answer`. It uses the same pipeline as `../redis-reel/` (a pure `seek(t)` page drawn by

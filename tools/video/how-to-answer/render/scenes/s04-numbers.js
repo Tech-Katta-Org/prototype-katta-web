@@ -11,17 +11,17 @@ SCENES['s04-numbers'] = S => {
         <i id="x" style="position:absolute;left:30px;right:30px;top:50%;height:5px;border-radius:3px;background:var(--alert);transform-origin:0 50%"></i></div>
       <div id="sm" style="flex:1.2;border-radius:28px;background:rgba(61,220,151,.08);border:2px solid var(--mint);padding:40px 44px">
         <div style="font:500 28px/1 var(--mono);color:var(--mint-edge)">ONE SUM, FOR ONE CHOICE</div>
-        <div id="qq" style="margin-top:34px;font:600 54px/1.2 var(--sans);letter-spacing:-.03em">Can positions and statuses share one database?</div>
+        <div id="qq" style="margin-top:34px;font:600 50px/1.2 var(--sans);letter-spacing:-.03em">The open box: can positions live in the orders database, with the statuses?</div>
         <div id="ch" style="margin-top:36px;display:flex;gap:18px">${K.pill('same store', 'var(--ink-2)', 'rgba(255,255,255,.07)', 'font-size:32px;padding:10px 26px')}${K.pill('two stores', 'var(--ink-2)', 'rgba(255,255,255,.07)', 'font-size:32px;padding:10px 26px')}</div></div></div>`,
     'left:200px;top:220px;width:1520px', S.main, 'abs');
-  S.rv(card, C("Priya doesn't start") - .2, { panel: true, out: tPos - .3, od: .6, d: .8 });
+  S.rv(card, C('The trace left one question') - .2, { panel: true, out: tPos - .3, od: .6, d: .8 });
   const $ = q => card.querySelector(q);
   S.each(t => {
-    $('#x').style.transform = `scaleX(${P(t, C('She does a sum') - .2, .5, ease.io2)})`;
-    $('#pg').style.opacity = lerp(1, .55, P(t, C('She does a sum'), .5));
-    const s = P(t, C('She does a sum'), .6); $('#sm').style.opacity = s; $('#sm').style.transform = `translateX(${(1 - s) * 30}px)`;
-    $('#qq').style.opacity = P(t, C('Can positions and statuses') - .1, .5);
-    $('#ch').style.opacity = P(t, C('share one database') + .4, .5);
+    $('#x').style.transform = `scaleX(${P(t, C("Amara doesn't start") + .4, .5, ease.io2)})`;
+    $('#pg').style.opacity = lerp(0, 1, P(t, C("Amara doesn't start") - .1, .4)) * lerp(1, .55, P(t, C('She does a sum'), .5));
+    const s = P(t, C('The trace left one question'), .6); $('#sm').style.opacity = s; $('#sm').style.transform = `translateX(${(1 - s) * 30}px)`;
+    $('#qq').style.opacity = P(t, C('Can positions live') - .1, .5);
+    $('#ch').style.opacity = P(t, C('She does a sum'), .5);
   });
 
   // ================================================== B: the sum (the article's figure)

@@ -1,6 +1,6 @@
 SCENES['s01-grading'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
-  const tipAt = C('In the interview'), tMethod = C('The method has three parts');
+  const tipAt = C('In the interview'), tMethod = C('The method treats the answer');
 
   // ================================================== A: what Kenji writes down
   const rows = [
@@ -17,7 +17,7 @@ SCENES['s01-grading'] = S => {
       <div style="font:600 44px/1.1 var(--sans);letter-spacing:-.025em;flex:1">${txt}</div>
       <div class="ck" style="color:var(--ok);flex:none">${K.icon('check', 52, 'currentColor', 2.4)}</div></div>`).join('')}`,
     `left:300px;top:170px;width:1320px;height:${110 + rows.length * RH + 30}px`, S.main, 'card');
-  S.rv(card, C('Kenji is grading') - .2, { tilt: true, out: tMethod - .3, od: .6, d: .9 });
+  S.rv(card, C('Kenji is listening') - .2, { tilt: true, out: tMethod - .3, od: .6, d: .9 });
   const rw = [...card.querySelectorAll('.rw')], ck = [...card.querySelectorAll('.ck')];
   S.each(t => rows.forEach((r, i) => {
     const a = P(t, r[2] - .15, .5); rw[i].style.opacity = lerp(.25, 1, a); rw[i].style.transform = `translateX(${(1 - a) * 30}px)`;
@@ -26,8 +26,8 @@ SCENES['s01-grading'] = S => {
 
   // ================================================== B: the method, the article's figure
   S.fig('hta-method', { in: tMethod - .2, out: tipAt - .3, maxW: 1640, cy: 530, od: .6,
-    map: K.steps([[tMethod - .2, 0], [C('Second, the path') - .2, 1], [C('Third, pressure') - .2, 2], [C('Then land it') - .2, 3]]) });
+    map: K.steps([[C('First write the promise') - .2, 0], [C('Second trace') - .2, 1], [C('Third push') - .2, 2], [C('Last settle') - .2, 3]]) });
 
   S.dimMain(tipAt);
-  S.tip(tipAt, "Say which part you're in.");
+  S.tip(tipAt, "Say which move<br>you're making.");
 };

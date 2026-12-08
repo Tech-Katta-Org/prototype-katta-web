@@ -1,5 +1,5 @@
 {
-  "title": "Say the promise first (Instagram reel, How to answer a system design question)",
+  "title": "Write the promise first (Instagram reel, How to answer a system design question)",
   "voice": {
     "name": "Ava - Clear Warm Educator (American)",
     "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
@@ -11,29 +11,25 @@
     "fps": 30,
     "holdAfterVoice": 1.6
   },
-  "narration": "Don't draw a single box until you can say one sentence. Priya is asked to design order tracking. She asks four questions. Who uses it? How fresh? How much? What must never happen? Then she says the promise. Each new status within two seconds, the rider within five, and a status never goes backwards. That sentence splits the design in two. Twenty-five thousand positions a second, kept in memory. About four hundred status changes a second, kept for good. In a system design interview, say the promise first. Learn it free, at tech dot katta dot cc.",
+  "narration": "Don't draw a single box until you can say one sentence. Amara is asked to design order tracking. She writes a draft promise, and asks Kenji to fix the numbers. Each new status within two seconds. The rider's dot never more than five seconds old. A status never goes backwards. That sentence splits the design in two. Twenty-five thousand positions a second, kept in memory. About four hundred status changes a second, kept for good. At the end, she checks the design against every clause. In a system design interview, write the promise first. Learn it free, at tech dot katta dot cc.",
   "captions": [
     "Don't draw",
     "a single box",
     "until you can say",
     "one sentence.",
-    "Priya is asked",
+    "Amara is asked",
     "to design",
     "order tracking.",
-    "She asks",
-    "four questions.",
-    "Who uses it?",
-    "How fresh?",
-    "How much?",
-    "What must",
-    "never happen?",
-    "Then she says",
-    "the promise.",
+    "She writes",
+    "a draft promise,",
+    "and asks Kenji",
+    "to fix the numbers.",
     "Each new status",
-    "within two seconds,",
-    "the rider",
-    "within five,",
-    "and a status",
+    "within two seconds.",
+    "The rider's dot",
+    "never more than",
+    "five seconds old.",
+    "A status",
     "never goes backwards.",
     "That sentence",
     "splits the design",
@@ -45,9 +41,12 @@
     "status changes",
     "a second,",
     "kept for good.",
+    "At the end,",
+    "she checks the design",
+    "against every clause.",
     "In a system",
     "design interview,",
-    "say the promise first.",
+    "write the promise first.",
     "Learn it free,",
     "at tech.katta.cc"
   ],
@@ -55,32 +54,37 @@
     {
       "at": "Don't",
       "words": "Don't draw a single box until you can say one sentence.",
-      "visual": "Hook on frame 1: 'Don't draw a single box / until you can say / one sentence.' at about 108 px, 'one sentence.' in mint; behind it a box outline that an alert-red line strikes through. No captions (the hook is its own caption)."
+      "visual": "Hook on frame 1: 'Don't draw a single box / until you can say / one sentence.' at about 104 px, 'one sentence.' in mint; under it a dashed box that an alert-red line strikes through. No captions (the hook is its own caption)."
     },
     {
-      "at": "Priya",
-      "words": "Priya is asked to design order tracking.",
-      "visual": "Speech bubble 'Design order tracking.' from 'Kenji, Zotato'; a 'Priya' chip and a 45:00 clock."
+      "at": "Amara",
+      "words": "Amara is asked to design order tracking.",
+      "visual": "Speech bubble 'Design order tracking.' from 'Kenji, Zotato'; an 'Amara' chip and a 45:00 clock."
     },
     {
-      "at": "She asks",
-      "words": "She asks four questions. Who uses it? How fresh? How much? What must never happen?",
-      "visual": "Four question pills stack up, each lighting mint as it is spoken; the last one in alert red."
+      "at": "She writes",
+      "words": "She writes a draft promise, and asks Kenji to fix the numbers.",
+      "visual": "'AMARA'S DRAFT' card: 'status · 1 s', 'rider's dot · 5 s old', 'one city'; on 'fix the numbers' Kenji's edits appear: 1 s struck, '2 s'; '5 s' ticked; 'one city' struck, '3 regions'."
     },
     {
-      "at": "Then she says",
-      "words": "Then she says the promise. Each new status within two seconds, the rider within five, and a status never goes backwards.",
-      "visual": "'THE PROMISE' card: three lines appear as spoken: 'status · 2 s', 'rider · 5 s', 'never backwards'."
+      "at": "Each new status",
+      "words": "Each new status within two seconds. The rider's dot never more than five seconds old. A status never goes backwards.",
+      "visual": "'THE PROMISE' card: three clauses appear as spoken: 'status · within 2 s', 'rider's dot · never more than 5 s old', 'a status · never goes backwards'."
     },
     {
       "at": "That sentence",
       "words": "That sentence splits the design in two. Twenty-five thousand positions a second, kept in memory. About four hundred status changes a second, kept for good.",
-      "visual": "The card splits into two columns; a big '25,000/s' counts up over 'positions · in memory', then '≈ 400/s' over 'statuses · kept for good'."
+      "visual": "'One sentence splits the design.': two columns; a big '25,000/s' counts up over 'positions · in memory', then '≈ 400/s' over 'statuses · kept for good'."
+    },
+    {
+      "at": "At the end",
+      "words": "At the end, she checks the design against every clause.",
+      "visual": "The promise card returns; a tick lands on each clause in turn."
     },
     {
       "at": "In a system",
-      "words": "In a system design interview, say the promise first.",
-      "visual": "'IN THE INTERVIEW' card: 'Say the promise first.' lit word by word; chips: promise, path, pressure."
+      "words": "In a system design interview, write the promise first.",
+      "visual": "'IN THE INTERVIEW' card: 'Write the promise first.' lit word by word; chips: promise, trace, push, settle (promise lit)."
     },
     {
       "at": "Learn",

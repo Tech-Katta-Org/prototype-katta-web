@@ -1,20 +1,14 @@
 SCENES['s09-recap'] = S => {
   const { P, ease, lerp, clamp } = S, C = S.cue;
-  const tEnd = C('Read the full guide'), tWords = C('Promise path pressure then land it');
-  S.chapterHold = C('Here is the whole answer'); // dock the chapter title as the voice starts, before the figure comes in
+  const tEnd = C('Read the full guide'), tWords = C('Promise trace push settle');
+  S.chapterHold = C('Here is what Kenji wrote'); // dock the chapter title as the voice starts, before the figure comes in
 
-  // ================================================== A: the whole answer on one line (the article's figure, its cursor driven by the voice)
-  const CD = 18 * .7; // the figure's loop: pace(18)
-  const A = [[C('Here is the whole answer') + .6, 0], [C('Twelve on the path'), 6], [C('Twenty on pressure'), 18], [C('Then a few to land it'), 38], [C('and the last few'), 42], [S.endOf('for her questions'), 44.9]];
-  const minute = t => {
-    if (t <= A[0][0]) return 0;
-    for (let i = 1; i < A.length; i++) if (t <= A[i][0]) return lerp(A[i - 1][1], A[i][1], (t - A[i - 1][0]) / (A[i][0] - A[i - 1][0]));
-    return 44.9;
-  };
-  S.fig('hta-clock', { in: C('on one line') - .1, out: tWords - .3, maxW: 1640, cy: 520, od: .6, map: t => minute(t) / 45 * CD });
+  // ================================================== A: what Kenji wrote down (the article's figure), a step per pair of notes
+  S.fig('hta-notes', { in: C('Here is what Kenji wrote') + .3, out: tWords - .3, maxW: 1640, cy: 520, od: .6,
+    map: K.steps([[C('A draft promise') - .2, 0], [C('One sum one decision') - .2, 1], [C('Versions so a status') - .2, 2], [C('And every clause checked') - .2, 3]]) });
 
   // ================================================== B: the method in four words, and where it works
-  const words = [['Promise', tWords], ['Path', C('path pressure then')], ['Pressure', C('pressure then land')], ['land it', C('then land it')]];
+  const words = [['Promise', tWords], ['Trace', C('trace push settle')], ['Push', C('push settle')], ['Settle', C('settle')]];
   const row = S.mk(words.map(([w], i) => `${i ? '<span style="color:var(--ink-3)">·</span>' : ''}<span class="w">${w}</span>`).join(''), 'left:0;width:1920px;top:300px;display:flex;justify-content:center;gap:34px;font:600 104px/1 var(--sans);letter-spacing:-.045em');
   S.rv(row, tWords - .1, { panel: true, d: .5, dy: 30, out: tEnd - .3, od: .5 });
   const ws = [...row.querySelectorAll('.w')];

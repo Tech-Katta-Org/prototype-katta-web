@@ -1,11 +1,12 @@
 # Video: How to answer a system design question
 
-The narrated video for `interview-questions/how-to-answer`. It runs 7:34 at 1920×1080 and 30 fps, with 10 chapters:
-the opening (Priya's 45 minutes with Kenji, an engineer at Zotato), what the interviewer is grading, the promise,
-the path, numbers that decide something, three chapters of pressure (more; broken and racing; far), talking and
-landing it, and the recap. The whole video follows one interview: design order tracking for Zotato. It was made the
-way tech-katta-context `08-VIDEOS-AND-REELS.md` describes, from a copy of `../redis`, in the Interview Questions
-pastel (mint).
+The narrated video for `interview-questions/how-to-answer`. It runs 7:39 at 1920×1080 and 30 fps, with 10 chapters:
+the opening (Amara's 45 minutes with Kenji, an engineer at Zotato), what Kenji is listening for, writing the promise
+as a contract, tracing one order (Priya's order 9101, ridden by Leo), a sum where the trace has to choose, three
+chapters of pushing on the design (more; broken and racing; far), checkpoints and settling the contract, and the
+recap. The whole video follows one interview: design order tracking for Zotato. It was made the way
+tech-katta-context `08-VIDEOS-AND-REELS.md` describes, from a copy of `../redis`, in the Interview Questions pastel
+(mint).
 
 **The voice is a stand-in for now** (`audio/STANDIN.txt` lists the clips). The narration in `scenes.json` is final;
 when credits exist, generate the real clips once (08 section 7.5), save them over the stand-ins, delete
@@ -31,8 +32,9 @@ render/                the code that draws and renders the video
 ```
 
 Figures used (from `frontend/src/figs/interview-questions/how-to-answer.jsx`): hta-method, hta-promise, hta-path,
-hta-numbers, hta-push, hta-reconnect, hta-race, hta-regions, hta-checkpoint, hta-land, hta-clock. The recap drives
-hta-clock's cursor from the voice (minute 6 at "Twelve on the path", 18 at "Twenty on pressure", and so on).
+hta-numbers, hta-push, hta-reconnect, hta-race, hta-regions, hta-checkpoint, hta-land, hta-notes. The recap steps
+hta-notes from the voice ("A draft promise", "One sum, one decision", "Versions so a status", "And every clause
+checked").
 
 ## Rebuild
 
