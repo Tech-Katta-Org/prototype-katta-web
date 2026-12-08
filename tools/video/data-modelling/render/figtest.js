@@ -2,7 +2,9 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ids = process.argv[2].split(','), ts = process.argv[3].split(',').map(Number), out = process.argv[4];
-const figs = JSON.parse(fs.readFileSync(path.join(__dirname, 'src/figs.json'), 'utf8'));
+const figsFile = path.join(__dirname, 'src/figs.json');
+if (!fs.existsSync(figsFile)) { console.error('no render/src/figs.json: run node render/build_figs.mjs first'); process.exit(1); }
+const figs = JSON.parse(fs.readFileSync(figsFile, 'utf8'));
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });

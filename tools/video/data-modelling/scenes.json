@@ -46,7 +46,7 @@
         "Relational: three table cards (orders, order_items x2, payments) inside a BEGIN … COMMIT bracket; a crash bolt halfway, all rows fade back: 'none of them'.",
         "Document: the order as one JSON card with items nested; '1 read, no join'; a '16 MiB limit' chip; rider papers differing by country.",
         "Key-value: API server -> Redis 'menu:42' hit; Sofia's price change -> PostgreSQL updated, menu:42 deleted (red).",
-        "Wide-column: Leo's partition (rider 12, 2026-12-04) as a row of time cells; a new 01:12 cell appends at the end.",
+        "Wide-column: Leo's partition (rider 12, 2026-12-04) as a row of time cells; a new 01:02:24 cell appends at the end.",
         "Graph: small node graph, 'many hops deep', with a 'Zotato: not needed' pill.",
         "Tip card: 'PostgreSQL, with one reason. Another store only for a named job.'"
       ]
@@ -108,9 +108,9 @@
       "visuals": [
         "A ladder of cheaper steps ticks in: indexes, cache, read replicas, partitions for old data.",
         "Region map: Virginia, Frankfurt, Mumbai cards; Casa Verde's orders in Virginia; Priya (London) -> order 9230 in Frankfurt; an 80 ms arc to Virginia crossed out for reads; a dashed 'copy for history' afterwards.",
-        "Shards by hash(restaurant_id): Casa Verde's live orders -> shard 2; order + items + payment, each carrying restaurant_id, in one transaction on shard 2; a pill: the keys include restaurant_id, and the customer foreign key is checked by the Orders service.",
+        "Shards by hash(restaurant_id): three shards; Casa Verde's live orders -> shard 1; order + items + payment, each carrying restaurant_id, in one transaction on shard 1; a pill: the keys include restaurant_id, and the customer foreign key is checked by the Orders service.",
         "Priya's history: red fan-out to all shards, then an 'orders_by_customer' copy (a few seconds behind).",
-        "Hot shard bars: by city, New York tall and red; by hash of restaurant, four even bars.",
+        "Hot shard bars: by city, New York tall and red; by hash of restaurant, three even bars (the same three shards).",
         "Tip card: 'Name the shard key, what it keeps together, and what it makes expensive.'"
       ]
     },

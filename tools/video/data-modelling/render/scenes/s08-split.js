@@ -75,8 +75,8 @@ SCENES['s08-split'] = S => {
         <div style="position:absolute;left:0;right:0;top:120px;height:300px">${bars('bl', [280, 60, 50, 40], true)}</div>
         <div id="hot" style="position:absolute;left:0;top:450px;font:500 28px/1.2 var(--sans);color:var(--alert)">New York runs hot; the rest idle</div></div>
       <div id="R" style="position:absolute;left:816px;top:40px;width:640px;height:520px">
-        <div style="font:600 40px/1 var(--sans)">By hash(restaurant_id)</div><div style="font:500 26px/1 var(--mono);color:var(--ink-3);margin-top:12px">shards 1 · 2 · 3 · 4</div>
-        <div style="position:absolute;left:0;right:0;top:120px;height:300px">${bars('br', [112, 108, 115, 110], false)}</div>
+        <div style="font:600 40px/1 var(--sans)">By hash(restaurant_id)</div><div style="font:500 26px/1 var(--mono);color:var(--ink-3);margin-top:12px">shards 1 · 2 · 3</div>
+        <div style="position:absolute;left:0;right:0;top:120px;height:300px">${bars('br', [112, 108, 115], false)}</div>
         <div id="ev" style="position:absolute;left:0;top:450px;font:500 28px/1.2 var(--sans);color:var(--ok)">spread evenly</div></div>`;
     const card = S.mk(html, 'left:210px;top:220px;width:1500px;height:600px', S.main, 'card');
     S.rv(card, tD - .1, { tilt: true, d: .8 });

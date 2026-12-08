@@ -1,6 +1,8 @@
 /* Frame engine: window.seek(t) sets the whole frame as a pure function of the scene time t (seconds). */
 (() => {
   const LEAD = 0.6;
+  // the chapter title holds big for HOLD seconds (a scene may set S.chapterHold), then docks top-left over DOCK
+  const HOLD0 = 1.55, DOCK = .8;
   const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = {
@@ -21,8 +23,8 @@
   const D = window.DATA.scenes.find(s => s.id === params.get('scene'));
   const S = window.S = {
     D, LEAD, t: 0, fns: [], clamp, lerp, ease, P,
-    // when the chapter title has docked top-left: the first panel waits for it (HOLD + DOCK below, less a beat)
-    docked() { return (S.chapterHold ?? 1.55) + .8 - .05; },
+    // when the chapter title has docked top-left: the first panel waits for it (less a beat)
+    docked() { return (S.chapterHold ?? HOLD0) + DOCK - .05; },
     main: document.getElementById('main'),
     stage: document.getElementById('stage'),
     cue(phrase, occ = 0, dt = 0) {
@@ -124,9 +126,9 @@
   function measure(fs1, fs2) { chNum.style.fontSize = fs1 + 'px'; chTtl.style.fontSize = fs2 + 'px'; ch.style.gap = (fs2 * .24) + 'px'; const r = ch.getBoundingClientRect(); return [r.width, r.height]; }
   let big, small, BIGF = 104;
   const chapterFn = (() => {
-    const T0 = .0, DOCK = .8;
+    const T0 = .0;
     return t => {
-      const HOLD = S.chapterHold ?? 1.55;
+      const HOLD = S.chapterHold ?? HOLD0;
       const fi = P(t, T0 + .05, .55, ease.o4), k = P(t, HOLD, DOCK, ease.ioexpo);
       const n = lerp(36, 28, k), ttl = lerp(BIGF, 30, k);
       chNum.style.fontSize = n + 'px'; chTtl.style.fontSize = ttl + 'px'; ch.style.gap = (ttl * .2) + 'px';
