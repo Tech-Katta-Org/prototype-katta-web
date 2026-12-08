@@ -9,7 +9,7 @@
   {
    "id": "s00-open",
    "heading": "Trillions of messages, from Cassandra to ScyllaDB",
-   "narration": "Someone in a huge Discord server types at-everyone, and presses send. Within seconds, thousands of people open the same channel, and all of them ask the database for the same messages. In twenty twenty-two, moments like that kept paging Discord's on-call engineers. This video follows how Discord fixed it: a service in front of the database, a new database, and a copy of trillions of messages in nine days.",
+   "narration": "Someone in a huge Discord server types at-everyone, and presses send. Within seconds, thousands of people open the same channel, and all of them ask the database for the same messages. In twenty twenty-two, moments like that kept paging Discord's on-call engineers. This video follows how Discord fixed it: a service in front of the database, a new database, and a copy of trillions of messages, planned to take nine days.",
    "visuals": [
     "A chat panel: a message '@everyone  New season starts now' is typed and sent (the send button pulses).",
     "Dozens of small user dots stream in from the edges toward one channel card 'channel 42'; a counter climbs to 'thousands of readers'.",
