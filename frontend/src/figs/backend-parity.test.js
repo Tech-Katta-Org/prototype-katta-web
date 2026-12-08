@@ -34,7 +34,7 @@ test('each figure module belongs to a sub-tab or an article, with the same ids i
     assert.ok(beIndex.includes(`from './${m}.js'`), `backend/src/services/content/figs/index.js must import ${m}.js`);
     const reg = (await readFile(new URL(`${m}.jsx`, fe), 'utf8')).match(/export const FIGS=\{([\s\S]*?)\n\};/);
     assert.ok(reg, `${m}.jsx must export FIGS`);
-    const ids = [...reg[1].matchAll(/^"([a-z-]+)":\{C:/gm)].map((x) => x[1]);
+    const ids = [...reg[1].matchAll(/^"([a-z0-9-]+)":\{C:/gm)].map((x) => x[1]);
     const { FIGS: listed } = await import(new URL(`${m}.js`, be));
     assert.deepEqual([...listed].sort(), [...ids].sort(), `${m}: backend ids must match the frontend module`);
     all.push(...ids);
