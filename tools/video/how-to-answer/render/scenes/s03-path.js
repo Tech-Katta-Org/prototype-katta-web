@@ -18,10 +18,10 @@ SCENES['s03-path'] = S => {
       <span style="width:110px;font:600 40px/1 var(--mono);color:var(--mint-edge)">${m}</span><span style="font:500 40px/1 var(--mono)">${p}</span>
       <span class="fd" style="font:500 32px/1 var(--mono);color:var(--ink-2)">${f}</span><span style="margin-left:auto;font:500 28px/1 var(--mono);color:var(--ink-3)">${who}</span></div>`).join('')}
     <div style="display:flex;gap:22px;margin-top:46px">
-      <span id="api">${K.pill('the API', 'var(--mint-edge)', 'rgba(61,220,151,.16)', 'font-size:32px;padding:10px 26px')}</span>
-      <span id="dm">${K.pill('the data model', 'var(--mint-edge)', 'rgba(61,220,151,.16)', 'font-size:32px;padding:10px 26px')}</span>
-      <span id="tok" style="margin-left:auto">${K.pill(K.icon('lock', 30, 'currentColor') + 'rider from the login', 'var(--ink)', 'rgba(255,255,255,.07)', 'font-size:32px;padding:10px 26px')}</span>
-      <span id="own">${K.pill(K.icon('shield', 30, 'currentColor') + 'the order is hers', 'var(--ink)', 'rgba(255,255,255,.07)', 'font-size:32px;padding:10px 26px')}</span></div>`,
+      <span id="api">${K.pill('the API', 'var(--mint-edge)', 'rgba(61,220,151,.16)', 'font-size:28px;padding:10px 22px;white-space:nowrap')}</span>
+      <span id="dm">${K.pill('the data model', 'var(--mint-edge)', 'rgba(61,220,151,.16)', 'font-size:28px;padding:10px 22px;white-space:nowrap')}</span>
+      <span id="tok" style="margin-left:auto">${K.pill(K.icon('lock', 30, 'currentColor') + 'rider from the login', 'var(--ink)', 'rgba(255,255,255,.07)', 'font-size:28px;padding:10px 22px;white-space:nowrap')}</span>
+      <span id="own">${K.pill(K.icon('shield', 30, 'currentColor') + 'the order is hers', 'var(--ink)', 'rgba(255,255,255,.07)', 'font-size:28px;padding:10px 22px;white-space:nowrap')}</span></div>`,
     'left:200px;top:220px;width:1520px;padding:50px 60px 56px', S.main, 'card');
   S.rv(card, tBoard - .1, { tilt: true, out: tipAt - .3, od: .6, d: .8 });
   const cl = [...card.querySelectorAll('.cl')], fd = [...card.querySelectorAll('.fd')], $ = q => card.querySelector(q);

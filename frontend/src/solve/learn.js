@@ -36,7 +36,7 @@ export const RULES = [
 const BY_STEP = {
   estimates: ['concepts', 'numbers-to-know', 'Using numbers well'],
   api: ['concepts', 'api-design', 'REST endpoints'],
-  requirements: ['interview-questions', 'how-to-answer', '1. Requirements'],
+  requirements: ['interview-questions', 'how-to-answer', 'The promise: from a vague question to one sentence'],
 };
 
 // A hint ({step, x}) -> up to two {sec, slug, name, at, href}.

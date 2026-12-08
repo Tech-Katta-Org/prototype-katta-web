@@ -16,7 +16,7 @@ SCENES['s02-promise'] = S => {
     'left:240px;top:190px;width:1440px;padding:56px 64px 60px', S.main, 'card');
   S.rv(card, tSent - .1, { tilt: true, out: tipAt - .3, od: .6, d: .8 });
   const $ = q => card.querySelector(q), los = [...card.querySelectorAll('.lo')];
-  const marks = [['#h1', C('within two seconds')], ['#h2', C('and her rider within five')], ['#h3', C('in all three regions')], ['#h4', C('is never lost')], ['#h5', C('never goes backwards')]];
+  const marks = [['#h1', C('within two seconds', 1)], ['#h2', C('and her rider within five')], ['#h3', C('in all three regions')], ['#h4', C('is never lost')], ['#h5', C('never goes backwards')]];
   S.each(t => {
     marks.forEach(([q, t0]) => { const k = P(t, t0, .35); const e = $(q); e.style.background = `rgba(61,220,151,${(.22 * k).toFixed(3)})`; e.style.color = k > .5 ? 'var(--mint-edge)' : '#fff'; });
     const g = Math.sin(P(t, C('That is the promise'), .8, ease.lin) * Math.PI); $('#lab').style.transform = `scale(${1 + .08 * g})`;

@@ -1,6 +1,6 @@
 SCENES['s00-open'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
-  S.chapterHold = 0.9;
+  S.chapterHold = C('Priya has', 0, .3); // the title docks just after the voice starts
   S.hideChapter = C('Priya has', 0, .2);
   const tStart = C('Priya has'), tKenji = C('Kenji, an engineer'), tSays = C('says one line'), tNo = C('There is no single right answer');
   const tHow = C('He is watching how'), tOut = C('In this video');
@@ -10,7 +10,7 @@ SCENES['s00-open'] = S => {
   const card = S.mk(`
     <div id="pr" style="position:absolute;left:70px;top:70px">${person('user', 'Priya', 'the candidate', 'sky')}</div>
     <div id="ke" style="position:absolute;left:70px;top:250px">${person('user', 'Kenji', 'an engineer at Zotato', 'mint')}</div>
-    <div id="q" style="position:absolute;left:470px;top:236px;padding:30px 44px;border-radius:34px 34px 34px 8px;background:var(--sunken);border:2px solid var(--mint);font:600 56px/1.1 var(--sans);letter-spacing:-.03em;white-space:nowrap">"Design order tracking<br>for Zotato."</div>
+    <div id="q" style="position:absolute;left:640px;top:236px;padding:30px 44px;border-radius:34px 34px 34px 8px;background:var(--sunken);border:2px solid var(--mint);font:600 56px/1.1 var(--sans);letter-spacing:-.03em;white-space:nowrap">"Design order tracking<br>for Zotato."</div>
     <div id="clk" style="position:absolute;right:70px;top:60px;text-align:right"><div style="font:500 28px/1 var(--mono);color:var(--ink-3);display:flex;align-items:center;gap:12px;justify-content:flex-end">${K.icon('clock', 34, 'var(--ink-3)')}TIME LEFT</div><div id="tm" style="font:600 96px/1.1 var(--mono);letter-spacing:-.04em;margin-top:8px">45:00</div></div>
     <div id="no" style="position:absolute;left:70px;top:480px;display:flex;align-items:center;gap:20px"><span style="position:relative;font:500 36px/1 var(--mono);color:var(--ink-3);padding:14px 26px;border-radius:999px;background:rgba(255,255,255,.05)">the one right answer<i id="st" style="position:absolute;left:12px;right:12px;top:50%;height:4px;border-radius:2px;background:var(--alert);transform-origin:0 50%"></i></span></div>
     <div id="how" style="position:absolute;left:600px;top:480px">${K.pill('how she gets to a design', 'var(--mint-edge)', 'rgba(61,220,151,.16)', 'font-size:36px;padding:14px 30px')}</div>`,

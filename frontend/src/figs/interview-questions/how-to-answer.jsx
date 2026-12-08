@@ -15,10 +15,10 @@ function MethodFig({still,uid=""}){const M=`hm${uid}`,CX=[10,240,470],W=160,Y=48
 const card=(i,t,s,on)=><g key={i}><rect x={CX[i]} y={Y} width={W} height={H} rx="10" fill={on?LB:BG} stroke={on?BLUE:GREY} strokeWidth={on?1.5:1}/><T x={CX[i]+12} y={Y+22} t={t} b c={on?BLUE:undefined}/><T x={CX[i]+12} y={Y+37} t={s}/></g>;
 const check=(x)=><g><path d={`M${x} ${Y+H/2-7}l7 7-7 7-7-7z`} fill={BG} stroke={GREY}/><T x={x} y={Y+H/2+26} t="check in" a="middle"/></g>;
 const base=<g>{card(0,"Promise","in one sentence")}{card(1,"Path","follow one request")}{card(2,"Pressure","push on your design")}
-<Ar x1={CX[0]+W+2} y1={Y+H/2} x2={CX[1]-4} y2={Y+H/2} m={M}/><Ar x1={CX[1]+W+2} y1={Y+H/2} x2={CX[2]-4} y2={Y+H/2} m={M}/>{check(CX[0]+W+23)}{check(CX[1]+W+23)}</g>;
-const prom=<g><T x={CX[0]+12} y={Y+62} t="status within 2 s"/><T x={CX[0]+12} y={Y+78} t="rider within 5 s"/><T x={CX[0]+12} y={Y+94} t="never lost or backwards"/></g>;
+<Ar x1={CX[0]+W+2} y1={Y+H/2} x2={CX[1]-4} y2={Y+H/2} m={M}/><Ar x1={CX[1]+W+2} y1={Y+H/2} x2={CX[2]-4} y2={Y+H/2} m={M}/>{check(CX[0]+W+35)}{check(CX[1]+W+35)}</g>;
+const prom=<g><T x={CX[0]+12} y={Y+56} t="status within 2 s"/><T x={CX[0]+12} y={Y+70} t="rider within 5 s"/><T x={CX[0]+12} y={Y+84} t="never lost"/><T x={CX[0]+12} y={Y+98} t="never backwards"/></g>;
 const s1=<g>{card(0,"Promise","in one sentence",1)}{prom}{!still&&<Glow x={CX[0]} y={Y} w={W} h={H} t0={.02} t1={.22} dur={D}/>}</g>;
-const pathIn=<g><SBox x={CX[1]+8} y={Y+76} w={46} t="phone" blue/><SBox x={CX[1]+60} y={Y+76} w={52} t="service" blue/><SBox x={CX[1]+118} y={Y+76} w={42} t="data" blue/></g>;
+const pathIn=<g><SBox x={CX[1]+6} y={Y+76} w={46} t="phone" blue/><SBox x={CX[1]+56} y={Y+76} w={52} t="service" blue/><SBox x={CX[1]+112} y={Y+76} w={42} t="data" blue/></g>;
 const s2=<g>{card(1,"Path","follow one request",1)}{pathIn}{!still&&<Dot x1={CX[1]+14} x2={CX[1]+160} y={Y+58} t0={.27} t1={.45} dur={D}/>}</g>;
 const P4=[["More",0,0],["Broken",1,0],["Racing",0,1],["Far",1,1]];
 const s3=<g>{card(2,"Pressure","push on your design",1)}{P4.map(([t,cx,cy])=><Chip key={t} x={CX[2]+10+cx*74} y={Y+52+cy*28} w={66} t={t} on/>)}{!still&&<Glow x={CX[2]} y={Y} w={W} h={H} t0={.52} t1={.72} dur={D}/>}</g>;
