@@ -18,20 +18,6 @@ const caps=[["1 · each unit for sale is one row: this item has 10 rows in its p
 return <Fig still={still} h={270} id={`skt${uid}`} M={M} caps={caps} title="Reserving stock with one row per unit. An item at one location has a pool of 10 unit rows; the pool holds at most 1,000. Checkout 1 wants 3 units and locks rows 1 to 3 with SELECT FOR UPDATE SKIP LOCKED. Checkout 2 wants 2 units; it passes over the locked rows and takes rows 4 and 5, so neither checkout waits for the other. When the pool runs low, a refill adds rows from the stock ledger, the source of truth."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
-// Discord, FIG 1: an @everyone ping. Seven reads of channel 42 all route to data service B, which sends one
-// query to ScyllaDB and shares the one answer.
-function CoalesceFig({still,uid=""}){const M=`dc${uid}`,Y=[52,82,112,142,172,202,232];
-const req=y=><g key={y}><rect x="10" y={y} width="128" height="22" fill={BG} stroke={GREY}/><text x="74" y={y+15} textAnchor="middle" className="fl">read channel 42</text></g>;
-const base=<g><Bx x={230} y={60} w={150} h={44} t="Data service A" s="other channels"/><Bx x={230} y={128} w={150} h={44} t="Data service B" s="channels incl. 42"/><Bx x={230} y={196} w={150} h={44} t="Data service C" s="other channels"/>
-<Bx x={490} y={122} w={140} h={56} t="ScyllaDB" s="channel 42's partition"/></g>;
-const s1=<g>{Y.map(req)}</g>;
-const s2=<g>{Y.map(y=><line key={y} x1={138} y1={y+11} x2={228} y2={150} stroke={BLUE}/>)}<Bx x={230} y={128} w={150} h={44} t="Data service B" s="channels incl. 42" c={BLUE} fill={LB}/></g>;
-const s3=<g><Ar x1={382} y1={142} x2={486} y2={142} m={M} c={BLUE}/><T x={434} y={134} t="1 query" a="middle" c={BLUE}/></g>;
-const s4=<g><Ar x1={488} y1={160} x2={384} y2={160} m={M} c={BLUE} dash/><T x={434} y={176} t="1 answer" a="middle" c={BLUE}/><T x={230} y={268} t="shared by all 7 waiting reads: 1 query, not 7" c={BLUE}/></g>;
-const caps=[["1 · an @everyone ping: thousands of people open the same channel at once",INK],["2 · routing by channel ID sends every one of those reads to data service B",BLUE],["3 · the first read starts one database query; the others wait for it",BLUE],["4 · one answer comes back and is shared by every waiting read",BLUE]];
-return <Fig still={still} h={276} id={`dct${uid}`} M={M} caps={caps} title="Request coalescing at Discord. After an @everyone ping, seven readers at once ask for the latest messages in channel 42. Routing by channel ID sends all seven to data service B rather than A or C. The first request starts one query to ScyllaDB and the others wait for it. One answer comes back and is shared by all seven, so the database sees one query instead of seven."
-base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
-
 // Slack, FIG 1: Kafka in front of Redis. When workers slow down, the backlog builds in Kafka on disk, and
 // JQRelay's rate limit keeps Redis well within its memory.
 function KafkaBufferFig({still,uid=""}){const M=`sq${uid}`,X0=[8,114,220,326,432,538];
@@ -94,7 +80,6 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 export const FIGS={
 "shopify-skip-locked":{C:SkipLockedFig,ar:640/270,title:()=>"TWO CHECKOUTS, DIFFERENT ROWS"},
-"discord-coalesce":{C:CoalesceFig,ar:640/276,title:()=>"MANY READS, ONE QUERY"},
 "slack-kafka-buffer":{C:KafkaBufferFig,ar:640/250,title:()=>"KAFKA TAKES THE BACKLOG, REDIS STAYS SAFE"},
 "figma-lww":{C:LwwFig,ar:640/264,title:()=>"WHO WINS WHEN TWO PEOPLE EDIT"},
 "spotify-rap":{C:RapFig,ar:640/290,title:()=>"A CHAIN OF READS, OR ONE LOOKUP"},
