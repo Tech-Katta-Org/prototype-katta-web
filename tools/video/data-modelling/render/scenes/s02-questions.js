@@ -1,7 +1,7 @@
 SCENES['s02-questions'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('A schema is an answer') - .2, 2.3), tB = C('Three things decide');
+  const tA = Math.max(C('A schema is an answer') - .2, S.docked()), tB = C('Three things decide');
 
   // ================================================== A: the questions the app asks
   {

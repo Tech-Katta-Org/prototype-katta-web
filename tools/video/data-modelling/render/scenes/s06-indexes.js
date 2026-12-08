@@ -1,7 +1,7 @@
 SCENES['s06-indexes'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Without an index') - .2, 2.3), tB = C('So take each endpoint'), tC = C('Column order matters');
+  const tA = Math.max(C('Without an index') - .2, S.docked()), tB = C('So take each endpoint'), tC = C('Column order matters');
 
   // ================================================== A: a full scan
   {

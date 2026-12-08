@@ -1,7 +1,7 @@
 SCENES['s03-models'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Relational first') - .2, 2.3), tB = C('A document database'), tC = C('A key-value store'), tD = C('A wide-column database'), tE = C('And a graph database');
+  const tA = Math.max(C('Relational first') - .2, S.docked()), tB = C('A document database'), tC = C('A key-value store'), tD = C('A wide-column database'), tE = C('And a graph database');
   const head = (kind, db) => `<div style="position:absolute;left:44px;top:36px;display:flex;align-items:baseline;gap:22px;white-space:nowrap"><span style="font:600 50px/1 var(--sans);letter-spacing:-.03em">${kind}</span><span style="font:500 32px/1 var(--mono);color:var(--lilac-edge)">${db}</span></div>`;
 
   // ================================================== A: relational, one transaction
@@ -91,7 +91,7 @@ SCENES['s03-models'] = S => {
       <div id="pt" style="position:absolute;left:44px;top:190px;width:1412px;height:170px;border-radius:24px;background:var(--sunken);border:2px solid rgba(163,230,53,.45);padding:22px 28px">
         <div style="font:600 32px/1 var(--mono);color:var(--lime-edge)">Leo · rider 12 · 2026-12-04</div>
         <div id="cells" style="position:relative;display:flex;gap:14px;margin-top:26px">${times.map((x, i) => `<span id="c${i}" style="padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font:500 30px/1 var(--mono);color:#fff">${x}</span>`).join('')}
-          <span id="cn" style="padding:12px 18px;border-radius:14px;background:rgba(163,230,53,.18);border:2px solid var(--lime);font:600 30px/1 var(--mono);color:var(--lime-edge)">01:12:00</span></div></div>
+          <span id="cn" style="padding:12px 18px;border-radius:14px;background:rgba(163,230,53,.18);border:2px solid var(--lime);font:600 30px/1 var(--mono);color:var(--lime-edge)">01:02:24</span></div></div>
       <div id="srt" style="position:absolute;left:44px;top:388px;font:500 30px/1 var(--mono);color:var(--ink-2)">clustering column: time · oldest → newest</div>
       <div id="cheap" style="position:absolute;left:44px;top:450px">${K.pill(K.tick(34) + ' a new ping: a cheap write at the end', 'var(--ok)', 'rgba(117,208,121,.12)', 'font-size:32px;padding:10px 26px 10px 12px')}</div>`;
     const card = S.mk(html, 'left:210px;top:230px;width:1500px;height:580px', S.main, 'card');

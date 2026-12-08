@@ -2,7 +2,9 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const V = path.resolve(__dirname, '..');
 const J = JSON.parse(fs.readFileSync(path.join(V, 'scenes.json'), 'utf8'));
-const figs = JSON.parse(fs.readFileSync(path.join(__dirname, 'src/figs.json'), 'utf8'));
+// Figures are optional: only needed if a scene calls S.fig (run build_figs.mjs first then).
+const figsFile = path.join(__dirname, 'src/figs.json');
+const figs = fs.existsSync(figsFile) ? JSON.parse(fs.readFileSync(figsFile, 'utf8')) : {};
 const dur = f => parseFloat(cp.execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${f}"`).toString());
 const LEAD = 0.6, TAIL = 0.6, FPS = 30, XF = 12;
 

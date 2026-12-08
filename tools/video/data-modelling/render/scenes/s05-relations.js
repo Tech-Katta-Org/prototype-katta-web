@@ -1,7 +1,7 @@
 SCENES['s05-relations'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('One to many') - .2, 2.3), tB = C('Many to many'), tC = C('One to one is rare'), tD = C('Then let the database');
+  const tA = Math.max(C('One to many') - .2, S.docked()), tB = C('Many to many'), tC = C('One to one is rare'), tD = C('Then let the database');
   const head = (t, sub) => `<div style="position:absolute;left:44px;top:36px;display:flex;align-items:baseline;gap:22px;white-space:nowrap"><span style="font:600 50px/1 var(--sans);letter-spacing:-.03em">${t}</span><span style="font:500 30px/1 var(--mono);color:var(--lilac-edge)">${sub}</span></div>`;
   const svg = paths => `<svg width="1500" height="640" style="position:absolute;left:0;top:0;overflow:visible">${paths}</svg>`;
 

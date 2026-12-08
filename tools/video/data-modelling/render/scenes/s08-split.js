@@ -1,7 +1,7 @@
 SCENES['s08-split'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Splitting a database') - .2, 2.3), tB = C('Zotato is already split'), tC = C('Now suppose'), tD = C('Avoid keys that pile up');
+  const tA = Math.max(C('Splitting a database') - .2, S.docked()), tB = C('Zotato is already split'), tC = C('Now suppose'), tD = C('Avoid keys that pile up');
 
   // ================================================== A: cheaper steps first
   {
@@ -47,7 +47,7 @@ SCENES['s08-split'] = S => {
   // ================================================== C: a shard key inside Virginia
   {
     const html = `${K.kick('VIRGINIA · shard = hash(restaurant_id)', 'left:44px;top:40px')}
-      ${[0, 1, 2, 3].map(i => `<div id="h${i}" style="position:absolute;left:${44 + i * 356}px;top:96px;width:336px;height:250px;border-radius:24px;background:var(--sunken);border:2px solid rgba(255,255,255,.12);padding:22px 24px"><div style="font:600 32px/1 var(--mono)">shard ${i + 1}</div><div class="in" style="margin-top:20px;display:flex;flex-direction:column;gap:10px"></div></div>`).join('')}
+      ${[0, 1, 2].map(i => `<div id="h${i}" style="position:absolute;left:${44 + i * 476}px;top:96px;width:456px;height:250px;border-radius:24px;background:var(--sunken);border:2px solid rgba(255,255,255,.12);padding:22px 24px"><div style="font:600 32px/1 var(--mono)">shard ${i + 1}</div><div class="in" style="margin-top:20px;display:flex;flex-direction:column;gap:10px"></div></div>`).join('')}
       <div id="tx" style="position:absolute;left:44px;top:366px">${K.pill(K.tick(32) + ' items and payments carry restaurant_id too: one transaction, one shard', 'var(--ok)', 'rgba(117,208,121,.12)', 'font-size:30px;padding:8px 24px 8px 10px')}</div>
       <div id="sc" style="position:absolute;left:44px;top:428px">${K.pill(K.icon('key', 30, 'currentColor', 2) + ' the schema changes: keys include restaurant_id · customer FK checked by the app', 'var(--warn)', 'rgba(255,170,92,.12)', 'font-size:28px;padding:10px 24px')}</div>
       <div id="fan" style="position:absolute;left:44px;top:490px">${K.pill(K.cross(32) + " Priya's history: ask every shard, merge", 'var(--alert)', 'rgba(255,138,138,.12)', 'font-size:30px;padding:8px 24px 8px 10px')}</div>
@@ -56,13 +56,13 @@ SCENES['s08-split'] = S => {
     S.rv(card, tC - .1, { tilt: true, out: tD - .3, d: .8 });
     const $ = id => card.querySelector('#' + id);
     const it = (id, txt, col) => `<div id="${id}" style="padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.06);font:500 24px/1.1 var(--mono);color:${col};white-space:nowrap">${txt}</div>`;
-    $('h1').querySelector('.in').innerHTML = it('cv', 'Casa Verde: live', 'var(--rose-edge)') + it('o1', '9101 + items + pay', '#fff');
-    [0, 1, 2, 3].forEach(i => $('h' + i).querySelector('.in').insertAdjacentHTML('beforeend', it('p' + i, 'Priya · order', 'var(--sky-edge)')));
+    $('h0').querySelector('.in').innerHTML = it('cv', 'Casa Verde: live', 'var(--rose-edge)') + it('o1', '9101 + items + pay', '#fff');
+    [0, 1, 2].forEach(i => $('h' + i).querySelector('.in').insertAdjacentHTML('beforeend', it('p' + i, 'Priya · order', 'var(--sky-edge)')));
     const tK = C('Choose a shard key'), tBy = C('By restaurant'), tT = C('is still one transaction'), tS = C("But Priya's history"), tCp = C('So keep a smaller copy');
-    [0, 1, 2, 3].forEach(i => K.show(S, $('h' + i), tC + .3 + i * .15, { dy: 16 }));
-    K.show(S, $('cv'), tBy + .2, { dy: 8 }); K.lit(S, $('h1'), tBy + .2, tS, 'lilac'); K.show(S, $('o1'), C('Give the items and payments') - .1, { dy: 8 });
+    [0, 1, 2].forEach(i => K.show(S, $('h' + i), tC + .3 + i * .15, { dy: 16 }));
+    K.show(S, $('cv'), tBy + .2, { dy: 8 }); K.lit(S, $('h0'), tBy + .2, tS, 'lilac'); K.show(S, $('o1'), C('Give the items and payments') - .1, { dy: 8 });
     K.show(S, $('tx'), tT - .1, { dy: 10 }); K.show(S, $('sc'), C('So the schema changes') - .1, { dy: 10 });
-    [0, 1, 2, 3].forEach(i => { K.show(S, $('p' + i), tS + i * .15, { dy: 8 }); K.lit(S, $('p' + i), tS + .3, tCp + .5, 'alert'); });
+    [0, 1, 2].forEach(i => { K.show(S, $('p' + i), tS + i * .15, { dy: 8 }); K.lit(S, $('p' + i), tS + .3, tCp + .5, 'alert'); });
     K.show(S, $('fan'), tS + .5, { dy: 10 }); K.show(S, $('cp'), tCp, { dy: 10 });
   }
 
@@ -71,7 +71,7 @@ SCENES['s08-split'] = S => {
     const bars = (id, hs, hot) => `<div id="${id}" style="position:absolute;bottom:0;left:0;right:0;height:300px;display:flex;align-items:flex-end;gap:22px">${hs.map((h, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px"><div class="b" data-h="${h}" style="width:100%;height:${h}px;border-radius:14px 14px 6px 6px;background:${hot && i === 0 ? 'var(--alert)' : 'var(--lilac)'};opacity:.85;transform-origin:50% 100%"></div></div>`).join('')}</div>`;
     const html = `
       <div id="L" style="position:absolute;left:44px;top:40px;width:640px;height:520px">
-        <div style="font:600 40px/1 var(--sans)">By city</div><div style="font:500 26px/1 var(--mono);color:var(--ink-3);margin-top:12px">New York · Boston · Philadelphia · DC</div>
+        <div style="font:600 40px/1 var(--sans)">By city</div><div style="font:500 26px/1 var(--mono);color:var(--ink-3);margin-top:12px">New York · Chicago · Atlanta · Denver</div>
         <div style="position:absolute;left:0;right:0;top:120px;height:300px">${bars('bl', [280, 60, 50, 40], true)}</div>
         <div id="hot" style="position:absolute;left:0;top:450px;font:500 28px/1.2 var(--sans);color:var(--alert)">New York runs hot; the rest idle</div></div>
       <div id="R" style="position:absolute;left:816px;top:40px;width:640px;height:520px">

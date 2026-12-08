@@ -1,7 +1,7 @@
 SCENES['s07-copies'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Store each fact once') - .2, 2.3), tB = C('Some copies are worth keeping');
+  const tA = Math.max(C('Store each fact once') - .2, S.docked()), tB = C('Some copies are worth keeping');
 
   // ================================================== A: normalised against denormalised
   {

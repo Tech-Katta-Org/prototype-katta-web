@@ -31,8 +31,9 @@ function derive(narr, file) {
   // expected boundary positions
   const expB = []; let cum = 0;
   for (let i = 0; i < N - 1; i++) { cum += chars[i]; expB.push(lead + (cum / totalChars) * speech); }
-  // DP: pick N-1 of inner silences in order
+  // DP: pick N-1 of inner silences in order (one sentence, or too few silences: use the expected positions)
   const K = inner.length, INF = 1e18;
+  if (N === 1 || K < N - 1) return spread(sents, [lead, ...expB.map(p => [p, p]), last], lead, last);
   const cost = (i, k) => { const p = (inner[k].a + inner[k].b) / 2; return Math.pow(p - expB[i], 2) / 4 - 40 * Math.min(inner[k].d, 0.8); };
   const dp = Array.from({ length: N }, () => new Array(K).fill(INF)), bk = Array.from({ length: N }, () => new Array(K).fill(-1));
   for (let k = 0; k < K; k++) dp[0][k] = cost(0, k);
@@ -43,8 +44,12 @@ function derive(narr, file) {
   for (let k = 0; k < K; k++) if (dp[N - 2][k] < bestC) { bestC = dp[N - 2][k]; bestK = k; }
   const chosen = new Array(N - 1);
   for (let i = N - 2, k = bestK; i >= 0; i--) { chosen[i] = k; k = bk[i][k]; }
-  const bounds = [lead, ...chosen.map(k => [inner[k].a, inner[k].b]), last];
-  const words = [];
+  return spread(sents, [lead, ...chosen.map(k => [inner[k].a, inner[k].b]), last], lead, last);
+}
+
+// Spreads each sentence's words over its span, weighted by length and trailing punctuation.
+function spread(sents, bounds, lead, last) {
+  const N = sents.length, words = [];
   sents.forEach((sent, i) => {
     const s0 = i === 0 ? lead : bounds[i][1], s1 = i === N - 1 ? last : bounds[i + 1][0];
     const toks = sent.split(/\s+/);

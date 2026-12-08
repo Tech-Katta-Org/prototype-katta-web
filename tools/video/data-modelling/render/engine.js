@@ -21,6 +21,8 @@
   const D = window.DATA.scenes.find(s => s.id === params.get('scene'));
   const S = window.S = {
     D, LEAD, t: 0, fns: [], clamp, lerp, ease, P,
+    // when the chapter title has docked top-left: the first panel waits for it (HOLD + DOCK below, less a beat)
+    docked() { return (S.chapterHold ?? 1.55) + .8 - .05; },
     main: document.getElementById('main'),
     stage: document.getElementById('stage'),
     cue(phrase, occ = 0, dt = 0) {
@@ -53,7 +55,7 @@
       o = { ...o, tin, el };
       if (o.tilt || o.panel) S.panels.push(o);
       const dy = o.dy ?? 34, dx = o.dx ?? 0, s0 = o.s ?? .965, f = o.ease || ease.o4;
-      const tilt = o.tilt, base = o.base || '', sx = o.so ?? 1, oy = o.oy ?? -20, ph = o.ph ?? Math.random() * 6;
+      const tilt = o.tilt, base = o.base || '', sx = o.so ?? 1, oy = o.oy ?? -20, ph = o.ph ?? ((S._rv = (S._rv || 0) + 1) * 2.399) % 6;
       el.style.willChange = 'transform, opacity';
       S.each(t => {
         const d = o.d ?? .7, out = o.out ?? Infinity, od = o.od ?? .5;

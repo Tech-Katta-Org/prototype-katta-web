@@ -30,7 +30,7 @@ render/                the code that draws and renders the video
 From this folder, with Node, Python 3, ffmpeg and Playwright's Chromium (`export NODE_PATH=$(npm root -g)`):
 
 ```sh
-node render/build_figs.mjs       # render/src/figs.json (needs frontend/node_modules)
+node render/build_figs.mjs       # optional: render/src/figs.json, only if a scene calls S.fig (needs frontend/node_modules)
 node render/prep_data.js
 node render/render.js --all --jobs 2   # each chapter to out/scenes/
 python3 render/compose.py        # (only if render.js finished without "failed chapters") out/data-modelling.mp4, .srt,

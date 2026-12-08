@@ -1,7 +1,7 @@
 SCENES['s01-outlives'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Follow order') - .2, 2.3), tB = C('So data modelling is not');
+  const tA = Math.max(C('Follow order') - .2, S.docked()), tB = C('So data modelling is not');
 
   // ================================================== A: four people, one order
   {
@@ -19,6 +19,7 @@ SCENES['s01-outlives'] = S => {
         <div style="font:500 26px/1 var(--mono);color:var(--lilac-edge);letter-spacing:.06em">orders</div>
         <div style="font:600 76px/1 var(--mono);letter-spacing:-.02em;margin-top:22px">9101</div>
         <div id="st" style="font:500 28px/1 var(--mono);color:var(--ink-2);margin-top:20px">placed</div></div>
+      <div id="pay" style="position:absolute;left:600px;top:436px;width:300px;text-align:center;font:500 24px/1.3 var(--mono);color:var(--mist-edge)">payments 877<br>refund · 310 cents</div>
       <div id="same" style="position:absolute;left:0;width:1500px;top:575px;text-align:center">${K.pill('all four read the same rows', 'var(--lilac-edge)', 'rgba(201,139,255,.14)', 'font-size:32px;padding:12px 28px')}</div>`;
     const card = S.mk(html, 'left:210px;top:190px;width:1500px;height:640px');
     S.rv(card, tA, { panel: true, out: tB - .3, d: .8 });
@@ -26,9 +27,9 @@ SCENES['s01-outlives'] = S => {
     K.show(S, $('ord'), tA, { s: .9, dy: 0 });
     const cues = [C("Sofia's tablet"), C("Leo's app"), C("Priya's app"), C('Kenji in support')];
     cues.forEach((c, i) => { K.show(S, $('p' + i), c - .2, { dy: 0, dx: i % 2 ? 30 : -30 }); K.draw(S, $('l' + i), c, .55); K.lit(S, $('p' + i), c, i < 3 ? cues[i + 1] - .1 : C('All four'), ['rose', 'ok', 'sky', 'mist'][i]); });
-    const st = $('st'), steps = [[0, 'placed'], [C('marks it ready'), 'ready'], [C('picks it up'), 'picked up'], [C('A week later'), 'delivered'], [C('refund the tiramisu'), 'refund: 310']];
+    const st = $('st'), steps = [[0, 'placed'], [C('marks it ready'), 'ready'], [C('picks it up'), 'picked up'], [C('A week later'), 'delivered']];
     S.each(t => { let v = steps[0][1]; for (const [a, x] of steps) if (t >= a) v = x; st.textContent = v; });
-    K.lit(S, $('ord'), C('All four'), Infinity, 'lilac'); K.show(S, $('same'), C('All four') + .1, { dy: 16 });
+    K.show(S, $('pay'), C('refund the tiramisu'), { dy: 12 }); K.lit(S, $('ord'), C('All four'), Infinity, 'lilac'); K.show(S, $('same'), C('All four') + .1, { dy: 16 });
   }
 
   // ================================================== B: four moments in the interview

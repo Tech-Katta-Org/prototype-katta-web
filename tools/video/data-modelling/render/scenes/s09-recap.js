@@ -19,8 +19,9 @@ SCENES['s09-recap'] = S => {
       <div style="font:500 26px/1 var(--mono);color:var(--ink-3);flex:none">ch. ${it[3]}</div></div>`;
   });
   const card = S.mk(html, `left:230px;top:175px;width:1460px;height:${34 + items.length * RH + 20}px`, S.main, 'card');
-  S.rv(card, 2.4, { tilt: true, out: tEnd - .25, od: .7, d: .9 });
-  [...card.querySelectorAll('.it')].forEach((e, i) => S.rv(e, items[i][2] - .15, { d: .6, dx: 36, dy: 0 }));
+  const tCard = Math.max(C("Let's put it together"), S.docked());
+  S.rv(card, tCard, { tilt: true, out: tEnd - .25, od: .7, d: .9 });
+  [...card.querySelectorAll('.it')].forEach((e, i) => S.rv(e, Math.max(items[i][2] - .15, tCard + .35), { d: .6, dx: 36, dy: 0 }));
   const head = S.mk('Read the<br>full article', 'left:0;width:1920px;top:250px;text-align:center;font:600 124px/1.06 var(--sans);letter-spacing:-.05em');
   S.rv(head, tEnd - .1, { panel: true, d: 1, dy: 44, s: .98 });
   const url = S.mk('tech.katta.cc', 'left:0;width:1920px;top:596px;text-align:center;font:500 84px/1 var(--mono);color:var(--acc-edge);letter-spacing:-.01em');

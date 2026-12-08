@@ -1,7 +1,7 @@
 SCENES['s04-tables'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Each entity becomes') - .2, 2.3), tB = C('Money goes in'), tC = C('And the order item keeps'), tD = C('Every table needs');
+  const tA = Math.max(C('Each entity becomes') - .2, S.docked()), tB = C('Money goes in'), tC = C('And the order item keeps'), tD = C('Every table needs');
   const row = (id, l, r, mark, st) => `<div id="${id}" style="position:absolute;${st};height:110px;border-radius:22px;background:var(--sunken);border:2px solid transparent;display:flex;align-items:center;gap:26px;padding:0 30px;white-space:nowrap">${mark}<span style="font:600 38px/1 var(--mono)">${l}</span><span style="font:500 30px/1.1 var(--sans);color:var(--ink-2)">${r}</span></div>`;
 
   // ================================================== A: entities become tables
