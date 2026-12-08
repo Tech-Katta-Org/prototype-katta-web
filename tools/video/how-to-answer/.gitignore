@@ -1,0 +1,7 @@
+out/
+render/data.js
+render/src/
+render/timeline.json
+
+# stand-in voice: never commit audio until the real voice replaces it
+audio/

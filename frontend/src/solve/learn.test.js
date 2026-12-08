@@ -8,7 +8,7 @@ const read = (sec, slug) => JSON.parse(readFileSync(new URL(`${sec}/${slug}.json
 
 // Intent: every link names an article and a heading that exist.
 test('every link names an article and an h2 that exist', () => {
-  const targets = [...RULES.map(([, s, g, h]) => [s, g, h]), ['concepts', 'numbers-to-know', 'Using numbers well'], ['concepts', 'api-design', 'REST endpoints'], ['interview-questions', 'how-to-answer', '1. Requirements']];
+  const targets = [...RULES.map(([, s, g, h]) => [s, g, h]), ['concepts', 'numbers-to-know', 'Using numbers well'], ['concepts', 'api-design', 'REST endpoints'], ['interview-questions', 'how-to-answer', 'Write the promise as a contract']];
   for (const [sec, slug, h] of targets) {
     assert.ok(ARTICLES[sec][slug], `${sec}/${slug} has a name`);
     const a = read(sec, slug);
