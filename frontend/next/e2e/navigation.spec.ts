@@ -258,6 +258,17 @@ test("an article is a lesson: title card, Used in, numbered pager, and a bar wit
   expect(await page.evaluate(() => document.body.classList.contains("has-lesson-bar"))).toBe(false);
 });
 
+// Intent: an article whose video is made shows it from our video host, in the same space, instead of "on its way".
+test("an article with a video embeds it from video.katta.cc", async ({ page }) => {
+  await open(page);
+  await page.goto("/learn/concepts/networking-essentials");
+  const frame = page.locator(".lesson-video iframe.lv-frame");
+  await expect(frame).toHaveAttribute("src", "https://video.katta.cc/watch/networking-essentials");
+  await expect(frame).toHaveAttribute("title", /^Video: Networking/);
+  await expect(page.locator(".lesson-video .lv-head")).toContainText("8:53");
+  await expect(page.locator(".lesson-video .lv-soon")).toHaveCount(0);
+});
+
 test("phone: an article's lesson bar takes the tab bar's place, and the title card clears the top bar @phone", async ({ page }) => {
   await open(page);
   await page.goto("/learn/concepts/caching");

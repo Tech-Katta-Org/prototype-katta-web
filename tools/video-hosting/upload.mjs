@@ -34,5 +34,5 @@ const queue = [...files];
 await Promise.all(Array.from({ length: 6 }, async () => {
   while (queue.length) { const f = queue.shift(); await put(f, readFileSync(join(dir, f))); done++; }
 }));
-await put('meta.json', JSON.stringify({ title, access }));
+await put('meta.json', JSON.stringify({ title, access, ...(files.includes('captions.vtt') ? { captions: true } : {}) }));
 console.log(`uploaded ${done} files and meta.json: ${base}/watch/${slug}`);

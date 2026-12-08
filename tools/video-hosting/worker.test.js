@@ -7,7 +7,8 @@ import worker from './worker.js';
 const store = new Map(Object.entries({
   'videos/free1/meta.json': '{"title":"Free","access":"free"}',
   'videos/free1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nr0.m3u8\n',
-  'videos/paid1/meta.json': '{"title":"Paid","access":"paid"}',
+  'videos/cap1/meta.json': '{"title":"Captioned","access":"free","captions":true}',
+  'videos/paid1/meta.json': '{"title":"Paid","access":"paid","captions":true}',
   'videos/paid1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nr0.m3u8\n',
   'videos/paid1/r0.m3u8': '#EXTM3U\n#EXTINF:6.0,\nr0_0000.ts\n#EXT-X-ENDLIST\n',
   'videos/paid1/r0_0000.ts': 'segment',
@@ -34,6 +35,16 @@ test('free video: page and stream, meta.json never served', async () => {
   assert.equal((await get('/v/free1/master.m3u8')).status, 200);
   assert.equal((await get('/v/free1/meta.json')).status, 404);
   assert.equal((await get('/watch/nope')).status, 404);
+});
+
+test('the player: captions only when the video has them, and no video loads until play', async () => {
+  const plain = await (await get('/watch/free1')).text();
+  assert.doesNotMatch(plain, /<track/);
+  assert.match(plain, /preload="none"/);
+  assert.match(plain, /autoStartLoad: false/);
+  assert.match(await (await get('/watch/cap1')).text(), /<track kind="captions" srclang="en" label="English" src="\/v\/cap1\/captions\.vtt">/);
+  const t = token('paid1', later);
+  assert.match(await (await get(`/watch/paid1?t=${t}`)).text(), new RegExp(`src="/v/paid1/captions\\.vtt\\?t=${encodeURIComponent(t).replace(/[.]/g, '\\.')}"`), 'a paid video\'s captions carry the token');
 });
 
 test('paid video: refused without a valid token, and playlists carry the token on every URI', async () => {

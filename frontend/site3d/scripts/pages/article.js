@@ -12,7 +12,7 @@ import { watchGate } from '../gating.js';
 import { articlePublicHtml, problemPublicHtml, wirePublic } from './public.js';
 import { readArticle as trackReading } from '../analytics.js';
 import { usedIn } from '../used-in.js';
-import { videoFor } from '../videos.js';
+import { VIDEO_HOST, videoFor } from '../videos.js';
 import { figureHtml, drawFigures } from '../figs.js';
 
 /** a small note that slides up from the bottom and goes */
@@ -150,7 +150,8 @@ export function mount(view, [section, slug], { reduced }) {
     const vid = videoFor(a.section, a.slug), PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
     const videoHtml = `<section class="lesson-video" id="video" aria-labelledby="video-h">
       <p class="lv-head mono" id="video-h">Video<span aria-hidden="true">·</span>${esc(noOf(me))}${vid?.length ? `<span aria-hidden="true">·</span>${esc(vid.length)}` : ''}</p>
-      ${vid ? `<video class="lv-frame" controls preload="none" playsinline${vid.poster ? ` poster="${esc(vid.poster)}"` : ''} src="${esc(vid.src)}">${vid.captions ? `<track kind="captions" srclang="en" label="English" src="${esc(vid.captions)}" default>` : ''}</video>`
+      ${vid?.embed ? `<iframe class="lv-frame" src="${esc(`${VIDEO_HOST}/watch/${vid.embed}`)}" title="Video: ${esc(a.title)}" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>`
+        : vid ? `<video class="lv-frame" controls preload="none" playsinline${vid.poster ? ` poster="${esc(vid.poster)}"` : ''} src="${esc(vid.src)}">${vid.captions ? `<track kind="captions" srclang="en" label="English" src="${esc(vid.captions)}" default>` : ''}</video>`
         : `<div class="lv-frame lv-soon"><span class="lv-play">${PLAY}</span><p><b>The video for this lesson is on its way.</b><span>Everything it will cover is in the text below.</span></p></div>`}
     </section>`;
     const DONE_META = ' · <span class="ok">done</span>';
