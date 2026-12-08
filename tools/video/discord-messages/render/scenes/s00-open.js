@@ -63,7 +63,7 @@ SCENES['s00-open'] = S => {
         <div style="font:500 28px/1 var(--mono);color:var(--ink-3)">readers</div>
         <div style="height:16px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden"><div id="rbar" style="height:100%;width:0;border-radius:8px;background:var(--acc)"></div></div>
         <div id="rtxt" style="font:600 36px/1 var(--sans);color:var(--acc-edge)">thousands of readers</div></div>
-      <div id="same" style="position:absolute;left:${cx + 120}px;top:${(chY + dbY) / 2 - 40}px">${K.chip('same messages', 'mute')}</div>
+      <div id="same" style="position:absolute;left:${cx + 250}px;top:${(chY + dbY) / 2 - 40}px">${K.chip('same messages', 'mute')}</div>
       <div id="db" style="position:absolute;left:${cx - 170}px;top:${dbY - 110}px;width:340px;text-align:center;color:var(--acc-edge)">
         <div id="dbi" style="display:inline-block">${K.icon('db', 170, 'currentColor', 1.4)}</div>
         <div style="font:600 40px/1 var(--sans);letter-spacing:-.02em;color:#fff;margin-top:10px">messages database</div></div>
