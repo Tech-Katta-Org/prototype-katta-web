@@ -79,7 +79,7 @@
    "visuals": [
     "Two lanes '301' and '302' with Priya's two taps; in 301 the second tap bypasses zot.to (red 'counted: 1'); in 302 both pass (mint 'counted: 2'). Figure us-301-302 may be used.",
     "Small card quoting the rule: '301: cacheable by default · 302: only if Cache-Control says so'.",
-    "Two chips: tracking link 'Cache-Control: private, no-store', promo link 'max-age=60'.",
+    "Two chips: tracking link 'Cache-Control: private, no-store', promo link 's-maxage=60' (shared caches only).",
     "Tip card: 'Choose 302: counts, expiry, control.'"
    ]
   },
