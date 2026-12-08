@@ -28,7 +28,7 @@ export const RULES = [
   [/double.book|oversell|\block|transaction|two people/i, 'components', 'postgresql', 'Row versions instead of locks'],
   [/eventual|strongly consistent|strong consistency|stale reads|consistency/i, 'concepts', 'cap-theorem', 'Consistency per feature, and the levels between strong and eventual'],
   [/idempoten|retry|retries|pagination|cursor/i, 'concepts', 'api-design', 'Everyday API patterns'],
-  [/schema|table|columns?\b/i, 'concepts', 'data-modelling', 'From requirements to tables'],
+  [/schema|table|columns?\b/i, 'concepts', 'data-modelling', 'From entities to tables'],
   [/load balancer|spread (the )?load/i, 'concepts', 'networking-essentials', 'Many servers behind one name'],
   [/before 8 pm|boot|c5\.|m5\.|one machine|takes about|size the|sized for|enough servers/i, 'concepts', 'numbers-to-know', 'What one machine can do'],
 ];
