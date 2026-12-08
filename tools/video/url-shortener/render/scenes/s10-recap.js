@@ -1,7 +1,6 @@
 SCENES['s10-recap'] = S => {
   const { P, ease, lerp, clamp } = S, C = S.cue;
   S.chapterHold = 0.9;
-  document.querySelector('#chapter .ttl').textContent = 'Recap';
   const tEnd = C('Read the full article');
   // ================================================== checklist, each line ticking as it is spoken
   const items = [

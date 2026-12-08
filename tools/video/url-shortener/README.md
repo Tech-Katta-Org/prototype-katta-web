@@ -2,7 +2,7 @@
 
 The narrated video for `interview-questions/url-shortener`. The draft runs about 7:40 at 1920×1080 and 30 fps, with 11
 chapters, and uses a stand-in voice (Kokoro, `../standin_voice.py`); `audio/` is not committed until the real voice is
-made. It was made the way tech-katta-context `07-ARTICLES-AND-VIDEOS.md` describes; follow that file for a new video, and copy
+made. It was made the way context `08-VIDEOS-AND-REELS.md` describes; follow that file for a new video, and copy
 this folder as the starting point.
 
 ```
@@ -37,7 +37,7 @@ node render/render.js --all --jobs 2   # each chapter to out/scenes/
 python3 render/compose.py        # (run it only if render.js finished without "failed chapters") out/url-shortener.mp4, .srt, out/check/, out/contact-sheet.png
 ```
 
-`out/`, `render/data.js` and `render/src/` are generated and not committed.
+`out/`, `render/data.js`, `render/timeline.json` and `render/src/` are generated and not committed.
 
 To check a chapter while changing it, use `node render/render.js <id> --png 3,10,20`: it writes those moments as
 PNGs to `out/samples/`. Look at them, and at `out/contact-sheet.png` after a full build, before sharing a video.

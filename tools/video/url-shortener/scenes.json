@@ -119,7 +119,7 @@
   },
   {
    "id": "s10-recap",
-   "heading": "Wrap-up",
+   "heading": "Recap",
    "narration": "To recap. Split making links from opening them. Do the numbers: twelve hundred writes, and three hundred fifty thousand reads a second. Use a counter handed out in blocks, shuffled, with a random tail for private links. Answer with a three oh two. Put a cache in front, and the CDN in front of that. Serve three regions, and count clicks off the redirect path. Read the full article, and try the lab, at tech dot katta dot cc.",
    "visuals": [
     "Checklist card, each line ticking as spoken: two paths · the numbers · counter blocks, shuffled, random tail · 302 · cache, then CDN · three regions · clicks off the path.",

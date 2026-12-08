@@ -40,10 +40,16 @@ function derive(narr, file) {
     for (let j = 0; j < k; j++) { const c = dp[i - 1][j] + cost(i, k); if (c < dp[i][k]) { dp[i][k] = c; bk[i][k] = j; } }
   }
   let bestK = -1, bestC = INF;
-  for (let k = 0; k < K; k++) if (dp[N - 2][k] < bestC) { bestC = dp[N - 2][k]; bestK = k; }
-  const chosen = new Array(N - 1);
-  for (let i = N - 2, k = bestK; i >= 0; i--) { chosen[i] = k; k = bk[i][k]; }
-  const bounds = [lead, ...chosen.map(k => [inner[k].a, inner[k].b]), last];
+  if (N > 1) for (let k = 0; k < K; k++) if (dp[N - 2][k] < bestC) { bestC = dp[N - 2][k]; bestK = k; }
+  let mids;
+  if (N === 1) mids = [];                                   // one sentence: one span, lead to last
+  else if (bestK < 0) mids = expB.map(p => [p, p]);         // fewer pauses than sentence breaks: spread by characters
+  else {
+    const chosen = new Array(N - 1);
+    for (let i = N - 2, k = bestK; i >= 0; i--) { chosen[i] = k; k = bk[i][k]; }
+    mids = chosen.map(k => [inner[k].a, inner[k].b]);
+  }
+  const bounds = [lead, ...mids, last];
   const words = [];
   sents.forEach((sent, i) => {
     const s0 = i === 0 ? lead : bounds[i][1], s1 = i === N - 1 ? last : bounds[i + 1][0];
