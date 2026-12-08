@@ -1,0 +1,87 @@
+{
+ "title": "One number, wrong counts (Instagram reel, Design a URL shortener)",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "format": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "holdAfterVoice": 1.6
+ },
+ "narration": "One number is making your click counts wrong. Priya taps a Zotato promo link. Then, she taps it again. With a three oh one, her browser remembers the answer. The second tap goes straight to the page, and Zotato never sees it. One click counted, not two. The fix? Send a three oh two, so every tap comes back, and let a cache carry the load. In a system design interview, choose three oh two, and say why. Learn it free, at tech dot katta dot cc.",
+ "captions": [
+  "One number",
+  "is making your",
+  "click counts wrong.",
+  "Priya taps",
+  "a Zotato promo link.",
+  "Then, she taps",
+  "it again.",
+  "With a 301,",
+  "her browser",
+  "remembers the answer.",
+  "The second tap",
+  "goes straight to the page,",
+  "and Zotato",
+  "never sees it.",
+  "One click counted,",
+  "not two.",
+  "The fix?",
+  "Send a 302,",
+  "so every tap",
+  "comes back,",
+  "and let a cache",
+  "carry the load.",
+  "In a system",
+  "design interview,",
+  "choose 302,",
+  "and say why.",
+  "Learn it free,",
+  "at tech.katta.cc"
+ ],
+ "beats": [
+  {
+   "at": "0.0",
+   "words": "One number is making your click counts wrong.",
+   "visual": "Hook on frame 1: three lines of ~108 px text, 'One number' / 'is making your' / 'click counts wrong.' with 'click counts' in mint; slow scale 1.04 to 1, pulsing mint glow behind; a click counter below that flickers between 2 and 1. No captions during the hook."
+  },
+  {
+   "at": "2.5",
+   "words": "Priya taps a Zotato promo link. Then, she taps it again.",
+   "visual": "Phone mock-up (Zotato email, '$5 off: zot.to/pizza-friday' button), 'New York' pill; tap ripple on each 'taps' (two taps), a small 'tap 1' / 'tap 2' badge."
+  },
+  {
+   "at": "6.5",
+   "words": "With a 301, her browser remembers the answer.",
+   "visual": "Big '301' (190 px mono, white) with 'Moved Permanently' under it; the phone's browser gets a small 'remembered' memory chip ('zot.to/pizza-friday → zotato.com')."
+  },
+  {
+   "at": "9.7",
+   "words": "The second tap goes straight to the page, and Zotato never sees it.",
+   "visual": "Vertical path: Phone at the top, 'zot.to' in the middle, 'zotato.com' at the bottom. Tap 1 dot goes through zot.to (+1); tap 2 dot curves around zot.to straight to zotato.com; zot.to dims, a crossed eye or 'never sees it' label in red."
+  },
+  {
+   "at": "13.6",
+   "words": "One click counted, not two.",
+   "visual": "Counter: 'clicks counted' big number 1 in alert red, with '2 taps' small beside it; '1 ≠ 2' emphasis."
+  },
+  {
+   "at": "15.6",
+   "words": "The fix? Send a 302, so every tap comes back, and let a cache carry the load.",
+   "visual": "'302' big in mint, 'Found'; the same vertical path, both dots now pass through zot.to; counter flips to 2 (OK green with ✓). On 'cache', a small 'cache' chip (Redis) lights beside zot.to with 'about 1 ms'."
+  },
+  {
+   "at": "21.3",
+   "words": "In a system design interview, choose 302, and say why.",
+   "visual": "'IN THE INTERVIEW' card: 'Choose 302, and say why.' lit word by word; chips 'counts', 'expiry', 'control' light in turn."
+  },
+  {
+   "at": "25.1",
+   "words": "Learn it free, at tech dot katta dot cc.",
+   "visual": "End card: Tech Katta wordmark, tech.katta.cc very large, each part lighting as spoken, 'FREE LESSON' / 'Design a URL shortener', 'link in bio' pill; held 1.6 s after the voice."
+  }
+ ]
+}
