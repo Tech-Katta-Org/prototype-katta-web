@@ -9,7 +9,7 @@ SCENES['s00-open'] = S => {
   const phone = S.mk(`
     <div style="position:absolute;inset:0;border-radius:64px;background:#0B0B11;border:2px solid rgba(255,255,255,.13);box-shadow:var(--shadow-lg)"></div>
     <div style="position:absolute;inset:16px;border-radius:50px;background:#17161F;overflow:hidden;padding:30px 26px">
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:30px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Zotato</div></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:30px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Uber Eats</div></div>
       <div style="font:600 40px/1.05 var(--sans);letter-spacing:-.03em">Olive &amp; Thyme</div>
       <div style="font:500 26px/1 var(--mono);color:var(--ink-3);margin:10px 0 30px">restaurant 58</div>
       <div id="item"><div style="font:500 32px/1.2 var(--sans);color:var(--ink-2)">Mushroom risotto</div>

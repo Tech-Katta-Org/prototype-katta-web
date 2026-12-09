@@ -2,7 +2,7 @@ SCENES['s06-pacelc'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
   const tRule = Math.max(C("Daniel Abadi's rule") - .3, S.docked()), tTake = C("Take Priya's order"), tSync = C('Synchronous: Frankfurt'), tWaits = C('Priya waits about eighty-two'),
-    tAsync = C('Asynchronous: Frankfurt'), tMoment = C('for a moment Virginia'), tFive = C('A checkout with five'), t400 = C('about four hundred milliseconds'), tAll = C('Zotato pays this all day'), tMaj = C('A write that needs a majority');
+    tAsync = C('Asynchronous: Frankfurt'), tMoment = C('for a moment Virginia'), tFive = C('A checkout with five'), t400 = C('about four hundred milliseconds'), tAll = C('Uber Eats pays this all day'), tMaj = C('A write that needs a majority');
 
   // ============================================ PACELC in two lines
   {

@@ -1,9 +1,9 @@
 SCENES['s03-refuse'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const t0 = Math.max(C('Suppose Zotato chooses consistency') - .2, S.docked()),
+  const t0 = Math.max(C('Suppose Uber Eats chooses consistency') - .2, S.docked()),
     tRule = C('The rule is a vote'), tHalf = C('A group that holds more than half'), tOther = C('Two regions') - .3,
-    tTwo = C("Two regions can't do this alone"), tThird = C('So Zotato adds a third voter'), tCut = C('Now Frankfurt is cut off'), tVM = C('Virginia and Mumbai hold'),
+    tTwo = C("Two regions can't do this alone"), tThird = C('So Uber Eats adds a third voter'), tCut = C('Now Frankfurt is cut off'), tVM = C('Virginia and Mumbai hold'),
     tF = C('Frankfurt holds one of three'), tCost = C('The cost is errors'), tSplit = C('Then there is split brain'), tT4 = C('The old leader is at term four'), tT5 = C('the new one at term five'),
     tStore = C('Storage rejects the write');
 

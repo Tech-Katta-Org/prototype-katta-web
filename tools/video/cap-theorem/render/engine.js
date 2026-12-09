@@ -85,14 +85,20 @@
       { const h = el.getBoundingClientRect().height; el.style.top = (cy - h / 2) + 'px'; }
       const A = o.anchors, map = o.map;
       const STEP = 2.45;
+      // seconds into its step that each anchor starts at: a second anchor on the same step carries on from where the
+      // first one had got to (it must not rewind the step, which would make it blink and restart)
+      // a step held across two anchors on the same step stops .3 s short of its end, where its own fade-out begins
+      const cap = k => A[k][1] >= 3 ? STEP - .45 : (k + 1 < A.length && A[k + 1][1] === A[k][1]) || (k > 0 && A[k - 1][1] === A[k][1]) ? STEP - .3 : STEP - .004;
+      const spd = k => clamp(STEP / ((k + 1 < A.length ? A[k + 1][0] : A[k][0] + STEP) - A[k][0]), o.minSpeed ?? .55, 3);
+      const off = []; if (A) for (let k = 0; k < A.length; k++)
+        off[k] = k > 0 && A[k - 1][1] === A[k][1] ? Math.min(off[k - 1] + (A[k][0] - A[k - 1][0]) * spd(k - 1), cap(k - 1)) : 0;
       const ft = t => {
         if (map) return map(t);
         let k = -1; for (let i = 0; i < A.length; i++) if (t >= A[i][0]) k = i;
         if (k < 0) return A[0][1] * STEP;
-        const [t0, st] = A[k]; const t1 = k + 1 < A.length ? A[k + 1][0] : t0 + STEP;
-        const speed = clamp(STEP / (t1 - t0), o.minSpeed ?? .55, 3);
+        const [t0, st] = A[k];
         // the loop's last .4 s fades everything out for the restart: stay clear of it in the final step
-        return st * STEP + Math.min((t - t0) * speed, STEP - (st >= 3 ? .45 : .004));
+        return st * STEP + Math.min(off[k] + (t - t0) * spd(k), cap(k));
       };
       S.rv(el, o.in, { tilt: o.tilt ?? true, ...o });
       S.each(t => { if (t >= o.in - .01 && t <= (o.out ?? 1e9) + .6) svg.setCurrentTime(Math.max(0, ft(t))); });

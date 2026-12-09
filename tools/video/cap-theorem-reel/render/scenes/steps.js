@@ -121,7 +121,7 @@ SCENES.steps = S => {
     const g = section('refuse', `${acc('Refuse')}:<br>stay correct`);
     const cTry = cue('try again'), cData = cue('The data');
     const c = card(g, 'left:140px;top:620px;width:800px;height:560px;padding:40px 48px', `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:30px"><div style="display:flex;align-items:center;gap:18px"><div style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 50px/1 ${sans};letter-spacing:-.03em">Zotato</div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:30px"><div style="display:flex;align-items:center;gap:18px"><div style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 50px/1 ${sans};letter-spacing:-.03em">Uber Eats</div></div>
         <div style="display:flex;align-items:center;gap:10px;font:500 40px/1 ${mono};color:var(--sky-edge)">${K.icon('pin', 40, 'var(--sky-edge)')}London</div></div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:36px"><span style="font:600 50px/1.1 ${sans};letter-spacing:-.02em">Mushroom risotto</span><span style="font:600 50px/1 ${mono}">$18.40</span></div>
       <div id="btn" style="height:100px;border-radius:30px;background:var(--lilac);color:#1A1226;display:flex;align-items:center;justify-content:center;font:600 50px/1 ${sans};margin-bottom:36px">Place order</div>

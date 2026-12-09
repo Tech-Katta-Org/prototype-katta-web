@@ -1,8 +1,8 @@
 SCENES['s05-per-feature'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const t0 = Math.max(C('Zotato chooses per feature') - .2, S.docked());
-  const tAcc = C('Accept where a stale answer'), tThird = C('there is a third way'), t18 = C('At eighteen hundred'), tSix = C('Zotato gives six'), tEach = C('Each region sells its own share'),
+  const t0 = Math.max(C('Uber Eats chooses per feature') - .2, S.docked());
+  const tAcc = C('Accept where a stale answer'), tThird = C('there is a third way'), t18 = C('At eighteen hundred'), tSix = C('Uber Eats gives six'), tEach = C('Each region sells its own share'),
     tCost = C('The cost is that one region');
 
   S.fig('cap-per-feature', { in: t0, out: tThird - .4, maxH: 780, cy: 525, od: .5,

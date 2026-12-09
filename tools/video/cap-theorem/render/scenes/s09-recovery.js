@@ -3,7 +3,7 @@ SCENES['s09-recovery'] = S => {
   const tipAt = C('In the interview');
   const t0 = Math.max(C('At nineteen thirty-three') - .2, S.docked());
   const tRecipe = C("Brewer's recipe"), tNotice = C('First, the regions notice'), tSends = C('Each sends the writes'), tMerge = C('Then they merge by rules'), tComp = C('No rule can merge that'), tSilent = C('The stock merge is silent'), tDbl = C('The double sale shows up'),
-    tSay = C('Say Zotato had kept accepting'), tRule = C('The rule agreed in advance'), tRec = C('Zotato records each conflict'), tQ = C('The one question for every feature');
+    tSay = C('Say Uber Eats had kept accepting'), tRule = C('The rule agreed in advance'), tRec = C('Uber Eats records each conflict'), tQ = C('The one question for every feature');
 
   // ============================================ the recipe
   {
@@ -32,7 +32,7 @@ SCENES['s09-recovery'] = S => {
 
   // ============================================ the stock merge is silent; the order records show the double sale
   {
-    const html = `${K.kick('SAY ZOTATO HAD KEPT ACCEPTING', 'left:44px;top:34px')}
+    const html = `${K.kick('SAY UBER EATS HAD KEPT ACCEPTING', 'left:44px;top:34px')}
       <div id="a" style="position:absolute;left:44px;top:100px;width:1312px;height:150px;border-radius:22px;background:var(--sunken);display:flex;align-items:center;gap:30px;padding:0 34px">
         <span style="font:600 40px/1.2 var(--mono)">set stock = 0 + set stock = 0</span><span style="font:600 40px/1 var(--mono);color:var(--ink-3)">→</span><span style="font:600 40px/1.2 var(--mono)">stock = 0</span></div>
       <div id="a2" style="position:absolute;left:44px;top:262px;font:500 38px/1.2 var(--sans);color:var(--ink-2)">The stock merge is silent: no conflict shows.</div>
@@ -43,7 +43,7 @@ SCENES['s09-recovery'] = S => {
   }
 
   // ============================================ compensate
-  S.fig('cap-recovery', { dup: true, in: tComp - .1, out: tRec - .3, maxH: 780, cy: 525, od: .5, anchors: [[tComp - .1, 2], [tRule - .3, 3]] });
+  S.fig('cap-recovery', { dup: true, in: tComp - .1, out: tRec - .3, maxH: 780, cy: 525, od: .5, anchors: [[tComp - .1, 2], [tRule - .15, 3]] });
 
   // ============================================ the record, then the question
   {

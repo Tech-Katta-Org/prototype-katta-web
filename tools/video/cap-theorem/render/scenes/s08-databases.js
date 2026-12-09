@@ -2,7 +2,7 @@ SCENES['s08-databases'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
   const t0 = Math.max(C('A quorum system keeps') - .2, S.docked());
-  const tW = C('A write must reach'), tR = C('and a read asks R'), tZ = C('Zotato has N three'), tSo = C('so the read always includes'), tStrict = C('That holds for a strict quorum'),
+  const tW = C('A write must reach'), tR = C('and a read asks R'), tZ = C('Uber Eats has N three'), tSo = C('so the read always includes'), tStrict = C('That holds for a strict quorum'),
     tCass = C('Cassandra lets each query'), tDyn = C('DynamoDB reads'), tSpan = C('Spanner is strong'), tPg = C('PostgreSQL copies');
 
   S.fig('cap-quorum', { in: t0, out: tCass - .3, maxH: 700, cy: 470, od: .5,

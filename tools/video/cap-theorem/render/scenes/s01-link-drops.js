@@ -1,7 +1,7 @@
 SCENES['s01-link-drops'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const t0 = Math.max(C('Zotato runs three regions') - .2, S.docked());
+  const t0 = Math.max(C('Uber Eats runs three regions') - .2, S.docked());
   const tEvery = C('A copy to the other region'), tTrip = C('takes a round trip'), tNight = C('At nineteen thirty'), tPart = C('This is a network partition'),
     tPriya = C('Priya orders the last'), tNadia = C('Nadia sells the same'), tDown = C('Is Virginia down'), tInside = C('From inside'), tTimeout = tInside + .8;
 

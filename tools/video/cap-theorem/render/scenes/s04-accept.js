@@ -1,7 +1,7 @@
 SCENES['s04-accept'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const t0 = Math.max(C('Suppose Zotato chooses availability') - .2, S.docked());
+  const t0 = Math.max(C('Suppose Uber Eats chooses availability') - .2, S.docked());
   const tFr = C('Frankfurt has stock zero'), tVa = C('Virginia has stock zero'), tConf = C('Both customers hold a confirmation'), tBoth = C('Both sides wrote the same thing'),
     tMerge = C('The two writes merge into one'), tR1 = C('Rule one'), tR2 = C('Rule two'), tR3 = C('Rule three'), tSome = C("Some conflicts can't be merged"), tBiz = C('The business fixes them');
 
