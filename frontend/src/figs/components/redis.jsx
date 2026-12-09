@@ -24,13 +24,13 @@ base={base} g={[s1,s2,s3,s4]} only={[1,2]} last={<g>{s4}</g>}/>}
 
 // FIG 2: five data structures, each with one command and the Zotato job it does.
 function TypesFig({still,uid=""}){
-const R=[["String","SET menu:42 '{…}' EX 300","restaurant 42's menu, gone in 5 min"],["Counter","INCR otp:user:77 · EXPIRE 3600 NX","5 sign-in codes an hour per account"],["Hash","HINCRBY cart:77 dish:9 1","Priya's cart, one field per dish"],["Sorted set","ZINCRBY top:nyc 1 r42","top restaurants in New York tonight"],["Stream","XADD rider:leo * lat 40.75 …","Leo's last positions, many readers"],["Geo","GEOSEARCH rest:nyc … 3 km","restaurants within 3 km of Priya"]];
-const row=(i,hi)=>{const y=44+i*33;return <g key={i}><Bx x={10} y={y} w={110} h={28} t={R[i][0]} c={hi?BLUE:GREY} fill={hi?LB:BG}/><T x={134} y={y+18} t={R[i][1]} c={hi?BLUE:undefined}/><T x={398} y={y+18} t={R[i][2]}/></g>};
-const glow=(i,a,b)=>!still&&<Glow x={10} y={44+i*33} w={110} h={28} t0={a} t1={b} dur={D}/>;
-const caps=[["1 · a cached menu with an expiry, a counter for a rate limit, a cart kept field by field",INK],["2 · a sorted set keeps a live ranking: add to a score, read the top 10 in order",BLUE],["3 · a stream is an append-only log that several readers share",BLUE],["4 · geo keeps points in a sorted set and finds the ones within a radius",BLUE]];
-const g=[<g>{row(0,1)}{row(1,1)}{row(2,1)}{glow(0,.02,.08)}{glow(1,.09,.15)}{glow(2,.16,.23)}</g>,<g>{row(3,1)}{glow(3,.26,.48)}</g>,<g>{row(4,1)}{glow(4,.51,.73)}</g>,<g>{row(5,1)}{glow(5,.76,.98)}</g>];
-return <Fig still={still} h={248} id={`rtt${uid}`} caps={caps} title="Redis data structures and one job each at Zotato. A string holds restaurant 42's menu with a 5-minute expiry. A string used as a counter, with INCR and EXPIRE, limits each account to 5 sign-in codes an hour. A hash holds Priya's cart, cart:77, one field per dish. A sorted set ranks New York's restaurants by tonight's orders. A stream keeps the last positions of Leo, her rider, for several readers. A geo set finds the restaurants within 3 kilometres of Priya."
-base={<g>{R.map((r,i)=>row(i))}</g>} g={g} only={[0,1,2,3]} last={<g>{[0,1,2,3,4,5].map(i=>row(i,true))}</g>}/>}
+const R=[["String","SET menu:42 '{…}' EX 300","restaurant 42's menu, gone in 5 min","INCR otp:user:77 · EXPIRE 3600 NX","and a rate limit: 5 codes an hour"],["Hash","HINCRBY cart:77 dish:9 1","Priya's cart, one field per dish"],["Sorted set","ZINCRBY top:nyc 1 r42","top restaurants in New York tonight"],["Stream","XADD rider:leo * lat 40.75 …","Leo's last positions, many readers"],["Geo","GEOSEARCH rest:nyc … 3 km","restaurants within 3 km of Priya"]];
+const row=(i,hi)=>{const y=44+i*40;return <g key={i}><Bx x={10} y={y} w={110} h={30} t={R[i][0]} c={hi?BLUE:GREY} fill={hi?LB:BG}/>{R[i][3]?<g><T x={134} y={y+13} t={R[i][1]} c={hi?BLUE:undefined}/><T x={134} y={y+25} t={R[i][3]} c={hi?BLUE:undefined}/><T x={398} y={y+13} t={R[i][2]}/><T x={398} y={y+25} t={R[i][4]}/></g>:<g><T x={134} y={y+19} t={R[i][1]} c={hi?BLUE:undefined}/><T x={398} y={y+19} t={R[i][2]}/></g>}</g>};
+const glow=(i,a,b)=>!still&&<Glow x={10} y={44+i*40} w={110} h={30} t0={a} t1={b} dur={D}/>;
+const caps=[["1 · strings: a cached menu and a rate-limit counter; hashes: a cart kept field by field",INK],["2 · a sorted set keeps a live ranking: add to a score, read the top 10 in order",BLUE],["3 · a stream is an append-only log that several readers share",BLUE],["4 · geo keeps points in a sorted set and finds the ones within a radius",BLUE]];
+const g=[<g>{row(0,1)}{row(1,1)}{glow(0,.02,.12)}{glow(1,.12,.24)}</g>,<g>{row(2,1)}{glow(2,.26,.48)}</g>,<g>{row(3,1)}{glow(3,.51,.73)}</g>,<g>{row(4,1)}{glow(4,.76,.98)}</g>];
+return <Fig still={still} h={248} id={`rtt${uid}`} caps={caps} title="Five Redis data structures and one job each at Zotato. A string holds restaurant 42's menu with a 5-minute expiry, and a string used as a counter, with INCR and EXPIRE, limits each account to 5 sign-in codes an hour. A hash holds Priya's cart, cart:77, one field per dish. A sorted set ranks New York's restaurants by tonight's orders. A stream keeps the last positions of Leo, her rider, for several readers. A geo set finds the restaurants within 3 kilometres of Priya."
+base={<g>{R.map((r,i)=>row(i))}</g>} g={g} only={[0,1,2,3]} last={<g>{[0,1,2,3,4].map(i=>row(i,true))}</g>}/>}
 
 // FIG 3: cache-aside. A miss reads the database once and fills Redis; the next reads hit; a change deletes the key.
 function CacheFig({still,uid=""}){const M=`rc${uid}`,A=80,R=330,B=560;
@@ -92,10 +92,10 @@ const base=<g><Bx x={10} y={110} w={130} h={44} t="API, Virginia" s="key cart:77
 const s1=<g><T x={10} y={196} t="cart:77 → slot 14,451" c={BLUE} b/></g>;
 const s2=<g><Ar x1={142} y1={140} x2={296} y2={212} m={M} c={BLUE}/><Bx x={300} y={194} w={150} h={44} t="Primary C" s="slots 10,923–16,383" c={BLUE} fill={LB}/>{!still&&<Dot x1={142} x2={296} y={140} y2={212} t0={.3} t1={.42} dur={D}/>}</g>;
 const s3=<g><Bx x={300} y={194} w={150} h={44} t="C: down" s="no answer" c={RED} fill={LR}/><Bx x={490} y={194} w={140} h={44} t="Now primary" s="serves C's slots" c={BLUE} fill={LB}/></g>;
-const s4=<g><Ar x1={298} y1={226} x2={144} y2={150} m={M} dash/><T x={150} y={246} t="slot moved: MOVED 14451 → new node" c={BLUE}/></g>;
-const caps=[["1 · every key belongs to one of 16,384 slots: CRC16 of the key, mod 16,384",INK],["2 · each primary owns a range; the client keeps the map and goes straight to C",BLUE],["3 · C fails: after the node timeout its replica is promoted and serves C's slots",RED],["4 · when a slot moves, the old owner answers MOVED and the client updates its map",BLUE]];
+const s4=<g><path d="M560 194V181H220L146 155" fill="none" stroke={INK} strokeDasharray="4 3" markerEnd={`url(#${M})`}/><T x={200} y={194} t="MOVED 14451" c={BLUE}/></g>;
+const caps=[["1 · every key belongs to one of 16,384 slots: CRC16 of the key, mod 16,384",INK],["2 · each primary owns a range; the client keeps the map and goes straight to C",BLUE],["3 · C fails: after the node timeout its replica is promoted and serves C's slots",RED],["4 · a node asked for a slot it no longer owns answers MOVED; the client updates its map",BLUE]];
 return <Fig still={still} h={256} id={`rst${uid}`} M={M} caps={caps} title="Redis Cluster. Every key belongs to one of 16,384 slots, computed as CRC16 of the key modulo 16,384; cart:77 is in slot 14,451. Three primaries own the slots in thirds, 0 to 5,460, 5,461 to 10,922 and 10,923 to 16,383, and each has a replica. The API in Virginia keeps the slot map and sends cart:77 straight to primary C. When C fails, after the node timeout its replica is promoted and serves C's slots. When a slot moves to another node, the old owner answers MOVED and the client updates its map."
-base={base} g={[s1,s2,s3,s4]} only={[1,2]} last={<g>{s1}{s4}</g>}/>}
+base={base} g={[s1,s2,s3,s4]} only={[1]} last={<g>{s1}{s3}{s4}</g>}/>}
 
 // FIG 8: one Redis per region. Reads stay inside the region; across the Atlantic a call costs ~80 ms; a change every
 // region needs is published and each region deletes its own copy.
@@ -112,7 +112,7 @@ base={base} g={[null,s2,s3,s4]} only={[2]} last={<g>{s2}{s4}</g>}/>}
 
 export const FIGS={
 "redis-onethread":{C:OneThreadFig,ar:640/204,title:()=>"ONE THREAD, ONE COMMAND AT A TIME"},
-"redis-types":{C:TypesFig,ar:640/248,title:()=>"ONE SERVER, MANY SHAPES OF DATA"},
+"redis-types":{C:TypesFig,ar:640/248,title:()=>"ONE SERVER, FIVE SHAPES OF DATA"},
 "redis-cache":{C:CacheFig,ar:640/270,title:()=>"READ THROUGH THE CACHE"},
 "redis-evict":{C:EvictFig,ar:640/238,title:()=>"WHEN MEMORY IS FULL"},
 "redis-persist":{C:PersistFig,ar:640/236,title:()=>"ONE CRASH, THREE SETTINGS"},
