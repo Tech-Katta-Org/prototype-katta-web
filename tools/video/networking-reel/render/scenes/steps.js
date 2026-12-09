@@ -46,7 +46,7 @@ SCENES.steps = S => {
     // each step's segment fills while it is on screen; the "4 round trips" line pulses all four
     const pulse = k === 'tap' && t > cue('four') - .1 ? .55 + .45 * Math.sin((t - cue('four')) * 9) : 0;
     segs.forEach((s, i) => {
-      const t0 = T[STEP_KEYS[i]], f = P(t, t0, Math.min(1.1, next(STEP_KEYS[i]) - t0 - .2), ease.io2);
+      const t0 = T[STEP_KEYS[i]], f = P(t, t0, Math.max(.05, Math.min(1.1, next(STEP_KEYS[i]) - t0 - .2)), ease.io2);
       const fixed = t >= T.fix && i > 0;           // after the fix only the first trip is paid
       s.style.width = (pulse ? 100 : f * 100) + '%';
       s.style.background = pulse ? `rgba(255,138,138,${pulse.toFixed(2)})` : t >= T.cost && t < T.fix ? ALERT : fixed ? 'rgba(255,255,255,.12)' : ACC;
@@ -66,7 +66,6 @@ SCENES.steps = S => {
       <div style="height:14px;border-radius:7px;background:rgba(255,255,255,.08);margin-top:46px;overflow:hidden"><div id="lb" style="height:100%;width:12%;border-radius:7px;background:var(--lilac)"></div></div>`);
     const spin = c.querySelector('#spin'), dots = c.querySelector('#dots'), lb = c.querySelector('#lb');
     S.each(t => { spin.style.transform = `rotate(${t * 400}deg)`; dots.textContent = '.'.repeat(1 + Math.floor(t * 3) % 3); lb.style.width = (12 + 6 * Math.sin(t * 1.6) ** 2) + '%'; });
-    if (COVER) g.style.transform = 'none';
   }
 
   // ================================================================ 1. Priya taps Track: four round trips before the request
@@ -110,7 +109,7 @@ SCENES.steps = S => {
       <div style="display:flex;gap:14px;margin-bottom:30px"><i style="width:22px;height:22px;border-radius:50%;background:#FF8A8A"></i><i style="width:22px;height:22px;border-radius:50%;background:#FFC46B"></i><i style="width:22px;height:22px;border-radius:50%;background:#75D079"></i></div>
       <div><span style="color:var(--ink-3)">$ </span><span id="cmd"></span><span id="caret" style="color:var(--lilac)">▍</span></div>
       <div id="ans" style="color:var(--ok)">→ 52.4.18.7</div>
-      <div id="dt" style="color:var(--ink-3)">;; 62 ms</div>`);
+      <div id="dt" style="color:var(--ink-3)">;; ${RTT} ms</div>`);
     const cmd = c.querySelector('#cmd'), caret = c.querySelector('#caret'), ans = c.querySelector('#ans'), dt = c.querySelector('#dt'), CMD = 'dig api.zotato.com';
     S.each(t => {
       const n = Math.round(P(t, T.dns + .2, .8, ease.lin) * CMD.length); cmd.textContent = CMD.slice(0, n);
@@ -174,11 +173,11 @@ SCENES.steps = S => {
 
   // ================================================================ 6. the cost: a quarter of a second
   {
-    const g = section('cost', `${acc('248 ms')} gone<br>before any data`);
+    const g = section('cost', `${acc(4 * RTT + ' ms')} gone<br>before any data`);
     const num = S.mk('', `left:60px;top:650px;width:960px;text-align:center;font:600 190px/1 ${sans};letter-spacing:-.05em;color:var(--alert)`, g);
     const NAMES = ['DNS', 'TCP', 'TLS', 'REQ'];
     const bar = S.mk(`<div style="display:flex;gap:10px">${NAMES.map(n => `<div style="flex:1;height:96px;border-radius:22px;background:rgba(255,138,138,.16);border:2px solid var(--alert);display:flex;align-items:center;justify-content:center;font:600 40px/1 ${mono};color:#FFD0D0">${n}</div>`).join('')}</div>
-      <div style="display:flex;justify-content:space-between;font:500 40px/1 ${mono};color:var(--ink-3);margin-top:22px"><span>4G · ~62 ms each</span><span>¼ second</span></div>`, 'left:60px;top:920px;width:960px', g);
+      <div style="display:flex;justify-content:space-between;font:500 40px/1 ${mono};color:var(--ink-3);margin-top:22px"><span>4G · ~${RTT} ms each</span><span>¼ second</span></div>`, 'left:60px;top:920px;width:960px', g);
     const blocks = [...bar.firstChild.children];
     S.each(t => {
       const k = P(t, cue('quarter') - .4, 1.1, ease.o3); num.textContent = Math.round(k * 4 * RTT) + ' ms';
@@ -206,8 +205,8 @@ SCENES.steps = S => {
     const g = section('tip', `In the interview,<br>${acc('count round trips')}`);
     const c = card(g, 'left:60px;top:660px;width:960px;height:470px;padding:44px 48px;font:500 48px/1.7 var(--mono)', `
       <div style="color:var(--ink-3)">latency ≈ trips × RTT</div>
-      <div id="l1">new: <span style="color:var(--alert)">4 × 62 = 248 ms</span></div>
-      <div id="l2">open: <span style="color:var(--ok)">1 × 62 =  62 ms</span></div>
+      <div id="l1">new: <span style="color:var(--alert)">4 × ${RTT} = ${4 * RTT} ms</span></div>
+      <div id="l2">open: <span style="color:var(--ok)">1 × ${RTT} = ${String(RTT).padStart(String(4 * RTT).length)} ms</span></div>
       <div id="l3" style="margin-top:14px;font:600 48px/1.2 var(--sans);color:var(--lilac-edge)">Say it first. Then scale.</div>`);
     const ls = ['l1', 'l2', 'l3'].map(i => c.querySelector('#' + i));
     S.each(t => ls.forEach((l, i) => { l.style.opacity = P(t, cue('count') - .2 + i * .35, .25); }));

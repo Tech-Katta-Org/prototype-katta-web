@@ -5,7 +5,12 @@ the contact sheet (a frame every 2 s, taken from the finished file).   python3 c
 import json, os, re, subprocess, sys, glob
 HERE = os.path.dirname(os.path.abspath(__file__)); V = os.path.dirname(HERE); OUT = os.path.join(V, 'out')
 TL = json.load(open(os.path.join(HERE, 'timeline.json'))); TOTAL = TL['total']
-SUF = '-' + sys.argv[sys.argv.index('--scene') + 1] if '--scene' in sys.argv else ''   # --scene steps: the step-format version
+SCENE = 'reel'                                         # --scene steps: the step-format version, files with a -steps suffix
+if '--scene' in sys.argv:
+    i = sys.argv.index('--scene')
+    if i + 1 >= len(sys.argv) or sys.argv[i + 1].startswith('-'): sys.exit('--scene needs a name, e.g. --scene steps')
+    SCENE = sys.argv[i + 1]
+SUF = '' if SCENE == 'reel' else '-' + SCENE
 final = os.path.join(OUT, f'networking-reel{SUF}.mp4')
 I, TP, LRA = -14, -2.5, 11
 
@@ -18,7 +23,7 @@ def build_audio():
     m = json.loads(re.search(r'\{[^{}]*"input_i"[^{}]*\}', p.stderr, re.S).group(0))
     print('measured', {k: m[k] for k in ('input_i', 'input_tp', 'input_lra', 'input_thresh', 'target_offset')})
     af = f'{pre},loudnorm=I={I}:TP={TP}:LRA={LRA}:measured_I={m["input_i"]}:measured_TP={m["input_tp"]}:measured_LRA={m["input_lra"]}:measured_thresh={m["input_thresh"]}:offset={m["target_offset"]}:linear=true,aresample=48000'
-    norm = os.path.join(OUT, 'voice-norm.wav')
+    norm = os.path.join(OUT, f'voice-norm{SUF}.wav')
     run(['ffmpeg', '-y', '-loglevel', 'error', '-i', src, '-af', af, '-c:a', 'pcm_s16le', norm])
     return norm
 
@@ -29,7 +34,7 @@ def build_final():
 
 def build_sheet():
     from PIL import Image, ImageDraw, ImageFont
-    d = os.path.join(OUT, 'check'); os.makedirs(d, exist_ok=True)
+    d = os.path.join(OUT, f'check{SUF}'); os.makedirs(d, exist_ok=True)
     for f in glob.glob(os.path.join(d, '*.png')): os.remove(f)
     ts = [t for t in range(0, int(TOTAL), 2)] + [round(TOTAL - 0.1, 2)]
     ims = []
