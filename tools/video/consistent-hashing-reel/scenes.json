@@ -1,0 +1,82 @@
+{
+ "title": "Add one node, 80% of keys move (Instagram reel, Consistent hashing)",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "format": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "holdAfterVoice": 1.6
+ },
+ "narration": "Add one cache node, and eighty percent of your keys move. Five p m. Four Redis nodes hold Uber Eats' forty million keys. With hash mod N, a fifth node moves thirty two million keys. That's forty thousand misses a second, to a database that takes twenty thousand. On a hash ring, only the new node's arc moves: eight million keys, ten thousand misses. That fits. Before any resize, ask: how many keys move, and can the database take their misses? The full lesson is at tech dot katta dot cc.",
+ "captions": [
+  "Add one cache node,",
+  "and 80% of",
+  "your keys move.",
+  "5 pm.",
+  "Four Redis nodes",
+  "hold Uber Eats'",
+  "40 million keys.",
+  "With hash mod N,",
+  "a fifth node",
+  "moves 32 million keys.",
+  "That's 40,000",
+  "misses a second,",
+  "to a database",
+  "that takes 20,000.",
+  "On a hash ring,",
+  "only the new",
+  "node's arc moves:",
+  "8 million keys,",
+  "10,000 misses.",
+  "That fits.",
+  "Before any resize,",
+  "ask: how many",
+  "keys move,",
+  "and can the database",
+  "take their misses?",
+  "The full lesson",
+  "is at",
+  "tech.katta.cc."
+ ],
+ "beats": [
+  {
+   "at": "0.0",
+   "words": "Add one cache node, and eighty percent of your keys move.",
+   "visual": "Hook: 100 px white text, '80%' in lilac, on frame 1; slow scale 1.04 to 1, pulsing lilac glow; card 'Uber Eats cache · Virginia' with nodes A-D (peach) and a dashed lilac E, a red 'keys that move 80%' bar; Tech Katta wordmark; 'Our own estimates, not Uber's.' No captions."
+  },
+  {
+   "at": "3.1",
+   "words": "Five p m. Four Redis nodes hold Uber Eats' forty million keys.",
+   "visual": "THE SETUP: '5 pm' and 'Virginia' pills, four cache nodes A-D (10 M keys each) pop in, 'promo at 6 pm -> add node E', 'Our own estimates, not Uber's.'; running number counts to 40 M keys."
+  },
+  {
+   "at": "7.9",
+   "words": "With hash mod N, a fifth node moves thirty two million keys.",
+   "visual": "STEP 01 OF 02 'A fifth node moves 80%': 'hash(key) % 4' flips to '% 5'; twenty hash values 0-19, the 16 that change node turn red, 4 stay; '16 of 20 keys move'; running number counts to 32 M keys moved (red)."
+  },
+  {
+   "at": "11.8",
+   "words": "That's forty thousand misses a second, to a database that takes twenty thousand.",
+   "visual": "STEP 02 OF 02 '40,000 misses a second': a red bar grows to 40,000 /s, then a 'Database can take 20,000 /s' bar and a dashed limit line at half; '2x what it can take'; running number counts to 40,000 misses/s (red)."
+  },
+  {
+   "at": "16.5",
+   "words": "On a hash ring, only the new node's arc moves: eight million keys, ten thousand misses. That fits.",
+   "visual": "THE FIX 'On a ring, only one arc moves': ring with A-D and 20 key dots, E lands 72 degrees (a fifth) round from D, its arc lights lilac with 4 of 20 dots; '1/5 of keys', '8 M keys move', '10,000 misses a second' (green), 'It fits, limit 20,000'; running number 8 M then 10,000 misses/s (green)."
+  },
+  {
+   "at": "22.9",
+   "words": "Before any resize, ask: how many keys move, and can the database take their misses?",
+   "visual": "IN THE INTERVIEW tip card, lilac edge: '1 How many keys move?', '2 Can the database take their misses?' lit as spoken; 'hash % N 80% no (red cross)', 'ring a fifth yes (green check)'."
+  },
+  {
+   "at": "28.0",
+   "words": "The full lesson is at tech dot katta dot cc.",
+   "visual": "End card: wordmark, tech.katta.cc fitted to 940 px lit part by part, 'THE FULL LESSON' / 'Consistent hashing', 'link in bio' pill; held to 32.7 s."
+  }
+ ]
+}
