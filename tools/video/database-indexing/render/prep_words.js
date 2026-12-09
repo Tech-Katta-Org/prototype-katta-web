@@ -23,7 +23,7 @@ function derive(narr, file) {
   const lead = sil.length && sil[0].a < 0.05 ? sil[0].b : 0;
   const last = sil.length && Math.abs(sil[sil.length - 1].b - total) < 0.08 ? sil[sil.length - 1].a : total;
   const inner = sil.filter(s => s.a > lead + 0.3 && s.b < last - 0.3);
-  const sents = narr.replace(/(\d)\.(\d)/g, '$1\u0001$2').match(/[^.?!]+[.?!]+(?:\s|$)/g).map(x => x.trim().replace(/\u0001/g, '.'));
+  const sents = (narr.replace(/(\d)\.(\d)/g, '$1\u0001$2').match(/[^.?!]+(?:[.?!]+|$)(?:\s|$)/g) || []).filter(x => x.trim()).map(x => x.trim().replace(/\u0001/g, '.'));
   const N = sents.length;
   const chars = sents.map(x => x.replace(/\s/g, '').length);
   const totalChars = chars.reduce((a, b) => a + b, 0);

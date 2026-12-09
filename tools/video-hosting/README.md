@@ -26,7 +26,7 @@ The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
   browsers, and each Worker instance remembers `meta.json` for a minute, so editing `meta.json` in place doesn't
   lock a video that was free.
 - Uploads need the header `x-upload-token`. The Worker holds only its SHA-256 (`UPLOAD_TOKEN_SHA256`, a plain
-  variable: a hash is not a secret). It may hold several hashes, comma separated, one per uploader, so a new uploader is added
+  variable: a hash is not a secret). It may hold several hashes, comma or space separated, one per uploader, so a new uploader is added
   without breaking another. Never write the token itself anywhere.
 
 ## Embedding
