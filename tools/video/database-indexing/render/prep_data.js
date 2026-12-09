@@ -91,7 +91,6 @@ function grouping(toks) {                                                  // to
   }
   return out;
 }
-const shown = s => grouping(s.split(/\s+/).filter(Boolean).map(text => ({ text }))).map(g => g.text).join(' ');
 
 function phrases(spoken) {
   // a spoken number (or id, time, size, LSM, dotted address) is ONE caption word, so a caption never breaks inside it

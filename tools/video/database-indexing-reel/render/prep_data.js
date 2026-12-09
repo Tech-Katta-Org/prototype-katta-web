@@ -7,7 +7,7 @@ const audio = parseFloat(cp.execSync(`ffprobe -v error -show_entries format=dura
 const FPS = 30, HOLD = J.format.holdAfterVoice;
 
 // Spoken forms become what is shown: "tech dot katta dot cc." -> "tech" ".katta" ".cc" (shown as tech.katta.cc),
-// "twenty" -> "20", "seven p m." -> "7 pm.", "four hundred million" -> "400 million". Each group keeps its first word's
+// "twenty" -> "20", "seven p m." -> "7 pm.", "four hundred" -> "400" (the "million" after it stays its own word). Each group keeps its first word's
 // start and its last word's end, so a spoken group is one token and can never be split across two captions.
 const bare = x => x.toLowerCase().replace(/[^a-z]/g, ''), tail = x => (x.match(/[.,:;?!]+$/) || [''])[0];
 const words = [];
