@@ -22,7 +22,7 @@ export const RULES = [
   [/\bwindow|aggregat|count(s|ing)? (clicks|views|events)/i, 'components', 'flink', 'Event time, windows and watermarks'],
   [/full-text|search engine|elasticsearch|search by words/i, 'components', 'elasticsearch', 'How a search finds things'],
   [/sorted set|redis|leaderboard/i, 'components', 'redis', 'Five structures, five jobs'],
-  [/\bindex/i, 'concepts', 'database-indexing', 'Database indexes in an interview'],
+  [/\bindex/i, 'concepts', 'database-indexing', 'Column order is the design'],
   [/rate.limit|throttl|card.testing/i, 'components', 'api-gateways', 'Rate limiting'],
   [/leader|election/i, 'components', 'zookeeper', 'Leader election, done properly'],
   [/double.book|oversell|\block|transaction|two people/i, 'components', 'postgresql', 'Row versions instead of locks'],
