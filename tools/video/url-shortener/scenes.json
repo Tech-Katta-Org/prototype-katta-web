@@ -1,0 +1,130 @@
+{
+ "title": "Design a URL shortener: one tap, the right page",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "scenes": [
+  {
+   "id": "s00-open",
+   "heading": "One tap, the right page",
+   "narration": "Priya is in New York. Her order is on its way, and her phone buzzes with a text and a short link. She taps it, and less than a second later, the tracking page is open. Behind that tap is a URL shortener. This video designs one, step by step, the way you would in a system design interview.",
+   "visuals": [
+    "Phone mock-up centre-left: a text message 'Leo is on his way. Track your order: zot.to/4fRk2QxT9mb' (order 9101); the link gets tapped (tap ripple).",
+    "A dot travels from the phone to a box 'zot.to' (Virginia), a '302' comes back, then the phone shows the tracking page: 'Order 9101 · on its way'. A small timer reads '< 1 s'.",
+    "Title card: 'Design a URL shortener' / 'one tap, the right page'. Small Tech Katta wordmark."
+   ]
+  },
+  {
+   "id": "s01-two-links",
+   "heading": "1. Two kinds of short link",
+   "narration": "Zotato makes two kinds of short link. A tracking link is made for every order. It is opened a few times, by one person, and it must stay private, because it shows where the rider is. A promo link is made once, for a campaign, and opened by millions of people in New York, London and Mumbai. So, the requirements. Make a short link from a long URL, with an optional custom name and an expiry date. Send anyone who opens it to the long URL, fast. And count the clicks. In the interview, split the problem early: making links is rare, and opening them is constant.",
+   "visuals": [
+    "Two cards side by side: 'Tracking link' (zot.to/4fRk2QxT9mb; one per order; opened a few times; private) and 'Promo link' (zot.to/pizza-friday; one per campaign; opened by millions; public). A bar of opens: tiny for tracking, huge for promo.",
+    "Requirements checklist card, items lighting as spoken: 'Make a short link (custom name, expiry)', 'Open: send to the long URL, fast', 'Count clicks'.",
+    "Figure us-two-links may be used for the comparison.",
+    "Tip card: 'Making is rare. Opening is constant.'"
+   ]
+  },
+  {
+   "id": "s02-numbers",
+   "heading": "2. The numbers",
+   "narration": "Now, the numbers. Zotato makes about one hundred million links a day. Divide by the eighty six thousand four hundred seconds in a day, and that is about twelve hundred new links a second. One database can take that. Each link is opened about a hundred times on average, so that is about one hundred twenty thousand opens a second, and about three hundred fifty thousand at the evening peak. At about five hundred bytes a link, storage grows by fifty gigabytes a day, about eighteen terabytes a year. And the codes? With sixty two characters to choose from, six characters would run out in about nineteen months. Seven characters last about ninety six years. In the interview, say the ratio out loud: about a hundred reads for every write, so the design is built around reads.",
+   "visuals": [
+    "Big counters, one at a time: '100,000,000 links / day' ÷ '86,400 s' = '≈ 1,200 writes / s'.",
+    "'× 100 opens' → '≈ 120,000 reads / s', then '350,000 at the peak' (bar grows far past the writes bar).",
+    "'× 500 bytes' → '50 GB / day', '≈ 18 TB / year'.",
+    "Two bars for code length: '6 characters: 56.8 billion, ~19 months' (alert red) and '7 characters: 3.5 trillion, ~96 years' (mint). Base 62 = 0-9, a-z, A-Z shown as a strip.",
+    "Tip card: 'About 100 reads for every write.'"
+   ]
+  },
+  {
+   "id": "s03-api",
+   "heading": "3. The API and the table",
+   "narration": "The API has two calls. A POST to links takes the long URL, and optionally a custom name, an expiry date, and whether the link is private. It returns the short link. The second call is the short link itself: a GET on the code. It answers with a redirect to the long URL, a four oh four if the code never existed, or a four ten if it has expired. The data is one table, keyed by the code. Every open is one lookup by that key: no joins, no ranges. So a key value store works, and so does a relational table keyed by code. Accept only web addresses, check them against lists of known phishing sites, and limit how many links an account can make. In the interview, name the status codes, and say the table is only ever read by its key.",
+   "visuals": [
+    "Code card: 'POST /links { url, alias, expires, private }' → '201 { short: zot.to/pizza-friday }'.",
+    "Code card: 'GET /pizza-friday' → '302 Location: …/offers/pizza-friday', '404 never existed', '410 expired' (each status lights as spoken).",
+    "Figure us-row: the lookup by key finds the pizza-friday row and answers 302.",
+    "Three small shields: 'http and https only', 'phishing lists', 'rate limits'.",
+    "Tip card: 'Name the status codes. One lookup by key.'"
+   ]
+  },
+  {
+   "id": "s04-design",
+   "heading": "4. The whole design",
+   "narration": "Here is the whole design, as two paths. To make a link, the marketing tool calls the links service. It picks a code, and stores the row with insert only if absent. To open a link, the phone calls the redirect service. It asks the cache first, and goes to the table only on a miss. Then it answers with a redirect, and drops a click event into a stream, without waiting. The two services are separate, because they grow differently: a few servers make links, and many more answer opens. In the interview, draw the write path and the read path first, and keep the read path short.",
+   "visuals": [
+    "Figure us-flow, driven step by step from the voice: make path, then open path (cache hit), then 302 back, then the click event into the stream.",
+    "Two stacks of server icons: 'links service: a few' vs 'redirect service: many'.",
+    "Tip card: 'Draw both paths. Keep the read path short.'"
+   ]
+  },
+  {
+   "id": "s05-codes",
+   "heading": "5. Making codes that never clash",
+   "narration": "Every new link needs a code that no other link has. The first idea is to hash the long URL and keep seven characters. But two different URLs can share those seven characters, so every create must check the table and try again. A better way is a counter. Each number is used once, so codes never clash. To keep the counter off the hot path, each links server takes a block of ten thousand numbers, and hands them out from memory. The counter is asked once per ten thousand links. There is a catch: counter codes come out in order, so anyone could walk from one link to the next. So shuffle the number with a secret key. And for private tracking links, add four random characters. A guess then has one chance in about fifteen million. Nobody types a tracking link, they tap it, so a longer code costs nothing. In the interview, compare hashing, a counter and random codes, choose one, and say how private links stay private.",
+   "visuals": [
+    "Figure us-hash-clash: two URLs, same 7-character prefix, 'taken!' in red.",
+    "Figure us-blocks: the counter hands blocks of 10,000 to Virginia, Frankfurt and Mumbai; each writes its next number in base 62.",
+    "Figure us-guess (or own drawing): codes in order all live (red), shuffled codes, then the private code with 4 random characters; guesses fail.",
+    "Tip card: 'Compare, choose, and keep private links private.'"
+   ]
+  },
+  {
+   "id": "s06-redirect",
+   "heading": "6. The redirect: 301 or 302",
+   "narration": "Which redirect should the short link send? A three oh one says the move is permanent. The browser may remember it, and the next time, go straight to the long URL, without asking Zotato. Priya taps the promo link twice. With a three oh one, Zotato sees only the first tap. One click counted, and that link can no longer be changed or expired for her browser. A three oh two is temporary. The browser asks every time, so both taps are counted. The HTTP standard says a three oh one may be cached by default, but a three oh two only when the response says so. That gives Zotato the control: a three oh two for every link, never cached for tracking links, and cached for a minute for promo links. In the interview, choose three oh two, and say why: counts, expiry, and the freedom to change where a link goes.",
+   "visuals": [
+    "Two lanes '301' and '302' with Priya's two taps; in 301 the second tap bypasses zot.to (red 'counted: 1'); in 302 both pass (mint 'counted: 2'). Figure us-301-302 may be used.",
+    "Small card quoting the rule: '301: cacheable by default · 302: only if Cache-Control says so'.",
+    "Two chips: tracking link 'Cache-Control: private, no-store', promo link 'max-age=0, s-maxage=60' (the CDN keeps it, the phone does not).",
+    "Tip card: 'Choose 302: counts, expiry, control.'"
+   ]
+  },
+  {
+   "id": "s07-cache",
+   "heading": "7. Answering from memory",
+   "narration": "At three hundred fifty thousand opens a second, reading the table for every open is wasted work, because most opens go to the same few links. So put Redis in front of the table. The first open of a link misses, reads the table, and keeps the row for an hour. Every open after that is answered from memory, in about a millisecond. Keeping the hottest fifth of a day's links is twenty million rows, about ten gigabytes. Then the promo email lands, and one link gets tens of thousands of opens a second. Each redirect server keeps that link in its own memory for a few seconds, and the CDN keeps the redirect for sixty seconds, near each customer. Tracking links are private, so the CDN passes them through. In the interview, size the cache from your numbers, and say how you spread the one hot link.",
+   "visuals": [
+    "Figure us-cache: miss, then hits; a latency readout '6 ms' then '1 ms'.",
+    "Card: '20% of a day's links = 20 million rows ≈ 10 GB'.",
+    "Figure us-edge: the promo link answered at edges in New York, London and Mumbai; the tracking link passing through.",
+    "Tip card: 'Size the cache. Spread the hot link.'"
+   ]
+  },
+  {
+   "id": "s08-regions",
+   "heading": "8. Three regions",
+   "narration": "Zotato's customers are in New York, London and Mumbai. Tapping a short link opens a new connection: DNS, TCP, TLS, and then the request. That is four round trips before the redirect even arrives. If zot dot to were served only from Virginia, Arjun in Mumbai would pay about two hundred milliseconds for each of them. That is almost a second. So serve redirects from Virginia, Frankfurt and Mumbai, each from its own copy of the table. New links are written in Virginia, and copied to the other two a fraction of a second later. If Arjun taps a link before its copy arrives, Mumbai asks Virginia before answering four oh four. And the table itself is split into shards by a hash of the code, so every lookup touches exactly one shard. In the interview, serve redirects near the user, and say what happens when a copy is behind.",
+   "visuals": [
+    "Four round-trip rows DNS, TCP, TLS, request for Arjun (Mumbai to Virginia, 200 ms each), total counting to '≈ 800 ms' in red.",
+    "Figure us-regions: three regions, each user answered locally; new links copied from Virginia.",
+    "Figure us-new-link: Mumbai's copy misses, asks Virginia, answers 302.",
+    "Figure us-shards: codes hashed to shards.",
+    "Tip card: 'Serve near the user. Handle a copy that is behind.'"
+   ]
+  },
+  {
+   "id": "s09-clicks",
+   "heading": "9. Counting clicks",
+   "narration": "The marketing team wants clicks per link, per hour, per country. But the redirect must never wait for that. So the redirect service answers first, then drops a small click event into a stream, such as Kafka. A counter reads the stream and adds up clicks per link, per minute. The dashboard reads those counts, about a minute behind. The CDN's logs feed the same stream. And messaging apps open links to draw previews, so count those separately, or the promo looks better than it is. In the interview, keep analytics off the redirect path, and say the counts are a minute late, and why that is fine.",
+   "visuals": [
+    "Figure us-clicks, driven from the voice: 302 first, then the event into the stream, the counter, the counts table.",
+    "A tiny dashboard card: 'pizza-friday · 18:01 · US 4,210 · UK 1,980 · IN 3,305'.",
+    "A chip 'link previews: counted apart'.",
+    "Tip card: 'Analytics off the redirect path.'"
+   ]
+  },
+  {
+   "id": "s10-recap",
+   "heading": "Recap",
+   "narration": "To recap. Split making links from opening them. Do the numbers: twelve hundred writes, and three hundred fifty thousand reads a second. Use a counter handed out in blocks, shuffled, with a random tail for private links. Answer with a three oh two. Put a cache in front, and the CDN in front of that. Serve three regions, and count clicks off the redirect path. Read the full article, and try the lab, at tech dot katta dot cc.",
+   "visuals": [
+    "Checklist card, each line ticking as spoken: two paths · the numbers · counter blocks, shuffled, random tail · 302 · cache, then CDN · three regions · clicks off the path.",
+    "End card: tech.katta.cc, 'Design a URL shortener', Tech Katta wordmark."
+   ]
+  }
+ ]
+}
