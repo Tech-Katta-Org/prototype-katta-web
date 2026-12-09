@@ -123,7 +123,7 @@ base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 function HotShardFig({still,uid=""}){const D=pace(12),B=250,U=1.2;// 100% load = 120 px
 const phases=[[40,45,42,38],[52,48,150,50],[70,66,74,68]],X=[90,220,350,480];
 const kt="0;.3;.33;.63;.66;1",h=(i)=>phases.map(p=>p[i]*U);
-return <svg viewBox="0 0 640 300" role="img" aria-labelledby={`hst${uid}`}><title id={`hst${uid}`}>Four shards of Zotato's orders, split by restaurant ID. At 7 pm each carries about 40% of its capacity. On IND vs PAK night one biryani chain takes 30% of all orders; they all land on shard 3, which runs at 150% of capacity and slows down while the other shards sit near half load. After the chain's orders are spread over eight sub-keys, all four shards run at about 70%.</title>
+return <svg viewBox="0 0 640 300" role="img" aria-labelledby={`hst${uid}`}><title id={`hst${uid}`}>Four shards of Uber Eats' orders, split by restaurant ID. At 7 pm each carries about 40% of its capacity. On IND vs PAK night one biryani chain takes 30% of all orders; they all land on shard 3, which runs at 150% of capacity and slows down while the other shards sit near half load. After the chain's orders are spread over eight sub-keys, all four shards run at about 70%.</title>
 <line x1="60" y1={B-100*U} x2="600" y2={B-100*U} stroke={RED} strokeDasharray="4 3"/><text x="600" y={B-100*U-6} textAnchor="end" className="fl" style={{fill:RED}}>capacity</text>
 <line x1="60" y1={B} x2="600" y2={B} stroke={GREY}/>
 {X.map((x,i)=>{const H=h(i),v=[H[0],H[0],H[1],H[1],H[2],H[2]];const shown=still?H[1]:H[0];const hot=i===2;
@@ -135,7 +135,7 @@ return <g key={i}><rect x={x} y={B-shown} width="90" height={shown} rx="2" fill=
 // goes to one shard; "a restaurant's orders today" has no customer in it, so every shard is asked
 // and the router merges the answers.
 function ShardKeyFig({still,uid=""}){const M=`shk${uid}`,D=pace(12),YS=[60,120,180,240];
-return <svg viewBox="0 0 640 300" role="img" aria-labelledby={`shkt${uid}`}><title id={`shkt${uid}`}>Zotato's orders are split over four database shards by a hash of the customer ID. A request for one customer's orders includes the shard key, so the router sends it to one shard. A request for one restaurant's orders today has no customer ID, so the router asks all four shards and merges the results.</title><Mark m={M}/>
+return <svg viewBox="0 0 640 300" role="img" aria-labelledby={`shkt${uid}`}><title id={`shkt${uid}`}>Uber Eats' orders are split over four database shards by a hash of the customer ID. A request for one customer's orders includes the shard key, so the router sends it to one shard. A request for one restaurant's orders today has no customer ID, so the router asks all four shards and merges the results.</title><Mark m={M}/>
 <Box x={0} y={150} w={110} t="Order API"/><Line x1={112} y1={150} x2={166} y2={150} m={M}/>
 <Box x={170} y={150} w={150} t="Router" blue/><text x="245" y="186" textAnchor="middle" className="fl">hash(customer_id) % 4</text>
 {YS.map((y,i)=><g key={i}><Line x1={322} y1={150} x2={426} y2={y} m={M} c={GREY}/><SBox x={430} y={y} w={200} t={`Shard ${i+1} · hash % 4 = ${i}`}/></g>)}

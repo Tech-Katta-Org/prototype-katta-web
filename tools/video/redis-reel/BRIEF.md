@@ -19,7 +19,7 @@ Outputs:
 - Voice: `REEL/audio/reel.mp3` and `reel.words.json`. **Stand-in voice** (`audio/STANDIN.txt`); the real clip (voice
   "Ava", same text) replaces it later. The narration (final):
 
-  > Your Redis cache fills up, and new writes start failing. That's the default. Zotato caches restaurant menus in
+  > Your Redis cache fills up, and new writes start failing. That's the default. Uber Eats caches restaurant menus in
   > Redis, with a max memory limit. When memory runs out, the default policy, no eviction, removes nothing. New writes
   > get an out of memory error. Reads still work. The fix, for a cache: all keys LRU. Redis samples a few keys and
   > removes the one read longest ago, so the write goes through. In a system design interview, say what happens at

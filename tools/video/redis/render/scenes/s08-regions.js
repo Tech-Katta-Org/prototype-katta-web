@@ -14,7 +14,7 @@ SCENES['s08-regions'] = S => {
       <div class="own" style="display:flex;justify-content:center;gap:12px;margin-top:18px">${K.pill('API', 'var(--ink-2)', 'rgba(255,255,255,.08)')}${K.pill('Redis', 'var(--peach-edge)', 'rgba(255,162,77,.16)')}</div></div>`);
     const card = S.mk(`
       <div style="position:absolute;inset:0;border-radius:28px;background:radial-gradient(rgba(237,234,245,.12) 1.6px, transparent 2px) 0 0/34px 34px"></div>
-      <div style="position:absolute;left:70px;top:46px;font:600 52px/1 var(--sans);letter-spacing:-.03em">Zotato's three regions</div>${g}`,
+      <div style="position:absolute;left:70px;top:46px;font:600 52px/1 var(--sans);letter-spacing:-.03em">Uber Eats' three regions</div>${g}`,
       'left:260px;top:210px;width:1400px;height:620px', S.main, 'card');
     S.rv(card, 1.0, { tilt: true, out: tIn - .3, od: .5, d: .8 });
     const rg = [...card.querySelectorAll('.rg')], own = [...card.querySelectorAll('.own')];

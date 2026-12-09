@@ -12,7 +12,7 @@ SCENES['s00-open'] = S => {
     <div id="scr" style="position:absolute;inset:16px;border-radius:50px;background:#17161F;overflow:hidden">
       <div id="idle" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-3)">${K.icon('wifi', 64, 'currentColor', 1.5)}</div>
       <div id="app" style="position:absolute;inset:0;padding:30px 26px">
-        <div style="display:flex;align-items:center;gap:14px;margin-bottom:34px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Zotato</div></div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:34px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Uber Eats</div></div>
         <div id="ocard" style="background:#221F2C;border-radius:28px;padding:26px 24px;border:1px solid rgba(255,255,255,.06)">
           <div style="font:500 26px/1 var(--mono);color:var(--ink-3);margin-bottom:12px">ORDER</div>
           <div style="font:600 46px/1 var(--sans);letter-spacing:-.03em;margin-bottom:10px">#9101</div>

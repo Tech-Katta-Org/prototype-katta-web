@@ -24,8 +24,8 @@ Outputs:
 
 ## Inputs
 - Voice (stand-in, final words): **never call any ElevenLabs tool; never run `standin_voice.py`.**
-  > One number is making your click counts wrong. Priya taps a Zotato promo link. Then, she taps it again. With a three
-  > oh one, her browser remembers the answer. The second tap goes straight to the page, and Zotato never sees it. One
+  > One number is making your click counts wrong. Priya taps an Uber Eats promo link. Then, she taps it again. With a three
+  > oh one, her browser remembers the answer. The second tap goes straight to the page, and Uber Eats never sees it. One
   > click counted, not two. The fix? Send a three oh two, so every tap comes back, and let a cache carry the load. In a
   > system design interview, choose three oh two, and say why. Learn it free, at tech dot katta dot cc.
 - `REEL/scenes.json` `beats`: the plan, one visual per sentence (the `at` times are the stand-in's; cue from words).
@@ -36,12 +36,12 @@ Outputs:
 1. Hook, frame 1, no fade: "One number / is making your / click counts wrong." (~108 px, white, "click counts" in mint),
    slow scale 1.04→1, pulsing mint glow, a small click counter below flickering 2→1. No captions during the hook
    (set `S.capFrom` to just after "wrong.").
-2. "Priya taps a Zotato promo link. Then, she taps it again.": phone mock-up (Zotato email "$5 off pizza Friday",
+2. "Priya taps an Uber Eats promo link. Then, she taps it again.": phone mock-up (Uber Eats email "$5 off pizza Friday",
    button with `zot.to/pizza-friday`), sky "New York" pill, a tap ripple on each "taps".
 3. "With a three oh one, her browser remembers the answer.": big `301` (≈190 px mono) + "Moved Permanently"; a
-   "remembered" chip on the phone (`zot.to/pizza-friday → zotato.com`).
-4. "The second tap goes straight to the page, and Zotato never sees it.": a vertical path Phone → zot.to → zotato.com;
-   tap 1 passes through zot.to (+1), tap 2 curves around it straight to zotato.com; zot.to dims, "never sees it" in red.
+   "remembered" chip on the phone (`zot.to/pizza-friday → ubereats.example`).
+4. "The second tap goes straight to the page, and Uber Eats never sees it.": a vertical path Phone → zot.to → ubereats.example;
+   tap 1 passes through zot.to (+1), tap 2 curves around it straight to ubereats.example; zot.to dims, "never sees it" in red.
 5. "One click counted, not two.": "clicks counted" 1 in alert red, "2 taps" beside it.
 6. "The fix? Send a three oh two, …": big `302` in mint + "Found"; both taps now pass zot.to; counter flips to 2 with ✓
    in OK green; on "cache", a "cache · about 1 ms" chip lights beside zot.to.
@@ -59,7 +59,7 @@ Outputs:
   the pill at y ≈ 1380 (engine).
 - Something moves at all times; one main graphic at a time; nothing travels over text. Cues only from words. No
   randomness at seek time (the video is rendered in parallel segments).
-- Facts match the article: Priya in New York, `zot.to/pizza-friday`, zotato.com, 301 vs 302. No assistant or model
+- Facts match the article: Priya in New York, `zot.to/pizza-friday`, ubereats.example, 301 vs 302. No assistant or model
   names, no other learning sites' names.
 
 ## Verify (required)

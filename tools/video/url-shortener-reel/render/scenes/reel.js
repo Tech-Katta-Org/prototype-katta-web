@@ -40,7 +40,7 @@ SCENES.reel = S => {
   });
   if (COVER) S.each(() => { S.stage.querySelector('#cap').style.display = 'none'; });
 
-  // ================================================================ 2. Priya taps a Zotato promo link, then taps it again
+  // ================================================================ 2. Priya taps an Uber Eats promo link, then taps it again
   const cTap1 = cue('taps'), cTap2 = cue('taps', 1), c301 = cue('301'), cRem = cue('remembers'), cAnswer = cue('answer');
   const PX = 240, PY = 372, PW = 600, PH = 720, PDROP = 218;      // the phone drops 218 px to make room for the big 301
   const ny = S.mk(`<span style="display:inline-flex;align-items:center;gap:14px;padding:10px 30px 12px;border-radius:999px;background:rgba(61,181,255,.14);border:2px solid rgba(61,181,255,.5);color:var(--sky-edge);font:500 44px/1.2 ${mono}">${K.icon('pin', 44, 'var(--sky-edge)')}New York</span>`, 'left:0;width:1080px;top:268px;text-align:center');
@@ -51,7 +51,7 @@ SCENES.reel = S => {
     <div style="position:absolute;inset:16px;border-radius:62px;background:#17161F;overflow:hidden">
       <div id="app" style="position:absolute;inset:0;padding:40px 34px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:30px">
-          <div style="display:flex;align-items:center;gap:16px"><div style="width:58px;height:58px;border-radius:18px;background:var(--sky);color:#0B1A26;display:flex;align-items:center;justify-content:center;font:700 40px/1 ${sans}">Z</div><div style="font:600 48px/1 ${sans};letter-spacing:-.03em">Zotato</div></div>
+          <div style="display:flex;align-items:center;gap:16px"><div style="width:58px;height:58px;border-radius:18px;background:var(--sky);color:#0B1A26;display:flex;align-items:center;justify-content:center;font:700 40px/1 ${sans}">Z</div><div style="font:600 48px/1 ${sans};letter-spacing:-.03em">Uber Eats</div></div>
           <div style="font:500 40px/1 ${mono};color:var(--ink-3)">now</div>
         </div>
         <div id="subj" style="font:600 76px/1.04 ${sans};letter-spacing:-.04em;margin-bottom:30px">$5 off<br>pizza Friday</div>
@@ -61,7 +61,7 @@ SCENES.reel = S => {
           <div id="mem" style="position:absolute;left:0;right:0;top:0;padding:16px 22px 18px;border-radius:26px;background:rgba(61,220,151,.10);border:2px solid var(--mint);box-shadow:0 0 50px -10px rgba(61,220,151,.5)">
             <div style="font:600 40px/1.2 ${mono};letter-spacing:.08em;color:var(--mint-edge)">REMEMBERED</div>
             <div style="font:500 40px/1.25 ${mono};letter-spacing:-.03em">zot.to/pizza-friday</div>
-            <div style="font:500 40px/1.25 ${mono};letter-spacing:-.03em;color:var(--ink-2)">→ zotato.com</div>
+            <div style="font:500 40px/1.25 ${mono};letter-spacing:-.03em;color:var(--ink-2)">→ ubereats.example</div>
           </div>
         </div>
         <div id="touch" style="position:absolute;width:84px;height:84px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:rgba(255,255,255,.2);opacity:0"></div>
@@ -100,7 +100,7 @@ SCENES.reel = S => {
   S.vis(moved, c301 + .25, { dy: 12, d: .3, out: cSecond - .35, od: .25, oy: -10 });
   { const i = big301.querySelector('#i'); S.each(t => { const k = P(t, cSecond - .3, .45, ease.io3); i.style.transform = `scale(${lerp(1, .72, k)})`; i.style.opacity = lerp(1, .5, k).toFixed(3); }); }
 
-  // ================================================================ the path Phone -> zot.to -> zotato.com (beats 4 and 6)
+  // ================================================================ the path Phone -> zot.to -> ubereats.example (beats 4 and 6)
   const CW = 340, CL = 540 - CW / 2, CR = CL + CW;                  // cards x 370-710
   const YP = 610, HP = 120, YZ = 850, HZ = 180, YS = 1160, HS = 120;
   const tile = (ic, c) => `<div class="ic" style="width:64px;height:64px;border-radius:20px;background:${c[0]};border:2px solid ${c[1]};display:flex;align-items:center;justify-content:center;color:${c[2]};flex:none">${K.icon(ic, 38)}</div>`;
@@ -120,7 +120,7 @@ SCENES.reel = S => {
     const cZ = card(YZ, HZ, row('link', C_MINT, 'zot.to', mono, 50) + `<div style="position:relative;width:100%;height:54px;margin-top:16px">
         <div class="s0" style="position:absolute;left:0;right:0;text-align:center;font:500 40px/54px ${sans};color:var(--ink-3);white-space:nowrap">counts clicks</div>
         <div class="s1" style="position:absolute;left:0;right:0;text-align:center;font:600 44px/54px ${sans};color:${ALERT};white-space:nowrap;opacity:0">never sees it</div></div>`);
-    const cS = card(YS, HS, row('store', C_MIST, 'zotato.com', sans, 48));
+    const cS = card(YS, HS, row('store', C_MIST, 'ubereats.example', sans, 48));
     const cnt = S.mk(`<div style="font:500 40px/1 ${mono};color:var(--ink-3);letter-spacing:.04em">clicks</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px"><span class="n" style="font:600 120px/1 ${mono};letter-spacing:-.04em">0</span><span class="ck" style="opacity:0;display:flex">${K.icon('check', 64, OK, 2.6)}</span></div>`,
       `left:60px;width:280px;top:${YZ + 2}px;text-align:center`, g);
@@ -155,9 +155,9 @@ SCENES.reel = S => {
     D.ck.style.transform = `scale(${lerp(.6, 1, gk)})`;
   };
 
-  // ================================================================ 4. The second tap goes straight to the page, and Zotato never sees it
+  // ================================================================ 4. The second tap goes straight to the page, and Uber Eats never sees it
   {
-    const cGoes = cue('goes'), cZotato2 = cue('Zotato', 1), cNever = cue('never');
+    const cGoes = cue('goes'), cUberEats2 = cue('Uber', 1), cNever = cue('never');
     const D = diagram(), tIn = cAnswer + .38, tOut = cOneClick - .35;
     showG(D, tIn, tOut);
     const s1 = cSecond + .02, p1 = passAt(s1), s2 = cGoes - .08, dur2 = 1.0;
@@ -165,7 +165,7 @@ SCENES.reel = S => {
       if (t < tIn - .1 || t > tOut + .4) return;
       straight(D.dots[0], s1, t);
       counter(D, t, [p1]);
-      // tap 2: around zot.to, straight to zotato.com (the browser remembered the answer)
+      // tap 2: around zot.to, straight to ubereats.example (the browser remembered the answer)
       const u = (t - s2) / dur2, on = u > 0 && u < 1, d = D.dots[1];
       d.style.opacity = on ? Math.min(1, u * 8, (1 - u) * 8).toFixed(3) : 0;
       if (on) { const [x, y] = K.bez(D.BY[0], D.BY[1], D.BY[2], ease.io2(u)); d.style.transform = `translate(${(x - 32).toFixed(1)}px,${(y - 32).toFixed(1)}px)`; }
@@ -174,8 +174,8 @@ SCENES.reel = S => {
       D.by.setAttribute('stroke-dashoffset', (-t * 60).toFixed(1));
       const arr = P(t, s2 + dur2 - .1, .25) * (1 - P(t, s2 + dur2 + .3, .5));
       D.cS.style.borderColor = `rgba(61,181,255,${(.1 + .8 * arr).toFixed(3)})`;
-      // Zotato dims; "never sees it" in red
-      const dim = P(t, cZotato2 - .05, .35, ease.io2), nv = P(t, cNever - .1, .3, ease.o3);
+      // Uber Eats dims; "never sees it" in red
+      const dim = P(t, cUberEats2 - .05, .35, ease.io2), nv = P(t, cNever - .1, .3, ease.o3);
       D.zRow.style.opacity = lerp(1, .32, dim).toFixed(3);
       D.s0.style.opacity = (lerp(1, .32, dim) * (1 - nv)).toFixed(3);
       D.s1.style.opacity = nv.toFixed(3); D.s1.style.transform = `translateY(${((1 - nv) * 10).toFixed(1)}px)`;

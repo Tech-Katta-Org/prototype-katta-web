@@ -8,7 +8,7 @@ SCENES['s03-cache'] = S => {
     const tJoin = C('Building it takes'), tMs = C('several milliseconds');
     const tabs = ['restaurants', 'dishes', 'prices'];
     const card = S.mk(`
-      <div style="position:absolute;left:70px;top:56px;display:flex;align-items:center;gap:22px;color:var(--ink-2)">${K.icon('db', 60, 'currentColor', 1.5)}<span style="font:600 52px/1 var(--sans);letter-spacing:-.03em;color:#fff">Zotato's database</span></div>
+      <div style="position:absolute;left:70px;top:56px;display:flex;align-items:center;gap:22px;color:var(--ink-2)">${K.icon('db', 60, 'currentColor', 1.5)}<span style="font:600 52px/1 var(--sans);letter-spacing:-.03em;color:#fff">Uber Eats' database</span></div>
       ${tabs.map((n, i) => `<div class="tb" style="position:absolute;left:70px;top:${180 + i * 120}px;width:330px;height:96px;border-radius:20px;background:var(--sunken);border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font:500 32px/1 var(--mono);color:var(--ink-2)">${n}</div>`).join('')}
       <svg width="1400" height="620" style="position:absolute;left:0;top:0;overflow:visible">${tabs.map((n, i) => `<path class="jl" d="M400 ${228 + i * 120} C 560 ${228 + i * 120}, 560 348, 760 348" fill="none" stroke="var(--ink-3)" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`).join('')}</svg>
       <div style="position:absolute;left:560px;top:250px;font:500 28px/1 var(--mono);color:var(--ink-3)" id="jn">JOIN</div>

@@ -12,7 +12,7 @@ SCENES.steps = S => {
 
   // ---------------------------------------------------------------- the sections, each from a word cue
   const T = {
-    hook: 0, tap: cue('Priya') - .3, s1: cue('Zotato') - .25, s2: cue('So her') - .25, s3: cue('Now') - .25,
+    hook: 0, tap: cue('Priya') - .3, s1: cue('Uber') - .25, s2: cue('So her') - .25, s3: cue('Now') - .25,
     fix: cue('The fix') - .2, tip: cue('In a system') - .25, end: cue('The full') - .25, total: S.TOTAL + 1,
   };
   const ORDER = ['hook', 'tap', 's1', 's2', 's3', 'fix', 'tip', 'end'];
@@ -90,7 +90,7 @@ SCENES.steps = S => {
     const c = card(g, 'left:280px;top:650px;width:520px;height:610px;padding:28px 30px;border:6px solid var(--sky);border-radius:60px;background:#1A1822', `
       <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:600 40px/1 ${mono};color:var(--ink-2)">7:30 pm</span>${K.icon('wifi', 40, 'var(--ink-3)')}</div>
       <div style="display:inline-flex;align-items:center;gap:10px;margin-top:20px;padding:8px 22px;border-radius:999px;background:rgba(61,181,255,.14);font:500 40px/1.1 ${mono};color:var(--sky-edge)">${K.icon('pin', 40, 'var(--sky-edge)')}New York</div>
-      <div style="margin-top:22px;display:flex;align-items:center;gap:16px"><div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 50px/1 ${sans};letter-spacing:-.03em">Zotato</div></div>
+      <div style="margin-top:22px;display:flex;align-items:center;gap:16px"><div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 50px/1 ${sans};letter-spacing:-.03em">Uber Eats</div></div>
       <div style="margin-top:10px">${row('r1', 'Home')}${row('r2', 'My orders')}${row('r3', 'Account')}</div>
       <div id="touch" style="position:absolute;width:90px;height:90px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:rgba(255,255,255,.2);opacity:0"></div>`);
     const r2 = c.querySelector('#r2'), touch = c.querySelector('#touch');

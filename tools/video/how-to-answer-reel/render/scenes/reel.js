@@ -34,7 +34,7 @@ SCENES.reel = S => {
   const cAmara = cue('Amara'), cWrites = cue('She writes');
   const room = S.mk(`
     <div style="display:flex;align-items:center;gap:22px"><div style="width:90px;height:90px;border-radius:28px;background:${MINT_BG(.16)};border:3px solid var(--mint);display:flex;align-items:center;justify-content:center;color:var(--mint-edge)">${K.icon('user', 50)}</div>
-      <div><div style="font:600 56px/1.1 ${sans}">Kenji</div><div style="font:500 42px/1.2 ${mono};color:var(--ink-3)">Zotato</div></div></div>
+      <div><div style="font:600 56px/1.1 ${sans}">Kenji</div><div style="font:500 42px/1.2 ${mono};color:var(--ink-3)">Uber Eats</div></div></div>
     <div id="bub" style="margin-top:34px;padding:40px 46px;border-radius:12px 44px 44px 44px;background:var(--sunken);border:3px solid var(--mint);font:600 80px/1.1 ${sans};letter-spacing:-.035em">"Design order<br>tracking."</div>
     <div id="pr" style="margin-top:60px;display:flex;align-items:center;justify-content:space-between">
       <span style="display:inline-flex;align-items:center;gap:16px;padding:16px 34px;border-radius:999px;background:rgba(61,181,255,.14);border:3px solid var(--sky);font:600 54px/1 ${sans}">${K.icon('user', 46, 'var(--sky-edge)')}Amara</span>

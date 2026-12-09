@@ -1,4 +1,4 @@
-// Concepts › Database indexing: the 14 figures of the article, told through Priya's Zotato "My orders" query
+// Concepts › Database indexing: the 14 figures of the article, told through Priya's Uber Eats "My orders" query
 // (customer 77, New York; orders table in Virginia; Casa Verde, restaurant 42; Leo's pings; order 9101).
 // Shared drawing parts and conventions are in ../parts.jsx. FIGS maps each figure id to { C, ar, title }.
 // Every figure loops in 4 steps (pace(14), step i shown from i/4 of the loop); `still` is the finished frame.

@@ -18,12 +18,12 @@ SCENES['s03-tcp-udp'] = S => {
     html += `<div id="lockw" style="position:absolute;left:${W / 2 - 90}px;top:60px;width:180px;height:200px">
       <svg width="180" height="200" viewBox="0 0 180 200" fill="none" stroke="#E8D2FF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><g id="shackle"><path d="M52 92V66a38 38 0 0176 0v26"/></g><rect x="30" y="92" width="120" height="92" rx="20" fill="rgba(201,139,255,.22)"/><circle cx="90" cy="134" r="9" fill="#E8D2FF" stroke="none"/></svg></div>`;
     html += `<div id="tls" style="position:absolute;left:0;top:480px;width:${W}px;text-align:center">${K.pill('TLS: sealed, and from the right server', 'var(--lilac-edge)', 'rgba(201,139,255,.16)', 'font-size:38px;padding:12px 34px;border:1.5px solid rgba(201,139,255,.5)')}</div>`;
-    html += `<div id="cert" style="position:absolute;left:0;top:556px;width:${W}px;display:flex;justify-content:center">${K.pill(K.icon('shield', 36, 'currentColor', 2) + ' certificate matches api.zotato.com', 'var(--mint-edge)', 'rgba(61,220,151,.14)')}</div>`;
+    html += `<div id="cert" style="position:absolute;left:0;top:556px;width:${W}px;display:flex;justify-content:center">${K.pill(K.icon('shield', 36, 'currentColor', 2) + ' certificate matches api.ubereats.example', 'var(--mint-edge)', 'rgba(61,220,151,.14)')}</div>`;
     html += `<div style="position:absolute;left:44px;top:36px">${K.pill('TCP · packets', 'var(--ink-2)', 'rgba(255,255,255,.07)')}</div>`;
     const card = S.mk(html, `left:210px;top:200px;width:${W}px;height:${H}px`, S.main, 'card');
     S.rv(card, tIn, { tilt: true, out: tOut, od: .6, d: .9 });
     const $ = id => card.querySelector('#' + id);
-    const tSeal = C('which seals'), tProve = C('proves the phone'), tReal = C('the real Zotato');
+    const tSeal = C('which seals'), tProve = C('proves the phone'), tReal = C('the real Uber Eats');
     const seal = $('seal'), shackle = $('shackle'), tls = $('tls'), cert = $('cert'), lockw = $('lockw');
     S.each(t => {
       for (let i = 0; i < N; i++) { const a = P(t, tIn + .4 + i * .15, .6); const p = $('pk' + i); p.style.opacity = a; p.style.transform = `translateY(${(1 - a) * 24}px)`; }

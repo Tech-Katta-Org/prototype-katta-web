@@ -11,14 +11,14 @@
   "fps": 30,
   "holdAfterVoice": 1.6
  },
- "narration": "Your index is there. The database isn't using it. Priya opens My orders. Zotato indexed customer id, then created at. So her latest twenty orders are one jump and twenty steps. Now ask for every order since seven p m. Those orders are spread through every customer's block, so the index can't find them. The database reads the whole table: four hundred million rows. The fix: put the equality columns first, and the sort or range column last. In a system design interview, say which queries your index can't serve. The full lesson is at tech dot katta dot cc.",
+ "narration": "Your index is there. The database isn't using it. Priya opens My orders. Uber Eats indexed customer id, then created at. So her latest twenty orders are one jump and twenty steps. Now ask for every order since seven p m. Those orders are spread through every customer's block, so the index can't find them. The database reads the whole table: four hundred million rows. The fix: put the equality columns first, and the sort or range column last. In a system design interview, say which queries your index can't serve. The full lesson is at tech dot katta dot cc.",
  "captions": [
   "Your index is there.",
   "The database",
   "isn't using it.",
   "Priya opens",
   "My orders.",
-  "Zotato indexed",
+  "Uber Eats indexed",
   "customer id,",
   "then created at.",
   "So her latest",
@@ -59,11 +59,11 @@
   {
    "at": "3.1",
    "words": "Priya opens My orders.",
-   "visual": "Phone mock-up (sky): 7:30 pm, New York, Zotato, 'My orders' tapped."
+   "visual": "Phone mock-up (sky): 7:30 pm, New York, Uber Eats, 'My orders' tapped."
   },
   {
    "at": "4.9",
-   "words": "Zotato indexed customer id, then created at.",
+   "words": "Uber Eats indexed customer id, then created at.",
    "visual": "STEP 01 OF 03 'One index, two columns': code card CREATE INDEX ON orders (customer_id, created_at); the two columns light as spoken."
   },
   {

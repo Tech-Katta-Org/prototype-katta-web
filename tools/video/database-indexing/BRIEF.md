@@ -1,6 +1,6 @@
 # Render brief: narrated video "Database indexing"
 
-Goal: an 8-minute landscape video (11 chapters) that teaches database indexing through Zotato's orders table, for
+Goal: an 8-minute landscape video (11 chapters) that teaches database indexing through Uber Eats' orders table, for
 engineers preparing for system design interviews. It is a **draft with a stand-in voice**: the real voice replaces
 the clips later and every cue moves with it, so all timing must come from word cues.
 

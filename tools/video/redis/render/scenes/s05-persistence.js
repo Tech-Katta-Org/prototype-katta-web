@@ -12,7 +12,7 @@ SCENES['s05-persistence'] = S => {
       <div style="position:absolute;left:70px;top:50px;display:flex;align-items:center;gap:22px"><span style="font:600 52px/1 var(--sans);letter-spacing:-.03em">Redis restarts</span><span id="stop">${K.pill('memory: empty', 'var(--alert)', 'rgba(255,138,138,.12)')}</span></div>
       ${key('k1', 'menu:42', 'a cached menu', 190)}${key('k2', 'cart:77', "Priya's cart", 350)}
       <div id="a1" style="position:absolute;left:520px;top:222px;display:flex;align-items:center;gap:18px;font:500 34px/1.2 var(--sans);color:var(--ink-2)">${K.icon('check', 42, 'var(--ok)', 2.4)}fine: it refills from the database</div>
-      <div id="a2" style="position:absolute;left:520px;top:382px;display:flex;align-items:center;gap:18px;font:500 34px/1.2 var(--sans);color:var(--ink-2)">${K.icon('cross', 42, 'var(--alert)', 2.4)}Zotato wants it back</div>`,
+      <div id="a2" style="position:absolute;left:520px;top:382px;display:flex;align-items:center;gap:18px;font:500 34px/1.2 var(--sans);color:var(--ink-2)">${K.icon('cross', 42, 'var(--alert)', 2.4)}Uber Eats wants it back</div>`,
       'left:260px;top:210px;width:1400px;height:620px', S.main, 'card');
     S.rv(card, 1.0, { tilt: true, out: tDisk - .3, od: .5, d: .8 });
     const $ = q => card.querySelector(q);

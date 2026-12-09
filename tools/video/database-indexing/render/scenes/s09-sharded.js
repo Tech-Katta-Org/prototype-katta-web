@@ -19,8 +19,8 @@ SCENES['s09-sharded'] = S => {
 
   // ============================================================ B: two routes
   {
-    const t1 = C('Update the index in the same') - .15, t2 = C('Or update it a moment later') - .15, tZ = C('Zotato takes the second') - .1;
-    const box = (id, x, title, rows) => `<div id="${id}" style="position:absolute;left:${x}px;top:60px;width:720px;height:520px;border-radius:30px;background:var(--sunken);padding:44px 46px"><div style="font:600 52px/1.1 var(--sans);letter-spacing:-.03em">${title}</div>${rows.map(r => `<div style="display:flex;align-items:center;gap:18px;margin-top:30px;font:500 38px/1.2 var(--sans);color:var(--ink-2)">${K.icon(r[0], 40, r[0] === 'check' ? 'var(--ok)' : r[0] === 'cross' ? 'var(--alert)' : 'var(--ink-3)', 2.8)}<span>${r[1]}</span></div>`).join('')}<div class="zt" style="position:absolute;left:46px;bottom:40px;opacity:0">${K.chip('✓ Zotato takes this one', 'acc', 36)}</div></div>`;
+    const t1 = C('Update the index in the same') - .15, t2 = C('Or update it a moment later') - .15, tZ = C('Uber Eats takes the second') - .1;
+    const box = (id, x, title, rows) => `<div id="${id}" style="position:absolute;left:${x}px;top:60px;width:720px;height:520px;border-radius:30px;background:var(--sunken);padding:44px 46px"><div style="font:600 52px/1.1 var(--sans);letter-spacing:-.03em">${title}</div>${rows.map(r => `<div style="display:flex;align-items:center;gap:18px;margin-top:30px;font:500 38px/1.2 var(--sans);color:var(--ink-2)">${K.icon(r[0], 40, r[0] === 'check' ? 'var(--ok)' : r[0] === 'cross' ? 'var(--alert)' : 'var(--ink-3)', 2.8)}<span>${r[1]}</span></div>`).join('')}<div class="zt" style="position:absolute;left:46px;bottom:40px;opacity:0">${K.chip('✓ Uber Eats takes this one', 'acc', 36)}</div></div>`;
     const html = box('b1', 44, 'Same transaction', [['check', 'the index is never behind'], ['cross', 'both shards in one transaction'], ['cross', 'slower writes']]) + box('b2', 796, 'A moment later', [['check', 'the order stays on its own shard'], ['check', 'fast write'], ['clock', 'the index is briefly behind']]) + `<div style="position:absolute;left:0;right:0;top:20px"></div>`;
     const card = S.mk(html, 'left:190px;top:230px;width:1540px;height:640px', S.main, 'card');
     S.rv(card, tRt, { tilt: true, d: .7, out: tFin - .3, od: .5 });
@@ -31,7 +31,7 @@ SCENES['s09-sharded'] = S => {
     });
   }
 
-  // ============================================================ C: what each one means for Zotato
+  // ============================================================ C: what each one means for Uber Eats
   {
     const tCV = C("Casa Verde's live orders", 1) - .25;
     const row = (id, y, title, sub, k, lag) => `<div id="${id}" style="position:absolute;left:44px;right:44px;top:${y}px;height:230px;border-radius:28px;background:var(--sunken);padding:34px 44px"><div style="font:600 52px/1.1 var(--sans);letter-spacing:-.03em">${title}</div>

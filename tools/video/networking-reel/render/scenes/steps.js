@@ -61,7 +61,7 @@ SCENES.steps = S => {
   {
     const g = section('hook', `Your app is slow<br>${acc('before the server')}<br>even starts.`);
     const c = card(g, 'left:140px;top:820px;width:800px;height:380px;padding:44px 48px', `
-      <div style="display:flex;align-items:center;gap:20px;margin-bottom:40px"><div style="width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 56px/1 ${sans};letter-spacing:-.03em">Zotato</div></div>
+      <div style="display:flex;align-items:center;gap:20px;margin-bottom:40px"><div style="width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 56px/1 ${sans};letter-spacing:-.03em">Uber Eats</div></div>
       <div style="display:flex;align-items:center;gap:26px"><svg id="spin" width="84" height="84" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/><path d="M24 5a19 19 0 0119 19" fill="none" stroke="var(--lilac)" stroke-width="5" stroke-linecap="round"/></svg><div style="font:500 48px/1.1 ${mono};color:var(--ink-2)">Loading<span id="dots"></span></div></div>
       <div style="height:14px;border-radius:7px;background:rgba(255,255,255,.08);margin-top:46px;overflow:hidden"><div id="lb" style="height:100%;width:12%;border-radius:7px;background:var(--lilac)"></div></div>`);
     const spin = c.querySelector('#spin'), dots = c.querySelector('#dots'), lb = c.querySelector('#lb');
@@ -73,7 +73,7 @@ SCENES.steps = S => {
     const g = section('tap', `${acc('4 round trips')}<br>before your request`);
     const cTrack = cue('Track');
     const c = card(g, 'left:190px;top:660px;width:700px;height:560px;padding:44px 48px', `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:34px"><div style="display:flex;align-items:center;gap:18px"><div style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 50px/1 ${sans};letter-spacing:-.03em">Zotato</div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:34px"><div style="display:flex;align-items:center;gap:18px"><div style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 50px/1 ${sans};letter-spacing:-.03em">Uber Eats</div></div>
         <div style="display:flex;align-items:center;gap:10px;font:500 40px/1 ${mono};color:var(--sky-edge)">${K.icon('pin', 40, 'var(--sky-edge)')}New York</div></div>
       <div style="font:500 40px/1 ${mono};color:var(--ink-3);margin-bottom:12px">ORDER #9101</div>
       <div style="display:flex;align-items:center;gap:16px;margin-bottom:40px"><span id="dot" style="width:18px;height:18px;border-radius:50%"></span><span id="st" style="font:600 56px/1.1 ${sans};letter-spacing:-.02em"></span></div>
@@ -110,7 +110,7 @@ SCENES.steps = S => {
       <div><span style="color:var(--ink-3)">$ </span><span id="cmd"></span><span id="caret" style="color:var(--lilac)">▍</span></div>
       <div id="ans" style="color:var(--ok)">→ 52.4.18.7</div>
       <div id="dt" style="color:var(--ink-3)">;; ${RTT} ms</div>`);
-    const cmd = c.querySelector('#cmd'), caret = c.querySelector('#caret'), ans = c.querySelector('#ans'), dt = c.querySelector('#dt'), CMD = 'dig api.zotato.com';
+    const cmd = c.querySelector('#cmd'), caret = c.querySelector('#caret'), ans = c.querySelector('#ans'), dt = c.querySelector('#dt'), CMD = 'dig api.ubereats.example';
     S.each(t => {
       const n = Math.round(P(t, T.dns + .2, .8, ease.lin) * CMD.length); cmd.textContent = CMD.slice(0, n);
       caret.style.opacity = n < CMD.length || Math.floor(t * 3) % 2 ? 1 : 0;
@@ -152,7 +152,7 @@ SCENES.steps = S => {
     const g = section('tls', `${acc('TLS')} agrees<br>on keys`);
     const c = card(g, 'left:60px;top:660px;width:960px;height:360px;padding:44px 48px');
     c.innerHTML = `<div style="display:flex;align-items:center;gap:30px;margin-bottom:34px"><div id="lk" style="width:120px;height:120px;border-radius:34px;background:rgba(117,208,121,.14);border:2px solid var(--ok);display:flex;align-items:center;justify-content:center;color:var(--ok)">${K.icon('lock', 64)}</div>
-      <div><div style="font:600 52px/1.1 ${sans};letter-spacing:-.02em">api.zotato.com</div><div style="font:500 40px/1.3 ${mono};color:var(--ink-3)">Certificate valid</div></div></div>
+      <div><div style="font:600 52px/1.1 ${sans};letter-spacing:-.02em">api.ubereats.example</div><div style="font:500 40px/1.3 ${mono};color:var(--ink-3)">Certificate valid</div></div></div>
       <div style="display:flex;gap:18px"><span id="k1">${chip('TLS 1.3')}</span><span id="k2">${chip(`${K.icon('key', 38)}keys agreed`, 'var(--ok)', 'rgba(117,208,121,.14)')}</span></div>`;
     const lk = c.querySelector('#lk'), k1 = c.querySelector('#k1'), k2 = c.querySelector('#k2');
     S.each(t => { const a = P(t, T.tls + .3, .5, ease.o4); lk.style.transform = `scale(${lerp(.6, 1, a)})`; lk.style.opacity = a; k1.style.opacity = P(t, cue('agree') - .2, .25); k2.style.opacity = P(t, cue('keys') - .1, .25); });

@@ -36,7 +36,7 @@ SCENES.reel = S => {
     <div style="position:absolute;inset:16px;border-radius:62px;background:#17161F;overflow:hidden">
       <div id="app" style="position:absolute;inset:0;padding:40px 30px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:34px">
-          <div style="display:flex;align-items:center;gap:16px"><div style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 52px/1 ${sans};letter-spacing:-.03em">Zotato</div></div>
+          <div style="display:flex;align-items:center;gap:16px"><div style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 52px/1 ${sans};letter-spacing:-.03em">Uber Eats</div></div>
           <div style="width:64px;height:64px;border-radius:50%;background:rgba(201,139,255,.2);border:2px solid var(--lilac);display:flex;align-items:center;justify-content:center;font:600 40px/1 ${sans};color:var(--lilac-edge)">P</div>
         </div>
         <div id="ocard" style="background:#221F2C;border-radius:32px;padding:30px 28px 32px;border:1px solid rgba(255,255,255,.06)">

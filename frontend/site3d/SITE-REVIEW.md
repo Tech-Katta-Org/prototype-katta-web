@@ -59,7 +59,7 @@ Solve button.
 - On phones, the 3D story came first: seven screens before the first section.
 - The page had two headers: a breadcrumb plus reading time, then the hero.
 - Most figures were only a caption in a box with a fake drawing.
-- The running example (Zotato) was a boxed card.
+- The running example (Uber Eats) was a boxed card.
 - The right rail held a 3D preview, a figure card and a list of the section's other articles, all next
   to "On this page".
 - "Try it in 2D" floated over the text.
@@ -70,7 +70,7 @@ Solve button.
   remembered.
 - There is one header.
 - A figure with no drawing is one plain line.
-- The example is one paragraph. Its parts are folded under "Zotato's parts".
+- The example is one paragraph. Its parts are folded under "Uber Eats' parts".
 - The rail keeps only "On this page" and the problem link.
 - The 2D button hides once the reader is past the story.
 

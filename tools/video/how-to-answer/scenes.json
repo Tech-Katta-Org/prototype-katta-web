@@ -9,7 +9,7 @@
     {
       "id": "s00-open",
       "heading": "One interview, one promise",
-      "narration": "Amara has forty-five minutes. Kenji, an engineer at Zotato, says one line: design order tracking for Zotato. There is no single right answer, and Kenji isn't looking for one. He is watching how Amara gets to a design. In this video, we follow her whole answer, and the method behind it: a promise she writes first, and keeps to the end.",
+      "narration": "Amara has forty-five minutes. Kenji, an engineer at Uber Eats, says one line: design order tracking for Uber Eats. There is no single right answer, and Kenji isn't looking for one. He is watching how Amara gets to a design. In this video, we follow her whole answer, and the method behind it: a promise she writes first, and keeps to the end.",
       "visuals": [
         "Title card, then a whiteboard card: 'Kenji' says the question in a speech bubble; a 45:00 clock starts counting down; 'the one right answer' is struck out and 'how she gets to a design' appears.",
         "Under the title, a pill 'her whole answer, from first minute to last', then words light up as spoken: 'A promise · written first · kept to the end'."
@@ -28,7 +28,7 @@
     {
       "id": "s02-promise",
       "heading": "2. Write the promise",
-      "narration": "Design order tracking is vague on purpose. Amara doesn't fire off a list of questions. She writes a draft promise, with her own guesses, and asks Kenji to fix the numbers. A new status within one second. The rider's dot never more than five seconds old. One city to start. Kenji edits it. Two seconds is fine for a status, and five is right for the dot. But Zotato runs three regions, two million orders a day, and up to one hundred thousand riders at the evening peak. Then she adds what must never happen: a status is never lost, and never goes backwards. Kenji adds one more: nobody may follow someone else's rider. She also says what she is leaving out: payments, the delivery-time estimate, and chat. Now the promise is a contract, and at the end she will check every clause. In the interview, write a draft promise with numbers, and let the interviewer correct it.",
+      "narration": "Design order tracking is vague on purpose. Amara doesn't fire off a list of questions. She writes a draft promise, with her own guesses, and asks Kenji to fix the numbers. A new status within one second. The rider's dot never more than five seconds old. One city to start. Kenji edits it. Two seconds is fine for a status, and five is right for the dot. But Uber Eats runs three regions, two million orders a day, and up to one hundred thousand riders at the evening peak. Then she adds what must never happen: a status is never lost, and never goes backwards. Kenji adds one more: nobody may follow someone else's rider. She also says what she is leaving out: payments, the delivery-time estimate, and chat. Now the promise is a contract, and at the end she will check every clause. In the interview, write a draft promise with numbers, and let the interviewer correct it.",
       "visuals": [
         "Figure hta-promise, step by step: the draft, Kenji's edits, the nevers, the contract.",
         "Card 'The contract': the sentence, clauses lighting as named; then 'Left out' chips: payments, the delivery-time estimate, chat.",

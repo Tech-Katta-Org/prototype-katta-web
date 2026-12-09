@@ -23,7 +23,7 @@ Outputs:
 ## Beats (cue every beat from the word timestamps)
 The beats, chapter by chapter, are the `visuals` of each scene in `HERE/scenes.json`; every one starts on a phrase of
 that chapter's narration (`S.cue('…')`). In short:
-1. s00 "It is Friday evening in New York …": Priya's Zotato app fills in from Redis (sess:77, cart:77, top:nyc), the
+1. s00 "It is Friday evening in New York …": Priya's Uber Eats app fills in from Redis (sess:77, cart:77, top:nyc), the
    database untouched, "< 1 ms each"; title "Redis" and three pills.
 2. s01 "Redis is a server …": all in memory as structures; where a call's time goes; RAM is the limit; figure
    redis-onethread (one line, INCR, KEYS *, SCAN).
@@ -35,7 +35,7 @@ that chapter's narration (`S.cue('…')`). In short:
 7. s06 "A file on disk …": disk vs replica; figure redis-failover; WAIT 1 100.
 8. s07 "One primary holds …": one primary's limits, three primaries; figure redis-slots; CROSSSLOT vs {user:77};
    menu:42 at 50,000 reads/s on one node.
-9. s08 "Zotato runs in three regions …": Virginia, Frankfurt, Mumbai; figure redis-regions.
+9. s08 "Uber Eats runs in three regions …": Virginia, Frankfurt, Mumbai; figure redis-regions.
 10. s09 "Let's put it together.": seven-line checklist; end card "Read the full article, free", tech.katta.cc.
 Every chapter but the opening and the recap ends with `S.dimMain(tipAt)` and the "IN THE INTERVIEW" card.
 
@@ -49,7 +49,7 @@ Every chapter but the opening and the recap ends with `S.dimMain(tipAt)` and the
 - Facts match the article: 16,384 slots, cart:77 → slot 14,451 (Primary C), {user:77} → 15,358, profile:77 → 3,120,
   EX 300, noeviction default, allkeys-lru samples, snapshots every 60 s lose 50 s at 0:50, everysec loses about 1 s,
   replication is asynchronous, WAIT makes loss less likely but not impossible, ~90 ms Frankfurt → Virginia.
-- No model names, no other learning sites' names; no real IP addresses; Zotato, Priya, Leo, USD.
+- No model names, no other learning sites' names; no real IP addresses; Uber Eats, Priya, Leo, USD.
 
 ## Verify (required)
 1. Sample frames at each beat (`render.js <id> --png …`) and `lint.js <id>`; look at them.

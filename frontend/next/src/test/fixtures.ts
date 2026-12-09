@@ -43,7 +43,7 @@ export const site: SiteResponse = {
 /** A lesson body with one block of every kind (figure ids are real: the figures are the current app's). */
 export const lesson: ArticleResponse = {
   ...(articles[1] as ArticleSummary),
-  example: { name: "Zotato", kind: "FOOD DELIVERY APP", text: "One made-up system.", parts: [["Apps", "Customer app"]] },
+  example: { name: "Uber Eats", kind: "FOOD DELIVERY APP", text: "One made-up system.", parts: [["Apps", "Customer app"]] },
   body: [
     { t: "example" },
     { t: "h2", x: "Why cache" },

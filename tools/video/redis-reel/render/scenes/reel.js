@@ -28,7 +28,7 @@ SCENES.reel = S => {
   if (COVER) S.each(t => { S.stage.querySelector('#cap').style.display = 'none'; });
 
   // ================================================================ 2. "That's the default." : the policy chip, big
-  const cDef = cue("That's"), cZot = cue('Zotato');
+  const cDef = cue("That's"), cZot = cue('Uber');
   const def = S.mk(`<div style="font:500 44px/1 ${mono};color:var(--ink-3);margin-bottom:30px">maxmemory-policy</div>
     <div style="display:inline-block;padding:24px 56px;border-radius:999px;background:rgba(255,138,138,.12);border:3px solid ${ALERT};font:600 92px/1 ${mono};color:#fff;letter-spacing:-.03em">noeviction</div>
     <div style="font:600 52px/1 ${sans};color:${ALERT};margin-top:34px;letter-spacing:.06em">THE DEFAULT</div>`, 'left:0;width:1080px;top:600px;text-align:center');

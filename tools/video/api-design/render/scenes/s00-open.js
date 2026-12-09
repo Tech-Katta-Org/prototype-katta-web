@@ -8,7 +8,7 @@ SCENES['s00-open'] = S => {
   const phone = S.mk(`
     <div style="position:absolute;inset:0;border-radius:64px;background:#0B0B11;border:2px solid rgba(255,255,255,.13);box-shadow:var(--shadow-lg)"></div>
     <div style="position:absolute;inset:16px;border-radius:50px;background:#17161F;overflow:hidden;padding:30px 26px">
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:30px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Zotato</div></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:30px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--lilac),var(--sky))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Uber Eats</div></div>
       <div id="rest"><div style="font:600 44px/1.05 var(--sans);letter-spacing:-.03em">Casa Verde</div>
       <div style="font:500 26px/1 var(--mono);color:var(--ink-3);margin:10px 0 26px">restaurant 42</div></div>
       <div id="i1" style="display:flex;justify-content:space-between;font:500 30px/1.2 var(--sans);color:var(--ink-2);margin-bottom:14px"><span>2 × Margherita</span></div>
@@ -31,7 +31,7 @@ SCENES['s00-open'] = S => {
   // ---------------------------------------------------------------- the backend behind the API
   const bx = 940, by = 230, BW = 840, BH = 600;
   const back = S.mk(`
-    <div style="position:absolute;left:30px;top:24px;font:500 28px/1 var(--mono);color:var(--ink-3);letter-spacing:.06em">ZOTATO'S BACKEND</div>
+    <div style="position:absolute;left:30px;top:24px;font:500 28px/1 var(--mono);color:var(--ink-3);letter-spacing:.06em">UBER EATS' BACKEND</div>
     ${K.box('o', 'Orders', 'service', 'left:60px;top:110px;width:300px;height:130px')}
     ${K.box('p', 'Payments', 'service', 'left:60px;top:290px;width:300px;height:130px')}
     ${K.box('d', 'Dispatch', 'service', 'left:60px;top:470px;width:300px;height:100px', 36)}

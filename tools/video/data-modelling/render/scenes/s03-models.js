@@ -72,7 +72,7 @@ SCENES['s03-models'] = S => {
     const card = S.mk(html, 'left:210px;top:205px;width:1500px;height:640px', S.main, 'card');
     S.rv(card, tC - .1, { tilt: true, out: tD - .3, d: .8 });
     const $ = id => card.querySelector('#' + id);
-    const tF = C('finds a value'), tV = C('very fast'), tM = C("Zotato keeps Casa Verde's menu"), tS = C('When Sofia changes'), tU = C('the database is updated'), tX = C('the cached menu is deleted');
+    const tF = C('finds a value'), tV = C('very fast'), tM = C("Uber Eats keeps Casa Verde's menu"), tS = C('When Sofia changes'), tU = C('the database is updated'), tX = C('the cached menu is deleted');
     K.show(S, $('kv'), tF - .2, { dy: 16 }); K.show(S, $('api'), tM - .2, { dx: -20, dy: 0 }); K.draw(S, $('hit'), tM + .3, .5);
     K.lit(S, $('key'), C('under menu') - .1, tS);
     K.show(S, $('fast'), tV - .1, { dy: 12 });
@@ -113,7 +113,7 @@ SCENES['s03-models'] = S => {
         <path id="e2" d="M700 420 L940 320" stroke="var(--lilac)" stroke-width="4" fill="none"/></svg>
       ${N.map(n => `<div id="${n[0]}" style="position:absolute;left:${n[2] - 110}px;top:${n[3] - 40}px;width:220px;height:80px;border-radius:40px;background:var(--sunken);border:2px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font:600 32px/1 var(--sans);color:${n[4] === 'sky' ? 'var(--sky-edge)' : 'var(--rose-edge)'}">${n[1]}</div>`).join('')}
       <div id="hops" style="position:absolute;left:44px;top:520px;font:500 30px/1 var(--mono);color:var(--ink-2)">walks relationships, many hops deep</div>
-      <div id="nn" style="position:absolute;left:1140px;top:120px">${K.pill('Zotato: not needed', 'var(--ink-2)', 'rgba(255,255,255,.08)', 'font-size:32px;padding:12px 26px')}</div>`;
+      <div id="nn" style="position:absolute;left:1140px;top:120px">${K.pill('Uber Eats: not needed', 'var(--ink-2)', 'rgba(255,255,255,.08)', 'font-size:32px;padding:12px 26px')}</div>`;
     const card = S.mk(html, 'left:210px;top:220px;width:1500px;height:600px', S.main, 'card');
     S.rv(card, tE - .1, { tilt: true, d: .8 });
     const $ = id => card.querySelector('#' + id);
@@ -121,8 +121,8 @@ SCENES['s03-models'] = S => {
     N.forEach((n, i) => K.show(S, $(n[0]), tE + .2 + i * .15, { s: .8, dy: 0 }));
     [0, 1, 2].forEach(i => K.draw(S, $('e' + i), tW + i * .35, .45));
     K.show(S, $('hops'), tH - .2, { dy: 10 });
-    K.show(S, $('nn'), C("Zotato doesn't need one") - .1, { dx: 20, dy: 0 });
-    S.each(t => { const k = P(t, C("Zotato doesn't need one"), .5); card.querySelector('svg').style.opacity = 1 - .5 * k; });
+    K.show(S, $('nn'), C("Uber Eats doesn't need one") - .1, { dx: 20, dy: 0 });
+    S.each(t => { const k = P(t, C("Uber Eats doesn't need one"), .5); card.querySelector('svg').style.opacity = 1 - .5 * k; });
   }
   S.dimMain(tipAt);
   S.tip(tipAt, 'PostgreSQL, with one reason. Another store only for a named job.');

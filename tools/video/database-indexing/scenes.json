@@ -9,9 +9,9 @@
     {
       "id": "s00-open",
       "heading": "Database indexing",
-      "narration": "Priya is in New York. It is seven thirty in the evening, and she taps My orders in the Zotato app. In a blink, her last twenty orders are on the screen. They were found among four hundred million rows. This video shows how it works, what it costs, and what changes when the table is huge, busy, or split.",
+      "narration": "Priya is in New York. It is seven thirty in the evening, and she taps My orders in the Uber Eats app. In a blink, her last twenty orders are on the screen. They were found among four hundred million rows. This video shows how it works, what it costs, and what changes when the table is huge, busy, or split.",
       "visuals": [
-        "Phone mock-up centre-left: the Zotato app, a thumb taps 'My orders' (tap ripple); the clock reads '7:30 pm', 'New York'.",
+        "Phone mock-up centre-left: the Uber Eats app, a thumb taps 'My orders' (tap ripple); the clock reads '7:30 pm', 'New York'.",
         "The list '#9101 · on its way' and 19 more rows slide in; a small timer reads '< 1 s'. Behind the phone a huge grid of tiny squares labelled '400,000,000 rows' fills the background, with one thin highlight line.",
         "Title card: 'Database indexing' / 'one order history among 400 million rows'. Small Tech Katta wordmark."
       ]
@@ -44,7 +44,7 @@
     {
       "id": "s03-column-order",
       "heading": "3. Column order is the design",
-      "narration": "Priya's query filters on customer id and sorts by time. An index on customer id alone finds her hundred and forty orders, but the database must still sort them, and throw away a hundred and twenty. So Zotato builds one index on two columns: customer id, then created at. It is sorted by customer, and by time within each customer. The database jumps to the end of her block, reads backwards, and stops after twenty. But column order decides what an index can answer. This one cannot find all orders since seven in the evening, because those are spread through every customer's block. So put the equals columns first, and the sort or range column last. In the interview, say what your index can't serve, like all orders since seven.",
+      "narration": "Priya's query filters on customer id and sorts by time. An index on customer id alone finds her hundred and forty orders, but the database must still sort them, and throw away a hundred and twenty. So Uber Eats builds one index on two columns: customer id, then created at. It is sorted by customer, and by time within each customer. The database jumps to the end of her block, reads backwards, and stops after twenty. But column order decides what an index can answer. This one cannot find all orders since seven in the evening, because those are spread through every customer's block. So put the equals columns first, and the sort or range column last. In the interview, say what your index can't serve, like all orders since seven.",
       "visuals": [
         "Code card: 'CREATE INDEX orders_customer_created ON orders (customer_id, created_at);'.",
         "Figure ix-composite: entries sorted by customer, then by time; customer 77's block highlighted, an arrow jumps to its end and reads backwards, 20 entries light up ('1 jump, 20 steps').",
@@ -94,7 +94,7 @@
     {
       "id": "s07-lsm",
       "heading": "7. When writes pour in",
-      "narration": "Leo is one of fifty thousand riders on shift in Virginia. His app sends his location every four seconds. That is twelve thousand five hundred writes a second. A B-tree would put each ping into a page on disk, one small random write after another. So Zotato keeps the pings in Cassandra, which uses an L S M tree. A write is appended to a log on disk, so it survives a crash, and added to a sorted table in memory. A full table is written out as one sorted file, and compaction later merges the files. The price is on the read: a key may be in any file. Each file keeps a Bloom filter, which says this key is definitely not here, or it might be. A hash index jumps to one key, but answers only equals. In the interview, for a heavy write stream, propose an L S M store, and name the read cost.",
+      "narration": "Leo is one of fifty thousand riders on shift in Virginia. His app sends his location every four seconds. That is twelve thousand five hundred writes a second. A B-tree would put each ping into a page on disk, one small random write after another. So Uber Eats keeps the pings in Cassandra, which uses an L S M tree. A write is appended to a log on disk, so it survives a crash, and added to a sorted table in memory. A full table is written out as one sorted file, and compaction later merges the files. The price is on the read: a key may be in any file. Each file keeps a Bloom filter, which says this key is definitely not here, or it might be. A hash index jumps to one key, but answers only equals. In the interview, for a heavy write stream, propose an L S M store, and name the read cost.",
       "visuals": [
         "Sum on screen: '50,000 riders ÷ 4 s = 12,500 writes / s'; a map of Virginia with a swarm of pings.",
         "Figure ix-lsm-write, driven from the voice: ping -> 'log (append)' and 'memtable (memory)', the full memtable flushes to a 'sorted file', then compaction merges files into one. Label 'Cassandra'.",
@@ -119,12 +119,12 @@
     {
       "id": "s09-sharded",
       "heading": "9. When the table is split",
-      "narration": "Now shard Virginia's orders by restaurant id. Casa Verde's live orders are one shard and one index lookup. Priya's history is harder. Her hundred and forty orders come from dozens of restaurants, so they sit on every shard. With a local index, the Orders service must ask every shard and merge the answers. A global index is kept apart, sharded by customer id, so her history is one lookup again. The price is the write: each new order touches two shards. There are two routes. Update the index in the same transaction: never behind, but slower. Or update it a moment later, as DynamoDB does: the index is briefly behind. Zotato takes the second route. Priya's history can be a few seconds behind, while Casa Verde's live orders stay exact. In the interview, say which queries must ask every shard, and what a global index costs.",
+      "narration": "Now shard Virginia's orders by restaurant id. Casa Verde's live orders are one shard and one index lookup. Priya's history is harder. Her hundred and forty orders come from dozens of restaurants, so they sit on every shard. With a local index, the Orders service must ask every shard and merge the answers. A global index is kept apart, sharded by customer id, so her history is one lookup again. The price is the write: each new order touches two shards. There are two routes. Update the index in the same transaction: never behind, but slower. Or update it a moment later, as DynamoDB does: the index is briefly behind. Uber Eats takes the second route. Priya's history can be a few seconds behind, while Casa Verde's live orders stay exact. In the interview, say which queries must ask every shard, and what a global index costs.",
       "visuals": [
         "Figure ix-gsi, step by step: orders in shards by restaurant (Casa Verde on one); 'live orders: 1 shard, 1 lookup' in green.",
         "Local index: Priya's query fans out to every shard ('ask all shards, merge'), the slowest shard sets the time (alert red).",
         "Global index, sharded by customer: all of Priya's entries sit on one shard, 'her history: 1 lookup'; a new order sends two arrows: 'the order's shard' and 'the index's shard'.",
-        "Two route cards: 'same transaction: never behind · 2 shards · slower' and 'a moment later: order stays on its shard · index briefly behind'; the second is ticked 'Zotato'.",
+        "Two route cards: 'same transaction: never behind · 2 shards · slower' and 'a moment later: order stays on its shard · index briefly behind'; the second is ticked 'Uber Eats'.",
         "A small timeline: 'Priya's history: a few seconds behind, fine' and 'Casa Verde live orders: exact, own shard'.",
         "Tip card: 'Know which queries ask every shard.'"
       ]

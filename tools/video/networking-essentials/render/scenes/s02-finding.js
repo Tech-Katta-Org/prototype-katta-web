@@ -15,7 +15,7 @@ SCENES['s02-finding'] = S => {
         <line id="nq" x1="${px + 130}" y1="${y1}" x2="${dx - 130}" y2="${y1}" stroke="rgba(255,138,138,.7)" stroke-width="4" stroke-dasharray="3 12" stroke-linecap="round"/>
       </svg>
       ${K.node(px, 330, 'phone', 'Phone', '', 'sky')}${K.node(dx, 330, 'globe', 'DNS', 'the name directory', 'lilac')}
-      <div id="bq" style="position:absolute;left:${(px + dx) / 2 - 300}px;top:190px;width:600px;text-align:center">${K.pill('api.zotato.com ?', 'var(--lilac-edge)', 'rgba(201,139,255,.14)')}</div>
+      <div id="bq" style="position:absolute;left:${(px + dx) / 2 - 300}px;top:190px;width:600px;text-align:center">${K.pill('api.ubereats.example ?', 'var(--lilac-edge)', 'rgba(201,139,255,.14)')}</div>
       <div id="ba" style="position:absolute;left:${(px + dx) / 2 - 330}px;top:416px;width:660px;text-align:center;display:flex;justify-content:center;gap:16px">${K.pill('203.0.113.20', 'var(--mint-edge)', 'rgba(61,220,151,.14)')}${K.pill('TTL 60 s', 'var(--ink-2)', 'rgba(255,255,255,.07)')}</div>
       <div id="cache" style="position:absolute;left:${px - 150}px;top:470px;width:300px;height:130px;border-radius:26px;background:var(--sunken);border:2px solid var(--mint);display:flex;align-items:center;justify-content:center;gap:18px;box-shadow:0 0 40px -12px rgba(61,220,151,.4)">
         <div style="font:500 26px/1.2 var(--mono);color:var(--mint-edge)">cached<br><span id="cip" style="color:#fff;font-weight:600">203.0.113.20</span></div></div>
@@ -25,7 +25,7 @@ SCENES['s02-finding'] = S => {
     S.rv(card, tIn, { tilt: true, out: tOut, od: .6, d: .9 });
     const $ = id => card.querySelector('#' + id);
     const q = $('q'), a = $('a'), pk = $('pk'), bq = $('bq'), ba = $('ba'), cache = $('cache'), cnt = $('cnt'), nomore = $('nomore'), nq = $('nq');
-    const tq = C('api.zotato.com'), ta = C('address'), tc = C('keeps the answer'), tn = C('so it doesnt ask every time');
+    const tq = C('api.ubereats.example'), ta = C('address'), tc = C('keeps the answer'), tn = C('so it doesnt ask every time');
     S.each(t => {
       const qk = P(t, tq + .3, .9, ease.io2), ak = P(t, ta - .5, .9, ease.io2);
       q.setAttribute('x1', px + 130); q.setAttribute('y1', y1); q.setAttribute('x2', lerp(px + 130, dx - 130, qk)); q.setAttribute('y2', y1);
@@ -60,7 +60,7 @@ SCENES['s02-finding'] = S => {
         <line id="bad" x1="${X[2] - 130}" y1="${y2}" x2="${X[2] - 130}" y2="${y2}" stroke="#FF8A8A" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
         <g id="x" stroke="#FF8A8A" stroke-width="7" stroke-linecap="round"><line x1="${X[1] + 160}" y1="${y2 - 26}" x2="${X[1] + 212}" y2="${y2 + 26}"/><line x1="${X[1] + 212}" y1="${y2 - 26}" x2="${X[1] + 160}" y2="${y2 + 26}"/></g>
       </svg>
-      ${K.node(X[0], 330, 'phone', 'Phone', '192.168.1.23', 'sky')}${K.node(X[1], 330, 'shield', 'Home router', 'public 198.51.100.14', 'mist')}${K.node(X[2], 330, 'server', 'Zotato LB', '203.0.113.20', 'lilac')}
+      ${K.node(X[0], 330, 'phone', 'Phone', '192.168.1.23', 'sky')}${K.node(X[1], 330, 'shield', 'Home router', 'public 198.51.100.14', 'mist')}${K.node(X[2], 330, 'server', 'Uber Eats LB', '203.0.113.20', 'lilac')}
       <div id="lok" style="position:absolute;left:${(X[0] + X[1]) / 2 - 300}px;top:190px;width:600px;text-align:center;font:500 30px/1 var(--mono);color:var(--lilac-edge)">phone opens the connection</div>
       <div id="lbad" style="position:absolute;left:${(X[1] + X[2]) / 2 - 300}px;top:190px;width:600px;text-align:center;font:500 30px/1 var(--mono);color:var(--alert)">server tries first: dropped</div>
       <div id="rule" style="position:absolute;left:0;top:545px;width:${W}px;text-align:center">${K.pill('Only the phone can start a connection', 'var(--lilac-edge)', 'rgba(201,139,255,.16)', 'font-size:34px;padding:12px 30px;border:1.5px solid rgba(201,139,255,.5)')}</div>`,

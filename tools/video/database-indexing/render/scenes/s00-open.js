@@ -14,7 +14,7 @@ SCENES['s00-open'] = S => {
         <div id="clock" style="position:absolute;left:28px;top:26px;font:600 34px/1 var(--mono);color:#fff;transform-origin:0 50%">7:30 pm</div>
         <div id="ny" style="position:absolute;right:24px;top:20px">${K.chip('New York', 'sky', 28)}</div>
         <div id="home" style="position:absolute;inset:0">
-          <div style="position:absolute;left:28px;top:96px;font:600 46px/1 var(--sans);letter-spacing:-.03em">Zotato</div>
+          <div style="position:absolute;left:28px;top:96px;font:600 46px/1 var(--sans);letter-spacing:-.03em">Uber Eats</div>
           <div id="btn" style="position:absolute;left:26px;top:170px;width:356px;height:92px;border-radius:26px;background:rgba(61,181,255,.22);border:2px solid var(--sky);display:flex;align-items:center;justify-content:center;font:600 38px/1 var(--sans);color:var(--sky-edge)">My orders</div>
           <div style="position:absolute;left:26px;top:300px;width:356px;height:70px;border-radius:22px;background:rgba(255,255,255,.05)"></div>
           <div style="position:absolute;left:26px;top:390px;width:356px;height:70px;border-radius:22px;background:rgba(255,255,255,.05)"></div>
@@ -29,7 +29,7 @@ SCENES['s00-open'] = S => {
       </div>
     </div>
     <div id="big" style="position:absolute;left:590px;top:44px;font:600 88px/1 var(--mono);letter-spacing:-.04em;white-space:nowrap">0 rows</div>
-    <div id="sub" style="position:absolute;left:592px;top:150px;font:500 36px/1 var(--sans);color:var(--ink-3)">Zotato's orders table</div>
+    <div id="sub" style="position:absolute;left:592px;top:150px;font:500 36px/1 var(--sans);color:var(--ink-3)">Uber Eats' orders table</div>
     <div id="grid" style="position:absolute;left:590px;top:222px;width:936px;height:416px"></div>
     <svg id="ln" width="1540" height="790" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"></svg>
     <div id="red" style="position:absolute;left:590px;top:674px">${K.chip('read every row: about 15 s', 'alert', 34)}</div>
