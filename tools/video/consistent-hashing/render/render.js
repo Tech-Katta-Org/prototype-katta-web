@@ -39,7 +39,8 @@ async function video(id) {
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (f % 300 === 0) console.log(id, f, '/', sc.frames, ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
-  ff.stdin.end(); await new Promise(r => ff.on('close', r)); await b.close();
+  ff.stdin.end(); const code = await new Promise(r => { ff.on('error', () => r(-1)); ff.on('close', (c, sig) => r(sig ? -1 : c)); }); await b.close();
+  if (code !== 0) throw new Error(id + ': ffmpeg exited with ' + code);
   console.log(id, 'done', ((Date.now() - t0) / 1000).toFixed(0) + 's');
 }
 

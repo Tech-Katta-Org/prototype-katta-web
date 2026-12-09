@@ -100,7 +100,7 @@ const s2=<g><Nd {...A} p={50} t="C" c={RED} fill={LR}/><Xs {...A} p={50}/><T x={
 const s3=<g><Arc {...A} p1={33} p2={67.5} c={RED} o={.7}/><Nd {...A} p={50} t="C" c={RED} fill={LR}/><Xs {...A} p={50}/><T x={350} y={248} t="its keys walk on to D, the next node"/><T x={350} y={264} t="no key owned by A, B or E moves"/></g>;
 const s4=<g><Nd {...A} p={70} t="D" c={RED} fill={LR}/><Bar x={372} y={ry(3)} v={16} sc={10} c={RED} fill={LR}/><rect x="372" y={ry(2)-1} width="150" height="18" fill={BG}/><rect x="372" y={ry(2)} width="80" height="16" rx="3" fill="none" stroke={RED} strokeDasharray="4 3"/><text x="458" y={ry(2)+12} className="fl" style={{fill:RED}}>0 M</text>
 <T x={350} y={294} t="D now holds 16 M keys: double its share" b c={RED}/></g>;
-const caps=[["1 · 18:20: five nodes, 8 M keys each; C owns the arc from B to C",INK],["2 · C fails",RED],["3 · its keys walk clockwise, past dead C, to the next node: D",INK],["4 · D now holds 16 M keys, twice its share, and takes twice the reads",RED]];
+const caps=[["1 · 18:20: five nodes, drawn evenly spaced, 8 M keys each; C owns the arc from B to C",INK],["2 · C fails",RED],["3 · its keys walk clockwise, past dead C, to the next node: D",INK],["4 · D now holds 16 M keys, twice its share, and takes twice the reads",RED]];
 return <Fig still={still} h={314} id={`crmt${uid}`} caps={caps} c={RED} title="When a node leaves. Five evenly spaced nodes, A to E, hold 8 million keys each. At 18:20 node C fails. The keys it owned, positions 31 to 50, walk clockwise past the dead node to the next one, D, and no key owned by A, B or E moves. But D now owns 31 to 70 and holds 16 million keys, twice its 8 million share, and takes twice the reads. With one point per node the whole arc lands on one neighbour."
 base={base} g={[s1,s2,s3,s4]} only={[1]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
@@ -149,7 +149,7 @@ base={base} g={[s1,s2,s3,s4]} only={[1]} last={<g>{s1}{s3}{s4}</g>}/>}
 // ---- FIG 9 (section 6): copies on the next distinct machines ----
 function ReplicasFig({still,uid=""}){const A={cx:190,cy:176,r:108};
 const PT=[[6,"C"],[20,"E"],[33,"B"],[47,"A"],[56,"C"],[64,"E"],[76,"D"],[83,"B"],[89,"D"],[95,"A"]];
-const nd=(p,t,c=INK,fill=BG,ring)=><Nd key={p} {...A} p={p} t={t} c={c} fill={fill} nr={12}/>;
+const nd=(p,t,c=INK,fill=BG)=><Nd key={p} {...A} p={p} t={t} c={c} fill={fill} nr={12}/>;
 const lb=(p,t,c)=>{const[x,y]=pt(A.cx,A.cy,A.r+22,p);return <text x={x} y={y+3} textAnchor={p>50?"end":"start"} className="fl" style={c?{fill:c}:undefined}>{t}</text>};
 const cp=(p,t,n)=><g key={p}>{nd(p,t,BLUE,LB)}{lb(p,`copy ${n}`)}</g>;
 const base=<g><Ring {...A}/>{PT.map(([p,t])=>nd(p,t))}<Ky {...A} p={72} t="order:9101"/><T x={10} y={316} t="two points per node here, to keep it readable"/></g>;
@@ -193,7 +193,7 @@ const base=<g>{R.map(([a,b],i)=>seg(a,b,`${NODES[i]} · ${f(a)}–${f(b)}`,GREY,
 const s1=<g><T x={20} y={152} t="16,384 slots, owned in ranges: not a ring"/></g>;
 const s2=<g><Bx x={20} y={40} w={120} h={34} t="order:9101"/><Ar x1={142} y1={57} x2={168} y2={57} m={M}/><Bx x={170} y={40} w={96} h={34} t="CRC16"/><Ar x1={268} y1={57} x2={294} y2={57} m={M}/><Bx x={296} y={40} w={130} h={34} t="mod 16,384"/><Ar x1={428} y1={57} x2={454} y2={57} m={M}/><Bx x={456} y={40} w={174} h={34} t={`slot ${f(SL)}`} c={BLUE} fill={LB}/>
 <Ar x1={sx(SL)} y1={76} x2={sx(SL)} y2={102} m={M} c={BLUE}/>{!still&&<Dot x1={sx(SL)} x2={sx(SL)} y={78} y2={100} t0={.28} t1={.38} dur={D}/>}{seg(12288,16383,`D · ${f(12288)}–${f(16383)}`,BLUE,LB,104,36)}<T x={620} y={152} t={`slot ${f(SL)} is in D's range: order:9101 lives on D`} a="end" c={BLUE}/></g>;
-const mv=(a,i)=>[a+0,a+818],B2=y=>R.map(([a,b],i)=>[seg(a,a+818,"E",BLUE,LB,y),seg(a+819,b,`${NODES[i]} · ${f(a+819)}–${f(b)}`,GREY,BG,y)]);
+const B2=y=>R.map(([a,b],i)=>[seg(a,a+818,"E",BLUE,LB,y),seg(a+819,b,`${NODES[i]} · ${f(a+819)}–${f(b)}`,GREY,BG,y)]);
 const s3=<g>{R.map(([a],i)=>seg(a,a+818,"",BLUE,LB,104))}<T x={20} y={190} t="17:00 · E joins: it takes the first 819 slots of each node"/>{B2(198)}<T x={20} y={250} t="3,276 slots move, a fifth of 16,384; the other keys stay" b/><T x={20} y={266} t="a slot moves key by key; clients are told MOVED or ASK"/></g>;
 const s4=<g><T x={20} y={296} t="hash tags: only the text inside { } is hashed" b/><Bx x={20} y={306} w={190} h={34} t="{order:9101}:status"/><Bx x={222} y={306} w={190} h={34} t="{order:9101}:items"/><Ar x1={414} y1={323} x2={452} y2={323} m={M} c={BLUE}/><Bx x={456} y={306} w={174} h={34} t={`slot ${f(SL)} · E`} c={BLUE} fill={LB}/><T x={20} y={360} t="related keys share one slot, so one node: multi-key commands still work"/></g>;
 const caps=[["1 · Redis Cluster cuts the key space into 16,384 slots; each node owns ranges",INK],["2 · a key's slot is CRC16(key) mod 16,384: order:9101 → slot 12,802, on D",BLUE],["3 · E joins: slots move to it, a range at a time; keys follow their slot",BLUE],["4 · {order:9101} hash tags put related keys in one slot, on one node",INK]];
