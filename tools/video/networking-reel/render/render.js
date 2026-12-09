@@ -8,8 +8,11 @@ const V = path.resolve(__dirname, '..');
 const TL = JSON.parse(fs.readFileSync(path.join(__dirname, 'timeline.json'), 'utf8'));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+// --scene steps renders scenes/steps.js; its files get a -steps suffix (out/video-noaudio-steps.mp4, out/cover-steps.png)
+const SCENE = opt('--scene', 'reel'), SUF = SCENE === 'reel' ? '' : '-' + SCENE;
 
 async function open(query = '') {
+  query = (query ? query + '&' : '?') + 'scene=' + SCENE;
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   p.on('pageerror', e => console.error('[pageerror]', e.message));
@@ -44,7 +47,7 @@ async function segment(f0, f1, outf) {
   if (args.includes('--cover')) {
     fs.mkdirSync(path.join(V, 'out'), { recursive: true });
     const { b, p } = await open('?cover=1');
-    await p.evaluate(() => window.seek(1.9)); await p.screenshot({ path: path.join(V, 'out/cover.png') }); await b.close(); return;
+    await p.evaluate(() => window.seek(1.9)); await p.screenshot({ path: path.join(V, `out/cover${SUF}.png`) }); await b.close(); return;
   }
   if (args.includes('--audit')) {
     const { b, p } = await open();
@@ -57,10 +60,10 @@ async function segment(f0, f1, outf) {
   const t0 = Date.now(), parts = Array.from({ length: jobs }, (_, j) => path.join(tmp, `seg${j}.mp4`));
   await Promise.all(Array.from({ length: jobs }, (_, j) => new Promise((res, rej) => {
     const f0 = j * per, f1 = Math.min(n, f0 + per);
-    cp.spawn('node', [__filename, '--segment', f0, '--to', f1, '--out', parts[j]], { stdio: 'inherit' })
+    cp.spawn('node', [__filename, '--scene', SCENE, '--segment', f0, '--to', f1, '--out', parts[j]], { stdio: 'inherit' })
       .on('error', rej).on('close', (c, sig) => c !== 0 || sig ? rej(new Error('segment ' + j + ' failed')) : res());
   })));
   fs.writeFileSync(path.join(tmp, 'list.txt'), parts.map(f => `file '${f}'`).join('\n'));
-  cp.execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-c', 'copy', path.join(V, 'out/video-noaudio.mp4')]);
+  cp.execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-c', 'copy', path.join(V, `out/video-noaudio${SUF}.mp4`)]);
   console.log('video done', ((Date.now() - t0) / 1000).toFixed(0) + 's');
 })().catch(e => { console.error(e); process.exit(1); });

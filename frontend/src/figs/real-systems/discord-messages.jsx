@@ -8,16 +8,16 @@ const D=pace(14),q=(i,a=.25,b=.75)=>[(i+a)/4,(i+b)/4];
 
 // ---------- 01 Where things stood ----------
 
-// FIG 1: 12 Cassandra nodes in 2017, 177 in early 2022, a nine-day copy in May 2022, 72 ScyllaDB nodes after.
+// FIG 1: 12 Cassandra nodes in 2017, 177 in early 2022, a copy planned for nine days in May 2022, 72 ScyllaDB nodes after.
 function TimelineFig({still,uid=""}){const M=`dt${uid}`,Y=210,k=.55;
 const bar=(x,n,c,fill,t,s)=><g><rect x={x-26} y={Y-n*k} width="52" height={n*k} rx="4" fill={fill} stroke={c}/><T x={x} y={Y-n*k-22} t={t} a="middle" b c={c===GREY?undefined:c}/><T x={x} y={Y-n*k-9} t={s} a="middle"/></g>;
 const base=<g><line x1="20" y1={Y} x2="620" y2={Y} stroke={GREY}/>{[[110,"2017"],[300,"early 2022"],[440,"May 2022"],[570,"after"]].map(([x,t])=><g key={t}><line x1={x} y1={Y} x2={x} y2={Y+6} stroke={GREY}/><T x={x} y={Y+20} t={t} a="middle"/></g>)}</g>;
 const s1=bar(110,12,GREY,BG,"12 nodes","billions of messages");
 const s2=<g>{bar(300,177,RED,LR,"177 Cassandra nodes","trillions · paging on-call")}{!still&&<Glow x={274} y={Y-177*k} w={52} h={177*k} t0={.3} t1={.5} dur={D}/>}</g>;
-const s3=<g><Ar x1={330} y1={150} x2={414} y2={150} m={M} c={BLUE}/><rect x="414" y="128" width="52" height="44" rx="6" fill={LB} stroke={BLUE}/><T x={440} y={147} t="copy" a="middle" b c={BLUE}/><T x={440} y={161} t="9 days" a="middle" c={BLUE}/>{!still&&<Dot x1={330} x2={410} y={150} t0={q(2)[0]} t1={q(2)[1]} dur={D}/>}</g>;
+const s3=<g><Ar x1={330} y1={150} x2={414} y2={150} m={M} c={BLUE}/><rect x="414" y="128" width="52" height="44" rx="6" fill={LB} stroke={BLUE}/><T x={440} y={147} t="copy" a="middle" b c={BLUE}/><T x={440} y={161} t="~9 days" a="middle" c={BLUE}/>{!still&&<Dot x1={330} x2={410} y={150} t0={q(2)[0]} t1={q(2)[1]} dur={D}/>}</g>;
 const s4=<g><Ar x1={466} y1={150} x2={538} y2={170} m={M} c={BLUE}/>{bar(570,72,BLUE,LB,"72 ScyllaDB nodes","the same messages")}</g>;
-const caps=[["1 · 2017: Discord's messages fit on 12 Cassandra nodes",INK],["2 · early 2022: 177 nodes, trillions of messages, and an on-call team often paged",RED],["3 · May 2022: everything is copied to ScyllaDB in nine days",BLUE],["4 · after the move, 72 ScyllaDB nodes hold the same messages",BLUE]];
-return <Fig still={still} h={238} id={`dtt${uid}`} M={M} caps={caps} title="How Discord's message store grew. In 2017 the messages, billions of them, were on 12 Cassandra nodes. By early 2022 the cluster had 177 nodes holding trillions of messages, and it paged the on-call team often. In May 2022 everything was copied to ScyllaDB in nine days. Afterwards 72 ScyllaDB nodes held the same messages."
+const caps=[["1 · 2017: Discord's messages fit on 12 Cassandra nodes",INK],["2 · early 2022: 177 nodes, trillions of messages, and an on-call team often paged",RED],["3 · May 2022: everything is copied to ScyllaDB, a copy planned for nine days",BLUE],["4 · after the move, 72 ScyllaDB nodes hold the same messages",BLUE]];
+return <Fig still={still} h={238} id={`dtt${uid}`} M={M} caps={caps} title="How Discord's message store grew. In 2017 the messages, billions of them, were on 12 Cassandra nodes. By early 2022 the cluster had 177 nodes holding trillions of messages, and it paged the on-call team often. In May 2022 everything was copied to ScyllaDB, in a copy planned to take nine days. Afterwards 72 ScyllaDB nodes held the same messages."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 02 How a message is stored ----------
@@ -67,16 +67,16 @@ base={base} g={[s1,s2,s3,s4]} only={[2]} last={<g>{s1}{s2}{s4}</g>}/>}
 
 // FIG 5: a burst on channel 42 overloads its three nodes; a quorum read for quiet channel 7, which shares two of
 // those nodes, waits too.
-function HotFig({still,uid=""}){const M=`dh${uid}`,NX=i=>20+i*104,HOT=[1,2,3],Q7=[2,3,5];
+function HotFig({still,uid=""}){const M=`dh${uid}`,NX=i=>20+i*104,HOT=[1,3,4],Q7=[3,4,5];
 const node=(i,c,fill,s)=><Bx key={i} x={NX(i)} y={170} w={92} h={40} t={`node ${i+1}`} s={s} c={c} fill={fill}/>;
 const base=<g>{[0,1,2,3,4,5].map(i=>node(i,GREY,BG,""))}</g>;
 const s1=<g>{[0,1,2,3,4,5,6].map(i=><g key={i}><rect x={150+i*52} y={50} width="46" height="22" rx="4" fill={BG} stroke={GREY}/><T x={173+i*52} y={65} t="read 42" a="middle"/></g>)}<T x={20} y={64} t="thousands open" b/><T x={20} y={78} t="channel 42 at once"/>
-{HOT.map(i=><Ar key={i} x1={320} y1={76} x2={NX(i)+46} y2={164} m={M} c={RED}/>)}{!still&&<Dot x1={320} x2={NX(2)+46} y={80} y2={164} t0={q(0)[0]} t1={q(0)[1]} dur={D}/>}</g>;
-const s2=<g>{HOT.map(i=>node(i,RED,LR,"falling behind"))}<T x={NX(1)} y={232} t="channel 42's partition lives on nodes 2, 3 and 4" c={RED}/></g>;
+{HOT.map(i=><Ar key={i} x1={320} y1={76} x2={NX(i)+46} y2={164} m={M} c={RED}/>)}{!still&&<Dot x1={320} x2={NX(3)+46} y={80} y2={164} t0={q(0)[0]} t1={q(0)[1]} dur={D}/>}</g>;
+const s2=<g>{HOT.map(i=>node(i,RED,LR,"falling behind"))}<T x={NX(1)} y={232} t="channel 42's partition lives on nodes 2, 4 and 5" c={RED}/></g>;
 const s3=<g><Bx x={500} y={96} w={130} h={34} t="read channel 7" s="quiet; needs 2 of 3" c={BLUE} fill={LB}/>{Q7.map(i=><Ar key={i} x1={565} y1={132} x2={NX(i)+46} y2={164} m={M} c={i===5?BLUE:RED} dash={i!==5}/>)}</g>;
-const s4=<g><rect x={500} y={226} width={130} height="22" fill={LR} stroke={RED}/><T x={565} y={241} t="waits for node 3 or 4" a="middle" c={RED} b/>{node(5,BLUE,LB,"answers fast")}</g>;
+const s4=<g><rect x={500} y={226} width={130} height="22" fill={LR} stroke={RED}/><T x={565} y={241} t="waits for node 4 or 5" a="middle" c={RED} b/>{node(5,BLUE,LB,"answers fast")}</g>;
 const caps=[["1 · an @everyone ping: thousands of people open channel 42 at the same moment",INK],["2 · the three nodes holding its partition fall behind",RED],["3 · channel 7 is quiet, but two of its three copies are on those same nodes",INK],["4 · quorum needs two answers, so channel 7's read waits for a busy node",RED]];
-return <Fig still={still} h={254} id={`dht${uid}`} M={M} caps={caps} title="How one hot partition slows other reads. After an @everyone ping, thousands of people open channel 42 at the same moment. Its partition lives on nodes 2, 3 and 4, which fall behind. Channel 7 is quiet, but two of its three copies are on nodes 3 and 4. Reads use quorum, so two of the three copies must answer: node 6 answers fast, but the read still waits for node 3 or 4."
+return <Fig still={still} h={254} id={`dht${uid}`} M={M} caps={caps} title="How one hot partition slows other reads. After an @everyone ping, thousands of people open channel 42 at the same moment. Its partition lives on nodes 2, 4 and 5, which fall behind. Channel 7 is quiet, but two of its three copies are on nodes 4 and 5. Reads use quorum, so two of the three copies must answer: node 6 answers fast, but the read still waits for node 4 or 5."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 05 Data services ----------
@@ -197,7 +197,7 @@ export const FIGS={
 "discord-route":{C:RouteFig,ar:640/256,title:()=>"THE SAME CHANNEL, THE SAME INSTANCE"},
 "discord-shards":{C:ShardsFig,ar:640/244,title:()=>"NO PAUSES, NO SHARED HEAP"},
 "discord-superdisk":{C:SuperDiskFig,ar:640/246,title:()=>"LOCAL SPEED, NETWORK DURABILITY"},
-"discord-migrate":{C:MigrateFig,ar:640/244,title:()=>"TRILLIONS OF MESSAGES IN NINE DAYS"},
+"discord-migrate":{C:MigrateFig,ar:640/244,title:()=>"TRILLIONS OF MESSAGES, A NINE-DAY PLAN"},
 "discord-shadow":{C:ShadowFig,ar:640/248,title:()=>"COMPARE, THEN SWITCH"},
 "discord-results":{C:ResultsFig,ar:640/252,title:()=>"BEFORE AND AFTER"},
 };

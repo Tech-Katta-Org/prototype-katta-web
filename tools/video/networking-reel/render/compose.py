@@ -5,7 +5,8 @@ the contact sheet (a frame every 2 s, taken from the finished file).   python3 c
 import json, os, re, subprocess, sys, glob
 HERE = os.path.dirname(os.path.abspath(__file__)); V = os.path.dirname(HERE); OUT = os.path.join(V, 'out')
 TL = json.load(open(os.path.join(HERE, 'timeline.json'))); TOTAL = TL['total']
-final = os.path.join(OUT, 'networking-reel.mp4')
+SUF = '-' + sys.argv[sys.argv.index('--scene') + 1] if '--scene' in sys.argv else ''   # --scene steps: the step-format version
+final = os.path.join(OUT, f'networking-reel{SUF}.mp4')
 I, TP, LRA = -14, -2.5, 11
 
 def run(cmd, **kw):
@@ -23,7 +24,7 @@ def build_audio():
 
 def build_final():
     audio = build_audio()
-    run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(OUT, 'video-noaudio.mp4'), '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+    run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(OUT, f'video-noaudio{SUF}.mp4'), '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
          '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', '-t', '%.4f' % TOTAL, final])
 
 def build_sheet():
@@ -44,7 +45,7 @@ def build_sheet():
         x, y = pad + (i % cols) * (w + pad), pad + (i // cols) * (h + pad)
         sheet.paste(Image.open(f).convert('RGB').resize((w, h), Image.LANCZOS), (x, y))
         dr.rectangle([x, y, x + 74, y + 26], fill=(0, 0, 0)); dr.text((x + 6, y + 2), '%.0fs' % t, fill=(255, 255, 255), font=font)
-    sheet.save(os.path.join(OUT, 'contact-sheet.png')); print('contact sheet', len(ims), 'frames')
+    sheet.save(os.path.join(OUT, f'contact-sheet{SUF}.png')); print('contact sheet', len(ims), 'frames')
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
