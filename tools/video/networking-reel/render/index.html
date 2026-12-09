@@ -5,5 +5,5 @@
 <script>
 window.SCENES = {};
 const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s); });
-(async () => { await load('engine.js'); await load('kit.js'); await load('scenes/reel.js'); await window.initScene(); })().catch(e => { window.__err = String(e.stack || e); console.error(e); });
+(async () => { await load('engine.js'); await load('kit.js'); await load('scenes/' + (new URLSearchParams(location.search).get('scene') || 'reel') + '.js'); await window.initScene(); })().catch(e => { window.__err = String(e.stack || e); console.error(e); });
 </script></body></html>

@@ -111,12 +111,12 @@
   window.seek = t => {
     S.t = t;
     for (const f of S.fns) f(t);
-    capFn(t);
+    if (S.ownCaptions) capWrap.style.display = 'none'; else capFn(t);
   };
   window.initScene = async () => {
     await document.fonts.load('600 40px "Instrument Sans"'); await document.fonts.load('700 40px "Instrument Sans"'); await document.fonts.load('500 30px "Instrument Sans"');
     await document.fonts.load('500 30px "Geist Mono"'); await document.fonts.load('700 30px "Geist Mono"'); await document.fonts.ready;
-    const fn = window.SCENES.reel; if (!fn) throw new Error('no scene fn');
+    const name = new URLSearchParams(location.search).get('scene') || 'reel', fn = window.SCENES[name]; if (!fn) throw new Error('no scene fn ' + name);
     fn(S);
     window.seek(0); window.__ready = true;
   };

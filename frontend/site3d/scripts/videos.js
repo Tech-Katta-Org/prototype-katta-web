@@ -14,6 +14,7 @@
 //   'concepts/networking-essentials': { embed: 'networking-essentials', length: '8:53' },
 //
 // embed: the video's slug there (https://video.katta.cc/watch/<slug>); the CSP allows frames from that host only.
+// The player only frames on *.katta.cc pages (the Worker's frame-ancestors), so on a preview URL or localhost the video box stays blank.
 export const VIDEO_HOST = 'https://video.katta.cc';
 export const VIDEOS = {
   'concepts/networking-essentials': { embed: 'networking-essentials', length: '8:53' },
