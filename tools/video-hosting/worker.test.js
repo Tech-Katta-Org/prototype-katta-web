@@ -74,4 +74,10 @@ test('uploads: token required, lowercase slugs only, hash compared case-insensit
   assert.equal((await put('videos/new1/a.exe', 'test-upload')).status, 400);
   assert.equal((await put('videos/new1/a.mp4', 'test-upload')).status, 400, 'only what package.sh makes');
   assert.equal((await put('videos/new1/a.ts', 'test-upload')).status, 201);
+  const one = env.UPLOAD_TOKEN_SHA256;
+  env.UPLOAD_TOKEN_SHA256 = `${createHash('sha256').update('other').digest('hex')}, ${one}`;
+  assert.equal((await put('videos/new1/b.ts', 'test-upload')).status, 201, 'any hash in the list');
+  assert.equal((await put('videos/new1/b.ts', 'other')).status, 201);
+  assert.equal((await put('videos/new1/b.ts', 'neither')).status, 403);
+  env.UPLOAD_TOKEN_SHA256 = one;
 });

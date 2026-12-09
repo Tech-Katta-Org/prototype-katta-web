@@ -68,7 +68,10 @@ async function tokenOk(env, slug, token) {
 async function upload(request, env, key) {
   const given = request.headers.get('x-upload-token') || '';
   if (!env.UPLOAD_TOKEN_SHA256 || !given) return text(403, 'forbidden');
-  if (!same(hex(await crypto.subtle.digest('SHA-256', enc.encode(given))), env.UPLOAD_TOKEN_SHA256.trim().toLowerCase())) return text(403, 'forbidden');
+  // UPLOAD_TOKEN_SHA256 may list several hashes (comma or space separated), so a new uploader can be added without
+  // breaking an existing one
+  const h = hex(await crypto.subtle.digest('SHA-256', enc.encode(given)));
+  if (!env.UPLOAD_TOKEN_SHA256.toLowerCase().split(/[\s,]+/).filter(Boolean).some(x => same(h, x))) return text(403, 'forbidden');
   const [top, slug, file, ...rest] = key.split('/');
   if (top !== 'videos' || !SLUG.test(slug || '') || !FILE.test(file || '') || rest.length) return text(400, 'bad key');
   const ext = key.split('.').pop().toLowerCase();
