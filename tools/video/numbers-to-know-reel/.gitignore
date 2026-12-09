@@ -1,0 +1,5 @@
+out/
+render/data.js
+render/timeline.json
+# the stand-in voice (never committed); remove this line once the real voice is in audio/
+audio/
