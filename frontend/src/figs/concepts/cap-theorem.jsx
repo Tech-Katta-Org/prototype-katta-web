@@ -1,4 +1,4 @@
-// Concepts › CAP theorem: the figures this article's frontend module (frontend/src/figs/concepts/cap-theorem.jsx) draws,
+// Concepts › CAP theorem: the figures for this article (site.json dashboard.groups.concepts, "cap"; ids listed in the API's backend/src/services/content/figs/concepts/cap-theorem.js),
 // told through one Uber Eats order: Priya's order 9214 for the last risotto, the link between Virginia and Frankfurt
 // dropping at 19:30 and coming back at 19:33 (restaurant 58, Olive & Thyme, is Nadia's; the rider is unnamed).
 // Shared drawing parts and conventions are in ../parts.jsx. FIGS maps each figure id to { C, ar, title }.
