@@ -10,7 +10,9 @@ const D=pace(14);
 
 // a window: its children are shown from t0 to t1 (fractions of the loop), with the same fade as a step. In the still frame
 // nothing moves: a window that lasts to the end of the loop is drawn, a window in the middle of it is left out.
-const wn=still=>({t0=0,t1=1,children})=>still?(t1>=1?<g>{children}</g>:null):<Show t0={t0} t1={t1} dur={D}>{children}</Show>;
+// two fixed components, so a re-render keeps the same component type and does not remount the subtree
+const WinStill=({t1=1,children})=>t1>=1?<g>{children}</g>:null, WinLive=({t0=0,t1=1,children})=><Show t0={t0} t1={t1} dur={D}>{children}</Show>;
+const wn=still=>still?WinStill:WinLive;
 // fade a group down to `to` from `from` on (a finished idea steps back when the next one arrives); still = the end state
 const Dim=({still,from,to=.35,children})=>still?<g opacity={to}>{children}</g>:<g><animate attributeName="opacity" values={`1;1;${to};${to}`} keyTimes={`0;${from};${+(from+.05).toFixed(3)};1`} dur={D} repeatCount="indefinite"/>{children}</g>;
 // text that changes in steps: items[i] shows from its time to the next one's; the last stays to the end of the loop
