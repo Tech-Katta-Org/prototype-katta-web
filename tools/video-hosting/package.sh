@@ -3,7 +3,7 @@
 #   bash tools/video-hosting/package.sh <video.mp4> <out-dir>
 # Writes <out-dir>/master.m3u8, four renditions (1080p, 720p, 480p, 360p; 6-second segments) and poster.jpg, and
 # captions.vtt from the captions beside the video (<video>.srt, as the render writes them), when there are any.
-# Only finished videos with the real voice belong on the site; never package a stand-in draft for upload.
+# Stand-in drafts are packaged too, under <slug>-draft (owner, 2026-12-09), so the real-voice cut later takes the clean slug.
 # For the 16:9, 1080p article videos with sound. Reels (9:16) are not hosted here.
 set -euo pipefail
 in="${1:?usage: package.sh <video.mp4> <out-dir>}"; out="${2:?usage: package.sh <video.mp4> <out-dir>}"

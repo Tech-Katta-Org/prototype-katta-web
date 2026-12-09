@@ -26,7 +26,8 @@ The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
   browsers, and each Worker instance remembers `meta.json` for a minute, so editing `meta.json` in place doesn't
   lock a video that was free.
 - Uploads need the header `x-upload-token`. The Worker holds only its SHA-256 (`UPLOAD_TOKEN_SHA256`, a plain
-  variable: a hash is not a secret). Never write the token itself anywhere.
+  variable: a hash is not a secret). It may hold several hashes, comma or space separated, one per uploader, so a new uploader is added
+  without breaking another. Never write the token itself anywhere.
 
 ## Embedding
 
@@ -43,7 +44,8 @@ from `https://video.katta.cc` (`frontend/hosting/routes.json`).
 
 ## Publishing a video
 
-Only finished videos with the real voice: never a stand-in draft.
+Stand-in drafts are uploaded too (owner, 2026-12-09), as `<slug>-draft` and `<slug>-reel-draft`, so the real-voice
+cut later takes the clean slug.
 
 ```sh
 bash tools/video-hosting/package.sh out/redis.mp4 /tmp/hls/redis
