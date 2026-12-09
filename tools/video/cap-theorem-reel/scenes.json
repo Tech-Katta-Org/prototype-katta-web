@@ -1,0 +1,95 @@
+{
+ "title": "Say no, or be wrong (Instagram reel, CAP theorem: when two copies can't talk)",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4",
+  "standIn": "Kokoro af_heart until the real voice exists (see audio/STANDIN.txt)"
+ },
+ "format": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "holdAfterVoice": 1.6
+ },
+ "narration": "When two data centres can't talk, your database must say no, or be wrong. At seven thirty, Virginia and Frankfurt lose their link. Priya buys the last risotto in Frankfurt. The restaurant sells it, through Virginia. Refuse: Frankfurt says try again. The data stays right. Accept: both sales go through. One diner gets a refund. Choose per feature: payments and stock refuse, menus and status accept. In a system design interview, ask: should this refuse, or accept? The full lesson is at tech dot katta dot cc.",
+ "captions": [
+  "When two data",
+  "centres can't talk,",
+  "your database",
+  "must say no,",
+  "or be wrong.",
+  "At seven thirty,",
+  "Virginia and Frankfurt",
+  "lose their link.",
+  "Priya buys",
+  "the last risotto",
+  "in Frankfurt.",
+  "The restaurant sells it,",
+  "through Virginia.",
+  "Refuse:",
+  "Frankfurt says",
+  "try again.",
+  "The data",
+  "stays right.",
+  "Accept:",
+  "both sales",
+  "go through.",
+  "One diner",
+  "gets a refund.",
+  "Choose per feature:",
+  "payments and stock",
+  "refuse,",
+  "menus and status",
+  "accept.",
+  "In a system",
+  "design interview,",
+  "ask: should this",
+  "refuse, or accept?",
+  "The full lesson",
+  "is at",
+  "tech.katta.cc."
+ ],
+ "beats": [
+  {
+   "at": "0.0",
+   "words": "When two data centres can't talk, your database must say no, or be wrong.",
+   "visual": "Hook: four lines of 96 px text, 'say no, or be wrong.' in lilac, on frame 1; header label 'CAP · SYSTEM DESIGN'; card with two region boxes (Virginia, Frankfurt, 'stock: 1') and a pulsing lilac link; Tech Katta wordmark. Captions show the sentence; the cover hides them."
+  },
+  {
+   "at": "4.35",
+   "words": "At seven thirty, Virginia and Frankfurt lose their link.",
+   "visual": "STEP 01 OF 04 'The link between regions drops': two-region map, '19:30' chip, packet crossing the link ('~80 ms'); at 'lose' the link breaks, a red cross pops in, label turns red 'link lost'. Running number '1 LEFT'."
+  },
+  {
+   "at": "7.75",
+   "words": "Priya buys the last risotto in Frankfurt. The restaurant sells it, through Virginia.",
+   "visual": "STEP 02 OF 04 'Two writes, one portion': two cards (Priya in London via Frankfurt; the restaurant's till via Virginia), each flips '1 → 0'; red 'One portion. Two buyers.'"
+  },
+  {
+   "at": "12.95",
+   "words": "Refuse: Frankfurt says try again. The data stays right.",
+   "visual": "STEP 03 OF 04 'Refuse: stay correct': Priya's app (Zotato, London, Mushroom risotto $18.40), the toast \"Can't place your order right now. Try again.\" slides in; green chip '1 sale only · data stays right'. Running number green '1 SOLD'."
+  },
+  {
+   "at": "16.85",
+   "words": "Accept: both sales go through. One diner gets a refund.",
+   "visual": "STEP 04 OF 04 'Accept: stay up, fix it later': two receipts for one risotto with red edges (Priya $18.40, walk-in diner), red 'One portion. Two buyers.', then a 'Refund −$18.40' row. Running number red 'SOLD 2 OF 1'."
+  },
+  {
+   "at": "20.85",
+   "words": "Choose per feature: payments and stock refuse, menus and status accept.",
+   "visual": "THE FIX 'Choose per feature': two columns REFUSE (Payments, Stock) and ACCEPT (Menus, Order status) lit as spoken; all four step bars green; running number green '1 SOLD'."
+  },
+  {
+   "at": "25.75",
+   "words": "In a system design interview, ask: should this refuse, or accept?",
+   "visual": "INTERVIEW TIP 'In the interview, ask this': card with the question 'If the regions can't talk, should this refuse or accept?' lit line by line, REFUSE and ACCEPT chips lit as spoken."
+  },
+  {
+   "at": "29.65",
+   "words": "The full lesson is at tech dot katta dot cc.",
+   "visual": "SAVE THIS end card: Tech Katta wordmark, 'THE FULL LESSON', 'CAP theorem: when two copies can't talk', tech.katta.cc lit part by part, 'link in bio' pill; held 1.6 s after the voice."
+  }
+ ]
+}

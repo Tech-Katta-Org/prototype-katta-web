@@ -26,7 +26,7 @@ export const RULES = [
   [/rate.limit|throttl|card.testing/i, 'components', 'api-gateways', 'Rate limiting'],
   [/leader|election/i, 'components', 'zookeeper', 'Leader election, done properly'],
   [/double.book|oversell|\block|transaction|two people/i, 'components', 'postgresql', 'Row versions instead of locks'],
-  [/eventual|strongly consistent|strong consistency|stale reads|consistency/i, 'concepts', 'cap-theorem', 'Consistency per feature, and the levels between strong and eventual'],
+  [/eventual|strongly consistent|strong consistency|stale reads|consistency/i, 'concepts', 'cap-theorem', 'What users see: levels between strong and eventual'],
   [/idempoten|retry|retries|pagination|cursor/i, 'concepts', 'api-design', 'Everyday API patterns'],
   [/schema|table|columns?\b/i, 'concepts', 'data-modelling', 'From entities to tables'],
   [/load balancer|spread (the )?load/i, 'concepts', 'networking-essentials', 'Many servers behind one name'],
