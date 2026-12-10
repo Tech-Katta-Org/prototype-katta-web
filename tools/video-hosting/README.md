@@ -42,6 +42,8 @@ inside an article's frame).
   lock a video that was free.
 - Uploads need the header `x-upload-token`. The Worker holds only its SHA-256 (`UPLOAD_TOKEN_SHA256`, a plain
   variable: a hash is not a secret). Never write the token itself anywhere.
+- A second credential, the session upload key (owner, 2026-12-10), goes in `x-upload-key`; the Worker holds its
+  SHA-256 in `UPLOAD_KEY_SHA256`. `upload.mjs` sends it when run with `UPLOAD_KEY_FILE=<file>`. Either credential works.
 
 ## Embedding
 
