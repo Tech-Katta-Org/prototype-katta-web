@@ -1,18 +1,33 @@
 # Video hosting: video.katta.cc
 
-The article videos, served ad-free from our own Cloudflare R2 bucket. Issue #63.
+The article videos and reels, served ad-free from our own Cloudflare R2 bucket. Issue #63. Since 2026-12-10 the
+site root, <https://video.katta.cc/>, is the owner's **library**: every video and reel we have made, including stand-in
+voice drafts, silent ones and ones not merged yet, so they can all be watched and reviewed in one place.
 
 | Piece | What |
 |---|---|
 | R2 bucket `katta-videos` | `videos/<slug>/master.m3u8`, the rendition playlists `r0`–`r3`, 6-second segments, `poster.jpg`, `meta.json` |
-| Worker `katta-video` (`worker.js`) | `video.katta.cc`: `/watch/<slug>` player page, `/v/<slug>/<file>` the stream, `PUT /_upload/<key>` uploads |
-| `package.sh` | a finished MP4 → HLS: 1080p 3 Mbps, 720p 1.6, 480p 0.8, 360p 0.45, AAC 128k; poster; `captions.vtt` from the `.srt` beside the MP4 |
-| `upload.mjs` | uploads a packaged folder, then `meta.json` last (with `"captions": true` when the folder has `captions.vtt`) |
+| Worker `katta-video` (`worker.js`) | `video.katta.cc`: `/` the library, `/watch/<slug>` player page, `/v/<slug>/<file>` the stream, `PUT /_upload/<key>` uploads |
+| `package.sh` | a finished MP4 → HLS: 1080p 3 Mbps, 720p 1.6, 480p 0.8, 360p 0.45, AAC 128k; poster; `captions.vtt` from the `.srt` beside the MP4. A 9:16 reel is scaled by width (1080, 720, 480, 360 wide); a video without sound packages too |
+| `upload.mjs` | uploads a packaged folder, then `meta.json` last (with `"captions": true` when the folder has `captions.vtt`, and the library fields below) |
+
+## The library
+
+`GET /` lists every `videos/<slug>/meta.json` in the bucket (the listing is paginated), as cards in two sections,
+**Videos** and **Reels**, newest upload first. A card shows the poster, title, length, badges (**draft**, **stand-in
+voice** / **silent** / **real voice**, **free** / **paid**), the source text (the repo and PR, or the branch) and a
+link to `/watch/<slug>`. Slugs that start with `test-` are hidden. The page is built once a minute per Worker
+instance (an upload through that instance rebuilds it at once), is `noindex`, and cannot be framed. A reel plays at
+9:16 and fits the window's height; the watch page shows a small "Library" link when it is opened on its own (not
+inside an article's frame).
 
 ## How access works
 
 - `meta.json` is `{"title": "...", "access": "free" | "paid", "captions": true}` (`captions` only when there is a
   `captions.vtt`: the player then offers English captions, off by default because the videos have them drawn in). A video without it is never served.
+  The library reads these optional fields, which `upload.mjs` writes: `kind` (`video` | `reel`, default video),
+  `draft` (true), `voice` (`stand-in` | `real` | `none`), `source` (free text, e.g. `prototype-katta-web #81`),
+  `length` (`m:ss`, computed from the playlist unless given) and `uploaded` (ISO date).
 - The player loads only the playlists until the reader presses play, so an article page that shows it costs almost
   nothing for readers who don't watch.
 - **Free:** anyone can watch; every file is cached at Cloudflare's edge for a year (files never change in
@@ -41,14 +56,20 @@ On the site, an article's video is a line in `frontend/site3d/scripts/videos.js`
 `'concepts/networking-essentials': { embed: 'networking-essentials', length: '8:53' }`. The site's CSP allows frames
 from `https://video.katta.cc` (`frontend/hosting/routes.json`).
 
-## Publishing a video
+## Publishing a video or reel
 
-Only finished videos with the real voice: never a stand-in draft.
+Everything goes up, drafts included (owner, 2026-12-10): a stand-in-voice or silent render is uploaded under the
+slug `<name>-draft` (a reel: `<name>-reel-draft`), labelled in the library, so the owner can review it. The real-voice
+cut later gets the clean slug (`<name>`), because files never change in place. Drafts go up `free` for now.
 
 ```sh
-bash tools/video-hosting/package.sh out/redis.mp4 /tmp/hls/redis
-UPLOAD_TOKEN_FILE=<file holding the token> node tools/video-hosting/upload.mjs /tmp/hls/redis redis free "Redis: one fast server, many data structures"
+bash tools/video-hosting/package.sh out/redis.mp4 /tmp/hls/redis-draft
+UPLOAD_TOKEN_FILE=<file holding the token> node tools/video-hosting/upload.mjs /tmp/hls/redis-draft redis-draft free \
+  "Redis: one fast server, many data structures" --kind video --draft --voice stand-in --source "prototype-katta-web #NN"
 ```
+
+Options of `upload.mjs` after the four arguments: `--kind video|reel`, `--draft`, `--voice stand-in|real|none`,
+`--source "<text>"`, `--length m:ss`. A finished real-voice video: no `--draft`, `--voice real`.
 
 ## Deploying the Worker
 
