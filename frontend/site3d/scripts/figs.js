@@ -53,7 +53,7 @@ export async function drawFigures(root, { article = '', example = 'Uber Eats', r
     const f = figs[id];
     if (!f) { el.classList.add('fig2-none'); return; }
     put(el, f);
-    const n = el.dataset.n, t = f.t.replace('{{EX}}', example.toUpperCase());
+    const n = el.dataset.n, EX = example.toUpperCase(), t = f.t.replace("{{EX}}'S", /S$/.test(EX) ? EX + "'" : EX + "'S").replace('{{EX}}', EX);   // a name ending in S takes just '
     el.querySelector('.fig2-title').textContent = n ? `FIG. ${String(n).padStart(2, '0')} — ${t}` : t;
     el.classList.add('fig2-on');
   }));

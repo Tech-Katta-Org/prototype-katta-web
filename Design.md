@@ -444,9 +444,12 @@ pixel-mono word for emphasis instead of colour or italics.
 
 ### 12.1 What stays ours
 
-Uber Eats and Indian numbers, our animated step figures (they are our illustrations), read aloud, the problem workspace
+Indian numbers, our animated step figures (they are our illustrations), read aloud, the problem workspace
 and canvas, British spelling and the plain-sentence voice, signed-in-only articles, the token rules in
 `frontend/src/theme/` (Rule 19 in tech-katta-context).
+
+The running example is the real company Uber Eats, told in our own words and figures. The name is theirs; the
+explanations and the figures are ours.
 
 ### 12.2 Draft of `frontend/src/theme/tokens.css` (step 1)
 
@@ -640,7 +643,7 @@ build (the method in the handover, "The UI is built to change"), and one sentenc
 ## 14. Do not copy
 
 - No fanout name, wordmark, logo, folder or sticker artwork, illustrations, ASCII art, tweets, testimonials, course
-  names, copy or page layouts reproduced one-to-one. Our cards carry our own art (our figures, Uber Eats).
+  names, copy or page layouts reproduced one-to-one. Our cards carry our own art (our figures).
 - No OffBit (trial/commercial). Overused Grotesk, Departure Mono, IBM Plex Mono, Inter and Newsreader are SIL OFL;
   Phosphor icons are MIT — keep the licence files with them.
 - No trackers, social embeds, fake "online" counts or countdown timers to imitate their marketing.

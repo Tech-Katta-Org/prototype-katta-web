@@ -324,7 +324,7 @@ return <Fig still={still} h={426} id={`ix14t${uid}`} M={M} caps={caps} title="Or
 base={<g><Dim still={still} from={.5} to={.45}>{topFixed}{topFan}</Dim></g>} g={[null,null,bottom,s4]} last={<g>{bottom}{s4}</g>}/>}
 
 export const FIGS={
-"ix-scan":{C:ScanFig,ar:640/290,title:ex=>`${ex}'S ORDERS: EVERY PAGE, OR FOUR`},
+"ix-scan":{C:ScanFig,ar:640/290,title:ex=>`${ex}${/s$/i.test(ex)?"'":"'S"} ORDERS: EVERY PAGE, OR FOUR`},
 "ix-btree-find":{C:FindFig,ar:640/312,title:()=>"FOUR PAGE READS TO CUSTOMER 77"},
 "ix-range":{C:RangeFig,ar:640/264,title:()=>"A RANGE: FIND THE START, THEN WALK THE LEAVES"},
 "ix-btree-split":{C:SplitFig,ar:640/266,title:()=>"A FULL LEAF SPLITS: WIDER, NOT TALLER"},
@@ -337,5 +337,5 @@ export const FIGS={
 "ix-hash":{C:HashFig,ar:640/298,title:()=>"ONE STEP, BUT ONLY FOR EXACT KEYS"},
 "ix-geo-band":{C:GeoBandFig,ar:640/288,title:()=>"A BAND AROUND THE PLANET, OR NINE BOXES"},
 "ix-inverted":{C:InvertedFig,ar:640/306,title:()=>"EACH WORD POINTS TO ITS DISHES"},
-"ix-gsi":{C:GsiFig,ar:640/426,title:ex=>`${ex}'S ORDERS: LOCAL INDEX, OR GLOBAL`},
+"ix-gsi":{C:GsiFig,ar:640/426,title:ex=>`${ex}${/s$/i.test(ex)?"'":"'S"} ORDERS: LOCAL INDEX, OR GLOBAL`},
 };

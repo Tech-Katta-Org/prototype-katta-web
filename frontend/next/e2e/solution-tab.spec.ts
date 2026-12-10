@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { CORS, LIVE, OPEN, localApi } from "./api";
 
 // Every problem's Solution tab opens. That tab draws the whole problem article, and most of them show the example
-// system it uses ("Examples use …"). The API sends that example with each article (`a.example`), not with the site,
+// system it uses ("Examples follow …"). The API sends that example with each article (`a.example`), not with the site,
 // so the tab must read it there: when it read the site's copy, the workspace broke on every problem with one.
 
 type Summary = { slug: string; section: string; group: string };

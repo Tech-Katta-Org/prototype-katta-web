@@ -207,5 +207,5 @@ export const FIGS={
 "ca-stale":{C:StaleFig,ar:640/218,title:()=>"THE OLD PRICE, STILL IN THE CACHE"},
 "ca-hot-key":{C:HotKeyFig,ar:640/258,title:()=>"ONE KEY, ONE NODE, LAKHS OF READS"},
 "cache-aside":{C:CacheAsideFig,ar:640/300,title:()=>"ONE MENU READ: A HIT AND A MISS"},
-"cache-warm":{C:CacheWarmFig,ar:640/290,title:n=>`WHEN ${n}'S CACHE RESTARTS AT DINNER`},
+"cache-warm":{C:CacheWarmFig,ar:640/290,title:n=>`WHEN ${n}${/s$/i.test(n)?"'":"'S"} CACHE RESTARTS AT DINNER`},
 };
