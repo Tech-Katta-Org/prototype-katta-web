@@ -1,0 +1,89 @@
+{
+ "title": "Will dinner fit on one machine? (Instagram reel, Numbers to know)",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "format": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "holdAfterVoice": 1.6
+ },
+ "narration": "You sharded the database ten ways. Dinner fits on one. Uber Eats' peak is fifty orders a second, up to three hundred fifty thousand link opens. One machine has one hundred ninety two vCPUs and seven hundred sixty eight gibibytes. One database primary takes tens of thousands of queries a second. Dinner needs a few hundred writes. One cache node takes about a million a second. Link opens are three hundred fifty thousand. Orders data, database and cache fit on one machine. App servers are stateless, so add more. Do the arithmetic before you shard. The full lesson is at tech dot katta dot cc.",
+ "captions": [
+  "You sharded",
+  "the database",
+  "10 ways.",
+  "Dinner fits",
+  "on one.",
+  "Uber Eats' peak",
+  "is 50 orders",
+  "a second,",
+  "up to 350,000",
+  "link opens.",
+  "One machine",
+  "has 192 vCPUs",
+  "and 768 GiB.",
+  "One database primary",
+  "takes tens of thousands",
+  "of queries a second.",
+  "Dinner needs",
+  "a few hundred",
+  "writes.",
+  "One cache node",
+  "takes about",
+  "a million a second.",
+  "Link opens",
+  "are 350,000.",
+  "Orders data, database",
+  "and cache",
+  "fit on one machine.",
+  "App servers",
+  "are stateless,",
+  "so add more.",
+  "Do the arithmetic",
+  "before you shard.",
+  "The full lesson",
+  "is at",
+  "tech.katta.cc."
+ ],
+ "beats": [
+  {
+   "at": "0.0",
+   "words": "You sharded the database ten ways. Dinner fits on one.",
+   "visual": "Hook: 104 px white text, 'on one.' in lilac, on frame 1; slow scale 1.04 to 1, pulsing lilac glow; 10 database tiles ('10 shards?'), 9 fade and one lights at 'on one'; 'Our own estimates, not Uber's.'; wordmark. No captions."
+  },
+  {
+   "at": "3.6",
+   "words": "Uber Eats' peak is 50 orders a second, up to 350,000 link opens.",
+   "visual": "STEP 01 OF 05 'From 50 orders to 350,000 opens': six rates on a log scale (orders 50, My orders 500, tablets 4,000, pings 12,500, menu pages 30,000, link opens 350,000); running number steps up to 350,000."
+  },
+  {
+   "at": "9.2",
+   "words": "One machine has 192 vCPUs and 768 GiB.",
+   "visual": "STEP 02 OF 05 'One machine holds a lot': two tiles count up to 192 vCPUs and 768 GiB; m7i.48xlarge, AWS."
+  },
+  {
+   "at": "14.9",
+   "words": "One database primary takes tens of thousands of queries a second. Dinner needs a few hundred writes.",
+   "visual": "STEP 03 OF 05 'One primary: tens of thousands': a long lilac capacity bar against a short green bar for the writes; running number 450 writes/s (green)."
+  },
+  {
+   "at": "21.4",
+   "words": "One cache node takes about a million a second. Link opens are 350,000.",
+   "visual": "STEP 04 OF 05 'One cache node: about a million': full lilac bar against a green bar at 35% ('a third of a node'); running number counts to 350,000 opens/s (green)."
+  },
+  {
+   "at": "26.9",
+   "words": "Orders data, database and cache fit on one machine. App servers are stateless, so add more. Do the arithmetic before you shard.",
+   "visual": "THE VERDICT 'Orders fit on one machine': Orders data 365 GB a year, Database about 5,500 a second, Cache a third of a node, App servers add more, ticked green as spoken; 'Do the arithmetic before you shard.'"
+  },
+  {
+   "at": "35.0",
+   "words": "The full lesson is at tech dot katta dot cc.",
+   "visual": "End card: wordmark, tech.katta.cc fitted to 940 px lit part by part, 'THE FULL LESSON' / 'Numbers to know', 'link in bio' pill; held to 39.6 s."
+  }
+ ]
+}

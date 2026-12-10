@@ -1,0 +1,127 @@
+{
+  "title": "Numbers to know: sizing Uber Eats' dinner peak on one machine",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "scenes": [
+    {
+      "id": "s00-open",
+      "heading": "Numbers to know",
+      "narration": "It is Friday, dinner time in Virginia. From seven to nine in the evening, New York time, Uber Eats is at its busiest. Priya opens My orders. Sofia's tablet shows a new order. Leo's phone reports where he is. Can this evening run on one machine? The numbers and design here are our own estimates, not Uber's. This video shows the numbers to know, and how to use them.",
+      "visuals": [
+        "Map card: Virginia (US East) glows; a clock reads 'Friday · 7:30 pm · New York'; a band across the clock marks the peak '7 to 9 pm'.",
+        "Three mock-ups appear in turn: Priya's phone 'My orders', Sofia's tablet 'New order · Casa Verde', Leo's phone with a location ping; then one big card '1 machine?'.",
+        "Line card, held for a moment: 'The numbers and design here are our own estimates, not Uber's.'",
+        "Title card: 'Numbers to know' / 'sizing Uber Eats' dinner peak on one machine'. Eight small chips for the chapters: 'peak', 'latency', 'one machine', 'database', 'cache', 'app servers', 'queues and logs', 'decide'. Small Tech Katta wordmark."
+      ]
+    },
+    {
+      "id": "s01-peak",
+      "heading": "1. Can dinner run on one machine?",
+      "narration": "Start by listing what the system is asked, and how often. At the Friday peak, Virginia sees six kinds of question. Placing an order comes to about fifty a second. One million orders a day is only twelve a second on average, and dinner is about four times busier. Opening My orders is about five hundred a second. Restaurant tablets ask for live orders every five seconds, and with twenty thousand restaurants that is four thousand a second. Leo's riders ping every four seconds, and with fifty thousand riders that is twelve thousand five hundred. Menu pages are about thirty thousand a second, and short link opens about three hundred fifty thousand. The rates span a factor of seven thousand, so no single design suits all six. In the interview, list the questions and their rates, and say which numbers are assumptions.",
+      "visuals": [
+        "Figure nm-peak, drawn bar by bar on a log scale: 'Orders 50/s', 'My orders 500/s', 'Tablets 4,000/s', 'Pings 12,500/s', 'Menus 30,000/s', 'Link opens 350,000/s', each bar lighting as it is spoken.",
+        "Sum cards beside the bars: '1,000,000 orders a day ÷ 86,400 s ≈ 12 a second × 4 for dinner ≈ 50'; '20,000 restaurants ÷ 5 s = 4,000'; '50,000 riders ÷ 4 s = 12,500'.",
+        "A small tag 'Uber Eats' estimate' appears on My orders, menus and link opens; a tag 'arithmetic' on tablets and pings.",
+        "A span arrow from the 50 bar to the 350,000 bar labelled '7,000 × apart'; beneath it 'one design for all six?' is crossed out.",
+        "Tip card: 'List the questions. Rate each one.'"
+      ]
+    },
+    {
+      "id": "s02-latency",
+      "heading": "2. How long things take",
+      "narration": "Every request is a chain of small waits, and the scales differ by millions. A read from main memory takes about one hundred nanoseconds. A random read from a local S S D takes about a tenth of a millisecond. Across the Atlantic, a round trip takes eighty to ninety-five milliseconds, and to India, about two hundred milliseconds. Now follow Priya's request. On 4G, her phone's round trip takes forty to eighty milliseconds. The database, in the same zone, answers in under a millisecond. Put that database in Frankfurt, and five queries one after another pay five times eighty to ninety-five milliseconds, before a single disk read. Old tables mislead too. A spinning disk needs four milliseconds or more for a read, and an S S D is about forty times quicker. In the interview, quote latencies by order of magnitude, and count network round trips first.",
+      "visuals": [
+        "Figure nm-latency, a ladder on a log scale that climbs rung by rung: 'main memory ≈ 100 ns', 'same zone ≈ 0.05 ms', 'local SSD ≈ 0.1 ms', 'another zone: a few ms', 'across the Atlantic 80 to 95 ms', 'US east to India ≈ 200 ms'.",
+        "Priya's request as a strip: phone '40 to 80 ms' on 4G, then the Orders service and the database in one zone '< 1 ms'; a bracket shows the phone's part dwarfing the database's.",
+        "The same request with the database in Frankfurt: five arrows across the Atlantic, '5 × 80 to 95 ms = 400 to 475 ms'.",
+        "Figure nm-old-new: a spinning disk '4 ms or more · about 170 reads a second' beside an NVMe SSD '≈ 0.1 ms · up to 1,000,000 reads a second'.",
+        "Tip card: 'Count round trips before disk reads.'"
+      ]
+    },
+    {
+      "id": "s03-machine",
+      "heading": "3. What one machine holds today",
+      "narration": "A team that learned its sizes years ago thinks a year of orders is a big database. A general purpose machine on AWS has one hundred ninety-two virtual C P Us and seven hundred sixty-eight gibibytes of memory. A memory optimised one goes up to forty-eight tebibytes, and a storage optimised one has one hundred twenty terabytes of local S S D. Now Uber Eats' data. One million orders a day, at about one kilobyte each, is about one gigabyte a day, and three hundred sixty-five gigabytes a year. That is under half of the general purpose machine's memory. So data does not push Uber Eats to a second machine. Four things could: more writes than one primary takes, data past the biggest volume, users far away, or a slow recovery. In the interview, do the size sum, rows a day times bytes a row times days kept, before anyone says shard.",
+      "visuals": [
+        "Figure nm-machine: three machine cards side by side. 'General purpose: 192 vCPUs · 768 GiB · 50 Gbit/s', 'Memory optimised: up to 48 TiB (4,096 GiB common)', 'Storage optimised: 120 TB local SSD · 1,536 GiB · 200 Gbit/s'; each fills in as spoken.",
+        "A volume card: 'One network volume: 64 TiB'. Beside it the units: '768 GiB ≈ 825 GB'.",
+        "Figure nm-fit: Uber Eats' data against one machine, '1,000,000 orders a day × 1 KB = 1 GB a day = 365 GB a year', the 30 GB orders table and 12 GB index, beside '768 GiB' of memory and '64 TiB' of volume; a green tick 'fits'.",
+        "Four chips pop in: 'writes', 'size', 'distance', 'recovery'; under 'recovery', '10 TB at 2 GB/s ≈ 83 minutes'.",
+        "Tip card: 'Do the size sum before sharding.'"
+      ]
+    },
+    {
+      "id": "s04-database",
+      "heading": "4. The database: what one primary takes",
+      "narration": "Will one PostgreSQL primary carry dinner? Nobody publishes a number for queries a second, so reason from the parts. Priya's My orders query takes four page reads. Three come from memory, at about one hundred nanoseconds each. One comes from the S S D, at about a tenth of a millisecond, so the disk sets the time. The processor runs out first. AWS once showed over six hundred thousand reads a second on one Aurora cluster. Our planning figure is tens of thousands of simple indexed queries a second on one large primary. Uber Eats needs about one thousand writes a second, counting index entries, and about four thousand five hundred reads. Then measure with pgbench, PostgreSQL's own benchmark tool, and plan to run at half its result. In the interview, give a planning figure with its basis, and say you would measure it.",
+      "visuals": [
+        "Figure nm-db-read: Priya's four page reads as four boxes; three from memory '≈ 100 ns each = 0.3 µs', one from the SSD '≈ 0.1 ms'; the SSD box swells to show it sets the time.",
+        "From read to rate: a gauge climbing past '1,000,000 reads a second (one SSD)', then a ghost marker 'AWS Aurora 2019: > 600,000 selects a second', then a planning line 'tens of thousands a second' in lilac; label 'Uber Eats' estimate'.",
+        "Figure nm-db-load: writes '4 rows × 50 orders = 200, + 250 status updates ≈ 450 row writes, with index entries ≈ 1,000 a second'; reads 'My orders 500 + tablets 4,000 ≈ 4,500 a second'; both bars tiny beside 'one large primary'.",
+        "Code card: 'pgbench -c 32 -j 8 -T 60 -f my_orders.sql ubereats' with a note 'plan to run at half'.",
+        "Tip card: 'Give a planning figure. Then measure.'"
+      ]
+    },
+    {
+      "id": "s05-cache",
+      "heading": "5. The cache in front",
+      "narration": "The menu page is Uber Eats' busiest read, about thirty thousand a second, for data that changes a few times a day. So it lives in Redis, with the database as the source of truth. Does one node have room? Redis's own benchmark reports about one hundred eighty thousand writes a second. AWS says over one million requests a second per node. Thirty thousand is one sixth of the lowest figure. Link opens are the harder case: three hundred fifty thousand a second, about a third of a node's million. That leaves little room, so Uber Eats adds a replica, to take over if the first node fails. And the database sees only the misses. If ninety-nine opens in a hundred hit the cache, the table sees three thousand five hundred reads a second. In the interview, give both numbers: reads a second in, and misses a second through.",
+      "visuals": [
+        "A menu card 'menu:42' sits in a Redis box in front of the database; '30,000 reads a second' flows into the cache, almost nothing flows on.",
+        "Source cards stack up: 'Redis docs: 180,180 SET a second, 1.5 million with pipelining', 'AWS ElastiCache: over 1 million a second per node'; a bar shows '30,000' as one sixth of '180,000'. Small chip: '100,000 menus × 20 KB = 2 GB'.",
+        "Figure nm-cache: '350,000 link opens a second' against one node's '≈ 1 million a second', with a replica beside it; the node gauge sits a third full.",
+        "Network check: '350,000 × 500 B = 175 MB/s ≈ 1.4 Gbit/s' against '50 Gbit/s', a thin sliver.",
+        "Miss funnel: '350,000 in · 99% answered · 1% = 3,500 reads a second reach the database'.",
+        "Tip card: 'Cache numbers: reads in, misses through.'"
+      ]
+    },
+    {
+      "id": "s06-app",
+      "heading": "6. App servers and load balancers",
+      "narration": "The Orders, Menu and Dispatch services run on app servers. They are stateless, so any server can answer any request. Uber Eats scales by adding servers behind a load balancer, which skips any that fail a health check. There is no honest number for one app server, because it depends on the code. So estimate from C P U time. At the peak, the app tier answers about forty-seven thousand requests a second. Suppose a request costs four milliseconds of C P U. One v C P U then does two hundred fifty a second, and a sixteen v C P U server does four thousand at best. Plan on half, so two thousand. Forty-seven thousand divided by two thousand is about twenty-four servers. The guess could be off by three times, so measure. The next bottleneck is the database, which every added server leans on. In the interview, estimate from C P U time a request, and name the next bottleneck.",
+      "visuals": [
+        "Figure nm-app, step by step: requests flow into a load balancer, then fan out to stateless app servers; one server turns red and the load balancer stops sending to it ('health check failed').",
+        "Sum card builds line by line: '50 + 500 + 4,000 + 12,500 + 30,000 ≈ 47,000 requests a second'; '4 ms of CPU → 250 a second per vCPU'; '16 vCPUs → 4,000, plan on 2,000'; '47,000 ÷ 2,000 ≈ 24 servers'.",
+        "A caution chip: 'guess could be off 3× either way: measure'. A note: 'nginx static files, one core: 145,551 a second'.",
+        "Warning arrow: '24 servers → more connections to one primary'; chip 'pool connections'.",
+        "Tip card: 'Estimate from CPU time. Then measure.'"
+      ]
+    },
+    {
+      "id": "s07-writes",
+      "heading": "7. When writes pour in: queues and logs",
+      "narration": "Leo is one of fifty thousand riders on shift, and his phone pings every four seconds. That is twelve thousand five hundred writes a second. A ping is about one hundred to one hundred fifty bytes, so the stream is one to two megabytes a second. Amazon's managed Kafka recommends sixty-three megabytes a second for its smallest broker. Leo's stream is about three per cent of that, so a log needs no cluster for rate. A queue hands each message to one worker. Amazon S Q S keeps order in F I F O queues, which handle three hundred transactions a second. The pings are stored in Cassandra. In Google's 2014 test, one million writes a second took three hundred thirty virtual machines. At that old rate, twelve thousand five hundred pings need about four machines for one copy. Pings arrive constantly, so they get their own store, and a flood never slows an order. In the interview, turn messages a second into megabytes a second, then compare with a broker's figure.",
+      "visuals": [
+        "Stream card: 'Leo · 50,000 riders · 1 ping every 4 s = 12,500 writes a second'; a ping unfolds into 'rider id · latitude · longitude · time ≈ 100 to 150 B'; '≈ 1 to 2 MB/s', then '4 hours ≈ 27 GB'.",
+        "Figure nm-log: the pings flow into a log and then Cassandra, a gauge beside them reading '63 to 200 MB/s per broker'; Leo's stream is a thin sliver, '≈ 3%'. A chip: 'keep 3 copies'.",
+        "Two-lane card: 'Log: many readers replay the stream' and 'Queue: each message handled once'; under the queue, 'FIFO: 300 transactions a second' and 'receipt emails: 50 a second'.",
+        "Cassandra card: 'Google 2014: 1,000,000 writes a second on 330 virtual machines ≈ 3,000 each' then '12,500 ÷ 3,000 ≈ 4 machines, up to a dozen with 3 copies'; chip 'its own store: pings never slow an order'.",
+        "Tip card: 'Messages times bytes gives MB a second.'"
+      ]
+    },
+    {
+      "id": "s08-decide",
+      "heading": "8. Using the numbers without over-building",
+      "narration": "Numbers are for deciding. The method has three steps: estimate, compare, decide. Estimate a rate and a size. Compare with what one part can do, with room to spare. Decide on the simplest thing that fits. For Uber Eats, orders get one PostgreSQL primary and a replica. Menu pages get Redis in front. Leo's pings get Cassandra, kept off the orders database. Link opens get a cache node and a replica. Over-building is sharding at one thousand writes a second, or a Kafka cluster for two megabytes a second. Last, the nines. Ninety-nine point nine per cent availability allows about forty-three minutes of downtime a month, and each extra nine is ten times less. An outage at dinner costs far more than one at four in the morning. In the interview, say availability as downtime: ninety-nine point nine per cent is forty-three minutes a month.",
+      "visuals": [
+        "Three step cards in a row, lighting as spoken: 'Estimate', 'Compare', 'Decide'.",
+        "Figure nm-decide: four verdict rows. 'Orders: 1,000 writes, 5,000 reads a second, 365 GB a year → one PostgreSQL primary and a replica', 'Menu pages: 30,000 a second → Redis in front', 'Pings: 12,500 a second, 1 to 2 MB/s → Cassandra, kept separate', 'Link opens: 350,000 a second → cache node and replica, ≈ 3,500 misses a second'.",
+        "Over-building list, three items struck through in alert red: 'shard at 1,000 writes a second', 'Kafka cluster for 2 MB/s', 'numbers ten years old'; then a note 'plan on about half of a tested peak'.",
+        "Figure nm-nines: downtime in a 30-day month, bars from '99% = 7.2 hours' down to '99.999% = 26 seconds'; '99.9% = 43.2 minutes' highlighted; '0.999 × 0.999 ≈ 99.8%' beside it; a dinner clock '7 to 9 pm' against '4 am'.",
+        "Tip card: 'Say availability as downtime.'"
+      ]
+    },
+    {
+      "id": "s09-recap",
+      "heading": "Putting it together",
+      "narration": "Let's put it together. List the questions and their rates. Say where each number comes from. Count network round trips first. Do the size sum before anyone says shard. Compare each rate with one part, with room to spare. Add a component only when a number needs it. And say availability as downtime. The full lesson, with every figure, is at tech dot katta dot cc.",
+      "visuals": [
+        "Checklist card, each line ticking as spoken: 'list the questions and rates' · 'say where each number comes from' · 'count round trips first' · 'do the size sum' · 'compare with one part' · 'add only what a number needs' · 'availability as downtime'.",
+        "End card: tech.katta.cc, 'Numbers to know: sizing Uber Eats' dinner peak on one machine', Tech Katta wordmark."
+      ]
+    }
+  ]
+}
