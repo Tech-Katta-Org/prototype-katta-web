@@ -1,6 +1,6 @@
 // Interview Questions › How to answer: the figures of the method guide (content/articles/interview-questions/how-to-answer.json),
-// one module for the article. Told through one Zotato interview: Amara answers "Design order tracking for Zotato" for
-// Kenji; the order she traces is order 9101 ($24.90), Priya's in New York, from restaurant 42, ridden by Leo; Zotato's
+// one module for the article. Told through one Uber Eats interview: Amara answers "Design order tracking for Uber Eats" for
+// Kenji; the order she traces is order 9101 ($24.90), Priya's in New York, from restaurant 42, ridden by Leo; Uber Eats'
 // regions are Virginia, Frankfurt and Mumbai. The method: write the promise as a contract, trace one order through, push
 // on the design (more, broken, racing, far), check in with the interviewer, and settle the contract clause by clause.
 // Shared drawing parts and conventions are in ../parts.jsx. FIGS maps each figure id to { C, ar, title }.
@@ -42,7 +42,7 @@ const s3=<g><T x={LX} y={NY} t="· never lost · never backwards" b c={RED}/><T 
 const s4=<g><rect x={10} y={176} width={620} height={62} rx="9" fill={LB} stroke={BLUE} strokeWidth="1.5"/><T x={22} y={196} t="THE CONTRACT" c={BLUE}/>
 <T x={22} y={212} t="status within 2 s · dot never more than 5 s old · 3 regions · never lost · never backwards" b/><T x={22} y={228} t="nobody follows someone else's rider · left out: payments, the delivery-time estimate, chat"/></g>;
 const caps=[["1 · Amara writes her own guesses as clauses, with numbers",BLUE],["2 · Kenji corrects the numbers: 2 s, three regions, 100,000 riders at the peak",BLUE],["3 · the nevers: lost, backwards, and the one Kenji adds",RED],["4 · what's left is a contract, with a scope line, checked again at the end",BLUE]];
-return <Fig still={still} h={248} id={`hpt${uid}`} M={M} caps={caps} title="Draft, then edit. Kenji says: design order tracking for Zotato. Amara writes a draft promise with her own guesses: a new status within 1 second, the rider's dot never more than 5 seconds old, one city to start. Kenji corrects the numbers: 2 seconds is fine for a status, 5 seconds is right for the dot, and Zotato runs three regions with 2 million orders a day and up to 100,000 riders at the evening peak. Amara adds the nevers, never lost and never backwards, and Kenji adds one: nobody follows someone else's rider. What is left is a contract with numbers, nevers and a scope line: payments, the delivery-time estimate and chat are left out."
+return <Fig still={still} h={248} id={`hpt${uid}`} M={M} caps={caps} title="Draft, then edit. Kenji says: design order tracking for Uber Eats. Amara writes a draft promise with her own guesses: a new status within 1 second, the rider's dot never more than 5 seconds old, one city to start. Kenji corrects the numbers: 2 seconds is fine for a status, 5 seconds is right for the dot, and Uber Eats runs three regions with 2 million orders a day and up to 100,000 riders at the evening peak. Amara adds the nevers, never lost and never backwards, and Kenji adds one: nobody follows someone else's rider. What is left is a contract with numbers, nevers and a scope line: payments, the delivery-time estimate and chat are left out."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // FIG 3: the trace of order 9101, drawn only as it reaches each box; the position store is left open.

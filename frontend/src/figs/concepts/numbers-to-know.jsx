@@ -52,7 +52,7 @@ const base=<Axis sx={sx} y={196} ticks={[[100,"100 GB"],[1000,"1 TB"],[10000,"10
 const s1=<g>{row(0)}{row(1)}</g>,s2=<g>{row(2)}{row(3)}</g>;
 const s3=<g><line x1={sx(60000)} y1={50} x2={sx(60000)} y2={186} stroke={RED} strokeWidth="2"/><T x={sx(60000)-4} y={48} t="one machine: 60 TB SSD" a="end" c={RED}/></g>;
 const s4=<g><T x={10} y={230} t="all of it fits one machine; shard for write rate or many years of history, not user count" c={BLUE}/></g>;
-const caps=[["1 · Zotato's users, even at 50 crore, are a few terabytes at most",BLUE],["2 · a year of orders is about 7 TB; five years about 36 TB",BLUE],["3 · one large machine holds 60 TB of local SSD",RED],["4 · so the arithmetic, not the user count, decides when to shard",BLUE]];
+const caps=[["1 · Uber Eats' users, even at 50 crore, are a few terabytes at most",BLUE],["2 · a year of orders is about 7 TB; five years about 36 TB",BLUE],["3 · one large machine holds 60 TB of local SSD",RED],["4 · so the arithmetic, not the user count, decides when to shard",BLUE]];
 return <Fig still={still} h={240} id={`nst${uid}`} caps={caps} title="Data sizes against what one machine holds, on a log scale. Five crore users at 5 KB each are 250 GB, and fifty crore are 2.5 TB. A year of orders is about 7 TB and five years about 36 TB. One large machine holds 60 TB of local SSD, so all of it fits; shard for write rate or many years of history, not because the user count sounds big."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 

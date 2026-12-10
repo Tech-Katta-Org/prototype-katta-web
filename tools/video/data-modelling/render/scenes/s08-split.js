@@ -1,7 +1,7 @@
 SCENES['s08-split'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Splitting a database') - .2, S.docked()), tB = C('Zotato is already split'), tC = C('Now suppose'), tD = C('Avoid keys that pile up');
+  const tA = Math.max(C('Splitting a database') - .2, S.docked()), tB = C('Uber Eats is already split'), tC = C('Now suppose'), tD = C('Avoid keys that pile up');
 
   // ================================================== A: cheaper steps first
   {

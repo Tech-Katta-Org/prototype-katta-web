@@ -363,14 +363,14 @@ const runAll = (design) => { const c = compile(design, lab, fixture); return Obj
 test('trace: the reference design passes every trace test', () => {
   const r = runAll(fixture.reference);
   for (const t of traceTests) assert.equal(r[t.id].ok, true, `${t.id}: ${r[t.id].why.join(' ')}`);
-  assert.deepEqual(r['api-redirect'].output, { status: 302, body: { location: 'https://zotato.in/menu/123' } });
+  assert.deepEqual(r['api-redirect'].output, { status: 302, body: { location: 'https://ubereats.example/menu/123' } });
   assert.deepEqual(r['api-redirect'].request, { method: 'GET', path: '/ab12x' });
   assert.deepEqual(expected(fixture, fixture.operations[1]), { status: 201, body: { code: 'zx81q' } });
   const trace = r['api-redirect'].trace;
   assert.deepEqual(trace.map((e) => [e.at, !!e.back]), [['clients', false], ['lb', false], ['app', false], ['cache', false], ['db', false], ['cache', true], ['app', true], ['lb', true], ['clients', true]]);
   assert.equal(trace[4].title, 'Links DB: finds the links row by its key');
   assert.equal(trace[4].json, "SELECT long_url FROM links WHERE code = 'ab12x';");
-  assert.deepEqual(trace.at(-1).json, { location: 'https://zotato.in/menu/123' });
+  assert.deepEqual(trace.at(-1).json, { location: 'https://ubereats.example/menu/123' });
   assert.ok(trace.every((e, i) => e.n === i));
 });
 

@@ -47,7 +47,7 @@ SCENES['s05-patterns'] = S => {
       <div id="ph" style="position:absolute;left:40px;top:100px;width:250px;height:310px;border-radius:30px;background:var(--sunken);border:2px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
         <div style="color:var(--sky-edge)">${K.icon('phone', 70)}</div><div style="font:600 38px/1 var(--sans)">Priya</div>
         <div id="tap" style="margin-top:6px;padding:12px 18px;border-radius:16px;background:var(--lilac);color:#1A1226;font:600 26px/1 var(--sans)">Place order</div></div>
-      ${K.box('sv', 'Zotato', 'Orders API', 'left:1190px;top:100px;width:270px;height:310px', 40)}
+      ${K.box('sv', 'Uber Eats', 'Orders API', 'left:1190px;top:100px;width:270px;height:310px', 40)}
       <div id="lq" style="position:absolute;left:${X0}px;top:${L1 - 62}px;width:${X1 - X0}px;text-align:center;font:500 28px/1 var(--mono);color:var(--ink-2);white-space:nowrap">POST /v1/orders · <span id="key" style="color:#fff;border-radius:10px;padding:2px 8px;border:2px solid transparent">Idempotency-Key: 5d2e…</span> <span id="att" style="color:var(--warn)"></span></div>
       <div id="la" style="position:absolute;left:${X0}px;top:${L2 + 26}px;width:${X1 - X0}px;text-align:center;font:500 28px/1 var(--mono);color:var(--ink-2);white-space:nowrap">201 Created · order 9101</div>
       <div id="kt" style="position:absolute;left:760px;top:458px;width:700px;height:126px;border-radius:22px;background:#14131B;border:2px solid rgba(255,255,255,.1);padding:20px 28px">

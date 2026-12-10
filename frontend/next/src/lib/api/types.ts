@@ -98,6 +98,6 @@ export type Block =
 
 export interface ArticleResponse extends ArticleSummary {
   body: Block[];
-  /** the made-up system the lesson explains its ideas through */
+  /** the real company the lesson explains its ideas through (Uber Eats), told in our own words */
   example: { name: string; kind: string; text: string; parts: [string, string][] };
 }

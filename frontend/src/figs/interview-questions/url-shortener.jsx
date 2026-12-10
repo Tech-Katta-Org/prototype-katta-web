@@ -1,6 +1,6 @@
 // Interview Questions › Design a URL shortener: the figures this article draws (its own module, like Networking's: the
 // article is long). Shared drawing parts and conventions are in ../parts.jsx. FIGS maps each figure id to { C, ar, title }.
-// The story: Priya (New York) taps her order 9101's tracking link zot.to/4fRk2QxT9mb; Zotato's promo link is
+// The story: Priya (New York) taps her order 9101's tracking link zot.to/4fRk2QxT9mb; Uber Eats' promo link is
 // zot.to/pizza-friday; Amara is in London, Arjun in Mumbai. 100 million links a day, 100 opens a link on average.
 import{BG,SURFACE_2}from"../../theme/palette.js";import React from"react";import{Dot,Bx,Ar,Life,Msg,INK,GREY,RED,BLUE,LB,LR,T,Fig,X,OK,Glow,pace}from"../parts.jsx";
 
@@ -19,7 +19,7 @@ const s3=<g><T x={10} y={196} t="opens per link"/><rect x={120} y={188} width={4
 <rect x={120} y={206} width={380} height={10} fill={LB} stroke={BLUE}/><T x={508} y={215} t="promo: millions" c={BLUE}/>{!still&&<Dot x1={120} x2={496} y={211} t0={.52} t1={.7} dur={D}/>}</g>;
 const s4=<g><T x={10} y={244} t="the average, 100 opens a link, hides both: design for each" b c={BLUE}/></g>;
 const caps=[["1 · a tracking link: made for every order, opened a few times, and private",INK],["2 · a promo link: made once, opened by millions, and public",INK],["3 · most opens go to a few links; most links are opened only a few times",BLUE],["4 · so the codes, the cache and the counting must serve both",BLUE]];
-return <Fig still={still} h={254} id={`u1t${uid}`} caps={caps} title="Zotato's two kinds of short link. A tracking link, such as zot.to/4fRk2QxT9mb, is made for every order, opened a few times by one person, and must stay private because it shows where the rider is. A promo link, such as zot.to/pizza-friday, is made once per campaign, opened by millions of people in three regions, and is meant to be shared. A tracking link gets about three opens; a promo link gets millions. The average of 100 opens a link hides both extremes, so the design must serve each."
+return <Fig still={still} h={254} id={`u1t${uid}`} caps={caps} title="Uber Eats' two kinds of short link. A tracking link, such as zot.to/4fRk2QxT9mb, is made for every order, opened a few times by one person, and must stay private because it shows where the rider is. A promo link, such as zot.to/pizza-friday, is made once per campaign, opened by millions of people in three regions, and is meant to be shared. A tracking link gets about three opens; a promo link gets millions. The average of 100 opens a link hides both extremes, so the design must serve each."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 2 The numbers ----------
@@ -45,9 +45,9 @@ const base=<g><Bx x={10} y={92} w={150} h={40} t="GET /pizza-friday" s="from Pri
 const s1=<g><Ar x1={162} y1={112} x2={192} y2={112} m={M} c={BLUE}/>{!still&&<Dot x1={162} x2={192} y={112} t0={.04} t1={.16} dur={D}/>}</g>;
 const s2=<g><rect x={198} y={ry(1)+2} width={430} height={24} rx="4" fill="none" stroke={BLUE} strokeWidth="2"/>{!still&&<Glow x={198} y={ry(1)+2} w={430} h={24} t0={.27} t1={.45} dur={D}/>}</g>;
 const s3=<g><OK x={618} y={ry(1)+14}/><T x={630} y={172} t="31 Dec: not expired" a="end" c={BLUE}/></g>;
-const s4=<g><rect x={196} y={180} width={434} height={40} rx="6" fill={LB} stroke={BLUE}/><T x={208} y={196} t="302 Found" b c={BLUE}/><T x={208} y={212} t="Location: https://www.zotato.com/offers/pizza-friday"/></g>;
+const s4=<g><rect x={196} y={180} width={434} height={40} rx="6" fill={LB} stroke={BLUE}/><T x={208} y={196} t="302 Found" b c={BLUE}/><T x={208} y={212} t="Location: https://www.ubereats.example/offers/pizza-friday"/></g>;
 const caps=[["1 · an open names exactly one code",INK],["2 · the code is the key: one lookup finds the row, no joins, no ranges",BLUE],["3 · the row says when the link expires: checked on every open",BLUE],["4 · the answer is a redirect to the long URL",BLUE]];
-return <Fig still={still} h={228} id={`u3t${uid}`} M={M} caps={caps} title="One lookup by key. Priya's phone asks for GET /pizza-friday. The links table is keyed by code, so one lookup finds the row for pizza-friday, with its long URL and its expiry date, 31 December 2026. The link has not expired, so the answer is 302 Found with Location: https://www.zotato.com/offers/pizza-friday. Other rows hold the tracking link 4fRk2QxT9mb for order 9101 and an older link that never expires."
+return <Fig still={still} h={228} id={`u3t${uid}`} M={M} caps={caps} title="One lookup by key. Priya's phone asks for GET /pizza-friday. The links table is keyed by code, so one lookup finds the row for pizza-friday, with its long URL and its expiry date, 31 December 2026. The link has not expired, so the answer is 302 Found with Location: https://www.ubereats.example/offers/pizza-friday. Other rows hold the tracking link 4fRk2QxT9mb for order 9101 and an older link that never expires."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 4 The whole design ----------
@@ -118,14 +118,14 @@ function RedirectFig({still,uid=""}){const M=`u8${uid}`;
 const path=(y,skip,c)=><g><Bx x={60} y={y} w={110} h={24} t="Priya's phone"/>
 {skip?<g><Ar x1={172} y1={y+12} x2={406} y2={y+12} m={M} c={RED}/><T x={291} y={y+5} t="zot.to never asked" a="middle" c={RED}/></g>
 :<g><Ar x1={172} y1={y+12} x2={224} y2={y+12} m={M} c={c}/><Bx x={228} y={y} w={126} h={24} t="zot.to  +1 click" c={c} fill={c===BLUE?LB:BG}/><Ar x1={356} y1={y+12} x2={406} y2={y+12} m={M} c={c}/></g>}
-<Bx x={410} y={y} w={110} h={24} t="zotato.com"/></g>;
+<Bx x={410} y={y} w={130} h={24} t="ubereats.example"/></g>;
 const base=<g><T x={10} y={50} t="301 Moved Permanently" b/><T x={10} y={150} t="302 Found" b/></g>;
 const s1=<g><T x={10} y={76} t="tap 1"/>{path(62,0,INK)}</g>;
 const s2=<g><T x={10} y={112} t="tap 2"/>{path(98,1)}<T x={630} y={82} t="counted:" a="end"/><T x={630} y={104} t="1" a="end" b c={RED}/><T x={630} y={136} t="the browser remembered the 301" a="end" c={RED}/></g>;
 const s3=<g><T x={10} y={176} t="tap 1"/>{path(162,0,BLUE)}<T x={10} y={212} t="tap 2"/>{path(198,0,BLUE)}</g>;
 const s4=<g><T x={630} y={182} t="counted:" a="end"/><T x={630} y={204} t="2" a="end" b c={BLUE}/><T x={10} y={246} t="302: every tap comes back, so links can be counted, changed and expired" b c={BLUE}/></g>;
-const caps=[["1 · with 301, the first tap goes through zot.to and is counted",INK],["2 · the browser remembers the 301: the second tap goes straight to zotato.com",RED],["3 · with 302, every tap comes back through zot.to",BLUE],["4 · 302: every click counted, and the link can still be changed or expired",BLUE]];
-return <Fig still={still} h={256} id={`u8t${uid}`} M={M} caps={caps} title="301 or 302. Priya taps the promo link twice. With 301 Moved Permanently, the first tap goes through zot.to, is counted, and is sent on to zotato.com; her browser remembers the permanent redirect, so the second tap goes straight to zotato.com and zot.to is never asked: one click counted. With 302 Found, both taps come back through zot.to: two clicks counted, and the link can still be changed or expired."
+const caps=[["1 · with 301, the first tap goes through zot.to and is counted",INK],["2 · the browser remembers the 301: the second tap goes straight to ubereats.example",RED],["3 · with 302, every tap comes back through zot.to",BLUE],["4 · 302: every click counted, and the link can still be changed or expired",BLUE]];
+return <Fig still={still} h={256} id={`u8t${uid}`} M={M} caps={caps} title="301 or 302. Priya taps the promo link twice. With 301 Moved Permanently, the first tap goes through zot.to, is counted, and is sent on to ubereats.example; her browser remembers the permanent redirect, so the second tap goes straight to ubereats.example and zot.to is never asked: one click counted. With 302 Found, both taps come back through zot.to: two clicks counted, and the link can still be changed or expired."
 base={base} g={[s1,s2,s3,s4]} last={<g>{s1}{s2}{s3}{s4}</g>}/>}
 
 // ---------- 7 Caching ----------
@@ -203,7 +203,7 @@ export const FIGS={
 "us-two-links":{C:TwoLinksFig,ar:640/254,title:()=>"TWO KINDS OF SHORT LINK"},
 "us-numbers":{C:NumbersFig,ar:640/234,title:()=>"FROM 100 MILLION LINKS A DAY TO THE DESIGN"},
 "us-row":{C:RowFig,ar:640/228,title:()=>"EVERY OPEN IS ONE LOOKUP BY KEY"},
-"us-flow":{C:FlowFig,ar:640/288,title:n=>`${n}'S SHORT LINKS, MADE AND OPENED`},
+"us-flow":{C:FlowFig,ar:640/288,title:n=>`${n}${/s$/i.test(n)?"'":"'S"} SHORT LINKS, MADE AND OPENED`},
 "us-hash-clash":{C:HashClashFig,ar:640/222,title:()=>"TWO URLS, ONE HASH PREFIX"},
 "us-blocks":{C:BlocksFig,ar:640/250,title:()=>"A COUNTER, HANDED OUT IN BLOCKS"},
 "us-guess":{C:GuessFig,ar:640/246,title:()=>"CODES NOBODY CAN GUESS"},

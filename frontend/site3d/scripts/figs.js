@@ -23,8 +23,8 @@ export function figureHtml(b, n, cap) {
   return `<figure class="fig2" data-fig="${esc(b.id)}" data-n="${n}"><p class="fig2-title mono" aria-hidden="true"></p><div class="fig2-art"></div>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
 }
 
-/** draws every figure in `root`; `example` is the article's example system's name (Zotato unless it says otherwise) */
-export async function drawFigures(root, { article = '', example = 'Zotato', reduced = false, signal } = {}) {
+/** draws every figure in `root`; `example` is the article's example system's name (Uber Eats unless it says otherwise) */
+export async function drawFigures(root, { article = '', example = 'Uber Eats', reduced = false, signal } = {}) {
   if (!READY.has(article)) return;
   const els = [...root.querySelectorAll('figure.fig2[data-fig]')];
   if (!els.length) return;
@@ -53,7 +53,7 @@ export async function drawFigures(root, { article = '', example = 'Zotato', redu
     const f = figs[id];
     if (!f) { el.classList.add('fig2-none'); return; }
     put(el, f);
-    const n = el.dataset.n, t = f.t.replace('{{EX}}', example.toUpperCase());
+    const n = el.dataset.n, EX = example.toUpperCase(), t = f.t.replace("{{EX}}'S", /S$/.test(EX) ? EX + "'" : EX + "'S").replace('{{EX}}', EX);   // a name ending in S takes just '
     el.querySelector('.fig2-title').textContent = n ? `FIG. ${String(n).padStart(2, '0')} — ${t}` : t;
     el.classList.add('fig2-on');
   }));

@@ -1,6 +1,6 @@
 # Render brief: narrated video "Design a URL shortener: one tap, the right page"
 
-Goal: an 8-minute landscape video (11 chapters) that teaches the whole URL shortener design, told through Zotato's
+Goal: an 8-minute landscape video (11 chapters) that teaches the whole URL shortener design, told through Uber Eats'
 tracking and promo links, for engineers preparing for system design interviews. It is a **draft with a stand-in
 voice**: the real voice replaces the clips later and every cue moves with it, so all timing must come from word cues.
 
@@ -56,7 +56,7 @@ interview," → `S.dimMain(tipAt)` and `S.tip(tipAt, '<short rule>')` with the t
   travels over text. Time only from cues; start motion 0.05–0.4 s before the word. No randomness at seek time.
 - Facts must match the article (`/home/user/prototype-katta-api/content/articles/interview-questions/url-shortener.json`):
   Priya (New York), Leo (rider), Amara (London), Arjun (Mumbai), order 9101, `zot.to/4fRk2QxT9mb`,
-  `zot.to/pizza-friday`, `https://www.zotato.com/offers/pizza-friday`, regions Virginia, Frankfurt, Mumbai, the numbers
+  `zot.to/pizza-friday`, `https://www.ubereats.example/offers/pizza-friday`, regions Virginia, Frankfurt, Mumbai, the numbers
   above, blocks of 10,000, 4 random characters, 1 chance in 14.8 million, 20 million rows ≈ 10 GB, s-maxage=60.
   Only documentation IP addresses if any (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24).
 - No assistant or model names, no other learning sites' names, anywhere.

@@ -18,7 +18,7 @@ SCENES['s06-redirect'] = S => {
         <div class="kind" style="position:absolute;left:54px;top:${y + 34}px;font:500 30px/1 var(--mono);color:var(--ink-3)">${l ? 'temporary' : 'permanent'}</div>
         ${node('ph', NX[0], y, K.icon('phone', 40, 'var(--sky-edge)', 2), 'Priya', 'var(--sky)', 'rgba(61,181,255,.12)')}
         ${node('zt', NX[1], y, '', '<span style="font:600 36px/1 var(--mono)">zot.to</span>', 'var(--mint)', '#1F2B27')}
-        ${node('zc', NX[2], y, '', '<span style="font:600 32px/1 var(--mono)">zotato.com</span>', 'rgba(255,255,255,.22)', 'var(--sunken)', 270)}
+        ${node('zc', NX[2], y, '', '<span style="font:600 32px/1 var(--mono)">ubereats.example</span>', 'rgba(255,255,255,.22)', 'var(--sunken)', 270)}
         <div class="cnt" style="position:absolute;left:1510px;top:${y - 64}px;width:180px;text-align:center"><div style="font:500 28px/1 var(--mono);color:var(--ink-3)">counted</div><div class="cn" style="font:600 84px/1 var(--mono);margin-top:10px">0</div></div>
       </div>`;
     });
@@ -60,7 +60,7 @@ SCENES['s06-redirect'] = S => {
       code[1].style.color = l2 > .5 ? 'var(--acc-edge)' : '#fff';
       lane[0].querySelector('.kind').style.opacity = P(t, tPerm - .1, .5); lane[1].querySelector('.kind').style.opacity = P(t, C('is temporary') - .1, .5);
       $('mem').style.opacity = P(t, tRem - .2, .5) * lerp(.45, 1, act0); $('mem').style.transform = `translateY(${(1 - P(t, tRem - .2, .5)) * 14}px)`;
-      // the bypass: the remembered 301 goes straight to zotato.com
+      // the bypass: the remembered 301 goes straight to ubereats.example
       const ad = P(t, tNext - .2, 1.2, ease.io2);
       arc.style.strokeDasharray = `${(arcLen * ad).toFixed(1)} 9999`; arc.style.opacity = (ad > .01 ? 1 : 0) * lerp(.45, 1, act0);
       if (ad >= 1) arc.style.strokeDasharray = '10 10';
@@ -86,17 +86,17 @@ SCENES['s06-redirect'] = S => {
       $('nl').style.opacity = P(t, tNoLonger - .2, .5) * lerp(.45, 1, act0);
     });
   }
-  // ============================================================ B: the rule, and Zotato's choice
+  // ============================================================ B: the rule, and Uber Eats' choice
   {
     const tIn = tStd - .1;
-    const t1 = C('a three oh one may'), t2 = C('but a three oh two'), tCtrl = C('That gives Zotato'), tEvery = C('for every link'), tTr = C('never cached'), tPr = C('cached for a minute');
+    const t1 = C('a three oh one may'), t2 = C('but a three oh two'), tCtrl = C('That gives Uber Eats'), tEvery = C('for every link'), tTr = C('never cached'), tPr = C('cached for a minute');
     const rule = (id, code, txt, y, col, bg) => `<div id="${id}" style="position:absolute;left:56px;right:56px;top:${y}px;height:96px;border-radius:22px;background:var(--sunken);display:flex;align-items:center;gap:30px;padding:0 30px"><span style="font:600 50px/1 var(--mono);padding:10px 20px;border-radius:16px;background:${bg};color:${col}">${code}</span><span style="font:600 42px/1 var(--sans);letter-spacing:-.02em">${txt}</span></div>`;
     const ch = (id, icon, who, hdr, note, y) => `<div id="${id}" style="position:absolute;left:56px;right:56px;top:${y}px;height:96px;display:flex;align-items:center;gap:26px"><span style="display:flex;align-items:center;gap:14px;width:300px;font:600 38px/1 var(--sans);letter-spacing:-.02em">${K.icon(icon, 40, 'var(--ink-3)', 2)}${who}</span><span class="hv" style="font:500 36px/1 var(--mono);padding:18px 26px;border-radius:18px;background:rgba(61,220,151,.12);border:2px solid rgba(61,220,151,.5);color:var(--mint-edge)">${hdr}</span><span style="font:500 30px/1 var(--mono);color:var(--ink-3)">${note}</span></div>`;
     const html = `<div style="position:absolute;left:58px;top:44px;font:600 30px/1 var(--mono);letter-spacing:.12em;color:var(--ink-3)">THE HTTP STANDARD</div>
       ${rule('r1', '301', 'may be cached by default', 100, 'var(--alert)', 'var(--alert-soft)')}
       ${rule('r2', '302', 'cached only when the response says so', 214, 'var(--mint-edge)', 'rgba(61,220,151,.14)')}
       <div id="dv" style="position:absolute;left:56px;right:56px;top:350px;height:2px;background:rgba(255,255,255,.1)"></div>
-      <div id="ev" style="position:absolute;left:58px;top:384px;font:600 52px/1 var(--sans);letter-spacing:-.03em">Zotato: <span style="font-family:var(--mono);color:var(--acc-edge)">302</span> for every link</div>
+      <div id="ev" style="position:absolute;left:58px;top:384px;font:600 52px/1 var(--sans);letter-spacing:-.03em">Uber Eats: <span style="font-family:var(--mono);color:var(--acc-edge)">302</span> for every link</div>
       ${ch('c1', 'lock', 'tracking link', 'Cache-Control: private, no-store', 'never cached', 480)}
       ${ch('c2', 'bell', 'promo link', 'Cache-Control: max-age=0, s-maxage=60', 'CDN: 60 s', 590)}`;
     const card = S.mk(html, 'left:160px;top:160px;width:1600px;height:730px', S.main, 'card');

@@ -1,7 +1,7 @@
 # Render brief: narrated video "API design: the contract every app depends on" (concepts/api-design)
 
 Goal: a 1920×1080 narrated video of the whole article, about 9 to 10 minutes in 11 chapters, that teaches how to
-design and defend an API in a system design interview, told through Priya's Zotato order 9101. Work in
+design and defend an API in a system design interview, told through Priya's Uber Eats order 9101. Work in
 `/home/user/prototype-katta-web/tools/video/api-design` (call it HERE). It is a copy of
 `/home/user/prototype-katta-web/tools/video/networking-essentials` (read its `render/` code and scenes, and copy their
 patterns). Keep HERE self-contained with the same layout. Do not commit, push or touch any git work. Renders run with

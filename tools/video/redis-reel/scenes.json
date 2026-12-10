@@ -11,14 +11,14 @@
     "fps": 30,
     "holdAfterVoice": 1.6
   },
-  "narration": "Your Redis cache fills up, and new writes start failing. That's the default. Zotato caches restaurant menus in Redis, with a max memory limit. When memory runs out, the default policy, no eviction, removes nothing. New writes get an out of memory error. Reads still work. The fix, for a cache: all keys LRU. Redis samples a few keys and removes the one read longest ago, so the write goes through. In a system design interview, say what happens at the limit. Learn it free, at tech dot katta dot cc.",
+  "narration": "Your Redis cache fills up, and new writes start failing. That's the default. Uber Eats caches restaurant menus in Redis, with a max memory limit. When memory runs out, the default policy, no eviction, removes nothing. New writes get an out of memory error. Reads still work. The fix, for a cache: all keys LRU. Redis samples a few keys and removes the one read longest ago, so the write goes through. In a system design interview, say what happens at the limit. Learn it free, at tech dot katta dot cc.",
   "captions": [
     "Your Redis cache",
     "fills up,",
     "and new writes",
     "start failing.",
     "That's the default.",
-    "Zotato caches",
+    "Uber Eats caches",
     "restaurant menus",
     "in Redis,",
     "with a max",
@@ -61,7 +61,7 @@
     },
     {
       "at": "4.5",
-      "words": "Zotato caches restaurant menus in Redis, with a max memory limit.",
+      "words": "Uber Eats caches restaurant menus in Redis, with a max memory limit.",
       "visual": "Card: 'policy noeviction'; twelve menu:N blocks fill a dashed frame one by one; 'max memory' under it."
     },
     {

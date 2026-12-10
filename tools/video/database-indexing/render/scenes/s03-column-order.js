@@ -2,7 +2,7 @@ SCENES['s03-column-order'] = S => {
   const { P, ease, lerp, clamp } = S, C = S.cue;
   S.chapterHold = 0.9;
   const tipAt = C('In the interview');
-  const tB = C('An index on customer id alone') - .15, tC = C('So Zotato builds') - .15, tD = C('It is sorted by customer') - .15, tE = C('But column order') - .15, tR = C('So put the equals') - .2;
+  const tB = C('An index on customer id alone') - .15, tC = C('So Uber Eats builds') - .15, tD = C('It is sorted by customer') - .15, tE = C('But column order') - .15, tR = C('So put the equals') - .2;
 
   // ============================================================ A: what the query asks
   {

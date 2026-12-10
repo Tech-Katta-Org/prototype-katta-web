@@ -9,11 +9,11 @@
   {
    "id": "s00-open",
    "heading": "Friday evening in New York",
-   "narration": "It is Friday evening in New York. Priya opens the Zotato app. Her session, her cart, and tonight's top restaurants appear before she can blink. None of them came from the database. They came from Redis, in under a millisecond each. This video shows what Redis is, what to use it for, and what to say about it in a system design interview.",
+   "narration": "It is Friday evening in New York. Priya opens the Uber Eats app. Her session, her cart, and tonight's top restaurants appear before she can blink. None of them came from the database. They came from Redis, in under a millisecond each. This video shows what Redis is, what to use it for, and what to say about it in a system design interview.",
    "visuals": [
     "Title card 'Friday evening in New York', then docks.",
-    "Left: a phone with the Zotato app; 'Hi, Priya', 'Cart · 2 dishes' and 'Top tonight' (restaurants 42, 7, 19) fill in as they are named.",
-    "Right: Zotato API (Virginia) → Redis (peach, 'in memory'); a dot travels there and back for each of sess:77, cart:77, top:nyc. The database dims: 'not touched'. '< 1 ms each'.",
+    "Left: a phone with the Uber Eats app; 'Hi, Priya', 'Cart · 2 dishes' and 'Top tonight' (restaurants 42, 7, 19) fill in as they are named.",
+    "Right: Uber Eats API (Virginia) → Redis (peach, 'in memory'); a dot travels there and back for each of sess:77, cart:77, top:nyc. The database dims: 'not touched'. '< 1 ms each'.",
     "Title: 'Redis', then three pills: what it is / what to use it for / what to say in the interview; Tech Katta wordmark."
    ]
   },
@@ -45,9 +45,9 @@
   {
    "id": "s03-cache",
    "heading": "3. Redis as a cache",
-   "narration": "The most common job is a cache. Restaurant forty-two's menu lives in Zotato's database. Building it takes a few joins and several milliseconds. The usual pattern is called cache-aside, and the app does the work. It asks Redis first. On a miss, it reads the database, stores the result in Redis with an expiry, and answers. Everyone after that gets a hit, in well under a millisecond. Every copy can go stale. The expiry limits how stale. And when the restaurant changes a price, the app updates the database, then deletes the key, so the next read fetches the new menu. Delete the key, don't overwrite it: two writers racing to overwrite can leave the older value behind. One more trap. When a popular key expires, hundreds of requests miss together and all hit the database at once. Add a little randomness to expiries, and let one request refill the key. In the interview, say cache-aside, and say how a change reaches the cache.",
+   "narration": "The most common job is a cache. Restaurant forty-two's menu lives in Uber Eats' database. Building it takes a few joins and several milliseconds. The usual pattern is called cache-aside, and the app does the work. It asks Redis first. On a miss, it reads the database, stores the result in Redis with an expiry, and answers. Everyone after that gets a hit, in well under a millisecond. Every copy can go stale. The expiry limits how stale. And when the restaurant changes a price, the app updates the database, then deletes the key, so the next read fetches the new menu. Delete the key, don't overwrite it: two writers racing to overwrite can leave the older value behind. One more trap. When a popular key expires, hundreds of requests miss together and all hit the database at once. Add a little randomness to expiries, and let one request refill the key. In the interview, say cache-aside, and say how a change reaches the cache.",
    "visuals": [
-    "Card 'Zotato's database': restaurants, dishes, prices JOIN into 'Restaurant 42's menu'; 'several ms, every time' in red.",
+    "Card 'Uber Eats' database': restaurants, dishes, prices JOIN into 'Restaurant 42's menu'; 'several ms, every time' in red.",
     "Figure redis-cache, step by step: miss; read the database and SET … EX 300; the next readers hit; price change: UPDATE, then DEL menu:42.",
     "Card 'Overwrite: two writers race': Writer A (v1, before the change) and Writer B (v2, after); B's SET lands first, A's last: Redis shows v1 in red. 'DEL instead: the next read loads the new menu'.",
     "Card 'A popular key expires': many requests miss at Redis ('expired') and hit the database ('overloaded'); fixes appear: 'Spread the expiries: EX 300 + a few random seconds' and 'One request refills the key; the others wait for it' (one dot goes on, the rest wait).",
@@ -68,9 +68,9 @@
   {
    "id": "s05-persistence",
    "heading": "5. Keeping data across a restart",
-   "narration": "Memory empties when Redis stops. For a cache, that's fine: it refills from the database. For Priya's cart, Zotato wants it back. Redis can write to disk in two ways. A snapshot writes the whole dataset to one file, for example every sixty seconds. It loads fast, but a crash loses everything since the last snapshot. Crash at fifty seconds, and fifty seconds of writes are gone. The append-only file logs every write and flushes it to disk once a second. A crash loses about the last second. You can run both together. Writing a snapshot needs a fork, and with a large dataset the fork can pause Redis briefly, so leave memory to spare. In the interview, say what a crash loses, and keep data you can't lose in a database.",
+   "narration": "Memory empties when Redis stops. For a cache, that's fine: it refills from the database. For Priya's cart, Uber Eats wants it back. Redis can write to disk in two ways. A snapshot writes the whole dataset to one file, for example every sixty seconds. It loads fast, but a crash loses everything since the last snapshot. Crash at fifty seconds, and fifty seconds of writes are gone. The append-only file logs every write and flushes it to disk once a second. A crash loses about the last second. You can run both together. Writing a snapshot needs a fork, and with a large dataset the fork can pause Redis briefly, so leave memory to spare. In the interview, say what a crash loses, and keep data you can't lose in a database.",
    "visuals": [
-    "Card 'Redis restarts' with 'memory: empty': menu:42 (✓ fine: it refills from the database) and cart:77 (✗ Zotato wants it back).",
+    "Card 'Redis restarts' with 'memory: empty': menu:42 (✓ fine: it refills from the database) and cart:77 (✗ Uber Eats wants it back).",
     "Figure redis-persist: the crash at 0:50; snapshots every 60 s lose 50 s; the append-only file (everysec) loses about 1 s.",
     "Card 'Snapshot + append-only file, together': Redis forks a copy that writes dump.rdb; 'pauses briefly'; a memory bar with hatched room for pages changed meanwhile.",
     "Tip: 'Say what a crash loses. Keep data you can't lose in a database.'"
@@ -102,9 +102,9 @@
   {
    "id": "s08-regions",
    "heading": "8. One Redis per region",
-   "narration": "Zotato runs in three regions: Virginia for the US, Frankfurt for Europe, and Mumbai for Asia. Each region runs its own Redis, next to its own servers. A call inside a region takes under a millisecond. The same call from Frankfurt to Virginia crosses the Atlantic: about ninety milliseconds. That is slower than the database query the cache was saving. So a cache lives in the region that reads it. A customer in London reads Frankfurt's Redis. When a change must reach every region, like switching a feature off, publish it once, and let each region delete its own copy. In the interview, put Redis in each region, next to the servers that read it.",
+   "narration": "Uber Eats runs in three regions: Virginia for the US, Frankfurt for Europe, and Mumbai for Asia. Each region runs its own Redis, next to its own servers. A call inside a region takes under a millisecond. The same call from Frankfurt to Virginia crosses the Atlantic: about ninety milliseconds. That is slower than the database query the cache was saving. So a cache lives in the region that reads it. A customer in London reads Frankfurt's Redis. When a change must reach every region, like switching a feature off, publish it once, and let each region delete its own copy. In the interview, put Redis in each region, next to the servers that read it.",
    "visuals": [
-    "Card 'Zotato's three regions': pins for Virginia (for the US), Frankfurt (for Europe), Mumbai (for Asia) appear as named; each gets 'API' and 'Redis' pills.",
+    "Card 'Uber Eats' three regions': pins for Virginia (for the US), Frankfurt (for Europe), Mumbai (for Asia) appear as named; each gets 'API' and 'Redis' pills.",
     "Figure redis-regions: every read stays in its region (< 1 ms); Frankfurt → Virginia's Redis ~90 ms; back to reads in region for London → Frankfurt; a feature switch is published once and each region deletes its own copy.",
     "Tip: 'Put Redis in each region, next to the servers that read it.'"
    ]

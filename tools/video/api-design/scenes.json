@@ -5,9 +5,9 @@
     {
       "id": "s00-open",
       "heading": "The contract every app depends on",
-      "narration": "Priya is in New York. She orders dinner on Zotato: two pizzas and a tiramisu, $24.90. Her app never touches Zotato's database. It only talks to an API. This video shows how to design that API, and what to say about it in a system design interview.",
+      "narration": "Priya is in New York. She orders dinner on Uber Eats: two pizzas and a tiramisu, $24.90. Her app never touches Uber Eats' database. It only talks to an API. This video shows how to design that API, and what to say about it in a system design interview.",
       "visuals": [
-        "Phone mock-up (sky) centre-left: Zotato app, Casa Verde, 2 pizzas + 1 tiramisu, total $24.90, a 'Place order' button that gets tapped.",
+        "Phone mock-up (sky) centre-left: Uber Eats app, Casa Verde, 2 pizzas + 1 tiramisu, total $24.90, a 'Place order' button that gets tapped.",
         "Right: a wall (the API, lilac) between the phone and a dimmed backend (Orders, Payments, database). The request dot stops at the API wall; 'API' label glows.",
         "Title card: 'API design' / 'the contract every app depends on'."
       ]
@@ -15,7 +15,7 @@
     {
       "id": "s01-contract",
       "heading": "1. The contract comes first",
-      "narration": "An API is a contract. These are the requests you may send, and this is what comes back. The code behind it can change in a week. The contract is much harder to change, because apps, partners, and old versions of the app all depend on it. So start with the callers. Zotato has four: Priya's customer app, the restaurant's tablet, the rider app on Leo's phone, and partners, who write code against your API without ever seeing yours. Then turn each requirement into an endpoint. List restaurants. Read a menu. Place an order. Read the order. Cancel it. Let Leo mark it delivered. Add one line on who may call, and one on retries. In the interview, keep this step to about five minutes, and make every endpoint trace back to a requirement.",
+      "narration": "An API is a contract. These are the requests you may send, and this is what comes back. The code behind it can change in a week. The contract is much harder to change, because apps, partners, and old versions of the app all depend on it. So start with the callers. Uber Eats has four: Priya's customer app, the restaurant's tablet, the rider app on Leo's phone, and partners, who write code against your API without ever seeing yours. Then turn each requirement into an endpoint. List restaurants. Read a menu. Place an order. Read the order. Cancel it. Let Leo mark it delivered. Add one line on who may call, and one on retries. In the interview, keep this step to about five minutes, and make every endpoint trace back to a requirement.",
       "visuals": [
         "A contract card: 'You send' / 'You get back'; the code behind it shimmers and changes (version chips), the contract stays fixed.",
         "Four caller cards light up in turn: Customer app (Priya), Restaurant tablet (Casa Verde), Rider app (Leo), Partners.",
@@ -63,10 +63,10 @@
     {
       "id": "s05-patterns",
       "heading": "5. Everyday API patterns",
-      "narration": "A few patterns appear in almost every API. First, lists come in pages. Casa Verde has forty thousand orders. Offset paging counts rows, so when a new order arrives, the next page repeats one. A cursor remembers the last order seen, and asks for the ones after it. Nothing repeats, and the database jumps straight there. Second, retries that can't double charge. Priya taps place order, and her train enters a tunnel. The order was created, but the answer was lost, so the app retries. It sends the same idempotency key, and Zotato returns the stored result. One order, one charge. Third, two edits at once. Sofia changes a price while her manager renames the dish. Each write says which version it was based on. The second one fails with four twelve, and reloads first, so no change is lost. In the interview, say paginated on every list, and put a key on every write that costs money.",
+      "narration": "A few patterns appear in almost every API. First, lists come in pages. Casa Verde has forty thousand orders. Offset paging counts rows, so when a new order arrives, the next page repeats one. A cursor remembers the last order seen, and asks for the ones after it. Nothing repeats, and the database jumps straight there. Second, retries that can't double charge. Priya taps place order, and her train enters a tunnel. The order was created, but the answer was lost, so the app retries. It sends the same idempotency key, and Uber Eats returns the stored result. One order, one charge. Third, two edits at once. Sofia changes a price while her manager renames the dish. Each write says which version it was based on. The second one fails with four twelve, and reloads first, so no change is lost. In the interview, say paginated on every list, and put a key on every write that costs money.",
       "visuals": [
         "Pagination: page 1 shows orders 50-46; order 51 arrives; offset page 2 repeats 46 (red); cursor page 2 continues at 45 (green).",
-        "Retry: phone -> Zotato with 'Idempotency-Key: 5d2e…'; order created; the reply is lost in a tunnel (red X); retry with the same key; key table returns the stored 201; 'Charged once: $24.90'.",
+        "Retry: phone -> Uber Eats with 'Idempotency-Key: 5d2e…'; order created; the reply is lost in a tunnel (red X); retry with the same key; key table returns the stored 201; 'Charged once: $24.90'.",
         "Two edits: Sofia (price $11.50) and manager (rename) both read v17; Sofia's If-Match v17 -> 200, v18; manager's If-Match v17 -> 412, reload.",
         "Tip card: 'Paginate every list. A key on every write that costs money.'"
       ]
@@ -74,7 +74,7 @@
     {
       "id": "s06-change",
       "heading": "6. Changing an API without breaking apps",
-      "narration": "Old apps keep calling. When Zotato ships a new version, older ones stay on phones for years, and a partner's code was written two years ago. So add, don't rename. A new optional field is invisible to old apps. Renaming a field breaks every phone that hasn't updated. Zotato also deploys region by region: Virginia, then Frankfurt, then Mumbai. For an hour, two versions run side by side, so a change must work in both directions. Add the field first, and use it in the apps later. When you truly must break something, start version two, keep version one running, and announce the date it ends, with a Sunset header. In the interview, put version one in the URL, and if asked, say you add, and never rename.",
+      "narration": "Old apps keep calling. When Uber Eats ships a new version, older ones stay on phones for years, and a partner's code was written two years ago. So add, don't rename. A new optional field is invisible to old apps. Renaming a field breaks every phone that hasn't updated. Uber Eats also deploys region by region: Virginia, then Frankfurt, then Mumbai. For an hour, two versions run side by side, so a change must work in both directions. Add the field first, and use it in the apps later. When you truly must break something, start version two, keep version one running, and announce the date it ends, with a Sunset header. In the interview, put version one in the URL, and if asked, say you add, and never rename.",
       "visuals": [
         "Three phones: app 3.1, 4.0, 5.2, all calling GET /v1/orders/9101; a partner server too.",
         "Response JSON: adding eta_range keeps all ticks green; renaming eta -> arrival turns two phones red.",

@@ -48,7 +48,7 @@ SCENES['s01-contract'] = S => {
       ['store', 'Restaurant tablet', 'Casa Verde: accept, mark ready', C("the restaurant's tablet"), 'lilac'],
       ['pin', 'Rider app', 'Leo: pick up, deliver', C('the rider app'), 'lilac'],
       ['server', 'Partners', 'their own code, written against yours', C('and partners'), 'lilac']];
-    let html = `<div style="position:absolute;left:44px;top:34px;font:600 44px/1 var(--sans);letter-spacing:-.02em">Zotato has four callers</div>`;
+    let html = `<div style="position:absolute;left:44px;top:34px;font:600 44px/1 var(--sans);letter-spacing:-.02em">Uber Eats has four callers</div>`;
     cs.forEach((c, i) => { html += `<div id="c${i}" style="position:absolute;left:${44 + i * 356}px;top:120px;width:332px;height:380px;border-radius:26px;background:var(--sunken);border:2px solid rgba(255,255,255,.14);padding:34px 28px">
       <div style="width:96px;height:96px;border-radius:26px;background:rgba(${c[4] === 'sky' ? '61,181,255' : '201,139,255'},.14);display:flex;align-items:center;justify-content:center;color:var(--${c[4]}-edge);margin-bottom:28px">${K.icon(c[0], 54)}</div>
       <div style="font:600 40px/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:16px">${c[1]}</div>

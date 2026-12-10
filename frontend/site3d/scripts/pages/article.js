@@ -52,7 +52,7 @@ function block(b, a, nested = false) {
     case 'more': return `<details class="more"><summary>${inline(b.label)}</summary><div>${(b.body || []).map((x) => block(x, a, true)).join('')}</div></details>`;
     // the article's example system: a plain paragraph, its parts in a fold for whoever wants them (no card above the first section)
     case 'example': { const e = a.example; if (!e) return ''; return `<p class="example-line">${inline(e.text)}</p>
-      ${e.parts?.length ? `<details class="more example-parts"><summary>${esc(e.name)}'s parts</summary><div><dl>${e.parts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl></div></details>` : ''}`; }
+      ${e.parts?.length ? `<details class="more example-parts"><summary>${esc(e.name)}${/s$/.test(e.name) ? "'" : "'s"} parts</summary><div><dl>${e.parts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl></div></details>` : ''}`; }
     // a "try it" box: never one that opens a challenge (challenges left the site on 2026-12-05), and none on a problem's guide, whose
     // first screen already has "Solve it on the canvas" (SITE-REVIEW.md round 2)
     case 'lab': if (/^\/problems\/challenge\//.test(labHref(b)) || (a.section === 'interview-questions' && a.group !== 'start')) return '';

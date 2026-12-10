@@ -26,7 +26,7 @@ WRAP = '()[]"\'\u201c\u201d\u2018\u2019'
 def sentences(text):
     """Split narration into sentences on whole words, so the words written always equal text.split(): a sentence
     ends at a word ending in . ? ! or an ellipsis (closing quotes or brackets allowed), unless the word is an
-    abbreviation in ABBR (e.g., i.e.). Dots inside a word (api.zotato.com, 192.168.1.1, 2.5) never split it."""
+    abbreviation in ABBR (e.g., i.e.). Dots inside a word (api.ubereats.example, 192.168.1.1, 2.5) never split it."""
     out, cur = [], []
     for w in text.split():
         cur.append(w)

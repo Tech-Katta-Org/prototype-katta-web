@@ -51,7 +51,7 @@ SCENES['s05-relations'] = S => {
     S.rv(card, tC - .1, { tilt: true, out: tD - .3, d: .8 });
     const $ = id => card.querySelector('#' + id);
     K.show(S, $('o'), tC + .2, { dx: -20, dy: 0 });
-    const tK = C('Zotato keeps deliveries apart');
+    const tK = C('Uber Eats keeps deliveries apart');
     K.show(S, $('v'), tK - .2, { dx: 20, dy: 0 }); K.draw(S, $('c0'), tK, .5); K.show(S, $('ds'), C('because another service') - .1, { dy: 14 });
   }
 

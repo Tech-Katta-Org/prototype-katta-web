@@ -2,7 +2,7 @@ SCENES['s07-lsm'] = S => {
   const { P, ease, lerp, clamp } = S, C = S.cue;
   S.chapterHold = 0.9;
   const tipAt = C('In the interview');
-  const tB = C('A B-tree would put') - .15, tC = C('So Zotato keeps') - .15, tD = C('The price is on the read') - .2, tE = C('A hash index jumps') - .2;
+  const tB = C('A B-tree would put') - .15, tC = C('So Uber Eats keeps') - .15, tD = C('The price is on the read') - .2, tE = C('A hash index jumps') - .2;
 
   // ============================================================ A: 50,000 riders, 12,500 writes a second
   {

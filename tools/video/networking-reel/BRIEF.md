@@ -34,7 +34,7 @@ Outputs:
 1. 0–2.5 s HOOK "Your app is slow before your server even starts.": huge two-line text (≈96–110 px, white, the key
    words "before your server" in the lilac pastel), lands on frame 1 (no fade from black: the first frame must already
    show the hook, it is what people see while scrolling). Subtle motion (scale 1.04 → 1, glow).
-2. "Priya taps Track.": a phone mock-up (Zotato app, order #9101, "Track order" button gets a tap ripple). Small
+2. "Priya taps Track.": a phone mock-up (Uber Eats app, order #9101, "Track order" button gets a tap ripple). Small
    label "New York" on the phone.
 3. "four round trips": a vertical swim lane, Phone (top) ↔ Server · Virginia (bottom), or left/right lanes stacked in
    the vertical frame. A big counter "4 round trips".

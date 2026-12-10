@@ -11,13 +11,13 @@
   "fps": 30,
   "holdAfterVoice": 1.6
  },
- "narration": "One number is making your click counts wrong. Priya taps a Zotato promo link. Then, she taps it again. With a three oh one, her browser remembers the answer. The second tap goes straight to the page, and Zotato never sees it. One click counted, not two. The fix? Send a three oh two, so every tap comes back, and let a cache carry the load. In a system design interview, choose three oh two, and say why. Learn it free, at tech dot katta dot cc.",
+ "narration": "One number is making your click counts wrong. Priya taps an Uber Eats promo link. Then, she taps it again. With a three oh one, her browser remembers the answer. The second tap goes straight to the page, and Uber Eats never sees it. One click counted, not two. The fix? Send a three oh two, so every tap comes back, and let a cache carry the load. In a system design interview, choose three oh two, and say why. Learn it free, at tech dot katta dot cc.",
  "captions": [
   "One number",
   "is making your",
   "click counts wrong.",
   "Priya taps",
-  "a Zotato promo link.",
+  "an Uber Eats promo link.",
   "Then, she taps",
   "it again.",
   "With a 301,",
@@ -25,7 +25,7 @@
   "remembers the answer.",
   "The second tap",
   "goes straight to the page,",
-  "and Zotato",
+  "and Uber Eats",
   "never sees it.",
   "One click counted,",
   "not two.",
@@ -50,18 +50,18 @@
   },
   {
    "at": "2.5",
-   "words": "Priya taps a Zotato promo link. Then, she taps it again.",
-   "visual": "Phone mock-up (Zotato email, '$5 off: zot.to/pizza-friday' button), 'New York' pill; tap ripple on each 'taps' (two taps), a small 'tap 1' / 'tap 2' badge."
+   "words": "Priya taps an Uber Eats promo link. Then, she taps it again.",
+   "visual": "Phone mock-up (Uber Eats email, '$5 off: zot.to/pizza-friday' button), 'New York' pill; tap ripple on each 'taps' (two taps), a small 'tap 1' / 'tap 2' badge."
   },
   {
    "at": "6.5",
    "words": "With a 301, her browser remembers the answer.",
-   "visual": "Big '301' (190 px mono, white) with 'Moved Permanently' under it; the phone's browser gets a small 'remembered' memory chip ('zot.to/pizza-friday → zotato.com')."
+   "visual": "Big '301' (190 px mono, white) with 'Moved Permanently' under it; the phone's browser gets a small 'remembered' memory chip ('zot.to/pizza-friday → ubereats.example')."
   },
   {
    "at": "9.7",
-   "words": "The second tap goes straight to the page, and Zotato never sees it.",
-   "visual": "Vertical path: Phone at the top, 'zot.to' in the middle, 'zotato.com' at the bottom. Tap 1 dot goes through zot.to (+1); tap 2 dot curves around zot.to straight to zotato.com; zot.to dims, a crossed eye or 'never sees it' label in red."
+   "words": "The second tap goes straight to the page, and Uber Eats never sees it.",
+   "visual": "Vertical path: Phone at the top, 'zot.to' in the middle, 'ubereats.example' at the bottom. Tap 1 dot goes through zot.to (+1); tap 2 dot curves around zot.to straight to ubereats.example; zot.to dims, a crossed eye or 'never sees it' label in red."
   },
   {
    "at": "13.6",

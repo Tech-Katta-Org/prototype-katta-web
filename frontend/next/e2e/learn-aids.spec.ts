@@ -33,7 +33,7 @@ test("/guides lists five guides; each guide has when to pick which, a table, an 
   await page.locator(".shelf a", { hasText: "Redis or Kafka?" }).click();
   await expect(page.locator("h1")).toContainText("Redis or Kafka?");
   await expect(page.locator("table")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "At Zotato" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "At Uber Eats" })).toBeVisible();
   const hrefs = await page.locator(".guide .shelf a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
   expect(hrefs.length).toBeGreaterThanOrEqual(3);
   for (const h of hrefs) expect((await request.get(h)).status(), h).toBe(200);

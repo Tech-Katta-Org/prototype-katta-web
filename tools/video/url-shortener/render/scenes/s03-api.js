@@ -16,7 +16,7 @@ SCENES['s03-api'] = S => {
     const tIn = 2.1, tOut = tGet - .3;
     const L = [
       ['<span style="color:var(--acc-edge)">POST</span>&nbsp;/links', '', C('A POST')],
-      ['{ "url":     "https://www.zotato.com/offers/pizza-friday",', '', C('the long URL')],
+      ['{ "url":     "https://www.ubereats.example/offers/pizza-friday",', '', C('the long URL')],
       ['  "alias":   "pizza-friday",', 'optional', C('custom name')],
       ['  "expires": "2026-12-31",', 'optional', C('an expiry date')],
       ['  "private": false }', 'optional', C('whether the link')],
@@ -36,7 +36,7 @@ SCENES['s03-api'] = S => {
   {
     const tIn = tGet - .1, tOut = tTable - .3;
     const R = [
-      ['302', 'Location: https://www.zotato.com/offers/pizza-friday', C('a redirect')],
+      ['302', 'Location: https://www.ubereats.example/offers/pizza-friday', C('a redirect')],
       ['404', 'the code never existed', C('a four oh four')],
       ['410', 'the link has expired', C('a four ten')],
     ];

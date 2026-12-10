@@ -1,4 +1,4 @@
-// Decision guides (/guides and /guides/<slug>): when to pick which, a small table, a worked Zotato example, and links to the articles and a problem.
+// Decision guides (/guides and /guides/<slug>): when to pick which, a small table, a worked Uber Eats example, and links to the articles and a problem.
 // The text comes from the API (content/guides.json); the same text is in the page's HTML for search engines (hosting/learn-html.mjs).
 import { API } from '../articles.js';
 import { footer } from './landing.js';
@@ -41,7 +41,7 @@ export function mount(view) {
       if (!alive) return;
       view.innerHTML = j?.guides ? `<section class="page narrow guides">${crumbs('<span>Guides</span>')}
         <h1 class="headline"><span class="thin">Which one</span><span class="heavy accent">should you pick?</span></h1>
-        <p class="lead">Five choices that come up in every design interview: when to pick which, a small table, and a worked example from Zotato.</p>
+        <p class="lead">Five choices that come up in every design interview: when to pick which, a small table, and a worked example from Uber Eats.</p>
         <ul class="shelf">${j.guides.map((g) => `<li><a href="/guides/${esc(g.slug)}"><b>${esc(g.title)}</b><span class="muted">${esc(g.dek)}</span></a></li>`).join('')}</ul>
         <p class="actions"><a class="btn dark" href="/drills">Try the one-minute drills<span class="chip">→</span></a></p></section>${footer()}` : fail('The guides could not be loaded.');
     });

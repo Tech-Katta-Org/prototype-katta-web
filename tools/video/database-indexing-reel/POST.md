@@ -14,7 +14,7 @@ LinkedIn. The draft has a stand-in voice; post only the version with the real vo
 Your index is there. The database isn't using it. 🔍
 
 Priya opens My orders.
-1️⃣ Zotato indexed customer id, then created at
+1️⃣ Uber Eats indexed customer id, then created at
 2️⃣ Her latest 20 orders sit together: one jump and 20 steps
 3️⃣ Ask for every order since 7 pm and the index can't find them: they are spread through every customer's block
 

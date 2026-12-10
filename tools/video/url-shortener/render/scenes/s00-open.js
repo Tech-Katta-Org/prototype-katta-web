@@ -11,7 +11,7 @@ SCENES['s00-open'] = S => {
     <div style="position:absolute;inset:0;border-radius:66px;background:#0B0B11;border:2px solid rgba(255,255,255,.13);box-shadow:var(--shadow-lg)"></div>
     <div style="position:absolute;inset:16px;border-radius:52px;background:#17161F;overflow:hidden">
       <div id="msgs" style="position:absolute;inset:0;padding:34px 26px">
-        <div style="display:flex;align-items:center;gap:16px;margin-bottom:30px"><div style="width:58px;height:58px;border-radius:50%;background:rgba(61,181,255,.18);border:2px solid var(--sky);display:flex;align-items:center;justify-content:center;font:600 30px/1 var(--sans);color:var(--sky-edge)">Z</div><div><div style="font:600 36px/1 var(--sans);letter-spacing:-.02em">Zotato</div><div style="font:500 28px/1.2 var(--mono);color:var(--ink-3);margin-top:6px">text message</div></div></div>
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:30px"><div style="width:58px;height:58px;border-radius:50%;background:rgba(61,181,255,.18);border:2px solid var(--sky);display:flex;align-items:center;justify-content:center;font:600 30px/1 var(--sans);color:var(--sky-edge)">Z</div><div><div style="font:600 36px/1 var(--sans);letter-spacing:-.02em">Uber Eats</div><div style="font:500 28px/1.2 var(--mono);color:var(--ink-3);margin-top:6px">text message</div></div></div>
         <div id="bub" style="background:#2A2737;border-radius:30px 30px 30px 10px;padding:24px 24px 26px;position:relative">
           <div style="font:500 32px/1.3 var(--sans);color:var(--ink-2)">Leo is on his way. Track your order:</div>
           <div id="lnk" style="display:inline-block;margin-top:12px;font:500 29px/1.25 var(--mono);color:var(--sky-edge);border-bottom:2px solid rgba(61,181,255,.6);position:relative">zot.to/4fRk2QxT9mb<div id="rip" style="position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:rgba(189,230,255,.5);opacity:0"></div></div>
@@ -20,8 +20,8 @@ SCENES['s00-open'] = S => {
         <div id="touch" style="position:absolute;width:70px;height:70px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:rgba(255,255,255,.18);left:150px;top:268px;opacity:0"></div>
       </div>
       <div id="page" style="position:absolute;inset:0;padding:30px 18px;opacity:0">
-        <div style="height:56px;border-radius:18px;background:#24212F;display:flex;align-items:center;padding:0 14px;font:500 28px/1 var(--mono);color:var(--ink-3);margin-bottom:34px">zotato.com/track/9101</div>
-        <div style="font:600 34px/1 var(--sans);color:var(--ink-3);margin-bottom:14px">Zotato</div>
+        <div style="height:56px;border-radius:18px;background:#24212F;display:flex;align-items:center;padding:0 14px;font:500 28px/1 var(--mono);color:var(--ink-3);margin-bottom:34px">ubereats.example/track/9101</div>
+        <div style="font:600 34px/1 var(--sans);color:var(--ink-3);margin-bottom:14px">Uber Eats</div>
         <div style="font:600 64px/1 var(--sans);letter-spacing:-.04em;margin-bottom:22px">Order 9101</div>
         <div style="display:inline-flex;align-items:center;gap:12px;padding:10px 22px;border-radius:999px;background:rgba(61,181,255,.16);color:var(--sky-edge);font:500 30px/1 var(--mono)"><span id="pdot" style="width:14px;height:14px;border-radius:50%;background:var(--sky)"></span>on its way</div>
         <div style="margin-top:44px;font:500 32px/1.3 var(--sans);color:var(--ink-2)">Leo is on his way</div>
@@ -73,7 +73,7 @@ SCENES['s00-open'] = S => {
   for (let i = 0; i < 7; i++) trail.insertAdjacentHTML('beforeend', `<circle r="${12 - i * 1.4}" fill="rgba(180,243,214,${.5 - i * .06})"/>`);
   const trailEls = [...trail.children];
   const pillReq = K.pill('GET /4fRk2QxT9mb', 'var(--ink)', 'rgba(24,22,32,.94)', 'border:1.5px solid rgba(255,255,255,.25)');
-  const pillRep = K.pill('302 → zotato.com', 'var(--mint-edge)', 'rgba(24,22,32,.94)', 'border:1.5px solid rgba(61,220,151,.55)');
+  const pillRep = K.pill('302 → ubereats.example', 'var(--mint-edge)', 'rgba(24,22,32,.94)', 'border:1.5px solid rgba(61,220,151,.55)');
   const legs = [{ t0: tReq0, t1: tReq1, a: 0, b: 1, html: pillReq }, { t0: tRep0, t1: tRep1, a: 1, b: 0, html: pillRep }];
   let lastHtml = '';
   S.each(t => {

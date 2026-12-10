@@ -38,7 +38,7 @@ export const ids = () => Object.keys(ALL);
 export function run(want) {
   const out = {};
   for (const id of want) { const f = ALL[id]; if (!f) throw new Error("no figure " + id);
-    out[id] = { t: f.title("Zotato"), ar: f.ar, svg: draw(f.C, false, "-" + id), still: draw(f.C, true, "-" + id) }; }
+    out[id] = { t: f.title("Uber Eats"), ar: f.ar, svg: draw(f.C, false, "-" + id), still: draw(f.C, true, "-" + id) }; }
   return out;
 }
 `);

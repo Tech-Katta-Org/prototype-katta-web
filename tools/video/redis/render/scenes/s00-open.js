@@ -5,11 +5,11 @@ SCENES['s00-open'] = S => {
   const tOpen = C('Priya opens'), tSess = C('Her session'), tCart = C('her cart'), tTop = C("tonight's top"), tNone = C('None of them');
   const tRedis = C('They came from Redis'), tMs = C('under a millisecond each'), tOut = C('This video shows');
 
-  // ---------------------------------------------------------------- phone: the Zotato app filling in
+  // ---------------------------------------------------------------- phone: the Uber Eats app filling in
   const phone = S.mk(`
     <div style="position:absolute;inset:0;border-radius:64px;background:#0B0B11;border:2px solid rgba(255,255,255,.13);box-shadow:var(--shadow-lg)"></div>
     <div style="position:absolute;inset:16px;border-radius:50px;background:#17161F;overflow:hidden;padding:34px 26px">
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:30px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--peach),var(--rose))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Zotato</div></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:30px"><div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--peach),var(--rose))"></div><div style="font:600 40px/1 var(--sans);letter-spacing:-.03em">Uber Eats</div></div>
       <div id="r0" style="font:600 34px/1.1 var(--sans);margin-bottom:22px">Hi, Priya</div>
       <div id="r1" style="background:#221F2C;border-radius:22px;padding:18px 22px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center"><span style="font:600 30px/1 var(--sans)">Cart</span><span style="font:500 28px/1 var(--mono);color:var(--ink-2)">2 dishes</span></div>
       <div id="r2" style="font:500 28px/1 var(--mono);color:var(--ink-3);margin-bottom:16px">TOP TONIGHT</div>
@@ -32,7 +32,7 @@ SCENES['s00-open'] = S => {
       <circle id="pk" r="13" fill="#fff"/><circle id="ph" r="28" fill="rgba(255,162,77,.35)"/>
     </svg>
     <div style="position:absolute;left:${APP[0] - 70}px;top:${APP[1] - 70}px;width:140px;height:140px;border-radius:40px;background:rgba(61,181,255,.14);border:2px solid var(--sky);display:flex;align-items:center;justify-content:center;color:var(--sky-edge)">${K.icon('server', 70)}</div>
-    <div style="position:absolute;left:${APP[0] - 130}px;top:${APP[1] + 86}px;width:260px;text-align:center;font:600 34px/1.1 var(--sans)">Zotato API<div style="font:500 28px/1.3 var(--mono);color:var(--ink-3)">Virginia</div></div>
+    <div style="position:absolute;left:${APP[0] - 130}px;top:${APP[1] + 86}px;width:260px;text-align:center;font:600 34px/1.1 var(--sans)">Uber Eats API<div style="font:500 28px/1.3 var(--mono);color:var(--ink-3)">Virginia</div></div>
     <div id="rd" style="position:absolute;left:${RD[0] - 90}px;top:${RD[1] - 90}px;width:340px;height:180px;border-radius:30px;background:rgba(255,162,77,.14);border:2px solid var(--peach);display:flex;align-items:center;gap:22px;padding:0 30px;color:var(--peach-edge)">${K.icon('chip', 84, 'currentColor', 1.5)}<div><div style="font:600 46px/1 var(--sans);color:#fff;letter-spacing:-.02em">Redis</div><div style="font:500 28px/1.3 var(--mono);color:var(--ink-2);margin-top:6px">in memory</div></div></div>
     <div id="db" style="position:absolute;left:${DB[0] - 90}px;top:${DB[1] - 80}px;width:340px;height:160px;border-radius:30px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;gap:22px;padding:0 30px;color:var(--ink-3)">${K.icon('db', 70, 'currentColor', 1.5)}<div style="font:600 40px/1 var(--sans);color:var(--ink-2)">Database</div></div>
     <div id="dbx" style="position:absolute;left:${DB[0] + 280}px;top:${DB[1] - 20}px;font:500 30px/1.2 var(--mono);color:var(--ink-3);white-space:nowrap">not touched</div>

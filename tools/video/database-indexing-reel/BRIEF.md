@@ -17,7 +17,7 @@ finish (check again after a minute) instead of running the setup twice.
   order is the design"). Facts must match it exactly.
 
 ## The script (decided; use these words exactly as the narration)
-"Your index is there. The database isn't using it. Priya opens My orders. Zotato indexed customer id, then created
+"Your index is there. The database isn't using it. Priya opens My orders. Uber Eats indexed customer id, then created
 at. So her latest twenty orders are one jump and twenty steps. Now ask for every order since seven p m. Those orders
 are spread through every customer's block, so the index can't find them. The database reads the whole table: four
 hundred million rows. The fix: put the equality columns first, and the sort or range column last. In a system design
@@ -31,7 +31,7 @@ Header: a label per section ("THE HOOK" not shown; then "STEP 01 OF 03", "STEP 0
    isn't using it." with "isn't using it" in lilac; slow scale 1.04 → 1 and a pulsing lilac glow. No captions during
    the hook.
 2. **"Priya opens My orders."**: a phone mock-up (sky), "My orders" tapped, New York, 7:30 pm.
-3. **STEP 01: "Zotato indexed customer id, then created at."**: headline "One index, / two columns"; mock-up: a code
+3. **STEP 01: "Uber Eats indexed customer id, then created at."**: headline "One index, / two columns"; mock-up: a code
    card `CREATE INDEX ON orders (customer_id, created_at);` with the two columns lighting as spoken.
 4. **STEP 02: "her latest twenty … one jump and twenty steps"**: headline "Her orders / sit together"; mock-up: a
    sorted list in customer blocks (75, 76, 77, 78), 77's block lit lilac, a jump arrow to its end, 20 entries light

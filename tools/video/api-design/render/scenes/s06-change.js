@@ -1,7 +1,7 @@
 SCENES['s06-change'] = S => {
   const { P, ease, lerp } = S, C = S.cue;
   const tipAt = C('In the interview');
-  const tA = Math.max(C('Old apps keep calling') - .2, 2.3), tR = C('Zotato also deploys'), tV = C('When you truly must');
+  const tA = Math.max(C('Old apps keep calling') - .2, 2.3), tR = C('Uber Eats also deploys'), tV = C('When you truly must');
 
   // ================================================== A + B: old callers, add or rename
   {

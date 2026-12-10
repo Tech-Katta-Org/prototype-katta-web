@@ -182,7 +182,7 @@ return <svg viewBox="0 0 640 300" role="img" aria-labelledby={`cast${uid}`}><tit
 function CacheWarmFig({still,uid=""}){const D=pace(10),x=t=>80+t*11.5,y=q=>232-q*.0145,CAP=2500,BASE=2280,ALL=12000;
 const load=[[0,BASE],[15,BASE],[15,ALL],[25,ALL],[35,BASE],[45,BASE]],path=load.map(([t,q],i)=>`${i?"L":"M"}${x(t)} ${y(q)}`).join("");
 const over=`M${x(15)} ${y(CAP)}L${x(15)} ${y(ALL)}L${x(25)} ${y(ALL)}L${x(25+10*(ALL-CAP)/(ALL-BASE))} ${y(CAP)}Z`;
-return <svg viewBox="0 0 640 290" role="img" aria-labelledby={`cwt${uid}`}><title id={`cwt${uid}`}>Database queries a second during Zotato's dinner rush. With the cache working, the database sees about 2,300 a second, just under the 2,500 a db.m5.large handles. At 8:15 the cache crashes and every one of the 12,000 queries a second goes to the database for 10 minutes. When the cache returns at 8:25 it is empty, so the load falls back only as the cache warms up, reaching normal at 8:35. For about 20 minutes the database is asked for far more than it can handle.</title>
+return <svg viewBox="0 0 640 290" role="img" aria-labelledby={`cwt${uid}`}><title id={`cwt${uid}`}>Database queries a second during Uber Eats' dinner rush. With the cache working, the database sees about 2,300 a second, just under the 2,500 a db.m5.large handles. At 8:15 the cache crashes and every one of the 12,000 queries a second goes to the database for 10 minutes. When the cache returns at 8:25 it is empty, so the load falls back only as the cache warms up, reaching normal at 8:35. For about 20 minutes the database is asked for far more than it can handle.</title>
 {[0,5000,10000].map(q=><g key={q}><line x1={x(0)} x2={x(45)} y1={y(q)} y2={y(q)} stroke={GRID}/><text x={x(0)-8} y={y(q)+4} textAnchor="end" className="fl">{q.toLocaleString("en-IN")}</text></g>)}
 <text x="0" y="30" className="fl">database queries/s</text>
 <path d={over} fill={DANGER_SOFT}/><line x1={x(0)} x2={x(45)} y1={y(CAP)} y2={y(CAP)} stroke={RED} strokeDasharray="4 3"/><text x={x(0)+4} y={y(CAP)-6} className="fl" style={{fill:RED}}>database limit · 2,500</text>
@@ -207,5 +207,5 @@ export const FIGS={
 "ca-stale":{C:StaleFig,ar:640/218,title:()=>"THE OLD PRICE, STILL IN THE CACHE"},
 "ca-hot-key":{C:HotKeyFig,ar:640/258,title:()=>"ONE KEY, ONE NODE, LAKHS OF READS"},
 "cache-aside":{C:CacheAsideFig,ar:640/300,title:()=>"ONE MENU READ: A HIT AND A MISS"},
-"cache-warm":{C:CacheWarmFig,ar:640/290,title:n=>`WHEN ${n}'S CACHE RESTARTS AT DINNER`},
+"cache-warm":{C:CacheWarmFig,ar:640/290,title:n=>`WHEN ${n}${/s$/i.test(n)?"'":"'S"} CACHE RESTARTS AT DINNER`},
 };
