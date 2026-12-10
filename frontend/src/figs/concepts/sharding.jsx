@@ -160,5 +160,5 @@ export const FIGS={
 "sh-scatter":{C:ScatterFig,ar:640/244,title:()=>"64 SHARDS FOR ONE ANSWER"},
 "sh-transfer":{C:TransferFig,ar:640/234,title:()=>"A TRANSFER ACROSS TWO SHARDS"},
 "hot-shard":{C:HotShardFig,ar:640/300,title:()=>"ONE HOT KEY ON MATCH NIGHT"},
-"shard-key":{C:ShardKeyFig,ar:640/300,title:n=>`${n}'S ORDERS, SPLIT BY CUSTOMER`},
+"shard-key":{C:ShardKeyFig,ar:640/300,title:n=>`${n}${/s$/i.test(n)?"'":"'S"} ORDERS, SPLIT BY CUSTOMER`},
 };

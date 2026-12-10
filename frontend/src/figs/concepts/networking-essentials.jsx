@@ -345,5 +345,5 @@ export const FIGS={
 "nw-idem":{C:IdemFig,ar:640/232,title:()=>"THE SAME PAYMENT, SENT TWICE"},
 "nw-breaker":{C:BreakerFig,ar:640/232,title:()=>"A CIRCUIT BREAKER'S THREE STATES"},
 "lb-algos":{C:LbAlgosFig,ar:640/330,title:()=>"THREE WAYS TO PICK A SERVER"},
-"cdn-edge":{C:CdnEdgeFig,ar:640/320,title:n=>`${n}'S PHOTOS, SERVED FROM NEARBY`},
+"cdn-edge":{C:CdnEdgeFig,ar:640/320,title:n=>`${n}${/s$/i.test(n)?"'":"'S"} PHOTOS, SERVED FROM NEARBY`},
 };

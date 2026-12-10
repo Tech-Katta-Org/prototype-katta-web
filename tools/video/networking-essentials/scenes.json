@@ -9,9 +9,9 @@
     {
       "id": "s00-open",
       "heading": "One request, there and back",
-      "narration": "Priya is in New York. She opens the Uber Eats app and taps Track on her food order. Less than a second later, she sees: cooking. In that second, her request travelled to a server and back. This video follows that one request, and shows you what to say about networking in a system design interview.",
+      "narration": "Priya is in New York. She opens the Zotato app and taps Track on her food order. Less than a second later, she sees: cooking. In that second, her request travelled to a server and back. This video follows that one request, and shows you what to say about networking in a system design interview.",
       "visuals": [
-        "Phone mock-up centre-left: Uber Eats app, order 9101, a Track button that gets tapped (tap ripple).",
+        "Phone mock-up centre-left: Zotato app, order 9101, a Track button that gets tapped (tap ripple).",
         "A dot travels from the phone across a simple map to a server box labelled Virginia (US East), and back. Status chip flips to 'Cooking'.",
         "Title card fades in: 'Networking for system design' / 'one request, there and back'. Small 'Tech Katta' wordmark."
       ]
@@ -19,7 +19,7 @@
     {
       "id": "s01-round-trips",
       "heading": "1. Round trips and distance",
-      "narration": "Start with the most important idea: the round trip. A message goes out, and the reply comes back. Round trips cost time, because distance costs time. Inside one data center, a round trip takes under a millisecond. From a phone on 4G, forty to eighty milliseconds. From New York to London, about eighty. From the US east coast to India, about two hundred. The first time Priya's app talks to Uber Eats, it pays for four round trips. DNS, to find the address. TCP, to open a connection. TLS, to agree on encryption keys. And then the request itself. On 4G, that is about a quarter of a second before the server does any work. After that, the connection stays open, and each new request costs just one round trip. So keep connections open, use HTTP/2 to send many requests over one connection, and make fewer calls. In the interview, when speed matters, count round trips first.",
+      "narration": "Start with the most important idea: the round trip. A message goes out, and the reply comes back. Round trips cost time, because distance costs time. Inside one data center, a round trip takes under a millisecond. From a phone on 4G, forty to eighty milliseconds. From New York to London, about eighty. From the US east coast to India, about two hundred. The first time Priya's app talks to Zotato, it pays for four round trips. DNS, to find the address. TCP, to open a connection. TLS, to agree on encryption keys. And then the request itself. On 4G, that is about a quarter of a second before the server does any work. After that, the connection stays open, and each new request costs just one round trip. So keep connections open, use HTTP/2 to send many requests over one connection, and make fewer calls. In the interview, when speed matters, count round trips first.",
       "visuals": [
         "One round trip: an arrow out and an arrow back between Phone and Server; a stopwatch ticks.",
         "Horizontal bar chart (animated in): 'Same data centre < 1 ms', 'Zones in a region 1-2 ms', 'Phone on 4G 40-80 ms', 'US east coast to India ~200 ms'.",
@@ -32,10 +32,10 @@
     {
       "id": "s02-finding",
       "heading": "2. Finding the server",
-      "narration": "How does the phone find the server? It only knows a name: api.ubereats.example. DNS turns that name into an address, and the phone keeps the answer for a while, so it doesn't ask every time. There is a twist. Priya's phone has only a private address. Her router swaps in a public one on the way out, and remembers the swap for the reply. This is called NAT. It means nobody can start a connection to Priya's phone. The phone must start it. So if your server needs to reach a phone, say how: keep a connection open, or send a push notification. In the interview, say what is public, like the load balancer, and what stays private, like your servers and databases.",
+      "narration": "How does the phone find the server? It only knows a name: api.zotato.com. DNS turns that name into an address, and the phone keeps the answer for a while, so it doesn't ask every time. There is a twist. Priya's phone has only a private address. Her router swaps in a public one on the way out, and remembers the swap for the reply. This is called NAT. It means nobody can start a connection to Priya's phone. The phone must start it. So if your server needs to reach a phone, say how: keep a connection open, or send a push notification. In the interview, say what is public, like the load balancer, and what stays private, like your servers and databases.",
       "visuals": [
-        "Phone asks 'api.ubereats.example?' -> DNS box answers '203.0.113.20, TTL 60 s'; a small cache badge appears on the phone with a 60 s countdown.",
-        "NAT diagram: Phone 192.168.1.23 (private) -> Home router NAT (public 198.51.100.14) -> Internet -> Uber Eats load balancer (public) -> servers and DB (private, inside a shaded 'private network' box).",
+        "Phone asks 'api.zotato.com?' -> DNS box answers '203.0.113.20, TTL 60 s'; a small cache badge appears on the phone with a 60 s countdown.",
+        "NAT diagram: Phone 192.168.1.23 (private) -> Home router NAT (public 198.51.100.14) -> Internet -> Zotato load balancer (public) -> servers and DB (private, inside a shaded 'private network' box).",
         "An arrow from the server toward the phone gets blocked (red X) — 'Only the phone can start a connection'.",
         "Interview tip card: 'Say what is public and what stays private.'"
       ]
@@ -43,7 +43,7 @@
     {
       "id": "s03-tcp-udp",
       "heading": "3. The connection: TCP, and when not TCP",
-      "narration": "Now the connection. On the internet, packets get lost, or arrive out of order. TCP fixes that. It numbers every byte, the other side confirms what it got, and anything missing is sent again. On top sits TLS, which seals the message and proves the phone reached the real Uber Eats. But sometimes, waiting is worse than losing. In a voice call, audio that arrives late is useless, and waiting for it freezes everything after it. So calls use UDP: no handshake, no resending, no order. A lost packet is just a tiny moment of silence. In the interview, use TCP for anything that touches data, and UDP only when fresh beats complete.",
+      "narration": "Now the connection. On the internet, packets get lost, or arrive out of order. TCP fixes that. It numbers every byte, the other side confirms what it got, and anything missing is sent again. On top sits TLS, which seals the message and proves the phone reached the real Zotato. But sometimes, waiting is worse than losing. In a voice call, audio that arrives late is useless, and waiting for it freezes everything after it. So calls use UDP: no handshake, no resending, no order. A lost packet is just a tiny moment of silence. In the interview, use TCP for anything that touches data, and UDP only when fresh beats complete.",
       "visuals": [
         "Numbered packets 1-5 travel; packet 2 is lost (fades with a red flash); 3 and 4 wait in a queue; 2 is resent; then 1-5 delivered in order to an 'App' box.",
         "A padlock closes over the packets: 'TLS: sealed, and from the right server'.",
@@ -103,7 +103,7 @@
     {
       "id": "s08-closer",
       "heading": "8. Getting closer to users",
-      "narration": "Distance costs time, so get closer to users. A cloud region, like Virginia, has several zones: separate buildings, a millisecond or two apart. Run in three zones, and you survive a building going down. For things many people read, like restaurant photos, use a CDN. The first person in Chicago fetches the photo from Uber Eats, and everyone else in Chicago gets a nearby copy, in milliseconds. And keep a city's data near the city. A New York order never needs a London rider. So Uber Eats runs a region on each continent it serves: US East in Virginia, Europe in Frankfurt, and Asia in Mumbai. Each keeps working if another fails. In the interview, ask where the users are before you draw regions.",
+      "narration": "Distance costs time, so get closer to users. A cloud region, like Virginia, has several zones: separate buildings, a millisecond or two apart. Run in three zones, and you survive a building going down. For things many people read, like restaurant photos, use a CDN. The first person in Chicago fetches the photo from Zotato, and everyone else in Chicago gets a nearby copy, in milliseconds. And keep a city's data near the city. A New York order never needs a London rider. So Zotato runs a region on each continent it serves: US East in Virginia, Europe in Frankfurt, and Asia in Mumbai. Each keeps working if another fails. In the interview, ask where the users are before you draw regions.",
       "visuals": [
         "Virginia (US East) region box splitting into three zone buildings; one goes dark; the other two keep serving.",
         "CDN edges in New York, Chicago and Toronto; Chicago's first request goes to the origin through the shield, later Chicago requests stop at the Chicago edge (fast).",

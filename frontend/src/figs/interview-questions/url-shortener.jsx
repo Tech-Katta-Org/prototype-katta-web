@@ -118,7 +118,7 @@ function RedirectFig({still,uid=""}){const M=`u8${uid}`;
 const path=(y,skip,c)=><g><Bx x={60} y={y} w={110} h={24} t="Priya's phone"/>
 {skip?<g><Ar x1={172} y1={y+12} x2={406} y2={y+12} m={M} c={RED}/><T x={291} y={y+5} t="zot.to never asked" a="middle" c={RED}/></g>
 :<g><Ar x1={172} y1={y+12} x2={224} y2={y+12} m={M} c={c}/><Bx x={228} y={y} w={126} h={24} t="zot.to  +1 click" c={c} fill={c===BLUE?LB:BG}/><Ar x1={356} y1={y+12} x2={406} y2={y+12} m={M} c={c}/></g>}
-<Bx x={410} y={y} w={110} h={24} t="ubereats.example"/></g>;
+<Bx x={410} y={y} w={130} h={24} t="ubereats.example"/></g>;
 const base=<g><T x={10} y={50} t="301 Moved Permanently" b/><T x={10} y={150} t="302 Found" b/></g>;
 const s1=<g><T x={10} y={76} t="tap 1"/>{path(62,0,INK)}</g>;
 const s2=<g><T x={10} y={112} t="tap 2"/>{path(98,1)}<T x={630} y={82} t="counted:" a="end"/><T x={630} y={104} t="1" a="end" b c={RED}/><T x={630} y={136} t="the browser remembered the 301" a="end" c={RED}/></g>;
@@ -203,7 +203,7 @@ export const FIGS={
 "us-two-links":{C:TwoLinksFig,ar:640/254,title:()=>"TWO KINDS OF SHORT LINK"},
 "us-numbers":{C:NumbersFig,ar:640/234,title:()=>"FROM 100 MILLION LINKS A DAY TO THE DESIGN"},
 "us-row":{C:RowFig,ar:640/228,title:()=>"EVERY OPEN IS ONE LOOKUP BY KEY"},
-"us-flow":{C:FlowFig,ar:640/288,title:n=>`${n}'S SHORT LINKS, MADE AND OPENED`},
+"us-flow":{C:FlowFig,ar:640/288,title:n=>`${n}${/s$/i.test(n)?"'":"'S"} SHORT LINKS, MADE AND OPENED`},
 "us-hash-clash":{C:HashClashFig,ar:640/222,title:()=>"TWO URLS, ONE HASH PREFIX"},
 "us-blocks":{C:BlocksFig,ar:640/250,title:()=>"A COUNTER, HANDED OUT IN BLOCKS"},
 "us-guess":{C:GuessFig,ar:640/246,title:()=>"CODES NOBODY CAN GUESS"},
