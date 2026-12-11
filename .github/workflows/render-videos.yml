@@ -43,6 +43,8 @@ jobs:
         with: { repository: yashbhoomkar/prototype-katta-api, ref: '${{ steps.api.outputs.ref }}', path: api, persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
       - name: ffmpeg
         run: bash ci/tools/video-hosting/ci_step.sh ffmpeg 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg'
       - name: Playwright Chromium
