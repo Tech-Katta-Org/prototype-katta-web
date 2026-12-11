@@ -1,0 +1,4 @@
+out/
+audio/
+render/data.js
+render/timeline.json

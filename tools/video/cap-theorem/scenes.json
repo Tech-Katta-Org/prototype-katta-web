@@ -1,0 +1,127 @@
+{
+ "title": "CAP theorem: when two copies can't talk",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "scenes": [
+  {
+   "id": "s00-open",
+   "heading": "CAP theorem",
+   "narration": "Priya lives in New York. She is in London for work, and tonight she orders the last mushroom risotto on Uber Eats: order ninety-two fourteen, $18.40. At the same moment, the restaurant sells that same last portion at its till. One portion, two buyers. And the two sides can't talk to each other. This video shows what a system must do then, and what to say about it in a system design interview. The numbers and design here are our own estimates, not Uber's.",
+   "visuals": [
+    "Priya's phone (sky): 'Mushroom risotto, 1 left', $18.40, order 9214; Place order is tapped.",
+    "Beside it Nadia's till at restaurant 58, also showing '1 left'; both counters drop to 0 at once (red: 'one portion, two buyers').",
+    "Title card: 'CONCEPT // 07', 'CAP theorem', 'when two copies can't talk'."
+   ]
+  },
+  {
+   "id": "s01-link-drops",
+   "heading": "1. The link drops at dinner time",
+   "narration": "Uber Eats runs three regions. For its London restaurants, it keeps a writable copy of orders and stock in two of them: Virginia and Frankfurt. Priya's app talks to Frankfurt. Nadia runs Olive and Thyme, restaurant fifty-eight, and her till syncs through a service in Virginia. A write inside one region takes about two milliseconds. A copy to the other region takes a round trip of about eighty milliseconds. At nineteen thirty, the link drops. This is a network partition. Messages are lost or delayed, but the machines on each side keep running. Priya orders the last portion, and Frankfurt sets the stock to zero. Nadia sells the same portion at the till, and Virginia sets the stock to zero. Is Virginia down, or is the link slow? From inside, they look the same. In the interview, say that a partition is not a crash. A slow link and a dead link look the same. And ask which two writes can arrive on opposite sides at once.",
+   "visuals": [
+    "Figure cap-normal: order 9214 written in Frankfurt, copied to Virginia; chips '~2 ms in a region' and '~80 ms round trip'.",
+    "Figure cap-partition: 19:30, the link cut (red cross); stock 1 to 0 on both sides; 'slow or down? only a timeout tells'.",
+    "A timeout bar: 'waiting for Virginia...' ticks to 'unreachable' (a slow link and a dead link look the same).",
+    "Tip card, three lines: not a crash; slow equals dead; which two writes arrive on opposite sides."
+   ]
+  },
+  {
+   "id": "s02-choose",
+   "heading": "2. Each side must choose: refuse, or accept",
+   "narration": "Frankfurt gets Priya's request, and it can't reach Virginia. It can refuse, or it can accept and sort out the mess later. Consistency means every read sees the latest write. Availability means every request to a working machine gets a real answer, not an error. Partition tolerance means the system keeps going when messages are lost. During a partition, a side can't have both consistency and availability. Refuse, and Priya sees an error, but the copies agree. Accept, and she gets her confirmation, but the copies now disagree. The slogan says pick two of three. It misleads. When nothing is broken, you can have both. But across regions, partitions will happen, so the real choice is consistency or availability, while the link is down. In the interview, state the theorem that way. Say that pick two misleads. And ask what the user should see.",
+   "visuals": [
+    "Three letter cards C, A, P with one line each as they are defined (2000 claim, 2002 proof as a small tag).",
+    "Figure cap-choice: refuse (error, copies agree: C) or accept (answer, copies disagree: A).",
+    "Figure cap-two-of-three: partitions are not a choice; C or A while cut; both when healthy.",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s03-refuse",
+   "heading": "3. Refusing: only a majority may write",
+   "narration": "Suppose Uber Eats chooses consistency for the stock count. Only one side may write. The rule is a vote. A group that holds more than half of the voters may choose a leader and accept writes. Two regions can't do this alone, because each would hold one vote of two. So Uber Eats adds a third voter, in Mumbai. Now Frankfurt is cut off. Virginia and Mumbai hold two of three votes, and carry on. Frankfurt holds one of three, so it refuses, and Priya sees an error. The cost is errors on the minority side, and time. A write from Frankfurt takes about one hundred and sixty milliseconds, two cross-region round trips. Then there is split brain. The old leader in Frankfurt doesn't know about the new election, so two machines think they lead. Every election gets a number, a term. The old leader is at term four, the new one at term five. Storage rejects the write tagged term four. In the interview, say that refusing needs a majority of voters. Ask for a third region. And name the cost: errors on the minority side.",
+   "visuals": [
+    "Figure cap-majority: Virginia, Frankfurt, Mumbai; Frankfurt cut off, 1 of 3 refuses; 2 of 3 keep writing.",
+    "Panel: the vote count as big numbers (2 of 3 writes, 1 of 3 refuses, and two regions alone: 1 of 2 each, both refuse).",
+    "Figure cap-split-brain: term 4 and term 5; storage rejects term 4.",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s04-accept",
+   "heading": "4. Accepting: two truths to merge later",
+   "narration": "Suppose Uber Eats chooses availability instead. Both regions keep accepting orders. Frankfurt has stock zero, sold to Priya. Virginia has stock zero, sold at the till. Both customers hold a confirmation. When the link returns, something must merge the writes. Both sides wrote the same thing: set stock to zero. The two writes merge into one, and the second sale vanishes. Rule one: last writer wins. It drops the other write, silently. Rule two: keep both versions, and let the application merge them. Amazon's Dynamo did this with shopping carts. Rule three: data that merges by itself, like an order status that only moves forward. Some conflicts can't be merged by code. The business fixes them, with a refund and an apology. In the interview, say what accepting costs: copies that disagree, and a merge rule chosen in advance. Warn that last writer wins can drop a write. And say the business fixes the rest.",
+   "visuals": [
+    "Figure cap-diverge: both sides accept; stock 0 on each; one portion, two buyers.",
+    "A pair of write chips 'set stock to 0' + 'set stock to 0' merging into one (the second sale vanishes) versus 'subtract 1' + 'subtract 1' giving -1 (visible).",
+    "Figure cap-merge: last writer wins, keep both, merge by type.",
+    "Panel: 'When the business fixes it': one diner served, the other a refund and an apology.",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s05-per-feature",
+   "heading": "5. Which Uber Eats data needs which",
+   "narration": "Uber Eats chooses per feature, with one question: if the regions can't talk, which is worse for the user, an error or a wrong answer? Refuse where a wrong answer costs money. Taking the payment of $18.40, exactly once. The last units of stock. And a user's account balance. Accept where a stale answer is fine. Menus and photos. Order status. Ratings. And the rider's location, where the newest ping wins. For counted stock, there is a third way, escrow. At eighteen hundred, restaurant fifty-eight has ten portions. Uber Eats gives six to Virginia, and four to Frankfurt. Each region sells its own share. Nothing is oversold. The cost is that one region can run out while the other still has portions. In the interview, decide per feature. Start from the cost of a wrong answer. And say what the user sees.",
+   "visuals": [
+    "Figure cap-per-feature: refuse (payment $18.40, last units of stock, balance) vs accept (menu and photos, order status, ratings, rider location).",
+    "Figure cap-escrow: 10 portions split 6 and 4; each sells its own share; the cost.",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s06-pacelc",
+   "heading": "6. The price when nothing is broken",
+   "narration": "Daniel Abadi's rule, PACELC, says: if there is a partition, choose availability or consistency. Else, choose latency or consistency. Take Priya's order in Frankfurt. Synchronous: Frankfurt writes locally, about two milliseconds, then waits for Virginia, about eighty milliseconds. Priya waits about eighty-two. Asynchronous: Frankfurt answers after about two milliseconds, and copies afterwards. Priya's app is fast, but for a moment Virginia still reads the old stock. A checkout with five synchronous writes in a row waits about four hundred milliseconds more. A write that needs a majority vote pays more: about one hundred and sixty milliseconds from Frankfurt. Uber Eats pays this all day, not for three minutes a year. In the interview, put a number on it: about eighty milliseconds between Frankfurt and Virginia. Contrast waiting with answering first. And say PACELC in one line.",
+   "visuals": [
+    "Panel: PACELC in two lines: 'if Partitioned: Availability or Consistency' / 'Else: Latency or Consistency'.",
+    "Figure cap-pacelc: the same write two ways, ~82 ms versus ~2 ms with a stale window.",
+    "Panel: five writes in a row: 5 x 80 ms = 400 ms, red bar growing (a cost).",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s07-levels",
+   "heading": "7. What users see: levels between strong and eventual",
+   "narration": "Consistency is not a switch. Between strong and eventual, there are levels. Linearisable is strong: every read sees the latest write. It is the dearest. Causal: a rating never appears before the order it rates. Then two guarantees, per session. Read your writes: Priya places order ninety-two fourteen, and sees it at once. Monotonic reads: once she has seen preparing, she never sees placed again. Eventual: if the writes stop, all copies end up equal. Priya needs read your writes and monotonic reads, not strong. Nadia's order screen can be a moment late. Her stock count can't. The cheap fix is to send Priya's reads to Frankfurt, where she wrote. Or carry a version number in her session. In the interview, don't jump to strong. Name the levels from strongest. And give the cheap fix.",
+   "visuals": [
+    "Ladder of five levels, linearisable at the top to eventual at the bottom, lighting up as each is named.",
+    "Figure cap-levels: Priya's screen over time.",
+    "Panel: the cheap fix: Priya's reads go to Frankfurt, where she wrote (green).",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s08-databases",
+   "heading": "8. How databases let you choose",
+   "narration": "A quorum system keeps N copies. A write must reach W of them, and a read asks R. When R plus W is more than N, a read meets the latest write. Uber Eats has N three, W two, R two. Two plus two is more than three, so the read always includes one copy with the latest value. That holds for a strict quorum only. Dynamo's is looser, and such systems don't give full linearisability. Cassandra lets each query pick a level, from one to all. A local quorum write in Frankfurt takes about two milliseconds. An each quorum write takes at least eighty, and can't finish while the link is down. DynamoDB reads are eventually consistent unless you ask. Spanner is strong by design. PostgreSQL copies asynchronously unless you ask commits to wait. In the interview, explain R plus W more than N with real numbers. Add the caveat. And name the knob you would use.",
+   "visuals": [
+    "Figure cap-quorum: N=3, W=2, R=2; the write set and read set overlap.",
+    "Table card: Cassandra, DynamoDB, Spanner, PostgreSQL: the setting and what it trades (spoken in the same order).",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s09-recovery",
+   "heading": "9. When the link comes back",
+   "narration": "At nineteen thirty-three, the link returns. Brewer's recipe: detect the partition, run in partition mode, then recover. First, the regions notice they can talk again, and each sends the writes the other missed. Then they merge by rules chosen in advance. Order status takes the furthest state. Ratings keep a sum and a count. Rider locations keep the newest ping. Say Uber Eats had kept accepting the last portions. The stock merge is silent: both sides wrote set stock to zero, so no conflict shows. The double sale shows up only in the order records: two confirmed orders for one portion. No rule can merge that. The rule agreed in advance says the sale at the till stands. Priya's order ninety-two fourteen is cancelled. Her $18.40 is refunded, and she gets a voucher with an apology. Uber Eats records each conflict. The one question for every feature: if the regions can't talk, should this refuse or accept? In the interview, describe it in order. Say the rules are chosen in advance. And close with that question.",
+   "visuals": [
+    "Figure cap-recovery: 19:33, exchange, merge by rule, compensate, copies agree.",
+    "Panel: the compensation: 'sale at the till stands' and 'Order 9214 cancelled: refund $18.40 + voucher' (green only for the fix).",
+    "Closing question card: 'If the regions can't talk, should this refuse or accept?'",
+    "Tip card, three lines."
+   ]
+  },
+  {
+   "id": "s10-recap",
+   "heading": "Recap",
+   "narration": "Let's put it together. A partition loses messages between machines that still run. During one, a side must refuse or accept. Refusing needs a majority, and costs errors. Accepting needs merge rules, and costs a fix afterwards. Decide per feature, and use escrow for counted stock. Even when nothing is broken, you pay in latency. Give users the level they need. And plan the recovery up front. Read the full article, and try the lab, at tech dot katta dot cc.",
+   "visuals": [
+    "Checklist builds line by line with an icon and its chapter number.",
+    "End card: 'Read the full article' + 'tech.katta.cc' + Tech Katta wordmark."
+   ]
+  }
+ ]
+}
