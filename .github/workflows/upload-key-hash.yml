@@ -1,0 +1,17 @@
+# Print the SHA-256 of the VIDEO_UPLOAD_KEY secret (never the key), to set as UPLOAD_KEY_SHA256 on the katta-video Worker.
+name: Upload key hash
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/render-missing-videos]
+    paths: ['.github/workflows/upload-key-hash.yml']
+permissions:
+  contents: read
+jobs:
+  hash:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { UPLOAD_KEY: '${{ secrets.VIDEO_UPLOAD_KEY }}' }
+        run: |
+          [ -n "$UPLOAD_KEY" ] || { echo "::error title=Upload key::VIDEO_UPLOAD_KEY is empty"; exit 1; }
+          echo "::notice title=Upload key::UPLOAD_KEY_SHA256 for the katta-video Worker: $(printf %s "$UPLOAD_KEY" | sha256sum | cut -d' ' -f1)"
