@@ -8,6 +8,10 @@ const store = new Map(Object.entries({
   'videos/free1/meta.json': '{"title":"Free","access":"free"}',
   'videos/free1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nr0.m3u8\n',
   'videos/cap1/meta.json': '{"title":"Captioned","access":"free","captions":true}',
+  'videos/rl-draft/meta.json': JSON.stringify({ title: 'A <b>reel</b> & "more"', access: 'free', kind: 'reel', draft: true, voice: 'stand-in', source: 'repo #1 <x>', length: '0:34', uploaded: '2026-12-10' }),
+  'videos/sil-draft/meta.json': JSON.stringify({ title: 'Silent', access: 'free', kind: 'video', draft: true, voice: 'none', length: '1:02' }),
+  'videos/test-hidden/meta.json': '{"title":"Hidden","access":"free"}',
+  'videos/broken/meta.json': 'not json',
   'videos/paid1/meta.json': '{"title":"Paid","access":"paid","captions":true}',
   'videos/paid1/master.m3u8': '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nr0.m3u8\n',
   'videos/paid1/r0.m3u8': '#EXTM3U\n#EXTINF:6.0,\nr0_0000.ts\n#EXT-X-ENDLIST\n',
@@ -20,6 +24,12 @@ const env = {
     get: async (k) => (store.has(k) ? obj(store.get(k)) : null),
     head: async (k) => (store.has(k) ? { httpEtag: '"e"' } : null),
     put: async (k, v) => store.set(k, v),
+    // the part of R2's list() the library uses: one level of "folders", two per page to exercise the cursor
+    list: async ({ prefix, delimiter, cursor }) => {
+      const all = [...new Set([...store.keys()].filter((k) => k.startsWith(prefix)).map((k) => prefix + k.slice(prefix.length).split(delimiter)[0] + delimiter))];
+      const from = Number(cursor || 0);
+      return { objects: [], delimitedPrefixes: all.slice(from, from + 2), truncated: from + 2 < all.length, cursor: String(from + 2) };
+    },
   },
   VIDEO_SIGNING_KEY: 'test-only-key',
   UPLOAD_TOKEN_SHA256: createHash('sha256').update('test-upload').digest('hex').toUpperCase(),
@@ -74,4 +84,25 @@ test('uploads: token required, lowercase slugs only, hash compared case-insensit
   assert.equal((await put('videos/new1/a.exe', 'test-upload')).status, 400);
   assert.equal((await put('videos/new1/a.mp4', 'test-upload')).status, 400, 'only what package.sh makes');
   assert.equal((await put('videos/new1/a.ts', 'test-upload')).status, 201);
+});
+
+test('library: videos and reels, badges, escaped text, test- and broken ones skipped', async () => {
+  const r = await get('/');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /text\/html/);
+  assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
+  const html = await r.text();
+  assert.match(html, /<h2>Videos <span>4<\/span>/); // free1, cap1, sil-draft, paid1 (the reel is separate)
+  assert.match(html, /<h2>Reels <span>1<\/span>/);
+  assert.ok(html.includes('href="/watch/rl-draft"') && html.includes('src="/v/rl-draft/poster.jpg"'));
+  assert.ok(html.includes('A &lt;b&gt;reel&lt;/b&gt; &amp; &quot;more&quot;') && html.includes('repo #1 &lt;x&gt;'));
+  assert.ok(!html.includes('<b>reel</b>'));
+  for (const label of ['draft', 'stand-in voice', 'silent', 'paid', '0:34']) assert.ok(html.includes(label), label);
+  assert.ok(!html.includes('test-hidden') && !html.includes('/watch/broken'));
+});
+
+test('watch page: a reel is shaped 9:16, the Library link is there', async () => {
+  const reel = await (await get('/watch/rl-draft')).text();
+  assert.ok(reel.includes('<body class="reel">') && reel.includes('href="/"'));
+  assert.ok(!(await (await get('/watch/free1')).text()).includes('class="reel"'));
 });
