@@ -15,7 +15,7 @@ export const RULES = [
   [/\bcach|from memory/i, 'concepts', 'caching', 'Where to cache'],
   [/\bcdn\b/i, 'concepts', 'networking-essentials', 'Getting closer to users'],
   [/split (them|the [a-z ]+rows|it) over several|several databases share|more than one (database|storage node)|shard|hot key|hot partition|partition key/i, 'concepts', 'sharding', 'Shard keys and how to spread them'],
-  [/consistent hash|hash ring|\(the ring\)/i, 'concepts', 'consistent-hashing', 'The hash ring'],
+  [/consistent hash|hash ring|\(the ring\)/i, 'concepts', 'consistent-hashing', 'The ring: keys and nodes on one circle'],
   [/multi-az|standby|failover|replica|\bzones?\b/i, 'components', 'postgresql', 'Replication and failover'],
   [/connection open|real-time gateway|websocket|server-sent|long.poll|push (them|it|updates|to)/i, 'concepts', 'networking-essentials', 'When the server speaks first'],
   [/\bkafka|\bqueue|consumer|backlog|\bstream\b|drain the burst/i, 'components', 'kafka-in-practice', 'Kafka or a plain queue'],

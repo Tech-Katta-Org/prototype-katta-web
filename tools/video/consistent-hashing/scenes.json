@@ -1,0 +1,140 @@
+{
+  "title": "Consistent hashing: adding a cache node without a miss storm",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "scenes": [
+    {
+      "id": "s00-open",
+      "heading": "Consistent hashing",
+      "narration": "Priya is in New York. It is five o'clock on a Friday, and at six, Uber Eats starts a dinner promo in her city. Her order, nine one zero one, will be one of very many. The numbers and design here are our own estimates, not Uber's. Behind the app sits a cache of four Redis nodes, holding forty million keys. The team wants a fifth node before the rush. Adding the machine is easy. The risk is the keys. This video shows how to add it safely, and what to say about it in an interview.",
+      "visuals": [
+        "Priya's phone: Casa Verde, order 9101, $24.90, 'Priya · New York'; a clock reading 17:00 on a Friday.",
+        "A timeline 17:00 to 18:00 with the promo marker lighting at 'at six'; a reads-a-second counter 50,000 to 200,000.",
+        "A note pill: 'The numbers and design here are our own estimates, not Uber's.'",
+        "The tier: four Redis nodes A-D (40 million keys), a dashed fifth node E; then 'almost every key changes owner' as keys scatter.",
+        "Title card: CONCEPT // 06, 'Consistent hashing', 'adding a cache node without a miss storm'."
+      ]
+    },
+    {
+      "id": "s01-fifth-node",
+      "heading": "1. 17:00, and a fifth node",
+      "narration": "Between the app servers and the database sits the cache. In Virginia, Uber Eats' home region, it is four Redis nodes: A, B, C and D. Together they hold forty million keys, about ten million each. A menu sits under a key like menu forty-two. An order's status, under order nine one zero one. A read that finds its key is a hit, about one millisecond. A read that does not is a miss, and goes on to the database: about ten milliseconds, and only twenty thousand reads a second. At five o'clock, the tier serves fifty thousand reads a second. At the six o'clock peak, two hundred thousand. So at the peak, nine reads in ten must be hits. The team adds node E at five. The hard part is the forty million keys. In the interview, start with the numbers: how many keys, how many reads a second, and how many misses the database can take.",
+      "visuals": [
+        "Tier diagram: App servers -> four Redis nodes A-D (10 M keys each) -> Database (limit 20,000 reads/s); keys menu:42 and order:9101 appear on nodes.",
+        "A hit: a packet to a node and back, '~1 ms' (green); a miss: on to the database, '~10 ms' (red).",
+        "Numbers card builds: 17:00 50,000 reads/s; 18:00 peak 200,000 reads/s; DB limit 20,000; 'at least 9 in 10 must be hits'; per node 50,000 (four) vs 40,000 (five).",
+        "Node E joins the tier at 17:00.",
+        "Tip card: 'Start with the numbers: keys, reads a second, misses the database can take.'"
+      ]
+    },
+    {
+      "id": "s02-mod-n",
+      "heading": "2. Why hash % N moves almost everything",
+      "narration": "The plainest way to pick a node is a hash and a remainder. A hash turns a key into a number. With four nodes, divide by four and keep the remainder. Zero is A, one is B, two is C, three is D. Every app server can work this out alone. Now add E. The rule becomes the remainder after dividing by five. A key stays only if both rules agree. Of the hash values zero to nineteen, only zero, one, two and three agree. Sixteen move. So eighty percent of the keys move: thirty-two million of forty million. A moved key still sits on its old node, but nobody asks that node now. The new node lacks it, so the read is a miss. At five o'clock, that is up to forty thousand misses a second, on a database that takes twenty thousand. A miss storm. At the peak it would be a hundred and sixty thousand. In the interview, say it in numbers: going from four to five nodes moves eighty percent of the keys.",
+      "visuals": [
+        "Rule card: hash(key) % 4 -> 0 A, 1 B, 2 C, 3 D.",
+        "Twenty hash values 0-19 in two rows: % 4 letters, then % 5 letters; 4 stay (green), 16 change (red).",
+        "Bar 40 M keys: 32 M move (red) / 8 M stay; '80%'.",
+        "Database load bars at 17:00: 50,000 reads/s; % N 40,000 misses/s past the 20,000 limit line (red); at 18:00 peak 160,000.",
+        "Tip card: 'Four to five nodes moves 80% of the keys.'"
+      ]
+    },
+    {
+      "id": "s03-ring",
+      "heading": "3. The ring: keys and nodes on one circle",
+      "narration": "Consistent hashing asks one question. When the nodes change, can only a small share of the keys move? It comes from a 1997 paper by Karger and colleagues. Bend the range of hash values into a circle: after the largest value comes zero again. This is the hash ring. Put each node on the ring at the hash of its name. Put each key on the ring at the hash of the key. To find a key's node, walk clockwise until you meet a node. That node owns the key. Order nine one zero one walks to D. Menu forty-two walks to B. Now E joins, between C and D. The keys just before E used to walk on to D. Now they stop at E. Only those keys move: about a fifth, eight million. At five o'clock, that is about ten thousand misses a second, half of what the database can take. In the interview, draw the ring in four steps, and say a resize moves only the keys whose arc changed.",
+      "visuals": [
+        "A circle draws itself, 0 at the top, an arrow clockwise; label 'Karger et al., 1997'.",
+        "Nodes A (10), B (35), C (60), D (85) appear on it; then keys order:9101 (72) and menu:42 (20).",
+        "order:9101 walks clockwise to D; menu:42 walks to B; each node owns the arc just behind it.",
+        "E joins at 80 between C and D; the arc 61-80 turns lilac and the key order:9101 moves D -> E; bars A 10, B 10, C 10, D 2, E 8 (M keys).",
+        "'About a fifth, 8 million' and '10,000 misses/s, half the limit'. Tip card: 'Draw the ring in four steps.'"
+      ]
+    },
+    {
+      "id": "s04-leave",
+      "heading": "4. When a node leaves",
+      "narration": "At six twenty, the promo is at its peak, and node C fails. On the ring, nothing is recomputed. A key that stopped at C walks on clockwise to the next node, D. Only C's keys move. There are two problems. First, the cache nodes. All of C's keys land on D. If the nodes are evenly spaced, D owns twice as many keys, and serves eighty thousand reads a second, not forty thousand. Then D may fail, and its neighbour doubles too. That is a cascade. Second, the database. C's keys are gone, so reads for them miss: forty thousand misses a second, twice the limit. The ring made the damage local. It did not make it free. In the interview, name both problems: one neighbour doubles, and the database takes the misses.",
+      "visuals": [
+        "Five evenly spaced nodes A-E with load bars 8 M each; clock 18:20.",
+        "C fails (red cross); its arc turns red and its keys walk clockwise to D; no key of A, B, E moves.",
+        "Problem 1: D's bar doubles 8 -> 16 M; reads 40,000 -> 80,000 /s; cascade arrow D -> E.",
+        "Problem 2: the database meter: 40,000 misses/s against the 20,000 line.",
+        "Tip card: 'Name both problems: one neighbour doubles, and the database takes the misses.'"
+      ]
+    },
+    {
+      "id": "s05-virtual-nodes",
+      "heading": "5. Virtual nodes: many points per machine",
+      "narration": "The plain ring has a second weakness. Each node lands at one random place, so the arcs are very unequal. We ran a simulation: a million sample keys over five nodes. With one point per node, the busiest node typically held forty-four percent of the keys, and the quietest three. An even share is twenty. The fix: give each machine many points on the ring. Node A sits at the hash of A-zero, A-one, A-two, and so on. Each point is a virtual node. With many small arcs, the unevenness averages out. With eight points per node, the quietest holds thirteen percent and the busiest twenty-seven. Now C fails again. Its points are scattered, so its keys fall on many neighbours, and no node doubles. A bigger machine can simply get more points. But virtual nodes protect the cache nodes, not the database. In the interview, say why one point is not enough, and what many points buy: an even spread, and a shared failure.",
+      "visuals": [
+        "Ring with five nodes at one random point each: uneven arcs; load bars 44% busiest, 3% quietest, 20% even-share line.",
+        "Each node splits into 8 points (A#0 ... A#7) in five colours; the arcs interleave; bars even out.",
+        "Table of simulation results: 1 point 3% / 44%; 8 points 13% / 27%; 16 points 15% / 25% (quietest / busiest, share of keys).",
+        "C fails: its scattered arcs fall on A 3.8%, B 2.9%, D 4.5%, E 0.6%; no node doubles. A bigger machine gets more points.",
+        "Caution chip: 'Protects the cache nodes, not the database'. Tip card: 'One point is not enough; many points give an even spread and a shared failure.'"
+      ]
+    },
+    {
+      "id": "s06-copies",
+      "heading": "6. Copies on the next nodes",
+      "narration": "So far each key lives on one node. If it fails, the database pays. Another answer is copies. Dynamo keeps each key on the node that owns it, and on the next nodes clockwise. Uber Eats can keep three copies. With virtual nodes there is a trap. The next points clockwise may belong to the same machine, and three copies on one machine are one copy. So walk clockwise, skip any point whose machine is already in the list, and stop at three machines. Now if C fails at six twenty, its keys are already on two other machines. The forty thousand misses do not happen. The price is memory: twenty-four million entries on each node, where one copy needs eight million. Every write must reach three nodes, too. A cache can be rebuilt from the database, so this is a choice, not a default. In the interview, give the trade in numbers, and ask: can the data be rebuilt?",
+      "visuals": [
+        "Ring with points of machines A-E; a key walks clockwise collecting copies 1, 2, 3.",
+        "A second point of a machine already in the list is skipped (crossed, dimmed) until three distinct machines are found.",
+        "C fails: reads go to the other two copies, '0 extra misses' (green) versus 40,000 misses/s (red, struck).",
+        "Memory bars: one copy 8 M entries a node; three copies 24 M a node (120 M in all); writes reach 3 nodes.",
+        "Tip card: 'Give the trade in numbers, and ask: can the data be rebuilt?'"
+      ]
+    },
+    {
+      "id": "s07-hot-key",
+      "heading": "7. What a hot key still does",
+      "narration": "A ring spreads keys evenly. It does not spread reads evenly. At six, Casa Verde, restaurant forty-two, is in the promo, and every app screen wants its menu. The key menu forty-two gets thirty thousand reads a second, all on one node. Add its ordinary share: sixty-four thousand, one point six times an even share. More nodes, virtual nodes and copies do not change this. Hashing places a key. It cannot split one. First fix: each app server keeps its own copy of menu forty-two for two seconds. Redis sees about fifty reads a second, not thirty thousand. The cost: a menu change shows up two seconds late. Second fix: store the value under eight keys, and let each reader pick one at random. Each copy takes about three thousand seven hundred and fifty. The cost: a change must be written to all eight. In the interview, say consistent hashing balances keys, not reads, and ask how stale the value may be.",
+      "visuals": [
+        "Five node load bars at the 18:00 peak: 40,000 each; the node that owns menu:42 stands taller: 34,000 + 30,000 = 64,000 (red), '1.6x'.",
+        "A line 'Hashing places a key. It cannot split one.'",
+        "Fix 1: 100 app servers each with a 2-second local copy; arrow to Redis '~50 reads/s' (green).",
+        "Fix 2: menu:42#0 ... #7 spread over nodes; '30,000 / 8 = about 3,750 each'; costs listed beside each fix.",
+        "Tip card: 'Hashing balances keys, not reads. Ask how stale the value may be.'"
+      ]
+    },
+    {
+      "id": "s08-slots",
+      "heading": "8. Hash slots, and Cassandra's ring",
+      "narration": "You will not always build the ring yourself. Redis Cluster uses fixed slots, not a ring. It splits the keys into sixteen thousand three hundred eighty-four hash slots. A key's slot is its CRC sixteen checksum, modulo that number. Each node serves a range of slots. The slots are fixed. Only their owners change. Add E, and an operator moves about a fifth of the slots to it, a slot at a time. Again about eight million keys. A client that asks the wrong node gets MOVED, with the right address. Put braces around part of a key, and only that part is hashed, so related keys share a slot. Do not tag a whole restaurant: that is one slot, one node, a hot spot. Cassandra keeps a real ring, with tokens, sixteen per node by default now. To choose, ask how often the nodes change, and who computes the node. In the interview, say Redis Cluster is not a ring: fixed slots, and a resize moves slots.",
+      "visuals": [
+        "A bar of 16,384 slots in four ranges A-D (about 4,096 each); formula CRC16(key) mod 16384 -> slot.",
+        "Add E: about 3,277 slots (819 from each) move to E; keys follow; a client asking the old node gets '-MOVED slot address'.",
+        "Hash tag: {order:9101}.status and {order:9101}.items land in the same slot; a whole-restaurant tag is one slot, one node: a hot spot.",
+        "Cassandra: a ring with tokens, num_tokens 16 (256 before 4.0).",
+        "The choosing questions: how often do nodes change; who computes the node. Tip card: 'Redis Cluster is not a ring: 16,384 slots, and a resize moves slots.'"
+      ]
+    },
+    {
+      "id": "s09-resize",
+      "heading": "9. Back to 17:00: adding E safely",
+      "narration": "Back to five o'clock. The ring tells us how much moves. A good resize also controls how fast. First, resize before the load. At five, moving a fifth of the keys costs about ten thousand misses a second. At the peak, forty thousand: over the limit. Second, a slice at a time. E has eight points. Add one every five minutes. Each costs about twelve hundred and fifty misses a second. E is complete by five forty, twenty minutes before the promo. Third, warm each slice first: copy its keys to E in the background, before the point goes live. Fourth, watch the database. Set a limit, say fifteen thousand reads a second. If it goes over, pause. If it keeps climbing, remove the last point. At six, the promo starts, and five nodes carry forty thousand reads each. In the interview, say the plan in order: before the peak, a slice at a time, warm, and watch the database.",
+      "visuals": [
+        "Timeline 17:00 to 18:00; the same move costs 10,000 misses/s at 17:00 and 40,000 at the 18:00 peak (over the 20,000 limit).",
+        "E's eight points light one by one every 5 minutes, each about 1/40 of the keys, ~1,250 misses/s; E complete by 17:40.",
+        "A slice is copied to E in the background before its point goes live (warm).",
+        "Database meter with a 15,000 reads/s watch line; 'over the line: pause; still climbing: remove the last point'.",
+        "18:00: promo; five nodes at 40,000 reads each. Tip card: 'Before the peak, a slice at a time, warm, watch the database.'"
+      ]
+    },
+    {
+      "id": "s10-close",
+      "heading": "Before any resize",
+      "narration": "Before any resize, ask one question. How many keys move, and can the database take their misses? With hash mod N, the answer is eighty percent, and no. With a ring, and a slow, warmed move, it is a fifth, in slices, and yes. Read the full article, and try the ring yourself, at tech dot katta dot cc.",
+      "visuals": [
+        "The one question, large: 'How many keys move, and can the database take their misses?'",
+        "Two answers side by side: hash % N: 80%, no (red); ring, slow and warmed: a fifth, in slices, yes (green).",
+        "End card: 'Read the full article' + 'tech.katta.cc' + Tech Katta wordmark."
+      ]
+    }
+  ]
+}
