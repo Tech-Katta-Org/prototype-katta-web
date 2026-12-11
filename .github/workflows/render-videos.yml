@@ -1,0 +1,93 @@
+# Render lesson videos and reels as stand-in voice drafts and upload them to video.katta.cc (tools/video-hosting).
+# Run by hand: Actions > Render videos > Run workflow, with the lessons to render (space separated folder names under
+# tools/video, a name ending in -reel is a reel) and the branch or commit that holds them. Every lesson gets its own
+# job, all side by side, and each uploads as NAME-draft as soon as it has rendered, then checks it plays.
+# Uploading needs the repository secret VIDEO_UPLOAD_KEY, whose SHA-256 is UPLOAD_KEY_SHA256 on the katta-video
+# Worker (the Upload key hash workflow prints it); the upload waits up to an hour for the Worker to accept the key.
+name: Render videos
+on:
+  workflow_dispatch:
+    inputs:
+      lessons:
+        description: Lessons to render, space separated (e.g. "redis redis-reel")
+        required: true
+      ref:
+        description: Branch or commit that holds the lessons
+        default: main
+      upload:
+        description: Upload to video.katta.cc after rendering
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env: { LESSONS: '${{ inputs.lessons }}', REF: '${{ inputs.ref }}' }
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          names = os.environ["LESSONS"].replace(",", " ").split()
+          bad = [n for n in names if not re.fullmatch(r"[a-z0-9-]+", n)]
+          if not names or bad: raise SystemExit(f"bad lesson names: {bad or 'none given'}")
+          inc = [{"name": n, "kind": "reel" if n.endswith("-reel") else "video", "ref": os.environ["REF"]} for n in dict.fromkeys(names)]
+          print("matrix=" + json.dumps({"include": inc}))
+          PY
+  render:
+    name: ${{ matrix.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Check out the render tools
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: ci, persist-credentials: false }
+      - name: Check out the lesson (${{ matrix.ref }})
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: '${{ matrix.ref }}', path: src, persist-credentials: false }
+      - name: Read the pinned API commit
+        id: api
+        run: echo "ref=$(tr -d '[:space:]' < src/.api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out the API parts (figures need them)
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { repository: yashbhoomkar/prototype-katta-api, ref: '${{ steps.api.outputs.ref }}', path: api, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: ffmpeg
+        run: bash ci/tools/video-hosting/ci_step.sh ffmpeg 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg'
+      - name: Playwright Chromium
+        run: bash ci/tools/video-hosting/ci_step.sh playwright 'npm install -s --prefix "$RUNNER_TEMP/pw" playwright; cd "$RUNNER_TEMP/pw"; npx playwright install --with-deps chromium'
+      - name: Stand-in voice (Kokoro)
+        run: bash ci/tools/video-hosting/ci_step.sh voice 'bash ci/tools/video/setup_standin.sh "$RUNNER_TEMP/venv"; "$RUNNER_TEMP/venv/bin/python" -m pip install -q pillow'
+      - name: Article figures
+        continue-on-error: true
+        run: bash ci/tools/video-hosting/ci_step.sh figures 'SHARED_ANY_COMMIT=1 bash src/scripts/shared.sh api; bash ci/tools/video-hosting/ci_ready_figs.sh src ${{ matrix.name }}; cd src/frontend; npm ci --no-audit --no-fund; npm run build:site3d'
+      - name: Render and package ${{ matrix.name }}
+        env:
+          PY: ${{ runner.temp }}/venv/bin/python
+          KOKORO_MODELS: ${{ github.workspace }}/ci/tools/video/models
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          LESSON_REF: ${{ matrix.ref }}
+        run: bash ci/tools/video-hosting/ci_step.sh render 'bash ci/tools/video-hosting/ci_render_one.sh src "${{ matrix.name }}" "${{ matrix.kind }}" "prototype-katta-web $LESSON_REF $(git -C src rev-parse --short HEAD) (stand-in voice, CI)" "$RUNNER_TEMP/pkg"'
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with: { name: 'pkg-${{ matrix.name }}', path: '${{ runner.temp }}/pkg', retention-days: 14 }
+      - name: Upload and check ${{ matrix.name }}-draft
+        if: inputs.upload
+        env:
+          UPLOAD_KEY: ${{ secrets.VIDEO_UPLOAD_KEY }}
+        run: bash ci/tools/video-hosting/ci_step.sh upload 'bash ci/tools/video-hosting/ci_upload_one.sh "$RUNNER_TEMP/pkg"'
+      - name: Keep the MP4
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'mp4-${{ matrix.name }}', path: 'src/tools/video/${{ matrix.name }}/out/*.mp4', if-no-files-found: ignore, retention-days: 14 }

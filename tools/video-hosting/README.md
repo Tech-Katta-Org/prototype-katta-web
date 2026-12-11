@@ -60,3 +60,11 @@ text), custom domain `video.katta.cc`. `VIDEO_SIGNING_KEY` is added as a secret 
 
 R2 storage is $0.015 per GB-month after the free 10 GB, reads $0.36 per million after 10 million a month, and
 nothing for bandwidth. 700 minutes of video in four renditions is about 40 GB.
+
+## Rendering and uploading in GitHub Actions
+
+- **Render videos** (Actions, run by hand): give the lessons (folder names under `tools/video`, a name ending in `-reel` is a reel) and the branch that holds them. Each lesson renders in its own job, side by side, and uploads as `NAME-draft` with the stand-in voice as soon as it has rendered, then checks that it plays. The MP4 and the HLS package are kept as run artifacts for 14 days.
+- **Upload videos**: uploads packages from earlier Render videos runs again, for example after the upload key changed.
+- **Upload key hash**: prints the SHA-256 of the `VIDEO_UPLOAD_KEY` secret, to set as `UPLOAD_KEY_SHA256` on the katta-video Worker. Uploads need that secret.
+
+Scripts: `ci_render_one.sh` (voice, figures, render, package), `ci_upload_one.sh` and `upload_draft.mjs` (upload and check), `ci_ready_figs.sh` (builds a lesson's article figures for the video even when its article isn't on the 3D site yet), `ci_step.sh` (shows a failed step's last lines as an error on the run).

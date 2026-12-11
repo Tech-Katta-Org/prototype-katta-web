@@ -1,0 +1,63 @@
+# Upload each rendered lesson as soon as its own render job finishes, instead of after the whole Render videos run.
+# One job per lesson, side by side: it waits for pkg-NAME in the listed Render videos runs, downloads it and uploads
+# it with tools/video-hosting/ci_upload_one.sh (needs the repository secret VIDEO_UPLOAD_KEY).
+name: Upload videos
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Render videos run ids to take packages from, space separated, newest first
+        required: true
+      lessons:
+        description: Lessons to upload, space separated
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.m.outputs.names }}
+    steps:
+      - id: m
+        env: { LESSONS: '${{ inputs.lessons }}' }
+        run: |
+          python3 -c 'import json,os,re; n=os.environ["LESSONS"].replace(","," ").split(); assert n and all(re.fullmatch(r"[a-z0-9-]+",x) for x in n), "bad lesson names"; print("names="+json.dumps(list(dict.fromkeys(n))))' >> "$GITHUB_OUTPUT"
+  upload:
+    name: upload ${{ matrix.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.names) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: ci, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Wait for the ${{ matrix.name }} render
+        id: wait
+        env: { GH_TOKEN: '${{ github.token }}', NAME: '${{ matrix.name }}', RUNS: '${{ inputs.runs }}' }
+        run: |
+          for i in $(seq 1 450); do
+            done_runs=0
+            for r in $RUNS; do
+              case "$r" in ""|*[!0-9]*) echo "::error title=Bad run id::$r"; exit 1;; esac
+              n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?name=pkg-$NAME" --jq '[.artifacts[] | select(.expired|not)] | length' || echo 0)
+              if [ "$n" -gt 0 ]; then echo "run=$r" >> "$GITHUB_OUTPUT"; echo "package from run $r"; exit 0; fi
+              st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs?per_page=100" --jq "[.jobs[] | select(.name==\"$NAME\") | .status] | first // \"none\"" || echo none)
+              [ "$st" = completed ] || [ "$st" = none ] && done_runs=$((done_runs+1))
+            done
+            [ "$done_runs" -ge $(wc -w <<< "$RUNS") ] && { echo "::error title=No package::no run rendered $NAME"; exit 1; }
+            sleep 30
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with: { name: 'pkg-${{ matrix.name }}', path: pkg, run-id: '${{ steps.wait.outputs.run }}', github-token: '${{ github.token }}' }
+      - name: Upload and check ${{ matrix.name }}-draft
+        env:
+          UPLOAD_KEY: ${{ secrets.VIDEO_UPLOAD_KEY }}
+        run: bash ci/tools/video-hosting/ci_step.sh upload 'bash ci/tools/video-hosting/ci_upload_one.sh pkg'
