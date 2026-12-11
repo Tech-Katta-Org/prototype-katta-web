@@ -1,28 +1,50 @@
 # Render lesson videos and reels as stand-in voice drafts and upload them to video.katta.cc (tools/video-hosting).
-# One render job per lesson, side by side, then one upload job each: the draft goes up as NAME-draft and is checked
-# to play. The upload job needs the repository secret VIDEO_UPLOAD_KEY, whose SHA-256 is UPLOAD_KEY_SHA256 on the
-# katta-video Worker; it prints that hash and waits up to an hour for the Worker to accept the key. A failed upload
-# job can be re-run alone. Runs by hand (Actions > Render videos) and on pushes to claude/render-missing-videos.
+# Run by hand: Actions > Render videos > Run workflow, with the lessons to render (space separated folder names under
+# tools/video, a name ending in -reel is a reel) and the branch or commit that holds them. Every lesson gets its own
+# job, all side by side, and each uploads as NAME-draft as soon as it has rendered, then checks it plays.
+# Uploading needs the repository secret VIDEO_UPLOAD_KEY, whose SHA-256 is UPLOAD_KEY_SHA256 on the katta-video
+# Worker (the Upload key hash workflow prints it); the upload waits up to an hour for the Worker to accept the key.
 name: Render videos
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/render-missing-videos]
-    paths: ['.github/workflows/render-videos.yml', 'tools/video-hosting/ci_*.sh', 'tools/video-hosting/upload_draft.mjs']
+    inputs:
+      lessons:
+        description: Lessons to render, space separated (e.g. "redis redis-reel")
+        required: true
+      ref:
+        description: Branch or commit that holds the lessons
+        default: main
+      upload:
+        description: Upload to video.katta.cc after rendering
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env: { LESSONS: '${{ inputs.lessons }}', REF: '${{ inputs.ref }}' }
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          names = os.environ["LESSONS"].replace(",", " ").split()
+          bad = [n for n in names if not re.fullmatch(r"[a-z0-9-]+", n)]
+          if not names or bad: raise SystemExit(f"bad lesson names: {bad or 'none given'}")
+          inc = [{"name": n, "kind": "reel" if n.endswith("-reel") else "video", "ref": os.environ["REF"]} for n in dict.fromkeys(names)]
+          print("matrix=" + json.dumps({"include": inc}))
+          PY
   render:
     name: ${{ matrix.name }}
+    needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
-      matrix:
-        # The other five (discord-messages(-reel), how-to-answer(-reel), api-design) went up from the previous run.
-        include:
-          - { name: database-indexing,     kind: video, ref: claude/numbers-to-know-79 }
-          - { name: numbers-to-know,       kind: video, ref: claude/numbers-to-know-79 }
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - name: Check out the render tools
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -55,33 +77,17 @@ jobs:
           PY: ${{ runner.temp }}/venv/bin/python
           KOKORO_MODELS: ${{ github.workspace }}/ci/tools/video/models
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
-        run: bash ci/tools/video-hosting/ci_step.sh render 'bash ci/tools/video-hosting/ci_render_one.sh src "${{ matrix.name }}" "${{ matrix.kind }}" "prototype-katta-web ${{ matrix.ref }} $(git -C src rev-parse --short HEAD) (stand-in voice, CI)" "$RUNNER_TEMP/pkg"'
+          LESSON_REF: ${{ matrix.ref }}
+        run: bash ci/tools/video-hosting/ci_step.sh render 'bash ci/tools/video-hosting/ci_render_one.sh src "${{ matrix.name }}" "${{ matrix.kind }}" "prototype-katta-web $LESSON_REF $(git -C src rev-parse --short HEAD) (stand-in voice, CI)" "$RUNNER_TEMP/pkg"'
       - name: Keep the package
         uses: actions/upload-artifact@v4
         with: { name: 'pkg-${{ matrix.name }}', path: '${{ runner.temp }}/pkg', retention-days: 14 }
+      - name: Upload and check ${{ matrix.name }}-draft
+        if: inputs.upload
+        env:
+          UPLOAD_KEY: ${{ secrets.VIDEO_UPLOAD_KEY }}
+        run: bash ci/tools/video-hosting/ci_step.sh upload 'bash ci/tools/video-hosting/ci_upload_one.sh "$RUNNER_TEMP/pkg"'
       - name: Keep the MP4
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'mp4-${{ matrix.name }}', path: 'src/tools/video/${{ matrix.name }}/out/*.mp4', if-no-files-found: ignore, retention-days: 14 }
-  upload:
-    name: upload ${{ matrix.name }}
-    needs: render
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        name: [database-indexing, numbers-to-know]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { path: ci, persist-credentials: false }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with: { node-version: 22 }
-      - name: Get the package
-        uses: actions/download-artifact@v4
-        with: { name: 'pkg-${{ matrix.name }}', path: pkg }
-      - name: Upload and check ${{ matrix.name }}-draft
-        env:
-          UPLOAD_KEY: ${{ secrets.VIDEO_UPLOAD_KEY }}
-        run: bash ci/tools/video-hosting/ci_step.sh upload 'bash ci/tools/video-hosting/ci_upload_one.sh pkg'

@@ -2,9 +2,6 @@
 name: Upload key hash
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/render-missing-videos]
-    paths: ['.github/workflows/upload-key-hash.yml']
 permissions:
   contents: read
 jobs:

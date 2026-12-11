@@ -4,23 +4,35 @@
 name: Upload videos
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/render-missing-videos]
-    paths: ['.github/workflows/upload-videos.yml']
+    inputs:
+      runs:
+        description: Render videos run ids to take packages from, space separated, newest first
+        required: true
+      lessons:
+        description: Lessons to upload, space separated
+        required: true
 permissions:
   contents: read
   actions: read
-env:
-  RUNS: '48774200234 48772740824'   # Render videos runs to take packages from, newest first
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.m.outputs.names }}
+    steps:
+      - id: m
+        env: { LESSONS: '${{ inputs.lessons }}' }
+        run: |
+          python3 -c 'import json,os,re; n=os.environ["LESSONS"].replace(","," ").split(); assert n and all(re.fullmatch(r"[a-z0-9-]+",x) for x in n), "bad lesson names"; print("names="+json.dumps(list(dict.fromkeys(n))))' >> "$GITHUB_OUTPUT"
   upload:
     name: upload ${{ matrix.name }}
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        name: [discord-messages-reel, how-to-answer-reel, api-design, discord-messages, how-to-answer, database-indexing, numbers-to-know]
+        name: ${{ fromJSON(needs.plan.outputs.names) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: ci, persist-credentials: false }
@@ -28,11 +40,12 @@ jobs:
         with: { node-version: 22 }
       - name: Wait for the ${{ matrix.name }} render
         id: wait
-        env: { GH_TOKEN: '${{ github.token }}', NAME: '${{ matrix.name }}' }
+        env: { GH_TOKEN: '${{ github.token }}', NAME: '${{ matrix.name }}', RUNS: '${{ inputs.runs }}' }
         run: |
           for i in $(seq 1 450); do
             done_runs=0
             for r in $RUNS; do
+              case "$r" in ""|*[!0-9]*) echo "::error title=Bad run id::$r"; exit 1;; esac
               n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?name=pkg-$NAME" --jq '[.artifacts[] | select(.expired|not)] | length' || echo 0)
               if [ "$n" -gt 0 ]; then echo "run=$r" >> "$GITHUB_OUTPUT"; echo "package from run $r"; exit 0; fi
               st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs?per_page=100" --jq "[.jobs[] | select(.name==\"$NAME\") | .status] | first // \"none\"" || echo none)
