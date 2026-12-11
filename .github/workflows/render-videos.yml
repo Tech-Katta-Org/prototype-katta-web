@@ -19,12 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The other five (discord-messages(-reel), how-to-answer(-reel), api-design) went up from the previous run.
         include:
-          - { name: discord-messages-reel, kind: reel,  ref: main }
-          - { name: how-to-answer-reel,    kind: reel,  ref: main }
-          - { name: api-design,            kind: video, ref: main }
-          - { name: discord-messages,      kind: video, ref: main }
-          - { name: how-to-answer,         kind: video, ref: main }
           - { name: database-indexing,     kind: video, ref: claude/numbers-to-know-79 }
           - { name: numbers-to-know,       kind: video, ref: claude/numbers-to-know-79 }
     steps:
@@ -53,7 +49,7 @@ jobs:
         run: bash ci/tools/video-hosting/ci_step.sh voice 'bash ci/tools/video/setup_standin.sh "$RUNNER_TEMP/venv"; "$RUNNER_TEMP/venv/bin/python" -m pip install -q pillow'
       - name: Article figures
         continue-on-error: true
-        run: bash ci/tools/video-hosting/ci_step.sh figures 'SHARED_ANY_COMMIT=1 bash src/scripts/shared.sh api; cd src/frontend; npm ci --no-audit --no-fund; npm run build:site3d'
+        run: bash ci/tools/video-hosting/ci_step.sh figures 'SHARED_ANY_COMMIT=1 bash src/scripts/shared.sh api; bash ci/tools/video-hosting/ci_ready_figs.sh src ${{ matrix.name }}; cd src/frontend; npm ci --no-audit --no-fund; npm run build:site3d'
       - name: Render and package ${{ matrix.name }}
         env:
           PY: ${{ runner.temp }}/venv/bin/python
@@ -76,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [discord-messages-reel, how-to-answer-reel, api-design, discord-messages, how-to-answer, database-indexing, numbers-to-know]
+        name: [database-indexing, numbers-to-know]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: ci, persist-credentials: false }
