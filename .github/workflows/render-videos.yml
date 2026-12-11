@@ -11,9 +11,6 @@ on:
     paths: ['.github/workflows/render-videos.yml', 'tools/video-hosting/ci_*.sh', 'tools/video-hosting/upload_draft.mjs']
 permissions:
   contents: read
-concurrency:
-  group: render-videos
-  cancel-in-progress: false
 jobs:
   render:
     name: ${{ matrix.name }}
@@ -41,33 +38,26 @@ jobs:
         id: api
         run: echo "ref=$(tr -d '[:space:]' < src/.api-ref)" >> "$GITHUB_OUTPUT"
       - name: Check out the API parts (figures need them)
+        continue-on-error: true
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { repository: yashbhoomkar/prototype-katta-api, ref: '${{ steps.api.outputs.ref }}', path: api, persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - name: ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        run: bash ci/tools/video-hosting/ci_step.sh ffmpeg 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg'
       - name: Playwright Chromium
-        run: |
-          npm install -s --prefix "$RUNNER_TEMP/pw" playwright
-          cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium
+        run: bash ci/tools/video-hosting/ci_step.sh playwright 'npm install -s --prefix "$RUNNER_TEMP/pw" playwright; cd "$RUNNER_TEMP/pw"; npx playwright install --with-deps chromium'
       - name: Stand-in voice (Kokoro)
-        run: |
-          bash ci/tools/video/setup_standin.sh "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/python" -m pip install -q pillow
+        run: bash ci/tools/video-hosting/ci_step.sh voice 'bash ci/tools/video/setup_standin.sh "$RUNNER_TEMP/venv"; "$RUNNER_TEMP/venv/bin/python" -m pip install -q pillow'
       - name: Article figures
         continue-on-error: true
-        run: |
-          SHARED_ANY_COMMIT=1 bash src/scripts/shared.sh api
-          cd src/frontend && npm ci --no-audit --no-fund && npm run build:site3d
+        run: bash ci/tools/video-hosting/ci_step.sh figures 'SHARED_ANY_COMMIT=1 bash src/scripts/shared.sh api; cd src/frontend; npm ci --no-audit --no-fund; npm run build:site3d'
       - name: Render and package ${{ matrix.name }}
         env:
           PY: ${{ runner.temp }}/venv/bin/python
           KOKORO_MODELS: ${{ github.workspace }}/ci/tools/video/models
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
-        run: |
-          origin="prototype-katta-web ${{ matrix.ref }} $(git -C src rev-parse --short HEAD) (stand-in voice, CI)"
-          bash ci/tools/video-hosting/ci_render_one.sh src "${{ matrix.name }}" "${{ matrix.kind }}" "$origin" "$RUNNER_TEMP/pkg"
+        run: bash ci/tools/video-hosting/ci_step.sh render 'bash ci/tools/video-hosting/ci_render_one.sh src "${{ matrix.name }}" "${{ matrix.kind }}" "prototype-katta-web ${{ matrix.ref }} $(git -C src rev-parse --short HEAD) (stand-in voice, CI)" "$RUNNER_TEMP/pkg"'
       - name: Keep the package
         uses: actions/upload-artifact@v4
         with: { name: 'pkg-${{ matrix.name }}', path: '${{ runner.temp }}/pkg', retention-days: 14 }
@@ -96,4 +86,4 @@ jobs:
       - name: Upload and check ${{ matrix.name }}-draft
         env:
           UPLOAD_KEY: ${{ secrets.VIDEO_UPLOAD_KEY }}
-        run: bash ci/tools/video-hosting/ci_upload_one.sh pkg
+        run: bash ci/tools/video-hosting/ci_step.sh upload 'bash ci/tools/video-hosting/ci_upload_one.sh pkg'
