@@ -1,5 +1,5 @@
 /* The reel, one scene. Every time in it is a word cue from audio/reel.words.json, so the picture follows the voice.
-   One picture stays from the first frame to the last: a mint database with a load bar and a dashed limit line. It
+   One picture stays from the first frame to the last: a periwinkle database with a load bar and a dashed limit line. It
    overshoots (30,000 writes/s), splits into four shards, melts when the split is by city, and holds when the split is
    by a hash. The globe of the template engine is not used (its opacity is 0 for the whole reel). */
 SCENES.reel = S => {
@@ -26,11 +26,11 @@ SCENES.reel = S => {
   const CAP = 30000, LIMIT = 10000;                 // writes per second: the order stream and one database's limit (our own estimates)
   const SHARE = [.40, .25, .20, .15];               // New York / Chicago / LA / Miami: an imagined split, our own estimates
   const CITY = ['New York', 'Chicago', 'LA', 'Miami'], HASH = ['hash 0', 'hash 1', 'hash 2', 'hash 3'];
-  const COLX = [180, 420, 660, 900];                // the four shard columns across the safe width
+  const COLX = [152, 350, 548, 746];                // the four shard columns, packed left so the limit tag has its own column on the right
   const Y_TOP = 730 + DY, Y_BOT = 1240 + DY, RY = 24;   // the cylinder: top ellipse centre, bottom ellipse centre, ellipse height
   const TR_TOP = 765 + DY, TR_BOT = 1175 + DY, TR_H = TR_BOT - TR_TOP;   // the load-bar track inside the face of the cylinder
   const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // 12000 -> "12,000", the same figures as the captions
-  const MINT = '#B4F3D6';                           // the database colour of the guide's scheme (section 3.3)
+  const BODY = K.C.land, DEEP = K.C.sea2;           // the globe palette: periwinkle shapes (#7E86B8) on deep indigo (#181B2C), no pastel part colours
   const seg = (t, a, d, f = ease.io2) => P(t, a, d, f);
 
   // ---- progress of each stage, as pure functions of t
@@ -64,13 +64,13 @@ SCENES.reel = S => {
   // single database and the four shards are the same object at two sizes.
   const cylinder = (cx, w, op = 1) => {
     const x0 = cx - w / 2, x1 = cx + w / 2, rx = w / 2;
-    return `<g opacity="${op.toFixed(3)}"><path d="M${x0.toFixed(1)} ${Y_TOP}V${Y_BOT}A${rx.toFixed(1)} ${RY} 0 0 0 ${x1.toFixed(1)} ${Y_BOT}V${Y_TOP}Z" fill="${MINT}"/>` +
-      `<ellipse cx="${cx.toFixed(1)}" cy="${Y_TOP}" rx="${rx.toFixed(1)}" ry="${RY}" fill="${MINT}"/><ellipse cx="${cx.toFixed(1)}" cy="${Y_TOP}" rx="${rx.toFixed(1)}" ry="${RY}" fill="#fff" opacity=".4"/></g>`;
+    return `<g opacity="${op.toFixed(3)}"><path d="M${x0.toFixed(1)} ${Y_TOP}V${Y_BOT}A${rx.toFixed(1)} ${RY} 0 0 0 ${x1.toFixed(1)} ${Y_BOT}V${Y_TOP}Z" fill="${BODY}"/>` +
+      `<ellipse cx="${cx.toFixed(1)}" cy="${Y_TOP}" rx="${rx.toFixed(1)}" ry="${RY}" fill="${BODY}"/><ellipse cx="${cx.toFixed(1)}" cy="${Y_TOP}" rx="${rx.toFixed(1)}" ry="${RY}" fill="#fff" opacity=".22"/></g>`;
   };
   // Why: the bar is white while it is within the limit and coral only for the part above it, so the problem is the only coral on the bar.
   const loadBar = (cx, tw, px, limPx) => {
     const x = cx - tw / 2, h = clamp(px, 0, TR_H), lim = Math.min(limPx, TR_H);
-    let s = R(x, TR_TOP, tw, TR_H, 12, C.sunken);
+    let s = R(x, TR_TOP, tw, TR_H, 12, DEEP);
     if (h > 1) s += R(x, TR_BOT - h, tw, h, 8, '#fff');
     if (h > lim + 1) s += R(x, TR_BOT - h, tw, h - lim, 8, C.req) + R(x, TR_BOT - lim - 8, tw, 12, 0, C.req);   // the square joint hides the white rounding under the coral
     return s;
@@ -92,7 +92,7 @@ SCENES.reel = S => {
     const meltOn = P(t, cMelts, .3, ease.o4) * (1 - P(t, cHashW + .1, .5));   // the snap and the cross: from "melts" until the hash split
     const bars = [];
     for (let i = 0; i < n; i++) {
-      const cx = lerp(540, COLX[i], st.split), w = lerp(300, 200, st.split), tw = lerp(140, 100, st.split);
+      const cx = lerp(540, COLX[i], st.split), w = lerp(300, 150, st.split), tw = lerp(140, 90, st.split);
       // the load each shard carries: the single bar, drained at the split, then the city shares, then the hash's even share
       let v = v1 * (1 - st.drain);
       v = v * (1 - st.city) + SHARE[i] * CAP * st.city;
@@ -103,8 +103,8 @@ SCENES.reel = S => {
       const over = v > LIMIT * 1.001;
       // the number inside the face of each shard (not on the single database: the big number above is its number)
       const numA = P(t, cCity, .4) * (n === 4 ? 1 : 0);
-      if (numA > .01) s += T(cx, TR_BOT + 45, fmt(v), 40, C.lightInk, { a: 'middle', w: 700, m: 1, op: numA });
-      // New York's shard: its number turns white-on-coral in spirit by staying dark on mint, the bar does the colouring
+      if (numA > .01) s += T(cx, TR_BOT + 45, fmt(v), 40, DEEP, { a: 'middle', w: 700, m: 1, op: numA });
+      // New York's shard: its number turns white-on-coral in spirit by staying dark on periwinkle, the bar does the colouring
       s = `<g transform="translate(${dx.toFixed(2)} 0)">${s}</g>`;
       bars.push({ cx, over, s, v });
     }
@@ -138,16 +138,18 @@ SCENES.reel = S => {
     out += g(1 - st.end, fs);
     out += bars.map(b => b.s).join('');
 
-    // ---- the limit line: dark under-stroke so it reads on the mint and on the dark page, then the dashes
+    // ---- the limit line: dark under-stroke so it reads on the periwinkle and on the dark page, then the dashes
     const limA = 1, hi = P(t, cHandles - .05, .25) * (1 - P(t, cSplit - .3, .3)), pulse = Math.max(0, Math.sin(clamp((t - cTen) / .6) * Math.PI)) * (t < cSplit ? 1 : 0);
     out += path(`M60 ${limY.toFixed(1)}H1020`, C.page, 11, 'opacity=".85"');
     out += path(`M60 ${limY.toFixed(1)}H1020`, hi > .5 ? '#fff' : C.ink2, 5 + 3 * pulse, 'stroke-dasharray="20 14" stroke-linecap="butt"');
     // the limit tag: grey until "ten thousand" is spoken, then lit white (it is the number the story turns on)
-    const tz = 40, tagFill = hi > .5 ? '#fff' : C.card, tagInk = hi > .5 ? C.lightInk : C.ink2;
-    out += tag(1020, limY - tz * 1.7 - 10, 'limit 10,000/s', tagFill, tagInk, tz, { right: true, stroke: hi > .5 ? '#fff' : C.wait });
+    // Why: the tag has its own column right of the shards (x 826-1020), so it never covers a shard, a bar or a number.
+    const lit = hi > .5, tagFill = lit ? '#fff' : C.card, tagInk = lit ? C.lightInk : C.ink2, tx = 826, tw2 = 194, th = 112, ty = limY - th - 10;
+    out += R(tx, ty, tw2, th, 30, tagFill, `stroke="${lit ? '#fff' : C.wait}" stroke-width="2"`) +
+      T(tx + tw2 / 2, ty + 48, 'limit', 40, tagInk, { a: 'middle', w: 600 }) + T(tx + tw2 / 2, ty + 94, '10,000/s', 40, tagInk, { a: 'middle', w: 700, m: 1 });
     out = g(limA, out) ;
 
-    // ---- the white cross on New York's shard: a failure is a snapped line plus a white cross, on a dark disc so it reads on the mint
+    // ---- the white cross on New York's shard: a failure is a snapped line plus a white cross, on a dark disc so it reads on the periwinkle
     if (meltOn > .01 && n === 4) {
       const cx = bars[0].cx, cy = TR_BOT - 120,   // low on the shard, so the coral overshoot above the line stays visible
          s = lerp(.5, 1, meltOn);
@@ -158,8 +160,8 @@ SCENES.reel = S => {
     if (n === 4) {
       const cA = P(t, cCity, .35) * (1 - P(t, cHashW - .15, .25)), hA = P(t, cHashW + .05, .35);
       for (let i = 0; i < 4; i++) {
-        out += T(bars[i].cx, Y_BOT + RY + 42, CITY[i], 42, '#fff', { a: 'middle', w: 600, op: cA });
-        out += T(bars[i].cx, Y_BOT + RY + 42, HASH[i], 42, '#fff', { a: 'middle', w: 600, m: 1, op: hA });
+        out += T(bars[i].cx, Y_BOT + RY + 42, CITY[i], 40, C.ink2, { a: 'middle', w: 600, op: cA });
+        out += T(bars[i].cx, Y_BOT + RY + 42, HASH[i], 40, C.ink2, { a: 'middle', w: 600, m: 1, op: hA });
       }
     }
 

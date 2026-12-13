@@ -54,7 +54,7 @@
     {
       "at": "0.0",
       "words": "Split a database four ways, and one shard can still melt.",
-      "visual": "Hook on frame 1: three lines of 100 px white text over the central picture at rest: one mint database, an empty load bar, a dashed limit line labelled 'limit 10,000/s'. No captions (the hook is the caption)."
+      "visual": "Hook on frame 1: three lines of 100 px white text over the central picture at rest: one periwinkle database, an empty load bar, a dashed limit line labelled 'limit 10,000/s'. No captions (the hook is the caption)."
     },
     {
       "at": "3.3",

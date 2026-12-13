@@ -27,15 +27,17 @@ SCENES.reel = S => {
   const CARD = { x0: 300, y0: 905 + DY, w: 480, h: 150 };    // the order card; every envelope is derived from it
   const SIDE = 56, TOP = 64, BOT = [24, 84, 24, 24];         // Why: TCP's bottom band is taller because the numbered pieces sit in it.
   const LAYERS = [
-    { name: 'HTTP', fill: '#F1EFF6', detail: 'POST /orders', mono: true, t: cHTTP, td: cWrites },
-    { name: 'TCP', fill: '#BDE6FF', detail: 'pieces 1-3, numbered', mono: false, t: cTCP, td: cPieces },
-    { name: 'IP', fill: '#FFD7B0', detail: 'to 203.0.113.10', mono: true, t: cIP, td: cServers },   // Why: 203.0.113.x is the documentation range, never a real server.
-    { name: 'Wi-Fi', fill: '#E8D2FF', detail: 'to her router', mono: false, t: cWifi, td: cToHer },
+    { name: 'HTTP', fill: '#666EA3', detail: 'POST /orders', mono: true, t: cHTTP, td: cWrites },
+    { name: 'TCP', fill: '#545C90', detail: 'pieces 1-3, numbered', mono: false, t: cTCP, td: cPieces },
+    { name: 'IP', fill: '#424A7C', detail: 'to 203.0.113.10', mono: true, t: cIP, td: cServers },   // Why: 203.0.113.x is the documentation range, never a real server.
+    { name: 'Wi-Fi', fill: '#2C3355', detail: 'to her router', mono: false, t: cWifi, td: cToHer },
   ];
   // the finished rectangle of each envelope, each one around the one before
   { let r = { x0: CARD.x0, y0: CARD.y0, x1: CARD.x0 + CARD.w, y1: CARD.y0 + CARD.h };
     LAYERS.forEach((L, k) => { r = { x0: r.x0 - SIDE, y0: r.y0 - TOP, x1: r.x1 + SIDE, y1: r.y1 + BOT[k] }; L.fin = r; }); }
   const GREY_BOX = '#3B3948', INK = C.lightInk;
+  // Why: the owner's globe palette only: the envelopes are one periwinkle-to-indigo family (lighter inside, darker outside), labels in the soft label colour.
+  const PERI = '#7E86B8', LABEL = '#D9D5E6';
   // Why: greying and relighting are colour blends, so one helper mixes two hex colours.
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, k) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], k)).toString(16).padStart(2, '0')).join(''); };
@@ -121,11 +123,11 @@ SCENES.reel = S => {
     const grey = LAYERS.map((_, k) => COVER ? 0 : failK * (1 - P(t, CHK[k], .3)));   // greyed by "fails", lit again by its check
     for (let k = 3; k >= 0; k--) {
       if (e[k] <= .005) continue;
-      const L = LAYERS[k], r = rect[k], gk = grey[k], fill = mix(L.fill, GREY_BOX, gk), ink = mix(INK, C.ink3, gk);
+      const L = LAYERS[k], r = rect[k], gk = grey[k], fill = mix(L.fill, GREY_BOX, gk), ink = mix(LABEL, C.ink3, gk);
       const chk = P(t, CHK[k], .3), act = COVER ? 0 : pulse(t, CHK[k], .55);
       const hop = HOP.reduce((m, [ht, hk]) => hk === k ? Math.max(m, pulse(t, ht, .32)) : m, 0) * (1 - chk);
       const stroke = act > .02 ? `stroke="${C.ans}" stroke-width="6" stroke-opacity="${act.toFixed(2)}"` : hop > .02 ? `stroke="${C.ink3}" stroke-width="6" stroke-opacity="${hop.toFixed(2)}"` : '';
-      s += g(clamp(e[k] * 4), R(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, 20 + 6 * k, fill, stroke));
+      s += g(clamp(e[k] * 4), R(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, 20 + 6 * k, fill, stroke || `stroke="${PERI}" stroke-opacity="${(.55 * (1 - gk)).toFixed(2)}" stroke-width="3"`));
       const tOp = clamp((e[k] - .6) / .4), x0 = L.fin.x0, y0 = L.fin.y0;
       const dOp = COVER ? 1 : P(t, L.td, .3);
       let head = T(x0 + 28, y0 + 46, L.name, 44, ink, { w: 700 });
@@ -187,8 +189,8 @@ SCENES.reel = S => {
   // ---------------------------------------------------------------- the trip strip under the stack: phone, router, server
   const SY = 1274, PX = 150, RX = 540, SX = 930;
   const phone = x => R(x - 28, SY - 44, 56, 88, 14, C.light) + R(x - 20, SY - 34, 40, 60, 6, '#2B2937') + R(x - 8, SY + 31, 16, 5, 2.5, '#2B2937');
-  const router = x => path(`M${x - 34} ${SY - 4}L${x - 42} ${SY - 42}M${x + 34} ${SY - 4}L${x + 42} ${SY - 42}`, '#C2D0FF', 6) + R(x - 58, SY - 6, 116, 46, 12, '#C2D0FF') + R(x - 34, SY + 12, 14, 10, 5, INK) + R(x - 10, SY + 12, 14, 10, 5, INK);
-  const server = x => R(x - 46, SY - 46, 92, 92, 14, '#BDE6FF') + R(x - 26, SY - 24, 52, 12, 6, INK) + R(x - 26, SY + 8, 52, 12, 6, INK);
+  const router = x => path(`M${x - 34} ${SY - 4}L${x - 42} ${SY - 42}M${x + 34} ${SY - 4}L${x + 42} ${SY - 42}`, PERI, 6) + R(x - 58, SY - 6, 116, 46, 12, PERI) + R(x - 34, SY + 12, 14, 10, 5, INK) + R(x - 10, SY + 12, 14, 10, 5, INK);
+  const server = x => R(x - 46, SY - 46, 92, 92, 14, PERI) + R(x - 26, SY - 24, 52, 12, 6, INK) + R(x - 26, SY + 8, 52, 12, 6, INK);
   const dash = (x0, x1, f, w = 8) => x1 - x0 < 4 ? '' : path(`M${x0.toFixed(1)} ${SY}H${x1.toFixed(1)}`, f, w, 'stroke-dasharray="18 14"');
   const SNAP = 735;   // where the line breaks, between the router and the server
   S.draw((t, G) => {

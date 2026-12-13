@@ -21,7 +21,7 @@ Full lesson: link in bio
 ## Settings
 - **Cover:** `out/cover.png`. Check the grid crop (centre 1080x1350) shows the whole hook:
   `ffmpeg -v error -y -i out/cover.png -vf "crop=1080:1350:0:285" out/cover-grid.png`.
-- **Alt text:** "One mint database with a load bar and a dashed limit line at 10,000 writes a second. A counter rises to 30,000
+- **Alt text:** "One periwinkle database with a load bar and a dashed limit line at 10,000 writes a second. A counter rises to 30,000
   and the bar overshoots the line in coral. The database splits into four shards. Split by city, New York's bar
   passes the line at 12,000 while the others stay under it; it is crossed out with a white cross. Split by a hash of
   the order id, all four bars sit even at 7,500 under the line. The text asks: where do the writes land? The full
