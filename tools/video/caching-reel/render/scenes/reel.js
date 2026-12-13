@@ -1,7 +1,7 @@
 /* The reel, one scene. Every time in it is a word cue from audio/reel.words.json, so the picture follows the voice.
-   The central picture is one stack that stays from the first frame to the last: phones at the top, the cache (peach) in
-   the middle, the database (mint) at the bottom, and a big number above it: the requests per second that reach the
-   database. The story only changes what flows through the stack and what the number says. */
+   The central picture is one stack that stays from the first frame to the last: phones at the top, the cache in the
+   middle, the database at the bottom (all periwinkle shapes of the globe palette, told apart by shape and label), and a
+   big number above it: the requests per second that reach the database. The story only changes what flows through the stack and what the number says. */
 SCENES.reel = S => {
   const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, T, R, g, dot, ring, path, W, tag, bez, Path, cross } = K;
   const cue = (p, o = 0, dt = 0) => S.cue(p, o, dt), endOf = (p, o = 0) => S.endOf(p, o);
@@ -22,16 +22,17 @@ SCENES.reel = S => {
   GLOBE.key(0, { op: 0 }).key(S.TOTAL, { op: 0 });
 
   // ================================================================ geometry of the stack (one place, so every part lines up)
-  const HS = 160 + (COVER ? 60 : 0);                  // the stack sits this much lower while the hook is on, to leave room for the hook text
+  const HS = 190 + (COVER ? 60 : 0);                  // the stack sits this much lower while the hook is on, to leave room for the hook text
   const PX = 540;                                     // x of the pipe: every long trip to the database converges here
   const PH = { x: 95, y: 520, w: 120, h: 180 };       // Sofia's phone
   const BAND = 690;                                   // y where requests leave the crowd
-  const CACHE = { x: 100, y: 800, w: 880, h: 140 }, CT = CACHE.y, CB = CACHE.y + CACHE.h;
-  const DB = { x: 160, w: 760, top: 1090, bot: 1270, ry: 28 }, DT = DB.top - 12;   // DT: where a request is taken in at the database's lid
-  const GATE = 1000;                                  // y of the pipe's weak point, where it snaps at the limit
+  const CACHE = { x: 100, y: 790, w: 880, h: 190 }, CT = CACHE.y, CB = CACHE.y + CACHE.h;   // two rows: the label and chips above, the menu card below
+  const CCX = 540, CCY = 925;                         // the cached menu card's centre (second row of the cache)
+  const DB = { x: 160, w: 760, top: 1110, bot: 1280, ry: 28 }, DT = DB.top - 12;   // DT: where a request is taken in at the database's lid
+  const GATE = 1042;                                  // y of the pipe's weak point, where it snaps at the limit
   const LIMIT = 10000, MAX = 50000, CALM = 2500;      // the figures of the story (requests per second)
-  const MIX = '#D3F8E6';                              // a lighter mint for the database's lid, so the can reads as a can
-  const INK = C.lightInk;
+  const BODY = C.land, DEEP = C.sea2;                 // the globe palette: periwinkle shapes (#7E86B8) on the deep indigo of the sea (#181B2C); no pastel part colours
+  const INK = DEEP;
   const hash = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };   // fixed pseudo-random numbers: the frame is a pure function of t
   const fmt = n => n.toLocaleString('en-US');
 
@@ -102,19 +103,21 @@ SCENES.reel = S => {
   // a small price card: the key (grey) and the value (big), as the cache and the database both keep it
   const card = (cx, cy, price, fill, key = 'menu') =>
     R(cx - 135, cy - 38, 270, 76, 18, C.card) + T(cx - 135 + 24, cy + 13, key, 40, C.ink3, { m: 1, w: 500 }) + T(cx + 135 - 24, cy + 18, price, 52, fill, { a: 'end', m: 1, w: 700 });
-  // a dark chip on a part (a figure stuck to it: "1 ms", "95%")
-  const chip = (x, cy, s, z = 40) => { const w = W(s, z, { m: 1, w: 600 }) + 40; return R(x, cy - 30, w, 60, 30, INK) + T(x + w / 2, cy + z * .34, s, z, C.ink, { a: 'middle', m: 1, w: 600 }); };
+  // a deep-indigo chip on a periwinkle part (a figure or label stuck to it: "1 ms", "95%", "database"); its text is the palette's label colour.
+  // Why a chip: text straight on periwinkle is low contrast, on the sea colour it reads at once. o.x0 right-aligns / o.mono picks the font.
+  // x is the chip's left edge, or its right edge with o.right (so a row of chips can be packed against the box's edge).
+  const chip = (x, cy, s, z = 40, o = {}) => { const m = o.mono !== false, w = W(s, z, { m, w: 600 }) + 40, x0 = o.right ? x - w : x; return R(x0, cy - 32, w, 64, 32, DEEP) + T(x0 + w / 2, cy + z * .34, s, z, o.ink || C.ink2, { a: 'middle', m, w: 600 }); };
   const pulse = (t, t0, x, y, col, r0 = 20, r1 = 90) => { const k = (t - t0) / .6; return k > 0 && k < 1 ? ring(x, y, lerp(r0, r1, ease.o3(k)), col, 5, (1 - k) * .8) : ''; };
 
   // ---- the phones: Sofia's phone (with a menu on its screen) and the crowd of small phones
   const phoneAt = { cx: PH.x + PH.w / 2, cy: PH.y + PH.h / 2 };
-  const phone = () => R(PH.x, PH.y, PH.w, PH.h, 26, C.phone) + R(PH.x + 10, PH.y + 22, PH.w - 20, PH.h - 44, 12, '#121218') +
-    [0, 1, 2].map(i => R(PH.x + 22, PH.y + 40 + i * 38, PH.w - 44 - i * 12, 14, 7, i === 0 ? C.phone : C.ink3)).join('') + R(PH.x + PH.w / 2 - 18, PH.y + 9, 36, 6, 3, '#121218');
+  const phone = () => R(PH.x, PH.y, PH.w, PH.h, 26, BODY) + R(PH.x + 10, PH.y + 22, PH.w - 20, PH.h - 44, 12, '#121218') +
+    [0, 1, 2].map(i => R(PH.x + 22, PH.y + 40 + i * 38, PH.w - 44 - i * 12, 14, 7, i === 0 ? BODY : C.ink3)).join('') + R(PH.x + PH.w / 2 - 18, PH.y + 9, 36, 6, 3, '#121218');
   const CROWD = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) CROWD.push({ x: 455 + c * 40 + (hash(r * 14 + c, 3) - .5) * 14, y: 545 + r * 34 + (hash(r * 14 + c, 4) - .5) * 10, ph: hash(r * 14 + c, 5) * 6.28 });
   const crowd = (t, a) => CROWD.map((p, i) => {
     const pop = P(t, cFifty + (i % 14) * .02, .25, ease.o3);   // the crowd appears with "fifty thousand people" (frame 1 already has it)
     const pre = t < cSeven ? 1 : pop;
-    return g(a * pre * (.62 + .38 * Math.sin(t * 5 + p.ph)), R(p.x - 7, p.y - 11, 14, 22, 4, C.phone));
+    return g(a * pre * (.62 + .38 * Math.sin(t * 5 + p.ph)), R(p.x - 7, p.y - 11, 14, 22, 4, BODY));
   }).join('');
 
   // ---- the pipe between the phones and the database, with its weak point at the gate (it snaps at the limit)
@@ -126,47 +129,49 @@ SCENES.reel = S => {
     return s;
   };
 
-  // ---- the cache (peach): a card with the menu, a chip for the speed and a chip for the hit rate
+  // ---- the cache: a periwinkle box labelled "cache · memory", with the menu card, a chip for the speed and one for the hit rate
   const cacheCard = t => {
     // the card lives until "the key" is said, then is empty until the next read brings $16 back (white)
     const gone = P(t, cKey, .3, ease.io2), refill = P(t, tRefill, .3, ease.o3);
     const stale = t >= cStale, popS = 1 + .08 * Math.sin(Math.PI * clamp((t - cStale) / .4));
     const fresh = refill > 0 && t >= tRefill;
-    const a = fresh ? refill : (1 - gone), price = fresh ? '$16' : '$14', fill = fresh ? C.ans : (stale ? C.req : C.ans);
-    let s = g(a, card(450, 870, price, fill), { s: fresh ? lerp(.9, 1, refill) : popS, cx: 450, cy: 870 });
+    const a = fresh ? refill : (1 - gone), price = fresh ? '$16' : '$14', fill = fresh ? C.ans : (stale ? C.req : C.ans);   // coral only on the stale price, white on a fresh one
+    let s = g(a, card(CCX, CCY, price, fill), { s: fresh ? lerp(.9, 1, refill) : popS, cx: CCX, cy: CCY });
     // "delete": a white cross over the key, just before the card goes
     const dx = P(t, cDelete, .2, ease.o3) * (1 - gone);
-    s += g(dx, cross(450 - 135 + 24 + 48, 870 + 0, 20, C.ans, 8), { s: 1 });
+    s += g(dx, cross(CCX - 135 + 24 + 48, CCY, 20, C.ans, 8), { s: 1 });
     // the empty slot while the key is gone
-    s += g(gone * (1 - refill), R(315, 832, 270, 76, 18, 'none', `stroke="${INK}" stroke-opacity=".5" stroke-width="4" stroke-dasharray="12 10"`));
+    s += g(gone * (1 - refill), R(CCX - 135, CCY - 38, 270, 76, 18, 'none', `stroke="${C.ink2}" stroke-opacity=".6" stroke-width="4" stroke-dasharray="12 10"`));
     return s;
   };
   const cacheBox = (t, a, hookA) => {
     if (a < .004) return '';
     const cardA = Math.max(hookA, P(t, cMem - .05, .3)), msA = P(t, cMs + .06, .25, ease.o3), pctA = Math.max(hookA, P(t, cPct - .05, .3));
-    let s = R(CACHE.x, CACHE.y, CACHE.w, CACHE.h, 32, C.cache) + T(135, 886, 'cache', 48, INK, { w: 700 });
+    let s = R(CACHE.x, CACHE.y, CACHE.w, CACHE.h, 32, BODY) + chip(CACHE.x + 24, CT + 50, 'cache · memory', 40, { mono: false });
     s += g(cardA, cacheCard(t));
-    s += g(msA, chip(625, 870, '1 ms', 40)) + g(pctA, chip(790, 870, '95%', 48));
-    return g(a, s, { s: lerp(.94, 1, a), cx: 540, cy: 870 });
+    s += g(pctA, chip(CACHE.x + CACHE.w - 24, CT + 50, '95%', 40, { right: 1 })) + g(msA, chip(CACHE.x + CACHE.w - 24 - 160, CT + 50, '1 ms', 40, { right: 1 }));
+    return g(a, s, { s: lerp(.94, 1, a), cx: 540, cy: CT + CACHE.h / 2 });
   };
 
-  // ---- the database (mint): a can with a card, the 20 ms chip and a load bar with the limit marked
-  const BAR = { x: 215, y: 1225, w: 650, h: 30 };
+  // ---- the database: a periwinkle cylinder (the shape says "database"), its label chip, a card, the 20 ms chip and a load bar with the limit marked
+  const BAR = { x: 215, y: 1238, w: 650, h: 28 }, DBY = 1190;   // DBY: the row of label, card and chip inside the cylinder
   const dbCard = t => {
     const flip = P(t, cCatch + .15, .35, ease.o3), v = flip > .5 ? '$16' : '$14';
-    return g(1, card(565, 1168, v, C.ans), { s: 1 + .1 * Math.sin(Math.PI * flip), cx: 565, cy: 1168 });
+    return g(1, card(575, DBY, v, C.ans), { s: 1 + .1 * Math.sin(Math.PI * flip), cx: 575, cy: DBY });
   };
   const database = (t, v) => {
     const over = clamp((v - LIMIT) / 10000), sh = over * 3.5 * Math.sin(t * 42);   // over its limit it shakes
+    // calm: a white outline once the cache has taken the load, the "good state" of the story (coral = problem, white = good)
+    const calm = v > 0 ? P(t, tHealed, .5) * (1 - over) : 0;
     const body = `M${DB.x} ${DB.top}A${DB.w / 2} ${DB.ry} 0 0 1 ${DB.x + DB.w} ${DB.top}V${DB.bot}A${DB.w / 2} ${DB.ry} 0 0 1 ${DB.x} ${DB.bot}Z`;
-    let s = `<path d="${body}" fill="${C.db}"${over > 0 ? ` stroke="${C.req}" stroke-width="${(8 * over).toFixed(1)}"` : ''}/>`;
-    s += `<ellipse cx="${DB.x + DB.w / 2}" cy="${DB.top}" rx="${DB.w / 2}" ry="${DB.ry}" fill="${MIX}"/>`;
+    let s = `<path d="${body}" fill="${BODY}"${over > 0 ? ` stroke="${C.req}" stroke-width="${(8 * over).toFixed(1)}"` : calm > .01 ? ` stroke="${C.ans}" stroke-opacity="${calm.toFixed(3)}" stroke-width="7"` : ''}/>`;
+    s += `<ellipse cx="${DB.x + DB.w / 2}" cy="${DB.top}" rx="${DB.w / 2}" ry="${DB.ry}" fill="${BODY}"/><ellipse cx="${DB.x + DB.w / 2}" cy="${DB.top}" rx="${DB.w / 2}" ry="${DB.ry}" fill="#fff" opacity=".22"/>`;   // the lighter lid makes the can read as a can
     if (over > 0) s += g(over * (.5 + .5 * Math.sin(t * 12)), path(body, C.req, 16, 'opacity=".35"'));
-    s += T(215, 1178, 'database', 44, INK, { w: 700 }) + dbCard(t);
-    s += g(P(t, cTwenty + .35, .25, ease.o3), chip(735, 1168, '20 ms', 40));
-    // the load bar: the same number as the one above, against the limit; coral beyond the limit
-    s += R(BAR.x, BAR.y, BAR.w, BAR.h, 15, 'rgba(22,21,29,.18)') + R(BAR.x, BAR.y, Math.max(BAR.w * v / MAX, v > 0 ? 8 : 0), BAR.h, 15, v > LIMIT ? C.req : INK);
-    s += g(P(t, cDB0, .3), R(BAR.x + BAR.w * LIMIT / MAX - 2, BAR.y - 10, 4, BAR.h + 20, 2, INK));
+    s += chip(DB.x + 25, DBY, 'database', 40, { mono: false }) + dbCard(t);
+    s += g(P(t, cTwenty + .35, .25, ease.o3), chip(DB.x + DB.w - 25, DBY, '20 ms', 40, { right: 1 }));
+    // the load bar: the same number as the one above, against the limit; coral beyond the limit, white otherwise
+    s += R(BAR.x, BAR.y, BAR.w, BAR.h, 14, DEEP) + R(BAR.x, BAR.y, Math.max(BAR.w * v / MAX, v > 0 ? 8 : 0), BAR.h, 14, v > LIMIT ? C.req : C.ans);
+    s += g(P(t, cDB0, .3), R(BAR.x + BAR.w * LIMIT / MAX - 2, BAR.y - 10, 4, BAR.h + 20, 2, C.ink2));
     return `<g transform="translate(${sh.toFixed(1)} 0)">${s}</g>`;
   };
 
@@ -182,7 +187,7 @@ SCENES.reel = S => {
   };
   const pSofia = Path(bez([phoneAt.cx + 10, PH.y + PH.h], [155, 820], [PX, 860], [PX, DT], 40));   // Sofia's read goes straight to the database (no cache yet)
   const pOne = Path([[phoneAt.cx, PH.y + PH.h], [phoneAt.cx, CT]]);                              // the 1 ms trip: phone to cache and back
-  const pTwenty = Path(bez([phoneAt.cx - 20, PH.y + PH.h], [60, 780], [60, 1100], [DB.x + 10, 1185], 40));   // the 20 ms trip: out and around the cache to the database
+  const pTwenty = Path(bez([phoneAt.cx - 20, PH.y + PH.h], [60, 780], [60, 1100], [DB.x + 10, DBY - 5], 40));   // the 20 ms trip: out and around the cache to the database
   const pRefetch = Path(bez([phoneAt.cx + 20, PH.y + PH.h], [phoneAt.cx + 40, 900], [PX, 900], [PX, DT], 40));   // the next read after the delete: through the empty cache to the database
   const tOne = cOne, tTw = cTwenty, tRe = cWhen + .1;
 
@@ -214,13 +219,13 @@ SCENES.reel = S => {
     s += trip(pOne, t, tOne, .3, tOne + .32, .3) + trip(pTwenty, t, tTw, .9, tTw + .95, .9);
     // the refetch after the delete
     s += trip(pRefetch, t, tRe, .85, tRe + .95, .85);
-    s += pulse(t, tRefill, 450, 870, C.ans, 40, 130);
+    s += pulse(t, tRefill, CCX, CCY, C.ans, 40, 130);
     // the limit and the edit, next to the pipe's weak point
-    s += g(P(t, cTen - .1, .3) * (1 - P(t, tHealed, .3)), tag(590, 955, 'limit 10,000/s', C.sunken, C.ink, 40, { stroke: 'rgba(237,234,245,.22)' }));
-    s += g(P(t, cCatch + .15, .3) * (1 - P(t, cDelete, .3)), tag(590, 955, 'menu edited', C.sunken, C.ink, 40, { stroke: 'rgba(237,234,245,.22)' }));
+    s += g(P(t, cTen - .1, .3) * (1 - P(t, tHealed, .3)), tag(590, CB + 8, 'limit 10,000/s', C.sunken, C.ink, 40, { stroke: 'rgba(237,234,245,.22)' }));
+    s += g(P(t, cCatch + .15, .3) * (1 - P(t, cDelete, .3)), tag(590, CB + 8, 'menu edited', C.sunken, C.ink, 40, { stroke: 'rgba(237,234,245,.22)' }));
     s += g(P(t, cStale - .1, .25, ease.o3) * (1 - P(t, cKey, .3)), T(PX - 70, GATE + 28, '≠', 96, C.ans, { a: 'middle', w: 700 }));
     // Sofia's name, beside her phone
-    s += g(P(t, cSofia, .3) * (1 - P(t, cSofia + 1.7, .3)), tag(PH.x + PH.w + 20, phoneAt.cy - 34, 'Sofia', C.phone, INK, 40));
+    s += g(P(t, cSofia, .3) * (1 - P(t, cSofia + 1.7, .3)), tag(PH.x + PH.w + 20, phoneAt.cy - 34, 'Sofia', BODY, DEEP, 40));
     return `<g transform="translate(0 ${shift.toFixed(1)})">${g(topA, top)}${g(endA, s)}</g>`;
   });
   S.panel('stack: phones, cache, database', 0, S.TOTAL + 1);

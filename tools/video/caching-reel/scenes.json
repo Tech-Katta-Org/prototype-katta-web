@@ -56,53 +56,53 @@
   "beats": [
     {
       "at": "0.0",
-      "words": "Which computer answers when you open Google?",
-      "visual": "Hook on frame 1: three lines of 108 px white text over a large globe that turns slowly. No captions (the hook is the caption)."
+      "words": "Ninety-five of every hundred menu reads never reach the database.",
+      "visual": "Hook on frame 1: three lines of 98 px white text over the resting stack (phones, cache, database), a few coral reads already in flight. No captions (the hook is the caption)."
     },
     {
-      "at": "2.5",
-      "words": "Sofia is in Sydney.",
-      "visual": "The globe turns to Sydney: a coral dot with rings, and the tag 'Sofia, Sydney'."
+      "at": "4.6",
+      "words": "Seven p m in New York.",
+      "visual": "A big '7 PM' with 'New York' under it where the counter will be; Sofia's phone pulses; the stack rises into place."
     },
     {
-      "at": "4.2",
-      "words": "Google has a data center in Singapore.",
-      "visual": "A small dark server box appears at Singapore, then its tag."
+      "at": "6.4",
+      "words": "Fifty thousand people a second open Uber Eats menus, Sofia among them.",
+      "visual": "The crowd of small phones lights up; the counter runs to 50,000 (coral) as a coral stream of reads funnels down one pipe into the database; Sofia's read is one coral dot of it. 'Our own estimates, not Uber's.' appears small."
     },
     {
-      "at": "6.7",
-      "words": "Even at the speed of light in a cable, that trip takes sixty-three milliseconds, there and back.",
-      "visual": "A coral dot crawls a dashed arc to Singapore and a white one comes back; a very large number counts to 63 ms; small label 'at best, for light in a glass cable'."
+      "at": "11.3",
+      "words": "The database takes ten thousand.",
+      "visual": "A load bar fills past its limit mark: the database shakes and glows coral, the pipe snaps with a white cross at the tag 'limit 10,000/s'."
     },
     {
-      "at": "12.1",
-      "words": "But in our own test, Google said hello in seven.",
-      "visual": "The 63 ms shrinks to the top row with its bar (coral out, white back); a huge '7 ms' appears beside it with a tiny bar on the same scale; label 'our own test, from our desk'."
+      "at": "13.3",
+      "words": "So a cache keeps each menu in memory: one millisecond, not twenty.",
+      "visual": "The cache box 'cache · memory' fades in with the menu card ($14); a short coral/white trip phone to cache with the chip '1 ms'; a long trip around it to the database with the chip '20 ms'."
     },
     {
-      "at": "15.0",
-      "words": "Nothing an ocean away can reply that fast.",
-      "visual": "The long arc snaps in the middle, a white cross appears, the arc and the comparison dim."
+      "at": "17.6",
+      "words": "With ninety-five percent hits, the database sees just two thousand five hundred.",
+      "visual": "Chip '95%' on the cache: 95 of every 100 reads stop at the cache and only 5 go down; the pipe mends, the counter falls from 50,000 to 2,500 and turns white; the database turns calm (white outline, white bar)."
     },
     {
-      "at": "17.9",
-      "words": "So who answered? A front door.",
-      "visual": "The globe closes in on Sydney. A dashed door outline with a '?' fills in as a lilac door, opens beside the dot; a short coral trip out and a white one back."
+      "at": "22.3",
+      "words": "The catch: a cached price can go stale.",
+      "visual": "The database card flips to $16 while the cache still says $14 in coral, with a white '≠' between; tag 'menu edited'."
     },
     {
-      "at": "20.2",
-      "words": "Google keeps them near its users, all over the world.",
-      "visual": "The globe turns; lilac door dots light up in several regions; label 'example places' (illustrative, no names)."
+      "at": "24.7",
+      "words": "So delete the key when the restaurant edits its menu.",
+      "visual": "A white cross over the key, the cached card disappears (dashed empty slot); the next read goes through the empty cache to the database and a white dot brings $16 back into the cache."
     },
     {
-      "at": "23.3",
-      "words": "Now you know: the fastest trip is the short one.",
-      "visual": "The globe returns to Sydney; the door and the short coral-and-white loop beside the dot, repeating; the line 'The fastest trip is the short one.' lit word by word."
+      "at": "28.0",
+      "words": "Fast reads, fresh prices.",
+      "visual": "Payoff line in the counter's place, lit word by word."
     },
     {
-      "at": "26.2",
+      "at": "30.1",
       "words": "The full lesson is at tech dot katta dot cc.",
-      "visual": "End card: wordmark, tech.katta.cc lit part by part, the lesson name, a 'link in bio' pill, the globe behind in the hook's pose; held to the end (1.6 s after the voice)."
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, the topic 'Caching', a 'link in bio' pill, the stack dimmed behind; held to the end (1.6 s after the voice)."
     }
   ]
 }

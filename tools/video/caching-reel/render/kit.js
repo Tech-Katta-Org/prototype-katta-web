@@ -5,7 +5,7 @@
   const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
   const C = {
     page: v('--page'), card: v('--card'), sunken: v('--sunken'), ink: v('--ink'), ink2: v('--ink-2'), ink3: v('--ink-3'),
-    light: v('--light'), lightInk: v('--light-ink'), lb: v('--part-lb'), phone: v('--part-phone'), cache: v('--part-cache'), db: v('--part-db'),
+    light: v('--light'), lightInk: v('--light-ink'), lb: v('--part-lb'),
     req: v('--fig-request'), ans: v('--fig-answer'), wait: v('--fig-wait'),
     sea1: v('--globe-sea-1'), sea2: v('--globe-sea-2'), land: v('--globe-land'), shade: v('--globe-shade'),
   };

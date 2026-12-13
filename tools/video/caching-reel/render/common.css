@@ -8,8 +8,8 @@
   --page: #121218; --card: #1C1B24; --sunken: #2B2937;
   --ink: #FFFFFF; --ink-2: #D9D5E6; --ink-3: #ABA6BC;
   --light: #F1EFF6; --light-ink: #16151D;
-  /* the parts this reel shows (3.3): the phone, the cache and the database; the load balancer colour stays for the shared kit */
-  --part-lb: #E8D2FF; --part-phone: #F1EFF6; --part-cache: #FFD7B0; --part-db: #B4F3D6;
+  /* the one part this reel shows: the front door is lilac (3.3) */
+  --part-lb: #E8D2FF;
   /* what moves (3.4): coral is only the request, white is only the answer, grey is waiting */
   --fig-request: #FF6B4A; --fig-answer: #FFFFFF; --fig-wait: #ABA6BC;
   /* the globe (3.2) */
