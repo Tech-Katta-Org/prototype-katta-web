@@ -1,280 +1,376 @@
 /* The reel, one scene. Every time in it is a word cue from audio/reel.words.json, so the picture follows the voice.
-   The central picture is one stack that stays from the first frame to the last: phones at the top, the cache in the
-   middle, the database at the bottom (all periwinkle shapes of the globe palette, told apart by shape and label), and a
-   big number above it: the requests per second that reach the database. The story only changes what flows through the stack and what the number says. */
+   One picture stays from the first frame to the last (PREPRODUCTION.md section 4): Sofia's phone and the app server in
+   the top row, Redis (a box with one key row) and the database (a cylinder with one row and a load bar) below them,
+   and a big line above it that shows the latency or the count. The story only changes what flows through the picture
+   and what the row cards say. The globe of the template engine is not used (its opacity is 0 for the whole reel). */
 SCENES.reel = S => {
-  const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, T, R, g, dot, ring, path, W, tag, bez, Path, cross } = K;
+  const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, T, R, g, path, W, Path, cross } = K;
   const cue = (p, o = 0, dt = 0) => S.cue(p, o, dt), endOf = (p, o = 0) => S.endOf(p, o);
 
-  // ================================================================ the cues (one per beat, plus a few inside a beat)
-  const cSeven = cue('Seven'), cNY = cue('New York');
-  const cFifty = cue('Fifty thousand'), eFifty = endOf('Fifty thousand'), cSofia = cue('Sofia among');
-  const cTen = cue('ten thousand');
-  const cSo = cue('So a cache'), cCache = cue('cache'), cMem = cue('memory'), cOne = cue('one millisecond'), cMs = cue('millisecond'), cTwenty = cue('twenty');
-  const cWith = cue('With ninety-five'), cPct = cue('percent'), cSees = cue('database sees'), cFive = cue('five hundred', 0, .1);
-  const cCatch = cue('The catch'), cCached = cue('cached price'), cStale = cue('stale');
-  const cDelete = cue('delete the key'), cKey = cue('key'), cWhen = cue('when the restaurant');
-  const cFast = cue('Fast reads'), cReads = cue('reads', 1), cFresh = cue('fresh prices'), cPrices = cue('prices');
+  // ================================================================ the cues (one per change, all from spoken words)
+  const cHere = cue("Here's"), cAside = cue('cache-aside'), cSofia = cue('Sofia opens'), cAsks = cue('asks Redis');
+  const cHit = cue('Hit'), cMiss = cue('Miss'), cReads = cue('reads'), cTwenty = cue('twenty milliseconds'), cSaves = cue('saves a copy');
+  const cTrap1 = cue('Trap', 0), cRaises = cue('raises'), cFirst = cue('database first'), cDelete = cue('delete');
+  const cOver = cue('overwrite'), cRacing = cue('two racing'), cWrites = cue('writes'), cLeave = cue('can leave'), cOld = cue('old price');
+  const cNext = cue('next read');
+  const cTrap2 = cue('Trap', 1), cSeven = cue('seven p m'), cExpires = cue('expires'), cFive = cue('five thousand'), cReqMiss = cue('requests miss'),
+    cHitting = cue('all hitting');
+  const cFix = cue('The fix'), cWait = cue('rest wait'), cThat = cue('that copy');
   const cFull = cue('The full lesson'), cTech = cue('tech'), cKatta = cue('katta'), cCC = cue('cc');
-  S.capFrom = cSeven;   // the hook is its own caption, so captions start with the first word after it
+  const tHookOut = cHere - .2;
 
-  // the globe of the template is not used here: its opacity stays at 0, so no frame pays for it
-  GLOBE.key(0, { op: 0 }).key(S.TOTAL, { op: 0 });
+  // Why: the engine's globe is part of the template; this reel has none, so it is switched off for the whole timeline.
+  GLOBE.key(0, { op: 0 });
+  // Why: the hook is its own caption, so the pill starts with the first word after it.
+  S.capFrom = cHere;
 
-  // ================================================================ geometry of the stack (one place, so every part lines up)
-  const HS = 190 + (COVER ? 60 : 0);                  // the stack sits this much lower while the hook is on, to leave room for the hook text
-  const PX = 540;                                     // x of the pipe: every long trip to the database converges here
-  const PH = { x: 95, y: 520, w: 120, h: 180 };       // Sofia's phone
-  const BAND = 690;                                   // y where requests leave the crowd
-  const CACHE = { x: 100, y: 790, w: 880, h: 190 }, CT = CACHE.y, CB = CACHE.y + CACHE.h;   // two rows: the label and chips above, the menu card below
-  const CCX = 540, CCY = 925;                         // the cached menu card's centre (second row of the cache)
-  const DB = { x: 160, w: 760, top: 1110, bot: 1280, ry: 28 }, DT = DB.top - 12;   // DT: where a request is taken in at the database's lid
-  const GATE = 1042;                                  // y of the pipe's weak point, where it snaps at the limit
-  const LIMIT = 10000, MAX = 50000, CALM = 2500;      // the figures of the story (requests per second)
-  const BODY = C.land, DEEP = C.sea2;                 // the globe palette: periwinkle shapes (#7E86B8) on the deep indigo of the sea (#181B2C); no pastel part colours
-  const INK = DEEP;
-  const hash = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };   // fixed pseudo-random numbers: the frame is a pure function of t
-  const fmt = n => n.toLocaleString('en-US');
+  // ================================================================ colours (PREPRODUCTION.md section 5: the globe's periwinkle family only)
+  const COL = {
+    peri: '#7E86B8', periDk: '#666EA3', indigo: '#2C3355', deep: '#181B2C', label: '#D9D5E6', grey: '#ABA6BC', lilac: '#E8D2FF',
+    line: '#3B4472', coral: C.req, white: '#FFFFFF',
+  };
+  // Why: row cards, chips and strokes move smoothly between states, so one hex mixer keeps every blend in one place.
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, k) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(k))).toString(16).padStart(2, '0')).join(''); };
+  // Why: one tween helper (progress of a move that starts at a and lasts d) keeps every cue-driven change the same shape.
+  const seg = (t, a, d, f = ease.io2) => P(t, a, d, f);
+  // Why: most things are "on from a to b"; a soft in and out avoids pops.
+  const win = (t, a, b, d = .25) => seg(t, a, d, ease.o3) * (1 - seg(t, b, d, ease.o3));
+  const FS = 40;                                                         // the smallest text size of the reel (audit limit)
 
-  // ================================================================ the number: requests per second reaching the database
-  // Why one function: the big number, the database's load bar, its overload glow and the dots that die at the limit all read
-  // the same value, so they cannot disagree.
-  const tHealed = cPct + .8;                          // the pipe mends a moment after "percent": the first misses are through by then
-  const rate = t => {
-    if (t < cFifty) return 0;
-    const up = P(t, cFifty, eFifty + .15 - cFifty, ease.o2) * MAX;         // 0 to 50,000 while "fifty thousand" is said
-    const down = P(t, cPct, cFive - cPct, ease.io2);                         // 50,000 to 2,500 across "ninety-five percent hits ... two thousand five hundred"
-    const v = lerp(up, CALM, down);
-    return down >= 1 ? CALM : Math.round(v / 50) * 50;                       // tidy numbers while it moves, exactly 2,500 at the end
+  // ================================================================ geometry (one place, so every part of the picture agrees)
+  const DY = COVER ? 60 : 0;
+  const PICY = 18;                                 // Why: the whole picture sits 18 px lower so the two-line hook never touches its first row                       // the cover is cropped from y 285, so the whole picture sits 60 px lower there
+  const PH = { x: 60, y: 460, w: 270, h: 180 };     // Sofia's phone (top left)
+  const SV = { x: 495, y: 460, w: 305, h: 180 };    // the app server (top centre)
+  const RD = { x: 60, y: 810, w: 430, h: 270 };     // Redis: a box with one key row
+  const DBX = { x: 590, y: 810, w: 430, h: 270 };   // the database: a cylinder with one row and a load bar
+  const RY = 22;                                    // the cylinder's rim height
+  const CARD = { x: RD.x + 22, y: RD.y + 80, w: RD.w - 44, h: 170 };               // Redis key row card
+  const DCARD = { x: DBX.x + 22, y: DBX.y + 108, w: DBX.w - 44, h: 70 };            // database row card
+  const BAR = { x: DBX.x + 140, y: DBX.y + 202, w: 214, h: 34 };                  // the load bar track inside the cylinder
+
+  // ---- the lines between the parts (polylines; the dots that travel them are drawn under the boxes, so a dot that
+  //      goes "into" Redis or the database simply disappears behind its box)
+  const pAreq = Path([[PH.x + PH.w, 535], [SV.x, 535]]), pArep = Path([[SV.x, 585], [PH.x + PH.w, 585]]);
+  const BPTS = [[580, 620], [580, 690], [275, 690], [275, RD.y]];                   // server -> Redis
+  const CPTS = [[700, 620], [700, 690], [805, 690], [805, DBX.y]];                  // server -> database
+  const pB = Path(BPTS), pBr = Path(BPTS.slice().reverse()), pC = Path(CPTS), pCr = Path(CPTS.slice().reverse());
+  const pCB = Path([...CPTS.slice().reverse(), ...BPTS]);                           // database -> server -> Redis (the copy)
+  const pK = Path([[RD.x + RD.w, 945], [DBX.x, 945]]);                              // Redis -> database corridor (missed requests)
+  const pKr = Path([[DBX.x, 945], [RD.x + RD.w, 945]]);
+
+  // ================================================================ small drawn pieces (all paths: no glyph is needed from the fonts)
+  // Why: a padlock says "one request holds the lock"; the same shape the OSI reel uses.
+  const lock = (x, y, s, f) => {
+    const bw = 30 * s, bh = 24 * s, sh = 10 * s;
+    return R(x, y + 14 * s, bw, bh, 5 * s, f) +
+      path(`M${(x + 6 * s).toFixed(1)} ${(y + 14 * s).toFixed(1)}V${(y + sh + 4 * s).toFixed(1)}a${(9 * s).toFixed(1)} ${(9 * s).toFixed(1)} 0 0 1 ${(18 * s).toFixed(1)} 0V${(y + 14 * s).toFixed(1)}`, f, 4.5 * s);
+  };
+  // Why: the failure style of the guide: a snapped line is drawn as a gap, plus a white cross.
+  const arrowHead = (x, y, dir, f) => path(dir === 'd' ? `M${x - 12} ${y - 14}L${x} ${y}L${x + 12} ${y - 14}` : dir === 'r' ? `M${x - 14} ${y - 12}L${x} ${y}L${x - 14} ${y + 12}` : `M${x + 14} ${y - 12}L${x} ${y}L${x + 14} ${y + 12}`, f, 5);
+  // Why: the swarm must look random but identical on every render, so the jitter comes from a hash of the dot's number.
+  const hash = n => { let h = Math.imul(n ^ 0x9e3779b1, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+  // Why: a trip is one thing moving along a line (a dashed trail and a dot); the trail fades after it arrives.
+  const trip = (t, p, a, d, col, o = {}) => {
+    if (t < a) return '';
+    const k = seg(t, a, d, o.f || ease.io2), fade = 1 - seg(t, a + d + (o.hold || 0), .3);
+    if (fade < .01) return '';
+    const [x, y] = p.at(k);
+    return p.dashed(0, k, col, 6, [16, 12], `opacity="${(.85 * fade).toFixed(2)}"`) + K.dot(x, y, o.r || 13, col, fade);
   };
 
-  // ================================================================ the requests: one coral dot per read, fixed in advance
-  // Why precomputed: a dot's whole path follows from the time it left the crowd, so any frame can be drawn alone (the
-  // render runs frames in separate browsers). Before "ninety-five percent" every read goes to the database; after it (and in
-  // the hook) 19 of 20 stop at the cache and 1 of 20 goes down.
-  const DOTS = [];
-  const spawn = (t0, t1, perSec, kind) => { for (let n = 0; ; n++) { const ts = t0 + n / perSec; if (ts >= t1) break; const i = DOTS.length; DOTS.push({ ts, n, kind, x0: 450 + 540 * hash(i, 1), h: hash(i, 2) }); } };
-  spawn(-1.3, cSeven - .2, 30, 'hook');               // frame 1 already has dots in flight
-  spawn(cFifty, S.TOTAL, 40, 'story');
-  const FALL = .72, UG = FALL * (GATE - BAND) / (DT - BAND);   // seconds for the uncached fall, and when a dot reaches the weak point
-  const missOf = d => d.n % 20 === 7;                 // the 1 dot in 20 that is not in the cache
-  const filtered = d => d.kind === 'hook' || d.ts >= cWith;
-  // a dot is lost at the weak point while the database is over its limit and the cache is not yet in use: all but one in five
-  const lostAtGate = d => !filtered(d) && d.ts + UG >= cTen + .3 && d.ts + UG < tHealed && d.n % 5 !== 0;
-  // where a dot is at time t, and how large (s) and how visible (o) it is; null when it is gone
-  const dotAt = (d, t) => {
-    const u = t - d.ts; if (u < 0 || u > 1.5) return null;
-    const o = clamp(u / .08); let x = d.x0, y = BAND, s = 1;
-    if (filtered(d)) {
-      if (u < .2) y = lerp(BAND, CT, u / .2);                                                 // down to the cache
-      else if (!missOf(d)) { y = CT; s = 1 - clamp((u - .2) / .12); }                         // a hit: taken in by the cache
-      else if (u < .45) y = lerp(CT, CB, (u - .2) / .25);                                     // a miss goes through the cache
-      else {                                                                                  // ...and on to the database, slower
-        const k = clamp((u - .45) / .35); y = lerp(CB, DT, k); x = lerp(d.x0, PX + (d.h - .5) * 30, ease.io2(k));
-        if (u > .8) s = 1 - clamp((u - .8) / .1);
-      }
-    } else {
-      y = lerp(BAND, DT, clamp(u / FALL));
-      x = lerp(d.x0, PX + (d.h - .5) * 30, ease.io2(clamp((y - BAND) / (CB - BAND))));       // the crowd funnels into one pipe
-      if (lostAtGate(d) && u > UG) { y = GATE; s = 1 - clamp((u - UG) / .1); }                // lost at the limit
-      else if (u > FALL) s = 1 - clamp((u - FALL) / .1);
-    }
-    return s <= .02 ? null : { x, y, s, o };
-  };
-
-  // ================================================================ the hook (frame 1 already shows it, no caption)
-  // the wordmark: a light square with a K and the name; the same on the hook and on the end card
-  const mark = (px, fs) => `<div style="width:${px}px;height:${px}px;border-radius:${px * .3}px;background:var(--light);color:var(--light-ink);display:flex;align-items:center;justify-content:center;font:700 ${px * .64}px/1 var(--sans)">K</div><span style="font:600 ${fs}px/1 var(--sans);letter-spacing:-.03em">Tech Katta</span>`;
+  // ================================================================ 1. the hook (frame 1 already shows it, no caption)
   const hookG = S.mk('', 'inset:0');
-  const hookDy = COVER ? 60 : 0;
-  S.mk(mark(66, 50), `left:0;width:1080px;top:${284 + hookDy}px;display:flex;justify-content:center;align-items:center;gap:20px`, hookG);
-  const hookT = S.mk('<div style="font:600 98px/1.06 var(--sans);letter-spacing:-.04em">95 of every 100<br>menu reads never<br>reach the database.</div>', `left:0;width:1080px;top:${364 + hookDy}px;text-align:center`, hookG);
-  const tHookOut = cSeven - .3;
+  const hookT = S.mk('<div style="display:inline-block;font:600 100px/1 var(--sans);letter-spacing:-.04em;white-space:nowrap">Your cache can knock<br>your database over.</div>', `left:0;width:1080px;top:${264 + DY}px;text-align:center`, hookG);
+  { // Why: the two lines must fit 940 px at the largest size, so the font shrinks only when the words would not fit.
+    const inner = hookT.firstChild, w = inner.getBoundingClientRect().width; if (w > 900) inner.style.fontSize = Math.floor(100 * 900 / w) + 'px';   // 900 px of ink leaves room for the glyph overhang inside x 60-1020
+  }
   S.each(t => {
+    // Why: frame 1 is already readable at full size; the slow settle only keeps it alive until the story starts.
     const k = P(t, 0, 1.5, ease.o3), ex = P(t, tHookOut, .3, ease.io2);
-    hookT.style.transform = `scale(${lerp(1.04, 1, k)})`;   // frame 1 is already readable; the slow settle keeps it alive
+    hookT.style.transform = `scale(${lerp(1.03, 1, k)})`;
     hookG.style.opacity = (1 - ex).toFixed(3); hookG.style.visibility = ex > .995 ? 'hidden' : 'visible';
-    hookG.style.transform = `translateY(${(-ex * 40).toFixed(1)}px)`;
+    hookG.style.transform = `translateY(${(-ex * 8).toFixed(1)}px)`;
   });
-  S.panel('hook + stack', 0, tHookOut + .3);
-  const shiftAt = t => HS * (1 - P(t, tHookOut, .9, ease.io2));   // the stack rises into place as the hook leaves
+  S.panel('hook text + dim picture, load bar full', 0, tHookOut + .3);
 
-  // ================================================================ pieces of the stack
-  // a small price card: the key (grey) and the value (big), as the cache and the database both keep it
-  const card = (cx, cy, price, fill, key = 'menu') =>
-    R(cx - 135, cy - 38, 270, 76, 18, C.card) + T(cx - 135 + 24, cy + 13, key, 40, C.ink3, { m: 1, w: 500 }) + T(cx + 135 - 24, cy + 18, price, 52, fill, { a: 'end', m: 1, w: 700 });
-  // a deep-indigo chip on a periwinkle part (a figure or label stuck to it: "1 ms", "95%", "database"); its text is the palette's label colour.
-  // Why a chip: text straight on periwinkle is low contrast, on the sea colour it reads at once. o.x0 right-aligns / o.mono picks the font.
-  // x is the chip's left edge, or its right edge with o.right (so a row of chips can be packed against the box's edge).
-  const chip = (x, cy, s, z = 40, o = {}) => { const m = o.mono !== false, w = W(s, z, { m, w: 600 }) + 40, x0 = o.right ? x - w : x; return R(x0, cy - 32, w, 64, 32, DEEP) + T(x0 + w / 2, cy + z * .34, s, z, o.ink || C.ink2, { a: 'middle', m, w: 600 }); };
-  const pulse = (t, t0, x, y, col, r0 = 20, r1 = 90) => { const k = (t - t0) / .6; return k > 0 && k < 1 ? ring(x, y, lerp(r0, r1, ease.o3(k)), col, 5, (1 - k) * .8) : ''; };
+  // ================================================================ 2. the row cards: Redis and the database
+  // Redis row: one phase per change of the story; the last phase whose start has passed is the one on screen.
+  const dur1 = .9, land1 = cSaves + dur1;                                  // the first copy lands in Redis
+  const tFetchDb = cNext + .4, tCopy2 = tFetchDb + .5, land2 = tCopy2 + .8;     // "the next read": miss, fetch $16, copy back
+  const tS1 = cFive + .05, N = 25;                                         // the swarm: 25 dots stand for 5,000 requests
+  const tS2 = cFix + .15;                                                  // the second wave (one rebuilds, the rest wait)
+  const tCopy3 = cWait, land3 = tCopy3 + .6;                               // the rebuilt copy returns to Redis
+  const ttlEnd = cExpires + .35;
+  const PHASES = [
+    { a: 0, mode: 'dim', val: '{…}', ttl: false },
+    { a: cHit, mode: 'lit', val: '{…}', ttl: false },
+    { a: land1, mode: 'lit', val: '$14', ttl: true },
+    { a: cRaises + .6, mode: 'stale', val: '$14', ttl: true },
+    { a: cDelete, mode: 'struck', val: '$14', ttl: true },
+    { a: land2, mode: 'lit', val: '$16', ttl: true },
+    { a: land3, mode: 'lit', val: '$16', ttl: true },
+  ];
+  // when a row exists at all (the card is removed by "(none)" in between)
+  const PRESENT = [[0, cMiss], [land1, cDelete + .8], [land2, ttlEnd], [land3, 1e9]];
+  const rowAlpha = t => Math.max(...PRESENT.map(([a, b]) => (a === 0 ? 1 : seg(t, a, .25, ease.o3)) * (1 - seg(t, b, .25, ease.o3))));
+  const popAt = t => { let p = 0; [cHit, land1, land2, land3].forEach(a => { p = Math.max(p, (1 - seg(t, a, .6, ease.o3)) * (t >= a ? 1 : 0)); }); return p; };   // a white flash on arrival
+  const ttlText = t => { const s = t >= land3 ? 600 : Math.round(600 * (1 - seg(t, cSeven, ttlEnd - cSeven, ease.lin)));   // the rebuilt copy gets a fresh 10:00
+    return `TTL ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-  // ---- the phones: Sofia's phone (with a menu on its screen) and the crowd of small phones
-  const phoneAt = { cx: PH.x + PH.w / 2, cy: PH.y + PH.h / 2 };
-  const phone = () => R(PH.x, PH.y, PH.w, PH.h, 26, BODY) + R(PH.x + 10, PH.y + 22, PH.w - 20, PH.h - 44, 12, '#121218') +
-    [0, 1, 2].map(i => R(PH.x + 22, PH.y + 40 + i * 38, PH.w - 44 - i * 12, 14, 7, i === 0 ? BODY : C.ink3)).join('') + R(PH.x + PH.w / 2 - 18, PH.y + 9, 36, 6, 3, '#121218');
-  const CROWD = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) CROWD.push({ x: 455 + c * 40 + (hash(r * 14 + c, 3) - .5) * 14, y: 545 + r * 34 + (hash(r * 14 + c, 4) - .5) * 10, ph: hash(r * 14 + c, 5) * 6.28 });
-  const crowd = (t, a) => CROWD.map((p, i) => {
-    const pop = P(t, cFifty + (i % 14) * .02, .25, ease.o3);   // the crowd appears with "fifty thousand people" (frame 1 already has it)
-    const pre = t < cSeven ? 1 : pop;
-    return g(a * pre * (.62 + .38 * Math.sin(t * 5 + p.ph)), R(p.x - 7, p.y - 11, 14, 22, 4, BODY));
-  }).join('');
-
-  // ---- the pipe between the phones and the database, with its weak point at the gate (it snaps at the limit)
-  const pipe = (t, a) => {
-    const sn = P(t, cTen + .25, .3, ease.o3) * (1 - P(t, tHealed, .4)), gap = 6 + 30 * sn;
-    const seg = (y0, y1) => y1 - y0 > 2 ? path(`M${PX} ${y0}V${y1}`, C.ink3, 5, 'stroke-dasharray="10 12" opacity=".55"') : '';
-    let s = g(a, seg(BAND + 10, GATE - gap) + seg(GATE + gap, DT));
-    s += g(sn * a, cross(PX, GATE, 22 * (.7 + .3 * ease.o4(sn)), C.ans, 9));   // the failure sign: a snapped line and a white cross
-    return s;
-  };
-
-  // ---- the cache: a periwinkle box labelled "cache · memory", with the menu card, a chip for the speed and one for the hit rate
-  const cacheCard = t => {
-    // the card lives until "the key" is said, then is empty until the next read brings $16 back (white)
-    const gone = P(t, cKey, .3, ease.io2), refill = P(t, tRefill, .3, ease.o3);
-    const stale = t >= cStale, popS = 1 + .08 * Math.sin(Math.PI * clamp((t - cStale) / .4));
-    const fresh = refill > 0 && t >= tRefill;
-    const a = fresh ? refill : (1 - gone), price = fresh ? '$16' : '$14', fill = fresh ? C.ans : (stale ? C.req : C.ans);   // coral only on the stale price, white on a fresh one
-    let s = g(a, card(CCX, CCY, price, fill), { s: fresh ? lerp(.9, 1, refill) : popS, cx: CCX, cy: CCY });
-    // "delete": a white cross over the key, just before the card goes
-    const dx = P(t, cDelete, .2, ease.o3) * (1 - gone);
-    s += g(dx, cross(CCX - 135 + 24 + 48, CCY, 20, C.ans, 8), { s: 1 });
-    // the empty slot while the key is gone
-    s += g(gone * (1 - refill), R(CCX - 135, CCY - 38, 270, 76, 18, 'none', `stroke="${C.ink2}" stroke-opacity=".6" stroke-width="4" stroke-dasharray="12 10"`));
-    return s;
-  };
-  const cacheBox = (t, a, hookA) => {
-    if (a < .004) return '';
-    const cardA = Math.max(hookA, P(t, cMem - .05, .3)), msA = P(t, cMs + .06, .25, ease.o3), pctA = Math.max(hookA, P(t, cPct - .05, .3));
-    let s = R(CACHE.x, CACHE.y, CACHE.w, CACHE.h, 32, BODY) + chip(CACHE.x + 24, CT + 50, 'cache · memory', 40, { mono: false });
-    s += g(cardA, cacheCard(t));
-    s += g(pctA, chip(CACHE.x + CACHE.w - 24, CT + 50, '95%', 40, { right: 1 })) + g(msA, chip(CACHE.x + CACHE.w - 24 - 160, CT + 50, '1 ms', 40, { right: 1 }));
-    return g(a, s, { s: lerp(.94, 1, a), cx: 540, cy: CT + CACHE.h / 2 });
-  };
-
-  // ---- the database: a periwinkle cylinder (the shape says "database"), its label chip, a card, the 20 ms chip and a load bar with the limit marked
-  const BAR = { x: 215, y: 1238, w: 650, h: 28 }, DBY = 1190;   // DBY: the row of label, card and chip inside the cylinder
-  const dbCard = t => {
-    const flip = P(t, cCatch + .15, .35, ease.o3), v = flip > .5 ? '$16' : '$14';
-    return g(1, card(575, DBY, v, C.ans), { s: 1 + .1 * Math.sin(Math.PI * flip), cx: 575, cy: DBY });
-  };
-  const database = (t, v) => {
-    const over = clamp((v - LIMIT) / 10000), sh = over * 3.5 * Math.sin(t * 42);   // over its limit it shakes
-    // calm: a white outline once the cache has taken the load, the "good state" of the story (coral = problem, white = good)
-    const calm = v > 0 ? P(t, tHealed, .5) * (1 - over) : 0;
-    const body = `M${DB.x} ${DB.top}A${DB.w / 2} ${DB.ry} 0 0 1 ${DB.x + DB.w} ${DB.top}V${DB.bot}A${DB.w / 2} ${DB.ry} 0 0 1 ${DB.x} ${DB.bot}Z`;
-    let s = `<path d="${body}" fill="${BODY}"${over > 0 ? ` stroke="${C.req}" stroke-width="${(8 * over).toFixed(1)}"` : calm > .01 ? ` stroke="${C.ans}" stroke-opacity="${calm.toFixed(3)}" stroke-width="7"` : ''}/>`;
-    s += `<ellipse cx="${DB.x + DB.w / 2}" cy="${DB.top}" rx="${DB.w / 2}" ry="${DB.ry}" fill="${BODY}"/><ellipse cx="${DB.x + DB.w / 2}" cy="${DB.top}" rx="${DB.w / 2}" ry="${DB.ry}" fill="#fff" opacity=".22"/>`;   // the lighter lid makes the can read as a can
-    if (over > 0) s += g(over * (.5 + .5 * Math.sin(t * 12)), path(body, C.req, 16, 'opacity=".35"'));
-    s += chip(DB.x + 25, DBY, 'database', 40, { mono: false }) + dbCard(t);
-    s += g(P(t, cTwenty + .35, .25, ease.o3), chip(DB.x + DB.w - 25, DBY, '20 ms', 40, { right: 1 }));
-    // the load bar: the same number as the one above, against the limit; coral beyond the limit, white otherwise
-    s += R(BAR.x, BAR.y, BAR.w, BAR.h, 14, DEEP) + R(BAR.x, BAR.y, Math.max(BAR.w * v / MAX, v > 0 ? 8 : 0), BAR.h, 14, v > LIMIT ? C.req : C.ans);
-    s += g(P(t, cDB0, .3), R(BAR.x + BAR.w * LIMIT / MAX - 2, BAR.y - 10, 4, BAR.h + 20, 2, C.ink2));
-    return `<g transform="translate(${sh.toFixed(1)} 0)">${s}</g>`;
-  };
-
-  // ================================================================ the moving parts: Sofia's read, the 1 ms and 20 ms trips, the refetch
-  const cDB0 = cue('The database takes');
-  const tRefill = cWhen + 1.35;                       // the refetched $16 reaches the cache (the white dot is back from the database)
-  // a coral dot out along a path, a white dot back: the kit's request/answer pair, drawn bigger than the crowd's dots
-  const trip = (p, t, t0, dOut, t1, dBack) => {
-    const ko = P(t, t0, dOut, ease.io2), kb = P(t, t1, dBack, ease.io2);
-    const [x, y] = ko < 1 ? p.at(ko) : p.at(1 - kb);
-    if (t < t0 || kb >= 1 || (t1 > 50 && ko >= 1)) return '';   // t1 > 50 means a one-way trip (no answer drawn)
-    return ko < 1 ? dot(x, y, 14, C.req) + ring(x, y, 19, C.ans, 3, .9) : dot(x, y, 14, C.ans);
-  };
-  const pSofia = Path(bez([phoneAt.cx + 10, PH.y + PH.h], [155, 820], [PX, 860], [PX, DT], 40));   // Sofia's read goes straight to the database (no cache yet)
-  const pOne = Path([[phoneAt.cx, PH.y + PH.h], [phoneAt.cx, CT]]);                              // the 1 ms trip: phone to cache and back
-  const pTwenty = Path(bez([phoneAt.cx - 20, PH.y + PH.h], [60, 780], [60, 1100], [DB.x + 10, DBY - 5], 40));   // the 20 ms trip: out and around the cache to the database
-  const pRefetch = Path(bez([phoneAt.cx + 20, PH.y + PH.h], [phoneAt.cx + 40, 900], [PX, 900], [PX, DT], 40));   // the next read after the delete: through the empty cache to the database
-  const tOne = cOne, tTw = cTwenty, tRe = cWhen + .1;
-
-  // ================================================================ the stack, as one drawing
-  S.draw((t, G) => {
-    const shift = shiftAt(t), v = rate(t);
-    const hookA = 1 - P(t, tHookOut, .5), storyA = P(t, cCache - .25, .55, ease.o3);
-    const cacheA = Math.max(hookA, storyA);
-    const endA = 1 - .78 * P(t, cFull - .1, .45);   // the end card sits over the stack, which dims
-    const crowdA = t < tHookOut + .3 ? 1 : lerp(.35, 1, P(t, cFifty - .05, .4));
-    const pipeA = Math.max(hookA, P(t, cFifty - .2, .4));
-    const streamO = (1 - .72 * P(t, cOne - .12, .3) * (1 - P(t, cWith - .25, .35))) * endA;   // the stream dims while the 1 ms / 20 ms trips are shown
-    // The phones and the reads leave the picture for the end card (they would sit under its text); the cache and the database stay, dimmed.
-    const topA = 1 - P(t, cFull - .1, .4);
-    let s = '', top = '';
-    s += pipe(t, pipeA);
-    top += phone() + crowd(t, crowdA);
-    top += pulse(t, cSeven, phoneAt.cx, phoneAt.cy, C.ans) + pulse(t, cSofia, phoneAt.cx, phoneAt.cy, C.req);
-    s += cacheBox(t, cacheA, hookA);
-    s += database(t, v);
-    // the stream of reads
-    let st = '';
-    for (const d of DOTS) { if (d.ts > t) break; const q = dotAt(d, t); if (q) st += g(q.o * q.s, dot(q.x, q.y, 10 * q.s, C.req), { s: 1 }); }
-    s += g(streamO * topA, st);
-    // Sofia's own read, at "Sofia among them"
-    s += trip(pSofia, t, cSofia, 1.0, 99, 1);
-    s += pulse(t, cSofia + 1.0, PX, DT, C.req, 30, 110);
-    // the 1 ms trip and the 20 ms trip
-    s += trip(pOne, t, tOne, .3, tOne + .32, .3) + trip(pTwenty, t, tTw, .9, tTw + .95, .9);
-    // the refetch after the delete
-    s += trip(pRefetch, t, tRe, .85, tRe + .95, .85);
-    s += pulse(t, tRefill, CCX, CCY, C.ans, 40, 130);
-    // the limit and the edit, next to the pipe's weak point
-    s += g(P(t, cTen - .1, .3) * (1 - P(t, tHealed, .3)), tag(590, CB + 8, 'limit 10,000/s', C.sunken, C.ink, 40, { stroke: 'rgba(237,234,245,.22)' }));
-    s += g(P(t, cCatch + .15, .3) * (1 - P(t, cDelete, .3)), tag(590, CB + 8, 'menu edited', C.sunken, C.ink, 40, { stroke: 'rgba(237,234,245,.22)' }));
-    s += g(P(t, cStale - .1, .25, ease.o3) * (1 - P(t, cKey, .3)), T(PX - 70, GATE + 28, '≠', 96, C.ans, { a: 'middle', w: 700 }));
-    // Sofia's name, beside her phone
-    s += g(P(t, cSofia, .3) * (1 - P(t, cSofia + 1.7, .3)), tag(PH.x + PH.w + 20, phoneAt.cy - 34, 'Sofia', BODY, DEEP, 40));
-    return `<g transform="translate(0 ${shift.toFixed(1)})">${g(topA, top)}${g(endA, s)}</g>`;
-  });
-  S.panel('stack: phones, cache, database', 0, S.TOTAL + 1);
-
-  // The big figure, drawn one character per cell. Why: a counting number in a proportional font shifts sideways every
-  // frame; a mono font fixes that but spaces the comma too wide. Fixed digit cells and a narrow comma cell keep it still and tight.
-  const bigNum = (str, cx, base, size, fill) => {
-    const cw = ch => (ch === ',' ? .3 : ch === ' ' ? .3 : .6) * size, total = [...str].reduce((a, ch) => a + cw(ch), 0);
-    let x = cx - total / 2, out = '';
-    for (const ch of str) { out += T(x + cw(ch) / 2, base, ch, size, fill, { a: 'middle', w: 700 }); x += cw(ch); }
-    return out;
-  };
-
-  // ================================================================ the big number above the stack (not shifted: it is outside the hook)
-  S.draw((t, G) => {
+  // one text line inside a card, in Geist Mono
+  const mono = (x, y, s, f, o = {}) => T(x, y, s, o.z || FS, f, { m: 1, w: o.w || 600, op: o.op, a: o.a });
+  const redisMarkup = t => {
+    const ph = PHASES.filter(p => t >= p.a).pop(), ra = rowAlpha(t), pop = popAt(t);
+    const dimK = ph.mode === 'dim' ? 1 : 0, staleK = ph.mode === 'stale' || ph.mode === 'struck' ? 1 : 0;
+    // the card's fill and ink for each state: dim (not asked yet), lit (just used), stale (old price, coral)
+    const fill = staleK ? COL.deep : mix(mix(COL.periDk, '#232845', dimK), COL.white, pop * .18);
+    const ink = staleK ? COL.coral : dimK ? COL.grey : COL.white;
+    const key = ink;                                   // the key shares the value's colour, so a stale row reads as one coral thing
     let s = '';
-    // "Seven p m in New York": the time in the number's place, the city under it
-    const aOut = P(t, cFifty - .1, .25);
-    s += g(P(t, cSeven, .3) * (1 - aOut), bigNum('7 PM', PX, 430, 170, C.ink), { dy: 10 * (1 - P(t, cSeven, .3)) });
-    s += g(P(t, cNY, .3) * (1 - aOut), T(PX, 484, 'New York', 40, C.ink3, { a: 'middle', w: 500 }));
-    // "fifty thousand": the number counts up, then down to 2,500; coral while the database is over its limit, white when it is calm
-    const v = rate(t), bIn = P(t, cFifty - .05, .2) * (1 - P(t, cFast - .1, .25));
-    s += g(bIn, bigNum(fmt(v), PX, 430, 170, v > LIMIT ? C.req : C.ans));
-    s += g(bIn, T(PX, 484, 'requests/s reaching the database', 40, C.ink2, { a: 'middle', w: 500 }));
-    // the honest note: the example is imagined
-    s += g(P(t, cFifty + .3, .4) * (1 - P(t, cFull - .15, .3)), T(PX, 1462, 'Our own estimates, not Uber’s.', 40, C.ink3, { a: 'middle', w: 500 }));
+    // the empty slot is always under the row: it shows "(none)" when the row is gone
+    const emptyA = clamp(1 - ra * 3);       // Why: a sharp swap, so "(none)" and the row never print over each other
+    if (emptyA > .01) s += g(emptyA, R(CARD.x, CARD.y, CARD.w, CARD.h, 18, 'none', `stroke="${COL.grey}" stroke-width="3" stroke-dasharray="12 10"`) +
+      mono(CARD.x + 22, CARD.y + 56, 'menu:812', COL.grey) + mono(CARD.x + 22, CARD.y + 104, '→ (none)', COL.grey));
+    if (ra > .01) {
+      let c = R(CARD.x, CARD.y, CARD.w, CARD.h, 18, fill, staleK ? `stroke="${COL.coral}" stroke-width="3"` : '');
+      c += mono(CARD.x + 22, CARD.y + 56, 'menu:812', key) + mono(CARD.x + 22, CARD.y + 104, '→ ' + ph.val, ink, { w: 700 });
+      if (ph.ttl) c += mono(CARD.x + 22, CARD.y + 152, ttlText(t), staleK ? COL.grey : t > cSeven && t < land3 ? mix(COL.lilac, COL.coral, seg(t, cSeven + 1.2, 1)) : COL.lilac, { w: 600 });
+      // the delete: a white line strikes the row out, then the row fades and "(none)" is left
+      if (ph.mode === 'struck') {
+        const k = seg(t, cDelete, .35, ease.o3);
+        c += path(`M${CARD.x + 12} ${CARD.y + CARD.h / 2}H${(CARD.x + 12 + k * (CARD.w - 24)).toFixed(1)}`, COL.white, 7);
+      }
+      s += g(ra, c, { s: lerp(.96, 1, ease.o3(clamp(ra))), cx: CARD.x + CARD.w / 2, cy: CARD.y + CARD.h / 2 });
+    }
     return s;
-  });
-  S.panel('big number', cSeven, cFast);
+  };
 
-  // ================================================================ the payoff line, in the number's place
-  const lineEl = S.mk(`<div style="font:600 108px/1.06 var(--sans);letter-spacing:-.04em;text-align:center"><span class="w">Fast</span> <span class="w">reads,</span><br><span class="w">fresh</span> <span class="w">prices.</span></div>`, 'left:0;width:1080px;top:285px');
-  const ws = [...lineEl.querySelectorAll('.w')], wAt = [cFast, cReads, cFresh, cPrices];
-  S.each(t => {
-    const a = P(t, cFast - .05, .35), ex = 1 - P(t, cFull - .15, .35);
-    lineEl.style.opacity = (a * ex).toFixed(3); lineEl.style.visibility = a * ex < .004 ? 'hidden' : 'visible';
-    lineEl.style.transform = `translateY(${((1 - a) * 24).toFixed(1)}px)`;
-    ws.forEach((w, i) => { const k = P(t, wAt[i] - .05, .2, ease.o3); w.style.color = `rgba(255,255,255,${lerp(.3, 1, k).toFixed(3)})`; });
-  });
-  S.panel('payoff line', cFast, cFull);
+  // database row: `menu:812 · $14`, becomes $16 when the restaurant raises the price
+  const dbLit = t => Math.max(win(t, cReads + .3, cSaves + .6), win(t, cRaises - .05, cDelete + .1, .3), win(t, tFetchDb + .3, tCopy2 + .3),
+    win(t, tS2 + 1.2, tCopy3 + .3), seg(t, tS1 + 1.2, .3) * (1 - seg(t, cFix, .2)));
+  const dbMarkup = t => {
+    const lit = dbLit(t), k = seg(t, cRaises, .4, ease.lin);
+    const fill = mix('#232845', COL.periDk, lit), ink = mix(COL.grey, COL.white, lit);
+    const flash = win(t, cRaises, cRaises + .5, .15);
+    let s = R(DCARD.x, DCARD.y, DCARD.w, DCARD.h, 18, fill, flash > .01 ? `stroke="#fff" stroke-width="${(5 * flash).toFixed(1)}"` : '');
+    const vx = DCARD.x + 20 + W('menu:812 · ', FS, { w: 600, m: 1 });
+    s += mono(DCARD.x + 20, DCARD.y + 48, 'menu:812 · ', ink) + mono(vx, DCARD.y + 48, '$14', ink, { w: 700, op: 1 - k }) + mono(vx, DCARD.y + 48, '$16', COL.white, { w: 700, op: k });
+    return s;
+  };
 
-  // ================================================================ the end card: wordmark, address, topic, link in bio, the stack dimmed behind
+  // ================================================================ 3. the database load bar
+  // the swarm's dots (positions, speeds, and the moment each reaches the database), built once
+  const CLOUD = i => [836 + hash(i * 7 + 1) * 170, 480 + hash(i * 7 + 2) * 150];                // where the 5,000 requests start (top right)
+  const TRUNK = [[800, 570], [580, 600], [580, 690], [275, 690], [275, 745]];                   // the way every dot takes to Redis
+  const DOWN = [[275, 945], [RD.x + RD.w, 945], [DBX.x, 945], [DBX.x + 110, 945]];              // behind Redis, along the corridor, into the database
+  const SLOT = j => [82 + (j % 12) * 36, 758 + Math.floor(j / 12) * 28];                         // a waiting dot's place above Redis
+  const dots = Array.from({ length: N }, (_, i) => {
+    const p0 = CLOUD(i), toDb = Path([p0, ...TRUNK, ...DOWN]), toQ = i ? Path([p0, ...TRUNK, SLOT(i - 1)]) : null;
+    const back = i ? Path([SLOT(i - 1), ...TRUNK.slice().reverse(), p0]) : null;
+    const s1 = tS1 + (i / N) * 1.1, d1 = toDb.len / 640, s2 = tS2 + (i ? .35 + (i / N) * .8 : 0), d2 = i ? toQ.len / 640 : toDb.len / 520;
+    return { p0, toDb, toQ, back, s1, d1, s2, d2, rb: land3 + .08 + (i / N) * .35, db: back ? back.len / 700 : 0 };
+  });
+  // Why: the bar is the point of the reel, so one function says how full the database is at every moment
+  const arrivedFrac = t => dots.reduce((a, d) => a + (t >= d.s1 + d.d1 - .05 ? 1 : 0), 0) / N;
+  const loadFill = t => {
+    if (t >= cFix) return lerp(arrivedFrac(t), .05, seg(t, cFix, .35));       // the fix: one request instead of the whole swarm
+    // hook: full; then the quiet level, with a small bump when a read reaches the database; then the storm fills it
+    let v = 1 - .93 * seg(t, cHere, .4);
+    v = Math.max(v, .07 + .12 * Math.max(win(t, cReads + .3, cSaves, .2), win(t, tFetchDb + .1, tCopy2, .2)));
+    return Math.max(v, arrivedFrac(t) * seg(t, tS1, .1, ease.lin));
+  };
+  const barMarkup = (t, alpha = 1) => {
+    const f = loadFill(t), over = seg(t, cHitting, .9, ease.o3) * (1 - seg(t, cFix, .3));
+    const hot = Math.max(1 - seg(t, cHere, .3), seg(t, tS1 + .6, .5) * (1 - seg(t, cFix, .25)));
+    const col = mix(COL.peri, COL.coral, hot);
+    let s = mono(DBX.x + 22 + 4, BAR.y + 29, 'load', COL.grey, { w: 500 });
+    s += R(BAR.x, BAR.y, BAR.w, BAR.h, 17, COL.deep, `stroke="${COL.line}" stroke-width="3"`);
+    s += R(BAR.x, BAR.y, Math.max(BAR.w * clamp(f), 0), BAR.h, 17, col);
+    // overflow: the coral bar runs out past the end of its track, with a notched end, and the cylinder's rim glows
+    if (over > .01) s += R(BAR.x + BAR.w - 10, BAR.y, 10 + over * 60, BAR.h, 17, COL.coral) + path(`M${BAR.x + BAR.w + over * 60 + 12} ${BAR.y - 6}l-10 12l10 12l-10 12l10 12`, COL.coral, 5, `opacity="${over.toFixed(2)}"`);
+    // the value, right of the title: "full" on frame 1, the count in the storm, "1 request" once one rebuilds
+    let val = '', vcol = COL.coral;
+    if (t < cHere + .3) val = 'full';
+    else if (t >= cHitting && t < cFix) { val = '5,000'; vcol = COL.coral; }          // the storm's total, once all of it has landed
+    else if (t >= cFix + .3) { val = '1 request'; vcol = COL.white; }
+    if (val) s += T(DBX.x + DBX.w - 24, DBX.y + 92, val, FS, vcol, { a: 'end', w: 700, op: 1 });
+    return g(alpha, s);
+  };
+
+  // ================================================================ 4. the whole picture, redrawn each frame
+  const chip = (x, y, s, lit, a) => {
+    const w = W(s, FS, { w: 600 }) + 44, f = mix(COL.indigo, COL.peri, lit), ink = mix(COL.label, COL.white, lit);
+    return g(a, R(x, y, w, 58, 29, f) + T(x + w / 2, y + 41, s, FS, ink, { a: 'middle', w: 600 }), { dy: (1 - a) * 18 });
+  };
+  const stepTag = (x, y, n, s, a) => {      // a numbered step on the part it happens at (circle + words)
+    const w = W(s, FS, { w: 600 }) + 100;
+    return g(a, R(x, y, w, 60, 30, COL.peri) + `<circle cx="${x + 30}" cy="${y + 30}" r="24" fill="#fff"/>` + T(x + 30, y + 42, n, FS, COL.deep, { a: 'middle', w: 700 }) +
+      T(x + 66, y + 42, s, FS, COL.white, { w: 600 }), { dy: (1 - a) * 18 });
+  };
+  const badge = (cx, y, s, f, ink, a) => { const w = W(s, FS, { w: 700 }) + 44; return g(a, R(cx - w / 2, y, w, 56, 28, f) + T(cx, y + 40, s, FS, ink, { a: 'middle', w: 700 })); };
+
+  // ---- the head: latency or count, one item at a time (the new one rises in as the old one leaves)
+  const msN = t => Math.round(lerp(1, 20, seg(t, cMiss + .05, cTwenty + .5 - cMiss - .05, ease.io2)));
+  const HEAD = [
+    { t: cAside - .2, s: () => 'Cache-aside', z: 100 },
+    { t: cHit, s: t => (t < cMiss ? '1 ms' : msN(t) + ' ms'), z: 140 },       // "1 ms" on a hit; counts up to "20 ms" on a miss
+    { t: cTrap1, s: () => 'Trap 1 · stale price', z: 88 },
+    { t: cOver, s: () => 'Overwrite race', z: 100 },
+    { t: cNext, s: () => '1 ms', z: 140 },
+    { t: cTrap2, s: () => 'Trap 2 · stampede', z: 88 },
+    { t: cSeven, s: () => '7:00 PM', z: 140 },
+    { t: cFive, s: t => Math.round(5000 * seg(t, cFive, endOf('requests') - cFive, ease.o2)).toLocaleString('en-US'), z: 140 },   // counts up to 5,000
+    { t: cFix, s: () => '1 rebuild', z: 140 },
+  ];
+  const headMarkup = t => {
+    let s = '';
+    HEAD.forEach((h, i) => {
+      const last = i === HEAD.length - 1, tOut = last ? cFull - .1 : HEAD[i + 1].t;
+      const a = seg(t, h.t, .3, ease.o3), o = seg(t, tOut, last ? .3 : .25), op = a * (1 - o); if (op < .01) return;
+      const str = h.s(t), z = Math.min(h.z, Math.floor(h.z * 940 / Math.max(W(str, h.z, { w: 700 }), 1)));
+      s += g(op, T(540, 408, str, z, COL.white, { a: 'middle', w: 700 }), { dy: (1 - a) * 36 - o * 30 });
+    });
+    return s;
+  };
+
+  S.draw((t, G) => {
+    const hookA = 1 - seg(t, cHere, .4), insetA = win(t, cOver - .1, cNext - .15, .3), endA = seg(t, cFull - .05, .4);
+    // the picture's overall brightness: dim behind the hook, behind the inset card and behind the end card
+    const pic = (.3 + .7 * (1 - hookA)) * (1 - .78 * insetA) * (1 - .94 * endA);
+    let u = '';   // under the boxes: connector lines and the dots that travel them (a dot that goes into a box vanishes behind it)
+    const ln = (p, a = 1) => p.dashed(0, 1, COL.line, 5, [14, 12], `opacity="${a}"`);
+    u += ln(pAreq) + ln(pArep) + ln(pB) + ln(pC) + ln(pK);
+    u += arrowHead(SV.x - 4, 535, 'r', COL.line) + arrowHead(PH.x + PH.w + 4, 585, 'l', COL.line) + arrowHead(275, RD.y - 4, 'd', COL.line) + arrowHead(805, DBX.y - 4, 'd', COL.line);
+    // the first trips (one request each, coral = going, white = answer coming back)
+    u += trip(t, pAreq, cSofia + .35, .5, COL.coral);
+    u += trip(t, pB, cAsks, .55, COL.coral);
+    u += trip(t, pBr, cHit + .2, .5, COL.white) + trip(t, pArep, cHit + .7, .45, COL.white);
+    u += trip(t, pB, cMiss + .05, .5, COL.coral) + trip(t, pC, cReads, .6, COL.coral);
+    u += trip(t, pCB, cSaves, dur1, COL.white, { f: ease.io2 });
+    u += trip(t, pB, cNext, .4, COL.coral) + trip(t, pC, tFetchDb, .45, COL.coral) + trip(t, pCB, tCopy2, .8, COL.white);
+    // the swarm (wave 1): 25 dots from the cloud, down to Redis, behind it, along the corridor into the database
+    dots.forEach((d, i) => {
+      if (t >= d.s1 && t < d.s1 + d.d1) { const [x, y] = d.toDb.at(seg(t, d.s1, d.d1, ease.lin)); u += K.dot(x, y, 11, COL.coral, 1); }
+    });
+    // wave 2: dot 0 carries the lock to the database; the others stop above Redis and wait
+    dots.forEach((d, i) => {
+      if (t < d.s2) return;
+      if (i === 0) {
+        if (t < d.s2 + d.d2) { const [x, y] = d.toDb.at(seg(t, d.s2, d.d2, ease.lin)); u += K.dot(x, y, 15, COL.coral, 1) + `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="none" stroke="#fff" stroke-width="3"/>`; }
+        return;
+      }
+      if (t >= d.rb) { // the answer: a white reply leaves every waiting dot at once and goes back to where the request came from
+        const k = seg(t, d.rb, d.db, ease.io2); if (k < 1) { const [x, y] = d.back.at(k); u += K.dot(x, y, 11, COL.white, 1); }
+        return;
+      }
+      const k = seg(t, d.s2, d.d2, ease.lin), [x, y] = d.toQ.at(k);
+      u += K.dot(x, y, 11, mix(COL.coral, COL.grey, seg(t, d.s2 + d.d2 - .3, .3)), 1);
+    });
+    // the rebuilt copy returns from the database to Redis through the corridor
+    u += trip(t, pKr, tCopy3 - .05, .5, COL.white, { f: ease.o2 });
+
+    // ---- the boxes
+    let b = '';
+    const bodyStroke = (hot, act) => mix(mix(COL.peri, COL.white, act), COL.coral, hot);
+    // Sofia's phone: lights its screen when the menu is open
+    const open = seg(t, cSofia, .3), got = seg(t, cHit + 1.0, .3), scr = mix(COL.deep, COL.indigo, open);
+    b += R(PH.x, PH.y, PH.w, PH.h, 30, 'url(#sea)', `stroke="${mix(COL.peri, COL.white, got)}" stroke-width="4"`);
+    b += T(PH.x + PH.w / 2, PH.y + 46, 'Sofia', FS, COL.label, { a: 'middle', w: 700 });
+    b += R(PH.x + 16, PH.y + 62, PH.w - 32, PH.h - 78, 16, scr);
+    b += g(open, T(PH.x + PH.w / 2, PH.y + 108, "Joe's Pizza", FS, COL.white, { a: 'middle', w: 700 }) + T(PH.x + PH.w / 2, PH.y + 150, 'menu', FS, mix(COL.grey, COL.white, got), { a: 'middle', w: 600, m: 1 }));
+    // the app server
+    const svAct = Math.max(win(t, cSofia + .6, cAsks + .3), win(t, cMiss, cSaves + 1, .3), win(t, cNext, land2, .3));
+    b += R(SV.x, SV.y, SV.w, SV.h, 26, 'url(#sea)', `stroke="${mix(COL.peri, COL.white, svAct * .8)}" stroke-width="4"`);
+    b += T(SV.x + SV.w / 2, SV.y + 62, 'App server', 44, COL.label, { a: 'middle', w: 700 });
+    // HIT / MISS: what the server learned from Redis (white = answered from memory, coral = missed)
+    b += badge(SV.x + SV.w / 2, SV.y + 96, 'HIT', COL.white, COL.deep, Math.max(win(t, cHit + .15, cMiss - .1, .2), win(t, land3 + .1, cFull, .25)));
+    b += badge(SV.x + SV.w / 2, SV.y + 96, 'MISS', COL.coral, COL.deep, Math.max(win(t, cMiss, cSaves + .3, .2), win(t, cNext + .3, cNext + 1.1, .2), win(t, cReqMiss, cFix - .1, .2)));
+    // Redis: a box with the key row
+    const rdAct = Math.max(win(t, cAsks + .3, cAsks + 1.1, .15), win(t, cMiss + .2, cMiss + .8, .15), win(t, cNext + .2, cNext + .8, .15)), rdHot = win(t, cReqMiss, cFix - .1, .3);
+    b += R(RD.x, RD.y, RD.w, RD.h, 26, 'url(#sea)', `stroke="${bodyStroke(rdHot, rdAct)}" stroke-width="4"`);
+    b += T(RD.x + 24, RD.y + 52, 'Redis', 44, COL.label, { w: 700 }) + T(RD.x + 24 + W('Redis', 44, { w: 700 }) + 14, RD.y + 52, 'cache', FS, COL.grey, { w: 500 });
+    b += redisMarkup(t);
+    // the database: a cylinder
+    const dbAct = Math.max(win(t, cReads + .3, cReads + 1.2, .2), win(t, cRaises, cRaises + .8, .2), win(t, tFetchDb + .3, tFetchDb + .9, .2)), dbHot = Math.max(1 - seg(t, cHere, .3), seg(t, tS1 + .8, .5) * (1 - seg(t, cFix, .25)));
+    const shake = seg(t, tS1 + 1.0, .1) * (1 - seg(t, cFix, .1)) * Math.sin(t * 60) * 3;
+    const yT = DBX.y + RY, yB = DBX.y + DBX.h, st = bodyStroke(dbHot, dbAct);
+    // Why: the cylinder is the database's shape (boxes are Redis and the server), and it shakes while the storm hits it
+    b += `<g transform="translate(${shake.toFixed(1)} 0)">`;
+    b += `<path d="M${DBX.x} ${yT}V${yB}A${DBX.w / 2} ${RY} 0 0 0 ${DBX.x + DBX.w} ${yB}V${yT}Z" fill="url(#sea)" stroke="${st}" stroke-width="4" stroke-linejoin="round"/>`;
+    b += `<ellipse cx="${DBX.x + DBX.w / 2}" cy="${yT}" rx="${DBX.w / 2}" ry="${RY}" fill="${COL.indigo}" stroke="${st}" stroke-width="4"/>`;
+    b += T(DBX.x + 24, DBX.y + 92, 'Database', FS, COL.label, { w: 700 });
+    b += dbMarkup(t) + barMarkup(t, 1);
+    b += '</g>';
+
+    // ---- labels and tags that sit on top of the picture
+    let o = '';
+    // the step list under the picture while cache-aside is explained
+    const chA = seg(t, cAside + .1, .3, ease.o3) * (1 - seg(t, cTrap1 - .05, .3));
+    const lit1 = seg(t, cAsks, .25), lit2 = seg(t, cMiss, .25), lit3 = seg(t, cSaves, .25);
+    o += chip(60, 1120, '1  ask Redis', lit1, chA) + chip(60, 1182, '2  miss → database', lit2, chA * seg(t, cAside + .35, .25)) + chip(60, 1244, '3  save a copy', lit3, chA * seg(t, cAside + .6, .25));
+    // the two steps of a write: update the database, then delete the cached copy
+    o += stepTag(DBX.x, 1125, '1', 'update DB', seg(t, cFirst, .3, ease.o3) * (1 - seg(t, cOver - .1, .25)));
+    o += stepTag(RD.x, 1125, '2', 'delete key', seg(t, cDelete - .05, .3, ease.o3) * (1 - seg(t, cOver - .1, .25)));
+    // the lock tag of the fix, and the queue's label
+    const lockA = seg(t, tS2 + .3, .3, ease.o3) * (1 - seg(t, land3 + .2, .3));
+    o += g(lockA, R(DBX.x, 1125, W('rebuilding', FS, { w: 600 }) + 100, 60, 30, COL.peri) + lock(DBX.x + 18, 1125 + 4, 1.1, COL.white) + T(DBX.x + 68, 1125 + 42, 'rebuilding', FS, COL.white, { w: 600 }), { dy: (1 - lockA) * 18 });
+    const waitA = seg(t, tS2 + 1.9, .3, ease.o3) * (1 - seg(t, land3 + .1, .25));
+    o += g(waitA, T(RD.x, 735, 'waiting', FS, COL.grey, { w: 600 }));
+    // the disclaimer for the one made-up number (the others are not Uber's traffic)
+    o += g(seg(t, cFive - .1, .3), T(60, 1292, "Our own estimates, not Uber's.", FS, COL.grey, { w: 500 }));
+
+    // ---- the overwrite race: a card on top of the picture
+    let ins = '';
+    if (insetA > .01) {
+      const X0 = 60, Y0 = 700, W0 = 960, H0 = 540;
+      ins += R(X0, Y0, W0, H0, 28, C.card, `stroke="${COL.peri}" stroke-width="4"`);
+      ins += T(X0 + 30, Y0 + 66, 'Two writers, one key', 44, COL.white, { w: 700 });
+      ins += mono(X0 + W0 - 30, Y0 + 66, 'menu:812', COL.lilac, { a: 'end' });
+      const cols = [455, 685, 905], hy = Y0 + 138;
+      ['1st', '2nd', 'final'].forEach((h, i) => { ins += g(seg(t, cRacing - .1, .3), T(cols[i], hy, h, FS, COL.grey, { a: 'middle', w: 600 })); });
+      const lane = (y, name, first, second, fin, ta, tb, tf, finCol) => {
+        let l = g(seg(t, ta - .15, .3), T(X0 + 30, y + 66, name, FS + 2, COL.label, { w: 700 }));
+        const bx = (cx, s, tt) => g(seg(t, tt, .3, ease.o3), R(cx - 92, y, 184, 100, 22, COL.periDk) + mono(cx, y + 66, s, COL.white, { w: 700, a: 'middle' }), { dy: (1 - seg(t, tt, .3)) * 20 });
+        l += bx(cols[0], first, ta) + bx(cols[1], second, tb);
+        l += g(seg(t, tb, .3), arrowHead(cols[1] - 92 - 8, y + 50, 'r', COL.grey) + path(`M${cols[0] + 100} ${y + 50}H${cols[1] - 100}`, COL.grey, 5));
+        l += g(seg(t, tf, .3, ease.o3), T(cols[2], y + 74, fin, 64, finCol, { a: 'middle', w: 700, m: 1 }), { dy: (1 - seg(t, tf, .3)) * 20 });
+        return l;
+      };
+      const l1 = cRacing, l2 = cWrites;
+      ins += lane(Y0 + 170, 'Database', 'A $15', 'B $16', '$16', l1, l1 + .3, l1 + .65, COL.white);
+      ins += lane(Y0 + 310, 'Redis', 'B $16', 'A $15', '$15', l2, l2 + .3, cLeave + .05, mix(COL.white, COL.coral, seg(t, cLeave + .05, .3)));
+      // "the old price": the final cache value is wrong, so a white cross lands on it and its label turns coral
+      const crossK = seg(t, cOld, .3, ease.o3);
+      ins += g(crossK, T(cols[2], Y0 + 310 + 150, 'old price', 44, COL.coral, { a: 'middle', w: 700 }));
+      ins += g(crossK, cross(cols[2], Y0 + 310 + 50, 54, COL.white, 10), { s: lerp(1.5, 1, crossK), cx: cols[2], cy: Y0 + 360 });
+      ins = g(insetA, ins, { dy: (1 - insetA) * 24 });
+    }
+
+    // the head and the inset are not dimmed by the picture's own dimming; the end card replaces the head
+    let out = g(pic, u + b + o);
+    // on frame 1 the load bar stays bright while the rest of the picture is dim (the hook's point)
+    if (hookA > .01) out += g(hookA, barMarkup(t, 1));
+    out = `<g transform="translate(0 ${PICY})">${out + ins}</g>` + g(1 - endA, headMarkup(t));
+    return `<g transform="translate(0 ${DY})">${out}</g>`;
+  });
+  S.panel('stack, cache-aside steps', cHere, cTrap1);
+  S.panel('trap 1: stale price', cTrap1, cOver);
+  S.panel('overwrite race inset', cOver, cNext);
+  S.panel('next read', cNext, cTrap2);
+  S.panel('trap 2: the stampede', cTrap2, cFix);
+  S.panel('the fix: one rebuilds, the rest wait', cFix, cFull);
+
+  // ================================================================ 5. the end card: wordmark, address, topic, link in bio, the picture dimmed behind
+  const mark = (px, fs) => `<div style="width:${px}px;height:${px}px;border-radius:${px * .3}px;background:var(--light);color:var(--light-ink);display:flex;align-items:center;justify-content:center;font:700 ${px * .64}px/1 var(--sans)">K</div><span style="font:600 ${fs}px/1 var(--sans);letter-spacing:-.03em">Tech Katta</span>`;
   const endG = S.mk('', 'inset:0'); endG.style.willChange = 'opacity';
   S.mk(mark(64, 56), 'left:0;width:1080px;top:252px;display:flex;justify-content:center;align-items:center;gap:20px', endG);
   const url = S.mk('<span class="u">tech</span><span class="u">.katta</span><span class="u">.cc</span>', 'left:0;width:1080px;top:318px;text-align:center;white-space:nowrap;font:600 150px/1 var(--sans);letter-spacing:-.05em', endG);
   const uparts = [...url.querySelectorAll('.u')], uat = [cTech, cKatta, cCC];
   { const fullW = uparts.reduce((a, p) => a + p.getBoundingClientRect().width, 0); if (fullW > 940) url.style.fontSize = Math.floor(150 * 940 / fullW) + 'px'; }   // the address always fits 940 px
-  const lesson = S.mk('<div style="font:600 84px/1.1 var(--sans);letter-spacing:-.035em">Caching</div>', 'left:0;width:1080px;top:490px;text-align:center', endG);
-  const bio = S.mk(`<span style="display:inline-flex;align-items:center;padding:16px 46px 18px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 54px/1 var(--mono)">link in bio</span>`, 'left:0;width:1080px;top:628px;text-align:center', endG);
+  const topic = S.mk('<div style="font:600 84px/1.1 var(--sans);letter-spacing:-.03em">Caching</div>', 'left:0;width:1080px;top:490px;text-align:center', endG);
+  const bio = S.mk(`<span style="display:inline-flex;align-items:center;padding:16px 46px 18px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 54px/1 var(--mono)">link in bio</span>`, 'left:0;width:1080px;top:620px;text-align:center', endG);
   const endIn = cFull - .1;
   S.each(t => {
     const a = P(t, endIn, .45, ease.o4);
@@ -282,7 +378,7 @@ SCENES.reel = S => {
     endG.style.transform = `translateY(${((1 - a) * 30).toFixed(1)}px)`;
     uparts.forEach((p, i) => { const k = P(t, uat[i] - .08, .25, ease.o3); p.style.color = `rgba(255,255,255,${lerp(.3, 1, k).toFixed(3)})`; });
     const s1 = P(t, cFull + .35, .4, ease.o4), s2 = P(t, cCC - .1, .4, ease.o4);
-    lesson.style.opacity = s1; bio.style.opacity = s2; bio.style.transform = `translateY(${((1 - s2) * 20).toFixed(1)}px)`;
+    topic.style.opacity = s1; bio.style.opacity = s2; bio.style.transform = `translateY(${((1 - s2) * 20).toFixed(1)}px)`;
   });
-  S.panel('end card + stack', cFull - .1, S.TOTAL + 1);
+  S.panel('end card + picture', cFull - .1, S.TOTAL + 1);
 };

@@ -1,5 +1,5 @@
 {
-  "title": "95 of 100 reads skip the database (Instagram reel, Caching)",
+  "title": "Your cache can knock your database over (Instagram reel, Caching)",
   "voice": {
     "name": "Ava - Clear Warm Educator (American)",
     "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
@@ -11,98 +11,69 @@
     "fps": 30,
     "holdAfterVoice": 1.6
   },
-  "narration": "Ninety-five of every hundred menu reads never reach the database. Seven p m in New York. Fifty thousand people a second open Uber Eats menus, Sofia among them. The database takes ten thousand. So a cache keeps each menu in memory: one millisecond, not twenty. With ninety-five percent hits, the database sees just two thousand five hundred. The catch: a cached price can go stale. So delete the key when the restaurant edits its menu. Fast reads, fresh prices. The full lesson is at tech dot katta dot cc.",
+  "narration": "Your cache can knock your database over. Here's cache-aside, the pattern most apps use, and its two traps. Sofia opens a menu on Uber Eats. The server asks Redis first. Hit: the menu is back in one millisecond. Miss: it reads the database, twenty milliseconds, and saves a copy for ten minutes. Trap one: the restaurant raises a price. Update the database first, then delete the cached copy. Don't overwrite it: two racing writes can leave the old price. The next read fetches the new one. Trap two: at seven p m a popular menu expires, and five thousand requests miss at once, all hitting the database. The fix: one request rebuilds it, the rest wait for that copy. The full lesson is at tech dot katta dot cc.",
   "display": {
+    "one millisecond.": "1 ms.",
+    "twenty milliseconds,": "20 ms,",
+    "ten minutes.": "10 minutes.",
+    "trap one:": "Trap 1:",
+    "trap two:": "Trap 2:",
     "seven p m": "7 PM",
-    "fifty thousand": "50,000",
-    "ten thousand.": "10,000.",
-    "one millisecond,": "1 ms,",
-    "twenty.": "20 ms.",
-    "ninety-five percent": "95%",
-    "two thousand five hundred.": "2,500."
+    "five thousand": "5,000"
   },
   "captions": [
-    "Ninety-five of every",
-    "hundred menu reads",
-    "never reach",
+    "Your cache can",
+    "knock your",
+    "database over.",
+    "Here's cache-aside,",
+    "the pattern",
+    "most apps use,",
+    "and its",
+    "two traps.",
+    "Sofia opens",
+    "a menu on",
+    "Uber Eats.",
+    "The server",
+    "asks Redis first.",
+    "Hit: the menu",
+    "is back in",
+    "1 ms.",
+    "Miss: it reads",
+    "the database,",
+    "20 ms,",
+    "and saves a copy",
+    "for 10 minutes.",
+    "Trap 1:",
+    "the restaurant",
+    "raises a price.",
+    "Update the",
+    "database first,",
+    "then delete",
+    "the cached copy.",
+    "Don't overwrite it:",
+    "two racing writes",
+    "can leave",
+    "the old price.",
+    "The next read",
+    "fetches the",
+    "new one.",
+    "Trap 2:",
+    "at 7 PM",
+    "a popular menu",
+    "expires,",
+    "and 5,000",
+    "requests miss",
+    "at once,",
+    "all hitting",
     "the database.",
-    "7 PM",
-    "in New York.",
-    "50,000 people",
-    "a second open",
-    "Uber Eats menus,",
-    "Sofia among them.",
-    "The database takes",
-    "10,000.",
-    "So a cache keeps",
-    "each menu in memory:",
-    "1 ms,",
-    "not 20 ms.",
-    "With 95% hits,",
-    "the database sees",
-    "just 2,500.",
-    "The catch:",
-    "a cached price",
-    "can go stale.",
-    "So delete the key",
-    "when the restaurant",
-    "edits its menu.",
-    "Fast reads,",
-    "fresh prices.",
+    "The fix:",
+    "one request",
+    "rebuilds it,",
+    "the rest wait",
+    "for that copy.",
     "The full lesson",
     "is at",
     "tech.katta.cc"
   ],
-  "beats": [
-    {
-      "at": "0.0",
-      "words": "Ninety-five of every hundred menu reads never reach the database.",
-      "visual": "Hook on frame 1: three lines of 98 px white text over the resting stack (phones, cache, database), a few coral reads already in flight. No captions (the hook is the caption)."
-    },
-    {
-      "at": "4.6",
-      "words": "Seven p m in New York.",
-      "visual": "A big '7 PM' with 'New York' under it where the counter will be; Sofia's phone pulses; the stack rises into place."
-    },
-    {
-      "at": "6.4",
-      "words": "Fifty thousand people a second open Uber Eats menus, Sofia among them.",
-      "visual": "The crowd of small phones lights up; the counter runs to 50,000 (coral) as a coral stream of reads funnels down one pipe into the database; Sofia's read is one coral dot of it. 'Our own estimates, not Uber's.' appears small."
-    },
-    {
-      "at": "11.3",
-      "words": "The database takes ten thousand.",
-      "visual": "A load bar fills past its limit mark: the database shakes and glows coral, the pipe snaps with a white cross at the tag 'limit 10,000/s'."
-    },
-    {
-      "at": "13.3",
-      "words": "So a cache keeps each menu in memory: one millisecond, not twenty.",
-      "visual": "The cache box 'cache · memory' fades in with the menu card ($14); a short coral/white trip phone to cache with the chip '1 ms'; a long trip around it to the database with the chip '20 ms'."
-    },
-    {
-      "at": "17.6",
-      "words": "With ninety-five percent hits, the database sees just two thousand five hundred.",
-      "visual": "Chip '95%' on the cache: 95 of every 100 reads stop at the cache and only 5 go down; the pipe mends, the counter falls from 50,000 to 2,500 and turns white; the database turns calm (white outline, white bar)."
-    },
-    {
-      "at": "22.3",
-      "words": "The catch: a cached price can go stale.",
-      "visual": "The database card flips to $16 while the cache still says $14 in coral, with a white '≠' between; tag 'menu edited'."
-    },
-    {
-      "at": "24.7",
-      "words": "So delete the key when the restaurant edits its menu.",
-      "visual": "A white cross over the key, the cached card disappears (dashed empty slot); the next read goes through the empty cache to the database and a white dot brings $16 back into the cache."
-    },
-    {
-      "at": "28.0",
-      "words": "Fast reads, fresh prices.",
-      "visual": "Payoff line in the counter's place, lit word by word."
-    },
-    {
-      "at": "30.1",
-      "words": "The full lesson is at tech dot katta dot cc.",
-      "visual": "End card: wordmark, tech.katta.cc lit part by part, the topic 'Caching', a 'link in bio' pill, the stack dimmed behind; held to the end (1.6 s after the voice)."
-    }
-  ]
+  "beats": []
 }
