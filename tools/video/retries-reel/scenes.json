@@ -56,5 +56,46 @@
     "is at",
     "tech.katta.cc"
   ],
-  "beats": []
+  "beats": [
+    {
+      "at": "0.0",
+      "words": "Retries can turn a slow server into a dead one.",
+      "visual": "Hook on frame 1: three lines of 96 px white text over the resting picture (phones, server box). No captions."
+    },
+    {
+      "at": "2.9",
+      "words": "Eight p m. Uber Eats' restaurant service slows down.",
+      "visual": "An '8 PM' chip; the number counts to 20,000 requests per second; coral request dots fall from the phones to the box; the gauge turns coral."
+    },
+    {
+      "at": "6.7",
+      "words": "Twenty thousand requests a second time out, and every app retries twice, right away.",
+      "visual": "A clock icon reads 'timeout'; ripples on every phone, two more dots per phone, the number counts from 20,000 to 60,000."
+    },
+    {
+      "at": "12.0",
+      "words": "Now it gets sixty thousand. It falls over.",
+      "visual": "The box shudders; the cable snaps, a white cross covers the box and it dims."
+    },
+    {
+      "at": "15.1",
+      "words": "So wait before retrying: one second, then two, then four, plus a random jitter so apps don't retry together.",
+      "visual": "A timeline strip: gaps of 1 s, 2 s, 4 s grow; the retry dots stacked on each tick scatter inside the gaps; the service recovers (white outline, white gauge) and the number settles back to 20,000."
+    },
+    {
+      "at": "22.2",
+      "words": "And give up after three retries.",
+      "visual": "A white end bar and the tag 'max 3 retries'."
+    },
+    {
+      "at": "24.2",
+      "words": "Give a struggling server room, not more work.",
+      "visual": "The big line 'Give it room, not more work.' lit word by word; calm request dots return."
+    },
+    {
+      "at": "26.7",
+      "words": "The full lesson is at tech dot katta dot cc.",
+      "visual": "End card: wordmark, tech.katta.cc, 'Timeouts and retries', 'link in bio', the picture dimmed behind; held to the end."
+    }
+  ]
 }
