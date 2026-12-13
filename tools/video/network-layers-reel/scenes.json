@@ -1,5 +1,5 @@
 {
-  "title": "Four envelopes (Instagram reel, Networking layers)",
+  "title": "Which layers does each machine read? (Instagram reel, Networking layers)",
   "voice": {
     "name": "Ava - Clear Warm Educator (American)",
     "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
@@ -11,41 +11,60 @@
     "fps": 30,
     "holdAfterVoice": 1.6
   },
-  "narration": "Your order leaves your phone inside four envelopes. Sofia taps Order on Uber Eats in New York. HTTP writes the order. TCP numbers the pieces, so a lost one gets sent again. IP writes the server's address. Wi-Fi carries it to her router. When an order fails, guessing the layer wastes hours. So check from the bottom: network, address, port, then HTTP's reply. Name the layer, and the bug has nowhere to hide. The full lesson is at tech dot katta dot cc.",
-  "display": {},
+  "narration": "Your request crosses a dozen machines, and each one reads only the layers it needs. Sofia taps Order in New York. Her Wi-Fi access point reads layer two: the MAC address, which device is next. Her home router reads layer three, the IP address. It swaps her private address for a public one and picks the next hop. A dozen routers later, each one has read only layer three, and lowered a counter called T-T-L, so a packet stuck in a loop dies. Uber Eats' load balancer reads layer four, the port, or layer seven, the URL. The server reads all of it, down to POST slash orders. That's why a plain router can't block a URL, but a layer seven load balancer can. The full lesson is at tech dot katta dot cc.",
+  "display": {
+    "t-t-l,": "TTL,"
+  },
   "captions": [
-    "Your order",
-    "leaves your phone",
-    "inside four",
-    "envelopes.",
+    "Your request",
+    "crosses a",
+    "dozen machines,",
+    "and each one",
+    "reads only",
+    "the layers",
+    "it needs.",
     "Sofia taps",
-    "Order on",
-    "Uber Eats",
-    "in New York.",
-    "HTTP writes",
-    "the order.",
-    "TCP numbers",
-    "the pieces,",
-    "so a lost one",
-    "gets sent again.",
-    "IP writes",
-    "the server's",
-    "address.",
-    "Wi-Fi carries",
-    "it to",
-    "her router.",
-    "When an order",
-    "fails, guessing",
-    "the layer",
-    "wastes hours.",
-    "So check",
-    "from the bottom:",
-    "network, address,",
-    "port, then",
-    "HTTP's reply.",
-    "Name the layer,",
-    "and the bug has",
-    "nowhere to hide.",
+    "Order in",
+    "New York.",
+    "Her Wi-Fi",
+    "access point",
+    "reads layer two:",
+    "the MAC address,",
+    "which device",
+    "is next.",
+    "Her home router",
+    "reads layer three,",
+    "the IP address.",
+    "It swaps",
+    "her private address",
+    "for a public one",
+    "and picks",
+    "the next hop.",
+    "A dozen routers",
+    "later,",
+    "each one has read",
+    "only layer three,",
+    "and lowered",
+    "a counter called",
+    "TTL,",
+    "so a packet",
+    "stuck in a loop",
+    "dies.",
+    "Uber Eats'",
+    "load balancer",
+    "reads layer four,",
+    "the port,",
+    "or layer seven,",
+    "the URL.",
+    "The server",
+    "reads all of it,",
+    "down to",
+    "POST slash orders.",
+    "That's why",
+    "a plain router",
+    "can't block a URL,",
+    "but a layer seven",
+    "load balancer can.",
     "The full lesson",
     "is at",
     "tech.katta.cc"
@@ -53,51 +72,76 @@
   "beats": [
     {
       "at": "0.0",
-      "words": "Your order leaves your phone inside four envelopes.",
-      "visual": "Hook on frame 1: 100 px white text over Sofia's order card (#4821, $24.90) in the centre. No captions."
+      "words": "Your request crosses a dozen machines, and each one reads only the layers it needs.",
+      "visual": "Hook on frame 1: 'Your request crosses a dozen machines.' in about 90 px white over the dim path of machines and the dim packet card (rows L2, L3, L4, L7). No caption pill."
     },
     {
-      "at": "3.0",
-      "words": "Sofia taps Order on Uber Eats in New York.",
-      "visual": "The hook leaves; counter '0 of 4 layers'; the order card is tapped (a ring), tag 'Sofia, New York'; small line 'Our own estimates, not Uber's.'"
+      "at": "4.0",
+      "words": "Sofia taps Order in New York.",
+      "visual": "Phone lights; the packet card shows all four rows lit: L2 'to MAC of AP', L3 'from 192.168.1.20 to 203.0.113.10' with TTL 64, L4 ':443', L7 'POST /orders' (lock open). A coral dot sits on the phone."
     },
     {
       "at": "6.0",
-      "words": "HTTP writes the order.",
-      "visual": "Layer 1: a white box 'HTTP' wraps the card, with 'POST /orders'; counter 1 of 4."
+      "words": "Her Wi-Fi access point reads layer two: the MAC address, which device is next.",
+      "visual": "Top line 'Reads L2'; the access point lights, the coral dot travels to it; only the L2 row stays lit; the L7 lock closes and its text turns to hex."
     },
     {
-      "at": "8.0",
-      "words": "TCP numbers the pieces, so a lost one gets sent again.",
-      "visual": "Layer 2: a box 'TCP' with three numbered pieces 1-3; piece 2 is lost and sent again; counter 2 of 4."
+      "at": "10.0",
+      "words": "Her home router reads layer three, the IP address.",
+      "visual": "Top line 'Reads L3'; the home router lights; only the L3 row lit."
     },
     {
       "at": "12.0",
-      "words": "IP writes the server's address.",
-      "visual": "Layer 3: a box 'IP' with 'to 203.0.113.10'; counter 3 of 4."
+      "words": "It swaps her private address for a public one",
+      "visual": "Top line 'NAT'; the L3 source flips 192.168.1.20 -> 198.51.100.7 with a white highlight."
     },
     {
       "at": "14.0",
-      "words": "Wi-Fi carries it to her router.",
-      "visual": "Layer 4: outermost box 'Wi-Fi' with 'to her router'; a coral dot leaves for the router; counter 4 of 4."
+      "words": "and picks the next hop.",
+      "visual": "The L2 row rewrites 'to MAC of AP' -> 'to MAC of next router' with a white highlight."
     },
     {
       "at": "16.0",
-      "words": "When an order fails, guessing the layer wastes hours.",
-      "visual": "The stack goes grey, a snapped line and a white cross; question marks over the layers."
+      "words": "A dozen routers later, each one has read only layer three,",
+      "visual": "Top line 'Reads L3 x 12'; the coral dot travels the 12-router block, lighting each square; the L3 row stays lit."
     },
     {
       "at": "20.0",
-      "words": "So check from the bottom: network, address, port, then HTTP's reply.",
-      "visual": "The boxes light one by one from the outside in (Wi-Fi network, IP address, TCP port, HTTP reply), a tick each."
+      "words": "and lowered a counter called TTL,",
+      "visual": "Top line 'TTL 64 -> 52'; the TTL field on the L3 row counts down 64 -> 52, one tick per router."
     },
     {
-      "at": "26.0",
-      "words": "Name the layer, and the bug has nowhere to hide.",
-      "visual": "Payoff line 'Name the layer.' big; all four boxes lit with ticks."
+      "at": "22.0",
+      "words": "so a packet stuck in a loop dies.",
+      "visual": "Inset: a packet circling two routers, TTL 3, 2, 1, 0, then a white cross."
+    },
+    {
+      "at": "24.0",
+      "words": "Uber Eats' load balancer reads layer four, the port,",
+      "visual": "The dot reaches the load balancer; top line 'L4: reads the port'; only the L4 row lit (:443)."
+    },
+    {
+      "at": "27.0",
+      "words": "or layer seven, the URL.",
+      "visual": "Top line 'L7: reads the URL'; the lock on the L7 row opens; the L7 row lit (POST /orders)."
     },
     {
       "at": "29.0",
+      "words": "The server reads all of it, down to POST slash orders.",
+      "visual": "Top line 'Reads L2-L7'; the server lights; all four rows lit."
+    },
+    {
+      "at": "33.0",
+      "words": "That's why a plain router can't block a URL,",
+      "visual": "Top line 'Router: no URL'; back on the home router: L7 row locked and dim, white cross on 'block /orders'."
+    },
+    {
+      "at": "36.0",
+      "words": "but a layer seven load balancer can.",
+      "visual": "Top line 'L7 LB: can'; the load balancer lit, rule 'block /admin' with a white tick."
+    },
+    {
+      "at": "38.0",
       "words": "The full lesson is at tech dot katta dot cc.",
       "visual": "End card: wordmark, tech.katta.cc lit part by part, 'Networking layers', 'link in bio' pill."
     }

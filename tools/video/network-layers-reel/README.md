@@ -1,32 +1,32 @@
-# Reel: "Four envelopes" (Networking layers)
+# Reel: "Which layers does each machine read?" (Networking layers)
 
-A vertical reel (1080x1920, 30 fps) for Instagram, YouTube Shorts and LinkedIn: one idea from the networking-layers
-lesson (HTTP, TCP, IP and Wi-Fi as four envelopes, and checking a failed order from the bottom). It reuses the
-request-travels reel's engine, kit and colours; the central picture is Sofia's order card, not a globe. The words are in
-`scenes.json` (`narration`, used as written), the post is in `POST.md`.
+A vertical reel (1080x1920, 30 fps, about 46.6 s) for Instagram, YouTube Shorts and LinkedIn. It follows one request,
+hop by hop, and shows which layers each machine reads. The OSI reel covers what each layer adds; this one covers who
+reads what. `PREPRODUCTION.md` is the source of truth (research, narration, scene table, colours). The words are in
+`scenes.json` (`narration`, used as written), the post is in `POST.md`. It replaces the first, too shallow "four
+envelopes" version of this folder.
 
-**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`). It is about 29.8 s of voice and
-31.4 s with the hold; the real voice will be a little longer. Every picture is cued from a spoken word (`S.cue('...')`), so
+**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`), about 45 s of voice and 46.6 s
+with the hold; the real voice will be a little longer. Every picture is cued from a spoken word (`S.cue('...')`), so
 swapping in the real clip re-times it. Never commit `audio/`.
 
 ```
-scenes.json              the narration, the caption chunks (1-4 words, hand-written) and the hold after the voice
+scenes.json              the narration, the caption chunks (1-4 words, hand-written), "display" (T-T-L is shown as TTL) and the hold
 audio/reel.mp3           the voice-over (stand-in now); audio/reel.words.json has every word's start and end
 render/
-  scenes/reel.js         the whole reel; every time in it is a word cue. Beat by beat, with its words:
-                           hook       "Your order leaves your phone inside four envelopes."  big hook over the bare order card; four dashed
-                                                                                       ghost envelopes appear at "four"
-                           Sofia      "Sofia taps Order on Uber Eats in New York."     phone, tap ring, price joins the card, tag, the
-                                                                                       small note "Our own estimates, not Uber's."
-                           HTTP       "HTTP writes the order."                          white box "POST /orders" wraps the card; counter 1 of 4
-                           TCP        "TCP numbers the pieces ... gets sent again."     blue box, pieces 1-3; piece 2 is lost (white cross) and sent again (coral); 2 of 4
-                           IP         "IP writes the server's address."                 box "to 203.0.113.10" (documentation address); server glyph; 3 of 4
-                           Wi-Fi      "Wi-Fi carries it to her router."                 outer box "to her router"; a coral dot reaches the router; 4 of 4
-                           fails      "When an order fails, guessing ... wastes hours." the line snaps (white cross), the stack goes grey, a grey outline hops between boxes
-                           check      "So check from the bottom: network, address, port, then HTTP's reply."
-                                                                                       boxes light from the outside in, a tick each, a big label per step
-                           payoff     "Name the layer, and the bug has nowhere to hide." "Name the layer." big, all boxes lit
-                           end card   "The full lesson is at tech dot katta dot cc."    wordmark, tech.katta.cc, "Networking layers", link in bio; the boxes unwrap to the bare card (the loop)
+  scenes/reel.js         the whole reel; every time in it is a word cue. One picture from the first frame to the last:
+                           path     six machines on a winding line (phone, access point, home router, a block of 12 routers,
+                                    load balancer, server); the coral dot travels it, the current machine is white-outlined
+                           packet   a card of four rows (L2 frame, L3 IP, L4 TCP, L7 HTTP); only the rows the machine reads
+                                    light up, in the periwinkle family by layer
+                           changes  NAT swap (192.168.1.20 -> 198.51.100.7), MAC rewrite (AP -> next router) and the TTL
+                                    countdown (64 -> 52, one tick per router) are white-highlighted, in Geist Mono
+                           note     the card under the packet says what the lit machine does; it also carries the loop inset
+                                    (TTL 3, 2, 1, 0, white cross) and the two rule cards (plain router: block /orders, crossed;
+                                    L7 load balancer: block /admin, ticked)
+                           lock     on the L7 row: closed (hex text) while the access point and routers hold the packet,
+                                    open for the phone, the L7 load balancer and the server
+                           end card "The full lesson ...": wordmark, tech.katta.cc, "Networking layers", link in bio
   engine.js, kit.js      frame engine (tracks, captions with word highlight, audit, lint) and drawing helpers; the engine's globe is kept switched off
   common.css, fonts/     tech.katta.cc's dark theme and the colour scheme of the guide's section 3, Instrument Sans, Geist Mono
   vendor/                d3-geo and topojson, only loaded because the engine expects them
@@ -44,7 +44,7 @@ From this folder, with Node, Python 3 (Pillow), ffmpeg and a browser that Playwr
 `playwright` or `playwright-core`; `CHROME_PATH` can point at an installed Chrome):
 
 ```sh
-python3 ../standin_voice.py . --id reel   # the stand-in voice (the same call CI makes)
+../.venv/bin/python ../standin_voice.py . --id reel   # the stand-in voice (the same call CI makes)
 node render/prep_data.js
 node render/render.js --audit             # every visible text inside x 60-1020, y 250-1480 and >= 40 px
 node render/render.js --lint              # which main graphic is on screen over time (an EMPTY line is a dead moment)
@@ -53,11 +53,15 @@ node render/render.js --cover             # out/cover.png
 python3 render/compose.py                 # out/network-layers-reel.mp4 and out/contact-sheet.png
 ```
 
-To check a moment while changing the scene: `node render/render.js --png 6.8,13,21.4` writes `out/samples/`.
+To check a moment while changing the scene: `node render/render.js --png 16.5,25.9,38.9` writes `out/samples/`.
 
 ## Notes on the facts
 
-- The four envelopes are the simplified four-layer view: HTTP (application), TCP (transport: numbering, resending),
-  IP (addresses), Wi-Fi (the link to the router). "Check from the bottom" runs network, address, port, HTTP reply.
-- Uber Eats is an imagined example. The screen says "Our own estimates, not Uber's." and the order (#4821, $24.90),
-  Sofia in New York and the address 203.0.113.10 (a documentation address) are made up.
+- A Wi-Fi access point forwards by MAC address (layer 2). A router reads the IP header (layer 3) to pick the next hop and
+  writes a new layer-2 header for it. A home router also does NAT: it swaps the private source address for its public one.
+- Every router lowers the IP TTL by one; at zero the packet is dropped, so a packet in a loop dies. "A dozen routers" is a
+  fair typical hop count (traceroute usually shows 10-20).
+- An L4 load balancer reads addresses and ports; an L7 one terminates TLS and reads the HTTP request. A plain router never
+  reads above layer 3 (the URL is inside TLS), so it cannot block a URL; firewalls with TLS inspection are a different device and are not claimed.
+- Addresses on screen are documentation and private ranges only: 192.168.1.20, 198.51.100.7, 203.0.113.10. Uber Eats and
+  Sofia are an imagined example; no traffic numbers appear, so there is no "own estimates" note.
