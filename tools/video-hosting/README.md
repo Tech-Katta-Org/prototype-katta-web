@@ -63,7 +63,12 @@ nothing for bandwidth. 700 minutes of video in four renditions is about 40 GB.
 
 ## Rendering and uploading in GitHub Actions
 
-- **Render videos** (Actions, run by hand): give the lessons (folder names under `tools/video`, a name ending in `-reel` is a reel) and the branch that holds them. Each lesson renders in its own job, side by side, and uploads as `NAME-draft` with the stand-in voice as soon as it has rendered, then checks that it plays. The MP4 and the HLS package are kept as run artifacts for 14 days.
+- **Render videos** starts two ways. By hand (Actions, Run workflow): give the lessons (folder names under `tools/video`, a name ending in `-reel` is a reel) and the branch that holds them. Or by pushing to a `video/**` or `claude/**` branch: it renders the lessons that push changed, at the pushed commit, and always uploads. It does not run on `main` (a merge must not render again) or on pull requests (a stranger's code must never run beside the upload key). Each lesson renders in its own job, side by side, and uploads as `NAME-draft` with the stand-in voice as soon as it has rendered, then checks that it plays. The MP4 and the HLS package are kept as run artifacts for 14 days.
+  - What a push renders: a lesson (the first folder under `tools/video/`) that changed on the branch since it left `main` *and* in this push. The second condition keeps a merge of `main` into the branch from rendering every lesson `main` brought in. On a new branch, or after a force push, the first condition alone decides.
+  - What it skips, with the reason in the run log and summary: a push that changed only `.md` files in a lesson (a plan such as `STRUCTURE.md`), files directly in `tools/video/` (shared scripts), a lesson that is gone or has no `scenes.json` or `render/render.js` at that commit, and a folder name that is not lowercase letters, digits and dashes. If nothing is left, the render job is skipped.
+  - `[skip ci]` in the commit message pushes without rendering anything.
+  - A newer push to the same branch cancels the older render of the same lesson (not of other lessons). Two branches that change the same lesson write the same `NAME-draft`, so the last one to upload wins. By-hand runs are never cancelled.
+  - `ci_plan.py` does the choosing for both ways (`python3 -m unittest tools/video-hosting/ci_plan_test.py` tests it).
 - **Upload videos**: uploads packages from earlier Render videos runs again, for example after the upload key changed.
 - **Upload key hash**: prints the SHA-256 of the `VIDEO_UPLOAD_KEY` secret, to set as `UPLOAD_KEY_SHA256` on the katta-video Worker. Uploads need that secret.
 
