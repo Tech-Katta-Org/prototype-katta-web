@@ -1,0 +1,105 @@
+{
+  "title": "Which computer answers when you open Google? (Instagram reel, What happens when you type www.google.com?)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.6
+  },
+  "narration": "Which computer answers when you open Google? Sofia is in Sydney. Google has a data center in Singapore. Even at the speed of light in a cable, that trip takes sixty-three milliseconds, there and back. But in our own test, Google said hello in seven. Nothing an ocean away can reply that fast. So who answered? A front door. Google keeps them near its users, all over the world. Now you know: the fastest trip is the short one. The full lesson is at tech dot katta dot cc.",
+  "display": {
+    "sixty-three milliseconds,": "63 ms,",
+    "seven.": "7 ms."
+  },
+  "captions": [
+    "Which computer",
+    "answers when you",
+    "open Google?",
+    "Sofia is",
+    "in Sydney.",
+    "Google has",
+    "a data center",
+    "in Singapore.",
+    "Even at the",
+    "speed of light",
+    "in a cable,",
+    "that trip takes",
+    "63 ms,",
+    "there and back.",
+    "But in our",
+    "own test,",
+    "Google said hello",
+    "in 7 ms.",
+    "Nothing an ocean",
+    "away can reply",
+    "that fast.",
+    "So who answered?",
+    "A front door.",
+    "Google keeps them",
+    "near its users,",
+    "all over the world.",
+    "Now you know:",
+    "the fastest trip",
+    "is the short one.",
+    "The full lesson",
+    "is at",
+    "tech.katta.cc"
+  ],
+  "beats": [
+    {
+      "at": "0.0",
+      "words": "Which computer answers when you open Google?",
+      "visual": "Hook on frame 1: three lines of 108 px white text over a large globe that turns slowly. No captions (the hook is the caption)."
+    },
+    {
+      "at": "2.5",
+      "words": "Sofia is in Sydney.",
+      "visual": "The globe turns to Sydney: a coral dot with rings, and the tag 'Sofia, Sydney'."
+    },
+    {
+      "at": "4.2",
+      "words": "Google has a data center in Singapore.",
+      "visual": "A small dark server box appears at Singapore, then its tag."
+    },
+    {
+      "at": "6.7",
+      "words": "Even at the speed of light in a cable, that trip takes sixty-three milliseconds, there and back.",
+      "visual": "A coral dot crawls a dashed arc to Singapore and a white one comes back; a very large number counts to 63 ms; small label 'at best, for light in a glass cable'."
+    },
+    {
+      "at": "12.1",
+      "words": "But in our own test, Google said hello in seven.",
+      "visual": "The 63 ms shrinks to the top row with its bar (coral out, white back); a huge '7 ms' appears beside it with a tiny bar on the same scale; label 'our own test, from our desk'."
+    },
+    {
+      "at": "15.0",
+      "words": "Nothing an ocean away can reply that fast.",
+      "visual": "The long arc snaps in the middle, a white cross appears, the arc and the comparison dim."
+    },
+    {
+      "at": "17.9",
+      "words": "So who answered? A front door.",
+      "visual": "The globe closes in on Sydney. A dashed door outline with a '?' fills in as a lilac door, opens beside the dot; a short coral trip out and a white one back."
+    },
+    {
+      "at": "20.2",
+      "words": "Google keeps them near its users, all over the world.",
+      "visual": "The globe turns; lilac door dots light up in several regions; label 'example places' (illustrative, no names)."
+    },
+    {
+      "at": "23.3",
+      "words": "Now you know: the fastest trip is the short one.",
+      "visual": "The globe returns to Sydney; the door and the short coral-and-white loop beside the dot, repeating; the line 'The fastest trip is the short one.' lit word by word."
+    },
+    {
+      "at": "26.2",
+      "words": "The full lesson is at tech dot katta dot cc.",
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, the lesson name, a 'link in bio' pill, the globe behind in the hook's pose; held to the end (1.6 s after the voice)."
+    }
+  ]
+}
