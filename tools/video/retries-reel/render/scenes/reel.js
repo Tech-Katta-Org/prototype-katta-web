@@ -1,199 +1,323 @@
 /* The reel, one scene. Every time in it is a word cue from audio/reel.words.json, so the picture follows the voice.
-   One picture stays from the first frame to the last: many small phones above one server box with a load gauge.
-   The phones send requests (coral dots), the service slows down, every phone retries twice at once, the load triples
-   and the service falls over; then a timeline strip shows the waits (1 s, 2 s, 4 s) with jitter and a limit of three
-   retries, the service recovers and the load settles back near 20,000. The globe of the template engine is not used
-   (its opacity is 0 for the whole reel). The numbers are our own estimates for an imagined example, not Uber's. */
+   One picture carries the whole story (PREPRODUCTION.md section 4): a call chain, top to bottom: Sofia's phone, the API,
+   the order service, the restaurant service. Between two layers sits a band where the requests of that hop stand as
+   dots, so 4 -> 16 -> 64 is seen to multiply, and each layer shows the count it receives in big Geist Mono. At "Three
+   rules" the chain resets into a compact row at the top and the area under it carries one rule at a time.
+   The globe of the template engine is not used (its opacity is 0 for the whole reel). */
 SCENES.reel = S => {
-  const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, T, R, g, path, tag, cross, ring } = K;
-  const cue = (p, o = 0, dt = 0) => S.cue(p, o, dt), endOf = (p, o = 0) => S.endOf(p, o);
+  const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, T, R, g, path, W, Path, cross } = K;
+  const cue = (p, o = 0, dt = 0) => S.cue(p, o, dt);
 
-  // ================================================================ the cues (one per beat, plus a few inside a beat)
-  const cEight = cue('Eight'), cUber = cue('Uber'), cSlows = cue('slows'), cTime = cue('time out');
-  const cRetries = cue('retries twice'), cNow = cue('Now'), cSixty = cue('sixty thousand'), eSixty = endOf('sixty thousand');
-  const cFalls = cue('falls'), cSo = cue('So wait'), cOne = cue('one second'), cTwo = cue('two'), cFour = cue('four');
-  const cJitter = cue('jitter'), cAnd = cue('And give up'), cThree = cue('three');
-  const cGive = cue('Give a struggling'), cStrug = cue('struggling'), cRoom = cue('room'), cNot = cue('not'), cMore = cue('more'), cWork = cue('work');
+  // ================================================================ the cues (one per change, all from spoken words)
+  const cSofia = cue("Sofia's"), cCalls0 = cue('calls', 0), cApi = cue('A-P-I', 0), cCalls1 = cue('calls', 1), cOrder = cue('order service'),
+    cCalls2 = cue('calls', 2), cRest = cue('restaurant service', 0), cSlows = cue('slows');
+  const cTimesOut = cue('times out'), cRetries3 = cue('retries three');
+  const cFour = cue('Four tries'), cT1 = cue('times four', 1), cT2 = cue('times four', 2), cStruggle = cue('already struggling');
+  const cThree = cue('Three rules'), cRetryAt = cue('Retry at'), cOneLayer = cue('one layer');
+  const cWaitL = cue('Wait longer'), cLonger = cue('longer'), cOne = cue('one', 3), cTwo = cue('two'), cFourS = cue('four seconds');
+  const cRandom = cue('with random'), cJitter = cue('jitter'), cSo = cue('so clients');
+  const cAnd = cue('And retry'), cOnlyErr = cue('only errors'), cTimeouts = cue('timeouts'), cBusy = cue('server busy'), cNever = cue('never');
   const cFull = cue('The full lesson'), cTech = cue('tech'), cKatta = cue('katta'), cCC = cue('cc');
-  const tHookOut = cEight - .2;
 
   // Why: the engine's globe is part of the template; this reel has none, so it is switched off for the whole timeline.
   GLOBE.key(0, { op: 0 });
   // Why: the hook is its own caption, so the pill starts with the first word after it.
-  S.capFrom = cEight;
+  S.capFrom = cSofia;
 
-  // ================================================================ numbers and geometry (one place, so every part of the picture agrees)
-  const DY = COVER ? 60 : 0;                        // the cover is cropped from y 285, so the whole picture sits 60 px lower there
-  const BASE = 20000, CAP_OK = 40000, CAP_SLOW = 22000;   // requests per second: the normal load, what the service handles when well and when slow (our own estimates)
-  const BX0 = 290, BX1 = 790, BY0 = 990 + DY, BY1 = 1275 + DY, BCY = (BY0 + BY1) / 2;   // the server box
-  const GX0 = 340, GX1 = 740, GY0 = 1182 + DY, GY1 = 1236 + DY;                          // the load gauge (a track inside the box's dark screen)
-  const AXY = 900 + DY;                             // the timeline strip's axis, between the phones and the box
-  const TK = [100, 222.9, 468.6, 960];              // x of the first failure and of retry 1, 2, 3: gaps 1 : 2 : 4 (waits of 1 s, 2 s, 4 s)
-  const DEEP = C.sea2, BODY = C.land;               // the globe palette: periwinkle shapes (#7E86B8) on deep indigo (#181B2C), no pastel part colours
-  const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // 20000 -> "20,000", the same figures as the captions
-  const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };   // fixed pseudo-random: the same frame every render, so the video is repeatable
-  const seg = (t, a, d, f = ease.io2) => P(t, a, d, f);
-
-  // the phones: two staggered rows of small shapes, each one an app that sends requests (an imagined crowd, not a count)
-  const PH = [];
-  for (let i = 0; i < 10; i++) PH.push({ x: 126 + 92 * i, y: 680 + DY });
-  for (let i = 0; i < 9; i++) PH.push({ x: 172 + 92 * i, y: 732 + DY });
-  const TY = BY0 - 6;                               // where the request dots land: the top edge of the box
-  const tx = x => 540 + (x - 540) * .42;            // the streams funnel toward the middle of the box top
-
-  // ---- the state of the story as pure functions of t
-  // Why: every drawn part reads these, so the number, the gauge, the box and the dots cannot disagree about where the story is.
-  const state = t => {
-    // requests per second reaching the service: counts up to 20,000, then to 60,000 with the retries, then glides back as apps wait
-    const up = BASE * P(t, cUber, .9, ease.o3) + 2 * BASE * P(t, cRetries, eSixty - cRetries + .1, ease.io2);
-    const load = lerp(up, BASE, P(t, cSo, cJitter + .5 - cSo, ease.io2));
-    // what the service can handle: drops when it slows down, comes back when the load has eased
-    const cap = CAP_OK - (CAP_OK - CAP_SLOW) * P(t, cSlows, .5) + (CAP_OK - CAP_SLOW) * P(t, cFour, .3);
-    const dead = P(t, cFalls, .3, ease.o3) * (1 - P(t, cFour, .4, ease.o3));
-    const rec = P(t, cFour, .5, ease.o3);           // the white "recovered" look
-    return { load, cap, dead, rec, raw: load / cap };
+  // ================================================================ colours (PREPRODUCTION.md section 5: the globe's periwinkle family only)
+  const COL = {
+    peri: '#7E86B8', periDk: '#666EA3', indigo: '#2C3355', deep: '#181B2C', label: '#D9D5E6', grey: '#ABA6BC', lilac: '#E8D2FF',
+    line: '#3B4472', coral: C.req, white: '#FFFFFF',
   };
+  // Why: nodes, gauges and counts move smoothly between states, so one hex mixer keeps every blend in one place.
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, k) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(k))).toString(16).padStart(2, '0')).join(''); };
+  // Why: one tween helper (progress of a move that starts at a and lasts d) keeps every cue-driven change the same shape.
+  const seg = (t, a, d, f = ease.io2) => P(t, a, d, f);
+  // Why: most things are "on from a to b"; a soft in and out avoids pops.
+  const win = (t, a, b, d = .25) => seg(t, a, d, ease.o3) * (1 - seg(t, b, d, ease.o3));
+  const FS = 40;                                                         // the smallest text size of the reel (audit limit)
+  // Why: the scatter of the jitter dots must look random but identical on every render, so it comes from a hash of the dot's number.
+  const hash = n => { let h = Math.imul(n ^ 0x9e3779b1, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+  // Why: counts, codes and the formula are Geist Mono (the guide), one helper keeps their weight the same.
+  const mono = (x, y, s, f, o = {}) => T(x, y, s, o.z || FS, f, { m: 1, w: o.w || 600, op: o.op, a: o.a });
+
+  // ================================================================ geometry (one place, so every part of the picture agrees)
+  const CX = 540;                                              // the chain's centre line
+  const NX = 60, NW = 960, NH = 132, NSTEP = 212, NY0 = 490;   // story nodes: four 132 px layers, 80 px bands between them
+  const NY = i => NY0 + i * NSTEP;
+  const BY = k => NY(k) + NH;                                  // top of band k (band k lies between layer k and k+1)
+  const SLOT1 = [CX - 312, CX - 104, CX + 104, CX + 312];     // hop 1: four attempts, evenly spread (the centres of the 4 groups of hop 2)
+  const SLOT2 = Array.from({ length: 16 }, (_, j) => CX + (j - 7.5) * 52);            // hop 2: sixteen, 52 px apart
+  const Y1 = BY(0) + 40, Y2 = BY(1) + 40;                      // hop 1 and 2 dots sit on one row in the middle of their band
+  const SLOT3 = (j, c) => [SLOT2[j] + ((c & 1) - .5) * 24, BY(2) + 24 + (c >> 1) * 32];   // hop 3: sixty-four, 2 x 2 per parent
+  // the compact row of the rules phase
+  const SX = i => 60 + i * 242, SY = 470, SW = 232, SH = 226;
+  const PANEL_Y = 740;                                         // the rules area starts under the compact row
 
   // ================================================================ 1. the hook (frame 1 already shows it, no caption)
-  // the wordmark: a light square with a K and the name; the same on the hook and on the end card
-  const mark = (px, fs) => `<div style="width:${px}px;height:${px}px;border-radius:${px * .3}px;background:var(--light);color:var(--light-ink);display:flex;align-items:center;justify-content:center;font:700 ${px * .64}px/1 var(--sans)">K</div><span style="font:600 ${fs}px/1 var(--sans);letter-spacing:-.03em">Tech Katta</span>`;
   const hookG = S.mk('', 'inset:0');
-  S.mk(mark(66, 50), `left:0;width:1080px;top:${272 + DY}px;display:flex;justify-content:center;align-items:center;gap:20px`, hookG);
-  const hookT = S.mk('<div style="font:600 96px/1.03 var(--sans);letter-spacing:-.04em">Retries can turn<br>a slow server into<br>a dead one.</div>', `left:0;width:1080px;top:${346 + DY}px;text-align:center`, hookG);
+  const hookT = S.mk('<div style="display:inline-block;font:600 96px/1.04 var(--sans);letter-spacing:-.04em;white-space:nowrap">One tap on Uber Eats<br>can become <span style="color:#FF6B4A">64</span><br>requests.</div>', `left:0;width:1080px;top:${284 + (COVER ? 60 : 0)}px;text-align:center`, hookG);
+  { // Why: the widest line must fit 900 px, so the font shrinks only when the words would not fit.
+    const inner = hookT.firstChild, w = inner.getBoundingClientRect().width; if (w > 900) inner.style.fontSize = Math.floor(96 * 900 / w) + 'px';
+  }
+  const tHookOut = cSofia - .2;
   S.each(t => {
     // Why: frame 1 is already readable at full size; the slow settle only keeps it alive until the story starts.
-    const k = P(t, 0, 1.5, ease.o3), ex = P(t, tHookOut, .4, ease.io2);
-    hookT.style.transform = `scale(${lerp(1.04, 1, k)})`;
+    const k = P(t, 0, 1.5, ease.o3), ex = P(t, tHookOut, .3, ease.io2);
+    hookT.style.transform = `scale(${lerp(1.03, 1, k)})`;
     hookG.style.opacity = (1 - ex).toFixed(3); hookG.style.visibility = ex > .995 ? 'hidden' : 'visible';
-    hookG.style.transform = `translateY(${(-ex * 40).toFixed(1)}px)`;
+    hookG.style.transform = `translateY(${(-ex * 8).toFixed(1)}px)`;
   });
-  S.panel('hook text + resting server', 0, tHookOut + .4);
+  S.panel('hook text + dim chain', 0, tHookOut + .3);
 
-  // ================================================================ 2. the central picture (SVG, redrawn each frame from the state)
-  // Why: one small shape drawn many times reads as "a crowd of apps" at once.
-  const phone = (x, y, op) => `<g opacity="${op.toFixed(3)}">` + R(x - 14, y - 20, 28, 40, 7, BODY) + R(x - 10, y - 15, 20, 26, 3, DEEP) + '</g>';
-  // Why: a dot is the request in transit; coral because coral is only ever the moving request (or the problem).
-  const reqDot = (x, y, r, op) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${C.req}" opacity="${op.toFixed(3)}"/>`;
+  // ================================================================ 2. the dots: the multiplication 1 -> 4 -> 16 -> 64
+  // Why: every dot is a real request with its own start; counts below are the number of dots that have arrived, so the
+  // numbers and the dots can never disagree.
+  const D1 = SLOT1.map((x, d) => ({ x0: CX, y0: NY(0) + 66, x1: x, y1: Y1, s: cFour + d * .15, d: .5 }));
+  const D2 = SLOT2.map((x, j) => ({ x0: SLOT1[j >> 2], y0: Y1, x1: x, y1: Y2, s: cT1 + j * .025, d: .42, par: j >> 2 }));
+  const D3 = [];
+  SLOT2.forEach((x, j) => { for (let c = 0; c < 4; c++) { const [x1, y1] = SLOT3(j, c); D3.push({ x0: x, y0: Y2, x1, y1, s: cT2 + (j * 4 + c) * .012, d: .45, par: j }); } });
+  const arrived = (L, t) => L.reduce((a, d) => a + (t >= d.s + d.d * .85 ? 1 : 0), 0);
+  // a parent dot stays on screen, dimmed, after its children have left: the fan-out stays readable
+  const parentDim = (L, par, t) => 1 - .62 * seg(t, Math.min(...L.filter(d => d.par === par).map(d => d.s)), .3);
+  const dotsMarkup = t => {
+    let s = '';
+    const fly = (d, r, a = 1) => {
+      if (t < d.s) return null;
+      const k = seg(t, d.s, d.d, ease.o2), x = lerp(d.x0, d.x1, k), y = lerp(d.y0, d.y1, k);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${COL.coral}" opacity="${a.toFixed(2)}"/>`;
+    };
+    const fade = 1 - seg(t, cThree - .1, .3);
+    if (fade < .01) return '';
+    D1.forEach((d, i) => { const a = fly(d, 15, parentDim(D2, i, t) * fade); if (a) s += a; });
+    // the 16 parents of hop 3 are the hop-2 dots, dimmed once their four children leave
+    D2.forEach((d, j) => { const a = fly(d, 11, parentDim(D3, j, t) * fade); if (a) s += a; });
+    D3.forEach(d => { const a = fly(d, 8, fade); if (a) s += a; });
+    return s;
+  };
+
+  // ================================================================ 3. the restaurant gauge (load against what it can take)
+  const tPourEnd = cT2 + .9;
+  const gaugeFill = t => t >= cT2 ? lerp(.9, 1, arrived(D3, t) / 64) : lerp(.32, .9, seg(t, cSlows, .6));
+  const gauge = (x, y, w, h, fill, hot, over, a = 1, cool = 0) => {
+    // Why: cool turns the healthy fill white (the recovered state of the guide); the overflow only shows when the bar really is full
+    over *= clamp((fill - .93) * 25);
+    let s = R(x, y, w, h, h / 2, COL.deep, `stroke="${COL.line}" stroke-width="3"`) + R(x, y, Math.max(w * clamp(fill), 0), h, h / 2, mix(mix(COL.peri, COL.white, cool), COL.coral, hot));
+    // overflow: the coral bar runs out past the end of its track with a notched end
+    if (over > .01) s += R(x + w - h / 2, y, h / 2 + over * 54, h, h / 2, COL.coral) + path(`M${x + w + over * 54 + 10} ${y - 5}l-9 ${h / 2 + 5}l9 ${h / 2 + 5}`, COL.coral, 5, `opacity="${over.toFixed(2)}"`);
+    return g(a, s);
+  };
+  // Why: a clock says "slow" without words; it turns coral with the gauge.
+  const clock = (x, y, hot) => K.ring(x, y, 24, mix(COL.grey, COL.coral, hot), 5) + path(`M${x} ${y - 14}V${y}l11 8`, mix(COL.grey, COL.coral, hot), 5);
+
+  // ================================================================ 4. the story chain (vertical), redrawn each frame
+  const NAMES = ["Sofia's phone", 'API', 'Order service', 'Restaurant service'];
+  const lit = (i, t) => seg(t, [cSofia, cApi, cOrder, cRest][i], .3);
+  const chip = (x, y, s, o) => {                               // a code chip: coral for the failure, periwinkle for the setting
+    const w = W(s, FS, { w: 600, m: 1 }) + 32;
+    return g(o.a, R(x, y, w, 52, 14, o.fill, o.stroke ? `stroke="${o.stroke}" stroke-width="3"` : '') + mono(x + w / 2, y + 39, s, o.ink, { a: 'middle' }), { dy: (1 - o.a) * 12 });
+  };
+  const chipW = s => W(s, FS, { w: 600, m: 1 }) + 32;
+  const storyMarkup = t => {
+    const hookShift = 120 * (1 - seg(t, tHookOut, .6, ease.o3));            // under the hook the chain waits 120 px lower, clear of the three hook lines
+    const alpha = 1 - seg(t, cThree - .1, .35);
+    if (alpha < .01) return '';
+    let u = '', b = '', o = '';
+    // ---- connectors in the bands (grey dashes) and the one request that walks the chain (coral trail + dot)
+    const walks = [[cCalls0, cApi], [cCalls1, cOrder], [cCalls2, cRest]];
+    for (let k = 0; k < 3; k++) {
+      const y0 = BY(k), y1 = NY(k + 1);
+      const snapped = k === 2 ? seg(t, cStruggle, .25) : 0;
+      if (!snapped) u += path(`M${CX} ${y0}V${y1}`, COL.line, 5, 'stroke-dasharray="14 12"');
+      else { // the snapped line: the two stubs and a gap, nothing joins them (guide: a failure is a gap plus a white cross)
+        const m = (y0 + y1) / 2;
+        u += path(`M${CX} ${y0}V${m - 12 * snapped}`, COL.line, 5, 'stroke-dasharray="14 12"') + path(`M${CX + 10 * snapped} ${m + 12 * snapped}V${y1}`, COL.line, 5, 'stroke-dasharray="14 12"');
+      }
+      const [a, e] = walks[k], w = seg(t, a, e - a - .05, ease.io2), gone = seg(t, cFour - .1, .3);
+      if (w > 0 && gone < 1) {
+        const yy = lerp(NY(k) + 66, NY(k + 1) + 66, w);
+        u += path(`M${CX} ${NY(k) + NH}V${Math.min(yy, y1)}`, COL.coral, 6, `opacity="${(1 - gone).toFixed(2)}"`) + `<circle cx="${CX}" cy="${yy.toFixed(1)}" r="15" fill="${COL.coral}" opacity="${(1 - gone).toFixed(2)}"/>`;
+      }
+    }
+    u += dotsMarkup(t);
+    // ---- the layers
+    const hot = seg(t, cSlows, .5), down = seg(t, cStruggle, .4), over = seg(t, tPourEnd, .5, ease.o3);
+    const cnt = [null, arrived(D1, t), arrived(D2, t), arrived(D3, t)];
+    NAMES.forEach((name, i) => {
+      const y = NY(i), L = lit(i, t), last = i === 3;
+      const op = (.4 + .6 * L) * (last ? 1 - .45 * down : 1);
+      let n = R(NX, y, NW, NH, 26, 'url(#sea)', `stroke="${last ? mix(mix(COL.peri, COL.white, L * .5), COL.coral, hot) : mix(COL.peri, COL.white, L * .6)}" stroke-width="4"`);
+      n += T(NX + 28, y + 54, name, 44, COL.label, { w: 700 });
+      if (!last) { // the layer's two settings: it times out, and retries three times
+        const w1 = chipW('timeout');
+        n += chip(NX + 28, y + 66, 'timeout', { a: seg(t, cTimesOut + i * .18, .25, ease.o3), fill: COL.deep, stroke: COL.coral, ink: COL.coral });
+        n += chip(NX + 28 + w1 + 14, y + 66, 'retry ×3', { a: seg(t, cRetries3 + i * .18, .25, ease.o3), fill: COL.periDk, ink: COL.white });
+      } else { // the restaurant service: its load gauge and, once it slows, a clock
+        n += mono(NX + 28, y + 102, 'load', COL.grey, { w: 500 });
+        n += gauge(NX + 130, y + 76, 320, 30, gaugeFill(t), seg(t, cSlows, .5), over);
+        n += g(seg(t, cSlows + .2, .3), clock(NX + 590, y + 91, 1));
+      }
+      b += g(op, n);
+      // the count each layer receives, big, in Geist Mono; coral because it is the problem multiplying
+      const num = i === 0 ? (t >= cSofia + .3 ? '1' : '') : cnt[i] ? String(cnt[i]) : '';
+      if (num) b += mono(NX + NW - 28, y + 100, num, i === 0 ? COL.white : COL.coral, { z: 100, w: 700, a: 'end', op: .35 + .65 * Math.max(L, .6) });
+    });
+    // the white cross over the restaurant service that fell over
+    o += g(down, cross(NX + NW - 250, NY(3) + 66, 34, COL.white, 11), { s: lerp(1.4, 1, down), cx: NX + NW - 250, cy: NY(3) + 66 });
+    return `<g opacity="${alpha.toFixed(3)}" transform="translate(0 ${hookShift.toFixed(1)})">${u}${b}${o}</g>`;
+  };
+
+  // ================================================================ 5. the compact row of the rules phase
+  const kc = t => seg(t, cOneLayer + .15, .9);                  // "one layer only": 0 before, 1 after (the counts fall, the retries stop)
+  const cRecover = cNever + .6;
+  const stripMarkup = t => {
+    const a = seg(t, cThree + .1, .4, ease.o3); if (a < .01) return '';
+    const k = kc(t), rec = seg(t, cRecover, .9);
+    const lab = ['Phone', 'API', 'Order', 'Restaurant'];
+    let s = '';
+    for (let i = 0; i < 4; i++) {
+      const x = SX(i), y = SY, cx = x + SW / 2, last = i === 3;
+      const keeps = i === 0;                                    // only the phone (the first layer) keeps its retries
+      const dimK = keeps || last ? 0 : k * .35;
+      let n = R(x, y, SW, SH, 26, 'url(#sea)', `stroke="${last ? mix(COL.coral, COL.white, rec) : mix(COL.peri, COL.white, keeps ? .6 : 0)}" stroke-width="4"`);
+      n += T(cx, y + 52, lab[i], FS, COL.label, { a: 'middle', w: 700 });
+      if (!last) {
+        const w3 = chipW('retry ×3');
+        n += g(keeps ? 1 : 1 - k, R(cx - w3 / 2, y + 74, w3, 52, 14, COL.periDk) + mono(cx, y + 74 + 39, 'retry ×3', COL.white, { a: 'middle' }));
+        if (!keeps) n += g(k, R(cx - w3 / 2, y + 74, w3, 52, 14, COL.deep, `stroke="${COL.line}" stroke-width="3"`) + mono(cx, y + 74 + 39, 'retry ×0', COL.grey, { a: 'middle' }));
+      } else n += gauge(x + 24, y + 88, 150, 26, lerp(.98, .32, rec), 1 - rec, .45, 1, rec);
+      // the count each layer receives: 1, 4, 16, 64 before, 1, 4, 4, 4 after rule 1
+      const val = i === 0 ? 1 : i === 1 ? 4 : Math.round(lerp(i === 2 ? 16 : 64, 4, k));
+      n += mono(cx, y + 202, String(val), i === 0 ? COL.white : mix(COL.coral, COL.white, i === 1 ? k : Math.max(k, rec * (last ? 1 : 0))), { z: 76, w: 700, a: 'middle' });
+      s += g(1 - dimK, n);
+    }
+    return g(a, s);
+  };
+
+  // ================================================================ 6. the area under it, one rule at a time
+  const rulesMarkup = t => {
+    let s = '';
+    // ---- "Three rules": the three rules as three rows (an agenda; each lights when its own rule is spoken)
+    const listA = win(t, cThree + .1, cRetryAt - .2, .25);
+    if (listA > .01) {
+      const rows = ['Retry at one layer', 'Wait longer, add jitter', 'Retry fixable errors only'];
+      rows.forEach((r, i) => {
+        const y = PANEL_Y + 20 + i * 180, ai = seg(t, cThree + .2 + i * .2, .3, ease.o3);
+        s += g(ai * listA, R(60, y, 960, 150, 28, 'url(#sea)', `stroke="${COL.peri}" stroke-width="4"`) + `<circle cx="${130}" cy="${y + 75}" r="38" fill="#fff"/>` +
+          mono(130, y + 92, String(i + 1), COL.deep, { z: 54, w: 700, a: 'middle' }) + T(204, y + 90, r, 56, COL.white, { w: 600 }), { dy: (1 - ai) * 20 });
+      });
+    }
+    // ---- rule 1: the formula, 4 x 4 x 4 = 64 becomes 4 x 1 x 1 = 4
+    const a1 = win(t, cRetryAt - .05, cWaitL - .1, .3);
+    if (a1 > .01) {
+      const k = kc(t), z = 100, cw = W('4', z, { m: 1, w: 700 }), x0 = CX - 14 * cw / 2, cx = i => x0 + (i + .5) * cw;
+      let f = R(60, PANEL_Y + 20, 960, 490, 28, C.card, `stroke="${COL.peri}" stroke-width="4"`);
+      ['app', 'API', 'order'].forEach((n, i) => { f += T(cx(i * 4), PANEL_Y + 120, n, FS, COL.grey, { a: 'middle', w: 600, m: 1 }); });
+      const ch = (i, s2, col, op = 1) => mono(cx(i), PANEL_Y + 250, s2, col, { z, w: 700, a: 'middle', op });
+      f += ch(0, '4', mix(COL.coral, COL.white, k)) + ch(4, '4', COL.coral, 1 - k) + ch(4, '1', COL.white, k) + ch(8, '4', COL.coral, 1 - k) + ch(8, '1', COL.white, k);
+      f += ch(2, '×', COL.grey) + ch(6, '×', COL.grey) + ch(10, '=', COL.grey);
+      // the result: 64 falls to 4, and the 4 slides left into the place of the 6
+      f += ch(12, '6', COL.coral, 1 - k) + mono(lerp(cx(13), cx(12), k), PANEL_Y + 250, '4', mix(COL.coral, COL.white, k), { z, w: 700, a: 'middle' });
+      f += g(seg(t, cOneLayer + .3, .35, ease.o3), T(CX, PANEL_Y + 380, 'Only the app retries.', 60, COL.white, { a: 'middle', w: 700 }) +
+        T(CX, PANEL_Y + 450, 'The layers below pass it on.', 48, COL.grey, { a: 'middle', w: 500 }));
+      s += g(a1, f, { dy: (1 - a1) * 24 });
+    }
+    // ---- rule 2 and the jitter: the waits 1 s, 2 s, 4 s on a timeline, then many clients
+    const a2 = win(t, cWaitL - .1, cAnd - .15, .3);
+    if (a2 > .01) s += g(a2, timeline(t), { dy: (1 - a2) * 24 });
+    // ---- rule 3: the three errors
+    const a3 = seg(t, cAnd - .05, .3, ease.o3);
+    if (a3 > .01) s += g(a3, errors(t), { dy: (1 - a3) * 24 });
+    return s;
+  };
+
+  // the timeline: x of tick k (0, 1, 3, 7 units), six client rows
+  const TX = [120, 240, 480, 960], ROW = r => PANEL_Y + 60 + r * 42, AXY = PANEL_Y + 330;
+  const timeline = t => {
+    let s = '';
+    const jit = seg(t, cJitter, .9), stk = seg(t, cRandom, .3), tickT = [cWaitL, cOne - .05, cTwo - .05, cFourS - .05];
+    // faint tick lines and the axis
+    TX.forEach((x, k) => { s += g(seg(t, tickT[k], .25), path(`M${x} ${PANEL_Y + 40}V${AXY + 8}`, COL.line, 3, 'stroke-dasharray="8 10"')); });
+    s += path(`M${TX[0] - 30} ${AXY}H${TX[3] + 40}`, COL.line, 5);
+    // the gaps: a bracket and its length, growing 1 s, 2 s, 4 s (drawn at the ratio 1 : 2 : 4)
+    ['1 s', '2 s', '4 s'].forEach((l, k) => {
+      const a = seg(t, tickT[k + 1], .3, ease.o3), x0 = TX[k] + 6, x1 = TX[k + 1] - 6, y = AXY + 34, mx = (x0 + x1) / 2;
+      s += g(a, path(`M${x0} ${y - 8}V${y}H${x1}V${y - 8}`, COL.label, 4) + mono(mx, y + 62, l, COL.white, { z: 64, w: 700, a: 'middle' }), { dy: (1 - a) * 14 });
+    });
+    // the clients: row 5 is the one the lesson follows; the other five join when the jitter is explained
+    for (let r = 0; r < 6; r++) {
+      const joined = r === 5 ? 1 : seg(t, cRandom, .25, ease.o3);
+      if (joined < .01) continue;
+      for (let k = 0; k < 4; k++) {
+        const a = seg(t, tickT[k], .25, ease.o3) * joined; if (a < .01) continue;
+        let x = TX[k];
+        if (k > 0) { const lo = TX[k - 1] + .15 * (TX[k] - TX[k - 1]), hi = TX[k] - 6; x = lerp(TX[k], lerp(lo, hi, hash(r * 7 + k * 13 + 3)), jit); }
+        const col = k === 0 ? COL.white : mix(mix(COL.white, COL.coral, stk), COL.white, jit);
+        s += `<circle cx="${x.toFixed(1)}" cy="${ROW(r)}" r="13" fill="${col}" opacity="${a.toFixed(2)}"/>`;
+      }
+    }
+    // the status line under the timeline: waits double, then the clients are in lockstep (coral) and then spread out (white)
+    s += g(seg(t, cLonger, .3) * (1 - stk), T(CX, PANEL_Y + 500, 'every wait doubles', 56, COL.white, { a: 'middle', w: 700 }));
+    s += g(stk * (1 - jit), T(CX, PANEL_Y + 500, 'all at the same instant', 56, COL.coral, { a: 'middle', w: 700 }));
+    s += g(jit, T(CX, PANEL_Y + 500, 'spread out', 56, COL.white, { a: 'middle', w: 700 }));
+    return s;
+  };
+
+  // the three errors: ✓ for the two a retry can fix, ✗ for the one it cannot
+  const check = (x, y, f) => path(`M${x - 18} ${y}l12 14l24 -30`, f, 9);
+  const errors = t => {
+    let s = '';
+    const rows = [['timeout', cTimeouts - .1, true, cTimeouts + .15], ['503 busy', cBusy - .1, true, cBusy + .15], ['400 bad request', cNever - .1, false, cNever + .45]];
+    rows.forEach(([name, ta, ok, tv], i) => {
+      const y = PANEL_Y + 40 + i * 170, a = seg(t, ta, .3, ease.o3), v = seg(t, tv, .3, ease.o3), bad = !ok ? v : 0;
+      // an empty slot first, so the viewer sees "three kinds of error" before each one is named
+      s += g(1 - a, R(60, y, 960, 140, 28, 'none', `stroke="${COL.grey}" stroke-width="3" stroke-dasharray="12 10"`), {});
+      s += g(a, R(60, y, 960, 140, 28, 'url(#sea)', `stroke="${mix(COL.peri, COL.coral, bad)}" stroke-width="4"`) + mono(100, y + 90, name, COL.label, { z: 56, w: 700 }), { dy: (1 - a) * 20 });
+      if (ok) s += g(v, check(790, y + 70, COL.white) + mono(990, y + 90, 'retry', COL.white, { z: 56, w: 700, a: 'end' }));
+      else s += g(v, cross(778, y + 70, 24, COL.white, 9) + mono(990, y + 90, "don't", COL.coral, { z: 56, w: 700, a: 'end' }), { s: lerp(1.15, 1, v), cx: 778, cy: y + 70 });
+    });
+    return s;
+  };
+
+  // ================================================================ 7. the head: the big line above the picture
+  const HEAD = [
+    { t: cSofia, s: () => '1 tap', z: 160, m: 1, col: COL.white, label: 'one request from Sofia' },
+    { t: cFour, s: () => '4', z: 160, m: 1, col: COL.coral, label: 'tries leave the phone' },
+    { t: cT1, s: () => '16', z: 160, m: 1, col: COL.coral, label: 'calls reach the order service' },
+    { t: cT2, s: () => '64', z: 160, m: 1, col: COL.coral, label: 'calls reach the restaurant service' },
+    { t: cStruggle, s: () => '64 calls · 1 tap', z: 100, m: 1, col: COL.coral, label: "a server that's already struggling" },
+    { t: cThree, s: () => '3 rules', z: 150, m: 0, col: COL.white },
+    { t: cRetryAt, s: () => 'Rule 1: one layer', z: 100, m: 0, col: COL.white },
+    { t: cWaitL, s: () => 'Rule 2: wait longer', z: 100, m: 0, col: COL.white },
+    { t: cAnd, s: () => 'Rule 3: fixable errors', z: 100, m: 0, col: COL.white },
+  ];
+  const headMarkup = t => {
+    let s = '';
+    HEAD.forEach((h, i) => {
+      const last = i === HEAD.length - 1, tOut = last ? cFull - .1 : HEAD[i + 1].t;
+      const a = seg(t, h.t, .3, ease.o3), o = seg(t, tOut, last ? .3 : .25), op = a * (1 - o); if (op < .01) return;
+      const str = h.s(t), z = Math.min(h.z, Math.floor(h.z * 920 / Math.max(W(str, h.z, { w: 700, m: h.m }), 1)));
+      s += g(op, T(CX, h.label ? 430 : 404, str, z, h.col, { a: 'middle', w: 700, m: h.m }) + (h.label ? T(CX, 466, h.label, 44, COL.grey, { a: 'middle', w: 500 }) : ''), { dy: (1 - a) * 24 - o * 14 });
+    });
+    return s;
+  };
 
   S.draw((t, G) => {
-    const st = state(t), ex = 1 - P(t, cFull - .1, .45, ease.o4) * .7;   // the whole picture dims behind the end card
-    const picA = 1;                                                       // the picture is there from frame 1 (resting), under the hook
-    // the streams: lane 0 is the normal request of every phone; lanes 1 and 2 are the two retries that fire at once
-    const a0 = P(t, cUber + .2, .3, ease.lin) * (1 - P(t, cSo - .1, .3, ease.lin)) + P(t, cGive, .5, ease.lin);
-    const a12 = P(t, cRetries, .12, ease.lin) * (1 - P(t, cSo - .1, .3, ease.lin));
-    const tl = P(t, cSo + .2, .4) * (1 - P(t, cGive - .1, .4));            // the timeline strip's opacity
-    const phOp = 1 - .65 * P(t, cSo, .4) * (1 - P(t, cGive, .5));          // the phones dim while they wait, light up again at the payoff
-    let out = '';
-
-    // ---- the phones
-    for (const p of PH) out += phone(p.x, p.y, phOp);
-
-    // ---- request dots: each phone drops a coral dot toward the box; the retries start together, in step (they all fire at the same moment)
-    let dots = '';
-    const CYC = .9;                                  // seconds one dot takes from phone to box: slow enough to follow with the eye
-    PH.forEach((p, i) => {
-      const x1 = tx(p.x);
-      if (a0 > .01) {
-        const u = (t / CYC + rnd(i)) % 1, k = u < .88 ? 1 : (1 - u) / .12;
-        dots += reqDot(lerp(p.x, x1, u), lerp(p.y + 22, TY, u), 8, a0 * k);
-      }
-      if (a12 > .01 && t >= cRetries) {
-        const u = ((t - cRetries) / CYC) % 1, k = u < .88 ? 1 : (1 - u) / .12;
-        dots += reqDot(lerp(p.x - 16, x1 - 8, u), lerp(p.y + 22, TY, u), 8, a12 * k) + reqDot(lerp(p.x + 16, x1 + 8, u), lerp(p.y + 22, TY, u), 8, a12 * k);
-      }
-      // a coral ripple around each phone at the moment it retries, so "every app, at once" is visible
-      for (let r = 0; r < 2; r++) {
-        const k = clamp((t - cRetries - r * .14) / .55);
-        if (k > 0 && k < 1) dots += ring(p.x, p.y, 24 + 38 * ease.o3(k), C.req, 4, (1 - k) * phOp);
-      }
-    });
-    out += dots;
-
-    // ---- the server box: periwinkle frame with a dark screen; it shudders under 60,000 and dims when it is down
-    const shake = P(t, cNow, cFalls - cNow, ease.lin) * (1 - st.dead), dx = Math.sin(t * 70) * 3.4 * shake;
-    const boxOp = 1 - .5 * st.dead;
-    let box = R(BX0, BY0, BX1 - BX0, BY1 - BY0, 30, BODY) + R(BX0 + 20, BY0 + 20, BX1 - BX0 - 40, BY1 - BY0 - 40, 18, DEEP);
-    // Why: the labels fade while the service is down, so the white cross reads cleanly on the box instead of cutting through words.
-    const lo = 1 - .75 * st.dead;
-    box += T(540, BY0 + 72, 'Uber Eats', 40, C.ink3, { a: 'middle', w: 500, op: lo }) + T(540, BY0 + 120, 'restaurant service', 44, C.ink2, { a: 'middle', w: 600, op: lo });
-    box += T(GX0, GY0 - 16, 'load', 40, C.ink3, { a: 'start', w: 500, op: lo });
-    // the gauge: white while the service copes, coral once the load nears what it can handle (or when it is over)
-    const fill = clamp(st.raw) * (1 - st.dead), hot = st.raw > .8 && st.dead < .5;
-    box += R(GX0, GY0, GX1 - GX0, GY1 - GY0, 14, C.sunken);
-    if (fill > .004) box += R(GX0, GY0, Math.max((GX1 - GX0) * fill, 24), GY1 - GY0, 14, hot ? C.req : '#fff');
-    // recovered: a white outline around the frame (white is the good state)
-    if (st.rec > .004) box += `<rect x="${BX0 - 8}" y="${BY0 - 8}" width="${BX1 - BX0 + 16}" height="${BY1 - BY0 + 16}" rx="36" fill="none" stroke="#fff" stroke-width="6" opacity="${st.rec.toFixed(3)}"/>`;
-    out += g(boxOp * picA, `<g transform="translate(${dx.toFixed(2)} 0)">${box}</g>`);
-
-    // ---- the cable: it joins the box to the wall; it snaps when the service falls over and joins again when it recovers
-    const gap = 34 * st.dead, tilt = 14 * st.dead, bx = 215, cc = st.dead > .3 ? C.req : st.rec > .5 ? '#fff' : BODY;
-    out += g(picA, path(`M${BX0} ${BCY}L${(bx + gap).toFixed(1)} ${(BCY + tilt).toFixed(1)}`, cc, 10) + path(`M150 ${BCY}L${(bx - gap).toFixed(1)} ${(BCY - tilt).toFixed(1)}`, cc, 10) + R(100, BCY - 30, 52, 60, 12, BODY));
-
-    // ---- the clock: a "timeout" sign beside the box while requests are timing out
-    const clA = P(t, cTime - .05, .3) * (1 - P(t, cSo - .2, .3));
-    if (clA > .01) {
-      const cx = 915, cy = BCY - 40, a = (t - cTime) * 2.6;
-      out += g(clA, ring(cx, cy, 44, C.req, 7) + path(`M${cx} ${cy}L${cx} ${cy - 24}`, C.req, 6) + path(`M${cx} ${cy}L${(cx + Math.sin(a) * 30).toFixed(1)} ${(cy - Math.cos(a) * 30).toFixed(1)}`, C.req, 6) + `<circle cx="${cx}" cy="${cy}" r="6" fill="${C.req}"/>` + T(cx, cy + 100, 'timeout', 40, C.req, { a: 'middle', w: 600 }), { dy: (1 - clA) * 14 });
-    }
-
-    // ---- the white cross: a failure is a snapped line (the cable) plus a white cross, on a dark disc so it reads on the box
-    if (st.dead > .01) out += g(st.dead, `<circle cx="540" cy="${BCY}" r="${(66 * lerp(.5, 1, st.dead)).toFixed(1)}" fill="${C.page}" opacity=".9"/>` + cross(540, BCY, 30 * lerp(.5, 1, st.dead), '#fff', 12));
-
-    // ---- the timeline strip: waits of 1 s, 2 s, 4 s, retries scattered by jitter inside each gap, a stop after three
-    if (tl > .01) {
-      let s = '';
-      const GC = [cOne, cTwo, cFour], GD = [.6, .7, .9], LAB = ['wait 1 s', '2 s', '4 s'];
-      s += ring(TK[0], AXY, 15, C.req, 6);                                          // the first request that failed
-      for (let i = 0; i < 3; i++) {
-        const k = P(t, GC[i], GD[i], ease.o3), x0 = TK[i] + 14, x1 = lerp(x0, TK[i + 1] - 14, k);
-        if (k > .01) s += R(x0, AXY - 9, Math.max(x1 - x0, 0), 18, 9, BODY);        // the gap grows to its length: it doubles each time
-        const lx = i === 0 ? 70 : (TK[i] + TK[i + 1]) / 2;
-        s += T(lx, AXY + 64, LAB[i], 40, C.ink2, { a: i === 0 ? 'start' : 'middle', w: 600, m: 1, op: P(t, GC[i] + .15, .3) });
-        // the retries of seven apps: stacked on one tick (all together), then scattered across the gap by jitter
-        for (let j = 0; j < 7; j++) {
-          const arr = GC[i] + GD[i] * .85 + j * .035, a = P(t, arr, .2, ease.o3), sc = P(t, cJitter + j * .06 + i * .04, .6, ease.io2);
-          if (a < .01) continue;
-          const sx = TK[i + 1], sy = AXY - 34 - j * 16;
-          const jx = TK[i] + (TK[i + 1] - TK[i]) * (.12 + .78 * rnd(i * 9 + j + 3)), jy = AXY - 32 - 48 * rnd(i * 9 + j + 20);
-          s += reqDot(lerp(sx, jx, sc), lerp(sy, jy, sc), 8, a);
-        }
-      }
-      // the stop after three retries: a white end bar and a small lilac tag (the only lilac, an accent)
-      const stA = P(t, cThree - .1, .35);
-      if (stA > .01) s += g(stA, R(TK[3] + 18, AXY - 28, 8, 56, 4, '#fff') + tag(1020, AXY - 160, 'max 3 retries', C.light, C.lightInk, 40, { right: true }), { dy: (1 - stA) * 12 });
-      out += g(tl, s);
-    }
-
-    // ---- the big number above: requests per second reaching the service (coral while it is more than the service can take)
-    const nA = P(t, cUber, .3) * (1 - P(t, cGive - .35, .3));
-    if (nA > .01) {
-      const col = st.load > st.cap ? C.req : '#fff';
-      out += g(nA, T(540, 535 + DY, fmt(st.load), 190, col, { a: 'middle', w: 600, m: 1 }) + T(540, 601 + DY, 'requests per second', 46, C.ink3, { a: 'middle', w: 500 }));
-    }
-    // ---- the time: a small lilac chip, "8 PM"
-    const chA = P(t, cEight, .3) * (1 - P(t, cGive - .35, .3));
-    if (chA > .01) out += g(chA, tag(540, 270 + DY, '8 PM', C.light, C.lightInk, 44, { mid: true, m: 1 }), { dy: (1 - chA) * 12 });
-    // ---- the honesty line: the numbers are imagined, so say so once they appear
-    const noteA = P(t, cUber + .3, .4) * (1 - P(t, cFull - .15, .3));
-    out += g(noteA, T(540, 1466 + DY, "Our own estimates, not Uber's.", 40, C.ink3, { a: 'middle', w: 500 }));
-
-    return g(ex, out);
+    const hookA = 1 - seg(t, tHookOut + .1, .4), endA = seg(t, cFull - .05, .4);
+    // the picture's overall brightness: dim behind the hook, and behind the end card
+    const pic = (.3 + .7 * (1 - hookA)) * (1 - .94 * endA);
+    const out = g(pic, storyMarkup(t) + stripMarkup(t) + rulesMarkup(t)) + g(1 - endA, headMarkup(t));
+    return `<g transform="translate(0 ${COVER ? 60 : 0})">${out}</g>`;
   });
-  S.panel('phones + server + load gauge + number', 0, cSo);
-  S.panel('timeline strip + server', cSo, cGive);
-  S.panel('payoff line + server', cGive, cFull);
+  S.panel('story chain: one request walks, gauge, timeouts, 4 -> 16 -> 64, struggling', tHookOut, cThree);
+  S.panel('rules: three rows', cThree, cRetryAt);
+  S.panel('rule 1: one layer', cRetryAt, cWaitL);
+  S.panel('rule 2: wait longer, jitter', cWaitL, cAnd);
+  S.panel('rule 3: fixable errors', cAnd, cFull);
 
-  // ================================================================ 3. the payoff line, lit word by word
-  const lineEl = S.mk(`<div style="font:600 100px/1.06 var(--sans);letter-spacing:-.04em;text-align:center"><span class="w">Give</span> <span class="w">it</span> <span class="w">room,</span><br><span class="w">not</span> <span class="w">more</span> <span class="w">work.</span></div>`, `left:0;width:1080px;top:${300 + DY}px`);
-  const ws = [...lineEl.querySelectorAll('.w')], wAt = [cGive, cStrug, cRoom, cNot, cMore, cWork];
-  S.each(t => {
-    const a = P(t, cGive - .1, .4), ex = 1 - P(t, cFull - .15, .35);
-    lineEl.style.opacity = (a * ex).toFixed(3); lineEl.style.visibility = a * ex < .004 ? 'hidden' : 'visible';
-    lineEl.style.transform = `translateY(${((1 - a) * 24).toFixed(1)}px)`;
-    ws.forEach((w, i) => { const k = P(t, wAt[i] - .05, .2, ease.o3); w.style.color = `rgba(255,255,255,${lerp(.3, 1, k).toFixed(3)})`; });
-  });
-
-  // ================================================================ 4. the end card: wordmark, address, topic, link in bio, the picture dimmed behind
+  // ================================================================ 8. the end card: wordmark, address, topic, link in bio, the picture dimmed behind
+  const mark = (px, fs) => `<div style="width:${px}px;height:${px}px;border-radius:${px * .3}px;background:var(--light);color:var(--light-ink);display:flex;align-items:center;justify-content:center;font:700 ${px * .64}px/1 var(--sans)">K</div><span style="font:600 ${fs}px/1 var(--sans);letter-spacing:-.03em">Tech Katta</span>`;
   const endG = S.mk('', 'inset:0'); endG.style.willChange = 'opacity';
   S.mk(mark(64, 56), 'left:0;width:1080px;top:252px;display:flex;justify-content:center;align-items:center;gap:20px', endG);
   const url = S.mk('<span class="u">tech</span><span class="u">.katta</span><span class="u">.cc</span>', 'left:0;width:1080px;top:318px;text-align:center;white-space:nowrap;font:600 150px/1 var(--sans);letter-spacing:-.05em', endG);
@@ -210,5 +334,5 @@ SCENES.reel = S => {
     const s1 = P(t, cFull + .35, .4, ease.o4), s2 = P(t, cCC - .1, .4, ease.o4);
     topic.style.opacity = s1; bio.style.opacity = s2; bio.style.transform = `translateY(${((1 - s2) * 20).toFixed(1)}px)`;
   });
-  S.panel('end card + server', cFull - .1, S.TOTAL + 1);
+  S.panel('end card + picture', cFull - .1, S.TOTAL + 1);
 };

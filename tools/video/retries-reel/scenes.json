@@ -1,5 +1,5 @@
 {
-  "title": "Retries can kill a slow server (Instagram reel, Timeouts and retries)",
+  "title": "One tap, sixty-four requests (Instagram reel, Timeouts and retries)",
   "voice": {
     "name": "Ava - Clear Warm Educator (American)",
     "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
@@ -11,91 +11,59 @@
     "fps": 30,
     "holdAfterVoice": 1.6
   },
-  "narration": "Retries can turn a slow server into a dead one. Eight p m. Uber Eats' restaurant service slows down. Twenty thousand requests a second time out, and every app retries twice, right away. Now it gets sixty thousand. It falls over. So wait before retrying: one second, then two, then four, plus a random jitter so apps don't retry together. And give up after three retries. Give a struggling server room, not more work. The full lesson is at tech dot katta dot cc.",
+  "narration": "One tap on Uber Eats can become sixty-four requests. Sofia's app calls the A-P-I, the A-P-I calls the order service, and that calls the restaurant service. The restaurant service slows down. Each layer times out and retries three times. Four tries, times four, times four: sixty-four calls, for one tap, to a server that's already struggling. Three rules stop it. Retry at one layer only. Wait longer each time, one, two, four seconds, with random jitter so clients don't retry together. And retry only errors a retry can fix: timeouts and server busy, never a bad request. The full lesson is at tech dot katta dot cc.",
   "display": {
-    "eight p m.": "8 PM.",
-    "twenty thousand": "20,000",
-    "sixty thousand.": "60,000.",
-    "one second,": "1 s,",
-    "two,": "2 s,",
-    "four,": "4 s,",
-    "three": "3"
+    "sixty-four": "64",
+    "a-p-i": "API",
+    "a-p-i,": "API,"
   },
   "captions": [
-    "Retries can turn",
-    "a slow server",
-    "into a dead one.",
-    "8 PM.",
-    "Uber Eats'",
-    "restaurant service",
-    "slows down.",
-    "20,000",
-    "requests a second",
-    "time out,",
-    "and every app",
-    "retries twice,",
-    "right away.",
-    "Now it gets",
-    "60,000.",
-    "It falls over.",
-    "So wait before",
-    "retrying:",
-    "1 s,",
-    "then 2 s,",
-    "then 4 s,",
-    "plus a random",
-    "jitter so apps",
-    "don't retry",
-    "together.",
-    "And give up",
-    "after 3 retries.",
-    "Give a struggling",
-    "server room,",
-    "not more work.",
+    "One tap on",
+    "Uber Eats can",
+    "become 64",
+    "requests.",
+    "Sofia's app",
+    "calls the API,",
+    "the API calls",
+    "the order service,",
+    "and that calls",
+    "the restaurant service.",
+    "The restaurant",
+    "service slows down.",
+    "Each layer",
+    "times out",
+    "and retries",
+    "three times.",
+    "Four tries,",
+    "times four,",
+    "times four:",
+    "64 calls,",
+    "for one tap,",
+    "to a server",
+    "that's already",
+    "struggling.",
+    "Three rules",
+    "stop it.",
+    "Retry at",
+    "one layer only.",
+    "Wait longer",
+    "each time,",
+    "one, two,",
+    "four seconds,",
+    "with random",
+    "jitter so",
+    "clients don't",
+    "retry together.",
+    "And retry only",
+    "errors a retry",
+    "can fix:",
+    "timeouts and",
+    "server busy,",
+    "never a",
+    "bad request.",
     "The full lesson",
     "is at",
     "tech.katta.cc"
   ],
-  "beats": [
-    {
-      "at": "0.0",
-      "words": "Retries can turn a slow server into a dead one.",
-      "visual": "Hook on frame 1: three lines of 96 px white text over the resting picture (phones, server box). No captions."
-    },
-    {
-      "at": "2.9",
-      "words": "Eight p m. Uber Eats' restaurant service slows down.",
-      "visual": "An '8 PM' chip; the number counts to 20,000 requests per second; coral request dots fall from the phones to the box; the gauge turns coral."
-    },
-    {
-      "at": "6.7",
-      "words": "Twenty thousand requests a second time out, and every app retries twice, right away.",
-      "visual": "A clock icon reads 'timeout'; ripples on every phone, two more dots per phone, the number counts from 20,000 to 60,000."
-    },
-    {
-      "at": "12.0",
-      "words": "Now it gets sixty thousand. It falls over.",
-      "visual": "The box shudders; the cable snaps, a white cross covers the box and it dims."
-    },
-    {
-      "at": "15.1",
-      "words": "So wait before retrying: one second, then two, then four, plus a random jitter so apps don't retry together.",
-      "visual": "A timeline strip: gaps of 1 s, 2 s, 4 s grow; the retry dots stacked on each tick scatter inside the gaps; the service recovers (white outline, white gauge) and the number settles back to 20,000."
-    },
-    {
-      "at": "22.2",
-      "words": "And give up after three retries.",
-      "visual": "A white end bar and the tag 'max 3 retries'."
-    },
-    {
-      "at": "24.2",
-      "words": "Give a struggling server room, not more work.",
-      "visual": "The big line 'Give it room, not more work.' lit word by word; calm request dots return."
-    },
-    {
-      "at": "26.7",
-      "words": "The full lesson is at tech dot katta dot cc.",
-      "visual": "End card: wordmark, tech.katta.cc, 'Timeouts and retries', 'link in bio', the picture dimmed behind; held to the end."
-    }
-  ]
+  "beats": []
 }
