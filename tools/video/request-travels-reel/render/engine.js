@@ -76,7 +76,7 @@
     throw new Error('cue not found: ' + phrase);
   }
   // the globe's place (cx, cy, r), its turn (lam, phi: d3's rotate) and its opacity; the scene adds the keys
-  S.GLOBE = new Track({ cx: 540, cy: 1108, r: 370, lam: -165, phi: 22, op: 1 });
+  S.GLOBE = new Track({ cx: 540, cy: 1125, r: 335, lam: -165, phi: 22, op: 1 });
 
   // ---------------------------------------------------------------- layers
   const layer = id => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'layer'); s.setAttribute('viewBox', '0 0 1080 1920'); s.id = id; return s; };

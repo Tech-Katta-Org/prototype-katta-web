@@ -17,11 +17,11 @@ In our own test, Google said hello in 7 ms.
 
 63 ms against 7 ms: nothing an ocean away can answer that fast.
 
-The answer: a front door. Google keeps them near its users, all over the world, and the first computer you reach is one of them.
+The answer: a front door. Google keeps them near its users, all over the world. In our test, the first computer we reached was close by.
 
 📖 Full lesson: What happens when you type www.google.com? Link in bio → tech.katta.cc
 
-#systemdesign #softwareengineering #backend #networking #latency #internet #cdn #google #webdevelopment #distributedsystems #computerscience #learnprogramming #techeducation #sysdesign
+#systemdesign #softwareengineering #backend #networking #latency
 ```
 
 ## Settings

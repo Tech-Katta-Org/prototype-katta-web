@@ -4,28 +4,28 @@
 SCENES.reel = S => {
   const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, T, R, g, dot, ring, path, W, tag, bez, Path, packet, cross, door } = K;
   const cue = (p, o = 0, dt = 0) => S.cue(p, o, dt), endOf = (p, o = 0) => S.endOf(p, o);
-  const SYD = [151.2, -33.9], SIN = [103.8, 1.35], ANCHOR = [147.2, -32.4];   // Sofia, the data center, the door beside Sofia
+  const SYD = [151.2, -33.9], SIN = [103.8, 1.35], ANCHOR = [143.5, -32.8];   // Sofia, the data center, the door beside Sofia
 
   // ================================================================ the cues (one per beat, plus a few inside a beat)
   const cSofia = cue('Sofia'), cSyd = cue('in Sydney'), cHas = cue('Google has'), cDC = cue('data center'), cSing = cue('Singapore');
   const cEven = cue('Even at'), cLight = cue('speed of light'), cTakes = cue('that trip takes'), c63 = cue('sixty-three'), e63 = endOf('sixty-three'), cThere = cue('there and back'), eBack = endOf('there and back');
   const cBut = cue('But in our'), cHello = cue('Google said hello'), cSeven = cue('seven'), eSeven = endOf('seven');
-  const cNothing = cue('Nothing an ocean'), cOcean = cue('ocean'), cReply = cue('reply that fast');
+  const cNothing = cue('Nothing an ocean'), cOcean = cue('ocean'), cReply = cue('reply that fast'), eReply = endOf('reply that fast');
   const cSo = cue('So who answered'), cDoor = cue('A front door'), cKeeps = cue('Google keeps them'), cWorld = cue('all over the world');
   const cNow = cue('Now you know'), cFast = cue('the fastest'), cShort = cue('is the short one'), eShort = endOf('is the short one');
   const cFull = cue('The full lesson'), cTech = cue('tech'), cKatta = cue('katta'), cCC = cue('cc');
 
   // ================================================================ the globe: where it is, and how it turns, at each beat
   // Why: one object carries the whole reel, so its poses are fixed here and every beat only chooses the next pose.
-  const HOOK = { cx: 540, cy: 1108, r: 370, lam: -165, phi: 22 };   // frame 1 and the end card: the loop returns here
-  const NEAR = { cx: 540, cy: 1058, r: 340, lam: -131, phi: 17 };   // Sydney and Singapore both in view, room above for numbers
-  const ZOOM = { cx: 540, cy: 920, r: 400, lam: -136, phi: 30 };    // close on Sydney, for the door
+  const HOOK = { cx: 540, cy: 1125, r: 335, lam: -165, phi: 22 };   // frame 1 and the end card: the loop returns here
+  const NEAR = { cx: 540, cy: 1125, r: 315, lam: -131, phi: 17 };   // Sydney and Singapore both in view, room above for numbers
+  const ZOOM = { cx: 540, cy: 1070, r: 490, lam: -146, phi: 33 };   // close on Sydney, so the door stands right beside Sofia
   const WORLD = { cx: 540, cy: 930, r: 350, lam: -40, phi: 14 };    // the far end of the turn: Asia, the Middle East, Africa, Europe
   GLOBE.key(0, { ...HOOK, op: 1 }).key(cSofia - .1, { lam: -158 })                 // the hook: a slow turn
-    .key(cSyd + .6, { ...NEAR, lam: -133 }).key(cEven, { lam: -129 }).key(cReply + .35, { lam: -121 })   // beats 2 to 5: turns to Sydney, then drifts slowly
-    .key(cSo + .7, ZOOM).key(cKeeps + .15, { lam: -139 })                           // beat 6: close on Sydney
+    .key(cSyd + .6, { ...NEAR, lam: -133 }).key(cEven, { lam: -129 }).key(eReply + .15, { lam: -121 })   // beats 2 to 5: turns to Sydney, then drifts slowly
+    .key(cSo + 1.0, ZOOM).key(cKeeps + .15, { lam: -148 })                           // beat 6: close on Sydney
     .key(cNow - .15, WORLD)                                                         // beat 7: the turn to the far side
-    .key(cNow + 1.6, ZOOM).key(cFull - .4, { lam: -139 })                           // beat 8: back to Sydney
+    .key(cNow + 1.6, ZOOM).key(cFull - .4, { lam: -148 })                           // beat 8: back to Sydney
     .key(cFull + .55, { ...HOOK, lam: -172, op: .6 })                               // end card: the hook's pose, dimmed...
     .key(S.TOTAL, { lam: -165 });                                                   // ...and turning into it, so the loop continues the turn
 
@@ -33,9 +33,9 @@ SCENES.reel = S => {
   // the wordmark: a light square with a K and the name; the same on the hook and on the end card
   const mark = (px, fs) => `<div style="width:${px}px;height:${px}px;border-radius:${px * .3}px;background:var(--light);color:var(--light-ink);display:flex;align-items:center;justify-content:center;font:700 ${px * .64}px/1 var(--sans)">K</div><span style="font:600 ${fs}px/1 var(--sans);letter-spacing:-.03em">Tech Katta</span>`;
   const hookG = S.mk('', 'inset:0');
-  const hookDy = COVER ? 150 : 0;
-  S.mk(mark(66, 50), `left:0;width:1080px;top:${270 + (COVER ? 120 : 0)}px;display:flex;justify-content:center;align-items:center;gap:20px`, hookG);
-  if (COVER) S.mk('What happens when you type www.google.com?', 'left:0;width:1080px;top:470px;text-align:center;font:500 42px/1.2 var(--sans);color:var(--ink-3)', hookG);
+  const hookDy = COVER ? 140 : 0;
+  S.mk(mark(66, 50), `left:0;width:1080px;top:${COVER ? 320 : 270}px;display:flex;justify-content:center;align-items:center;gap:20px`, hookG);
+  if (COVER) S.mk('What happens when you type www.google.com?', 'left:0;width:1080px;top:410px;text-align:center;font:500 42px/1.2 var(--sans);color:var(--ink-3)', hookG);
   const hookT = S.mk('<div style="font:600 108px/1.06 var(--sans);letter-spacing:-.04em">Which computer<br>answers when you<br>open Google?</div>', `left:0;width:1080px;top:${375 + hookDy}px;text-align:center`, hookG);
   const tHookOut = cSofia - .2;
   S.each(t => {
@@ -62,6 +62,12 @@ SCENES.reel = S => {
     else if (kb > 0 && kb < 1) s += packet(p, 1 - kb, C.ans, rP);
     return s;
   };
+
+  // the cover only: the subject of the reel on the globe, Sofia's coral dot and the lilac door beside her
+  if (COVER) S.draw((t, G) => {
+    const [sx, sy] = at(G, SYD);
+    return dot(sx, sy, 15, C.req) + door(sx - 92, sy - 26, 100, 136, 1) + tagBy(G, SYD, 'Sofia', 'r', C.ink, C.lightInk, { dy: 14 });
+  });
 
   // ================================================================ 2. "Sofia is in Sydney": the coral dot and her name tag
   S.draw((t, G) => {
@@ -114,44 +120,50 @@ SCENES.reel = S => {
   });
   S.panel('arc to Singapore', cHas, cSo);
 
-  // the number that counts the trip: very large at first, then it becomes the top row of the comparison (beat 4)
+  // the number that counts the trip: very large at first, then it moves to the top row of the comparison (beat 4)
   const NUM_END = c63 + .3;
   // the number on screen: it climbs slowly and then fast, so it reaches 63 just as "sixty-three" is said
   const counted = t => { const u = clamp((t - tOut0) / (NUM_END - tOut0)); return Math.round(63 * Math.pow(u, 2.1)); };
-  const BX = 440, BW = 580, SC = BW / 63;                 // the two bars share one scale: 63 ms is 580 px, so 7 ms is 64 px
-  const lab63 = 'at best, for light in a glass cable';
+  // The comparison is two equal rows (guide 8.9: one picture, same grammar twice): a number at the left edge, a bar that
+  // starts at the same x and has the same height and the same vertical centre as its number, and a label under the number.
+  // The bars share one scale: 63 ms is 600 px, so 7 ms is 67 px. 7 ms is the biggest thing on screen.
+  const LX = 70, BX = 420, BW = 600, SC = BW / 63, BH = 56;
+  const ROW1 = { size: 130, base: 392 }, ROW2 = { size: 230, base: 682 }, LABEL_DROP = 58;
+  const barY = r => r.base - r.size * .36 - BH / 2;      // the bar's middle sits on the middle of the digits
+  const lab63 = 'at best, for light in a glass cable', lab7 = 'our own test, from our desk';
+  // a number and its unit at a left edge: the digits are right-aligned in the width of `wide`, so a counting number stays put
+  const numUnit = (left, base, size, str, wide, fill, unit, ufill) => {
+    const w = W(wide, size, { m: 1, w: 600 }), gap = size * .16;
+    return T(left + w, base, str, size, fill, { a: 'end', m: 1, w: 600 }) + T(left + w + gap, base, unit, size * .5, ufill, { m: 1, w: 500 });
+  };
+  // a bar of `ms` milliseconds grown to fraction k: coral for the way out, white for the way back (a round trip)
+  const bar = (y, ms, k) => R(BX, y, Math.min(SC * ms * k, SC * ms / 2), BH, 8, C.req) + R(BX + SC * ms / 2, y, Math.max(SC * ms * k - SC * ms / 2, 0), BH, 8, C.ans);
   S.draw((t, G) => {
     if (t < tOut0) return '';
-    const k4 = P(t, cBut - .05, .85, ease.io3), v = counted(t), pn = 1 - P(t, cReply + .15, .55) , a = P(t, tOut0, .3);
+    const pn = 1 - P(t, eReply + .02, .35);
     if (pn <= 0) return '';
-    const size = lerp(250, 110, k4), base = lerp(506, 365, k4);
-    const w63 = W('63', size, { m: 1, w: 600 }), wms = W('ms', size * .5, { m: 1, w: 500 }), gap = size * .16;
-    const left = lerp(540 - (w63 + gap + wms) / 2, 70, k4);
-    let s = T(left + w63, base, String(v), size, lerp(1, .85, k4) > .9 ? C.ink : C.ink2, { a: 'end', m: 1, w: 600 }) + T(left + w63 + gap, base, 'ms', size * .5, C.ink3, { m: 1, w: 500 });
-    // small label: where the figure comes from (appears with "speed of light")
-    const lw = W(lab63, 40, { w: 500 }), lx = lerp(540 - lw / 2, 70, k4), ly = lerp(base + 64, 425, k4);
-    s += g(P(t, cLight, .4), T(lx, ly, lab63, 40, C.ink3, { w: 500 }));
-    // the bar of the 63 ms trip: coral for the way out, white for the way back (beat 4)
-    const bk = P(t, cBut + .35, .8, ease.io2);
-    s += R(BX, 307, Math.min(BW * bk, BW / 2), 52, 8, C.req) + R(BX + BW / 2, 307, Math.max(BW * bk - BW / 2, 0), 52, 8, C.ans);
-    return g(pn * (1 - .55 * P(t, cNothing, .4)) , s);
+    // order of events at "But in our own test": the big label fades, the number moves up to row 1, then its label and bar
+    // arrive, then row 2 ("? ms" and its label); "seven" turns the "?" into 7
+    const labOut = P(t, cBut - .15, .25, ease.o2), k4 = P(t, cBut + .05, .75, ease.io3), labIn = P(t, cBut + .85, .3);
+    const size = lerp(250, ROW1.size, k4), base = lerp(506, ROW1.base, k4), v = counted(t);
+    const wBig = W('63', 250, { m: 1, w: 600 }), wbigms = W('ms', 125, { m: 1, w: 500 }), bigLeft = 540 - (wBig + 250 * .16 + wbigms) / 2;
+    const left = lerp(bigLeft, LX, k4);
+    let s = numUnit(left, base, size, String(v), '63', C.ink, 'ms', C.ink3);
+    const lw = W(lab63, 40, { w: 500 });
+    s += g(P(t, cLight, .4) * (1 - labOut), T(540 - lw / 2, 506 + 64, lab63, 40, C.ink2, { w: 500 }));   // under the big number, until it moves
+    s += g(labIn, T(LX, ROW1.base + LABEL_DROP, lab63, 40, C.ink2, { w: 500 }));                           // under row 1
+    s += bar(barY(ROW1), 63, P(t, cBut + .8, .6, ease.io2));
+    // row 2: the placeholder, then the measured number
+    const r2 = P(t, cBut + .8, .35), qa = r2 * (1 - P(t, cSeven - .05, .15)), k7 = P(t, cSeven - .05, .4, ease.o3), v7 = Math.round(7 * k7);
+    s += g(qa * .55, numUnit(LX, ROW2.base, ROW2.size, '?', '7', C.ink3, 'ms', C.ink3));
+    s += g(k7, numUnit(LX, ROW2.base, ROW2.size, String(v7), '7', C.ink, 'ms', C.ink2), { s: lerp(.95, 1, k7), cx: LX + 100, cy: ROW2.base - 80 });
+    s += g(r2, T(LX, ROW2.base + LABEL_DROP, lab7, 40, C.ink2, { w: 500 }));
+    s += bar(barY(ROW2), 7, P(t, cSeven, .45, ease.o3));
+    return g(pn, s);
   });
-  S.panel('63 ms number', tOut0, cReply + .7);
+  S.panel('63 vs 7 ms comparison', tOut0, eReply + .4);
 
-  // ================================================================ 4. "in our own test, seven": a huge 7 ms next to the 63 ms, bars on one scale
-  S.draw((t, G) => {
-    if (t < cBut) return '';
-    const pn = 1 - P(t, cReply + .15, .55);
-    if (pn <= 0) return '';
-    const qa = P(t, cBut + .3, .4) * (1 - P(t, cSeven - .05, .15)), k7 = P(t, cSeven - .05, .4, ease.o3), v = Math.round(7 * k7);
-    const size = 270, base = 650, w7 = W('7', size, { m: 1, w: 600 });
-    let s = g(qa * .5, T(70 + w7, base, '?', size, C.ink3, { a: 'end', m: 1 }) + T(70 + w7 + 40, base, 'ms', 135, C.ink3, { m: 1, w: 500 }));
-    s += g(k7, T(70 + w7, base, String(v), size, C.ink, { a: 'end', m: 1 }) + T(70 + w7 + 40, base, 'ms', 135, C.ans, { m: 1, w: 500 }), { s: lerp(.94, 1, k7), cx: 70 + w7, cy: base - 100 });
-    const bk = P(t, cSeven, .45, ease.o3);
-    s += R(BX, 527, Math.min(SC * 7 * bk, SC * 7 / 2), 52, 6, C.req) + R(BX + SC * 7 / 2, 527, Math.max(SC * 7 * bk - SC * 7 / 2, 0), 52, 6, C.ans);
-    s += g(P(t, cBut + .3, .4), T(BX, 630, 'our own test,', 44, C.ink2, { w: 500 }) + T(BX, 682, 'from our desk', 44, C.ink2, { w: 500 }));
-    return g(pn * (1 - .55 * P(t, cNothing, .4)), s);
-  });
+  // ================================================================ 4. "in our own test, seven": the ring on the globe
   // beat 4 on the globe: a ring leaves Sydney (our request), a white ring comes back (the answer), a quick pulse at "seven"
   S.draw((t, G) => {
     if (t < cBut + .2 || t > cNothing + .2) return '';
@@ -162,10 +174,9 @@ SCENES.reel = S => {
     if (p7 > 0 && p7 < 1) s += ring(sx, sy, 16 + 44 * p7, C.ans, 5, (1 - p7) * .8);
     return s;
   });
-  S.panel('63 vs 7 ms bars', cBut, cReply + .7);
 
   // ================================================================ 6. "So who answered? A front door.": a lilac door opens close to the dot
-  const DOOR_OFF = [-175, -75], DW = 140, DH = 190;   // where the door stands, from the dot, and its size
+  const DOOR_OFF = [-112, -30], DW = 104, DH = 142;   // where the door stands, from the dot, and its size
   // whether the door is drawn as a door (1) or has shrunk to a dot (0): a door in beat 6 and 8, a dot in beat 7
   const dm = t => clamp(P(t, cDoor - .05, .35) * (1 - P(t, cKeeps + .25, .5, ease.io2)) + P(t, cNow + .9, .5, ease.io2)) * (1 - P(t, cFull - .1, .3));   // the door as a door (1) or as a dot (0)
   // how visible the door's lilac dot is (only while the door is not drawn as a door)
@@ -183,12 +194,12 @@ SCENES.reel = S => {
     // the label above the door (the trip comes in from below, so the label stays clear of it)
     s += g(P(t, cDoor + .15, .35) * (1 - P(t, cKeeps + .15, .3)) * (1 - P(t, cNow, .01)), tag(bx, by - DH * sc - 78, 'front door', C.lb, C.lightInk, 40, { mid: 1 }));
     // the short trip: coral out to the door, white back
-    const doorPt = [sx + DOOR_OFF[0] + 12, sy + DOOR_OFF[1] - 8];
-    const p = Path(bez([sx, sy], [sx - 40, sy - 90], [doorPt[0] + 70, doorPt[1] + 50], doorPt, 30));
+    const doorPt = [sx + DOOR_OFF[0] + DW * .22, sy + DOOR_OFF[1] - 6];
+    const p = Path(bez([sx, sy], [sx - 25, sy - 40], [doorPt[0] + 30, doorPt[1] - 10], doorPt, 30));
     const phase = t < tLoop ? t - tTrip : ((t - tLoop) % 1.5);
     const ko = P(phase + tTrip, tTrip, .4, ease.io2), kb = P(phase + tTrip, tTrip + .5, .4, ease.io2);
     const live = (t >= tTrip && t < cKeeps + .7) || (t >= tLoop && t < cFull - .1);
-    if (live) s += g(m, trip(p, ko, kb, 7, [12, 10], 11));
+    if (live) s += g(m, trip(p, ko, kb, 7, [10, 8], 11));
     // the dot is drawn over the line so the trip leaves from it
     if (t >= cKeeps + .6 && t < cNow) s += g(dotOp(t) * (1 - .0), dot(ax, ay, 11, C.lb));
     return s;
@@ -238,11 +249,11 @@ SCENES.reel = S => {
   // ================================================================ 9. the end card: wordmark, address, lesson, link in bio, the globe behind
   const endG = S.mk('', 'inset:0'); endG.style.willChange = 'opacity';
   S.mk(mark(64, 56), 'left:0;width:1080px;top:252px;display:flex;justify-content:center;align-items:center;gap:20px', endG);
-  const url = S.mk('<span class="u">tech</span><span class="u">.katta</span><span class="u">.cc</span>', 'left:0;width:1080px;top:326px;text-align:center;white-space:nowrap;font:600 150px/1 var(--sans);letter-spacing:-.05em', endG);
+  const url = S.mk('<span class="u">tech</span><span class="u">.katta</span><span class="u">.cc</span>', 'left:0;width:1080px;top:318px;text-align:center;white-space:nowrap;font:600 150px/1 var(--sans);letter-spacing:-.05em', endG);
   const uparts = [...url.querySelectorAll('.u')], uat = [cTech, cKatta, cCC];
   { const fullW = uparts.reduce((a, p) => a + p.getBoundingClientRect().width, 0); if (fullW > 940) url.style.fontSize = Math.floor(150 * 940 / fullW) + 'px'; }   // the address always fits 940 px
-  const lesson = S.mk('<div style="font:600 58px/1.12 var(--sans);letter-spacing:-.03em">What happens when you<br>type www.google.com?</div>', 'left:0;width:1080px;top:500px;text-align:center', endG);
-  const bio = S.mk(`<span style="display:inline-flex;align-items:center;padding:16px 46px 18px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 54px/1 var(--mono)">link in bio</span>`, 'left:0;width:1080px;top:662px;text-align:center', endG);
+  const lesson = S.mk('<div style="font:600 58px/1.12 var(--sans);letter-spacing:-.03em">What happens when you<br>type www.google.com?</div>', 'left:0;width:1080px;top:480px;text-align:center', endG);
+  const bio = S.mk(`<span style="display:inline-flex;align-items:center;padding:16px 46px 18px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 54px/1 var(--mono)">link in bio</span>`, 'left:0;width:1080px;top:628px;text-align:center', endG);
   const endIn = cFull - .1;
   S.each(t => {
     const a = P(t, endIn, .45, ease.o4);
