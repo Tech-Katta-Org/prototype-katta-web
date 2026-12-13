@@ -21,3 +21,5 @@ jobs:
           node-version: 22
       - run: node --check tools/video-hosting/worker.js && node --check tools/video-hosting/upload.mjs && bash -n tools/video-hosting/package.sh
       - run: node --test tools/video-hosting/worker.test.js
+      # the plan for Render videos decides what gets rendered (and what is skipped), so it is tested like the Worker
+      - run: python3 -m unittest tools/video-hosting/ci_plan_test.py -v

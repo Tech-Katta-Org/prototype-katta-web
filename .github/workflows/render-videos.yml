@@ -1,11 +1,18 @@
 # Render lesson videos and reels as stand-in voice drafts and upload them to video.katta.cc (tools/video-hosting).
-# Run by hand: Actions > Render videos > Run workflow, with the lessons to render (space separated folder names under
-# tools/video, a name ending in -reel is a reel) and the branch or commit that holds them. Every lesson gets its own
-# job, all side by side, and each uploads as NAME-draft as soon as it has rendered, then checks it plays.
+# Two ways to start it. By hand: Actions > Render videos > Run workflow, with the lessons to render (space separated
+# folder names under tools/video, a name ending in -reel is a reel) and the branch or commit that holds them.
+# Or by pushing to a video/** or claude/** branch: it renders the lessons that push changed (tools/video/NAME/...),
+# at the pushed commit, and always uploads. Not main (a merge must not render again) and not pull requests (a
+# stranger's code must never run beside VIDEO_UPLOAD_KEY). ci_plan.py decides which lessons; put [skip ci] in the
+# commit message to push without rendering. Every lesson gets its own job, all side by side, and each uploads as
+# NAME-draft as soon as it has rendered, then checks it plays.
 # Uploading needs the repository secret VIDEO_UPLOAD_KEY, whose SHA-256 is UPLOAD_KEY_SHA256 on the katta-video
 # Worker (the Upload key hash workflow prints it); the upload waits up to an hour for the Worker to accept the key.
 name: Render videos
 on:
+  push:
+    branches: ['video/**', 'claude/**']
+    paths: ['tools/video/**']
   workflow_dispatch:
     inputs:
       lessons:
@@ -25,21 +32,31 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      count: ${{ steps.m.outputs.count }}
     steps:
+      # the full history (no file contents) lets ci_plan.py compare this push with main and with the push before it
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0, filter: 'blob:none', persist-credentials: false }
+      # every value goes through env, never into the script text: branch names and typed lessons are untrusted
       - id: m
-        env: { LESSONS: '${{ inputs.lessons }}', REF: '${{ inputs.ref }}' }
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os, re
-          names = os.environ["LESSONS"].replace(",", " ").split()
-          bad = [n for n in names if not re.fullmatch(r"[a-z0-9-]+", n)]
-          if not names or bad: raise SystemExit(f"bad lesson names: {bad or 'none given'}")
-          inc = [{"name": n, "kind": "reel" if n.endswith("-reel") else "video", "ref": os.environ["REF"]} for n in dict.fromkeys(names)]
-          print("matrix=" + json.dumps({"include": inc}))
-          PY
+        env:
+          EVENT: ${{ github.event_name }}
+          LESSONS: ${{ inputs.lessons }}
+          REF: ${{ inputs.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 tools/video-hosting/ci_plan.py
   render:
     name: ${{ matrix.name }}
     needs: plan
+    # an empty matrix is an error in Actions, so a push that changed nothing renderable skips the job instead
+    if: needs.plan.outputs.count != '0'
+    # a newer push to a branch replaces the older render of the same lesson only; by-hand runs get a group of their
+    # own, so they are never cancelled or queued behind anything
+    concurrency:
+      group: ${{ github.event_name == 'push' && format('render-{0}-{1}', github.ref, matrix.name) || format('render-{0}-{1}', github.run_id, matrix.name) }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
@@ -77,13 +94,13 @@ jobs:
           PY: ${{ runner.temp }}/venv/bin/python
           KOKORO_MODELS: ${{ github.workspace }}/ci/tools/video/models
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
-          LESSON_REF: ${{ matrix.ref }}
+          LESSON_REF: ${{ matrix.label }}
         run: bash ci/tools/video-hosting/ci_step.sh render 'bash ci/tools/video-hosting/ci_render_one.sh src "${{ matrix.name }}" "${{ matrix.kind }}" "prototype-katta-web $LESSON_REF $(git -C src rev-parse --short HEAD) (stand-in voice, CI)" "$RUNNER_TEMP/pkg"'
       - name: Keep the package
         uses: actions/upload-artifact@v4
         with: { name: 'pkg-${{ matrix.name }}', path: '${{ runner.temp }}/pkg', retention-days: 14 }
       - name: Upload and check ${{ matrix.name }}-draft
-        if: inputs.upload
+        if: github.event_name == 'push' || inputs.upload
         env:
           UPLOAD_KEY: ${{ secrets.VIDEO_UPLOAD_KEY }}
         run: bash ci/tools/video-hosting/ci_step.sh upload 'bash ci/tools/video-hosting/ci_upload_one.sh "$RUNNER_TEMP/pkg"'
