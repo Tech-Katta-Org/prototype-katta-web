@@ -2,6 +2,8 @@
    bottom lifts up and unfolds into five bars, so the viewer sees it is the same time.
    Picture to remember: one number, 146 ms, and the five parts it is made of. */
 SCENES['s10-the-page-appears'] = S => {
+  // fade out a little earlier than the default, so this scene's text is mostly gone when scene 11's text arrives (less overlap in the cross-fade)
+  S.outAt = -.5;
   const { P, ease, K, GLOBE, M } = S, { C, T, R, g } = K, cue = S.cue, lerp = (a, b, k) => a + (b - a) * k;
   // the globe slides out to the left again
   GLOBE.key(S.start, { cx: 40, cy: 300, r: 270, lam: -139, phi: 14 }).key(S.start + 1.5, { cx: -420, lam: -150 });
@@ -25,14 +27,17 @@ SCENES['s10-the-page-appears'] = S => {
     const nk = P(t, total - .1, .7);
     s += g(nk, T(500, 170, Math.round(146 * nk) + ' ms', 120, C.ink, { m: 1 }) + T(506, 226, 'from Go to the whole page, in our fastest try', 25, C.ink3));
     // the five bars: each row's piece travels from its place in the bottom bar to its row
+    // Why: the blocks must land first and only then get their labels, or the flying blocks pass over the words.
+    const landed = unfold + .65, labelsIn = P(t, landed, .35), settle = P(t, unfold + .5, .4);
+    // while one row is spoken about the others are dimmed (Download too); when the voice is done they are all bright
+    const all = P(t, S.endOf('answer') + .4, .5);
     ROWS.forEach(([n, v], i) => {
       const y = 288 + i * 60, sg = mt.segs[i], w = Math.max(6, v / 110 * 330);
-      const focus = i === 0 ? P(t, unfold - .2, .3) * (1 - P(t, conn - .1, .3)) : i < 3 ? P(t, conn - .1, .3) * (1 - P(t, rest - .1, .3)) : i === 3 ? P(t, rest - .1, .3) : 0;
-      // a row is bright while it is spoken about and dimmed to 45% the rest of the time; Download needs no cue, so it stays bright
-      const op = .45 + .55 * Math.max(focus, i === 4 ? 1 : 0);
+      const focus = i === 0 ? P(t, unfold + .5, .3) * (1 - P(t, conn - .1, .3)) : i < 3 ? P(t, conn - .1, .3) * (1 - P(t, rest - .1, .3)) : i === 3 ? P(t, rest - .1, .3) * (1 - all) : 0;
+      const op = .45 + .55 * Math.max(focus, all);
       const x = lerp(sg.x, 760, L), yy = lerp(694, y, L), ww = lerp(sg.w - 2, w, L), hh = lerp(14, 32, L);
-      s += g(P(t, unfold - .2, .4) * (L > .99 ? op : 1), T(506, y + 24, n, 25, C.ink, { w: 600 }) + T(774 + w, y + 25, v + ' ms', 24, C.ink, { m: 1 }));
-      if (L > 0.004) s += `<g opacity="${(op).toFixed(3)}">${R(x, yy, ww, hh, lerp(3, 6, L), fill[i])}</g>`;
+      s += g(labelsIn * op, T(506, y + 24, n, 25, C.ink, { w: 600 }) + T(774 + w, y + 25, v + ' ms', 24, C.ink, { m: 1 }));
+      if (L > 0.004) s += `<g opacity="${lerp(1, op, settle).toFixed(3)}">${R(x, yy, ww, hh, lerp(3, 6, L), fill[i])}</g>`;
     });
     return g(ex, s);
   });

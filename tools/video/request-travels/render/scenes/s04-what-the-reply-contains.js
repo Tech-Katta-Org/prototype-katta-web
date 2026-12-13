@@ -2,6 +2,8 @@
    up with five lines; the address is highlighted and "No web page in here" comes last.
    Picture to remember: a reply that holds an address, not a web page. */
 SCENES['s04-what-the-reply-contains'] = S => {
+  // fade out a little earlier than the default, so this scene's text is mostly gone when scene 5's text arrives (less overlap in the cross-fade)
+  S.outAt = -.5;
   const { P, ease, K, GLOBE } = S, { C, T, R, g, Path } = K, cue = S.cue, lerp = (a, b, k) => a + (b - a) * k;
 
   // the globe leaves to the left while the envelope comes in from the right, so the two never cross

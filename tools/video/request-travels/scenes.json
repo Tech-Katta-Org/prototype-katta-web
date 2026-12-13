@@ -3,8 +3,11 @@
   "slug": "request-travels",
   "syllabus": "01.01",
   "voice": {
-    "name": "Kokoro af_heart (free stand-in)",
+    "name": "Kokoro af_heart (stand-in)",
     "note": "stand-in only; the real voice comes later"
+  },
+  "spoken": {
+    "www.google.com": "w w w dot google dot com"
   },
   "scenes": [
     {
@@ -57,7 +60,7 @@
         "Movement: Lanes light up one at a time. Coral runs right for hello, keys and the question, and a thin line answers each hello. The padlock snaps shut. Then the 200 OK runs back.",
         "No voice: animation only, about 20 s."
       ],
-      "seconds": 20
+      "seconds": 17.5
     },
     {
       "id": "s06-which-google-answered",

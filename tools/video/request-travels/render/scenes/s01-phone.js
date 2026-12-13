@@ -28,7 +28,7 @@ SCENES['s01-phone'] = S => {
   K.bigPhone = (typed, press, detail) => K.phone(0, 0, 1150, (x, y, wd) => {
     const typedStr = ADDR.slice(0, typed), caretX = x + 66 + (typed ? K.W(typedStr, 34, { m: 1 }) : 0) + 3;
     let b = T(x + wd / 2, y + 135, 'Search or type an address', 25, C.lightInk2, { a: 'middle', op: detail });
-    b += R(x + 32, y + 165, wd - 64, 82, 41, C.ink, `stroke="${C.lightInk2}" stroke-width="3"`) + T(x + 66, y + 217, typedStr, 34, C.lightInk, { m: 1, op: detail });
+    b += R(x + 32, y + 165, wd - 64, 82, 41, C.ink, `stroke="${C.lightInk2}" stroke-width="3"`) + T(x + 66, y + 217, typedStr, 34, C.lightInk, { m: 1 });   // the address stays in the bar at every size: it is the one thing the phone knows
     b += detail > .5 ? R(caretX, y + 185, 4, 42, 2, C.lightInk, `opacity="${Math.floor(window.NOW * 2) % 2 ? 0 : 1}"`) : '';
     // keyboard: plain white keys; the Go key is the only coral thing on it (it is the start of the request)
     ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].forEach((r, i) => [...r].forEach((k, j) => {
@@ -36,7 +36,7 @@ SCENES['s01-phone'] = S => {
       b += R(kx + 3, y + 290 + i * 64, kw - 6, 54, 9, C.ink, `opacity="${detail}"`) + T(kx + kw / 2, y + 326 + i * 64, k, 26, C.lightInk, { a: 'middle', op: detail });
     }));
     const gx = x + wd - 150, gy = y + 492, sc = 1 - .07 * press;
-    b += `<g transform="translate(${gx + 63} ${gy + 25}) scale(${sc}) translate(${-gx - 63} ${-gy - 25})">${R(gx, gy, 126, 50, 12, C.req)}${T(gx + 63, gy + 34, 'Go', 26, C.card, { a: 'middle', w: 700 })}</g>`;
+    b += `<g opacity="${detail}" transform="translate(${gx + 63} ${gy + 25}) scale(${sc}) translate(${-gx - 63} ${-gy - 25})">${R(gx, gy, 126, 50, 12, C.req)}${T(gx + 63, gy + 34, 'Go', 26, C.card, { a: 'middle', w: 700 })}</g>`;
     return b;
   });
   // where the Go key is, in the phone's own units: the rings and the thumb aim at it

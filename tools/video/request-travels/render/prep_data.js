@@ -7,9 +7,13 @@ const J = JSON.parse(fs.readFileSync(path.join(V, 'scenes.json'), 'utf8'));
 const dur = f => parseFloat(cp.execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${f}"`).toString());
 const LEAD = 0.7, TAIL = 0.6, FPS = 30;   // silence before and after each voice clip: time for the globe and bar to move
 
-// caption text only (cues still use the spoken words): "tech dot katta dot cc" is shown as tech.katta.cc
-// Why: the voice says "dot", the viewer should read the real address.
-const shown = s => s.replace(/\b(\w+)((?: dot \w+)+)/gi, (m, a, rest) => a + rest.replace(/ dot /gi, '.'));
+// caption text only (cues still use the spoken words): a spoken address such as "tech dot katta dot cc" is shown as
+// tech.katta.cc, and a lone "dot com" as ".com" ("the people who run dot com" shows as "who run .com").
+// Why: the voice says "dot", the viewer should read the real address; only a word + dot + word + dot + word is an
+// address, so a sentence like "run dot com" is never glued into "run.com".
+const shown = s => s
+  .replace(/\b(\w+) dot (\w+) dot (\w+)\b/gi, '$1.$2.$3')
+  .replace(/\bdot (com|org|net|io|cc)\b/gi, '.$1');
 
 // Why: captions are short phrases that break at punctuation, so a viewer can read each one in a glance.
 function phrases(spoken) {

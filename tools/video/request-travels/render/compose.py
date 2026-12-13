@@ -12,7 +12,9 @@ FPS = TL['fps']
 SC = TL['scenes']
 TOTAL = TL['totalFrames'] / FPS
 # the file name says the voice is a stand-in: this is a draft, not the finished video
-final = os.path.join(OUT, 'request-travels-standin-draft.mp4')
+# the output name can be given (--name request-travels-standin-draft-v2) so an older draft is never overwritten
+NAME = sys.argv[sys.argv.index('--name') + 1] if '--name' in sys.argv else 'request-travels-standin-draft'
+final = os.path.join(OUT, NAME + '.mp4')
 SEG = os.path.join(OUT, 'seg-low' if '--low' in sys.argv else 'seg')
 
 

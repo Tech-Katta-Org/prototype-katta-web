@@ -11,6 +11,10 @@ the picture re-times itself.
 STANDIN.txt lists every stand-in clip with the checksum of its mp3. Any other clip (not listed, changed since,
 unfinished) counts as real and is never overwritten without --force. A clip with empty narration is skipped.
 
+Spoken forms: scenes.json may have a top-level "spoken" map from a written word to how it is said, e.g.
+{"www.google.com": "w w w dot google dot com"}. Only the stand-in voice reads the spoken form; the narration, the
+word list and the captions keep the written form.
+
 Word times: each sentence is synthesised on its own (so sentence starts are exact), and the words inside a
 sentence share its length in proportion to their letters. Good enough to lay out and check a draft."""
 import hashlib, json, os, re, subprocess, sys, numpy as np, soundfile as sf
@@ -33,15 +37,25 @@ def sentences(text):
         if w.lower().strip(WRAP) not in ABBR and re.search('([.?!]+|…)["\'”’)\\]]*$', w): out.append(cur); cur = []
     return out + [cur] if cur else out
 
-def voice(k, text):
+def say(tok, spoken):
+    """The form the voice should read for one written word. `spoken` maps a written word to how it is said
+    (scenes.json "spoken": {"www.google.com": "w w w dot google dot com"}), so the screen and captions keep the
+    written form while the voice says every part of it. Trailing punctuation stays on the spoken form.
+    Why: the model skips the dots inside an address, so "www.google.com" came out with no "dot"."""
+    m = re.match(r'^(.*?)([.,;:?!]*)$', tok)
+    return spoken.get(m.group(1), m.group(1)) + m.group(2)
+
+def voice(k, text, spoken=None):
     out, words, t = [], [], 0.0
+    spoken = spoken or {}
     for toks in sentences(text):
-        a, sr = k.create(' '.join(toks), voice=VOICE, speed=SPEED, lang='en-us')
+        said = [say(x, spoken) for x in toks]
+        a, sr = k.create(' '.join(said), voice=VOICE, speed=SPEED, lang='en-us')
         nz = np.nonzero(np.abs(a) > 0.003)[0]                     # trim the clip's own silence, keep soft edges
         pad = int(0.05 * sr)
         a = a[max(0, nz[0] - pad):nz[-1] + pad] if len(nz) else a
         d = len(a) / sr
-        w8 = [len(re.sub(r'\W', '', x)) + 1.5 + (2 if re.search(r'[,;:]$', x) else 0) for x in toks]
+        w8 = [len(re.sub(r'\W', '', x)) + 1.5 * (1 + x.count(' ')) + (2 if re.search(r'[,;:]$', x) else 0) for x in said]   # weight by what is said
         tot, acc = sum(w8), 0.0
         for x, w in zip(toks, w8):
             st = t + d * acc / tot; acc += w; en = t + d * acc / tot
@@ -88,7 +102,7 @@ def main():
     k = Kokoro(os.path.join(MODELS, 'kokoro-v1.0.onnx'), os.path.join(MODELS, 'voices-v1.0.bin'))
     for i, text in clips:
         m[i] = ''; write_mark(adir, m)                       # mark before writing, so a failed run stays marked
-        a, sr, words = voice(k, text)
+        a, sr, words = voice(k, text, J.get('spoken'))
         if [w['text'] for w in words] != text.split():            # cues depend on it: never write a mismatch
             raise SystemExit(f'{i}: word list does not match the narration')
         wav, mp3 = os.path.join(adir, i + '.wav'), os.path.join(adir, i + '.mp3'); sf.write(wav, a, sr)

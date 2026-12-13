@@ -8,7 +8,10 @@ SCENES['s12-when-nobody-answers'] = S => {
   MOP.key(S.start, { op: .35 });
   // example waits (seconds): the app server gives up first, then the load balancer, then the phone; shown on one time scale
   const TO = [['App server', 2, 120, 0.2], ['Load balancer', 5, 300, 0.5], ['Phone', 10, 600, 1]];
-  const grow = [stuck - .2, first + .6];   // the bars grow together while the voice explains the limit
+  // The bars grow together at one speed, from "give up first" to "her phone gives up first": the server (2 s) stops first,
+  // the load balancer (5 s) next, the phone (10 s) last, so the phone only gives up in the last sentence.
+  // Why: the old window ended at "give up first", which put a cross on the phone's bar before the message was sent.
+  const grow = [first - .6, phoneFirst + .3];
   const road = Path([[150, 150], [320, 150], [470, 150], [640, 150], [800, 150], [905, 150]]);
 
   S.draw(t => {
@@ -20,12 +23,14 @@ SCENES['s12-when-nobody-answers'] = S => {
     // the snapped end of the line, then the database dims and a white cross lands on it
     s += g(snap, path('M905 150l14-16 10 30 12-20', C.req, 5));
     s += g(1 - .72 * snap, K.cyl(985, 84, 140, 3, C.db)) + g(snap, K.cross(1030, 120, 52, C.ink, 9)) + g(P(t, nobody + .7, .4), T(1055, 265, 'Database, not answering', 22, C.ink3, { a: 'middle' }));
-    s += g(1 - .72 * phoneDead, K.phone(90, 60, 180, () => '')) + g(phoneDead, K.cross(110, 110, 48, C.ink, 8));
+    // the phone works until its own limit: the useful message lands on it (a white bubble), and only then does it give up
+    const arrive = P(t, msg + .7, .4);
+    s += g(1 - .72 * phoneDead, K.phone(90, 60, 180, () => g(arrive, R(104, 112, 62, 34, 12, C.ans) + R(114, 124, 42, 5, 2.5, C.lightInk, 'opacity=".5"') + R(114, 133, 28, 5, 2.5, C.lightInk, 'opacity=".5"')))) + g(phoneDead, K.cross(110, 110, 48, C.ink, 8));
     s += K.lb(334, 150) + K.srv(645, 121, C.server, true);
     // the three waits: they start together and grow at the same speed; each stops at its own limit
     const gk = P(t, grow[0], grow[1] - grow[0], ease.lin), appear = P(t, stuck - .6, .5);
     TO.forEach(([n, secs, w, share], i) => {
-      const y = 318 + i * 76, k = Math.min(gk, share) / share, stopped = gk >= share, lead = i === 0 ? P(t, first - .1, .3) : 0;
+      const y = 304 + i * 68, k = Math.min(gk, share) / share, stopped = gk >= share, lead = i === 0 ? P(t, first - .1, .3) : 0;
       let o = T(290, y + 35, n, 26, C.ink, { a: 'end', w: 700 }) + R(320, y, w, 50, 12, C.card) + R(320, y, Math.max(w * Math.min(gk / share, 1), 4), 50, 12, C.wait);
       // a bar that has reached its limit stops, with a white cross at the end and the time it gave up after
       const done = P(t, grow[0] + share * (grow[1] - grow[0]), .3);
@@ -34,12 +39,12 @@ SCENES['s12-when-nobody-answers'] = S => {
       s += g(appear, o, { dy: (1 - appear) * 10 });
     });
     // "so there's still time to send Sofia a useful message": the answer runs back, white and dotted, to the phone
-        s += g(ex, Path([[700, 182], [700, 238], [134, 238]]).dots(0, P(t, msg - .2, 1.3, ease.io2), C.ans, 3, 12));
+        s += g(ex, Path([[700, 182], [700, 250], [134, 250], [134, 243]]).dots(0, P(t, msg - .3, 1.0, ease.io2), C.ans, 3, 12));
     // "the servers keep working for nobody": the coral line goes on between the load balancer and the server
     const busy = P(t, phoneFirst + .3, .4) * 1, busyK = ((t - phoneFirst) * .55) % 1;
     if (busy > 0) s += g(busy, packet(Path([[400, 150], [640, 150]]), busyK, C.req, 6));
-    s += g(P(t, first - .1, .5), T(640, 552, 'The one closest to the problem gives up first', 30, C.ink, { a: 'middle', w: 600 }));
-    s += g(P(t, nobody, .5), T(640, 586, 'Example times', 22, C.ink3, { a: 'middle' }));
+    s += g(P(t, first - .1, .5), T(640, 566, 'The one closest to the problem gives up first', 30, C.ink, { a: 'middle', w: 600 }));
+    s += g(P(t, nobody, .5), T(320, 288, 'Example times', 22, C.ink3));
     return g(ex, s);
   });
   S.panel('road', S.start + .7, S.end - .5); S.panel('waits', stuck, S.end - .5);

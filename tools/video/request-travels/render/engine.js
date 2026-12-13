@@ -61,7 +61,9 @@
   const STEPS = [['Find', 5], ['Connect', 7], ['Secure', 13], ['Wait for the answer', 110], ['Download', 11]];
   const M = { runs: [], lift: () => 0, steps: STEPS, geomTotal: 146 };
   M.run = t => { M.runs.push({ t, fills: [] }); };
-  M.fill = (i, a, b) => { M.runs[M.runs.length - 1].fills.push({ i, a, b }); };
+  // a fill takes step i from level k0 to k1 (0 to 1 by default) between a and b; a later fill of the same step takes over
+  // Why: scene 6 has to rewind the bar to 25 ms and the later scenes fill it again, so a step needs more than one fill.
+  M.fill = (i, a, b, k0 = 0, k1 = 1) => { M.runs[M.runs.length - 1].fills.push({ i, a, b, k0, k1 }); };
 
   // ---------------------------------------------------------------- scenes
   const scenes = D.scenes.map(s => {
@@ -77,6 +79,9 @@
     };
     return {
       ...s, a0, draws: [], panels: [], fadeIn: true, fadeOut: true,
+      // when this scene's content starts to fade, relative to its end, and how long it stays drawn after the end;
+      // a scene can hold on longer when the next one has nothing on screen yet (scene 5, while scene 6's globe arrives)
+      outAt: -.2, tail: .35,
       // the time the phrase starts being spoken (global seconds); occ picks the n-th time it is said, dt shifts it
       cue: (phrase, occ = 0, dt = 0) => find(phrase, occ, false) + dt,
       // the time the last word of the phrase ends
@@ -84,12 +89,15 @@
       // register what this scene draws: fn(t) returns SVG markup in the 1280 x 720 space
       draw(fn) { this.draws.push(fn); },
       // how visible the scene's own things should be while the scene leaves (1 = fully there, 0 = gone)
-      exit(t, d = .35) { return 1 - P(t, this.end - .5, d, ease.o2); },
+      // a scene that fades as a whole (the usual case) needs no second fade of its items: fading twice made the end of the
+      // scene vanish too fast and left the frame empty at the scene change. Only a hand-over scene (no fade of its own) uses it.
+      exit(t, d = .5) { return this.fadeOut ? 1 : 1 - P(t, this.end + this.outAt, d, ease.o2); },
       // name a main element and when it is on screen, so lint.js can find empty moments
       panel(name, a, b) { this.panels.push({ name, a, b }); },
     };
   });
 
+  const OV = .35;   // how long a scene's content stays on screen after its end and appears before its start (s)
   const svg = document.getElementById('svg'), NS = 'http://www.w3.org/2000/svg';
   svg.innerHTML = '<defs></defs><g id="dyn"></g>';
   const defs = svg.firstChild, dyn = svg.lastChild;
@@ -119,7 +127,11 @@
   // ---------------------------------------------------------------- the time bar
   function meterAt(t) {
     const run = [...M.runs].reverse().find(r => t >= r.t) || { fills: [] };
-    const prog = STEPS.map((_, i) => { const f = run.fills.find(f => f.i === i); return f ? P(t, f.a, Math.max(f.b - f.a, .001), ease.lin) : 0; });
+    const prog = STEPS.map((_, i) => {
+      // the latest fill of this step that has started; before any has started the step is empty
+      let f = null; for (const x of run.fills) if (x.i === i && t >= x.a && (!f || x.a >= f.a)) f = x;
+      return f ? f.k0 + (f.k1 - f.k0) * P(t, f.a, Math.max(f.b - f.a, .001), ease.lin) : 0;
+    });
     let ms = 0, label = 'Timer ready';
     prog.forEach((k, i) => { ms += STEPS[i][1] * k; if (k > 0) label = STEPS[i][0]; });
     // geometry of every segment in the bar: where it sits, so scene 10 can lift the same segments into bars
@@ -148,9 +160,11 @@
     const g = globeAt(t), cam = CAM.at(t); frame = { t, g };
     let out = `<g transform="translate(${cam.tx.toFixed(2)} ${cam.ty.toFixed(2)}) scale(${cam.k.toFixed(4)})">${g.markup}`;
     for (const s of scenes) {
-      if (t < s.start - .01 || t > s.end + .01) continue;
-      // a scene's own content fades in just after it starts and out just before it ends, so two scenes never overlap
-      const vin = s.fadeIn ? P(t, s.start + .15, .35, ease.o2) : 1, vout = s.fadeOut ? 1 - P(t, s.end - .5, .35, ease.o2) : 1, v = vin * vout;
+      // a scene that hands its phone or globe on (no fade of its own) is drawn only inside its own time, so the two copies never overlap
+      if (t < (s.fadeIn ? s.start - OV : s.start) || (s.fadeOut ? t > s.end + s.tail : t >= s.end)) continue;
+      // a scene's own content fades in just before it starts and out just after it ends, so the two cross-fade
+      // and the frame is never empty at a scene change
+      const vin = s.fadeIn ? P(t, s.start - OV, .6, ease.o2) : 1, vout = s.fadeOut ? 1 - P(t, s.end + s.outAt, .5, ease.o2) : 1, v = vin * vout;
       if (v < .004) continue;
       out += `<g opacity="${v.toFixed(3)}">${s.draws.map(f => f(t, g)).join('')}</g>`;
     }

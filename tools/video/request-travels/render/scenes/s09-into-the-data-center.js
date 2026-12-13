@@ -3,10 +3,12 @@
    answer line starts the way back.
    Picture to remember: the front door, one healthy server, one disc, and the answer on its way back. */
 SCENES['s09-into-the-data-center'] = S => {
+  // fade out a little earlier than the default, so this scene's text is mostly gone when scene 10's text arrives (less overlap in the cross-fade)
+  S.outAt = -.5;
   const { P, ease, K, GLOBE, M } = S, { C, T, R, g, path, Path, bez, packet, lock } = K, cue = S.cue, clamp = S.clamp;
   const SYD = [151.2, -33.9];
   // the globe comes back from the left and stops with only its right part in the frame, Sydney in view
-  GLOBE.key(S.start - .2, { cx: -420, cy: 300, r: 270, lam: -135, phi: 14 }).key(S.start + 2.0, { cx: 40, lam: -135 }).key(S.end - .5, { lam: -139 });
+  GLOBE.key(S.start - .6, { cx: -420, cy: 300, r: 270, lam: -135, phi: 14 }).key(S.start + 1.7, { cx: 40, lam: -135 }).key(S.end - .5, { lam: -139 });
 
   const door = cue('Google Front End'), secure = cue('secure connection'), pass = cue('passes the request on'), book = cue('engineering book'), pick = cue('A load balancer'),
     healthy = cue('not too busy'), fetch = cue('fetches the data'), builds = cue('builds the answer'), sends = cue('sends it back');
@@ -14,7 +16,7 @@ SCENES['s09-into-the-data-center'] = S => {
   M.fill(3, pass, S.endOf('sends it back') + .3);
 
   S.draw((t, G) => {
-    const ex = S.exit(t), [sx, sy] = G.p(SYD), room = P(t, S.start + 1.0, .6);
+    const ex = S.exit(t), [sx, sy] = G.p(SYD), room = P(t, S.start - .05, .6);   // the room opens as the scene starts, so the cross-fade from scene 8 never leaves the frame empty
     let s = g(room * ex, R(330, 70, 900, 500, 28, C.card) + T(360, 116, 'Inside a data center', 26, C.ink3));
     // the front door: lilac, with a plain label (a door for Google's front end, guide 3.3)
     const dk = P(t, door - .2, .5);
@@ -43,5 +45,5 @@ SCENES['s09-into-the-data-center'] = S => {
     return s;
   });
   const dot2 = (x, y, o) => K.g(o, K.dot(x, y, 9, K.C.req));
-  S.panel('room', S.start + 1, S.end - .5);
+  S.panel('room', S.start, S.end - .5);
 };

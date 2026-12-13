@@ -37,7 +37,8 @@ SCENES['s07-why-far-away-feels-slow'] = S => {
       s += g(o, T(680, y, name, 28, C.ink, { w: 700 }) + R(680, y + 22, Math.max(w * k, 2), 64, 12, C.wait) + T(696 + w * k, y + 69, Math.round(v * k) + ' ms', 42, C.ink, { m: 1 }), { dy: (1 - P(t, a - .3, .4)) * 10 });
     });
     s += g(P(t, b1 - .5, .5) * ex, T(680, 475, 'Time to the first byte, in Google’s own test', 22, C.ink3));
-    s += g(P(t, pay - .1, .5) * ex, T(680, 545, 'Distance is paid on every round trip', 28, C.ink, { w: 600 }));
+    // the lesson comes after both bars are done: said early it would stand alone on the screen with nothing to explain
+    s += g(P(t, Math.max(pay, b2e) + .3, .5) * ex, T(680, 545, 'Distance is paid on every round trip', 28, C.ink, { w: 600 }));
     return s;
   });
   S.panel('countries', de, S.end - .5); S.panel('bars', b1, S.end - .5);

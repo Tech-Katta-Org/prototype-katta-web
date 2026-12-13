@@ -20,7 +20,7 @@ SCENES['s02-sofia-on-the-globe'] = S => {
   const link = cue('She’s in Sydney');
 
   S.draw((t, G) => {
-    const ex = S.exit(t), [sx, sy] = G.p(SYD), vis = G.visible(SYD);
+    const ex = 1 - P(t, S.end - .5, .35, ease.o2), [sx, sy] = G.p(SYD), vis = G.visible(SYD);   // its own items fade out before the phone slips away in scene 3
     // phone: the same drawing as scene 1, now small; its keys and labels fade as it shrinks so no tiny text is left
     const { SCALE, PX, PY } = K.PHONE, detail = 1 - P(t, pull0 + .1, 1.1, ease.o2);
     let s = `<g transform="translate(${PX} ${PY}) scale(${SCALE})">${K.bigPhone(14, 0, detail)}</g>`;

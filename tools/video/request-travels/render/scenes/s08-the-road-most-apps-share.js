@@ -3,6 +3,8 @@
    Picture to remember: one road: phone, CDN, load balancer, app servers, database. */
 SCENES['s08-the-road-most-apps-share'] = S => {
   const { P, ease, K, GLOBE } = S, { C, T, R, g, path, Path, packet } = K, cue = S.cue, lerp = (a, b, k) => a + (b - a) * k;
+  // the road holds on a little past the end, while scene 9's globe comes in and its room opens
+  S.outAt = .1; S.tail = .7;
   // the globe leaves to the left and waits there through this scene
   GLOBE.key(S.start - .3, { cx: 330, cy: 315, r: 245, lam: 38, phi: -42 }).key(S.start + 1.4, { cx: -420, lam: 0, phi: 10 });
 

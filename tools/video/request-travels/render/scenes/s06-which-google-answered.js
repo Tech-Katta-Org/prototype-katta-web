@@ -2,10 +2,10 @@
    back, for light in a glass cable) against a tiny loop beside Sydney (7 ms in our own test).
    Picture to remember: a long trip to Singapore against a tiny loop beside Sydney: 63 ms against 7 ms. */
 SCENES['s06-which-google-answered'] = S => {
-  const { P, ease, K, GLOBE } = S, { C, T, R, g, dot, tag, Path, bez, packet } = K, cue = S.cue, lerp = (a, b, k) => a + (b - a) * k;
+  const { P, ease, K, GLOBE, M } = S, { C, T, R, g, dot, tag, Path, bez, packet } = K, cue = S.cue, lerp = (a, b, k) => a + (b - a) * k;
   const SYD = [151.2, -33.9], SIN = [103.8, 1.35];
   // the globe waits off the left edge through scene 5, then glides in and grows to its largest size; a slow turn after
-  GLOBE.key(S.start - .2, { cx: -420, cy: 310, r: 270, lam: -136, phi: 14 }).key(S.start + 2.0, { cx: 690, lam: -128 }).key(S.end - .6, { lam: -134 });
+  GLOBE.key(S.start - .5, { cx: -420, cy: 310, r: 270, lam: -136, phi: 14 }).key(S.start + 1.9, { cx: 690, lam: -128 }).key(S.end - .6, { lam: -134 });
 
   const sing = cue('Google has one in Singapore'), light = cue('But even light'), back = S.endOf('and back'), seven = cue('about seven'), close = cue('close to us'), doors = cue('front doors');
   // places where Google keeps front doors near its users: a few examples on the side we see
@@ -14,10 +14,15 @@ SCENES['s06-which-google-answered'] = S => {
   // the tiny loop beside Sydney: out to a near front door and straight back
   const loop = (sx, sy) => [Path(bez([sx, sy], [sx - 4, sy - 30], [sx - 27, sy - 40], [sx - 28, sy - 20], 24)), Path(bez([sx - 28, sy - 20], [sx - 29, sy + 4], [sx - 9, sy + 8], [sx - 2, sy + 2], 24))];
 
+  // Scene 5 ran the whole trip to 146 ms; here the bar visibly rewinds to 25 ms (find, connect, secure done) before
+  // the voice starts, because the next scenes tell the same trip again, step by step, and fill the bar once more.
+  const rw0 = S.start + .1, rw1 = S.start + 1.4;
+  M.fill(3, rw0, rw1, 1, 0); M.fill(4, rw0, rw1, 1, 0);
+
   S.draw((t, G) => {
     const ex = S.exit(t), [sx, sy] = G.p(SYD), [ix, iy] = G.p(SIN);
     const arc = Path(G.arcPts(SYD, SIN, .22, 60));
-    let s = '';
+    let s = g(P(t, rw0, .3) * (1 - P(t, rw1 + .6, .4)) * ex, tag(80, 548, 'Back to the first hello', C.sunken, C.ink, 22));   // says why the bar runs backwards
     // Phase A: the long trip crawls out (coral) and back (white) while its number counts to 63
     const A = P(t, light, back - light, ease.lin) * 2, out = clamp(A), ret = clamp(A - 1), dimA = P(t, seven - .2, .5);
     const arcOp = ex * (1 - .65 * dimA);

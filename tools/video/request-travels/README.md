@@ -32,8 +32,11 @@ bash ../setup_standin.sh                       # once: the stand-in voice models
 python3 ../standin_voice.py .                  # writes audio/ from scenes.json
 node render/prep_data.js                       # builds data.js and timeline.json
 node render/render.js --all --jobs 5           # frames to out/seg/*.ts (about 4 minutes)
-python3 render/compose.py                      # out/request-travels-standin-draft.mp4, .srt, chapters.txt
+python3 render/compose.py --name request-travels-standin-draft-v2   # the MP4 (name is yours), .srt, chapters.txt
 ```
+
+`scenes.json` has a `spoken` map (written word to how the stand-in voice says it, e.g. `www.google.com` is said
+"w w w dot google dot com"); the captions and the narration keep the written form.
 
 `out/`, `audio/`, `render/data.js` and `render/timeline.json` are generated and not committed. To check a moment,
 run `node render/render.js --png 12,80,150 --out out/samples`, then look at the PNGs and `out/contact-sheet.png`.
