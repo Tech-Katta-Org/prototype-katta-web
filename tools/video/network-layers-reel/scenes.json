@@ -1,0 +1,105 @@
+{
+  "title": "Four envelopes (Instagram reel, Networking layers)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.6
+  },
+  "narration": "Your order leaves your phone inside four envelopes. Sofia taps Order on Uber Eats in New York. HTTP writes the order. TCP numbers the pieces, so a lost one gets sent again. IP writes the server's address. Wi-Fi carries it to her router. When an order fails, guessing the layer wastes hours. So check from the bottom: network, address, port, then HTTP's reply. Name the layer, and the bug has nowhere to hide. The full lesson is at tech dot katta dot cc.",
+  "display": {},
+  "captions": [
+    "Your order",
+    "leaves your phone",
+    "inside four",
+    "envelopes.",
+    "Sofia taps",
+    "Order on",
+    "Uber Eats",
+    "in New York.",
+    "HTTP writes",
+    "the order.",
+    "TCP numbers",
+    "the pieces,",
+    "so a lost one",
+    "gets sent again.",
+    "IP writes",
+    "the server's",
+    "address.",
+    "Wi-Fi carries",
+    "it to",
+    "her router.",
+    "When an order",
+    "fails, guessing",
+    "the layer",
+    "wastes hours.",
+    "So check",
+    "from the bottom:",
+    "network, address,",
+    "port, then",
+    "HTTP's reply.",
+    "Name the layer,",
+    "and the bug has",
+    "nowhere to hide.",
+    "The full lesson",
+    "is at",
+    "tech.katta.cc"
+  ],
+  "beats": [
+    {
+      "at": "0.0",
+      "words": "Your order leaves your phone inside four envelopes.",
+      "visual": "Hook on frame 1: 100 px white text over Sofia's order card (#4821, $24.90) in the centre. No captions."
+    },
+    {
+      "at": "3.0",
+      "words": "Sofia taps Order on Uber Eats in New York.",
+      "visual": "The hook leaves; counter '0 of 4 layers'; the order card is tapped (a ring), tag 'Sofia, New York'; small line 'Our own estimates, not Uber's.'"
+    },
+    {
+      "at": "6.0",
+      "words": "HTTP writes the order.",
+      "visual": "Layer 1: a white box 'HTTP' wraps the card, with 'POST /orders'; counter 1 of 4."
+    },
+    {
+      "at": "8.0",
+      "words": "TCP numbers the pieces, so a lost one gets sent again.",
+      "visual": "Layer 2: a box 'TCP' with three numbered pieces 1-3; piece 2 is lost and sent again; counter 2 of 4."
+    },
+    {
+      "at": "12.0",
+      "words": "IP writes the server's address.",
+      "visual": "Layer 3: a box 'IP' with 'to 203.0.113.10'; counter 3 of 4."
+    },
+    {
+      "at": "14.0",
+      "words": "Wi-Fi carries it to her router.",
+      "visual": "Layer 4: outermost box 'Wi-Fi' with 'to her router'; a coral dot leaves for the router; counter 4 of 4."
+    },
+    {
+      "at": "16.0",
+      "words": "When an order fails, guessing the layer wastes hours.",
+      "visual": "The stack goes grey, a snapped line and a white cross; question marks over the layers."
+    },
+    {
+      "at": "20.0",
+      "words": "So check from the bottom: network, address, port, then HTTP's reply.",
+      "visual": "The boxes light one by one from the outside in (Wi-Fi network, IP address, TCP port, HTTP reply), a tick each."
+    },
+    {
+      "at": "26.0",
+      "words": "Name the layer, and the bug has nowhere to hide.",
+      "visual": "Payoff line 'Name the layer.' big; all four boxes lit with ticks."
+    },
+    {
+      "at": "29.0",
+      "words": "The full lesson is at tech dot katta dot cc.",
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, 'Networking layers', 'link in bio' pill."
+    }
+  ]
+}

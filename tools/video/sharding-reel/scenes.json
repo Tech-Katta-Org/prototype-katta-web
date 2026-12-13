@@ -1,0 +1,100 @@
+{
+  "title": "Four shards, one still melts (Instagram reel, Sharding)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.6
+  },
+  "narration": "Split a database four ways, and one shard can still melt. Uber Eats takes thirty thousand order writes a second. One database handles ten thousand. So we split orders across four shards. Split by city, and New York's shard gets forty percent: twelve thousand writes. It melts. Split by a hash of the order id, and each shard gets seventy-five hundred. Before you shard, ask where the writes land. The full lesson is at tech dot katta dot cc.",
+  "display": {
+    "thirty thousand": "30,000",
+    "ten thousand.": "10,000.",
+    "forty percent:": "40%:",
+    "twelve thousand": "12,000",
+    "seventy-five hundred.": "7,500."
+  },
+  "captions": [
+    "Split a database",
+    "four ways,",
+    "and one shard",
+    "can still melt.",
+    "Uber Eats takes",
+    "30,000",
+    "order writes",
+    "a second.",
+    "One database",
+    "handles 10,000.",
+    "So we split",
+    "orders across",
+    "four shards.",
+    "Split by city,",
+    "and New York's",
+    "shard gets",
+    "40%:",
+    "12,000 writes.",
+    "It melts.",
+    "Split by a hash",
+    "of the order id,",
+    "and each shard",
+    "gets 7,500.",
+    "Before you shard,",
+    "ask where",
+    "the writes land.",
+    "The full lesson",
+    "is at",
+    "tech.katta.cc"
+  ],
+  "beats": [
+    {
+      "at": "0.0",
+      "words": "Split a database four ways, and one shard can still melt.",
+      "visual": "Hook on frame 1: three lines of 100 px white text over the central picture at rest: one mint database, an empty load bar, a dashed limit line labelled 'limit 10,000/s'. No captions (the hook is the caption)."
+    },
+    {
+      "at": "3.3",
+      "words": "Uber Eats takes thirty thousand order writes a second.",
+      "visual": "A big number counts up to 30,000 (writes per second); the bar rises past the limit line and turns coral above it; a dashed feed line pours writes in. 'Our own estimates, not Uber's.' appears small."
+    },
+    {
+      "at": "6.0",
+      "words": "One database handles ten thousand.",
+      "visual": "The limit tag lights up white and pulses on the dashed 10,000/s line."
+    },
+    {
+      "at": "8.0",
+      "words": "So we split orders across four shards.",
+      "visual": "The database splits into four shards side by side, each with its own bar and the same 10,000 limit line (the scale doubles so the line stays readable)."
+    },
+    {
+      "at": "10.5",
+      "words": "Split by city, and New York's shard gets forty percent: twelve thousand writes.",
+      "visual": "Labels New York / Chicago / LA / Miami with shares 40% / 25% / 20% / 15%; the bars rise to 12,000 / 7,500 / 6,000 / 4,500; New York's crosses the limit and goes coral."
+    },
+    {
+      "at": "16.0",
+      "words": "It melts.",
+      "visual": "New York's feed line snaps and a white cross lands on its shard."
+    },
+    {
+      "at": "17.0",
+      "words": "Split by a hash of the order id, and each shard gets seventy-five hundred.",
+      "visual": "The labels change to hash 0 to hash 3 with 25% each; the cross clears and all four bars even out at 7,500, white, under the line."
+    },
+    {
+      "at": "22.0",
+      "words": "Before you shard, ask where the writes land.",
+      "visual": "The big number gives way to the payoff line 'Where do the writes land?', lit word by word."
+    },
+    {
+      "at": "25.0",
+      "words": "The full lesson is at tech dot katta dot cc.",
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, the topic line 'Sharding', a 'link in bio' pill, the four shards dimmed behind; held 1.6 s after the voice."
+    }
+  ]
+}

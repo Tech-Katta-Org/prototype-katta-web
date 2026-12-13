@@ -1,0 +1,60 @@
+{
+  "title": "Retries can kill a slow server (Instagram reel, Timeouts and retries)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.6
+  },
+  "narration": "Retries can turn a slow server into a dead one. Eight p m. Uber Eats' restaurant service slows down. Twenty thousand requests a second time out, and every app retries twice, right away. Now it gets sixty thousand. It falls over. So wait before retrying: one second, then two, then four, plus a random jitter so apps don't retry together. And give up after three retries. Give a struggling server room, not more work. The full lesson is at tech dot katta dot cc.",
+  "display": {
+    "eight p m.": "8 PM.",
+    "twenty thousand": "20,000",
+    "sixty thousand.": "60,000.",
+    "one second,": "1 s,",
+    "two,": "2 s,",
+    "four,": "4 s,",
+    "three": "3"
+  },
+  "captions": [
+    "Retries can turn",
+    "a slow server",
+    "into a dead one.",
+    "8 PM.",
+    "Uber Eats'",
+    "restaurant service",
+    "slows down.",
+    "20,000",
+    "requests a second",
+    "time out,",
+    "and every app",
+    "retries twice,",
+    "right away.",
+    "Now it gets",
+    "60,000.",
+    "It falls over.",
+    "So wait before",
+    "retrying:",
+    "1 s,",
+    "then 2 s,",
+    "then 4 s,",
+    "plus a random",
+    "jitter so apps",
+    "don't retry",
+    "together.",
+    "And give up",
+    "after 3 retries.",
+    "Give a struggling",
+    "server room,",
+    "not more work.",
+    "The full lesson",
+    "is at",
+    "tech.katta.cc"
+  ],
+  "beats": []
+}

@@ -1,0 +1,43 @@
+{
+  "title": "Tap Pay once, charged twice? (Instagram reel, Idempotency)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": { "width": 1080, "height": 1920, "fps": 30, "holdAfterVoice": 1.6 },
+  "narration": "Tap Pay once, get charged twice? Sofia taps Pay on Uber Eats in the subway. The payment goes through, but the reply is lost in a tunnel. Her app tries again. Without a guard, that's a second thirty-two dollar charge. So the app sends a unique key with the payment. The server saves the key with the result. Same key again? It returns the saved result. No new charge. Retry all you like: one key, one charge. The full lesson is at tech dot katta dot cc.",
+  "display": {
+    "thirty-two dollar": "$32"
+  },
+  "captions": [
+    "Tap Pay once,",
+    "get charged twice?",
+    "Sofia taps Pay",
+    "on Uber Eats",
+    "in the subway.",
+    "The payment goes through,",
+    "but the reply",
+    "is lost in a tunnel.",
+    "Her app tries again.",
+    "Without a guard,",
+    "that's a second",
+    "$32 charge.",
+    "So the app sends",
+    "a unique key",
+    "with the payment.",
+    "The server saves",
+    "the key with the result.",
+    "Same key again?",
+    "It returns",
+    "the saved result.",
+    "No new charge.",
+    "Retry all you like:",
+    "one key,",
+    "one charge.",
+    "The full lesson",
+    "is at",
+    "tech.katta.cc"
+  ],
+  "beats": []
+}
