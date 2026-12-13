@@ -11,8 +11,9 @@ TL = json.load(open(os.path.join(HERE, 'timeline.json')))
 FPS = TL['fps']
 SC = TL['scenes']
 TOTAL = TL['totalFrames'] / FPS
-# the file name says the voice is a stand-in: this is a draft, not the finished video
-final = os.path.join(OUT, 'request-travels-standin-draft.mp4')
+# the folder's own name, because GitHub's render step and package.sh look for out/<folder>.mp4 and .srt
+NAME = os.path.basename(V)
+final = os.path.join(OUT, NAME + '.mp4')
 SEG = os.path.join(OUT, 'seg-low' if '--low' in sys.argv else 'seg')
 
 
@@ -36,7 +37,7 @@ def build_srt():
     cues.sort(key=lambda c: c[0])
     for i in range(len(cues) - 1):
         cues[i][1] = min(cues[i][1], cues[i + 1][0] - 0.02)
-    with open(os.path.join(OUT, 'request-travels.srt'), 'w') as f:
+    with open(os.path.join(OUT, NAME + '.srt'), 'w') as f:
         for i, c in enumerate(cues, 1):
             f.write('%d\n%s --> %s\n%s\n\n' % (i, srt_time(c[0]), srt_time(c[1]), c[2]))
     print('srt cues', len(cues))
