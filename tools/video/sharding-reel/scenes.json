@@ -1,5 +1,5 @@
 {
-  "title": "Four shards, one still melts (Instagram reel, Sharding)",
+  "title": "Sharding is easy, the shard key is the hard part (Instagram reel, Sharding)",
   "voice": {
     "name": "Ava - Clear Warm Educator (American)",
     "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
@@ -11,41 +11,65 @@
     "fps": 30,
     "holdAfterVoice": 1.6
   },
-  "narration": "Split a database four ways, and one shard can still melt. Uber Eats takes thirty thousand order writes a second. One database handles ten thousand. So we split orders across four shards. Split by city, and New York's shard gets forty percent: twelve thousand writes. It melts. Split by a hash of the order id, and each shard gets seventy-five hundred. Before you shard, ask where the writes land. The full lesson is at tech dot katta dot cc.",
+  "narration": "Sharding is easy. The shard key is the hard part. Uber Eats writes thirty thousand orders a second; one database takes ten thousand. So we split orders across four shards, and the key decides which shard gets each order. Try city: New York gets forty percent, twelve thousand writes, and its shard falls over. Try order id, hashed: every shard gets seventy-five hundred. Even. But Sofia opens her past orders, and they're scattered, so the app asks all four shards and waits for the slowest. Try customer id, hashed: writes still spread evenly, and all of Sofia's orders live on one shard. One query, one shard. Pick a key that spreads writes evenly and that your busiest query already has. The full lesson is at tech dot katta dot cc.",
   "display": {
     "thirty thousand": "30,000",
     "ten thousand.": "10,000.",
-    "forty percent:": "40%:",
+    "forty percent,": "40%,",
     "twelve thousand": "12,000",
     "seventy-five hundred.": "7,500."
   },
   "captions": [
-    "Split a database",
-    "four ways,",
-    "and one shard",
-    "can still melt.",
-    "Uber Eats takes",
-    "30,000",
-    "order writes",
-    "a second.",
-    "One database",
-    "handles 10,000.",
+    "Sharding is easy.",
+    "The shard key",
+    "is the hard part.",
+    "Uber Eats writes",
+    "30,000 orders",
+    "a second;",
+    "one database",
+    "takes 10,000.",
     "So we split",
     "orders across",
-    "four shards.",
-    "Split by city,",
-    "and New York's",
+    "four shards,",
+    "and the key",
+    "decides which",
     "shard gets",
-    "40%:",
-    "12,000 writes.",
-    "It melts.",
-    "Split by a hash",
-    "of the order id,",
-    "and each shard",
-    "gets 7,500.",
-    "Before you shard,",
-    "ask where",
-    "the writes land.",
+    "each order.",
+    "Try city:",
+    "New York gets",
+    "40%,",
+    "12,000 writes,",
+    "and its shard",
+    "falls over.",
+    "Try order id,",
+    "hashed:",
+    "every shard gets",
+    "7,500.",
+    "Even.",
+    "But Sofia opens",
+    "her past orders,",
+    "and they're",
+    "scattered,",
+    "so the app",
+    "asks all four",
+    "shards and waits",
+    "for the slowest.",
+    "Try customer id,",
+    "hashed:",
+    "writes still",
+    "spread evenly,",
+    "and all of",
+    "Sofia's orders",
+    "live on",
+    "one shard.",
+    "One query,",
+    "one shard.",
+    "Pick a key",
+    "that spreads",
+    "writes evenly",
+    "and that your",
+    "busiest query",
+    "already has.",
     "The full lesson",
     "is at",
     "tech.katta.cc"
@@ -53,48 +77,48 @@
   "beats": [
     {
       "at": "0.0",
-      "words": "Split a database four ways, and one shard can still melt.",
-      "visual": "Hook on frame 1: three lines of 100 px white text over the central picture at rest: one periwinkle database, an empty load bar, a dashed limit line labelled 'limit 10,000/s'. No captions (the hook is the caption)."
+      "words": "Sharding is easy. The shard key is the hard part.",
+      "visual": "Hook on frame 1: three lines of 100 px white text; below it a key icon above four dim shards. No captions."
     },
     {
-      "at": "3.3",
-      "words": "Uber Eats takes thirty thousand order writes a second.",
-      "visual": "A big number counts up to 30,000 (writes per second); the bar rises past the limit line and turns coral above it; a dashed feed line pours writes in. 'Our own estimates, not Uber's.' appears small."
+      "at": "3.4",
+      "words": "Uber Eats writes thirty thousand orders a second; one database takes ten thousand.",
+      "visual": "The four dim shards give way to one database. The top line counts up to 30,000 writes/s; the bar overshoots the dashed 10,000/s limit line (coral above it). 'Our own estimates, not Uber's.' The limit tag lights white at 'ten thousand'."
     },
     {
-      "at": "6.0",
-      "words": "One database handles ten thousand.",
-      "visual": "The limit tag lights up white and pulses on the dashed 10,000/s line."
+      "at": "8.5",
+      "words": "So we split orders across four shards, and the key decides which shard gets each order.",
+      "visual": "The database splits into S1-S4, each with its own bar and limit line (top line '4 shards'); the key card (shard = f(key), chips city / order_id / customer_id) appears and one order dot drops through it into a shard."
     },
     {
-      "at": "8.0",
-      "words": "So we split orders across four shards.",
-      "visual": "The database splits into four shards side by side, each with its own bar and the same 10,000 limit line (the scale doubles so the line stays readable)."
+      "at": "13.5",
+      "words": "Try city: New York gets forty percent, twelve thousand writes, and its shard falls over.",
+      "visual": "Key card lights 'city', shards named New York / Chicago / LA / Miami; bars rise to 12,000 / 7,500 / 6,000 / 4,500; New York crosses the line (coral), its feed line snaps, white cross; scorecard row 'city x hot shard'."
     },
     {
-      "at": "10.5",
-      "words": "Split by city, and New York's shard gets forty percent: twelve thousand writes.",
-      "visual": "Labels New York / Chicago / LA / Miami with shares 40% / 25% / 20% / 15%; the bars rise to 12,000 / 7,500 / 6,000 / 4,500; New York's crosses the limit and goes coral."
+      "at": "19.1",
+      "words": "Try order id, hashed: every shard gets seventy-five hundred. Even.",
+      "visual": "Key card lights 'order_id'; labels become hash ranges 0-24 ... 75-99; all four bars settle at 7,500, white, with a tick on each."
     },
     {
-      "at": "16.0",
-      "words": "It melts.",
-      "visual": "New York's feed line snaps and a white cross lands on its shard."
+      "at": "24.4",
+      "words": "But Sofia opens her past orders, and they're scattered, so the app asks all four shards and waits for the slowest.",
+      "visual": "Sofia's phone card ('Past orders') replaces the key card; her five order dots show in S1, S2, S3, S4, S2. Four coral requests fan out to every shard; replies return one by one, S3 last with a clock; scorecard row 'order id x scatter reads'."
     },
     {
-      "at": "17.0",
-      "words": "Split by a hash of the order id, and each shard gets seventy-five hundred.",
-      "visual": "The labels change to hash 0 to hash 3 with 25% each; the cross clears and all four bars even out at 7,500, white, under the line."
+      "at": "31.2",
+      "words": "Try customer id, hashed: writes still spread evenly, and all of Sofia's orders live on one shard. One query, one shard.",
+      "visual": "Key card lights 'customer_id'; bars stay even at 7,500; the five dots gather in S2; one white request to S2 and one reply (top line '1 shard asked'); scorecard row 'customer id v'."
     },
     {
-      "at": "22.0",
-      "words": "Before you shard, ask where the writes land.",
-      "visual": "The big number gives way to the payoff line 'Where do the writes land?', lit word by word."
+      "at": "39.7",
+      "words": "Pick a key that spreads writes evenly and that your busiest query already has.",
+      "visual": "Rule card: 'Spreads writes evenly' + 'your busiest query has it', lit as spoken; the scorecard stays."
     },
     {
-      "at": "25.0",
+      "at": "44.4",
       "words": "The full lesson is at tech dot katta dot cc.",
-      "visual": "End card: wordmark, tech.katta.cc lit part by part, the topic line 'Sharding', a 'link in bio' pill, the four shards dimmed behind; held 1.6 s after the voice."
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, the topic line 'Sharding', a 'link in bio' pill, the picture dimmed behind; held 1.6 s after the voice."
     }
   ]
 }
