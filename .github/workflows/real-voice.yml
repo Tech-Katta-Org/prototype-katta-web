@@ -21,10 +21,6 @@ on:
       confirm:
         description: For generate only - type the folder name again
         required: false
-  # TEMPORARY (removed in the next commit): lets the free check run once from this branch before the file is on main.
-  push:
-    branches: [claude/elevenlabs-voice]
-    paths: ['.github/workflows/real-voice.yml']
 permissions:
   contents: read
 concurrency:
@@ -35,8 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      # a push can only ever run the free check
-      MODE: ${{ github.event_name == 'push' && 'check' || inputs.mode }}
+      MODE: ${{ inputs.mode }}
       FOLDER: ${{ inputs.folder }}
       CONFIRM: ${{ inputs.confirm }}
     steps:
@@ -65,7 +60,7 @@ jobs:
           DIR: ${{ steps.v.outputs.dir }}
         run: python3 tools/video/real_voice.py "$DIR"
       - name: Free key check (uses the secret, spends nothing)
-        if: env.MODE == 'check' && (github.ref == 'refs/heads/main' || github.event_name == 'push')
+        if: env.MODE == 'check' && github.ref == 'refs/heads/main'
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVEN_LABS_API }}
         run: python3 tools/video/real_voice.py --check
