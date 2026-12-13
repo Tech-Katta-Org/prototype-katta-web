@@ -1,2 +1,0 @@
-Stand-in voice (Kokoro af_heart), not the real voice-over. Replace every clip listed below with the ElevenLabs one (same text) and delete this file before committing.
-reel 29865fa2bfeed46814f2fff32fe18104d808cb14

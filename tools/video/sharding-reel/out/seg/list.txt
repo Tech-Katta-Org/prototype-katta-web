@@ -1,3 +1,0 @@
-file '/home/user/prototype-katta-web/tools/video/sharding-reel/out/seg/seg0.mp4'
-file '/home/user/prototype-katta-web/tools/video/sharding-reel/out/seg/seg1.mp4'
-file '/home/user/prototype-katta-web/tools/video/sharding-reel/out/seg/seg2.mp4'
