@@ -1,0 +1,135 @@
+{
+  "title": "Seven layers, one tap (Instagram reel, OSI model)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.6
+  },
+  "narration": "Every tap on your phone goes down seven layers. Here's what each one adds. Seven, application: HTTP writes the request, GET slash menu. Six, presentation: TLS encrypts it. Five, session: barely its own layer today; TLS and the app handle it. Four, transport: TCP adds port four forty-three, numbers the pieces, and resends lost ones. Three, network: IP adds the server's address, and it stays the same the whole trip. Two, data link: Wi-Fi adds the MAC address of the next hop, rewritten at every router. One, physical: it leaves as radio waves. So a layer four load balancer sees only addresses and ports. A layer seven one decrypts the request, and can route by URL. The full lesson is at tech dot katta dot cc.",
+  "display": {
+    "seven,": "7,",
+    "six,": "6,",
+    "five,": "5,",
+    "four,": "4,",
+    "three,": "3,",
+    "two,": "2,",
+    "one,": "1,",
+    "four forty-three,": "443,",
+    "four": "4",
+    "seven": "7"
+  },
+  "captions": [
+    "Every tap on",
+    "your phone",
+    "goes down",
+    "7 layers.",
+    "Here's what",
+    "each one adds.",
+    "7, application:",
+    "HTTP writes",
+    "the request,",
+    "GET slash menu.",
+    "6, presentation:",
+    "TLS encrypts it.",
+    "5, session:",
+    "barely its",
+    "own layer today;",
+    "TLS and the app",
+    "handle it.",
+    "4, transport:",
+    "TCP adds",
+    "port 443,",
+    "numbers the pieces,",
+    "and resends",
+    "lost ones.",
+    "3, network:",
+    "IP adds the",
+    "server's address,",
+    "and it stays",
+    "the same",
+    "the whole trip.",
+    "2, data link:",
+    "Wi-Fi adds",
+    "the MAC address",
+    "of the next hop,",
+    "rewritten at",
+    "every router.",
+    "1, physical:",
+    "it leaves as",
+    "radio waves.",
+    "So a layer 4",
+    "load balancer",
+    "sees only",
+    "addresses and ports.",
+    "A layer 7 one",
+    "decrypts the request,",
+    "and can route",
+    "by URL.",
+    "The full lesson",
+    "is at",
+    "tech.katta.cc"
+  ],
+  "beats": [
+    {
+      "at": "0.0",
+      "words": "Every tap on your phone goes down seven layers.",
+      "visual": "Hook on frame 1: 'Every tap goes down 7 layers.' at 100 px over the picture at rest: the stack of seven dim numbered layer rows (7 Application ... 1 Physical), a phone icon and an empty packet strip. No caption pill."
+    },
+    {
+      "at": "3.5",
+      "words": "Here's what each one adds.",
+      "visual": "The hook gives way to the header '7 layers'; a faint light sweeps down the dim stack from 7 to 1."
+    },
+    {
+      "at": "5.5",
+      "words": "Seven, application: HTTP asks for the menu, GET slash menu.",
+      "visual": "Header 'Layer 7'; row 7 lights ('asks for menu'); the HTTP block appears at the right end of the strip reading 'GET /menu' and 'Host: ubereats.example'."
+    },
+    {
+      "at": "10.0",
+      "words": "Six and five, presentation and session: in practice, TLS encrypts it and keeps the session.",
+      "visual": "Header counts 'Layer 6' then 'Layer 5'; rows 6 and 5 light; a TLS block with a lock grows around HTTP and the GET text scrambles to dimmed hex; tags 'encrypted' and 'session kept'."
+    },
+    {
+      "at": "16.0",
+      "words": "Four, transport: TCP numbers the pieces, resends lost ones, and adds port four forty-three.",
+      "visual": "Header 'Layer 4'; row 4 lights; the TCP block (':443') joins; three numbered pieces 'seq 1, 2, 3' appear; piece 2 turns coral and drops, then a white copy is re-sent; tag 'port 443'."
+    },
+    {
+      "at": "23.0",
+      "words": "Three, network: IP adds the server's address.",
+      "visual": "Header 'Layer 3'; row 3 lights; the IP block joins; tag 'to 203.0.113.10'."
+    },
+    {
+      "at": "27.0",
+      "words": "Routers read only up to here.",
+      "visual": "A router icon appears; a bracket marks rows 3-1 'router reads these'; rows 4-7 and the TCP / TLS / HTTP blocks dim."
+    },
+    {
+      "at": "29.5",
+      "words": "Two, data link: Wi-Fi adds the MAC address of the next hop.",
+      "visual": "Header 'Layer 2'; row 2 lights; the Wi-Fi block joins at the left; tag 'MAC 3c:22:fb:.. -> next hop'."
+    },
+    {
+      "at": "34.5",
+      "words": "One, physical: it all leaves as radio waves.",
+      "visual": "Header 'Layer 1'; row 1 lights; the strip collapses into a radio wave travelling right from the phone."
+    },
+    {
+      "at": "38.0",
+      "words": "That's why a layer four load balancer sees ports, and a layer seven one sees URLs.",
+      "visual": "Header 'L4 vs L7'; the stack gives way to two cards: 'L4 load balancer sees :443' and 'L7 load balancer sees GET /menu'; the strip is rebuilt and each card's bracket points at its block (TCP, HTTP)."
+    },
+    {
+      "at": "44.0",
+      "words": "The full lesson is at tech dot katta dot cc.",
+      "visual": "End card: wordmark, tech.katta.cc lit part by part, the topic line 'OSI model', a 'link in bio' pill, the strip dimmed behind; held 1.6 s after the voice."
+    }
+  ]
+}
