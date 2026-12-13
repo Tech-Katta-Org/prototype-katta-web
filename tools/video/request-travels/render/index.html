@@ -1,0 +1,15 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head>
+<body><div id="stage"><svg id="svg" viewBox="0 0 1280 720"></svg><div id="cap"><span></span></div></div>
+<script src="data.js"></script>
+<script src="vendor/d3-array.min.js"></script><script src="vendor/d3-geo.min.js"></script><script src="vendor/topojson-client.min.js"></script><script src="vendor/land-110m.js"></script>
+<script>
+// Why: one page draws the whole video (the globe and the bar must carry across scenes), so it loads every scene file.
+window.SCENES = {};
+const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s); });
+(async () => {
+  for (const f of ['engine.js', 'kit.js']) await load(f);
+  for (const s of window.DATA.scenes) await load('scenes/' + s.id + '.js');
+  await window.initScene();
+})().catch(e => { window.__err = String(e.stack || e); console.error(e); });
+</script></body></html>

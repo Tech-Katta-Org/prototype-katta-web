@@ -1,0 +1,143 @@
+{
+  "title": "What happens when you type www.google.com?",
+  "slug": "request-travels",
+  "syllabus": "01.01",
+  "voice": {
+    "name": "Kokoro af_heart (free stand-in)",
+    "note": "stand-in only; the real voice comes later"
+  },
+  "scenes": [
+    {
+      "id": "s01-phone",
+      "heading": "1. The phone",
+      "narration": "You’ve done this thousands of times. You type www.google.com, you tap Go, and the page appears. But where did it come from? And how did your phone know where to look? Let’s follow one tap, all the way there and back.",
+      "visuals": [
+        "Picture to remember: One tap: a phone, a typed address, and one coral Go key.",
+        "On screen: One large phone, cropped by the time bar. The address bar holds www.google.com, and the Go key is the only coral thing on the keyboard.",
+        "Movement: The letters appear one by one. The thumb taps Go, two rings spread out, and the timer wakes up."
+      ]
+    },
+    {
+      "id": "s02-sofia-on-the-globe",
+      "heading": "2. Finding Sofia on the globe",
+      "narration": "This is Sofia. She’s in Sydney, and she just tapped Go. Somewhere on this globe is a computer that can answer her. Her phone has one problem. It knows a name, www.google.com. But the internet delivers to numbers, called IP addresses. So the first question isn’t “give me the page.” It’s “where is Google?”",
+      "visuals": [
+        "Picture to remember: Sofia is one dot on a globe, and her phone only knows a name.",
+        "On screen: The phone, now small, on the left. A globe on the right with one coral dot on Sydney.",
+        "Movement: The camera pulls back from the phone in one move. The globe turns slowly until Sydney faces us, and a dotted line ties the phone to its dot."
+      ]
+    },
+    {
+      "id": "s03-asking-for-directions",
+      "heading": "3. Asking for directions",
+      "narration": "Her phone asks a DNS resolver, a server that looks up names. It’s usually close by, often run by her internet provider. If it already knows the answer, it replies at once. If not, it asks around. A root server says: ask the people who run dot com. They say: ask Google’s own name servers. And those servers have the answer.",
+      "visuals": [
+        "Picture to remember: Asking around: four servers, and the last one has the answer.",
+        "On screen: The globe moves left. A pale dot close to Sofia is the DNS resolver. Three cards on the right are the servers it asks.",
+        "Movement: The globe spins gently as each card is asked. A card lights up, gives its one-line answer, then dims. The last card lights up fully: it has the answer."
+      ]
+    },
+    {
+      "id": "s04-what-the-reply-contains",
+      "heading": "4. What the reply contains",
+      "narration": "Here’s what came back when we asked. The name. The type of record. The address, in fact eight of them, so there’s more than one door to knock on. And how long to remember it: a hundred and one seconds. Notice what’s missing. There’s no web page in here. All this work, and Sofia only has an address.",
+      "visuals": [
+        "Picture to remember: A reply that holds an address, not a web page.",
+        "On screen: An open envelope with one pale card rising out of it. Five lines in large type. The address is highlighted.",
+        "Movement: The answer line carries the envelope in. The flap opens, the card slides up, and each line appears as it is spoken. “No web page in here” comes last."
+      ]
+    },
+    {
+      "id": "s05-the-next-steps",
+      "heading": "5. The next steps",
+      "narration": "",
+      "visuals": [
+        "Picture to remember: Four lanes between the phone and Google: hello, keys, question, answer.",
+        "On screen: Phone on the left, Google on the right, four lanes between them. A padlock sits on the second lane.",
+        "Movement: Lanes light up one at a time. Coral runs right for hello, keys and the question, and a thin line answers each hello. The padlock snaps shut. Then the 200 OK runs back.",
+        "No voice: animation only, about 20 s."
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "s06-which-google-answered",
+      "heading": "6. Which Google answered?",
+      "narration": "So who said hello? You might picture a giant data center far away. Google has one in Singapore. But even light in a cable needs more than sixty milliseconds to get from Sydney to Singapore and back. We tried it from our own desk, and Google said hello in about seven. Nothing an ocean away can reply that fast. So the first computer we reached was close to us. Google keeps front doors near its users all over the world.",
+      "visuals": [
+        "Picture to remember: A long trip to Singapore against a tiny loop beside Sydney: 63 ms against 7 ms.",
+        "On screen: The largest globe in the video. A long dashed arc reaches Singapore. A tiny loop stays beside Sydney.",
+        "Movement: The long arc crawls out and its number counts to 63. The short loop is back at 7 while the long one has barely left."
+      ]
+    },
+    {
+      "id": "s07-why-far-away-feels-slow",
+      "heading": "7. Why far away feels slow",
+      "narration": "That closeness matters. Every hello is a round trip, and distance is paid each time. Google tested this with a user in Germany and a server in the United States. With every hello crossing the ocean, the first byte took five hundred and twenty-five milliseconds. With a front door nearby, two hundred and one. Same user, same server, shorter hellos.",
+      "visuals": [
+        "Picture to remember: The same trip twice: 525 ms when every hello crosses the ocean, 201 ms when it does not.",
+        "On screen: The globe turns to the Atlantic. A dot on Germany, a server in the US, and two bars: 525 ms and 201 ms.",
+        "Movement: The coral line crosses the ocean again and again for the first bar. For the second, the hellos stay in Europe and only the question crosses."
+      ]
+    },
+    {
+      "id": "s08-the-road-most-apps-share",
+      "heading": "8. The road most apps share",
+      "narration": "Most big apps use a road like this. First, a CDN: servers near the user that keep copies of things like pictures. If the copy is there, the trip ends here. If not, the request goes to a load balancer, which picks a healthy server. That server runs the code, and asks the database for the data. Now let’s see Google’s own version.",
+      "visuals": [
+        "Picture to remember: One road: phone, CDN, load balancer, app servers, database.",
+        "On screen: Five parts in a row, each with its own shape: phone, CDN, load balancer, app servers, database.",
+        "Movement: Each part pops up as it is named. First a saved copy comes straight back from the CDN, then a second request travels the whole road."
+      ]
+    },
+    {
+      "id": "s09-into-the-data-center",
+      "heading": "9. Into the data center",
+      "narration": "Google calls this front door the Google Front End. It handles the secure connection, then passes the request on, inside Google’s systems. Google has described the pattern in its own engineering book. A load balancer finds a server that’s healthy and not too busy. That server fetches the data it needs, builds the answer, and sends it back.",
+      "visuals": [
+        "Picture to remember: The front door, one healthy server, one disc, and the answer on its way back.",
+        "On screen: The globe slides off to the left edge. A dark room opens beside it: a door, two racks, and a stack of discs for the data.",
+        "Movement: The coral line goes through the door, lights one server, then one disc. A dotted answer line starts the way back."
+      ]
+    },
+    {
+      "id": "s10-the-page-appears",
+      "heading": "10. The page appears",
+      "narration": "The page arrives, about thirty-one kilobytes, and the browser draws it. Our fastest try took a hundred and forty-six milliseconds. Finding the address took five. Connecting and securing took about twenty. Most of the rest was waiting for the answer.",
+      "visuals": [
+        "Picture to remember: One number, 146 ms, and the five parts it is made of.",
+        "On screen: The finished page on the phone, and one huge number: 146 ms. Below it, five bars show where the time went.",
+        "Movement: The timer stops. The meter at the bottom lifts up and unfolds into the five bars, so viewers see it is the same time."
+      ]
+    },
+    {
+      "id": "s11-the-second-time",
+      "heading": "11. The second time",
+      "narration": "Now she loads it again. Her phone still has the address. The connection is still open. So it skips straight to the question. That’s one of the simplest ways to make any app feel faster: don’t say hello twice.",
+      "visuals": [
+        "Picture to remember: The second visit skips three blocks: 145 ms becomes 102 ms.",
+        "On screen: Two rows. The first visit has four blocks. In the second, three of them are empty outlines marked Skipped.",
+        "Movement: The first three blocks fall away, the last one slides left to the start, and the number drops from 145 to 102."
+      ]
+    },
+    {
+      "id": "s12-when-nobody-answers",
+      "heading": "12. When nobody answers",
+      "narration": "But what if one step never answers? Then everyone behind it is stuck waiting. So each one sets a limit, called a timeout. The order matters. The server closest to the problem should give up first, so there’s still time to send Sofia a useful message. If her phone gives up first, all she sees is an error, and the servers keep working for nobody.",
+      "visuals": [
+        "Picture to remember: A dark database, and three waits that end in the right order.",
+        "On screen: The same road, but the database is dark with a white cross. Below it, three bars show how long each part waits.",
+        "Movement: The coral line snaps before the database. The three bars grow together, and the shortest one stops first."
+      ]
+    },
+    {
+      "id": "s13-the-whole-trip",
+      "heading": "13. The whole trip",
+      "narration": "A name became an address. An address became a connection. And a connection became a page, in about the time it takes to blink. Read the full article at tech dot katta dot cc.",
+      "visuals": [
+        "Picture to remember: The short trip drawn on the globe, and our address.",
+        "On screen: The globe with the short trip drawn on it: the request going out, the answer coming back. Three short lines and our address.",
+        "Movement: The journey replays in one second, then the globe keeps turning slowly until the end."
+      ]
+    }
+  ]
+}
