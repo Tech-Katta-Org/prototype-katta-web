@@ -1,0 +1,17 @@
+# Tests of tools/video/real_voice.py against a fake server: no network, no secret, no credits.
+name: Real voice tests
+on:
+  pull_request:
+    paths: ['tools/video/real_voice.py', 'tools/video/test_real_voice.py', '.github/workflows/real-voice*.yml']
+  push:
+    branches: [main]
+    paths: ['tools/video/real_voice.py', 'tools/video/test_real_voice.py', '.github/workflows/real-voice*.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - run: python3 tools/video/test_real_voice.py

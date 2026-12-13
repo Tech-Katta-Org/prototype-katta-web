@@ -1,0 +1,80 @@
+# The real ElevenLabs voice-over for a video or reel folder (tools/video/real_voice.py). Run by hand only:
+# Actions > Real voice > Run workflow. Modes:
+#   check     (default) free: two read-only calls that show whether the saved key is accepted. No credits.
+#   dry-run   counts the characters per scene and in total. Sends nothing, uses no secret.
+#   generate  SPENDS CREDITS. Needs the folder name typed again in "confirm". Skips scenes whose text is unchanged.
+# The clips (audio/<id>.mp3, <id>.words.json, REALVOICE.json) are kept as the workflow artifact "real-voice-<folder>";
+# download them into the folder and commit. The key is the repository secret ELEVEN_LABS_API, given to one step only.
+# The key-using steps run only on main, so a branch cannot run changed code with the secret.
+name: Real voice
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: Video or reel folder under tools/video (e.g. redis or redis-reel); not needed for check
+        required: false
+      mode:
+        description: check (free), dry-run (free) or generate (spends credits)
+        type: choice
+        options: [check, dry-run, generate]
+        default: check
+      confirm:
+        description: For generate only - type the folder name again
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: real-voice
+  cancel-in-progress: false
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODE: ${{ inputs.mode }}
+      FOLDER: ${{ inputs.folder }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Test the script (fake server, no secret)
+        run: python3 tools/video/test_real_voice.py
+      - name: Check the folder and the confirmation
+        id: v
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re
+          mode, folder, confirm = os.environ["MODE"], os.environ["FOLDER"], os.environ["CONFIRM"]
+          real = sorted(d for d in os.listdir("tools/video") if os.path.isfile(f"tools/video/{d}/scenes.json"))
+          if mode not in ("check", "dry-run", "generate"): raise SystemExit("unknown mode")
+          if mode != "check" or folder:
+              if not re.fullmatch(r"[a-z0-9-]+", folder) or folder not in real:
+                  raise SystemExit("folder must be one of: " + ", ".join(real))
+          if mode == "generate" and confirm != folder:
+              raise SystemExit("generate needs the folder name typed again in confirm")
+          print(f"dir=tools/video/{folder}" if folder else "dir=")
+          PY
+      - name: Dry run (no secret)
+        if: env.MODE == 'dry-run'
+        env:
+          DIR: ${{ steps.v.outputs.dir }}
+        run: python3 tools/video/real_voice.py "$DIR"
+      - name: Free key check (uses the secret, spends nothing)
+        if: env.MODE == 'check' && github.ref == 'refs/heads/main'
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVEN_LABS_API }}
+        run: python3 tools/video/real_voice.py --check
+      - name: Generate the voice (uses the secret, SPENDS CREDITS)
+        if: env.MODE == 'generate' && github.ref == 'refs/heads/main'
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVEN_LABS_API }}
+          DIR: ${{ steps.v.outputs.dir }}
+        run: python3 tools/video/real_voice.py "$DIR" --yes
+      - name: Keep the clips
+        if: always() && env.MODE == 'generate' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-voice-${{ inputs.folder }}
+          path: ${{ steps.v.outputs.dir }}/audio
+          if-no-files-found: ignore
+          retention-days: 14
