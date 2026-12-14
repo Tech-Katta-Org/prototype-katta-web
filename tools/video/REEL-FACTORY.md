@@ -21,21 +21,11 @@ Decisions behind this, all from the owner on 2026-12-14:
 0. **Start.**
    - Pull `context` (read its notices) and this branch (`claude/lucid-dijkstra-3kmrzh`).
    - If a reel is already `building`, continue refining it instead of starting a new one.
-   - **Usage gate (owner, 2026-12-15: "always look at the 5-hour and the weekly limit, then proceed").**
-     1. Read the latest usage with `list_events` on this session, `kinds: ["rate_limit_event"]`.
-        Take `unifiedWindows.five_hour.utilization` and `seven_day.utilization`, plus their `resetsAt`.
-     2. Compute the week's pace, `elapsed = 1 − (seven_day.resetsAt − now) / 7 days`.
-     3. Choose the run mode from the first row that matches:
-
-        | Condition | Mode |
-        |---|---|
-        | weekly ≥ 0.85, or 5-hour ≥ 0.85 | **post-only**: post, comments, insights; no build or agents |
-        | weekly > elapsed + 0.10, or 5-hour ≥ 0.60 | **light**: post, comments, insights, plus at most one agent pass (one fix or one render) |
-        | anything else | **full**: everything below |
-
-     4. Re-check before every agent launch, and drop to a lighter mode as soon as a threshold is crossed.
-     5. The rest of the week belongs to the owner's other work, so the factory never pushes the weekly window past 0.85.
-     6. Put the mode and both figures in the two-line report to the owner. Usage figures go in chat only, never in a repo.
+   - **Usage gate** (owner, 2026-12-15).
+     - Read the latest usage with `list_events` on this session, using `kinds: ["rate_limit_event"]`. Take `unifiedWindows.five_hour.utilization` and `seven_day.utilization`.
+     - Run normally until either value reaches **0.95**. From then on, a run only posts and saves insights, and builds nothing until the window resets.
+     - Re-check before every build hand-off and every review pass.
+     - Put both figures in the two-line report to the owner. They go in chat only, never in a repo.
 
 1. **Post (daytime runs only).** Take the first `ready` row of `REEL-QUEUE.md`.
    - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish`.
@@ -54,16 +44,23 @@ Decisions behind this, all from the owner on 2026-12-14:
       - the scene table, with a visible change every 1.5–2 s;
       - the colour table (globe palette).
       Follow `REEL-BRIEF.md` (attention rules and lessons a–c) and the v3 reels as models: `osi-model-reel`, `retries-reel`, `sharding-reel`.
-   3. **Build.** One Sonnet agent at high effort builds it with the stand-in voice. Brief it like the v3 builds: read `REEL-BRIEF.md`, the reel's `PREPRODUCTION.md` and a model reel.
+   3. **Build in a Sonnet session** (owner, 2026-12-15: "use Sonnet 5.5 sessions, Opus is the master"). This keeps the Opus context small and saves usage.
+      - The main session (Opus) only researches, writes the words, decides, reviews and voices.
+      - Commit and push `PREPRODUCTION.md` first.
+      - Start the build with `create_session`:
+        - `model: "sonnet"`, `effort: "high"`;
+        - `source_url` set to this repo, `source_revision` and `outcome_branch` both `claude/lucid-dijkstra-3kmrzh`;
+        - a complete brief, saying to read `REEL-BRIEF.md`, the reel's `PREPRODUCTION.md` and a model reel; build with the stand-in voice; follow why-comments (CLAUDE.md rule 9); commit code only (never `audio/` or `out/`) and push; then call `send_message` to the main session with a short report. The main session's id is in `get_session`.
+      - While the build runs, Opus does nothing else for the reel. It ends its turn, and the report wakes it.
    4. **Review.**
-      - Extract a frame grid with ffmpeg and look at it: frame 0, every beat, the end card.
+      - Pull, then render locally (`prep_data`, `--video`) and extract a frame grid with ffmpeg: frame 0, every beat, the end card. Rendering locally costs compute, not tokens.
       - Check the facts against the picture.
-      - Send precise fixes to the same agent until it is right.
+      - Send precise fixes to the same Sonnet session with `send_message` until the reel is right.
    5. **Voice.**
       - Run `account_get_usage` first; keep at least 1,000 credits in reserve. If there is not enough, leave the row as `built, stand-in voice`, tell the owner, and stop.
       - Otherwise generate Ava **once**: voice id `Qm3vYqvY6yNUsbo2dIyn`, `eleven_v4`, `generations_count` 1, with the narration copied exactly from `scenes.json`.
       - Save `audio/reel.mp3` and `audio/reel.words.json` (08-VIDEOS-AND-REELS section 7.4), and check that the words match `scenes.json`.
-   6. **Re-render** (agent) and review again: the cover, and the timing on the real voice.
+   6. **Re-render** with the real voice, locally or through the Sonnet session if timing fixes are needed, and review again: the cover, and the timing on the real voice.
    7. **Upload.**
       - `upload_draft_r2.sh <dir> <slug>-draft "<hook>"` with `VOICE=real`. That gives the review copy at `video.katta.cc/watch/<slug>-draft`.
       - Put the MP4 and a JPEG cover in the `katta-social` bucket under `reels/`. `publish_instagram.sh` does this when it posts, but upload now so a fresh container can post without the local files.
@@ -77,9 +74,9 @@ Decisions behind this, all from the owner on 2026-12-14:
      - watch the hook and the first 3 s;
      - check every number against the research table;
      - read the captions against the voice;
-     - send the builder precise fixes;
+     - send the Sonnet session precise fixes;
      - re-render.
-   - At least once, start a **fresh Sonnet critic agent** that has not seen the brief's intent. It gets only the MP4 frames and the narration, and it lists what is confusing, slow, ugly or wrong. Weigh its points and fix the real ones.
+   - At least once, run a **fresh Sonnet critic** (a short Agent call, or a new Sonnet session) that has not seen the brief's intent. It gets only the MP4 frames and the narration, and it lists what is confusing, slow, ugly or wrong. Weigh its points and fix the real ones.
    - **Quality bar.** Mark the reel `ready` only when all of these hold:
      1. Frame 0 makes a stranger stop scrolling: the problem is big and moving, 3–6 words of huge text, **and a topic chip names what the reel teaches** (`REEL-BRIEF.md` lesson d).
      2. A newcomer learns one concrete, true thing they didn't know.
@@ -127,7 +124,7 @@ These get the account throttled or banned.
 6. **Series name.** Every reel is part of "System design in 30 seconds". The cover keeps one consistent look, so the grid reads as a series and profile visitors binge.
 
 **Every run:**
-7. **Reply to every new comment** within the run, in Claude's own words: helpful, short, ending with a question when natural. Do it with `ig_comments.sh`. Never canned or identical replies.
+7. **Never reply to comments** (owner, 2026-12-15). `ig_comments.sh reply` is not used. The account's own first comment on each new reel stays.
 8. **Read the numbers** with `ig_insights.sh`: views, reach, saves, shares, average watch time, follows per reel.
    - Log them in the private R2 object `katta-videos/notes/instagram-insights.md`. The video Worker only serves `videos/<slug>/`, so this object is never public. Per the guide, numbers go in the owners' notes, not in any repo.
    - Learn which hooks, topics and lengths hold attention, and write the lesson into `REEL-BRIEF.md`.
