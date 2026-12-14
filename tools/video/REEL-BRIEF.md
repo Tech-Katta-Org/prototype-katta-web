@@ -54,3 +54,11 @@ Report back in under 15 lines: length in seconds, audit result, loudness, anythi
 - Lessons from the sharding v3 review: every bar, gauge and count is drawn to scale against its limit line; a dramatic
   word must still be true (the narration said "idle" for shards at 45-75% load: wrong). If a number on screen would
   contradict a word, flag it in the report instead of bending the picture.
+
+## Lesson (d), owner 2026-12-15: say the topic at the start
+
+- From frame 0, the viewer must know what the reel teaches. Show a **topic chip** naming the syllabus topic in plain words, e.g. `CACHING`, `SHARDING`, `IDEMPOTENCY`, `TIMEOUTS & RETRIES`, `OSI MODEL`.
+- **Look:** lilac `#E8D2FF` text on the indigo card, at least 64 px, letter-spaced caps.
+- **Position:** directly above the hook text, below the top safe zone (y ≥ 250 px).
+- **Timing:** visible in frame 0 and in the cover frame, held for at least 2.5 s. Then it docks as a small label (at least 40 px, top-left, under the safe zone) for the rest of the reel, so a viewer who joins late still knows the topic.
+- **No overlaps:** re-lay out the hook so the chip doesn't collide with anything.

@@ -66,7 +66,7 @@ Decisions behind this, all from the owner on 2026-12-14:
      - re-render.
    - At least once, start a **fresh Sonnet critic agent** that has not seen the brief's intent. It gets only the MP4 frames and the narration, and it lists what is confusing, slow, ugly or wrong. Weigh its points and fix the real ones.
    - **Quality bar.** Mark the reel `ready` only when all of these hold:
-     1. Frame 0 makes a stranger stop scrolling: the problem is big and moving, 3–6 words of huge text.
+     1. Frame 0 makes a stranger stop scrolling: the problem is big and moving, 3–6 words of huge text, **and a topic chip names what the reel teaches** (`REEL-BRIEF.md` lesson d).
      2. A newcomer learns one concrete, true thing they didn't know.
      3. Every number is sourced or marked as our own estimate, and the picture is drawn to scale.
      4. Something visibly changes every 1.5–2 s, with no dead frames and no overlaps.
