@@ -123,7 +123,8 @@
   };
   const capFn = t => {
     let idx = -1;
-    if (!S.COVER) for (let i = 0; i < caps.length; i++) if (t >= caps[i].start - .05 && t < capEnd[i]) { idx = i; break; }
+    // Why: a scene can hide the pill for a span (S.capHide) when its own big text carries the words
+    if (!S.COVER && !(S.capHide || []).some(([a, b]) => t >= a && t < b)) for (let i = 0; i < caps.length; i++) if (t >= caps[i].start - .05 && t < capEnd[i]) { idx = i; break; }
     if (idx < 0) { capWrap.style.opacity = 0; return; }
     const c = caps[idx];
     if (idx !== lastCap) {

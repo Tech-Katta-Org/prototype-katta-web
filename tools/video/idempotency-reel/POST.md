@@ -23,7 +23,7 @@ One tap, one key, one charge.
 Where else would a double request hurt in your app?
 Send this to whoever builds your checkout.
 
-System design in 30 seconds · Part 5
+System design in 30 seconds · Part 6
 Full lesson: link in bio
 
 #idempotency #payments #systemdesign #backenddevelopment #softwareengineer

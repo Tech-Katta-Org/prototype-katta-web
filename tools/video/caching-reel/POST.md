@@ -22,7 +22,7 @@ Ever seen a cache stampede in production?
 Send this to the teammate who owns your Redis.
 Save it for your next system design interview.
 
-System design in 30 seconds · Part 3
+System design in 30 seconds · Part 4
 Full lesson: link in bio
 (An imagined Uber Eats example; the numbers are our own estimates.)
 

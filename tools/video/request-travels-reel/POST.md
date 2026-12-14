@@ -23,7 +23,7 @@ Where's the nearest edge server to you? Guess before you check.
 Send this to the friend who thinks every request goes to the other side of the world.
 Save it for your next system design interview.
 
-System design in 30 seconds · Part 7
+System design in 30 seconds · Part 3
 Full lesson: link in bio
 (7 ms is our own test. 63 ms is a floor for light in glass, not a measurement.)
 

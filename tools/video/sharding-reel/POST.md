@@ -22,7 +22,7 @@ Pick the key your busiest query already has.
 What would you shard your orders table by?
 Send this to someone about to shard their database.
 
-System design in 30 seconds · Part 4
+System design in 30 seconds · Part 5
 Full lesson: link in bio
 (An imagined Uber Eats example; the numbers are our own estimates.)
 
