@@ -71,7 +71,8 @@ SCENES.reel = S => {
   // ================================================================ the shard gauge (hero of the whole reel)
   // Why: one cylinder serves every picture of a shard (calm, hot, cracked, level), so the hook and the melt are the same
   // object; the fill is the writes a second, so "12,000 > 10,000" is something the viewer SEES cross a line.
-  const SH = { cx: [200, 435, 670, 905], w: 200, top: 760, bot: 1250, ry: 50 };
+  // Why: bot is 1225 (was 1250) so the city / S1-S4 labels under the shards end >= 24 px above the caption pill (top ~1331)
+  const SH = { cx: [200, 435, 670, 905], w: 200, top: 760, bot: 1225, ry: 50 };
   const yFill = fr => lerp(SH.bot, SH.top + SH.ry, fr);       // the level of a fill fraction (1 = the cap's centre line)
   const LIMIT = .75, LEVEL = .5625;                           // 10,000 and 7,500 writes a second on a scale where 13,333 is full
   const Y_LIMIT = yFill(LIMIT);
@@ -182,6 +183,7 @@ SCENES.reel = S => {
   };
 
   // ================================================================ labels under the shards (city names, then S1-S4)
+  // Why: the city and S1-S4 labels are 25 px higher (baseline 1283) to follow the shorter shards and stay clear of the caption pill
   const labelsMk = t => {
     let s = '';
     for (let i = 0; i < 4; i++) {
@@ -189,7 +191,7 @@ SCENES.reel = S => {
         // after the hard cut the city names are gone; on "customer" the shards are relabelled S1-S4, each flipping in (a vertical flip is the "relabel" cue)
         if (t < cCust + .1 * i || t >= WP + WH) continue;
         const f = seg(t, cCust + .1 * i, .35, ease.io2);
-        s += G(dimOf(i, t) * clamp(f * 3), T(SH.cx[i], 1308, 'S' + (i + 1), 56, COL.label, { halo: .1 }), { cx: SH.cx[i], cy: 1290, sy: Math.max(.05, f) });
+        s += G(dimOf(i, t) * clamp(f * 3), T(SH.cx[i], 1283, 'S' + (i + 1), 56, COL.label, { halo: .1 }), { cx: SH.cx[i], cy: 1265, sy: Math.max(.05, f) });
         continue;
       }
       const a = i === 0 ? 0 : cCity + .13 * (i - 1), k = i === 0 ? 1 : pop(t, a, .4);   // New York is there from frame 0; the rest are stamped on "city"
@@ -197,8 +199,9 @@ SCENES.reel = S => {
       const hot = i === 0, name = CITY[i];
       let x = SH.cx[i]; const w = W(name, 52, { w: 700 }); if (x - w / 2 < 80) x = 80 + w / 2;   // 52 px so New York and Chicago keep a gap   // keep the name inside the safe area while the screen shakes
       const stamp = i === 0 ? 1 : 1.7 - .7 * Math.min(k, 1.1);
-      s += G(clamp(k * 2) * (i === 0 ? 1 : dimOf(i, t)), T(x, 1308, name, 52, hot ? COL.coral : COL.label, { halo: .1 }), { cx: x, cy: 1285, s: stamp });
-      if (i > 0 && k > .02 && k < 1) s += K.ring(SH.cx[i], 1285, 30 + 130 * k, COL.label, 6 * (1 - k), .5 * (1 - k));   // an ink-stamp ring
+      s += G(clamp(k * 2) * (i === 0 ? 1 : dimOf(i, t)), T(x, 1283, name, 52, hot ? COL.coral : COL.label, { halo: .1 }), { cx: x, cy: 1260, s: stamp });
+      // Why: the stamp ring is faded by a mask above the caption pill (y 1331-1431) so it never runs behind the caption
+      if (i > 0 && k > .02 && k < 1) s += `<defs><linearGradient id="fadeG" gradientUnits="userSpaceOnUse" x1="0" y1="1230" x2="0" y2="1295"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fadeM" maskUnits="userSpaceOnUse" x="-300" y="0" width="1700" height="2000"><rect x="-300" y="0" width="1700" height="2000" fill="url(#fadeG)"/></mask></defs><g mask="url(#fadeM)">${K.ring(SH.cx[i], 1260, 30 + 130 * k, COL.label, 6 * (1 - k), .5 * (1 - k))}</g>`;   // an ink-stamp ring
     }
     return s;
   };

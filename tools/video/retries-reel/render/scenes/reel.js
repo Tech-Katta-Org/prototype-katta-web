@@ -65,7 +65,8 @@ SCENES.reel = S => {
   // The chain, top to bottom: phone (small), API, orders, restaurants; the gaps between them carry the request dots.
   const PH = { cx: 540, cy: 600, w: 83, h: 150 };
   const PILL = { x0: 260, x1: 820, h: 110, lx: 500 };
-  const NODES = { api: { cy: 815, label: 'API' }, orders: { cy: 1030, label: 'orders' }, rest: { cy: 1245, label: 'restaurants' } };
+  // Why: the chain sits 15-20 px higher than before so the restaurants pill ends >= 40 px above the caption pill (top ~1331)
+  const NODES = { api: { cy: 810, label: 'API' }, orders: { cy: 1020, label: 'orders' }, rest: { cy: 1230, label: 'restaurants' } };
   const GAPS = [{ y0: PH.cy + PH.h / 2, y1: NODES.api.cy - PILL.h / 2 }, { y0: NODES.api.cy + PILL.h / 2, y1: NODES.orders.cy - PILL.h / 2 }, { y0: NODES.orders.cy + PILL.h / 2, y1: NODES.rest.cy - PILL.h / 2 }];
   // the big hook phone: 600 wide, left of centre, its right side holds the counter
   const BIG = { cx: 390, cy: 1130, w: 600, h: 1080 };
@@ -74,7 +75,9 @@ SCENES.reel = S => {
   // ================================================================ the phone (hook: big with the button; later: a small node)
   // Why: the big phone stays the hero (it slides to the middle on "Sofia" and taps again on "Track order") until the API pill
   // drops in; only then does it shrink to the top of the chain, so there is no near-empty frame.
-  const cShrink = cCalls0 - .05, slide = t => seg(t, cSofia, .5, ease.io3), morph = t => seg(t, cShrink, .5, ease.io3);
+  // Why (tSlide): the hook phone must be at its middle spot BEFORE the first caption pill appears (cSofia - .05), otherwise the pill
+  // lands on its Track order button; so the slide, the title exit and the counter exit all start 0.48 s before "Sofia".
+  const cShrink = cCalls0 - .05, tSlide = cSofia - .48, slide = t => seg(t, tSlide, .5, ease.io3), morph = t => seg(t, cShrink, .5, ease.io3);
   const phoneMk = (t) => {
     if (t >= tFix && t < cRetryAt) return '';
     if (t >= cBackOff + .3) return '';
@@ -98,12 +101,16 @@ SCENES.reel = S => {
   };
   // Sofia's finger: a lilac capsule, tip at the Track order button, coral ripples (the request)
   // t0 is the tap time; the finger comes in .35 s before it (not for the first tap, which is already under way on frame 1)
-  const finger = (t, t0 = .05, bx = BTN.x, first = true, by = BTN.y) => {
+  // Why: the caption pill sits at y 1331-1431, so a fade mask dissolves ripples before they reach it (a caption is never covered by art)
+  const FADE = `<defs><linearGradient id="fadeG" gradientUnits="userSpaceOnUse" x1="0" y1="1230" x2="0" y2="1295"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fadeM" maskUnits="userSpaceOnUse" x="-300" y="0" width="1700" height="2000"><rect x="-300" y="0" width="1700" height="2000" fill="url(#fadeG)"/></mask></defs>`;
+  const finger = (t, t0 = .05, bx = BTN.x, first = true, by = BTN.y, side = false) => {
     const out = seg(t, t0 + .5, .35, ease.io2), inn = first ? 1 : seg(t, t0 - .4, .35, ease.o3); if (out >= 1 || inn <= 0) return '';
-    const tx = bx + 95 + out * 140 + (1 - inn) * 160, ty = by + 40 + out * 300 + (1 - inn) * 330 + 12 * bump(t, t0, .3);
-    let s = '';
-    for (let k = 0; k < 3; k++) { const u = (t - (t0 - .15 + k * .17)) / .6; if (u > 0 && u < 1) s += K.ring(bx, by, 40 + 230 * ease.o3(u), COL.coral, 12 - 8 * u, 1 - u); }
-    s += `<g transform="translate(${f2(tx)} ${f2(ty)}) rotate(-22)"><rect x="-46" y="-4" width="92" height="330" rx="46" fill="${COL.lilac}" opacity="${(1 - out).toFixed(3)}"/></g>`;
+    // Why (side): the second tap happens with the caption pill right under the button, so that finger comes in from the right (nearly horizontal) instead of from below
+    const tx = side ? bx + 175 + out * 160 + (1 - inn) * 420 : bx + 95 + out * 140 + (1 - inn) * 160, ty = side ? by + 24 + 12 * bump(t, t0, .3) : by + 40 + out * 300 + (1 - inn) * 330 + 12 * bump(t, t0, .3);
+    let s = '', rings = '';
+    for (let k = 0; k < 3; k++) { const u = (t - (t0 - .15 + k * .17)) / .6; if (u > 0 && u < 1) rings += K.ring(bx, by, 40 + 230 * ease.o3(u), COL.coral, 12 - 8 * u, 1 - u); }
+    s += side ? FADE + `<g mask="url(#fadeM)">${rings}</g>` : rings;
+    s += `<g transform="translate(${f2(tx)} ${f2(ty)}) rotate(${side ? -80 : -22})"><rect x="-46" y="-4" width="92" height="330" rx="46" fill="${COL.lilac}" opacity="${(1 - out).toFixed(3)}"/></g>`;
     return s;
   };
 
@@ -123,7 +130,7 @@ SCENES.reel = S => {
     return s;
   };
   const counterMk = t => {
-    const out = seg(t, cSofia, .25, ease.io2); if (out >= 1) return '';
+    const out = seg(t, tSlide, .25, ease.io2); if (out >= 1) return '';
     // Why: the counter has already started when frame 1 appears (u starts at .1), so the problem is moving from the first frame
     // Why: frame 0 must already say 64 (it matches the huge text), so the counter starts there and pulses on every dot that lands
     const v = 64, hit = .6 * Math.abs(Math.sin(t * 7)) + bump(t, cSixty0, .4), sc = 1 + .06 * hit;
@@ -133,10 +140,11 @@ SCENES.reel = S => {
     return G(1 - out, s, { cx: CTR.x, cy: CTR.y - 60, s: sc * (1 - .3 * out) });
   };
   const hookTitle = t => {
-    const ex = seg(t, cSofia - .02, .22, ease.io2); if (ex >= 1) return '';
+    const ex = seg(t, tSlide - .02, .22, ease.io2); if (ex >= 1) return '';
     const sc = (t < .35 ? lerp(1.1, 1, ease.o3(t / .35)) : 1) * (1 + .06 * bump(t, cSixty0, .35)) * (1 - .25 * ex);
-    const s = T(540, 405, '1 tap.', 128, COL.white, { ls: -3, halo: .09 }) + `<text x="540" y="545" font-size="128" font-weight="700" fill="${COL.white}" text-anchor="middle" stroke="${COL.bg}" stroke-width="12" paint-order="stroke" stroke-linejoin="round" letter-spacing="-3"><tspan fill="${COL.coral}">64</tspan> requests.</text>`;
-    return G(1 - ex, s, { cx: 540, cy: 470, s: sc });
+    // Why: the title is 112 px (was 128) and sits 80 px lower (baselines 485 / 605) so the topic chip owns y 262-374 above it (lesson d)
+    const s = T(540, 485, '1 tap.', 112, COL.white, { ls: -3, halo: .09 }) + `<text x="540" y="605" font-size="112" font-weight="700" fill="${COL.white}" text-anchor="middle" stroke="${COL.bg}" stroke-width="12" paint-order="stroke" stroke-linejoin="round" letter-spacing="-3"><tspan fill="${COL.coral}">64</tspan> requests.</text>`;
+    return G(1 - ex, s, { cx: 540, cy: 550, s: sc });
   };
 
   // ================================================================ the chain: pills, stamps, clock, flood, crack
@@ -198,7 +206,9 @@ SCENES.reel = S => {
     return K.path(`M540 ${g.y0}V${g.y1}`, COL.peri, 6, `stroke-dasharray="4 18" opacity="${(.5 * clamp((t - a) / .2)).toFixed(2)}"`);
   };
 
-  const crackPts = [[748, 1175], [762, 1205], [740, 1225], [758, 1251], [738, 1277], [752, 1317]];
+  // Why: the crack is laid out for a restaurants pill centred at y 1245; CK_DY moves it with NODES.rest (now 1230) so it stays on the pill
+  const CK_DY = NODES.rest.cy - 1245;
+  const crackPts = [[748, 1175], [762, 1205], [740, 1225], [758, 1251], [738, 1277], [752, 1317]].map(([x, y]) => [x, y + CK_DY]);
   const chainMk = t => {
     // the chain does not exist in the hook, during THE FIX, or after the timer bars take over
     const inFix = t >= cRetryAt, inBad = t >= cCalls0 - .1 && t < tFix;
@@ -230,11 +240,11 @@ SCENES.reel = S => {
         // the crack: two halves, the right one drops and tilts, a white cross lands on the break
         const k = pop(t, cDrown + .1, .35), left = crackPts.map(p => p.join(' ')).join('L'), poly = (side) => `M${side} ${crackPts[0][1]}L${left}L${side} ${crackPts[crackPts.length - 1][1]}Z`;
         body = `<clipPath id="cl"><path d="${poly(200)}"/></clipPath><clipPath id="cr"><path d="${poly(900)}"/></clipPath>` +
-          `<g clip-path="url(#cl)">${body}</g>` + `<g clip-path="url(#cr)" transform="translate(${f2(18 * k)} ${f2(16 * k)}) rotate(${f2(5 * k)} 820 1300)">${body}</g>` +
+          `<g clip-path="url(#cl)">${body}</g>` + `<g clip-path="url(#cr)" transform="translate(${f2(18 * k)} ${f2(16 * k)}) rotate(${f2(5 * k)} 820 ${1300 + CK_DY})">${body}</g>` +
           K.path('M' + left, COL.white, 6, `opacity="${clamp(k * 2).toFixed(2)}"`);
-        body += G(clamp(k * 2), K.cross(774, 1245, 46, COL.white, 17), { cx: 774, cy: 1245, s: .4 + .6 * k });
-        // coral spill out of the crack
-        for (let i = 0; i < 12; i++) { const u = (t - cDrown - .15 - i * .045) / .55; if (u <= 0 || u >= 1) continue; body += K.dot(750 + (rnd(i) - .3) * 70, 1310 + 100 * u * u + 20 * u, 11, COL.coral, 1 - u); }
+        body += G(clamp(k * 2), K.cross(774, 1245 + CK_DY, 46, COL.white, 17), { cx: 774, cy: 1245 + CK_DY, s: .4 + .6 * k });
+        // coral spill out of the crack (Why: it drops only ~50 px so it fades out before the caption pill)
+        for (let i = 0; i < 12; i++) { const u = (t - cDrown - .15 - i * .045) / .55; if (u <= 0 || u >= 1) continue; body += K.dot(750 + (rnd(i) - .3) * 70, 1310 + CK_DY + 28 * u * u + 6 * u, 11, COL.coral, 1 - u); }
       }
       if (key === 'rest' && !inFix) body += clock(t, cSlows, cFour2 + 1.5);
       if (key === 'rest' && inFix && t >= cReq - 99) { /* recovery tick is drawn in the 400 scene */ }
@@ -257,7 +267,8 @@ SCENES.reel = S => {
 
   // ================================================================ kinetic words in the top slot (one at a time, baseline 440)
   // Why: the owner wants each beat's key words to land huge and leave; they all share one slot so two texts never overlap.
-  const SLOT_B = 466, SLOT_M = 505;   // digits are bigger (210 px) so they sit lower; the chain starts below them
+  // Why: SLOT_B is 18 px lower than before (466) so the words clear the docked topic label (x 60-600, y 254-310) with a visible gap
+  const SLOT_B = 484, SLOT_M = 505;   // digits are bigger (210 px) so they sit lower; the chain starts below them
   const slotItem = (t, it) => {
     const a = it.a, ex = seg(t, it.b - .1, .12, ease.io2); if (t < a || ex >= 1) return '';
     const fs0 = it.m ? 210 : (it.fs || 190), w = W(it.s, fs0, { w: 700, m: it.m }), fs = Math.floor(fs0 * Math.min(1, 860 / w)), k = pop(t, a, .38), SB = it.m ? SLOT_M : SLOT_B;
@@ -355,7 +366,8 @@ SCENES.reel = S => {
   const saveMk = t => {
     if (t < cSave - .02 || t >= cEnd) return '';
     const k = pop(t, cSave, .5), fall = 1 - clamp(k > 1 ? 1 : k);
-    let s = G(clamp((t - cSave) / .08), `<path d="M470 360H610V600L540 540L470 600Z" fill="${COL.white}" stroke="${COL.peri}" stroke-width="10" stroke-linejoin="round"/>`, { ty: -240 * fall, cx: 540, cy: 480, s: 1.5 * (1 + .04 * Math.sin((t - cSave) * 7) * (1 - fall)), rot: 4 * Math.sin((t - cSave) * 5) * (1 - fall) });
+    let s = G(clamp((t - cSave) / .08), `<path d="M470 360H610V600L540 540L470 600Z" fill="${COL.white}" stroke="${COL.peri}" stroke-width="10" stroke-linejoin="round"/>`, { ty: 70 - 240 * fall, cx: 540, cy: 480, s: 1.5 * (1 + .04 * Math.sin((t - cSave) * 7) * (1 - fall)), rot: 4 * Math.sin((t - cSave) * 5) * (1 - fall) });
+    // Why: the bookmark is pushed 70 px down (see ty above) so its top corner clears the long docked topic label
     const lines = [['Save this', cSave], ['before your', cBefore], ['next outage.', cNext]];
     lines.forEach(([l, a], i) => { const kk = pop(t, a, .4), y = 850 + i * 165; s += G(clamp((t - a) / .07), T(540, y, l, 128, i === 2 ? COL.lilac : COL.white, { halo: .06 }), { cx: 540, cy: y - 36, s: .5 + .5 * kk, ty: 30 * (1 - kk) }); });
     return s;
@@ -373,13 +385,39 @@ SCENES.reel = S => {
       // Why: a soft indigo glow behind the hero gives depth without a coloured background (owner: globe palette only)
       s += `<ellipse cx="540" cy="940" rx="760" ry="900" fill="url(#heroGlow)" opacity=".8"/>`;
       s += `<g transform="translate(540 ${ZY}) scale(${z.toFixed(4)}) translate(-540 ${-ZY})">`;
-      s += chainMk(t) + phoneMk(t) + finger(t) + finger(t, cTrack, 540, false, 1000 + 285 * .85) + dotFlight(t) + counterMk(t) + barsMk(t) + clumpMk(t) + bigClock(t) + badMk(t);
+      // Why: the hook phone, its tap, the dot stream and the counter start 70 px lower so the smaller title fits between the topic
+      // chip and the phone; they ease back up with the slide to the middle on "Sofia", so later scenes keep their old layout.
+      // The group is also 7 % smaller at first (scaled about the phone's top edge) so the Track order button stays above y 1480.
+      const wy = 70 * (1 - slide(t)), hs = 1 - .07 * (1 - slide(t));
+      s += chainMk(t) + `<g transform="translate(0 ${f2(wy)}) translate(540 590) scale(${hs.toFixed(4)}) translate(-540 -590)">${phoneMk(t) + finger(t) + dotFlight(t) + counterMk(t)}</g>` + finger(t, cTrack, 540, false, 1000 + 285 * .85, true) + barsMk(t) + clumpMk(t) + bigClock(t) + badMk(t);
       s += hookTitle(t) + fixMk(t);
       for (const it of SLOT) s += slotItem(t, it);
       s += dropMk(t) + '</g>';
     }
     s += saveMk(t);
     return s + '</g>';
+  });
+
+  // ================================================================ topic chip (REEL-BRIEF lesson d): the viewer must know the topic from frame 0
+  // Why: the reel opened on the problem but never named the subject; a viewer saw the crash and not what it teaches. The chip is
+  // big (and in the cover at 1.6 s) while the hook plays, then docks as a small label top-left so a late joiner still sees it.
+  const TOPIC = 'TIMEOUTS &amp; RETRIES';
+  const CHIP_BIG = 64, CHIP_DOCK = 40;  // px: the brief wants >= 64 big and >= 40 docked
+  const CHIP_HOLD = 2.6, CHIP_MOVE = .4;     // s: held >= 2.5 s, then docks during the next cut so the move is hidden in motion
+  const CHIP_Y = 262, CHIP_DOCK_Y = 254;     // px: both below the top safe zone (y >= 250); the hook text sits under the big chip
+  // Why: lilac caps on the indigo card with the globe's periwinkle rim is the palette's one accent-on-card pairing; it is an HTML
+  // layer above the SVG so the camera shake and whip pans never move it (a label that wobbles is harder to read).
+  const topicChip = S.mk(TOPIC, 'width:max-content;z-index:25;white-space:nowrap;font:700 64px/1 var(--sans);letter-spacing:.05em;color:#E8D2FF;background:#2C3355;border:3px solid #7E86B8;border-radius:999px;padding:.26em .4em .26em .55em');
+  S.each(t => {
+    const k = ease.io3(clamp((t - CHIP_HOLD) / CHIP_MOVE)), fs = lerp(CHIP_BIG, CHIP_DOCK, k);
+    topicChip.style.fontSize = fs.toFixed(2) + 'px';
+    // Why: the docked label is a thin strip (8 px padding) so it stays clear of the kinetic words that start near y 330 in later scenes
+    const pv = lerp(.26 * CHIP_BIG, 8, k); topicChip.style.paddingTop = topicChip.style.paddingBottom = pv.toFixed(1) + 'px';
+    // Why: left is the centre-aligned big position easing into the left margin (x 60), so measure the chip at its current size
+    const w = topicChip.offsetWidth;
+    topicChip.style.left = lerp(540 - w / 2, 60, k).toFixed(1) + 'px'; topicChip.style.top = lerp(CHIP_Y, CHIP_DOCK_Y, k).toFixed(1) + 'px';
+    // Why: the end card names the topic itself in big type, so the dock label fades out as the card arrives
+    const o = 1 - clamp((t - cEnd) / .25); topicChip.style.opacity = o.toFixed(3); topicChip.style.visibility = o < .004 ? 'hidden' : 'visible';
   });
 
   // ================================================================ end card: wordmark, address, topic line, link in bio

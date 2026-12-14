@@ -82,10 +82,11 @@ SCENES.reel = S => {
   // ================================================================ geometry (world coordinates)
   const PHONE = { x0: 240, x1: 840, y0: 480, cx: 540 };
   // Why: the server is a hero too (about 600 px wide) so the key check reads big; it is centred when the camera is on it
-  const SRV = { cx: 1460, x0: 1150, x1: 1770, y0: 500, y1: 1380 };
+  // Why: the server box ends at y 1270 (was 1380; feet to 1300) so there are >= 24 px between it and the caption pill (top ~1331) in every server scene
+  const SRV = { cx: 1460, x0: 1150, x1: 1770, y0: 500, y1: 1270 };
   const YREQ = 780, YREP = 1000;          // the request lane and the reply lane between phone and server
   const BTN = { x: 290, y: 1040, w: 500, h: 160, cx: 540, cy: 1120 };   // the Pay button
-  const SLOT = { x: 1260, y: 1160, w: 400, h: 110 };                    // the UNIQUE slot on the server
+  const SLOT = { x: 1260, y: 1100, w: 400, h: 110 };                    // the UNIQUE slot on the server
   const tTap1 = cPayW, tTap2 = cTapW + .3;   // taps: Sofia's, then the fixed flow's
 
   // ================================================================ the phone
@@ -156,19 +157,23 @@ SCENES.reel = S => {
     return G(clamp(a), tick(540, 810, 110), { cx: 540, cy: 810, s: .6 + .4 * a });
   };
   // Sofia's finger: a lilac capsule, the tip at (tipX, tipY), with coral (the request) or white (the fix) ripples
+  // Why: the caption pill sits at y 1331-1431, so a fade mask dissolves ripples before they reach it (a caption is never covered by art)
+  const FADE = `<defs><linearGradient id="fadeG" gradientUnits="userSpaceOnUse" x1="0" y1="1230" x2="0" y2="1295"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fadeM" maskUnits="userSpaceOnUse" x="-300" y="0" width="1700" height="2000"><rect x="-300" y="0" width="1700" height="2000" fill="url(#fadeG)"/></mask></defs>`;
   const finger = (t, a0, tapT, col) => {
     const inn = seg(t, a0, .35, ease.o3), out = seg(t, tapT + .35, .35, ease.io2);
     if (inn <= 0 || out >= 1) return '';
-    const tx = lerp(720, 560, inn) + out * 120, ty = lerp(1560, BTN.cy + 6, inn) + out * 380 + 14 * bump(t, tapT - .06, .2);
-    let s = '';
-    for (let k = 0; k < 2; k++) { const u = (t - (tapT + k * .16)) / .6; if (u > 0 && u < 1) s += K.ring(BTN.cx + 20, BTN.cy, 30 + 190 * ease.o3(u), col, 10 - 6 * u, 1 - u); }
-    s += `<g transform="translate(${f2(tx)} ${f2(ty)}) rotate(-22)"><rect x="-46" y="-4" width="92" height="320" rx="46" fill="${COL.lilac}" opacity="${(1 - out).toFixed(3)}"/></g>`;
+    // Why: the finger now comes in from the right (body almost horizontal) instead of from below, because from below it passed behind the caption pill
+    const tx = lerp(1050, 745, inn) + out * 160, ty = BTN.cy + 14 + 14 * bump(t, tapT - .06, .2);
+    let s = '', rings = '';
+    for (let k = 0; k < 2; k++) { const u = (t - (tapT + k * .16)) / .6; if (u > 0 && u < 1) rings += K.ring(BTN.cx + 20, BTN.cy, 30 + 190 * ease.o3(u), col, 10 - 6 * u, 1 - u); }
+    s += FADE + `<g mask="url(#fadeM)">${rings}</g>`;
+    s += `<g transform="translate(${f2(tx)} ${f2(ty)}) rotate(-80)"><rect x="-46" y="-4" width="92" height="320" rx="46" fill="${COL.lilac}" opacity="${(1 - out).toFixed(3)}"/></g>`;
     return s;
   };
 
   // ================================================================ the server and the lanes
   const serverMk = (F, t) => {
-    let s = `<rect x="${SRV.x0}" y="${SRV.y0}" width="620" height="880" rx="64" fill="${COL.peri}"/><rect x="${SRV.x0 + 20}" y="${SRV.y0 + 20}" width="580" height="840" rx="48" fill="url(#scr)"/>`;
+    let s = `<rect x="${SRV.x0}" y="${SRV.y0}" width="620" height="${SRV.y1 - SRV.y0}" rx="64" fill="${COL.peri}"/><rect x="${SRV.x0 + 20}" y="${SRV.y0 + 20}" width="580" height="${SRV.y1 - SRV.y0 - 40}" rx="48" fill="url(#scr)"/>`;
     s += wt(F, SRV.cx, SRV.y0 + 112, 'Server', 72, COL.label, { w: 700 });
     const led = .55 + .45 * Math.sin(t * 6);
     s += `<circle cx="${SRV.x1 - 52}" cy="${SRV.y0 + 58}" r="14" fill="${COL.white}" opacity="${led.toFixed(2)}"/>`;
@@ -244,7 +249,7 @@ SCENES.reel = S => {
       if (t < cDont + .3) s += chipAt(F, x, y, { s: (u < 1 ? pul : 1) * (1 + .5 * u) * (1 - .5 * gone), op: 1 - gone });
     }
     // "the server checks": a lilac scan line sweeps the server screen until it finds the key
-    if (t >= cServer && t < cSeen) { const u = ((t - cServer) * 1.6) % 1; s += K.R(1180, 640 + 660 * u, 560, 8, 4, COL.lilac, 'opacity=".75"'); }
+    if (t >= cServer && t < cSeen) { const u = ((t - cServer) * 1.6) % 1; s += K.R(1180, 640 + 560 * u, 560, 8, 4, COL.lilac, 'opacity=".75"'); }
     // the SEEN stamp on the server, slammed on "seen"
     if (t >= cSeen && t < cDont) {
       const k = clamp((t - cSeen) / .2), sc = lerp(2.8, 1, ease.o4(k)), ex = seg(t, cDont - .05, .2, ease.io2);
@@ -278,7 +283,8 @@ SCENES.reel = S => {
       const k = pop(t, cConstraint - .45, .4), win = t >= RACE_A + .62;
       s += G(clamp(k * 2), K.R(SLOT.x, SLOT.y, SLOT.w, SLOT.h, 26, COL.deep, `stroke="${win ? COL.white : COL.lilac}" stroke-width="${win ? 9 : 6}" ${win ? '' : `stroke-dasharray="16 12" stroke-dashoffset="${f2(-t * 60)}"`}`) +
         // Why: the slot breathes and sends out rings while it waits, so the "unique constraint" beat is never a still frame
-        [0, .5].map(o => { const u = ((t - cConstraint + .45) * 1.1 + o) % 1; return K.ring(SRV.cx, SLOT.y + 55, 70 + 150 * u, COL.lilac, 6, .5 * (1 - u)); }).join('') +
+        // Why: the rings stay inside the server box (clipped to its screen) so they never reach the caption pill below it
+        `<clipPath id="srvClip"><rect x="${SRV.x0 + 20}" y="${SRV.y0 + 20}" width="580" height="${SRV.y1 - SRV.y0 - 40}" rx="48"/></clipPath><g clip-path="url(#srvClip)">` + [0, .5].map(o => { const u = ((t - cConstraint + .45) * 1.1 + o) % 1; return K.ring(SRV.cx, SLOT.y + 55, 70 + 150 * u, COL.lilac, 6, .5 * (1 - u)); }).join('') + '</g>' +
         wt(F, SRV.cx, SLOT.y - 24, 'UNIQUE', 60, COL.lilac, { w: 700, m: 1 }), { cx: SRV.cx, cy: SLOT.y + 55, s: .7 + .3 * k });
     }
     if (t >= RACE_A - .3 && t < cOne1 - .3) {
@@ -357,6 +363,7 @@ SCENES.reel = S => {
   const TRIPLE = { lines: [{ s: 'ONE TAP', a: cOne1 }, { s: 'ONE KEY', a: cOne2 }, { s: 'ONE CHARGE', a: cOne3 }], out: cSave - .08, y: 860, fs: 170 };
 
   // ================================================================ the money counter (top slot) and the hook title
+  // Why: the money counter sits 22 px lower (baseline 442) so it clears the docked topic label (x 60-360, y 254-320)
   const counter = t => {
     let v = null, col = COL.white, a0 = 0;
     if (t >= cThrough && t < tFix) { v = 32; a0 = cThrough; if (t >= cAgain) { v = 32 + Math.round(32 * seg(t, cAgain, .35, ease.lin)); col = COL.coral; a0 = cAgain; } }
@@ -365,20 +372,21 @@ SCENES.reel = S => {
     // Why: "LOST" takes the top slot for its moment, above the server, so the counter steps aside
     const hideL = seg(t, cLost - .05, .1) * (1 - seg(t, cLost + .8, .2));
     const k = pop(t, a0, .4), sc = .45 + .55 * k, out = Math.max(hideL, t >= cOne1 - .3 ? seg(t, cOne1 - .3, .2) : 0);
-    return G(clamp((t - a0) / .06) * (1 - out), K.T(540, 420, '$' + v + '.00', 150, col, { a: 'middle', w: 700 }), { cx: 540, cy: 370, s: sc });
+    return G(clamp((t - a0) / .06) * (1 - out), K.T(540, 442, '$' + v + '.00', 150, col, { a: 'middle', w: 700 }), { cx: 540, cy: 392, s: sc });
   };
+  // Why: the title is 116 px (was 128) and sits at y 484 so the topic chip owns y 262-374 above it (lesson d); the world is pushed down in the hook (see wy)
   const titleMk = t => {
     if (t >= cSofia) return '';
-    const fs = Math.floor(128 * Math.min(1, 860 / W('Charged twice.', 128, { w: 700 }))), ex = seg(t, cTwice, .25, ease.io2);
-    const sc = (t < .35 ? lerp(1.1, 1, ease.o3(t / .35)) : 1) * (1 + .09 * bump(t, cBank, .3)) * (1 + .5 * ex);
-    return G(1 - ex, `<text x="540" y="420" font-size="${fs}" font-weight="700" fill="${COL.white}" text-anchor="middle" stroke="${COL.bg}" stroke-width="12" paint-order="stroke" stroke-linejoin="round" letter-spacing="-3">Charged <tspan fill="${COL.coral}">twice.</tspan></text>`, { cx: 540, cy: 380, s: sc, ty: -50 * ex });
+    const fs = Math.floor(116 * Math.min(1, 860 / W('Charged twice.', 116, { w: 700 }))), ex = seg(t, cTwice, .25, ease.io2);
+    const sc = (t < .35 ? lerp(1.1, 1, ease.o3(t / .35)) : 1) * (1 + .09 * bump(t, cBank, .3)) * (1 + .2 * ex);
+    return G(1 - ex, `<text x="540" y="494" font-size="${fs}" font-weight="700" fill="${COL.white}" text-anchor="middle" stroke="${COL.bg}" stroke-width="12" paint-order="stroke" stroke-linejoin="round" letter-spacing="-3">Charged <tspan fill="${COL.coral}">twice.</tspan></text>`, { cx: 540, cy: 454, s: sc, ty: 20 * ex });
   };
 
   // ================================================================ the last lines: save prompt with a bookmark
   const saveMk = (F, t) => {
     if (t < cSave - .02 || t >= cEnd) return '';
     const k = pop(t, cSave, .5), fall = 1 - clamp(k > 1 ? 1 : k);
-    let s = G(clamp((t - cSave) / .08), `<path d="M470 360H610V600L540 540L470 600Z" fill="${COL.white}" stroke="${COL.peri}" stroke-width="10" stroke-linejoin="round"/>`, { ty: -240 * fall, cx: 540, cy: 480, s: 1.5 });
+    let s = G(clamp((t - cSave) / .08), `<path d="M470 360H610V600L540 540L470 600Z" fill="${COL.white}" stroke="${COL.peri}" stroke-width="10" stroke-linejoin="round"/>`, { ty: 70 - 240 * fall, cx: 540, cy: 480, s: 1.5 });   // Why: +70 px so the bookmark's top corner clears the docked topic label (IDEMPOTENCY is wide, ends x 450)
     const lines = [['Save this', cSave], ['before you', cBefore], ['build checkout.', cBuild]];
     lines.forEach(([l, a], i) => { const kk = pop(t, a, .4), y = 860 + i * 150; s += G(clamp((t - a) / .07), K.T(540, y, l, 112, i === 2 ? COL.lilac : COL.white, { a: 'middle', w: 700 }), { cx: 540, cy: y - 36, s: .5 + .5 * kk, ty: 30 * (1 - kk) }); });
     return s;
@@ -388,12 +396,15 @@ SCENES.reel = S => {
   const DEFS = `<defs><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL.indigo}"/><stop offset=".55" stop-color="${COL.deep}"/></linearGradient></defs>`;
   S.draw((t, Gl) => {
     if (t >= cEnd) return '';
-    const F = frame(t), dy = COVER ? 44 : 0;
+    // Why: the cover is the frame at 1.6 s as it plays (chip, title and phone must keep the spacing the video has), so no cover-only shift any more
+    const F = frame(t), dy = 0;
     const scrim = t >= cOne1 - .35 ? .86 * seg(t, cOne1 - .35, .25) : 0;
     let s = DEFS + `<g transform="translate(${f2(F.sx)} ${f2(F.sy + dy)})">`;
     s += tunnelMk(t);
     if (t < cSave - .05) {
-      s += `<g transform="translate(540 ${FY}) scale(${F.z.toFixed(4)}) translate(-540 ${-FY}) translate(${f2(-F.cam)} 0)">${worldMk(F, t)}</g>`;
+      // Why: the hook phone starts 55 px lower so the title fits between the topic chip and the phone; it slides up as "Sofia" starts the story
+      const wy = 55 * (1 - seg(t, cSofia - .15, .3, ease.io2));
+      s += `<g transform="translate(0 ${f2(wy)}) translate(540 ${FY}) scale(${F.z.toFixed(4)}) translate(-540 ${-FY}) translate(${f2(-F.cam)} 0)">${worldMk(F, t)}</g>`;
       if (scrim > .01) s += `<rect x="-20" y="-20" width="1120" height="1960" fill="#0b0b12" opacity="${scrim.toFixed(3)}"/>`;
       s += titleMk(t) + counter(t);
       for (const k of KINS) s += kin(t, k);
@@ -401,6 +412,28 @@ SCENES.reel = S => {
     }
     s += saveMk(F, t);
     return s + '</g>';
+  });
+
+  // ================================================================ topic chip (REEL-BRIEF lesson d): the viewer must know the topic from frame 0
+  // Why: the reel opened on the problem but never named the subject; a viewer saw the crash and not what it teaches. The chip is
+  // big (and in the cover at 1.6 s) while the hook plays, then docks as a small label top-left so a late joiner still sees it.
+  const TOPIC = 'IDEMPOTENCY';
+  const CHIP_BIG = 72, CHIP_DOCK = 42;  // px: the brief wants >= 64 big and >= 40 docked
+  const CHIP_HOLD = 2.6, CHIP_MOVE = .4;     // s: held >= 2.5 s, then docks during the next cut so the move is hidden in motion
+  const CHIP_Y = 262, CHIP_DOCK_Y = 254;     // px: both below the top safe zone (y >= 250); the hook text sits under the big chip
+  // Why: lilac caps on the indigo card with the globe's periwinkle rim is the palette's one accent-on-card pairing; it is an HTML
+  // layer above the SVG so the camera shake and whip pans never move it (a label that wobbles is harder to read).
+  const topicChip = S.mk(TOPIC, 'width:max-content;z-index:25;white-space:nowrap;font:700 72px/1 var(--sans);letter-spacing:.08em;color:#E8D2FF;background:#2C3355;border:3px solid #7E86B8;border-radius:999px;padding:.26em .4em .26em .55em');
+  S.each(t => {
+    const k = ease.io3(clamp((t - CHIP_HOLD) / CHIP_MOVE)), fs = lerp(CHIP_BIG, CHIP_DOCK, k);
+    topicChip.style.fontSize = fs.toFixed(2) + 'px';
+    // Why: the docked label is a thin strip (8 px padding) so it stays clear of the kinetic words that start near y 330 in later scenes
+    const pv = lerp(.26 * CHIP_BIG, 8, k); topicChip.style.paddingTop = topicChip.style.paddingBottom = pv.toFixed(1) + 'px';
+    // Why: left is the centre-aligned big position easing into the left margin (x 60), so measure the chip at its current size
+    const w = topicChip.offsetWidth;
+    topicChip.style.left = lerp(540 - w / 2, 60, k).toFixed(1) + 'px'; topicChip.style.top = lerp(CHIP_Y, CHIP_DOCK_Y, k).toFixed(1) + 'px';
+    // Why: the end card names the topic itself in big type, so the dock label fades out as the card arrives
+    const o = 1 - clamp((t - cEnd) / .25); topicChip.style.opacity = o.toFixed(3); topicChip.style.visibility = o < .004 ? 'hidden' : 'visible';
   });
 
   // ================================================================ end card: wordmark, address, topic line, link in bio

@@ -145,7 +145,8 @@ SCENES.reel = S => {
   // ================================================================ scene 2-5: the cause (7 PM, 10,000 phones, one menu, Redis, TTL, miss, flood, crash)
   const STRIP_Y = 580, strip = j => 540 + (j - 5.5) * 82;   // 12 phones in a row stand for the 10,000
   const RD = { x0: 100, x1: 980, cy: 850, h: 240 };         // the Redis box
-  const DB = { cx: 540, cy: 1175, w: 600, h: 300, ry: 70 };   // the database in the stack
+  // Why: 280 tall at cy 1160 puts the database's bottom edge at ~1305, >= 24 px above the caption pill (top ~1331); it was touching it
+  const DB = { cx: 540, cy: 1160, w: 600, h: 280, ry: 70 };   // the database in the stack
   const DB_TOP = DB.cy - DB.h / 2 + DB.ry + 10;             // where dots land on the database
   const CHIP = { cx: 685, w: 400, h: 110 };                  // the cached copy inside Redis
 
@@ -399,7 +400,8 @@ SCENES.reel = S => {
     const dk = pop(t, W3 + .05, .5);
     let db = cyl('pd', D.cx, D.cy, D.w, D.h, { ry: D.ry, label: 'Database' });
     db += G(1, T(D.cx, D.cy + 78, newp ? '$16' : '$14', 150, COL.white, { m: 1, halo: .05 }), { cx: D.cx, cy: D.cy + 30, sy: Math.max(.02, flip), s: 1 + .1 * bump(t, cPrice + .22, .35) });
-    if (t >= cPrice && t < cPrice + .8) { const u = (t - cPrice) / .8; db += K.ring(D.cx, D.cy + 30, 120 + 260 * ease.o3(u), COL.peri, 12 * (1 - u), .9 * (1 - u)); }
+    // Why: the ripple is faded out above the caption pill (y 1331-1431) by a mask so it never runs behind the caption
+    if (t >= cPrice && t < cPrice + .8) { const u = (t - cPrice) / .8; db += `<defs><linearGradient id="fadeG" gradientUnits="userSpaceOnUse" x1="0" y1="1230" x2="0" y2="1295"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fadeM" maskUnits="userSpaceOnUse" x="-300" y="0" width="1700" height="2000"><rect x="-300" y="0" width="1700" height="2000" fill="url(#fadeG)"/></mask></defs><g mask="url(#fadeM)">${K.ring(D.cx, D.cy + 30, 120 + 260 * ease.o3(u), COL.peri, 12 * (1 - u), .9 * (1 - u))}</g>`; }
     s += G(clamp(dk * 2), db, { cx: D.cx, cy: D.cy, s: .6 + .4 * dk });
     // the ghost "overwrite" arrow (dashed, from the database up to Redis) with a white cross over it
     if (t >= cDont) {
