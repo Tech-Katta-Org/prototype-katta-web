@@ -7,7 +7,7 @@ One reel per syllabus article (`context/14-SYLLABUS.md`), free and paid alike, p
 | x1 | (extra) OSI model | `osi-model-reel` | posted |
 | x2 | (extra) Networking layers | `network-layers-reel` | ready |
 | 1 | 01.01 `request-travels`: How a request travels | `request-travels-reel` | ready |
-| 2 | 01.02 `numbers-estimation`: Numbers and estimation | `numbers-estimation-reel` | todo |
+| 2 | 01.02 `numbers-estimation`: Numbers and estimation | `numbers-estimation-reel` | building |
 | 3 | 01.04 `data-modelling`: Data modelling | `data-modelling-reel` | todo |
 | 4 | 02.02 `indexes`: Indexes | `indexes-reel` | todo |
 | 5 | 03.01 `caching`: Caching | `caching-reel` | ready |
