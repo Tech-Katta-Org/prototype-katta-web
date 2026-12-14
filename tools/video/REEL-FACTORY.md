@@ -83,3 +83,42 @@ Decisions behind this, all from the owner on 2026-12-14:
 - **Quality first.**
   - A reel that fails review stays `building` and is finished next run; it is never rushed out.
   - If the queue has no `ready` reel at a posting time, that slot is skipped.
+
+## Growth plan (owner, 2026-12-15: "two weeks, surprise me with followers and views")
+
+Claude owns this plan. The goal is real followers and views through better reels and better distribution.
+
+**Never:**
+- bought followers, likes or views;
+- follow/unfollow or mass-comment bots;
+- engagement pods;
+- spam hashtags;
+- anything against Instagram's rules.
+
+These get the account throttled or banned.
+
+**Every post:**
+1. **Hook and topic.** The topic chip and a moving problem in frame 0. The first 3 s decide reach.
+2. **Caption written for search.** Instagram search reads captions.
+   - The first line is the hook plus the topic in plain words, e.g. "Caching: your cache just took down your database".
+   - Then 2–3 short lines of value, then a question that invites a comment.
+   - Then 3–5 specific hashtags (#systemdesign, #backend, #softwareengineering, plus the topic). Never 30.
+3. **Shareable ending.**
+   - The save prompt stays.
+   - Add "Send this to a teammate who…" where it fits; shares and saves are the signals that push reach.
+   - The end card loops cleanly back to the start.
+4. **First comment:** a question, posted right away.
+5. **Story:** share the reel to the account's story right after posting (`publish_instagram.sh --story`). Followers see it twice.
+6. **Series name.** Every reel is part of "System design in 30 seconds". The cover keeps one consistent look, so the grid reads as a series and profile visitors binge.
+
+**Every run:**
+7. **Reply to every new comment** within the run, in Claude's own words: helpful, short, ending with a question when natural. Do it with `ig_comments.sh`. Never canned or identical replies.
+8. **Read the numbers** with `ig_insights.sh`: views, reach, saves, shares, average watch time, follows per reel.
+   - Log them in `INSIGHTS.md`. The numbers stay out of the context repo, which is the owner's rule; this file is in prototype-katta-web, which is fine for performance metrics of public posts.
+   - Learn which hooks, topics and lengths hold attention, and write the lesson into `REEL-BRIEF.md`.
+
+**Posting times:** 10:07, 15:07 and 20:07 IST to start. After a week, move them to the hours the account's own insights show the audience is active.
+
+**Weekly** (Monday 10:07 run):
+- Send the owner a short growth report: followers, total views, best reel and why, and what changes next week.
+- Also tell the owner about profile items only they can change, such as the bio, a profile photo and Highlights.
