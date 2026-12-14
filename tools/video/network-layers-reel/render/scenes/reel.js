@@ -115,7 +115,7 @@ SCENES.reel = S => {
 
   // ================================================================ kinetic words in the top slot (one at a time, baseline 452)
   // Why: the owner wants each beat's key words to land huge and leave; they all share one slot so two texts never overlap.
-  const SLOT_B = 452;
+  const SLOT_B = 482;   // 30 px lower than v3a so the words keep a clear gap under the docked topic label
   const slotItem = (t, it) => {
     const a = it.a, b = Math.max(it.b, a + .4), ex = seg(t, b - .1, .12, ease.io2); if (t < a || ex >= 1) return '';
     const fs0 = it.fs || 190, w = W(it.s, fs0, { w: 700 }), fs = Math.floor(fs0 * Math.min(1, 830 / w)), k = pop(t, a, .38);
@@ -166,14 +166,15 @@ SCENES.reel = S => {
   // rest of the reel, so someone who joins late still knows what the reel teaches.
   const TOPIC = 'NETWORKING LAYERS', TLS_ = 4, TFS = 64;
   const tTw = W(TOPIC, TFS, { w: 700 }) + TLS_ * TOPIC.length, tPad = 44, tPillW = tTw + 2 * tPad, tPillH = 96, tPillX = 540 - tPillW / 2, tPillY = 254, tBase = tPillY + 70;
-  const tDock = 2.55;   // the big chip is up for at least 2.5 s
+  const tDock = Math.max(2.55, cSofia - .5);   // the big chip is up for at least 2.5 s, and docks just before the hook leaves
   const topicMk = t => {
     if (t >= cEnd - .05) return '';
-    const u = seg(t, tDock, .3, ease.io3), pk = t < .3 ? lerp(1.05, 1, ease.o3(t / .3)) : 1;
+    // Why: the pill fades out first (0.15 s), then the bare text slides and shrinks to the corner, so the text never slides out of a half-faded pill
+    const fade = seg(t, tDock, .15, ease.o2), u = seg(t, tDock + .12, .3, ease.io3), pk = t < .3 ? lerp(1.05, 1, ease.o3(t / .3)) : 1;
     const x0 = tPillX + tPad, txt = `<text x="${f2(x0)}" y="${f2(tBase)}" font-size="${TFS}" font-weight="700" fill="${COL.lilac}" letter-spacing="${TLS_}">${TOPIC}</text>`;
     // docked: the text alone, scaled to 40 px, anchored just inside the left of the safe area (x 78 leaves room for the shake), baseline 294
     const sc = lerp(1, 40 / TFS, u), tx = lerp(0, 78 - x0, u), ty = lerp(0, 294 - tBase, u);
-    return G(1 - u, K.R(tPillX, tPillY, tPillW, tPillH, tPillH / 2, COL.indigo), { cx: 540, cy: tPillY + tPillH / 2, s: pk }) + G(1, txt, { cx: x0, cy: tBase, s: sc * (u < 1 ? pk : 1), tx, ty });
+    return G(1 - fade, K.R(tPillX, tPillY, tPillW, tPillH, tPillH / 2, COL.indigo), { cx: 540, cy: tPillY + tPillH / 2, s: pk }) + G(1, txt, { cx: x0, cy: tBase, s: sc * (u < 1 ? pk : 1), tx, ty });
   };
 
   // ================================================================ Sofia's phone, the finger and the Order button
@@ -204,6 +205,7 @@ SCENES.reel = S => {
   const ENV = { x: 200, y: 790, w: 680, h: 494, fh: 150, cx: 540, cy: 1037 };
   const CHX = 240, CHW = 600, CHIPS = { mac: { y: 962, h: 76, key: 'MAC' }, ip: { y: 1050, h: 140, key: 'IP' }, port: { y: 1202, h: 70, key: 'PORT' } };
   const VX = CHX + 26 + Math.max(...Object.values(CHIPS).map(c => W(c.key, 56, { w: 700 }))) + 26;   // the value column starts right of the widest key
+  const MAC = '3c:22:fb:01:9a:4e';   // a full 6-byte MAC (owner review), the Wi-Fi's one thing to read
   const fromAddr = t => (t < cPublic - .05 ? '192.168.1.20' : '198.51.100.7');
   // one label chip: lit (white, glowing), dimmed (the spotlight is elsewhere) or normal
   const chipMk = (t, id, st) => {
@@ -212,7 +214,13 @@ SCENES.reel = S => {
     if (lit > .01) s += K.R(CHX - 18, c.y - 18, CHW + 36, c.h + 36, 38, COL.white, `opacity="${(.24 * lit + .3 * (st.flash || 0)).toFixed(3)}"`);
     s += K.R(CHX, c.y, CHW, c.h, 22, mix(COL.peri, COL.white, .9 * lit), lit > .01 ? `stroke="#FFFFFF" stroke-width="${f2(5 * lit)}"` : '');
     s += TX(CHX + 26, c.key === 'IP' ? cy + 20 : cy + 20, c.key, 56, COL.deep, { a: 'start' });
-    if (id === 'mac') s += TX(VX, cy + 20, '3c:22:fb:01', 56, COL.deep, { a: 'start', w: 600 });
+    if (id === 'mac') {
+      // Why: the full 6-byte MAC is 17 characters, so it starts right after its short key and shrinks to fit one line (never below 40 px)
+      const mx = CHX + 26 + W('MAC', 56, { w: 700 }) + 24, avail = CHX + CHW - 20 - mx, fsM = Math.max(40, Math.min(56, Math.floor(56 * avail / W(MAC, 56, { w: 600 }))));
+      // Why: MAC addresses are rewritten at every hop, so after the first router (the 12-router run) the row stops showing Sofia's MAC
+      const rew = t >= tRowIn, txt = rew ? 'rewritten each hop' : MAC, fsT = rew ? Math.max(40, Math.min(56, Math.floor(56 * avail / W(txt, 56, { w: 600 })))) : fsM;
+      s += TX(mx, cy + fsT * .36, txt, fsT, COL.deep, { a: 'start', w: 600 });
+    }
     if (id === 'port') s += TX(VX, cy + 20, ':443', 56, COL.deep, { a: 'start', w: 600 });
     if (id === 'ip') {
       // Why: the IP rows are the longest text on the envelope, so this chip starts its values right after its short key ("IP") to fit 56 px
@@ -241,14 +249,16 @@ SCENES.reel = S => {
     const sy = lerp(1, -.5, ease.io3(open)), sealOp = 1 - clamp(open * 4);
     let fl = `<path d="M${E.x} ${E.y}H${E.x + E.w}L540 ${E.y + E.fh}Z" fill="${open > .5 ? COL.indigo : COL.flap}" stroke="${COL.coral}" stroke-width="8" stroke-linejoin="round"/>`;
     s += `<g transform="translate(0 ${E.y}) scale(1 ${sy.toFixed(3)}) translate(0 ${-E.y})">${fl}</g>`;
-    if (sealOp > .01) s += G(sealOp, TX(540, E.y + 70, 'SEALED', 56, COL.label, { w: 700 }) + `<circle cx="540" cy="${E.y + 128}" r="34" fill="${COL.coral}"/>` + lockMk(540, E.y + 130, .22, 0, COL.deep, COL.coral));
+    if (sealOp > .01) s += G(sealOp, TX(540, E.y + 70, 'SEALED', 56, COL.label, { w: 700 }) + `<circle cx="540" cy="${E.y + 128}" r="34" fill="${COL.coral}"/>` + lockMk(540, E.y + 130, .22, 0, COL.deep, COL.coral) +
+      // Why: the HTTPS tag says why routers cannot read the URL: it travels inside TLS
+      chipRect(770, E.y + 118, 160, 56, COL.lilac) + TX(770, E.y + 118 + 44 * .36, 'HTTPS', 44, COL.deep));
     return s;
   };
   // the pose of the big envelope: bursts out of the phone, floats, then shrinks onto the start of the router row
   const envPose = t => {
     const pe = pop(t, cOrder + .06, .55), ee = seg(t, cOrder + .06, .45, ease.o3), u1 = seg(t, tRowIn, .4, ease.io3);
     const baseTy = (1 - ee) * (900 - ENV.cy) + 5 * Math.sin(t * 2.2), baseS = lerp(.3, 1, pe);
-    return { tx: lerp(0, ROW.x0 - 540, u1), ty: lerp(baseTy, ROW.ey - ENV.cy, u1), s: lerp(baseS, .17, u1), chips: 1 - clamp(u1 * 2.5), u1 };
+    return { tx: lerp(0, START.x - 540, u1), ty: lerp(baseTy, START.y - ENV.cy, u1), s: lerp(baseS, .17, u1), chips: 1 - clamp(u1 * 2.5), u1 };
   };
   const bigEnvMk = t => {
     if (t < cOrder + .05 || t >= tRowIn + .75) return '';
@@ -257,41 +267,46 @@ SCENES.reel = S => {
   };
 
   // ================================================================ the machine row (above the envelope): name and layer, glowing while it reads
-  const MC = { cy: 595, ix: 235, nx: 450 };
+  const MC = { cy: 612, ix: 235, nx: 450 };   // 17 px lower to keep the machine row clear of the lowered kinetic words
   // the machine pops in on its cue, swaps out when the next arrives; lit = the spotlight is on what it reads
   const machineMk = (t, kind, a, b, lit, name, sub) => {
     const k = pop(t, a, .45), out = seg(t, b - .05, .15, ease.io2); if (t < a || out >= 1) return '';
     const L = lit ? seg(t, lit, .25) : 0, o = { t, glow: L };
     const icon = kind === 'ap' ? apIcon(MC.ix, MC.cy, .9, o) : kind === 'lb' ? lbIcon(MC.ix, MC.cy, .95, o) : routerIcon(MC.ix, MC.cy + 12, .85, o);
-    const txt = TX(MC.nx, MC.cy - 8, name, 72, COL.white, { a: 'start', stroke: 1 }) + TX(MC.nx, MC.cy + 62, sub, 56, COL.label, { a: 'start', w: 600 });
+    const txt = TX(MC.nx, MC.cy - 8, name, 72, COL.white, { a: 'start', stroke: 1 }) + TX(MC.nx, MC.cy + 62, sub, Math.floor(56 * Math.min(1, (1000 - MC.nx) / W(sub, 56, { w: 600 }))), COL.label, { a: 'start', w: 600 });
     return G(clamp(k * 2) * (1 - out), icon + txt, { cx: 540, cy: MC.cy, s: .5 + .5 * k, ty: (1 - k) * 30 });
   };
   const machinesMk = t => machineMk(t, 'ap', cWifi, cRouter1, cReads0, 'Wi-Fi', 'layer 2') + machineMk(t, 'router', cRouter1, tRowIn + .1, cReads1, 'router', 'layer 3') +
-    machineMk(t, 'lb', cOnly, tSplit - .1, cOpens - .2, 'load balancer', 'layer 7');
+    machineMk(t, 'lb', cOnly, tSplit - .1, cOpens - .2, 'load balancer', 'layer 7 \u00b7 ends TLS');
 
   // ================================================================ a dozen routers: the envelope zips, the TTL counts down
   // Why: 12 routers cost 12 ticks, so TTL ends at 64 - 12 = 52 exactly when the envelope leaves the twelfth (drawn to scale, no cheating).
-  const ROW = { x0: 100, dx: 80, ry: 655, ey: 575 };
-  const tS = cDozen + .25, tE = cHop + .1, tRowOut = tL0 - .1;   // the row leaves just before the loop appears so the two scenes never overlap
+  // Why: a 2 x 6 snake of 110 px routers (row 1 left to right, row 2 right to left) is much bigger than a 12-in-a-line row and keeps the path order obvious.
+  const RP = Array.from({ length: 12 }, (_, i) => { const row = i < 6 ? 0 : 1, col = i < 6 ? i : 11 - i; return { x: 150 + col * 156, y: row ? 790 : 620 }; });
+  const EP = RP.map(p => ({ x: p.x, y: p.y - 75 }));   // the envelope rides 75 px above each router
+  const START = EP[0];
+  // Why: the twelfth router must be passed (TTL 52) well before the loop scene replaces the number, so 52 is held on screen for about half a second
+  const tS = cDozen + .25, tE = cHop - .25, tRowOut = tL0 - .1;   // the row leaves just before the loop appears so the two scenes never overlap
   const passT = i => lerp(tS, tE, i / 11);   // the time the envelope is over router i
   const ttlRow = t => 64 - Array.from({ length: 12 }, (_, i) => passT(i)).filter(a => t >= a - 1e-6).length;
   const miniEnv = (x, y) => K.R(x - 52, y - 37, 104, 74, 12, COL.envBody, `stroke="${COL.coral}" stroke-width="7"`) + K.path(`M${f2(x - 50)} ${f2(y - 35)}L${f2(x)} ${f2(y + 4)}L${f2(x + 50)} ${f2(y - 35)}`, COL.coral, 6);
   const rowMk = t => {
     if (t < tRowIn || t >= tRowOut + .2) return '';
     const inn = seg(t, tRowIn + .1, .3), out = 1 - seg(t, tRowOut, .15, ease.io2);
-    let s = K.path(`M${ROW.x0} ${ROW.ry}H${ROW.x0 + 11 * ROW.dx}`, COL.indigo, 10, 'stroke-dasharray="4 18"');
+    let s = K.path('M' + RP.map(p => f2(p.x) + ' ' + f2(p.y)).join('L'), COL.indigo, 10, 'stroke-dasharray="4 18"');
     for (let i = 0; i < 12; i++) {
-      const x = ROW.x0 + i * ROW.dx, dt = t - passT(i), lit = dt >= 0 && dt < .45 ? 1 - dt / .45 : 0, seen = dt >= 0;
-      let r = K.path(`M${x - 14} ${ROW.ry - 14}L${x - 20} ${ROW.ry - 38}M${x + 14} ${ROW.ry - 14}L${x + 20} ${ROW.ry - 38}`, COL.peri, 6);
-      r += K.R(x - 32, ROW.ry - 16, 64, 36, 10, mix(COL.peri, COL.white, .9 * lit));
-      r += `<circle cx="${x}" cy="${ROW.ry + 2}" r="5" fill="${seen ? COL.white : COL.deep}"/>`;
-      s += G(seen ? 1 : .5, r, { cx: x, cy: ROW.ry, s: 1 + .25 * lit });
+      const { x, y } = RP[i], dt = t - passT(i), lit = dt >= 0 && dt < .45 ? 1 - dt / .45 : 0, seen = dt >= 0;
+      let r = K.path(`M${x - 26} ${y - 26}L${x - 36} ${y - 66}M${x + 26} ${y - 26}L${x + 36} ${y - 66}`, COL.peri, 9);
+      r += K.R(x - 55, y - 30, 110, 60, 18, mix(COL.peri, COL.white, .9 * lit));
+      r += `<circle cx="${x}" cy="${y + 4}" r="8" fill="${seen ? COL.white : COL.deep}"/>`;
+      s += G(seen ? 1 : .5, r, { cx: x, cy: y, s: 1 + .18 * lit });
     }
-    // the small envelope rides above the row with a hop between routers
-    const u = clamp((t - tS) / (tE - tS)), ex = ROW.x0 + u * 11 * ROW.dx, ey = ROW.ey - (u > 0 && u < 1 ? 16 * Math.abs(Math.sin(Math.PI * u * 11)) : 0);
+    // the small envelope hops from router to router along the snake
+    const f = clamp((t - tS) / (tE - tS)) * 11, i0 = Math.min(Math.floor(f), 10), fr = f - i0;
+    const ex = lerp(EP[i0].x, EP[i0 + 1].x, fr), ey = lerp(EP[i0].y, EP[i0 + 1].y, fr) - (f > 0 && f < 11 ? 18 * Math.abs(Math.sin(Math.PI * fr)) : 0);
     s += G(seg(t, tRowIn + .2, .2), miniEnv(ex, ey));
     // label: what these routers read
-    s += G(inn, TX(540, 800, 'reads the address only', 60, COL.label, { w: 600 }));
+    s += G(inn, TX(540, 905, 'reads the address only', 60, COL.label, { w: 600 }));
     return G(inn * out, s);
   };
   // the big TTL number: 64 -> 52 across the row, then 3 -> 0 in the loop; ticks bump it
@@ -303,7 +318,7 @@ SCENES.reel = S => {
     const lastTick = inLoop ? [0, 1, 2, 3].map(loopTick).filter(a => t >= a).pop() : [...Array(12).keys()].map(passT).filter(a => t >= a).pop();
     const bmp = lastTick === undefined ? 0 : bump(t, lastTick, .28), dead = inLoop && t >= cDie;
     const inn = seg(t, tRowIn + .1, .3), out = 1 - seg(t, cOnly - .3, .18, ease.io2);
-    const s = TX(540, 945, 'TTL: -1 per hop', 64, COL.label, { w: 600 }) + TX(540, 1250, val, 330, dead ? COL.coral : COL.white, { m: 1, stroke: 1, sw: .05 });
+    const s = TX(540, 985, 'TTL: -1 per hop', 64, COL.label, { w: 600 }) + TX(540, 1270, val, 330, dead ? COL.coral : COL.white, { m: 1, stroke: 1, sw: .05 });
     return G(inn * out, s, { cx: 540, cy: 1100, s: (.7 + .3 * inn) * (1 + .1 * bmp) });
   };
 
@@ -354,20 +369,20 @@ SCENES.reel = S => {
     p += TX(262, y0 + 385, kind === 'router' ? 'router' : 'load balancer', 56, COL.white, { stroke: 1 }) + TX(262, y0 + 445, kind === 'router' ? 'layer 3' : 'layer 7', 56, COL.grey, { w: 600 });
     // the kinetic verdict: CAN'T (coral) or CAN (white), huge
     if (t >= kinCue) { const kk = pop(t, kinCue, .38); p += G(clamp((t - kinCue) / .07), TX(735, y0 + 175, kinWord, Math.floor(180 * Math.min(1, 440 / W(kinWord, 180, { w: 700 }))), kinCol, { stroke: 1, sw: .08 }), { cx: 735, cy: y0 + 110, s: .35 + .65 * kk }); }
-    // the rule chip, then its verdict mark: a coral cross over it (router) or a white tick beside the verdict (load balancer)
-    if (t >= ruleCue) { const kr = pop(t, ruleCue, .4), w = MW(rule, 58) + 60; p += G(clamp((t - ruleCue) / .06), chipRect(735, y0 + 330, w, 120, COL.deep, { stroke: good ? COL.white : COL.grey, sw: 4 }) + TX(735, y0 + 330 + 58 * .35, rule, 58, COL.label, { m: 1 }), { cx: 735, cy: y0 + 330, s: .6 + .4 * kr }); }
+    // the same rule chip in both panels (block /admin), then its verdict mark in the same corner: a thin coral cross (router) or a white tick (load balancer); neither touches the rule's text
+    if (t >= ruleCue) { const kr = pop(t, ruleCue, .4), w = MW(rule, 58) + 60; p += G(clamp((t - ruleCue) / .06), chipRect(735, y0 + 330, w, 120, COL.deep, { stroke: good ? COL.white : COL.coral, sw: 4 }) + TX(735, y0 + 330 + 58 * .35, rule, 58, COL.label, { m: 1 }), { cx: 735, cy: y0 + 330, s: .6 + .4 * kr }); }
     if (t >= markCue) {
       const km = pop(t, markCue, .35);
-      p += good ? G(clamp(km * 2), tick(955, y0 + 105, 46), { cx: 955, cy: y0 + 105, s: .4 + .6 * km }) + slamFx(t, markCue, 955, y0 + 105, COL.white, 160)
-        : G(clamp(km * 2), K.cross(735, y0 + 330, 72, COL.coral, 18), { cx: 735, cy: y0 + 330, s: .4 + .6 * km });
+      p += good ? G(clamp(km * 2), tick(962, y0 + 262, 42), { cx: 962, cy: y0 + 262, s: .4 + .6 * km }) + slamFx(t, markCue, 962, y0 + 262, COL.white, 120)
+        : G(clamp(km * 2), K.cross(962, y0 + 262, 30, COL.coral, 12), { cx: 962, cy: y0 + 262, s: .4 + .6 * km });
     }
     return G(clamp(k * 2), p, { ty: (1 - clamp(k, 0, 1)) * 90 });
   };
   const splitMk = t => {
     const exit = seg(t, cSave - .15, .25, ease.io2);
     if (t < tSplit || exit >= 1) return '';
-    const s = splitPanel(t, PA, tSplit, 'router', "CAN'T", COL.coral, cCant, 'block /orders', tSplit + .3, cURL - .12, false) +
-      splitPanel(t, PBY, cLayer2 - .1, 'lb', 'CAN', COL.white, cCan, 'block /admin', cLayer2 + .1, cCan + .25, true);
+    const s = splitPanel(t, PA, tSplit, 'router', "CAN'T", COL.coral, cCant, 'block /admin', tSplit + .3, cURL - .12, false) +
+      splitPanel(t, PBY, cLayer2 - .1, 'lb', 'CAN', COL.white, cCan, 'block /admin', cLayer2 + .1, cCan + .1, true);
     return G(1 - exit, s);
   };
 
@@ -413,7 +428,7 @@ SCENES.reel = S => {
     const a = pop2(t, cEnd, .5), o = clamp(a * 2);
     endG.style.opacity = o.toFixed(3); endG.style.visibility = o < .004 ? 'hidden' : 'visible';
     endG.style.transform = `scale(${(.9 + .1 * a).toFixed(4)})`; endG.style.transformOrigin = '540px 900px';
-    const b = pop2(t, cEnd + .35, .4); bio.style.opacity = clamp(b).toFixed(3); bio.style.transform = `translateY(${((1 - b) * 30 + 7 * Math.sin((t - cEnd) * 5) * b).toFixed(1)}px)`;   // Why: a small bounce keeps the end card alive for its 2.6 s hold
+    bio.style.opacity = '1'; bio.style.transform = `translateY(${(4 * Math.sin((t - cEnd) * 5)).toFixed(1)}px)`;   // Why: the link pill is part of the card from its first frame (owner review), with a small float so the longer hold is not static
     topic.style.opacity = clamp(pop2(t, cEnd + .18, .4)).toFixed(3);
   });
 

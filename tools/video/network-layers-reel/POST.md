@@ -1,4 +1,4 @@
-# Instagram post: "Which layers does each machine read?" reel (Networking layers)
+# Instagram post: "Your router can't see your order" reel (Networking layers), v3
 
 The reel `out/network-layers-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and
 LinkedIn. The voice is a stand-in until the real voice exists (`README.md`).
@@ -8,10 +8,10 @@ LinkedIn. The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-Your request crosses a dozen machines, and each one reads only the layers it needs.
+Your router can't see your order.
 
-The Wi-Fi access point reads L2, the MAC address. Your home router reads L3 and swaps your private IP for a public one. Every router after it lowers the TTL, so a packet in a loop dies.
-That is why a plain router can't block a URL, but an L7 load balancer can.
+It reads the address and nothing else, and every hop lowers a counter so lost packets die. Only a layer 7 load balancer opens the envelope and reads POST /orders.
+Save this before your next debugging session.
 
 Full lesson: link in bio
 
@@ -21,14 +21,13 @@ Full lesson: link in bio
 ## Settings
 - **Cover:** `out/cover.png`. Check the grid crop (centre 1080x1350) shows the whole hook:
   `ffmpeg -v error -y -i out/cover.png -vf "crop=1080:1350:0:285" out/cover-grid.png`.
-- **Alt text:** "A path of six machines (phone, Wi-Fi access point, home router, a block of twelve routers, load balancer,
-  server) beside a packet card with four rows: L2 frame, L3 IP, L4 TCP, L7 HTTP. A coral dot travels the path and each
-  machine lights only the rows it reads. The access point reads L2. The home router reads L3 and swaps the source address
-  192.168.1.20 for 198.51.100.7. The L2 row is rewritten for the next router. Twelve routers read only L3 while a TTL
-  field counts down from 64 to 52; a small loop of two routers shows TTL reaching 0 and a white cross. A load balancer
-  reads the port at L4, or opens the lock on the L7 row to read POST /orders. The server reads all four rows. A plain
-  router, with the L7 row locked, cannot block /orders (white cross); an L7 load balancer can block /admin (white tick).
-  The full lesson is at tech.katta.cc."
+- **Alt text:** "A router with a closed coral padlock over a blurred note that reads POST /orders, under the text: Your router can't see
+  your order. Sofia taps Order and a sealed envelope leaves her phone with four labels: MAC, IP, port and a sealed flap. The
+  Wi-Fi access point reads only the MAC label; the router reads only the IP label and swaps the from-address 192.168.1.20 for
+  198.51.100.7. The envelope hops through twelve routers while a counter, the TTL, drops from 64 to 52. A lost packet loops
+  between two routers until its TTL reaches 0 and it pops with a white cross. A layer 7 load balancer opens the envelope and
+  reads POST /orders. The router panel shows the rule block /admin with a coral cross; the layer 7 load balancer panel shows the same rule with a white tick.
+  Save this before your next debugging session. tech.katta.cc, Networking layers."
 - **Audio:** the voice-over only (no licensed music).
 - **First comment** (pin it): `Which layer do you reach for first when a request goes missing? Full lesson: link in bio`
 

@@ -9,7 +9,7 @@
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "holdAfterVoice": 2.6
+    "holdAfterVoice": 3.6
   },
   "narration": "Your router has no idea what you ordered. Sofia taps Order. Her Wi-Fi reads one thing: which device is next. Her router reads one thing: the address, and swaps in her home's public one. A dozen routers later, still just the address, and a counter that drops at every hop so lost packets die. Only Uber Eats' layer seven load balancer opens the envelope and reads \"post orders\". So a router can't block a URL. A layer seven load balancer can. Save this before your next debugging session.",
   "display": {
@@ -61,7 +61,7 @@
     {
       "cue": "Sofia",
       "words": "Sofia taps Order.",
-      "visual": "The hook leaves; Sofia's phone with a white Order button; a finger taps it (coral ripple); on 'Order' a coral envelope bursts out of the phone and grows to the hero: four labels on the outside (MAC 3c:22:fb:01, IP to 203.0.113.10 / from 192.168.1.20, PORT :443, a sealed flap with a lock). Kinetic: ORDER."
+      "visual": "The hook leaves; Sofia's phone with a white Order button; a finger taps it (coral ripple); on 'Order' a coral envelope bursts out of the phone and grows to the hero: four labels on the outside (MAC 3c:22:fb:01:9a:4e, IP to 203.0.113.10 / from 192.168.1.20, PORT :443, a sealed flap with a lock). Kinetic: ORDER."
     },
     {
       "cue": "Wi-Fi",
@@ -86,7 +86,7 @@
     {
       "cue": "So a router",
       "words": "So a router can't block a URL. A layer seven load balancer can.",
-      "visual": "Split screen: router with the rule 'block /orders' crossed out in coral (CAN'T); then the load balancer with the rule 'block /admin' ticked in white (CAN)."
+      "visual": "Split screen: router with the rule 'block /admin' marked with a coral cross (CAN'T); then the load balancer with the rule 'block /admin' ticked in white (CAN)."
     },
     {
       "cue": "Save this",

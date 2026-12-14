@@ -1,39 +1,27 @@
-# Reel: "Which layers does each machine read?" (Networking layers)
+# Reel: "Your router can't see your order" (Networking layers), v3 attention
 
-A vertical reel (1080x1920, 30 fps, about 46.6 s) for Instagram, YouTube Shorts and LinkedIn. It follows one request,
-hop by hop, and shows which layers each machine reads. The OSI reel covers what each layer adds; this one covers who
-reads what. `PREPRODUCTION.md` is the source of truth (research, narration, scene table, colours). The words are in
-`scenes.json` (`narration`, used as written), the post is in `POST.md`. It replaces the first, too shallow "four
-envelopes" version of this folder.
+A vertical reel (1080x1920, 30 fps, 34.2 s with the stand-in voice) for Instagram, YouTube Shorts and LinkedIn. Frame 0 shows a
+big router with a coral padlock over a blurred "POST /orders" note, the huge text "Your router can't see your order." and a
+NETWORKING LAYERS topic chip above it (it docks as a small top-left label after 2.55 s and stays to the end card).
+`PREPRODUCTION.md` (v3) is the source of truth; the words are in `scenes.json`, the post in `POST.md`.
 
-**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`), about 45 s of voice and 46.6 s
-with the hold; the real voice will be a little longer. Every picture is cued from a spoken word (`S.cue('...')`), so
-swapping in the real clip re-times it. Never commit `audio/`.
+**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`), 31.6 s of voice. Every picture is cued
+from a spoken word (`S.cue('...')`), so swapping in the real clip re-times it. Never commit `audio/`.
 
 ```
-scenes.json              the narration, the caption chunks (1-4 words, hand-written), "display" (T-T-L is shown as TTL) and the hold
-audio/reel.mp3           the voice-over (stand-in now); audio/reel.words.json has every word's start and end
-render/
-  scenes/reel.js         the whole reel; every time in it is a word cue. One picture from the first frame to the last:
-                           path     six machines on a winding line (phone, access point, home router, a block of 12 routers,
-                                    load balancer, server); the coral dot travels it, the current machine is white-outlined
-                           packet   a card of four rows (L2 frame, L3 IP, L4 TCP, L7 HTTP); only the rows the machine reads
-                                    light up, in the periwinkle family by layer
-                           changes  NAT swap (192.168.1.20 -> 198.51.100.7), MAC rewrite (AP -> next router) and the TTL
-                                    countdown (64 -> 52, one tick per router) are white-highlighted, in Geist Mono
-                           note     the card under the packet says what the lit machine does; it also carries the loop inset
-                                    (TTL 3, 2, 1, 0, white cross) and the two rule cards (plain router: block /orders, crossed;
-                                    L7 load balancer: block /admin, ticked)
-                           lock     on the L7 row: closed (hex text) while the access point and routers hold the packet,
-                                    open for the phone, the L7 load balancer and the server
-                           end card "The full lesson ...": wordmark, tech.katta.cc, "Networking layers", link in bio
-  engine.js, kit.js      frame engine (tracks, captions with word highlight, audit, lint) and drawing helpers; the engine's globe is kept switched off
-  common.css, fonts/     tech.katta.cc's dark theme and the colour scheme of the guide's section 3, Instrument Sans, Geist Mono
-  vendor/                d3-geo and topojson, only loaded because the engine expects them
-  prep_data.js           builds render/data.js and timeline.json (words, caption chunks, frame count)
-  render.js              --png t1,t2 sample frames | --cover | --audit | --lint | --video [--jobs 3]
-  compose.py             normalises the voice (-14 LUFS, true peak under -1 dBTP after AAC), muxes, writes the contact sheet
-out/                     generated, not committed: network-layers-reel.mp4, cover.png, contact-sheet.png
+scenes.json              narration, display ("seven" -> 7), caption chunks, beats (cue + visual), hold after the voice (2.6 s)
+render/scenes/reel.js    the whole reel, one SVG per frame
+                           hook         router + padlock + blurred note, huge title, topic chip
+                           "Sofia"      phone, finger taps Order, a coral envelope bursts out: labels MAC, IP (to / from), PORT, sealed flap
+                           "Wi-Fi"      access point; the spotlight lights only the MAC label, the rest dims
+                           "router"     spotlight jumps to the IP label; on "public" the from-address flips 192.168.1.20 -> 198.51.100.7
+                           "A dozen"    the envelope hops along 12 routers; a huge TTL counts 64 -> 52 (one tick per router)
+                           "so ... die" two routers and a loop; TTL 3 2 1 0; the envelope pops with a white cross
+                           "Only"       the layer 7 load balancer opens the envelope, "POST /orders" slides out in white
+                           split        router: block /admin with a coral cross, load balancer: block /admin ticked (white)
+                           closing      save prompt with a bookmark, end card (tech.katta.cc, Networking layers, link in bio)
+  engine.js, kit.js, common.css, fonts/   the shared frame engine and colour scheme (the globe's palette)
+out/                     generated, not committed: network-layers-reel.mp4, cover.png (frame 0), contact-sheet.png
 ```
 
 `render/data.js`, `render/timeline.json`, `audio/` and `out/` are generated and not committed.
