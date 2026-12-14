@@ -21,6 +21,21 @@ Decisions behind this, all from the owner on 2026-12-14:
 0. **Start.**
    - Pull `context` (read its notices) and this branch (`claude/lucid-dijkstra-3kmrzh`).
    - If a reel is already `building`, continue refining it instead of starting a new one.
+   - **Usage gate (owner, 2026-12-15: "always look at the 5-hour and the weekly limit, then proceed").**
+     1. Read the latest usage with `list_events` on this session, `kinds: ["rate_limit_event"]`.
+        Take `unifiedWindows.five_hour.utilization` and `seven_day.utilization`, plus their `resetsAt`.
+     2. Compute the week's pace, `elapsed = 1 − (seven_day.resetsAt − now) / 7 days`.
+     3. Choose the run mode from the first row that matches:
+
+        | Condition | Mode |
+        |---|---|
+        | weekly ≥ 0.85, or 5-hour ≥ 0.85 | **post-only**: post, comments, insights; no build or agents |
+        | weekly > elapsed + 0.10, or 5-hour ≥ 0.60 | **light**: post, comments, insights, plus at most one agent pass (one fix or one render) |
+        | anything else | **full**: everything below |
+
+     4. Re-check before every agent launch, and drop to a lighter mode as soon as a threshold is crossed.
+     5. The rest of the week belongs to the owner's other work, so the factory never pushes the weekly window past 0.85.
+     6. Put the mode and both figures in the two-line report to the owner. Usage figures go in chat only, never in a repo.
 
 1. **Post (daytime runs only).** Take the first `ready` row of `REEL-QUEUE.md`.
    - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish`.
