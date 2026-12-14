@@ -55,6 +55,10 @@ What each 5-hour run does (all of it subject to the usage gate):
      - Read the latest usage with `list_events` on this session, using `kinds: ["rate_limit_event"]`. Take `unifiedWindows.five_hour.utilization` and `seven_day.utilization`.
      - Run normally until either value reaches **0.95**. From then on, a run only posts and saves insights, and builds nothing until the window resets.
      - Re-check before every build hand-off and every review pass.
+     - **Self-scheduling around resets** (owner, 2026-12-15: "you work automatically; schedule triggers for yourself for limit resets"):
+       - When the 5-hour window reaches 0.95, stop and schedule `send_later` at its `resetsAt` plus 3 minutes, with "resume the factory: continue <reel> from <step>". When the weekly window reaches 0.95, do the same at the weekly `resetsAt`.
+       - A posting slot missed during a limit is posted on resume, but never within 2 hours of another post.
+     - **Use the window, don't waste it.** Usage left in a 5-hour window is lost at its reset. When the 5-hour window is under 0.95 shortly before its reset and the weekly pace allows, use it to build ahead: keep at least 3 article reels `ready`.
      - Put both figures in the two-line report to the owner. They go in chat only, never in a repo.
 
 1. **Post** (the posting task at 12:37, 18:37 and 21:37 IST only). Take the first `ready` row of `REEL-QUEUE.md`.
