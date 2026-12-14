@@ -1,4 +1,4 @@
-# Instagram post: "One tap, sixty-four requests" reel (Timeouts and retries)
+# Instagram post: "1 tap, 64 requests" reel (Timeouts and retries)
 
 The reel `out/retries-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and LinkedIn.
 The voice is a stand-in until the real voice exists (`README.md`).
@@ -8,24 +8,21 @@ The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-One tap on Uber Eats can become 64 requests.
-
-Three layers, each retrying three times: 4 x 4 x 4 calls hit a server that is already struggling. Retry at one layer, wait longer each time with jitter, and retry only errors a retry can fix.
-
+1 tap. 64 requests.
+Three layers, each retrying three times: 4 x 4 x 4 calls hit a server that is already drowning. Retry at one layer, back off with jitter, never retry a bad request.
 Full lesson: link in bio
 
 #systemdesign #backend #softwareengineering #reliability #distributedsystems
 ```
 
 ## Settings
-- **Cover:** `out/cover.png`. Check the grid crop (centre 1080x1350) shows the whole hook:
+- **Cover:** `out/cover.png` (the hook frame: the phone, the counter at 64 and "1 tap. 64 requests."). Check the grid crop (centre 1080x1350):
   `ffmpeg -v error -y -i out/cover.png -vf "crop=1080:1350:0:285" out/cover-grid.png`.
-- **Alt text:** "A call chain from top to bottom: Sofia's phone, the API, the order service and the restaurant service. The
-  restaurant service slows down and each layer times out and retries three times. Four requests leave the phone, each
-  splits into four (16), and each of those into four again (64), pouring into the restaurant service until its load
-  gauge overflows and a white cross lands on it: 64 calls for one tap. Three rules follow: only the phone retries
-  (4 x 1 x 1 = 4), waits grow 1 s, 2 s, 4 s with the clients' retries spread out by jitter, and only timeouts and 503
-  are retried, never a 400 bad request. The restaurant service recovers. The full lesson is at tech.katta.cc."
+- **Alt text:** "A phone with a Track order button, a finger tap and a coral counter racing from 1 to 64 under the huge text 1 tap, 64 requests.
+  Sofia's phone calls the API, the API calls orders and orders calls restaurants. Restaurants slows down, every layer times out and
+  retries three times, so 4 requests become 16 and then 64, flooding the restaurants box until it cracks. The fix: retry at one layer
+  only (64 drops to 4), back off 1, 2, 4 seconds with random jitter that scatters the retries, and never retry a 400 bad request.
+  Save this before your next outage."
 - **Audio:** the voice-over only (no licensed music).
 - **First comment** (pin it): `Which layer of your stack should own the retries? Full lesson: link in bio`
 

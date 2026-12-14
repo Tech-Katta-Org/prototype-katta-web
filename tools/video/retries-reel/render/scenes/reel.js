@@ -1,338 +1,405 @@
-/* The reel, one scene. Every time in it is a word cue from audio/reel.words.json, so the picture follows the voice.
-   One picture carries the whole story (PREPRODUCTION.md section 4): a call chain, top to bottom: Sofia's phone, the API,
-   the order service, the restaurant service. Between two layers sits a band where the requests of that hop stand as
-   dots, so 4 -> 16 -> 64 is seen to multiply, and each layer shows the count it receives in big Geist Mono. At "Three
-   rules" the chain resets into a compact row at the top and the area under it carries one rule at a time.
-   The globe of the template engine is not used (its opacity is 0 for the whole reel). */
+/* The reel, v3 "attention" (PREPRODUCTION.md). Every time in it is a word cue from audio/reel.words.json.
+   Frame 1 is the problem already moving: Sofia's big phone, a finger tap, a coral counter racing to 64 and the huge
+   "1 tap. 64 requests.". Then the phone shrinks to the top of a vertical call chain (API, orders, restaurants) and the
+   top slot carries one huge kinetic word per beat (4, 16, 64 slam in with dots that split between the pills). The fix
+   is a hard cut to calm, then timer bars (1 s, 2 s, 4 s), a clump of retry dots that scatters (jitter), a 400 chip
+   with a white cross, a save prompt and the end card. Everything except the caption pill and the end card is one SVG
+   drawn per frame in S.draw. The globe of the template engine is switched off. */
 SCENES.reel = S => {
-  const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, T, R, g, path, W, Path, cross } = K;
+  const { P, ease, lerp, clamp, GLOBE, COVER } = S, { C, W } = K;
   const cue = (p, o = 0, dt = 0) => S.cue(p, o, dt);
+  const f2 = K.f2;
 
-  // ================================================================ the cues (one per change, all from spoken words)
-  const cSofia = cue("Sofia's"), cCalls0 = cue('calls', 0), cApi = cue('A-P-I', 0), cCalls1 = cue('calls', 1), cOrder = cue('order service'),
-    cCalls2 = cue('calls', 2), cRest = cue('restaurant service', 0), cSlows = cue('slows');
-  const cTimesOut = cue('times out'), cRetries3 = cue('retries three');
-  const cFour = cue('Four tries'), cT1 = cue('times four', 1), cT2 = cue('times four', 2), cStruggle = cue('already struggling');
-  const cThree = cue('Three rules'), cRetryAt = cue('Retry at'), cOneLayer = cue('one layer');
-  const cWaitL = cue('Wait longer'), cLonger = cue('longer'), cOne = cue('one', 3), cTwo = cue('two'), cFourS = cue('four seconds');
-  const cRandom = cue('with random'), cJitter = cue('jitter'), cSo = cue('so clients');
-  const cAnd = cue('And retry'), cOnlyErr = cue('only errors'), cTimeouts = cue('timeouts'), cBusy = cue('server busy'), cNever = cue('never');
-  const cFull = cue('The full lesson'), cTech = cue('tech'), cKatta = cue('katta'), cCC = cue('cc');
+  // ================================================================ cues (the narration is the clock)
+  const cOneTap = cue('One tap'), cSixty0 = cue('Sixty-four'), cSofia = cue('Sofia'), cTaps = cue('taps'), cTrack = cue('Track order');
+  const cHer = cue('Her app'), cCalls0 = cue('calls', 0), cCalls1 = cue('calls', 1), cCalls2 = cue('calls', 2);
+  const cRestW = cue('restaurants', 0), cRestSlow = cue('Restaurants slows'), cSlows = cue('slows');
+  const cEvery = cue('Every layer'), cTimesOut = cue('times out'), cRetriesW = cue('retries'), cThree = cue('three');
+  const cFour0 = cue('four', 0), cFour1 = cue('four', 1), cFour2 = cue('four', 2), cSixty1 = cue('sixty-four', 1), cCallsW = cue('calls', 3);
+  const cFrom = cue('from one tap'), cServer = cue('server'), cAlready = cue('already'), cDrown = cue('drowning');
+  const cFix = cue('The fix'), cRetryAt = cue('retry at'), cOneLayer = cue('one layer'), cOnly = cue('only');
+  const cBackOff = cue('Back off'), cOneS = cue('one two'), cTwoS = cue('two'), cFourS = cue('four seconds'), cWith = cue('with random'), cRandom = cue('random'), cJitter = cue('jitter');
+  const cNever = cue('never'), cBad = cue('bad'), cReq = cue('request', 0);
+  const cSave = cue('Save this'), cBefore = cue('before your'), cNext = cue('next');
+  const cEnd = S.endOf('outage') + .12;   // the end card follows the last spoken word
 
-  // Why: the engine's globe is part of the template; this reel has none, so it is switched off for the whole timeline.
-  GLOBE.key(0, { op: 0 });
-  // Why: the hook is its own caption, so the pill starts with the first word after it.
-  S.capFrom = cSofia;
+  GLOBE.key(0, { op: 0 });   // the template's globe is not part of this reel
+  S.capFrom = cSofia;        // the hook has no caption pill (owner: frame 1 is the problem, not subtitles)
 
-  // ================================================================ colours (PREPRODUCTION.md section 5: the globe's periwinkle family only)
-  const COL = {
-    peri: '#7E86B8', periDk: '#666EA3', indigo: '#2C3355', deep: '#181B2C', label: '#D9D5E6', grey: '#ABA6BC', lilac: '#E8D2FF',
-    line: '#3B4472', coral: C.req, white: '#FFFFFF',
+  // ================================================================ palette (the globe's family only)
+  const COL = { peri: '#7E86B8', indigo: '#2C3355', deep: '#181B2C', label: '#D9D5E6', grey: '#ABA6BC', lilac: '#E8D2FF', line: '#3B4472', coral: C.req, white: '#FFFFFF', ink: C.lightInk, bg: '#121218' };
+
+  // ================================================================ easing helpers
+  // Why: the owner wants springy pops, not linear fades; one damped spring (about 13 % overshoot) is reused for every pop.
+  const springE = x => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-7 * x) * Math.cos(11 * x));
+  const pop = (t, a, d = .45) => springE(clamp((t - a) / d));
+  // a quick 0 -> 1 -> 0 bump: how a pulse, a button press or a "ping" is made
+  const bump = (t, a, d = .3) => { const u = (t - a) / d; return u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0; };
+  const seg = (t, a, d, f = ease.o3) => P(t, a, d, f);
+  // Why: dots must scatter the same way on every render (frames are rendered in parallel), so "random" is a fixed hash of the index.
+  const rnd = i => { const x = Math.sin(i * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x); };
+
+  // ================================================================ camera: shake bursts and small zoom punches (pure functions of t)
+  const tFix = cFix - .02;   // the hard cut to calm
+  // Why: shakes are short decaying bursts (6-14 px) on the beats that hurt or land; the biggest is the crash on "drowning".
+  const BURSTS = [[cSixty0, 6], [cThree, 8], [cFour0, 6], [cFour1, 8], [cFour2, 12], [cDrown, 14], [cDrown + .3, 10], [cJitter, 6], [cReq, 6]];
+  const shake = t => { let x = 0, y = 0; for (const [a, A] of BURSTS) { const u = t - a; if (u < 0 || u > .55) continue; const d = Math.exp(-6.5 * u); x += A * d * Math.sin(u * 95); y += A * .6 * d * Math.sin(u * 80 + 1.3); } return [x, y]; };
+  // Why: a slow push-in on the hook keeps frame 1 from ever being still; punches on the 4, 16, 64 slams add weight to the multiplication.
+  const zoomAt = t => 1 + (t < cSofia ? .025 * clamp(t / cSofia) : 0) + .02 * (bump(t, cFour0, .35) + bump(t, cFour1, .35) + bump(t, cFour2, .4));
+  const ZY = 960;
+
+  // ================================================================ small drawing helpers
+  // a group with opacity, translate, rotate and scale about (cx, cy)
+  const G = (op, inner, o = {}) => {
+    if (op < .01) return '';
+    const { tx = 0, ty = 0, s = 1, cx = 0, cy = 0, rot = 0 } = o;
+    return `<g opacity="${op.toFixed(3)}" transform="translate(${f2(tx)} ${f2(ty)}) translate(${f2(cx)} ${f2(cy)}) rotate(${f2(rot)}) scale(${s.toFixed(4)}) translate(${f2(-cx)} ${f2(-cy)})">${inner}</g>`;
   };
-  // Why: nodes, gauges and counts move smoothly between states, so one hex mixer keeps every blend in one place.
-  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const mix = (a, b, k) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(k))).toString(16).padStart(2, '0')).join(''); };
-  // Why: one tween helper (progress of a move that starts at a and lasts d) keeps every cue-driven change the same shape.
-  const seg = (t, a, d, f = ease.io2) => P(t, a, d, f);
-  // Why: most things are "on from a to b"; a soft in and out avoids pops.
-  const win = (t, a, b, d = .25) => seg(t, a, d, ease.o3) * (1 - seg(t, b, d, ease.o3));
-  const FS = 40;                                                         // the smallest text size of the reel (audit limit)
-  // Why: the scatter of the jitter dots must look random but identical on every render, so it comes from a hash of the dot's number.
-  const hash = n => { let h = Math.imul(n ^ 0x9e3779b1, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
-  // Why: counts, codes and the formula are Geist Mono (the guide), one helper keeps their weight the same.
-  const mono = (x, y, s, f, o = {}) => T(x, y, s, o.z || FS, f, { m: 1, w: o.w || 600, op: o.op, a: o.a });
+  // text with a dark halo so it stays readable over dots and glows; centred unless o.a says otherwise
+  const T = (x, y, s, fs, fill, o = {}) => `<text x="${f2(x)}" y="${f2(y)}" font-size="${fs}" font-weight="${o.w || 700}" fill="${fill}" text-anchor="${o.a || 'middle'}"${o.m ? ' class="m"' : ''} stroke="${COL.bg}" stroke-width="${f2((o.halo === undefined ? .08 : o.halo) * fs)}" paint-order="stroke" stroke-linejoin="round"${o.ls ? ` letter-spacing="${o.ls}"` : ''}>${s}</text>`;
+  // Why: a check mark is a path, not a glyph, so it renders the same everywhere (it is the "answer" sign, white).
+  const tick = (x, y, r, fill = COL.white, ink = COL.deep) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="${fill}"/>` +
+    K.path(`M${f2(x - .42 * r)} ${f2(y + .02 * r)}L${f2(x - .1 * r)} ${f2(y + .34 * r)}L${f2(x + .46 * r)} ${f2(y - .3 * r)}`, ink, r * .2);
 
-  // ================================================================ geometry (one place, so every part of the picture agrees)
-  const CX = 540;                                              // the chain's centre line
-  const NX = 60, NW = 960, NH = 132, NSTEP = 212, NY0 = 490;   // story nodes: four 132 px layers, 80 px bands between them
-  const NY = i => NY0 + i * NSTEP;
-  const BY = k => NY(k) + NH;                                  // top of band k (band k lies between layer k and k+1)
-  const SLOT1 = [CX - 312, CX - 104, CX + 104, CX + 312];     // hop 1: four attempts, evenly spread (the centres of the 4 groups of hop 2)
-  const SLOT2 = Array.from({ length: 16 }, (_, j) => CX + (j - 7.5) * 52);            // hop 2: sixteen, 52 px apart
-  const Y1 = BY(0) + 40, Y2 = BY(1) + 40;                      // hop 1 and 2 dots sit on one row in the middle of their band
-  const SLOT3 = (j, c) => [SLOT2[j] + ((c & 1) - .5) * 24, BY(2) + 24 + (c >> 1) * 32];   // hop 3: sixty-four, 2 x 2 per parent
-  // the compact row of the rules phase
-  const SX = i => 60 + i * 242, SY = 470, SW = 232, SH = 226;
-  const PANEL_Y = 740;                                         // the rules area starts under the compact row
+  // ================================================================ geometry
+  // The chain, top to bottom: phone (small), API, orders, restaurants; the gaps between them carry the request dots.
+  const PH = { cx: 540, cy: 600, w: 83, h: 150 };
+  const PILL = { x0: 260, x1: 820, h: 110, lx: 500 };
+  const NODES = { api: { cy: 815, label: 'API' }, orders: { cy: 1030, label: 'orders' }, rest: { cy: 1245, label: 'restaurants' } };
+  const GAPS = [{ y0: PH.cy + PH.h / 2, y1: NODES.api.cy - PILL.h / 2 }, { y0: NODES.api.cy + PILL.h / 2, y1: NODES.orders.cy - PILL.h / 2 }, { y0: NODES.orders.cy + PILL.h / 2, y1: NODES.rest.cy - PILL.h / 2 }];
+  // the big hook phone: 600 wide, left of centre, its right side holds the counter
+  const BIG = { cx: 390, cy: 1130, w: 600, h: 1080 };
+  const BTN = { x: 390, y: 1130 + 285 };   // the Track order button in the world (the finger taps here)
 
-  // ================================================================ 1. the hook (frame 1 already shows it, no caption)
-  const hookG = S.mk('', 'inset:0');
-  const hookT = S.mk('<div style="display:inline-block;font:600 96px/1.04 var(--sans);letter-spacing:-.04em;white-space:nowrap">One tap on Uber Eats<br>can become <span style="color:#FF6B4A">64</span><br>requests.</div>', `left:0;width:1080px;top:${284 + (COVER ? 60 : 0)}px;text-align:center`, hookG);
-  { // Why: the widest line must fit 900 px, so the font shrinks only when the words would not fit.
-    const inner = hookT.firstChild, w = inner.getBoundingClientRect().width; if (w > 900) inner.style.fontSize = Math.floor(96 * 900 / w) + 'px';
-  }
-  const tHookOut = cSofia - .2;
-  S.each(t => {
-    // Why: frame 1 is already readable at full size; the slow settle only keeps it alive until the story starts.
-    const k = P(t, 0, 1.5, ease.o3), ex = P(t, tHookOut, .3, ease.io2);
-    hookT.style.transform = `scale(${lerp(1.03, 1, k)})`;
-    hookG.style.opacity = (1 - ex).toFixed(3); hookG.style.visibility = ex > .995 ? 'hidden' : 'visible';
-    hookG.style.transform = `translateY(${(-ex * 8).toFixed(1)}px)`;
-  });
-  S.panel('hook text + dim chain', 0, tHookOut + .3);
-
-  // ================================================================ 2. the dots: the multiplication 1 -> 4 -> 16 -> 64
-  // Why: every dot is a real request with its own start; counts below are the number of dots that have arrived, so the
-  // numbers and the dots can never disagree.
-  const D1 = SLOT1.map((x, d) => ({ x0: CX, y0: NY(0) + 66, x1: x, y1: Y1, s: cFour + d * .15, d: .5 }));
-  const D2 = SLOT2.map((x, j) => ({ x0: SLOT1[j >> 2], y0: Y1, x1: x, y1: Y2, s: cT1 + j * .025, d: .42, par: j >> 2 }));
-  const D3 = [];
-  SLOT2.forEach((x, j) => { for (let c = 0; c < 4; c++) { const [x1, y1] = SLOT3(j, c); D3.push({ x0: x, y0: Y2, x1, y1, s: cT2 + (j * 4 + c) * .012, d: .45, par: j }); } });
-  const arrived = (L, t) => L.reduce((a, d) => a + (t >= d.s + d.d * .85 ? 1 : 0), 0);
-  // a parent dot stays on screen, dimmed, after its children have left: the fan-out stays readable
-  const parentDim = (L, par, t) => 1 - .62 * seg(t, Math.min(...L.filter(d => d.par === par).map(d => d.s)), .3);
-  const dotsMarkup = t => {
+  // ================================================================ the phone (hook: big with the button; later: a small node)
+  // Why: the big phone stays the hero (it slides to the middle on "Sofia" and taps again on "Track order") until the API pill
+  // drops in; only then does it shrink to the top of the chain, so there is no near-empty frame.
+  const cShrink = cCalls0 - .05, slide = t => seg(t, cSofia, .5, ease.io3), morph = t => seg(t, cShrink, .5, ease.io3);
+  const phoneMk = (t) => {
+    if (t >= tFix && t < cRetryAt) return '';
+    if (t >= cBackOff + .3) return '';
+    const m = morph(t), sl = slide(t), s = lerp(lerp(1, .85, sl), PH.w / BIG.w, m), cx = lerp(lerp(BIG.cx, 540, sl), PH.cx, m), cy = lerp(lerp(BIG.cy, 1000, sl), PH.cy, m);   // Why: it rises and shrinks a little on the slide so its button clears the caption pill
+    const back = t >= cRetryAt ? pop(t, cRetryAt, .45) : 1, out = seg(t, cBackOff - .05, .3, ease.io2);
+    const press = 1 - .07 * (bump(t, .05, .3) + bump(t, cTrack, .3));
+    const ci = 1 - seg(t, cShrink, .16, ease.io2);   // the app contents fade before the phone gets small
+    let inner = `<rect x="-300" y="-540" width="600" height="1080" rx="80" fill="${COL.peri}"/><rect x="-282" y="-522" width="564" height="1044" rx="64" fill="url(#scr)"/><rect x="-100" y="-506" width="200" height="26" rx="13" fill="${COL.bg}"/>`;
+    if (ci > .01) {
+      let c = T(0, -420, 'Uber Eats', 64, COL.label, { halo: 0 });
+      c += `<g transform="translate(0 175) scale(1.25)">`;
+      // a delivery bag (a tapered body with a strap), so the screen reads as an order
+      c += `<path d="M-130 -290H130L160 -80Q161 -50 130 -50H-130Q-161 -50 -160 -80Z" fill="${COL.peri}"/>` + K.path('M-70 -290V-325Q-70 -370 -30 -370H30Q70 -370 70 -325V-290', COL.label, 18) + K.path('M-70 -170Q0 -115 70 -170', COL.indigo, 16) + '</g>';
+      c += G(1, `<rect x="-250" y="210" width="500" height="150" rx="75" fill="${COL.white}"/>` + T(0, 308, 'Track order', 68, COL.deep, { halo: 0 }), { cx: 0, cy: 285, s: press });
+      inner += G(ci, c);
+    }
+    if (ci < .99) inner += G(1 - ci, `<circle cx="0" cy="0" r="150" fill="${COL.white}" opacity=".9"/>`);
+    // buzz on the tap, a small shake only in the hook
+    const bz = t < .5 ? 7 * Math.sin(t * 150) * (1 - t / .5) : 0;
+    return G(back * (1 - out), inner, { tx: cx + bz, ty: cy + (t >= cRetryAt ? (1 - back) * -120 : 0), s: s * (t >= cRetryAt ? .8 + .2 * back : 1) });
+  };
+  // Sofia's finger: a lilac capsule, tip at the Track order button, coral ripples (the request)
+  // t0 is the tap time; the finger comes in .35 s before it (not for the first tap, which is already under way on frame 1)
+  const finger = (t, t0 = .05, bx = BTN.x, first = true, by = BTN.y) => {
+    const out = seg(t, t0 + .5, .35, ease.io2), inn = first ? 1 : seg(t, t0 - .4, .35, ease.o3); if (out >= 1 || inn <= 0) return '';
+    const tx = bx + 95 + out * 140 + (1 - inn) * 160, ty = by + 40 + out * 300 + (1 - inn) * 330 + 12 * bump(t, t0, .3);
     let s = '';
-    const fly = (d, r, a = 1) => {
-      if (t < d.s) return null;
-      const k = seg(t, d.s, d.d, ease.o2), x = lerp(d.x0, d.x1, k), y = lerp(d.y0, d.y1, k);
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${COL.coral}" opacity="${a.toFixed(2)}"/>`;
-    };
-    const fade = 1 - seg(t, cThree - .1, .3);
-    if (fade < .01) return '';
-    D1.forEach((d, i) => { const a = fly(d, 15, parentDim(D2, i, t) * fade); if (a) s += a; });
-    // the 16 parents of hop 3 are the hop-2 dots, dimmed once their four children leave
-    D2.forEach((d, j) => { const a = fly(d, 11, parentDim(D3, j, t) * fade); if (a) s += a; });
-    D3.forEach(d => { const a = fly(d, 8, fade); if (a) s += a; });
+    for (let k = 0; k < 3; k++) { const u = (t - (t0 - .15 + k * .17)) / .6; if (u > 0 && u < 1) s += K.ring(bx, by, 40 + 230 * ease.o3(u), COL.coral, 12 - 8 * u, 1 - u); }
+    s += `<g transform="translate(${f2(tx)} ${f2(ty)}) rotate(-22)"><rect x="-46" y="-4" width="92" height="330" rx="46" fill="${COL.lilac}" opacity="${(1 - out).toFixed(3)}"/></g>`;
     return s;
   };
 
-  // ================================================================ 3. the restaurant gauge (load against what it can take)
-  const tPourEnd = cT2 + .9;
-  const gaugeFill = t => t >= cT2 ? lerp(.9, 1, arrived(D3, t) / 64) : lerp(.32, .9, seg(t, cSlows, .6));
-  const gauge = (x, y, w, h, fill, hot, over, a = 1, cool = 0) => {
-    // Why: cool turns the healthy fill white (the recovered state of the guide); the overflow only shows when the bar really is full
-    over *= clamp((fill - .93) * 25);
-    let s = R(x, y, w, h, h / 2, COL.deep, `stroke="${COL.line}" stroke-width="3"`) + R(x, y, Math.max(w * clamp(fill), 0), h, h / 2, mix(mix(COL.peri, COL.white, cool), COL.coral, hot));
-    // overflow: the coral bar runs out past the end of its track with a notched end
-    if (over > .01) s += R(x + w - h / 2, y, h / 2 + over * 54, h, h / 2, COL.coral) + path(`M${x + w + over * 54 + 10} ${y - 5}l-9 ${h / 2 + 5}l9 ${h / 2 + 5}`, COL.coral, 5, `opacity="${over.toFixed(2)}"`);
-    return g(a, s);
-  };
-  // Why: a clock says "slow" without words; it turns coral with the gauge.
-  const clock = (x, y, hot) => K.ring(x, y, 24, mix(COL.grey, COL.coral, hot), 5) + path(`M${x} ${y - 14}V${y}l11 8`, mix(COL.grey, COL.coral, hot), 5);
-
-  // ================================================================ 4. the story chain (vertical), redrawn each frame
-  const NAMES = ["Sofia's phone", 'API', 'Order service', 'Restaurant service'];
-  const lit = (i, t) => seg(t, [cSofia, cApi, cOrder, cRest][i], .3);
-  const chip = (x, y, s, o) => {                               // a code chip: coral for the failure, periwinkle for the setting
-    const w = W(s, FS, { w: 600, m: 1 }) + 32;
-    return g(o.a, R(x, y, w, 52, 14, o.fill, o.stroke ? `stroke="${o.stroke}" stroke-width="3"` : '') + mono(x + w / 2, y + 39, s, o.ink, { a: 'middle' }), { dy: (1 - o.a) * 12 });
-  };
-  const chipW = s => W(s, FS, { w: 600, m: 1 }) + 32;
-  const storyMarkup = t => {
-    const hookShift = 120 * (1 - seg(t, tHookOut, .6, ease.o3));            // under the hook the chain waits 120 px lower, clear of the three hook lines
-    const alpha = 1 - seg(t, cThree - .1, .35);
-    if (alpha < .01) return '';
-    let u = '', b = '', o = '';
-    // ---- connectors in the bands (grey dashes) and the one request that walks the chain (coral trail + dot)
-    const walks = [[cCalls0, cApi], [cCalls1, cOrder], [cCalls2, cRest]];
-    for (let k = 0; k < 3; k++) {
-      const y0 = BY(k), y1 = NY(k + 1);
-      const snapped = k === 2 ? seg(t, cStruggle, .25) : 0;
-      if (!snapped) u += path(`M${CX} ${y0}V${y1}`, COL.line, 5, 'stroke-dasharray="14 12"');
-      else { // the snapped line: the two stubs and a gap, nothing joins them (guide: a failure is a gap plus a white cross)
-        const m = (y0 + y1) / 2;
-        u += path(`M${CX} ${y0}V${m - 12 * snapped}`, COL.line, 5, 'stroke-dasharray="14 12"') + path(`M${CX + 10 * snapped} ${m + 12 * snapped}V${y1}`, COL.line, 5, 'stroke-dasharray="14 12"');
-      }
-      const [a, e] = walks[k], w = seg(t, a, e - a - .05, ease.io2), gone = seg(t, cFour - .1, .3);
-      if (w > 0 && gone < 1) {
-        const yy = lerp(NY(k) + 66, NY(k + 1) + 66, w);
-        u += path(`M${CX} ${NY(k) + NH}V${Math.min(yy, y1)}`, COL.coral, 6, `opacity="${(1 - gone).toFixed(2)}"`) + `<circle cx="${CX}" cy="${yy.toFixed(1)}" r="15" fill="${COL.coral}" opacity="${(1 - gone).toFixed(2)}"/>`;
-      }
-    }
-    u += dotsMarkup(t);
-    // ---- the layers
-    const hot = seg(t, cSlows, .5), down = seg(t, cStruggle, .4), over = seg(t, tPourEnd, .5, ease.o3);
-    const cnt = [null, arrived(D1, t), arrived(D2, t), arrived(D3, t)];
-    NAMES.forEach((name, i) => {
-      const y = NY(i), L = lit(i, t), last = i === 3;
-      const op = (.4 + .6 * L) * (last ? 1 - .45 * down : 1);
-      let n = R(NX, y, NW, NH, 26, 'url(#sea)', `stroke="${last ? mix(mix(COL.peri, COL.white, L * .5), COL.coral, hot) : mix(COL.peri, COL.white, L * .6)}" stroke-width="4"`);
-      n += T(NX + 28, y + 54, name, 44, COL.label, { w: 700 });
-      if (!last) { // the layer's two settings: it times out, and retries three times
-        const w1 = chipW('timeout');
-        n += chip(NX + 28, y + 66, 'timeout', { a: seg(t, cTimesOut + i * .18, .25, ease.o3), fill: COL.deep, stroke: COL.coral, ink: COL.coral });
-        n += chip(NX + 28 + w1 + 14, y + 66, 'retry ×3', { a: seg(t, cRetries3 + i * .18, .25, ease.o3), fill: COL.periDk, ink: COL.white });
-      } else { // the restaurant service: its load gauge and, once it slows, a clock
-        n += mono(NX + 28, y + 102, 'load', COL.grey, { w: 500 });
-        n += gauge(NX + 130, y + 76, 320, 30, gaugeFill(t), seg(t, cSlows, .5), over);
-        n += g(seg(t, cSlows + .2, .3), clock(NX + 590, y + 91, 1));
-      }
-      b += g(op, n);
-      // the count each layer receives, big, in Geist Mono; coral because it is the problem multiplying
-      const num = i === 0 ? (t >= cSofia + .3 ? '1' : '') : cnt[i] ? String(cnt[i]) : '';
-      if (num) b += mono(NX + NW - 28, y + 100, num, i === 0 ? COL.white : COL.coral, { z: 100, w: 700, a: 'end', op: .35 + .65 * Math.max(L, .6) });
-    });
-    // the white cross over the restaurant service that fell over
-    o += g(down, cross(NX + NW - 250, NY(3) + 66, 34, COL.white, 11), { s: lerp(1.4, 1, down), cx: NX + NW - 250, cy: NY(3) + 66 });
-    return `<g opacity="${alpha.toFixed(3)}" transform="translate(0 ${hookShift.toFixed(1)})">${u}${b}${o}</g>`;
-  };
-
-  // ================================================================ 5. the compact row of the rules phase
-  const kc = t => seg(t, cOneLayer + .15, .9);                  // "one layer only": 0 before, 1 after (the counts fall, the retries stop)
-  const cRecover = cNever + .6;
-  const stripMarkup = t => {
-    const a = seg(t, cThree + .1, .4, ease.o3); if (a < .01) return '';
-    const k = kc(t), rec = seg(t, cRecover, .9);
-    const lab = ['Phone', 'API', 'Order', 'Restaurant'];
+  // ================================================================ hook: dots flying to the counter, the counter, the title
+  const CTR = { x: 864, y: 960 };
+  const dotFlight = t => {
     let s = '';
-    for (let i = 0; i < 4; i++) {
-      const x = SX(i), y = SY, cx = x + SW / 2, last = i === 3;
-      const keeps = i === 0;                                    // only the phone (the first layer) keeps its retries
-      const dimK = keeps || last ? 0 : k * .35;
-      let n = R(x, y, SW, SH, 26, 'url(#sea)', `stroke="${last ? mix(COL.coral, COL.white, rec) : mix(COL.peri, COL.white, keeps ? .6 : 0)}" stroke-width="4"`);
-      n += T(cx, y + 52, lab[i], FS, COL.label, { a: 'middle', w: 700 });
-      if (!last) {
-        const w3 = chipW('retry ×3');
-        n += g(keeps ? 1 : 1 - k, R(cx - w3 / 2, y + 74, w3, 52, 14, COL.periDk) + mono(cx, y + 74 + 39, 'retry ×3', COL.white, { a: 'middle' }));
-        if (!keeps) n += g(k, R(cx - w3 / 2, y + 74, w3, 52, 14, COL.deep, `stroke="${COL.line}" stroke-width="3"`) + mono(cx, y + 74 + 39, 'retry ×0', COL.grey, { a: 'middle' }));
-      } else n += gauge(x + 24, y + 88, 150, 26, lerp(.98, .32, rec), 1 - rec, .45, 1, rec);
-      // the count each layer receives: 1, 4, 16, 64 before, 1, 4, 4, 4 after rule 1
-      const val = i === 0 ? 1 : i === 1 ? 4 : Math.round(lerp(i === 2 ? 16 : 64, 4, k));
-      n += mono(cx, y + 202, String(val), i === 0 ? COL.white : mix(COL.coral, COL.white, i === 1 ? k : Math.max(k, rec * (last ? 1 : 0))), { z: 76, w: 700, a: 'middle' });
-      s += g(1 - dimK, n);
+    for (let i = 0; i < 110; i++) {
+      // Why: the stream is dense at the start (frame 1 already has many dots in the air) and keeps going until the phone shrinks
+      const e = -.45 + 2.3 * Math.pow(i / 110, .85), u = (t - e) / .62;
+      if (u <= 0 || u >= 1) continue;
+      const k = ease.o2(u), x0 = BTN.x + 270, y0 = BTN.y - 120 + (rnd(i) - .5) * 80, cx = 930 + (rnd(i + 7) - .5) * 160, cy = y0 + 60;
+      const ex = CTR.x + (rnd(i + 3) - .5) * 200, ey = CTR.y + 110 + rnd(i + 5) * 80;
+      const x = (1 - k) * (1 - k) * x0 + 2 * (1 - k) * k * cx + k * k * ex, y = (1 - k) * (1 - k) * y0 + 2 * (1 - k) * k * (y0 - 150) + k * k * ey;
+      s += K.dot(x, y, 12 + 4 * rnd(i + 11), COL.coral, Math.min(1, u * 6) * (1 - clamp((u - .8) / .2)));
     }
-    return g(a, s);
-  };
-
-  // ================================================================ 6. the area under it, one rule at a time
-  const rulesMarkup = t => {
-    let s = '';
-    // ---- "Three rules": the three rules as three rows (an agenda; each lights when its own rule is spoken)
-    const listA = win(t, cThree + .1, cRetryAt - .2, .25);
-    if (listA > .01) {
-      const rows = ['Retry at one layer', 'Wait longer, add jitter', 'Retry fixable errors only'];
-      rows.forEach((r, i) => {
-        const y = PANEL_Y + 20 + i * 180, ai = seg(t, cThree + .2 + i * .2, .3, ease.o3);
-        s += g(ai * listA, R(60, y, 960, 150, 28, 'url(#sea)', `stroke="${COL.peri}" stroke-width="4"`) + `<circle cx="${130}" cy="${y + 75}" r="38" fill="#fff"/>` +
-          mono(130, y + 92, String(i + 1), COL.deep, { z: 54, w: 700, a: 'middle' }) + T(204, y + 90, r, 56, COL.white, { w: 600 }), { dy: (1 - ai) * 20 });
-      });
-    }
-    // ---- rule 1: the formula, 4 x 4 x 4 = 64 becomes 4 x 1 x 1 = 4
-    const a1 = win(t, cRetryAt - .05, cWaitL - .1, .3);
-    if (a1 > .01) {
-      const k = kc(t), z = 100, cw = W('4', z, { m: 1, w: 700 }), x0 = CX - 14 * cw / 2, cx = i => x0 + (i + .5) * cw;
-      let f = R(60, PANEL_Y + 20, 960, 490, 28, C.card, `stroke="${COL.peri}" stroke-width="4"`);
-      ['app', 'API', 'order'].forEach((n, i) => { f += T(cx(i * 4), PANEL_Y + 120, n, FS, COL.grey, { a: 'middle', w: 600, m: 1 }); });
-      const ch = (i, s2, col, op = 1) => mono(cx(i), PANEL_Y + 250, s2, col, { z, w: 700, a: 'middle', op });
-      f += ch(0, '4', mix(COL.coral, COL.white, k)) + ch(4, '4', COL.coral, 1 - k) + ch(4, '1', COL.white, k) + ch(8, '4', COL.coral, 1 - k) + ch(8, '1', COL.white, k);
-      f += ch(2, '×', COL.grey) + ch(6, '×', COL.grey) + ch(10, '=', COL.grey);
-      // the result: 64 falls to 4, and the 4 slides left into the place of the 6
-      f += ch(12, '6', COL.coral, 1 - k) + mono(lerp(cx(13), cx(12), k), PANEL_Y + 250, '4', mix(COL.coral, COL.white, k), { z, w: 700, a: 'middle' });
-      f += g(seg(t, cOneLayer + .3, .35, ease.o3), T(CX, PANEL_Y + 380, 'Only the app retries.', 60, COL.white, { a: 'middle', w: 700 }) +
-        T(CX, PANEL_Y + 450, 'The layers below pass it on.', 48, COL.grey, { a: 'middle', w: 500 }));
-      s += g(a1, f, { dy: (1 - a1) * 24 });
-    }
-    // ---- rule 2 and the jitter: the waits 1 s, 2 s, 4 s on a timeline, then many clients
-    const a2 = win(t, cWaitL - .1, cAnd - .15, .3);
-    if (a2 > .01) s += g(a2, timeline(t), { dy: (1 - a2) * 24 });
-    // ---- rule 3: the three errors
-    const a3 = seg(t, cAnd - .05, .3, ease.o3);
-    if (a3 > .01) s += g(a3, errors(t), { dy: (1 - a3) * 24 });
     return s;
   };
+  const counterMk = t => {
+    const out = seg(t, cSofia, .25, ease.io2); if (out >= 1) return '';
+    // Why: the counter has already started when frame 1 appears (u starts at .1), so the problem is moving from the first frame
+    // Why: frame 0 must already say 64 (it matches the huge text), so the counter starts there and pulses on every dot that lands
+    const v = 64, hit = .6 * Math.abs(Math.sin(t * 7)) + bump(t, cSixty0, .4), sc = 1 + .06 * hit;
+    let s = `<circle cx="${CTR.x}" cy="${CTR.y - 60}" r="${200 + 20 * hit}" fill="url(#coralGlow)"/>`;
+    s += K.ring(CTR.x, CTR.y - 60, 135 + 40 * ((t * 1.2) % 1), COL.coral, 6, .5 * (1 - (t * 1.2) % 1));
+    s += T(CTR.x, CTR.y, String(v), 215, COL.coral, { m: 1, ls: -6 });
+    return G(1 - out, s, { cx: CTR.x, cy: CTR.y - 60, s: sc * (1 - .3 * out) });
+  };
+  const hookTitle = t => {
+    const ex = seg(t, cSofia - .02, .22, ease.io2); if (ex >= 1) return '';
+    const sc = (t < .35 ? lerp(1.1, 1, ease.o3(t / .35)) : 1) * (1 + .06 * bump(t, cSixty0, .35)) * (1 - .25 * ex);
+    const s = T(540, 405, '1 tap.', 128, COL.white, { ls: -3, halo: .09 }) + `<text x="540" y="545" font-size="128" font-weight="700" fill="${COL.white}" text-anchor="middle" stroke="${COL.bg}" stroke-width="12" paint-order="stroke" stroke-linejoin="round" letter-spacing="-3"><tspan fill="${COL.coral}">64</tspan> requests.</text>`;
+    return G(1 - ex, s, { cx: 540, cy: 470, s: sc });
+  };
 
-  // the timeline: x of tick k (0, 1, 3, 7 units), six client rows
-  const TX = [120, 240, 480, 960], ROW = r => PANEL_Y + 60 + r * 42, AXY = PANEL_Y + 330;
-  const timeline = t => {
+  // ================================================================ the chain: pills, stamps, clock, flood, crack
+  // Why: the problem scene and the fixed scene are the same picture in two states, so one pill function serves both.
+  const pillBody = (st, o) => {
+    const { y, stroke, fill, id } = o, y0 = y - PILL.h / 2;
+    let b = `<rect x="${PILL.x0}" y="${y0}" width="${PILL.x1 - PILL.x0}" height="${PILL.h}" rx="55" fill="${fill}" stroke="${stroke}" stroke-width="9"/>`;
+    if (o.flood > 0) b += `<clipPath id="fc${id}"><rect x="${PILL.x0}" y="${y0}" width="${PILL.x1 - PILL.x0}" height="${PILL.h}" rx="55"/></clipPath><rect x="${PILL.x0}" y="${f2(y0 + PILL.h * (1 - o.flood))}" width="${PILL.x1 - PILL.x0}" height="${PILL.h}" fill="${COL.coral}" clip-path="url(#fc${id})"/>`;
+    return b;
+  };
+  const labelMk = (y, label, flooded) => T(PILL.lx, y + 22, label, 64, flooded ? COL.white : COL.label, { halo: flooded ? .1 : 0 });
+  // the x3 badge: a coral stamp that slams on a pill (white once the fix keeps it only on the phone)
+  const stamp = (t, a, x, y, fill = COL.coral) => {
+    if (t < a) return '';
+    const u = clamp((t - a) / .2), sc = lerp(2.6, 1, ease.o4(u)) * (1 + .08 * bump(t, a + .2, .3));
+    return G(clamp(u * 4), `<rect x="${x - 76}" y="${y - 44}" width="152" height="88" rx="30" fill="${fill}"/>` + T(x, y + 22, '×3', 64, COL.deep, { m: 1, halo: 0 }), { cx: x, cy: y, s: sc, rot: -6 * (1 - u) });
+  };
+  const clock = (t, a, b) => {
+    if (t < a || t >= b) return '';
+    const k = pop(t, a, .4), ex = seg(t, b - .25, .25, ease.io2), x = 142, y = NODES.rest.cy, ang = (t - a) * 540;
+    const hand = (deg, len, w) => K.path(`M${x} ${y}L${f2(x + len * Math.sin(deg * Math.PI / 180))} ${f2(y - len * Math.cos(deg * Math.PI / 180))}`, COL.white, w);
+    return G(clamp(k * 2) * (1 - ex), `<circle cx="${x}" cy="${y}" r="62" fill="${COL.deep}" stroke="${COL.coral}" stroke-width="10"/>` + hand(ang, 46, 9) + hand(ang / 12, 30, 11) + `<circle cx="${x}" cy="${y}" r="8" fill="${COL.coral}"/>`, { cx: x, cy: y, s: .4 + .6 * k });
+  };
+  // one dot layout per count: n dots in rows, centred on the lane, so a count can be read at a glance
+  const dotX = (n, i) => n === 1 ? 540 : n === 4 ? 540 + (i - 1.5) * 150 : n === 16 ? 540 + (i - 7.5) * 46 : 540 + (Math.floor(i / 2) - 15.5) * 21.5;
+  const dotY = (n, i, g) => { const yc = (g.y0 + g.y1) / 2; return n === 64 ? yc + (i % 2 ? 17 : -17) : yc; };
+  const dotR = n => n <= 4 ? 20 : n === 16 ? 14 : 9.5;
+  // Why: each stage of a gap is a count that appears at a time; its dots start at their parents' places in the layer above and slide
+  // apart, so the viewer sees every dot split into four (the multiplication) rather than a number simply changing.
+  const gapDots = (t, gi, stages, col) => {
+    const g = GAPS[gi]; let st = null, prev = null;
+    for (let k = 0; k < stages.length; k++) if (t >= stages[k].a) { st = stages[k]; prev = stages[k - 1] || null; }
+    if (!st) return '';
+    const n = st.n, pn = st.pn || (prev ? prev.n : 1), pnl = gi === 0 ? 1 : st.pl;   // parents: the dots of the gap above (or the phone)
     let s = '';
-    const jit = seg(t, cJitter, .9), stk = seg(t, cRandom, .3), tickT = [cWaitL, cOne - .05, cTwo - .05, cFourS - .05];
-    // faint tick lines and the axis
-    TX.forEach((x, k) => { s += g(seg(t, tickT[k], .25), path(`M${x} ${PANEL_Y + 40}V${AXY + 8}`, COL.line, 3, 'stroke-dasharray="8 10"')); });
-    s += path(`M${TX[0] - 30} ${AXY}H${TX[3] + 40}`, COL.line, 5);
-    // the gaps: a bracket and its length, growing 1 s, 2 s, 4 s (drawn at the ratio 1 : 2 : 4)
-    ['1 s', '2 s', '4 s'].forEach((l, k) => {
-      const a = seg(t, tickT[k + 1], .3, ease.o3), x0 = TX[k] + 6, x1 = TX[k + 1] - 6, y = AXY + 34, mx = (x0 + x1) / 2;
-      s += g(a, path(`M${x0} ${y - 8}V${y}H${x1}V${y - 8}`, COL.label, 4) + mono(mx, y + 62, l, COL.white, { z: 64, w: 700, a: 'middle' }), { dy: (1 - a) * 14 });
-    });
-    // the clients: row 5 is the one the lesson follows; the other five join when the jitter is explained
-    for (let r = 0; r < 6; r++) {
-      const joined = r === 5 ? 1 : seg(t, cRandom, .25, ease.o3);
-      if (joined < .01) continue;
-      for (let k = 0; k < 4; k++) {
-        const a = seg(t, tickT[k], .25, ease.o3) * joined; if (a < .01) continue;
-        let x = TX[k];
-        if (k > 0) { const lo = TX[k - 1] + .15 * (TX[k] - TX[k - 1]), hi = TX[k] - 6; x = lerp(TX[k], lerp(lo, hi, hash(r * 7 + k * 13 + 3)), jit); }
-        const col = k === 0 ? COL.white : mix(mix(COL.white, COL.coral, stk), COL.white, jit);
-        s += `<circle cx="${x.toFixed(1)}" cy="${ROW(r)}" r="13" fill="${col}" opacity="${a.toFixed(2)}"/>`;
-      }
+    // Why: while there is only one request it walks down the lane again and again (a trail behind it), so the early chain is never still
+    if (n === 1) {
+      const ph = ((t - st.a) * 1.25) % 1, sp = ease.io2(ph);
+      for (let q = 2; q >= 0; q--) { const pp = clamp(ph - q * .09), yy = lerp(g.y0 - 4, g.y1 + 4, ease.io2(pp)); s += K.dot(540, yy, 20 - q * 5, col, clamp((t - st.a) / .08) * (1 - q * .3) * (ph > .97 ? 0 : 1)); }
+      return s;
     }
-    // the status line under the timeline: waits double, then the clients are in lockstep (coral) and then spread out (white)
-    s += g(seg(t, cLonger, .3) * (1 - stk), T(CX, PANEL_Y + 500, 'every wait doubles', 56, COL.white, { a: 'middle', w: 700 }));
-    s += g(stk * (1 - jit), T(CX, PANEL_Y + 500, 'all at the same instant', 56, COL.coral, { a: 'middle', w: 700 }));
-    s += g(jit, T(CX, PANEL_Y + 500, 'spread out', 56, COL.white, { a: 'middle', w: 700 }));
+    for (let i = 0; i < n; i++) {
+      const fx = dotX(n, i), fy = dotY(n, i, g), par = pnl ? dotX(pnl, Math.min(pnl - 1, Math.floor(i * pnl / n))) : 540;
+      const e = ease.o3(clamp((t - st.a - (i % 4) * .03) / .4)), x = lerp(par, fx, e), bob = 6 * Math.sin(t * 6 + i * 1.7), y = lerp(g.y0 - 20, fy, e) + bob * e;
+      s += K.dot(x, y, dotR(n) * (.5 + .5 * e), col, clamp((t - st.a) / .08));
+    }
+    // the previous stage's dots fade out as the new ones split from them
+    if (prev) { const fo = 1 - clamp((t - st.a) / .12); if (fo > .02) for (let i = 0; i < prev.n; i++) s += K.dot(dotX(prev.n, i), dotY(prev.n, i, g), dotR(prev.n), col, fo * .8); }
     return s;
   };
-
-  // the three errors: ✓ for the two a retry can fix, ✗ for the one it cannot
-  const check = (x, y, f) => path(`M${x - 18} ${y}l12 14l24 -30`, f, 9);
-  const errors = t => {
-    let s = '';
-    const rows = [['timeout', cTimeouts - .1, true, cTimeouts + .15], ['503 busy', cBusy - .1, true, cBusy + .15], ['400 bad request', cNever - .1, false, cNever + .45]];
-    rows.forEach(([name, ta, ok, tv], i) => {
-      const y = PANEL_Y + 40 + i * 170, a = seg(t, ta, .3, ease.o3), v = seg(t, tv, .3, ease.o3), bad = !ok ? v : 0;
-      // an empty slot first, so the viewer sees "three kinds of error" before each one is named
-      s += g(1 - a, R(60, y, 960, 140, 28, 'none', `stroke="${COL.grey}" stroke-width="3" stroke-dasharray="12 10"`), {});
-      s += g(a, R(60, y, 960, 140, 28, 'url(#sea)', `stroke="${mix(COL.peri, COL.coral, bad)}" stroke-width="4"`) + mono(100, y + 90, name, COL.label, { z: 56, w: 700 }), { dy: (1 - a) * 20 });
-      if (ok) s += g(v, check(790, y + 70, COL.white) + mono(990, y + 90, 'retry', COL.white, { z: 56, w: 700, a: 'end' }));
-      else s += g(v, cross(778, y + 70, 24, COL.white, 9) + mono(990, y + 90, "don't", COL.coral, { z: 56, w: 700, a: 'end' }), { s: lerp(1.15, 1, v), cx: 778, cy: y + 70 });
-    });
-    return s;
+  // the fix chain: the phone keeps x3, API and orders lose theirs (they fly off), 4 white dots between each pair
+  const GAPS_BAD = [
+    [{ a: cCalls0 + .35, n: 1 }, { a: cFour0, n: 4, pl: 1 }],
+    [{ a: cCalls1 + .35, n: 1 }, { a: cFour1, n: 16, pl: 4 }],
+    [{ a: cCalls2 + .35, n: 1 }, { a: cFour2, n: 64, pl: 16 }]];
+  const GAPS_FIX = [[{ a: cOnly, n: 4, pl: 1 }], [{ a: cOnly + .15, n: 4, pl: 4 }], [{ a: cOnly + .3, n: 4, pl: 4 }]];
+  const lane = (t, gi, a) => {   // a faint dashed lane before the dots multiply, so the hop is visible
+    const g = GAPS[gi]; if (t < a) return '';
+    return K.path(`M540 ${g.y0}V${g.y1}`, COL.peri, 6, `stroke-dasharray="4 18" opacity="${(.5 * clamp((t - a) / .2)).toFixed(2)}"`);
   };
 
-  // ================================================================ 7. the head: the big line above the picture
-  const HEAD = [
-    { t: cSofia, s: () => '1 tap', z: 160, m: 1, col: COL.white, label: 'one request from Sofia' },
-    { t: cFour, s: () => '4', z: 160, m: 1, col: COL.coral, label: 'tries leave the phone' },
-    { t: cT1, s: () => '16', z: 160, m: 1, col: COL.coral, label: 'calls reach the order service' },
-    { t: cT2, s: () => '64', z: 160, m: 1, col: COL.coral, label: 'calls reach the restaurant service' },
-    { t: cStruggle, s: () => '64 calls · 1 tap', z: 100, m: 1, col: COL.coral, label: "a server that's already struggling" },
-    { t: cThree, s: () => '3 rules', z: 150, m: 0, col: COL.white },
-    { t: cRetryAt, s: () => 'Rule 1: one layer', z: 100, m: 0, col: COL.white },
-    { t: cWaitL, s: () => 'Rule 2: wait longer', z: 100, m: 0, col: COL.white },
-    { t: cAnd, s: () => 'Rule 3: fixable errors', z: 100, m: 0, col: COL.white },
+  const crackPts = [[748, 1175], [762, 1205], [740, 1225], [758, 1251], [738, 1277], [752, 1317]];
+  const chainMk = t => {
+    // the chain does not exist in the hook, during THE FIX, or after the timer bars take over
+    const inFix = t >= cRetryAt, inBad = t >= cCalls0 - .1 && t < tFix;
+    if (!inBad && !(inFix && t < cBackOff + .3)) return '';
+    const col = inFix ? COL.white : COL.coral;
+    const exitK = inFix ? seg(t, cBackOff, .3, ease.io2) : 0;
+    let s = '', yShift = -60 * exitK;
+    const drop = (a) => { const k = pop(t, a, .45); return { k, dy: -130 * (1 - k), op: clamp((t - a) / .08) }; };
+    const appear = { api: inFix ? cRetryAt + .12 : cCalls0, orders: inFix ? cRetryAt + .24 : cCalls1, rest: inFix ? cRetryAt + .36 : cCalls2 };
+    // lanes and dots
+    for (let gi = 0; gi < 3; gi++) {
+      const key = ['api', 'orders', 'rest'][gi], a = appear[key] + .35;
+      if (!inFix) { s += lane(t, gi, a); s += gapDots(t, gi, GAPS_BAD[gi], col); }
+      else { s += lane(t, gi, a); s += gapDots(t, gi, GAPS_FIX[gi], col); }
+    }
+    // the pills
+    for (const key of ['api', 'orders', 'rest']) {
+      const n = NODES[key], d = drop(appear[key]); if (d.op < .01) continue;
+      let stroke = COL.peri, fill = 'url(#scr)', flood = 0, wob = 0, flooded = false;
+      if (key === 'rest' && !inFix) {
+        const slow = t >= cSlows;
+        if (slow) { stroke = COL.coral; wob = Math.sin((t - cSlows) * 38) * 2.2 * Math.exp(-(t - cSlows) * 1.1) + (t > cFour2 ? 1.5 * Math.sin(t * 45) : 0); }
+        flood = seg(t, cAlready - .5, 1.6, ease.io2); flooded = flood > .3;
+        if (t >= cFour2 && flood < .02) flood = .02;
+      }
+      const parts = [pillBody(t, { y: n.cy, stroke, fill, flood, id: key }), labelMk(n.cy, n.label, flooded)];
+      let body = parts.join('');
+      if (key === 'rest' && !inFix && t >= cDrown + .1) {
+        // the crack: two halves, the right one drops and tilts, a white cross lands on the break
+        const k = pop(t, cDrown + .1, .35), left = crackPts.map(p => p.join(' ')).join('L'), poly = (side) => `M${side} ${crackPts[0][1]}L${left}L${side} ${crackPts[crackPts.length - 1][1]}Z`;
+        body = `<clipPath id="cl"><path d="${poly(200)}"/></clipPath><clipPath id="cr"><path d="${poly(900)}"/></clipPath>` +
+          `<g clip-path="url(#cl)">${body}</g>` + `<g clip-path="url(#cr)" transform="translate(${f2(18 * k)} ${f2(16 * k)}) rotate(${f2(5 * k)} 820 1300)">${body}</g>` +
+          K.path('M' + left, COL.white, 6, `opacity="${clamp(k * 2).toFixed(2)}"`);
+        body += G(clamp(k * 2), K.cross(774, 1245, 46, COL.white, 17), { cx: 774, cy: 1245, s: .4 + .6 * k });
+        // coral spill out of the crack
+        for (let i = 0; i < 12; i++) { const u = (t - cDrown - .15 - i * .045) / .55; if (u <= 0 || u >= 1) continue; body += K.dot(750 + (rnd(i) - .3) * 70, 1310 + 100 * u * u + 20 * u, 11, COL.coral, 1 - u); }
+      }
+      if (key === 'rest' && !inFix) body += clock(t, cSlows, cFour2 + 1.5);
+      if (key === 'rest' && inFix && t >= cReq - 99) { /* recovery tick is drawn in the 400 scene */ }
+      const wobR = key === 'rest' ? wob : 0;
+      s += G(d.op, body, { ty: d.dy, cx: 540, cy: n.cy, rot: wobR, s: .85 + .15 * d.k });
+    }
+    // x3 stamps: slam on "three"; in the fix they fly off API and orders, only the phone keeps its x3
+    const sx = 905;
+    if (!inFix) {
+      const st = (key, a) => stamp(t, a, sx, NODES[key].cy);
+      s += st('rest', cThree) + st('orders', cThree + .14) + st('api', cThree + .28) + stamp(t, cThree + .42, 700, PH.cy);
+    } else {
+      const sa = cRetryAt + .55, fly = cOneLayer + .05;
+      const flyOff = (key, a) => { const u = seg(t, a, .5, ease.io2); if (u >= 1) return ''; const base = stamp(t, sa + (key === 'rest' ? 0 : key === 'orders' ? .1 : .2), sx, NODES[key].cy); return u <= 0 ? base : G(1 - 1.8 * u, base, { tx: 90 * u, ty: -180 * u, rot: 30 * u, cx: sx, cy: NODES[key].cy, s: 1 - .5 * u }); };
+      s += flyOff('rest', fly) + flyOff('orders', fly + .1) + flyOff('api', fly + .2);
+      s += stamp(t, sa + .3, 700, PH.cy, t >= cOnly ? COL.white : COL.coral);
+    }
+    return G(1 - exitK, s, { ty: yShift });
+  };
+
+  // ================================================================ kinetic words in the top slot (one at a time, baseline 440)
+  // Why: the owner wants each beat's key words to land huge and leave; they all share one slot so two texts never overlap.
+  const SLOT_B = 466, SLOT_M = 505;   // digits are bigger (210 px) so they sit lower; the chain starts below them
+  const slotItem = (t, it) => {
+    const a = it.a, ex = seg(t, it.b - .1, .12, ease.io2); if (t < a || ex >= 1) return '';
+    const fs0 = it.m ? 210 : (it.fs || 190), w = W(it.s, fs0, { w: 700, m: it.m }), fs = Math.floor(fs0 * Math.min(1, 860 / w)), k = pop(t, a, .38), SB = it.m ? SLOT_M : SLOT_B;
+    // Why: digits start at 60 % size so the 4, 16 and 64 are huge from their first frame, not small and dim
+    let sc = ((it.m ? .6 : .35) + (it.m ? .4 : .65) * k) * (1 - .4 * ex); for (const bt of it.bumps || []) sc *= 1 + .07 * bump(t, bt, .3);
+    return G(clamp((t - a) / .07) * (1 - ex), T(540, SB, it.s, fs, it.fill || COL.white, { m: it.m, ls: -2, halo: .09 }), { cx: 540, cy: SB - .35 * fs, s: sc, ty: -34 * ex + (it.ty || 0) });
+  };
+  const SLOT = [
+    { s: 'TRACK ORDER', a: cTrack, b: cHer - .06, fs: 160 },
+    { s: 'HER APP', a: cHer, b: cCalls0 - .02, fs: 190 }, { s: '1 CALL', a: cCalls0, b: cCalls0 + 1.1, fs: 190 }, { s: '1 CALL', a: cCalls1, b: cCalls1 + 1.1, fs: 190 }, { s: '1 CALL', a: cCalls2, b: cCalls2 + 1.1, fs: 190 },
+    { s: 'SLOWS DOWN', a: cSlows, b: cEvery - .05, fs: 190, fill: COL.coral },
+    { s: 'EVERY LAYER', a: cEvery, b: cTimesOut - .04, fs: 170 }, { s: 'TIMES OUT', a: cTimesOut, b: cRetriesW - .04, fs: 190, fill: COL.coral },
+    { s: 'RETRIES', a: cRetriesW, b: cThree - .04, fs: 190 }, { s: '×3', a: cThree, b: cFour0 - .05, fs: 200, fill: COL.coral, m: 1 },
+    { s: '4', a: cFour0, b: cFour1 - .04, fs: 200, fill: COL.coral, m: 1 }, { s: '16', a: cFour1, b: cFour2 - .04, fs: 200, fill: COL.coral, m: 1 },
+    { s: '64', a: cFour2, b: cFrom - .05, fs: 200, fill: COL.coral, m: 1, bumps: [cSixty1, cCallsW] },
+    { s: 'FROM 1 TAP', a: cFrom, b: cServer - .06, fs: 170 }, { s: '64', a: cServer, b: cAlready - .04, fs: 190, fill: COL.coral, m: 1 },
+    { s: 'ALREADY', a: cAlready, b: cDrown - .04, fs: 190, fill: COL.coral }, { s: 'DROWNING', a: cDrown, b: tFix - .02, fs: 180, fill: COL.coral },
+    { s: 'ONE LAYER', a: cOneLayer, b: cOneLayer + .34, fs: 170 },
+    { s: 'BACK OFF', a: cBackOff, b: cWith - .06, fs: 190 },
+    { s: 'RANDOM', a: cWith, b: cJitter - .04, fs: 190 }, { s: 'JITTER', a: cJitter, b: cNever - .1, fs: 190, fill: COL.coral },
+    { s: 'NEVER RETRY', a: cNever, b: cSave - .1, fs: 170 },
   ];
-  const headMarkup = t => {
+  // 64 -> 4: the coral 64 drops out, then a white 4 lands in its place (the one-layer fix, 64 calls down to 4). Why sequential:
+  // the two numbers share one slot, so the 4 pops only after the 64 has gone (no overlapping texts).
+  const dropMk = t => {
+    const a = cOneLayer + .36, b = cBackOff - .04; if (t < a || t >= b + .3) return '';
+    const u = seg(t, a + .34, .12, ease.io3), ex = seg(t, b - .1, .12, ease.io2), a4 = a + .48;
+    const num = (s, fill, k, ty, op) => G(op, T(540, SLOT_M, s, 210, fill, { m: 1, ls: -2, halo: .09 }), { cx: 540, cy: SLOT_M - 74, s: k, ty });
+    const k64 = pop(t, a, .38), k4 = pop(t, a4, .38);
+    return G(1 - ex, num('64', COL.coral, (.35 + .65 * k64) * (1 - .45 * u), 90 * u, clamp((t - a) / .07) * (1 - u)) +
+      (t >= a4 ? num('4', COL.white, .35 + .65 * k4, 0, clamp((t - a4) / .07)) : ''), { ty: -20 * ex });
+  };
+  // THE FIX: a hard cut to calm, one huge white word in the middle
+  const fixMk = t => {
+    if (t < tFix || t >= cRetryAt) return '';
+    const k = pop(t, tFix, .45), ex = seg(t, cRetryAt - .12, .2, ease.io2), w = W('THE FIX', 230, { w: 700 }), fs = Math.floor(230 * Math.min(1, 880 / w));
+    const sweep = seg(t, tFix + .15, .5, ease.o3);
+    return G(1 - ex, T(540, 990, 'THE FIX', fs, COL.white, { ls: -4, halo: .08 }) + K.R(540 - 280 * sweep, 1040, 560 * sweep, 12, 6, COL.lilac), { cx: 540, cy: 940, s: (.4 + .6 * k) * (1 - .3 * ex) });
+  };
+
+  // ================================================================ timer bars (1 s, 2 s, 4 s) and the jitter clump
+  const BARS = [{ s: '1 s', a: cOneS, y: 740, w: 230 }, { s: '2 s', a: cTwoS, y: 940, w: 450 }, { s: '4 s', a: cFourS, y: 1140, w: 810 }];
+  const barsMk = t => {
+    const out = seg(t, cWith - .05, .3, ease.io2); if (t < cOneS || out >= 1) return '';
     let s = '';
-    HEAD.forEach((h, i) => {
-      const last = i === HEAD.length - 1, tOut = last ? cFull - .1 : HEAD[i + 1].t;
-      const a = seg(t, h.t, .3, ease.o3), o = seg(t, tOut, last ? .3 : .25), op = a * (1 - o); if (op < .01) return;
-      const str = h.s(t), z = Math.min(h.z, Math.floor(h.z * 920 / Math.max(W(str, h.z, { w: 700, m: h.m }), 1)));
-      s += g(op, T(CX, h.label ? 430 : 404, str, z, h.col, { a: 'middle', w: 700, m: h.m }) + (h.label ? T(CX, 466, h.label, 44, COL.grey, { a: 'middle', w: 500 }) : ''), { dy: (1 - a) * 24 - o * 14 });
+    BARS.forEach((b, i) => {
+      const k = pop(t, b.a, .5), x0 = 100, w = b.w * clamp(k, 0, 1.1), run = clamp((t - b.a) / (cWith - b.a));
+      s += G(clamp((t - b.a) / .06), `<rect x="${x0}" y="${b.y - 75}" width="${f2(w)}" height="150" rx="75" fill="url(#scr)" stroke="${COL.peri}" stroke-width="9"/>` +
+        `<rect x="${x0 + 10}" y="${b.y - 65}" width="${f2(Math.max(0, (w - 20) * run))}" height="130" rx="65" fill="${COL.peri}" opacity=".55"/>` +
+        T(x0 + 44, b.y + 34, b.s, 100, COL.white, { a: 'start', m: 1, halo: 0 }) +
+        K.dot(x0 + b.w + 42, b.y, 24, COL.coral, clamp((t - b.a - .35) / .15)), { cx: x0, cy: b.y, s: .9 + .1 * Math.min(1, k) });
     });
+    return G(1 - out, s, { ty: 40 * out });
+  };
+  const clumpMk = t => {
+    const a = cWith, out = seg(t, cNever - .3, .25, ease.io2); if (t < a || out >= 1) return '';
+    const k = pop(t, a, .4), burst = seg(t, cJitter, .55, ease.o4), amp = 5 + 20 * seg(t, cRandom, cJitter - cRandom, ease.lin) * (1 - burst);
+    let s = K.path('M130 1120H950', COL.peri, 8, 'opacity=".6"');
+    for (const x of [130, 340, 550, 760, 950]) s += K.path(`M${x} 1100V1140`, COL.peri, 8, 'opacity=".6"');
+    for (let i = 0; i < 16; i++) {
+      const cx0 = 540 + (rnd(i + 20) - .5) * 70, cy0 = 930 + (rnd(i + 40) - .5) * 70, tx = 150 + rnd(i + 60) * 780, ty = 780 + rnd(i + 80) * 420;
+      const x = lerp(cx0, tx, burst) + (1 - burst) * amp * Math.sin(t * 70 + i * 2.1) * .5, y = lerp(cy0, ty, burst) + (1 - burst) * amp * Math.cos(t * 63 + i * 1.3) * .5 + (burst >= 1 ? 8 * Math.sin(t * 4 + i) : 0);
+      s += K.dot(x, y, 20, COL.coral, clamp(k * 2));
+    }
+    return G(1 - out, s, { cx: 540, cy: 930, s: .7 + .3 * Math.min(1.1, k) });
+  };
+
+  // Why: "Back off" has 0.6 s before the first bar, so a big clock ticks there (a visible change every beat, and it says "wait")
+  const bigClock = t => {
+    const a = cBackOff + .12, b = cOneS - .05; if (t < a || t >= b + .25) return '';
+    const k = pop(t, a, .45), ex = seg(t, b, .2, ease.io2), ang = (t - a) * 360, x = 540, y = 900, r = 190;
+    const hand = (deg, len, w) => K.path(`M${x} ${y}L${f2(x + len * Math.sin(deg * Math.PI / 180))} ${f2(y - len * Math.cos(deg * Math.PI / 180))}`, COL.white, w);
+    let ticks = ''; for (let i = 0; i < 12; i++) { const d = i * 30 * Math.PI / 180; ticks += K.path(`M${f2(x + (r - 30) * Math.sin(d))} ${f2(y - (r - 30) * Math.cos(d))}L${f2(x + (r - 8) * Math.sin(d))} ${f2(y - (r - 8) * Math.cos(d))}`, COL.peri, 8); }
+    return G(clamp(k * 2) * (1 - ex), `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#scr)" stroke="${COL.peri}" stroke-width="12"/>` + ticks + hand(ang, 130, 14) + hand(ang / 12, 85, 18) + `<circle cx="${x}" cy="${y}" r="12" fill="${COL.white}"/>`, { cx: x, cy: y, s: (.3 + .7 * k) * (1 - .4 * ex) });
+  };
+
+  // ================================================================ 400 bad request: a chip, a struck retry arrow, the restaurants pill recovers
+  // Why: the chip and its struck retry arrow land with the words "NEVER RETRY" (not on the later "bad request"), so those words never sit on an empty screen.
+  const badMk = t => {
+    if (t < cNever - .05 || t >= cSave - .05) return '';
+    const k = pop(t, cNever + .05, .4), ck = pop(t, cNever + .45, .35), ex = seg(t, cSave - .2, .2, ease.io2);
+    const chipW = W('400 bad request', 84, { w: 700, m: 1 }) + 70, AY = 1005, R = 105;
+    let s = G(clamp(k * 2), `<rect x="${f2(540 - chipW / 2)}" y="700" width="${f2(chipW)}" height="140" rx="56" fill="${COL.lilac}"/>` + T(540, 800, '400 bad request', 84, COL.ink, { m: 1, halo: 0 }), { cx: 540, cy: 770, s: .3 + .7 * k });
+    // the retry arrow (coral: a retry is a request) with a white cross struck over it
+    const arc = `M${540 + R * Math.cos(-.9)} ${AY + R * Math.sin(-.9)}A${R} ${R} 0 1 0 ${540 + R * Math.cos(.4)} ${AY + R * Math.sin(.4)}`;
+    s += G(clamp(k * 2) * (1 - .6 * ck), K.path(arc, COL.coral, 24) + `<path d="M${540 + R * Math.cos(-.9) + 46} ${AY + R * Math.sin(-.9) - 6}l-44 42l-9 -64z" fill="${COL.coral}"/>`, { cx: 540, cy: AY, s: .5 + .5 * k });
+    s += G(clamp(ck * 2), K.cross(540, AY, 120, COL.white, 28), { cx: 540, cy: AY, s: .4 + .6 * ck });
+    // the restaurants pill recovers: white outline, a white tick
+    const rk = pop(t, cReq + .2, .5);
+    s += G(clamp(rk * 2), `<rect x="${PILL.x0}" y="${NODES.rest.cy - 55}" width="${PILL.x1 - PILL.x0}" height="110" rx="55" fill="url(#scr)" stroke="${COL.white}" stroke-width="9"/>` + labelMk(NODES.rest.cy, 'restaurants', false) + tick(760, NODES.rest.cy, 36), { cx: 540, cy: NODES.rest.cy, s: .8 + .2 * Math.min(1, rk) });
+    return G(1 - ex, s);
+  };
+
+  // ================================================================ the last lines: save prompt with a bookmark
+  const saveMk = t => {
+    if (t < cSave - .02 || t >= cEnd) return '';
+    const k = pop(t, cSave, .5), fall = 1 - clamp(k > 1 ? 1 : k);
+    let s = G(clamp((t - cSave) / .08), `<path d="M470 360H610V600L540 540L470 600Z" fill="${COL.white}" stroke="${COL.peri}" stroke-width="10" stroke-linejoin="round"/>`, { ty: -240 * fall, cx: 540, cy: 480, s: 1.5 * (1 + .04 * Math.sin((t - cSave) * 7) * (1 - fall)), rot: 4 * Math.sin((t - cSave) * 5) * (1 - fall) });
+    const lines = [['Save this', cSave], ['before your', cBefore], ['next outage.', cNext]];
+    lines.forEach(([l, a], i) => { const kk = pop(t, a, .4), y = 850 + i * 165; s += G(clamp((t - a) / .07), T(540, y, l, 128, i === 2 ? COL.lilac : COL.white, { halo: .06 }), { cx: 540, cy: y - 36, s: .5 + .5 * kk, ty: 30 * (1 - kk) }); });
     return s;
   };
 
-  S.draw((t, G) => {
-    const hookA = 1 - seg(t, tHookOut + .1, .4), endA = seg(t, cFull - .05, .4);
-    // the picture's overall brightness: dim behind the hook, and behind the end card
-    const pic = (.3 + .7 * (1 - hookA)) * (1 - .94 * endA);
-    const out = g(pic, storyMarkup(t) + stripMarkup(t) + rulesMarkup(t)) + g(1 - endA, headMarkup(t));
-    return `<g transform="translate(0 ${COVER ? 60 : 0})">${out}</g>`;
+  // ================================================================ draw: one SVG per frame, shake on everything but the caption pill
+  const DEFS = `<defs><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL.indigo}"/><stop offset=".55" stop-color="${COL.deep}"/></linearGradient>` +
+    `<radialGradient id="coralGlow"><stop offset="0" stop-color="${COL.coral}" stop-opacity=".30"/><stop offset="1" stop-color="${COL.coral}" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="heroGlow"><stop offset="0" stop-color="${COL.indigo}" stop-opacity=".75"/><stop offset="1" stop-color="${COL.indigo}" stop-opacity="0"/></radialGradient></defs>`;
+  S.draw(t => {
+    if (t >= cEnd) return '';
+    const [sx, sy] = shake(t), z = zoomAt(t);
+    let s = DEFS + `<g transform="translate(${f2(sx)} ${f2(sy)})">`;
+    if (t < cSave - .05) {
+      // Why: a soft indigo glow behind the hero gives depth without a coloured background (owner: globe palette only)
+      s += `<ellipse cx="540" cy="940" rx="760" ry="900" fill="url(#heroGlow)" opacity=".8"/>`;
+      s += `<g transform="translate(540 ${ZY}) scale(${z.toFixed(4)}) translate(-540 ${-ZY})">`;
+      s += chainMk(t) + phoneMk(t) + finger(t) + finger(t, cTrack, 540, false, 1000 + 285 * .85) + dotFlight(t) + counterMk(t) + barsMk(t) + clumpMk(t) + bigClock(t) + badMk(t);
+      s += hookTitle(t) + fixMk(t);
+      for (const it of SLOT) s += slotItem(t, it);
+      s += dropMk(t) + '</g>';
+    }
+    s += saveMk(t);
+    return s + '</g>';
   });
-  S.panel('story chain: one request walks, gauge, timeouts, 4 -> 16 -> 64, struggling', tHookOut, cThree);
-  S.panel('rules: three rows', cThree, cRetryAt);
-  S.panel('rule 1: one layer', cRetryAt, cWaitL);
-  S.panel('rule 2: wait longer, jitter', cWaitL, cAnd);
-  S.panel('rule 3: fixable errors', cAnd, cFull);
 
-  // ================================================================ 8. the end card: wordmark, address, topic, link in bio, the picture dimmed behind
+  // ================================================================ end card: wordmark, address, topic line, link in bio
   const mark = (px, fs) => `<div style="width:${px}px;height:${px}px;border-radius:${px * .3}px;background:var(--light);color:var(--light-ink);display:flex;align-items:center;justify-content:center;font:700 ${px * .64}px/1 var(--sans)">K</div><span style="font:600 ${fs}px/1 var(--sans);letter-spacing:-.03em">Tech Katta</span>`;
   const endG = S.mk('', 'inset:0'); endG.style.willChange = 'opacity';
-  S.mk(mark(64, 56), 'left:0;width:1080px;top:252px;display:flex;justify-content:center;align-items:center;gap:20px', endG);
-  const url = S.mk('<span class="u">tech</span><span class="u">.katta</span><span class="u">.cc</span>', 'left:0;width:1080px;top:318px;text-align:center;white-space:nowrap;font:600 150px/1 var(--sans);letter-spacing:-.05em', endG);
-  const uparts = [...url.querySelectorAll('.u')], uat = [cTech, cKatta, cCC];
-  { const fullW = uparts.reduce((a, p) => a + p.getBoundingClientRect().width, 0); if (fullW > 940) url.style.fontSize = Math.floor(150 * 940 / fullW) + 'px'; }   // the address always fits 940 px
-  const topic = S.mk('<div style="font:600 84px/1.1 var(--sans);letter-spacing:-.03em">Timeouts and retries</div>', 'left:0;width:1080px;top:490px;text-align:center', endG);
-  const bio = S.mk(`<span style="display:inline-flex;align-items:center;padding:16px 46px 18px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 54px/1 var(--mono)">link in bio</span>`, 'left:0;width:1080px;top:620px;text-align:center', endG);
-  const endIn = cFull - .1;
+  S.mk(mark(64, 56), 'left:0;width:1080px;top:560px;display:flex;justify-content:center;align-items:center;gap:20px', endG);
+  S.mk('<div style="font:600 150px/1 var(--sans);letter-spacing:-.05em;white-space:nowrap">tech.katta.cc</div>', 'left:0;width:1080px;top:650px;text-align:center', endG);
+  const topic = S.mk('<div style="font:600 92px/1.1 var(--sans);letter-spacing:-.03em;color:#E8D2FF;white-space:nowrap">Timeouts and retries</div>', 'left:0;width:1080px;top:860px;text-align:center', endG);
+  const bio = S.mk('<span style="display:inline-flex;align-items:center;padding:16px 46px 18px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 60px/1 var(--mono)">link in bio</span>', 'left:0;width:1080px;top:1040px;text-align:center', endG);
   S.each(t => {
-    const a = P(t, endIn, .45, ease.o4);
-    endG.style.opacity = a.toFixed(3); endG.style.visibility = a < .004 ? 'hidden' : 'visible';
-    endG.style.transform = `translateY(${((1 - a) * 30).toFixed(1)}px)`;
-    uparts.forEach((p, i) => { const k = P(t, uat[i] - .08, .25, ease.o3); p.style.color = `rgba(255,255,255,${lerp(.3, 1, k).toFixed(3)})`; });
-    const s1 = P(t, cFull + .35, .4, ease.o4), s2 = P(t, cCC - .1, .4, ease.o4);
-    topic.style.opacity = s1; bio.style.opacity = s2; bio.style.transform = `translateY(${((1 - s2) * 20).toFixed(1)}px)`;
+    const a = pop(t, cEnd, .5), o = clamp(a * 2);
+    endG.style.opacity = o.toFixed(3); endG.style.visibility = o < .004 ? 'hidden' : 'visible';
+    endG.style.transform = `scale(${(.9 + .1 * a).toFixed(4)})`; endG.style.transformOrigin = '540px 900px';
+    const b = pop(t, cEnd + .35, .4); bio.style.opacity = clamp(b).toFixed(3); bio.style.transform = `translateY(${((1 - b) * 30 + 7 * Math.sin((t - cEnd) * 5) * b).toFixed(1)}px)`;   // Why: a small bounce keeps the end card alive for its 2.6 s hold
+    topic.style.opacity = clamp(pop(t, cEnd + .18, .4)).toFixed(3);
   });
-  S.panel('end card + picture', cFull - .1, S.TOTAL + 1);
+
+  // ================================================================ lint panels: what is on screen when (an EMPTY line would be a dead moment)
+  S.panel('hook: tap, counter, 1 tap 64 requests', 0, cSofia); S.panel('phone shrinks, TRACK ORDER', cSofia, cCalls0); S.panel('chain drops: API, orders, restaurants', cCalls0, cRestSlow);
+  S.panel('restaurants slows, clock', cRestSlow, cEvery); S.panel('every layer times out, x3 stamps', cEvery, cFour0); S.panel('4 16 64, dots multiply', cFour0, cFrom);
+  S.panel('from 1 tap, server drowning, crack', cFrom, tFix); S.panel('THE FIX', tFix, cRetryAt); S.panel('one layer only, 64 -> 4', cRetryAt, cBackOff);
+  S.panel('timer bars 1 2 4', cBackOff, cWith); S.panel('jitter clump scatters', cWith, cNever); S.panel('400 bad request', cNever, cSave); S.panel('save prompt', cSave, cEnd); S.panel('end card', cEnd, S.TOTAL + 1);
 };
