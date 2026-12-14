@@ -1,10 +1,9 @@
 # Reel factory: one refined reel every 5 hours
 
-The owner's workflow (2026-12-14). There is one reel per syllabus article, free and paid alike, posted to the Tech Katta Instagram account five times a day.
+The owner's workflow (2026-12-14). There is one reel per syllabus article, free and paid alike, posted to the Tech Katta Instagram account three times a day.
 
 A scheduled task fires every 5 hours: 00:07, 05:07, 10:07, 15:07 and 20:07 IST.
-- **Daytime runs** (10:07, 15:07, 20:07) post one `ready` reel first.
-- **Night runs** (00:07, 05:07) only build, because reach at night is poor.
+- **Posting** happens in a separate scheduled task at 12:37, 18:37 and 21:37 IST (changed 2026-12-15). The 5-hour runs only refine the next reel and build new ones.
 - **Every run** builds one reel and spends up to about 4 hours of the Claude 5-hour usage window refining it.
 - **Quality over quantity** (owner, 2026-12-15): a reel that isn't good enough stays `building` and the next run continues it.
 
@@ -27,7 +26,7 @@ Decisions behind this, all from the owner on 2026-12-14:
      - Re-check before every build hand-off and every review pass.
      - Put both figures in the two-line report to the owner. They go in chat only, never in a repo.
 
-1. **Post (daytime runs only).** Take the first `ready` row of `REEL-QUEUE.md`.
+1. **Post** (the posting task at 12:37, 18:37 and 21:37 IST only). Take the first `ready` row of `REEL-QUEUE.md`.
    - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish`.
    - If the local `out/` is gone (fresh container), the MP4 and cover are already in the public bucket. Do the same Graph API calls with those URLs, as described in `publish_instagram.sh`.
    - Set the row to `posted`, then commit `PUBLISHED.md` and the queue (`[skip ci]`).
@@ -154,8 +153,29 @@ These get the account throttled or banned.
 7. **Trial reels.** Once the account has 200 followers (a professional account's threshold), post each reel's alternative hook as a trial reel to non-followers first. Keep the hook that wins on 3-second view rate.
 8. **Learn weekly.** Compare hooks, topics and lengths by watch time and sends, and write the lesson into `REEL-BRIEF.md`.
 
-**Posting times:** 10:07, 15:07 and 20:07 IST to start. After a week, move them to the hours the account's own insights show the audience is active.
+**Posting times** (changed 2026-12-15 after research). A separate scheduled task posts at **12:37, 18:37 and 21:37 IST**.
+- Indian-audience studies put the strongest Reels window at 19:00–22:00 IST on weekdays, with midday (11:00–13:00) second. Tuesday to Thursday do best.
+- Mosseri says timing matters little next to the content itself. The small gain comes from posting just before the audience is active.
+- So the slots are: just before lunch, just before the evening peak, and the post-dinner lean-back.
+- After a week of insights, move the slots to the account's own active hours. Edit the posting task's cron.
+- The 5-hour factory runs no longer post. They refine and build, and keep their turns short so a posting slot is never delayed.
 
-**Weekly** (Monday 10:07 run):
+**Growth tactics** (legitimate only; research of 2026-12-15):
+1. **Search-first topics.** Half the reels answer what people actually type, such as "what is a load balancer" or "system design interview question". Put the keyword in the hook, the caption's first line and the alt text.
+2. **Interview angle.** India's audience is heavily into interview prep. Hooks like "Asked in a system design interview: …" and topics from the paid syllabus fit both views and the business.
+3. **News hooks.** When a big outage is in the news, make a 30-second "why X went down" reel within a day, using the closest syllabus topic. People search for it while it is fresh.
+4. **Pinned reels.** Pin the 3 best performers on the profile once insights show them, so profile visitors convert to followers.
+5. **A specific follow line.** The end card or caption says "Follow for one system design idea a day", not "follow for more".
+6. **Trial reels** from 200 followers: test 2 hooks per reel on non-followers.
+7. **Collab posts.** The owner invites Indian tech creators to co-post. A collab reel shows on both accounts. The Graph API supports `collaborators` on a reel container; add it to `publish_instagram.sh` when the owner names one.
+8. **Cross-posting.** The same MP4 goes to LinkedIn (once the token is set up) and YouTube Shorts, each with its own caption style.
+9. **Seed the first hour honestly.** The owner shares each new reel where Tech Katta's real audience already is (college and developer WhatsApp groups, LinkedIn, X). Real people's sends in the first hour feed the test audience. Never pods or bought engagement.
+10. **Profile.** The bio names the promise ("System design in 30 seconds. Free lessons ↓") and links tech.katta.cc. These are owner items.
+11. **Hinglish test** (later): one reel with Hinglish narration, compared with the English one by watch time.
+
+Not used: comment-to-DM automation, because the owner decided never to reply to comments.
+
+
+**Weekly** (Monday 10:07 factory run):
 - Send the owner a short growth report: followers, total views, best reel and why, and what changes next week.
 - Also tell the owner about profile items only they can change, such as the bio, a profile photo and Highlights.
