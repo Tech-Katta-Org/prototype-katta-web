@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Publish a finished reel to the Tech Katta Instagram account.
 #
-# Usage: publish_instagram.sh <reel-dir> [--dry-run] [--publish]
+# Usage: publish_instagram.sh <reel-dir> [--dry-run] [--publish] [--story]
 #   (no flags)  upload to R2, create the IG container, wait for FINISHED, print its id
 #   --dry-run   parse POST.md and print the caption + first comment; no network calls
 #   --publish   additionally media_publish, post the first comment, log to PUBLISHED.md
+#   --story     with --publish: after the reel is live, also publish the same MP4 as a story.
+#               A story failure never hides the reel's success: it logs a warning and the
+#               script exits non-zero only at the very end. (With --dry-run it just prints the plan.)
 #
 # Auth: none is handled here. The agent network proxy injects the Cloudflare and
 # Instagram credentials, so no token ever appears in this script, its args or its logs.
@@ -32,6 +35,10 @@ readonly PUBLISHED_LOG="$SCRIPT_DIR/PUBLISHED.md"
 
 DRY_RUN=0
 DO_PUBLISH=0
+DO_STORY=0
+# Set to 1 by any non-fatal failure (first comment, story) so the script finishes the
+# remaining steps but still exits non-zero at the very end.
+LATE_FAILURE=0
 REEL_DIR=""
 TMP=""
 
@@ -39,7 +46,11 @@ TMP=""
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 # Short usage text, shown on bad arguments.
-usage() { echo "Usage: $0 <reel-dir> [--dry-run] [--publish]" >&2; exit 2; }
+usage() { echo "Usage: $0 <reel-dir> [--dry-run] [--publish] [--story]" >&2; exit 2; }
+
+# Non-fatal problem: say so on stderr and remember it for the final exit code, so a
+# secondary step failing can never mask or undo a post that already went out.
+warn_late() { echo "WARN: $*" >&2; LATE_FAILURE=1; }
 
 # Temp files (JPEG cover, parsed text) must not leak into the repo or outlive the run.
 cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; return 0; }
@@ -50,6 +61,7 @@ parse_args() {
     case "$1" in
       --dry-run) DRY_RUN=1 ;;
       --publish) DO_PUBLISH=1 ;;
+      --story) DO_STORY=1 ;;
       -h|--help) usage ;;
       -*) usage ;;
       *) [ -z "$REEL_DIR" ] || usage; REEL_DIR="$1" ;;
@@ -58,6 +70,9 @@ parse_args() {
   done
   [ -n "$REEL_DIR" ] || usage
   if [ "$DRY_RUN" = 1 ] && [ "$DO_PUBLISH" = 1 ]; then die "--dry-run and --publish are mutually exclusive"; fi
+  # A story is a second public post; require the explicit --publish (or a --dry-run preview)
+  # so --story alone can never be read as "also post this" without the reel being posted.
+  if [ "$DO_STORY" = 1 ] && [ "$DO_PUBLISH" = 0 ] && [ "$DRY_RUN" = 0 ]; then die "--story needs --publish"; fi
   [ -d "$REEL_DIR" ] || die "reel dir not found: $REEL_DIR"
 }
 
@@ -189,11 +204,13 @@ check_quota() {
 }
 
 # Poll the container until Instagram finishes processing the video. ERROR/EXPIRED are
-# terminal, so fail at once; otherwise give up after the 5 min budget.
+# terminal, so fail at once; otherwise give up after the 5 min budget. $1 = container id
+# (defaults to the reel's), so the story container can reuse the same loop.
 wait_container() {
-  local out code i
+  local cid="${1:-$CONTAINER}" out code i
   for ((i = 1; i <= POLL_MAX; i++)); do
-    out="$(graph_get "$CONTAINER?fields=status_code,status")"
+    # "|| die" because the story path runs inside an "||" list where set -e is off.
+    out="$(graph_get "$cid?fields=status_code,status")" || die "polling container $cid failed"
     code="$(json_get "$out" status_code)"
     echo "container status [$i/$POLL_MAX]: ${code:-unknown}"
     case "$code" in
@@ -202,7 +219,19 @@ wait_container() {
     esac
     sleep "$POLL_INTERVAL"
   done
-  die "container $CONTAINER not FINISHED after $((POLL_INTERVAL * POLL_MAX)) s"
+  die "container $cid not FINISHED after $((POLL_INTERVAL * POLL_MAX)) s"
+}
+
+# Instagram stories take video of 60 s at most; a longer reel would publish fine and then
+# fail as a story, so say so up front. Advisory only (needs ffprobe, skipped if absent).
+warn_story_length() {
+  command -v ffprobe >/dev/null || return 0
+  local d
+  d="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$MP4" 2>/dev/null || true)"
+  [ -n "$d" ] || return 0
+  if python3 -I -c 'import sys; sys.exit(0 if float(sys.argv[1]) > 60 else 1)' "$d"; then
+    echo "WARN: video is ${d%.*} s long; stories are limited to 60 s, so the story step will likely fail" >&2
+  fi
 }
 
 # Append one line to PUBLISHED.md (header on first use). Only date/slug/permalink/media id:
@@ -227,8 +256,33 @@ publish_and_comment() {
   echo "published: $permalink (media id $media, type $(json_get "$info" media_product_type))"
   graph_post "$media/comments" "message=$COMMENT" >/dev/null || comment_ok=0
   log_published "$permalink" "$media"
-  [ "$comment_ok" = 1 ] || die "post is live but the first comment failed; post it manually"
-  echo "first comment posted; logged to $PUBLISHED_LOG"
+  # Not fatal: a --story must still go out after a live reel; the exit code reports it at the end.
+  if [ "$comment_ok" = 1 ]; then
+    echo "first comment posted; logged to $PUBLISHED_LOG"
+  else
+    warn_late "post is live but the first comment failed; post it manually"
+  fi
+}
+
+# Publish the same MP4 as a story (--story). The MP4 is already public at PUBLIC_BASE from
+# the reel upload, so no second upload. Run it inside "( ... ) || warn_late" so any die in
+# here ends only this subshell: the reel stays published and logged, and the failure
+# surfaces in the exit code at the end. The container is created only now, after the reel
+# is live, because a story is the optional extra and must never delay or block the reel.
+publish_story() {
+  local out cid story info
+  out="$(graph_post "$IG_USER_ID/media" "media_type=STORIES" "video_url=$PUBLIC_BASE/$SLUG.mp4")" \
+    || die "story container creation failed"
+  cid="$(json_get "$out" id)"
+  [ -n "$cid" ] || die "story container creation returned no id: ${out:0:300}"
+  echo "story container created: $cid"
+  wait_container "$cid"
+  out="$(graph_post "$IG_USER_ID/media_publish" "creation_id=$cid")" || die "story media_publish failed"
+  story="$(json_get "$out" id)"
+  [ -n "$story" ] || die "story media_publish returned no id: ${out:0:300}"
+  # The permalink is only a convenience: a failed lookup must not turn a live story into a failure.
+  info="$(graph_get "$story?fields=permalink" 2>/dev/null)" || info=""
+  echo "story published: media id $story ${info:+($(json_get "$info" permalink))}"
 }
 
 main() {
@@ -256,6 +310,12 @@ main() {
     echo "cover: $COVER_PNG"
     echo "--- caption ---"; printf '%s\n' "$CAPTION"
     echo "--- first comment ---"; printf '%s\n' "$COMMENT"
+    if [ "$DO_STORY" = 1 ]; then
+      # Stories accept video up to 60 s; warn now rather than after the reel is already live.
+      echo "--- story ---"
+      echo "would also publish $MP4 as a story (media_type=STORIES, video_url=$PUBLIC_BASE/$SLUG.mp4)"
+      warn_story_length
+    fi
     echo "(dry run: no network calls)"
     return 0
   fi
@@ -285,6 +345,12 @@ main() {
 
   if [ "$DO_PUBLISH" = 1 ]; then
     publish_and_comment
+    if [ "$DO_STORY" = 1 ]; then
+      warn_story_length
+      ( publish_story ) || warn_late "the reel is live, but publishing the story failed"
+    fi
+    # Deferred non-zero exit: every step that could run has run, and the failure is not hidden.
+    [ "$LATE_FAILURE" = 0 ] || exit 1
   else
     echo "not publishing (no --publish). Container id: $CONTAINER"
   fi
