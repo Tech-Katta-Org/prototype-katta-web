@@ -114,7 +114,7 @@ These get the account throttled or banned.
 **Every run:**
 7. **Reply to every new comment** within the run, in Claude's own words: helpful, short, ending with a question when natural. Do it with `ig_comments.sh`. Never canned or identical replies.
 8. **Read the numbers** with `ig_insights.sh`: views, reach, saves, shares, average watch time, follows per reel.
-   - Log them in `INSIGHTS.md`. The numbers stay out of the context repo, which is the owner's rule; this file is in prototype-katta-web, which is fine for performance metrics of public posts.
+   - Log them in the private R2 object `katta-videos/notes/instagram-insights.md`. The video Worker only serves `videos/<slug>/`, so this object is never public. Per the guide, numbers go in the owners' notes, not in any repo.
    - Learn which hooks, topics and lengths hold attention, and write the lesson into `REEL-BRIEF.md`.
 
 **Posting times:** 10:07, 15:07 and 20:07 IST to start. After a week, move them to the hours the account's own insights show the audience is active.

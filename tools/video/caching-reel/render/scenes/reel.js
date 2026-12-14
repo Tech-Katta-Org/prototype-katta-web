@@ -133,9 +133,12 @@ SCENES.reel = S => {
     // the white cross lands on the break before the voice says "database": the cover (1.6 s) already shows it
     const ck = pop(t, cDb0 - .3, .4);
     s += G(clamp(ck * 2), K.cross(620, 1110, 70, COL.white, 22), { cx: 620, cy: 1110, s: .4 + .6 * ck });
-    // the huge title: two lines, the stake in coral
+    // Why: the topic chip (lesson d) owns y 262-374 above the title, so the database group (everything built above, glow, flood,
+    // dots, cross) is shrunk to 94 % and pushed down below the title instead of letting the chip collide with either.
+    s = `<g transform="translate(32.4 124.6) scale(.94)">${s}</g>`;
+    // the huge title: two lines, the stake in coral (moved down 85 px to make room for the topic chip above it)
     const sc = (t < .3 ? lerp(1.08, 1, ease.o3(t / .3)) : 1) * (1 + .05 * bump(t, cue('cache'), .3) + .06 * bump(t, cDb0, .3));
-    s += G(1, T(540, 440, 'Your cache', 144, COL.white, { ls: -3, halo: .09 }) + T(540, 590, 'did this.', 150, COL.coral, { ls: -3, halo: .09 }), { cx: 540, cy: 510, s: sc });
+    s += G(1, T(540, 525, 'Your cache', 144, COL.white, { ls: -3, halo: .09 }) + T(540, 675, 'did this.', 150, COL.coral, { ls: -3, halo: .09 }), { cx: 540, cy: 595, s: sc });
     return s;
   };
 
@@ -453,6 +456,28 @@ SCENES.reel = S => {
     }
     s += saveMk(t);
     return s + '</g>';
+  });
+
+  // ================================================================ topic chip (REEL-BRIEF lesson d): the viewer must know the topic from frame 0
+  // Why: the reel opened on the problem but never named the subject; a viewer saw the crash and not what it teaches. The chip is
+  // big (and in the cover at 1.6 s) while the hook plays, then docks as a small label top-left so a late joiner still sees it.
+  const TOPIC = 'CACHING';
+  const CHIP_BIG = 72, CHIP_DOCK = 42;      // px: the brief wants >= 64 big and >= 40 docked
+  const CHIP_HOLD = 2.6, CHIP_MOVE = .4;    // s: held >= 2.5 s, then docks during the whip pan to the next scene
+  const CHIP_Y = 262, CHIP_DOCK_Y = 254;    // px: both below the top safe zone (y >= 250); the title sits under the big chip
+  // Why: lilac caps on the indigo card with the globe's periwinkle rim is the palette's one accent-on-card pairing; it is an HTML
+  // layer above the SVG so the camera shake and whip pans never move it (a label that wobbles is harder to read).
+  const chip = S.mk(TOPIC, 'width:max-content;z-index:25;white-space:nowrap;font:700 72px/1 var(--sans);letter-spacing:.1em;color:#E8D2FF;background:#2C3355;border:3px solid #7E86B8;border-radius:999px;padding:.26em .4em .26em .55em');
+  S.each(t => {
+    const k = ease.io3(clamp((t - CHIP_HOLD) / CHIP_MOVE)), fs = lerp(CHIP_BIG, CHIP_DOCK, k);
+    chip.style.fontSize = fs.toFixed(2) + 'px';
+    // Why: the docked label is a thin strip (8 px padding) so it stays clear of the kinetic words that start near y 330 in later scenes
+    const pv = lerp(.26 * CHIP_BIG, 8, k); chip.style.paddingTop = chip.style.paddingBottom = pv.toFixed(1) + 'px';
+    // Why: left is the centre-aligned big position easing into the left margin (x 60), so measure the chip at its current size
+    const w = chip.offsetWidth;
+    chip.style.left = lerp(540 - w / 2, 60, k).toFixed(1) + 'px'; chip.style.top = lerp(CHIP_Y, CHIP_DOCK_Y, k).toFixed(1) + 'px';
+    // Why: the end card names the topic itself in big type, so the dock label fades out as the card arrives
+    const o = 1 - clamp((t - cEnd) / .25); chip.style.opacity = o.toFixed(3); chip.style.visibility = o < .004 ? 'hidden' : 'visible';
   });
 
   // ================================================================ end card: wordmark, address, topic line, link in bio
