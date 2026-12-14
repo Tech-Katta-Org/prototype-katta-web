@@ -80,3 +80,11 @@ One reel per syllabus article (`context/14-SYLLABUS.md`), free and paid alike, p
 | 72 | 14.06 `uber-h3`: Uber H3 | `uber-h3-reel` | todo |
 | 73 | 14.07 `aws-dynamodb-outage-2025`: AWS DynamoDB outage, October 2025 | `aws-dynamodb-outage-2025-reel` | todo |
 | 74 | 14.08 `cloudflare-outage-2025`: Cloudflare outage, November 2025 | `cloudflare-outage-2025-reel` | todo |
+
+
+## News reels (one a day, posted at 18:37 IST)
+
+The 10:07 factory run looks for the day's system-design news: a big outage, a postmortem, an engineering blog post, a scaling story or a launch. It adds a row here only if the story is valuable: true, sourced, and teaching a concept from the syllabus. Folder: `news-<yyyy-mm-dd>-<slug>-reel`.
+
+| Date | Story | Reel folder | Linked article | State |
+|---|---|---|---|---|

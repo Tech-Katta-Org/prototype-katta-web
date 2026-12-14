@@ -15,6 +15,37 @@ Decisions behind this, all from the owner on 2026-12-14:
 - one reel every 5 hours, refined for up to 4 hours (2026-12-15; it was every 3 hours on 2026-12-14);
 - every posted MP4 is kept, never deleted.
 
+## The daily plan (owner, 2026-12-15)
+
+Three reels a day:
+- **12:37 IST:** an article reel, the first `ready` row of the article table in `REEL-QUEUE.md`.
+- **18:37 IST:** the **news reel**, built the same day from the day's system-design news. If none is `ready`, or no story was worth it, post the next article reel instead.
+- **21:37 IST:** an article reel.
+
+Every reel goes through the same steps:
+1. research;
+2. the main session writes the scenes, narration, script, animations and colour scheme (`PREPRODUCTION.md`);
+3. a Sonnet session implements it;
+4. review and refine;
+5. post.
+
+What each 5-hour run does (all of it subject to the usage gate):
+
+| Run (IST) | Job |
+|---|---|
+| 00:07 | Build article reel A (for 12:37) |
+| 05:07 | Build article reel B (for 21:37); refine A |
+| 10:07 | **News**: research the last 24–48 h of system-design news (outages, postmortems, engineering blogs, big launches). Pick one story if it is true, well sourced and teaches a syllabus concept; otherwise say why none qualified. Write `PREPRODUCTION.md` and start the build at once. |
+| 15:07 | Finish and refine the news reel: real voice, critic, upload. It must be `ready` by 18:20. Then refine the next article reel. |
+| 20:07 | Refine the 21:37 reel and the reels for the next day |
+
+**News reel rules:**
+- Facts only from primary sources: the company's status page, postmortem or engineering blog, or reputable tech press. Cite them in the research table.
+- No speculation presented as fact. Say "the company says…".
+- Never mock the company or the engineers.
+- The hook names the company and the event, for example "AWS went down for 15 hours. Here's the one-line bug."
+- The topic chip names the concept, and the caption links it to the matching Tech Katta lesson.
+
 ## Each run, in order
 
 0. **Start.**
