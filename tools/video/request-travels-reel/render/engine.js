@@ -105,7 +105,7 @@
       return pts;
     };
     const markup = s.op < .004 ? '' :
-      `<g opacity="${s.op.toFixed(3)}"><circle cx="${s.cx}" cy="${cy}" r="${(s.r * 1.07).toFixed(1)}" fill="#fff" opacity=".07"/>` +
+      `<g opacity="${s.op.toFixed(3)}"><circle cx="${s.cx}" cy="${cy}" r="${(s.r * 1.03).toFixed(1)}" fill="#fff" opacity=".07"/>` +
       `<circle cx="${s.cx}" cy="${cy}" r="${s.r.toFixed(1)}" fill="url(#sea)"/><path d="${path(grat)}" fill="none" stroke="#fff" stroke-opacity=".1"/>` +
       `<path d="${path(land)}" fill="${K.C.land}"/><circle cx="${s.cx}" cy="${cy}" r="${s.r.toFixed(1)}" fill="url(#shade)"/></g>`;
     return { ...s, cy, p, at, vis, arcPts, markup, centre };

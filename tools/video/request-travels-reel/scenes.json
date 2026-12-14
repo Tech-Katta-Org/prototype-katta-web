@@ -1,5 +1,5 @@
 {
-  "title": "Which computer answers when you open Google? (Instagram reel, What happens when you type www.google.com?)",
+  "title": "Google answered in 7 ms. Physics says it can't. (Instagram reel, How a request travels)",
   "voice": {
     "name": "Ava - Clear Warm Educator (American)",
     "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
@@ -9,97 +9,87 @@
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "holdAfterVoice": 1.6
+    "holdAfterVoice": 3.6
   },
-  "narration": "Which computer answers when you open Google? Sofia is in Sydney. Google has a data center in Singapore. Even at the speed of light in a cable, that trip takes sixty-three milliseconds, there and back. But in our own test, Google said hello in seven. Nothing an ocean away can reply that fast. So who answered? A front door. Google keeps them near its users, all over the world. Now you know: the fastest trip is the short one. The full lesson is at tech dot katta dot cc.",
+  "narration": "Google answered in seven milliseconds. Physics says it can't. Sofia, in Sydney, opens Google. Google has a data center in Singapore, six thousand three hundred kilometres away. Light in a fibre cable needs at least sixty-three milliseconds, there and back. So who replied in seven? A front door: an edge server Google keeps right in Sydney. The fastest trip is the short one. Save this before your next system design interview.",
   "display": {
+    "seven milliseconds.": "7 ms.",
+    "six thousand three hundred kilometres": "6,300 km",
     "sixty-three milliseconds,": "63 ms,",
-    "seven.": "7 ms."
+    "seven?": "7 ms?"
   },
   "captions": [
-    "Which computer",
-    "answers when you",
-    "open Google?",
-    "Sofia is",
-    "in Sydney.",
-    "Google has",
-    "a data center",
-    "in Singapore.",
-    "Even at the",
-    "speed of light",
-    "in a cable,",
-    "that trip takes",
-    "63 ms,",
-    "there and back.",
-    "But in our",
-    "own test,",
-    "Google said hello",
+    "Google answered",
     "in 7 ms.",
-    "Nothing an ocean",
-    "away can reply",
-    "that fast.",
-    "So who answered?",
-    "A front door.",
-    "Google keeps them",
-    "near its users,",
-    "all over the world.",
-    "Now you know:",
-    "the fastest trip",
+    "Physics says",
+    "it can't.",
+    "Sofia, in Sydney,",
+    "opens Google.",
+    "Google has a",
+    "data center in",
+    "Singapore,",
+    "6,300 km away.",
+    "Light in a",
+    "fibre cable needs",
+    "at least 63 ms,",
+    "there and back.",
+    "So who",
+    "replied in 7 ms?",
+    "A front door:",
+    "an edge server",
+    "Google keeps",
+    "right in Sydney.",
+    "The fastest trip",
     "is the short one.",
-    "The full lesson",
-    "is at",
-    "tech.katta.cc"
+    "Save this before",
+    "your next system",
+    "design interview."
   ],
   "beats": [
     {
       "at": "0.0",
-      "words": "Which computer answers when you open Google?",
-      "visual": "Hook on frame 1: three lines of 108 px white text over a large globe that turns slowly. No captions (the hook is the caption)."
+      "words": "Google answered in seven milliseconds.",
+      "visual": "Frame 0: lilac topic chip HOW A REQUEST TRAVELS above the huge hook 'Google answered in 7 ms.' (7 ms coral), a stopwatch frozen at 7 ms over the globe. No fade-in, no caption pill."
     },
     {
-      "at": "2.5",
-      "words": "Sofia is in Sydney.",
-      "visual": "The globe turns to Sydney: a coral dot with rings, and the tag 'Sofia, Sydney'."
+      "at": "2.4",
+      "words": "Physics says it can't.",
+      "visual": "Kinetic word IMPOSSIBLE? with a short shake; the chip docks top-left; the globe starts turning toward Australia."
     },
     {
-      "at": "4.2",
-      "words": "Google has a data center in Singapore.",
-      "visual": "A small dark server box appears at Singapore, then its tag."
+      "at": "4.0",
+      "words": "Sofia, in Sydney, opens Google.",
+      "visual": "The globe lands on Sydney: coral dot, 'Sydney' tag, a small phone with a G search bar tapping."
     },
     {
-      "at": "6.7",
-      "words": "Even at the speed of light in a cable, that trip takes sixty-three milliseconds, there and back.",
-      "visual": "A coral dot crawls a dashed arc to Singapore and a white one comes back; a very large number counts to 63 ms; small label 'at best, for light in a glass cable'."
+      "at": "6.5",
+      "words": "Google has a data center in Singapore, six thousand three hundred kilometres away.",
+      "visual": "Grey data-center dot and 'Singapore' tag; a dashed arc draws out and a ruler counts to 6,300 km."
     },
     {
-      "at": "12.1",
-      "words": "But in our own test, Google said hello in seven.",
-      "visual": "The 63 ms shrinks to the top row with its bar (coral out, white back); a huge '7 ms' appears beside it with a tiny bar on the same scale; label 'our own test, from our desk'."
+      "at": "11",
+      "words": "Light in a fibre cable needs at least sixty-three milliseconds, there and back.",
+      "visual": "A coral pulse runs out along the arc, a white one back; a big counter climbs 0 to 63 ms; note 'at least, at the speed of light in glass'."
     },
     {
-      "at": "15.0",
-      "words": "Nothing an ocean away can reply that fast.",
-      "visual": "The long arc snaps in the middle, a white cross appears, the arc and the comparison dim."
+      "at": "17",
+      "words": "So who replied in seven?",
+      "visual": "Two bars on one scale: 63 ms long, 7 ms tiny, label '7 ms (our own test)', a big coral '?'."
     },
     {
-      "at": "17.9",
-      "words": "So who answered? A front door.",
-      "visual": "The globe closes in on Sydney. A dashed door outline with a '?' fills in as a lilac door, opens beside the dot; a short coral trip out and a white one back."
+      "at": "19",
+      "words": "A front door: an edge server Google keeps right in Sydney.",
+      "visual": "The long arc snaps with a white cross; a lilac door opens beside Sydney, 'edge server, Sydney'; a short coral-out, white-back loop; counter 7 ms."
     },
     {
-      "at": "20.2",
-      "words": "Google keeps them near its users, all over the world.",
-      "visual": "The globe turns; lilac door dots light up in several regions; label 'example places' (illustrative, no names)."
+      "at": "24",
+      "words": "The fastest trip is the short one.",
+      "visual": "Payoff: the globe pulls back, lilac door dots light up worldwide (example places); kinetic word SHORT TRIP."
     },
     {
-      "at": "23.3",
-      "words": "Now you know: the fastest trip is the short one.",
-      "visual": "The globe returns to Sydney; the door and the short coral-and-white loop beside the dot, repeating; the line 'The fastest trip is the short one.' lit word by word."
-    },
-    {
-      "at": "26.2",
-      "words": "The full lesson is at tech dot katta dot cc.",
-      "visual": "End card: wordmark, tech.katta.cc lit part by part, the lesson name, a 'link in bio' pill, the globe behind in the hook's pose; held to the end (1.6 s after the voice)."
+      "at": "26",
+      "words": "Save this before your next system design interview.",
+      "visual": "Bookmark save prompt, then the end card: wordmark, tech.katta.cc, How a request travels, link in bio, the globe in its frame-0 pose (loop)."
     }
   ]
 }
