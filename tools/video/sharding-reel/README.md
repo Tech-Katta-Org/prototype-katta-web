@@ -1,69 +1,44 @@
-# Reel: "Sharding is easy, the shard key is the hard part" (Sharding)
+# Reel: "Three fine, one on fire" (Sharding), v3 attention
 
-A vertical reel (1080x1920, 30 fps, 48.8 s) for Instagram, YouTube Shorts and LinkedIn: sharding is easy, the shard key is
-the hard part. Three keys are tried on the same four shards: city (a hot shard), hashed order id (even writes, but a
-customer's own orders scatter, so a read asks all four shards), hashed customer id (even writes and one shard per customer).
-It uses the template of `../request-travels-reel/` (frame engine, kit, colours, fonts, caption pill, end card) with one
-central picture that stays on screen the whole reel; the globe of the template is switched off. The research, the words,
-the scene table and the colours are in `PREPRODUCTION.md` (the source of truth); the words are in `scenes.json`
-(`narration`, used as written), the post is in `POST.md`.
+A vertical reel (1080x1920, 30 fps, 33.6 s with the stand-in voice) for Instagram, YouTube Shorts and LinkedIn. One hero for the
+whole reel: four tall shard cylinders that double as gauges (the fill is the writes a second; a dashed line is the 10,000 limit).
+Frame 0 already shows three cool, dim shards and New York glowing coral, on fire and cracking, with the huge text "3 fine.
+1 on fire.". A short rewind, then the cause: orders sharded by city, "40%", "12,000" shooting past the dashed "10,000", the hot
+shard melts (snapped crack + white cross). A hard cut to calm: THE FIX, `key = hash(customer_id)`, four white bars level at
+7,500 (EVEN), Sofia's five orders fly into one shard (S2), one big white arrow beside four crossed-out coral ones (ONE
+QUERY), the rule "Shard by what you query.", the save prompt and the end card (tech.katta.cc, Sharding, link in bio).
+`PREPRODUCTION.md` (v3) is the source of truth; the words are in `scenes.json`, the post in `POST.md`.
+It reuses the frame engine, kit, colours, fonts and caption pill of `../caching-reel/` (globe switched off).
 
-**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`), about 47.2 s of voice and
-48.8 s in all. Every picture is cued from a spoken word (`S.cue('...')`), so swapping in the real clip re-times it.
-Never commit `audio/`.
-
-The numbers are **our own estimates for an imagined example**, not Uber's: 30,000 order writes a second, one database
-takes 10,000, four shards, New York 40% / Chicago 25% / LA 20% / Miami 15% (12,000 / 7,500 / 6,000 / 4,500), a hash gives
-7,500 each. "Our own estimates, not Uber's." is on screen from the first number until the rule card.
-
-The picture: four shards (cylinders S1-S4, periwinkle on indigo) with a load bar each and a dashed limit line at 10,000/s;
-above them a card that is the key card (`shard = f(key)` and the three fields of an order as chips, the key in use lit
-white) for the writes tests and Sofia's phone ("Past orders", her five order dots) for the read tests; a top line with the
-current number or verdict; a scorecard at the bottom (`city x hot shard`, `order id x scatter reads`, `customer id v even +
-one shard`) that keeps the result of each key. Coral is only the request or the problem (the part of a bar over the limit,
-a scatter request, the x marks); white is the answer and the good state; grey is waiting. Failures are a snapped line plus
-a white cross. No green, mint, peach, yellow or red.
+**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`), 31.0 s of voice. Every picture is cued
+from a spoken word (`S.cue('...')`), so swapping in the real clip re-times it. Never commit `audio/`.
+"Our own estimates, not Uber's." is shown once, while 40% / 12,000 / 10,000 are on screen. The numbers are our own estimates for
+an imagined example. Every bar is drawn to scale against the dashed 10,000 limit line (New York 12,000 above it; Chicago 7,500, LA 6,000, Miami 4,500 below it; the hash bars at 7,500 are 75% of its height).
 
 ```
-scenes.json              narration, "display" (spoken numbers shown as figures: "thirty thousand" -> "30,000"),
-                         the caption chunks (1-4 words, hand-written), the hold after the voice
-render/scenes/reel.js    the whole reel; every time in it is a word cue. Beats: hook (key icon over four dim shards),
-                         the one database takes 30,000 writes/s (limit 10,000), split into four shards, key card + one
-                         order dot, "Try city" (bars 12,000 / 7,500 / 6,000 / 4,500, snapped line, cross, scorecard),
-                         "Try order id, hashed" (7,500 each, ticks), Sofia's past orders (dots in S1 S2 S3 S4 S2, four
-                         requests, replies one by one, S3 late with a clock), "Try customer id, hashed" (even, dots gather
-                         in S2, one request, one reply), rule card, end card ("Sharding")
-  engine.js, kit.js      frame engine (captions with word highlight, audit, lint) and drawing helpers (the template's)
-  common.css, fonts/     tech.katta.cc's dark theme and the guide's colour scheme, Instrument Sans, Geist Mono; the caption
-                         pill sits at y 1380-1480 here so the scorecard has its own rows above it
-  prep_data.js           builds render/data.js and timeline.json (words, caption chunks, frame count)
-  render.js              --png t1,t2 sample frames | --cover | --audit | --lint | --video [--jobs 3]
-  compose.py             normalises the voice (-14 LUFS, true peak under -1 dBTP after AAC), muxes, writes the contact sheet
+scenes.json              narration, "display" ("forty percent" -> "40%", ...), caption chunks, hold after the voice (2.6 s)
+render/scenes/reel.js    the whole reel, one SVG per frame; times are word cues
+                           0-3.4 s   hook: 3 fine, 1 on fire; "fire" turns the text into ON FIRE
+                           rewind    BY CITY; key chip "shard key: city", city labels stamped; 40%; 12,000; limit line; > 10,000; 3 fine; MELTING
+                           "So shard" hard cut: THE FIX; key = hash(customer_id); S1-S4; EVEN at 7,500; Sofia's orders into S2; ONE QUERY vs four
+                           "Pick"    whip pan: the rule; hard cut: save prompt; end card
+  engine.js, kit.js      frame engine (captions, audit, lint) and drawing helpers (the template's)
+  common.css, fonts/     colour scheme (globe palette only)
 out/                     generated, not committed: sharding-reel.mp4, cover.png, contact-sheet.png
 ```
 
-`render/data.js`, `render/timeline.json`, `audio/` and `out/` are generated and not committed.
-
 ## Rebuild
 
-From this folder, with Node, Python 3 (Pillow), ffmpeg and a browser that Playwright can drive (`NODE_PATH` must find
-`playwright` or `playwright-core`; `CHROME_PATH` can point at an installed Chrome):
+From this folder (`NODE_PATH` must find `playwright`):
 
 ```sh
 ../.venv/bin/python ../standin_voice.py . --id reel   # the stand-in voice
 node render/prep_data.js
-node render/render.js --audit             # every visible text inside x 60-1020, y 250-1480 and >= 40 px
-node render/render.js --lint              # which main graphic is on screen over time (an EMPTY line is a dead moment)
-node render/render.js --video --jobs 3    # out/video-noaudio.mp4
+node render/render.js --audit             # text inside x 60-1020, y 250-1480, >= 40 px
+node render/render.js --lint              # which scene is on screen over time
+node render/render.js --video --jobs 4    # out/video-noaudio.mp4
 node render/render.js --cover             # out/cover.png
-python3 render/compose.py                 # out/sharding-reel.mp4 and out/contact-sheet.png
+python3 render/compose.py                 # out/sharding-reel.mp4 (-14 LUFS) and out/contact-sheet.png
 ```
 
-To check a moment while changing the scene: `node render/render.js --png 18.9,29.1,37.6` writes `out/samples/`.
-
-## Notes
-
-- The bar scale doubles when the database splits (30,000 fills one track; 15,000 fills a shard's track) so the 10,000 line
-  stays readable; the number under each shard says the true figure.
-- The hash ranges 0-24 ... 75-99 are the four buckets of a hash taken modulo 100; each shard owns a quarter.
-- Sofia's five orders sit in S1, S2, S3, S4, S2 while the key is the order id, and gather in S2 when it is the customer id.
+To check a moment: `node render/render.js --png 0,0.5,1,2,3` writes `out/samples/`.

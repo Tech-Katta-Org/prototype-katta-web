@@ -26,8 +26,8 @@ svg.layer { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; 
 svg.layer text { font-family: var(--sans); }
 svg.layer text.m { font-family: var(--mono); }
 
-/* captions: 1-4 words on a dark pill centred at y 1430 (lower than the template so the scorecard has its own rows above it); the word being spoken is white, the others dimmed */
-#cap { position: absolute; left: 0; top: 1380px; width: 1080px; height: 100px; display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 30; }
+/* captions: 1-4 words on a dark pill centred at y 1380; the word being spoken is white, the others dimmed */
+#cap { position: absolute; left: 0; top: 1330px; width: 1080px; height: 100px; display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 30; }
 #cap .pill { display: inline-block; white-space: nowrap; background: rgba(10, 10, 16, .82); color: #fff; font: 700 64px/1.1 var(--sans); letter-spacing: -.015em; padding: 12px 40px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.09); }
 #cap .pill b { font-weight: 700; color: rgba(255, 255, 255, .55); }
 #cap .pill b.on { color: #fff; }

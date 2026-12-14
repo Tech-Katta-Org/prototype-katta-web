@@ -7,10 +7,14 @@ in v2 (git history): skewed keys make hot shards, hashed keys spread writes, que
 ## Narration (about 32 s)
 
 We split the database into four. One still caught fire. Uber Eats shards orders by city. New York is forty percent of
-all orders: twelve thousand writes a second, on a shard that takes ten thousand. Three shards idle, one melting. So
+all orders: twelve thousand writes a second, on a shard that takes ten thousand. Three shards fine, one melting. So
 shard by a hash of the customer id instead. Writes spread evenly, seventy-five hundred each, and all of Sofia's orders
 sit on one shard, so her order history is one query, not four. Pick the key your busiest query already has. Save this
 before you shard.
+
+Accuracy (Opus review): New York 40% = 12,000 > 10,000; the other three share 60% = 18,000, about 6,000 each
+(Chicago 7,500, LA 6,000, Miami 4,500): under the limit, so "fine", not "idle". Draw every bar to scale against the
+10,000 limit line.
 
 ## Voice script
 
@@ -18,7 +22,7 @@ before you shard.
 We split the database into FOUR. / One still caught FIRE. //
 Uber Eats shards orders by CITY. / New York is FORTY percent of all orders: /
 TWELVE thousand writes a second, / on a shard that takes TEN thousand. /
-Three shards IDLE, / one MELTING. //
+Three shards FINE, / one MELTING. //
 So shard by a hash of the CUSTOMER id instead. /
 Writes spread EVENLY, / seventy-five hundred each, /
 and all of Sofia's orders sit on ONE shard, / so her order history is ONE query, / not four. //
@@ -30,7 +34,7 @@ Save this before you shard.
 
 | # | Cue | Screen |
 |---|---|---|
-| 1 | frame 1 | four big shard cylinders; three cool and dim, one (New York) glowing coral, cracking, shaking; huge text "3 idle. 1 on fire." |
+| 1 | frame 1 | four big shard cylinders; three cool and dim, one (New York) glowing coral, cracking, shaking; huge text "3 fine. 1 on fire." |
 | 2 | "by CITY" | city labels stamp onto the shards: New York, Chicago, LA, Miami |
 | 3 | "FORTY percent" | a huge "40%" over New York; order dots pour mostly into it |
 | 4 | "TWELVE thousand" / "TEN thousand" | New York's bar shoots past a dashed limit line; big "12,000 > 10,000" in coral |
