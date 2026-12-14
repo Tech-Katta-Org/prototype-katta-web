@@ -20,7 +20,7 @@ The fix:
 How many layers retry in your stack?
 Send this to the person on call this week.
 
-System design in 30 seconds · Part 7
+System design in 30 seconds · Part 6
 Full lesson: link in bio
 
 #distributedsystems #microservices #systemdesign #backenddevelopment #softwareengineer
