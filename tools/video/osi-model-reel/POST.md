@@ -1,4 +1,4 @@
-# Instagram post: "Seven layers, one tap" reel (OSI model)
+# Instagram post: "Your tap, 7 layers deep" reel (OSI model)
 
 The reel `out/osi-model-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and LinkedIn.
 The voice is a stand-in until the real voice exists (`README.md`).
@@ -8,10 +8,10 @@ The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-Every tap on your phone goes down seven layers.
+Your tap goes 7 layers deep before it leaves your phone.
 
-HTTP writes the request. TLS encrypts it. TCP adds the port and resends what is lost. IP adds the server's address and keeps it the whole trip. Wi-Fi adds the next hop's MAC address, rewritten at every router. Then it leaves as radio waves.
-That is why an L4 load balancer sees only addresses and ports, and an L7 one can route by URL.
+HTTP writes GET /menu. TLS locks it. TCP chops it into numbered pieces for port 443. IP writes the server's address. Wi-Fi addresses the next hop. Then it leaves as radio waves.
+That is why an L4 load balancer only sees ports, while an L7 one can read the URL.
 
 Full lesson: link in bio
 
@@ -21,12 +21,7 @@ Full lesson: link in bio
 ## Settings
 - **Cover:** `out/cover.png`. Check the grid crop (centre 1080x1350) shows the whole hook:
   `ffmpeg -v error -y -i out/cover.png -vf "crop=1080:1350:0:285" out/cover-grid.png`.
-- **Alt text:** "A stack of seven numbered layer rows, 7 Application down to 1 Physical, lights up one by one while a
-  packet is built beside it. HTTP adds GET /menu. TLS wraps it with a lock and the text turns to hex. TCP adds port
-  443 and numbered pieces; piece 2 is lost in coral and re-sent in white. IP adds the address 203.0.113.10, pinned as
-  unchanged. Wi-Fi adds a MAC address that changes at a router hop. The packet then leaves Sofia's phone as radio
-  waves. Two cards compare an L4 load balancer, which sees only 203.0.113.10 : 443 behind a lock, with an L7 one that
-  decrypts and routes GET /menu to a menu service. The full lesson is at tech.katta.cc."
+- **Alt text:** "A finger taps a phone and seven glowing layer slabs burst out of it. Then one big slab per layer: 7 HTTP writes GET /menu; 6 and 5 TLS slams a padlock on it and the text turns to hex; 4 TCP chops it into pieces 1, 2, 3 and port :443; 3 IP stamps the address 203.0.113.10; 2 Wi-Fi stamps the next hop's MAC 3c:22:fb:01; 1 it leaves as radio waves that fill the screen. A split screen shows an L4 load balancer, grey and locked, seeing only :443, and an L7 one whose lock opens to read GET /menu. Save this for your next system design."
 - **Audio:** the voice-over only (no licensed music).
 - **First comment** (pin it): `Which layer do you debug at most, and what tool do you reach for? Full lesson: link in bio`
 

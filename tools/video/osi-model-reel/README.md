@@ -1,60 +1,43 @@
-# Reel: "Seven layers, one tap" (OSI model)
+# Reel: "Your tap, 7 layers deep" (OSI model), v3 attention
 
-A vertical reel (1080x1920, 30 fps, about 50 s) for Instagram, YouTube Shorts and LinkedIn: one tap goes down the seven
-OSI layers and each layer adds a real header to the packet. It uses the template of `../request-travels-reel/` (frame
-engine, kit, colours, fonts, caption pill, end card) with one central picture that stays on screen the whole reel. The
-research, the words, the scene table and the colours are in `PREPRODUCTION.md` (the source of truth); the words are in
-`scenes.json` (`narration`, used as written), the post is in `POST.md`.
+A vertical reel (1080x1920, 30 fps, 31.4 s with the stand-in voice) for Instagram, YouTube Shorts and LinkedIn. Frame 0 already
+shows a finger tapping a phone, seven glowing slabs bursting out of it and the huge text "Your tap, 7 layers deep.". Then one
+full-width slab per layer with its huge number and one big fact chip, a column of the slabs already passed (7 to 1) at the left,
+a full-screen radio-waves moment, the L4 / L7 split and the save prompt. `PREPRODUCTION.md` (v3) is the source of truth; the
+words are in `scenes.json`, the post in `POST.md`. It uses the engine, kit, colours and fonts of `../idempotency-reel/`.
 
-**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`), about 48.4 s of voice and 50 s
-in all. Every picture is cued from a spoken word (`S.cue('...')`), so swapping in the real clip re-times it.
-Never commit `audio/`.
-
-The picture: the layer stack on the left (rows 7 to 1, each with its name; a one-line job appears when it is lit) and
-the packet on the right, drawn bottom-up as it is built: HTTP (`GET /menu`, `Host: ubereats.example`), a TLS frame with a lock around it
-(the request turns to dim hex), TCP (`port 443`, pieces `seq 1, 2, 3`; piece 2 drops in coral and a white copy is
-re-sent), IP (`to 203.0.113.10`, pinned "unchanged end to end"), Wi-Fi (`to MAC 3c:22:fb:01`, flipping to
-`7a:10:e4:9c` at the router hop while IP stays still). At layer 1 the packet shrinks into Sofia's phone and radio
-waves leave it. At the payoff the stack keeps rows 7 and 4, and two cards show what an L4 balancer reads
-(`203.0.113.10 : 443`, lock closed) and what an L7 one reads after it decrypts (`GET /menu`, then "menu service").
-Only documentation IPs and a made-up MAC are used; there are no traffic numbers, so no "own estimates" line.
+**The voice is a stand-in for now** (Kokoro, `../standin_voice.py`; `audio/STANDIN.txt`), 28.8 s of voice. Every picture is cued
+from a spoken word (`S.cue('...')`), so swapping in the real clip re-times it. Never commit `audio/`.
+No traffic numbers appear, so no "Our own estimates" line; the address and MAC are documentation / made-up values.
 
 ```
-scenes.json              narration, "display" (spoken numbers shown as figures: "four forty-three," -> "443,"),
-                         the caption chunks (1-4 words, hand-written), the hold after the voice
-render/scenes/reel.js    the whole reel; every time in it is a word cue. Beats: hook, "7 -> 1", layers 7 to 1 with the
-                         header "Layer n . Name", radio waves, "L4 vs L7" cards, end card ("OSI model")
-  engine.js, kit.js      frame engine (captions with word highlight, audit, lint) and drawing helpers (the template's; its globe is switched off here)
-  common.css, fonts/     tech.katta.cc's dark theme and the guide's colour scheme, Instrument Sans, Geist Mono
-  prep_data.js           builds render/data.js and timeline.json (words, caption chunks, frame count)
-  render.js              --png t1,t2 sample frames | --cover | --audit | --lint | --video [--jobs 4]
-  compose.py             normalises the voice (-14 LUFS, true peak under -1 dBTP after AAC), muxes, writes the contact sheet
-out/                     generated, not committed: osi-model-reel.mp4, cover.png, contact-sheet.png
+scenes.json              narration, display words (seven -> 7, four forty-three -> 443), caption chunks, hold after the voice (2.6 s)
+render/scenes/reel.js    the whole reel, one SVG per frame
+                           0-3.4 s     tap + ripple, seven slabs burst from the phone, sweeps of light on "seven" and "deep", second tap on "leaves"
+                           "Seven"     the fan flies into the column; slab 7 slams in; GET /menu is typed into a chip
+                           "Six" "five" slab 6.5 TLS; a padlock hovers, lifts, slams shut on "locks"; the text scrambles to coral hex
+                           "Four"      slab 4 TCP; the hex chip splits into pieces 1 2 3 (they hop as "numbered"); :443 stamps on "port"
+                           "Three"     slab 3 IP; the 203.0.113.10 label stamps on "server's"
+                           "Two"       slab 2 Wi-Fi; the next-hop MAC 3c:22:fb:01 stamps on "next"
+                           "One"       slab 1 physical; the bits chip; on "radio" the packet flies into the phone and rings fill the screen
+                           "layer 4/7" L4 grey and locked sees only :443; L7's lock opens to GET /menu in white
+                           closing     "Save this for your next system design." with a bookmark, then the end card (tech.katta.cc, OSI model, link in bio)
+  engine.js, kit.js, common.css, fonts/   the shared frame engine and colour scheme (the globe's palette)
+out/                     generated, not committed: osi-model-reel.mp4, cover.png (frame 0), contact-sheet.png
 ```
-
-`render/data.js`, `render/timeline.json`, `audio/` and `out/` are generated and not committed.
 
 ## Rebuild
 
-From this folder, with Node, Python 3 (Pillow), ffmpeg and a browser that Playwright can drive (`NODE_PATH` must find
-`playwright` or `playwright-core`; `CHROME_PATH` can point at an installed Chrome):
+From this folder (`NODE_PATH=$(npm root -g)` so `playwright` is found):
 
 ```sh
-python3 ../standin_voice.py . --id reel   # the stand-in voice
+../.venv/bin/python ../standin_voice.py . --id reel   # the stand-in voice
 node render/prep_data.js
-node render/render.js --audit             # every visible text inside x 60-1020, y 250-1480 and >= 40 px
-node render/render.js --lint              # which main graphic is on screen over time (an EMPTY line is a dead moment)
+node render/render.js --audit             # text inside x 60-1020, y 250-1480, >= 40 px
+node render/render.js --lint              # which scene is on screen over time
 node render/render.js --video --jobs 4    # out/video-noaudio.mp4
-node render/render.js --cover             # out/cover.png
-python3 render/compose.py                 # out/osi-model-reel.mp4 and out/contact-sheet.png
+node render/render.js --cover             # out/cover.png (frame 0)
+python3 render/compose.py                 # out/osi-model-reel.mp4 (-14 LUFS) and out/contact-sheet.png
 ```
 
-To check a moment while changing the scene: `node render/render.js --png 19,33` writes `out/samples/`.
-
-## Notes
-
-- Header blocks are one periwinkle family, lighter = higher layer (HTTP, TLS, TCP, IP, Wi-Fi); the two lightest use dark
-  text because white on them is too faint to read.
-- Coral is only the lost piece; white is the re-sent piece, the "unchanged" pin and the unlocked L7 card.
-- The hex after "TLS encrypts" is random-looking but seeded by the frame, so a re-render gives the same picture.
-- Layer 5 is shown as "barely a layer", then "TLS + app" once the voice says who handles it (PREPRODUCTION.md section 1).
+To check a moment: `node render/render.js --png 0,0.5,1,2,3` writes `out/samples/`.

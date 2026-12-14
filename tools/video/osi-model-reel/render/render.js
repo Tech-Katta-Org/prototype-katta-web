@@ -50,7 +50,7 @@ async function segment(f0, f1, outf) {
   if (args.includes('--cover')) {
     fs.mkdirSync(path.join(V, 'out'), { recursive: true });
     const { b, p } = await open('?cover=1');
-    await p.evaluate(() => window.seek(1.6)); await p.screenshot({ path: path.join(V, 'out/cover.png') }); await b.close(); return;
+    await p.evaluate(() => window.seek(0.05)); await p.screenshot({ path: path.join(V, 'out/cover.png') }); await b.close(); return;
   }
   if (args.includes('--lint')) {
     const { b, p } = await open();
