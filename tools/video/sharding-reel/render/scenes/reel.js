@@ -287,17 +287,17 @@ SCENES.reel = S => {
     return G(it.still ? 1 - ex : clamp((t - a) / .07) * (1 - ex), T(cx, SB, str, fs, fill, { a: it.a2 || 'middle', m: it.m, ls: -2, halo: .09 }), { cx: it.a2 === 'start' ? it.cx : cx, cy: SB - .35 * fs, s: sc, ty: -34 * ex + (it.ty || 0) });
   };
   const SLOT = [
-    // the hook: frame 0 already shows them at full size; "fire" turns the second line into ON FIRE
-    { s: '3 fine.', a: 0, b: cFire - .05, still: 1, fs: 175, base: 482, fill: COL.label, bumps: [cFour] },
-    { s: '1 on fire.', a: 0, b: cFire - .05, still: 1, fs: 225, base: 692, fill: COL.coral, bumps: [cFour + .1], maxW: 840 },
+    // the hook (moved down and trimmed a little so the topic chip owns y 262-374 above it, lesson d): frame 0 already shows them at full size; "fire" turns the second line into ON FIRE
+    { s: '3 fine.', a: 0, b: cFire - .05, still: 1, fs: 150, base: 527, fill: COL.label, bumps: [cFour] },
+    { s: '1 on fire.', a: 0, b: cFire - .05, still: 1, fs: 205, base: 702, fill: COL.coral, bumps: [cFour + .1], maxW: 840 },
     { s: 'ON FIRE', a: cFire - .05, b: tRew + .02, fs: 240, base: 600, fill: COL.coral },
-    // the cause
+    // the cause (the 12,000 / 10,000 stack sits 25 px lower than before so it clears the docked topic label at y 254-320)
     { s: 'BY CITY', a: cUber + .1, b: cForty - .05, fs: 210, base: 610, fill: COL.white },
     { s: '40%', a: cForty, b: cTwelve - .05, fs: 270, base: 640, fill: COL.coral, cx: 372, maxW: 540 },
     { s: 'of all orders', a: cAll, b: cTwelve - .05, fs: 64, base: 640, fill: COL.label, cx: 745, maxW: 500 },
-    { s: '12,000', a: cTwelve, b: cMelt - .05, fs: 215, base: 482, fill: COL.coral, bumps: [cTen + .3] },
-    { s: 'writes a second', a: cWrites, b: cTen - .1, fs: 64, base: 578, fill: COL.label },
-    { s: '&gt; 10,000', ref: '> 10,000', a: cTen, b: cMelt - .05, fs: 215, base: 700, fill: COL.white },
+    { s: '12,000', a: cTwelve, b: cMelt - .05, fs: 215, base: 510, fill: COL.coral, bumps: [cTen + .3] },
+    { s: 'writes a second', a: cWrites, b: cTen - .1, fs: 64, base: 606, fill: COL.label },
+    { s: '&gt; 10,000', ref: '> 10,000', a: cTen, b: cMelt - .05, fs: 200, base: 722, fill: COL.white },
     { s: 'MELTING', a: cMelt, b: tFix + .1, fs: 220, base: 610, fill: COL.coral },
     // the fix
     { s: 'THE FIX', a: tFix + .02, b: cHash + .7, fs: 240, base: 610, fill: COL.white },
@@ -317,8 +317,10 @@ SCENES.reel = S => {
     let s = '';
     const chip = (txt, a, b) => {
       if (t < a || t >= b) return '';
-      const k = pop(t, a, .4), ex = seg(t, b - .15, .15, ease.io2), w = W(txt, 58, { w: 600, m: 1 }) + 70;
-      return G(clamp(k * 2) * (1 - ex), K.R(540 - w / 2, 282, w, 82, 41, COL.indigo, `stroke="${COL.peri}" stroke-width="4"`) + T(540, 342, txt, 58, COL.white, { m: 1, w: 600, halo: 0 }), { cx: 540, cy: 323, s: .6 + .4 * Math.min(k, 1.1) });
+      // Why: the docked topic label owns the top-left corner (x 60-360, y 254-320) from 3 s on, so the key chip is right-aligned
+      // and smaller (42 px) to sit beside it instead of under or over it.
+      const fs = 42, h = 64, y0 = 256, k = pop(t, a, .4), ex = seg(t, b - .15, .15, ease.io2), w = W(txt, fs, { w: 600, m: 1 }) + 56, x0 = 1020 - w;
+      return G(clamp(k * 2) * (1 - ex), K.R(x0, y0, w, h, h / 2, COL.indigo, `stroke="${COL.peri}" stroke-width="4"`) + T(x0 + w / 2, y0 + h / 2 + fs * .35, txt, fs, COL.white, { m: 1, w: 600, halo: 0 }), { cx: x0 + w / 2, cy: y0 + h / 2, s: .6 + .4 * Math.min(k, 1.1) });
     };
     s += chip('shard key: city', cCity + .1, cForty - .05);
     s += chip('key = hash(customer_id)', cHash, cSofia - .25);
@@ -424,6 +426,28 @@ SCENES.reel = S => {
     }
     s += saveMk(t);
     return s;
+  });
+
+  // ================================================================ topic chip (REEL-BRIEF lesson d): the viewer must know the topic from frame 0
+  // Why: the reel opened on the problem but never named the subject; a viewer saw the crash and not what it teaches. The chip is
+  // big (and in the cover at 1.6 s) while the hook plays, then docks as a small label top-left so a late joiner still sees it.
+  const TOPIC = 'SHARDING';
+  const CHIP_BIG = 72, CHIP_DOCK = 42;  // px: the brief wants >= 64 big and >= 40 docked
+  const CHIP_HOLD = 2.6, CHIP_MOVE = .4;     // s: held >= 2.5 s, then docks during the next cut so the move is hidden in motion
+  const CHIP_Y = 262, CHIP_DOCK_Y = 254;     // px: both below the top safe zone (y >= 250); the hook text sits under the big chip
+  // Why: lilac caps on the indigo card with the globe's periwinkle rim is the palette's one accent-on-card pairing; it is an HTML
+  // layer above the SVG so the camera shake and whip pans never move it (a label that wobbles is harder to read).
+  const chip = S.mk(TOPIC, 'width:max-content;z-index:25;white-space:nowrap;font:700 72px/1 var(--sans);letter-spacing:.1em;color:#E8D2FF;background:#2C3355;border:3px solid #7E86B8;border-radius:999px;padding:.26em .4em .26em .55em');
+  S.each(t => {
+    const k = ease.io3(clamp((t - CHIP_HOLD) / CHIP_MOVE)), fs = lerp(CHIP_BIG, CHIP_DOCK, k);
+    chip.style.fontSize = fs.toFixed(2) + 'px';
+    // Why: the docked label is a thin strip (8 px padding) so it stays clear of the kinetic words that start near y 330 in later scenes
+    const pv = lerp(.26 * CHIP_BIG, 8, k); chip.style.paddingTop = chip.style.paddingBottom = pv.toFixed(1) + 'px';
+    // Why: left is the centre-aligned big position easing into the left margin (x 60), so measure the chip at its current size
+    const w = chip.offsetWidth;
+    chip.style.left = lerp(540 - w / 2, 60, k).toFixed(1) + 'px'; chip.style.top = lerp(CHIP_Y, CHIP_DOCK_Y, k).toFixed(1) + 'px';
+    // Why: the end card names the topic itself in big type, so the dock label fades out as the card arrives
+    const o = 1 - clamp((t - cEnd) / .25); chip.style.opacity = o.toFixed(3); chip.style.visibility = o < .004 ? 'hidden' : 'visible';
   });
 
   // ================================================================ end card: wordmark, address, topic line, link in bio
