@@ -1,4 +1,4 @@
-# Instagram post: "Your cache can knock your database over" reel
+# Instagram post: "Your cache took down your database" reel (Caching)
 
 The reel `out/caching-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and LinkedIn.
 The voice is a stand-in until the real voice exists (`README.md`).
@@ -8,9 +8,8 @@ The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-Your cache can knock your database over.
-
-Cache-aside: ask Redis first, on a miss read the database and save a copy. Trap 1: on a write, update the database, then delete the cached copy, don't overwrite it. Trap 2: when a hot key expires, thousands of requests rebuild it at once. Let one rebuild while the rest wait.
+Your cache just took down your database.
+When a hot copy expires, 5,000 requests miss at once. Let one request rebuild it while the rest wait, and delete the cached copy on a price change, don't overwrite it.
 Full lesson: link in bio
 
 #caching #redis #systemdesign #backend #softwareengineering
@@ -18,13 +17,12 @@ Full lesson: link in bio
 (An imagined Uber Eats example; the numbers are our own estimates, not Uber's.)
 
 ## Settings
-- **Cover:** `out/cover.png`. Check the grid crop (centre 1080x1350) shows the whole hook:
+- **Cover:** `out/cover.png` (the cracked, flooded database with a white cross and "Your cache did this."). Check the grid crop (centre 1080x1350):
   `ffmpeg -v error -y -i out/cover.png -vf "crop=1080:1350:0:285" out/cover-grid.png`.
-- **Alt text:** "Sofia's phone asks an app server for a menu. The server checks Redis first: a hit returns the menu in 1 ms;
-  a miss reads the database in 20 ms and saves a copy in Redis for 10 minutes. When the restaurant raises the price from
-  $14 to $16, Redis still shows the stale $14 in coral until the key is deleted after the database update. A card shows
-  two racing writes leaving the old price $15 in the cache, crossed out. At 7:00 PM the copy expires and 5,000 requests
-  miss at once; the database load bar turns coral and overflows. In the fix, one request rebuilds the copy with a lock
-  while the others wait, then all get the answer. The full lesson is at tech.katta.cc."
+- **Alt text:** "A database cylinder cracks under a flood of coral request dots, with the huge text Your cache did this. At 7 PM, 10,000
+  phones open the same Joe's Pizza menu; Redis answers each in 1 ms while the database sleeps. The cached copy's timer runs out
+  and it shatters; 5,000 requests fall through the empty Redis box, the database floods, cracks and gets a white cross. The fix:
+  one request rebuilds the copy while the others wait in a grey queue, then all get it at once. One rebuild, not 5,000. When a
+  price changes from $14 to $16, delete the cached copy instead of overwriting it. Save this before your next launch."
 - **Audio:** the voice-over only (no licensed music).
 - **First comment** (pin it): `Which of your cached keys would hurt most if it expired at peak traffic? Full lesson: link in bio`
