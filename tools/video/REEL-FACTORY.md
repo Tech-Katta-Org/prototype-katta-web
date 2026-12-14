@@ -92,7 +92,7 @@ Decisions behind this, all from the owner on 2026-12-14:
      6. The payoff line lands, then the save prompt, then the end card.
      7. It uses the globe palette only.
 
-3. **Report** to the owner in two lines: what was posted (with the permalink), and what is ready next.
+3. **Report** to the owner in two lines: what was posted, and what is ready next. **After every post, send the owner the links right away** (owner, 2026-12-15): the Instagram reel permalink, the story permalink and the review copy at `video.katta.cc/watch/<slug>-draft`.
 
 ## Limits to respect
 
