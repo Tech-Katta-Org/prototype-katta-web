@@ -1,5 +1,5 @@
 {
-  "title": "Which layers does each machine read? (Instagram reel, Networking layers)",
+  "title": "Your router can't see your order (Instagram reel, Networking layers)",
   "voice": {
     "name": "Ava - Clear Warm Educator (American)",
     "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
@@ -9,141 +9,89 @@
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "holdAfterVoice": 1.6
+    "holdAfterVoice": 2.6
   },
-  "narration": "Your request crosses a dozen machines, and each one reads only the layers it needs. Sofia taps Order in New York. Her Wi-Fi access point reads layer two: the MAC address, which device is next. Her home router reads layer three, the IP address. It swaps her private address for a public one and picks the next hop. A dozen routers later, each one has read only layer three, and lowered a counter called T-T-L, so a packet stuck in a loop dies. Uber Eats' load balancer reads layer four, the port, or layer seven, the URL. The server reads all of it, down to POST slash orders. That's why a plain router can't block a URL, but a layer seven load balancer can. The full lesson is at tech dot katta dot cc.",
+  "narration": "Your router has no idea what you ordered. Sofia taps Order. Her Wi-Fi reads one thing: which device is next. Her router reads one thing: the address, and swaps in her home's public one. A dozen routers later, still just the address, and a counter that drops at every hop so lost packets die. Only Uber Eats' layer seven load balancer opens the envelope and reads \"post orders\". So a router can't block a URL. A layer seven load balancer can. Save this before your next debugging session.",
   "display": {
-    "t-t-l,": "TTL,"
+    "seven": "7"
   },
   "captions": [
-    "Your request",
-    "crosses a",
-    "dozen machines,",
-    "and each one",
-    "reads only",
-    "the layers",
-    "it needs.",
-    "Sofia taps",
-    "Order in",
-    "New York.",
+    "Your router",
+    "has no idea",
+    "what you ordered.",
+    "Sofia taps Order.",
     "Her Wi-Fi",
-    "access point",
-    "reads layer two:",
-    "the MAC address,",
+    "reads one thing:",
     "which device",
     "is next.",
-    "Her home router",
-    "reads layer three,",
-    "the IP address.",
-    "It swaps",
-    "her private address",
-    "for a public one",
-    "and picks",
-    "the next hop.",
+    "Her router",
+    "reads one thing:",
+    "the address,",
+    "and swaps in",
+    "her home's",
+    "public one.",
     "A dozen routers",
-    "later,",
-    "each one has read",
-    "only layer three,",
-    "and lowered",
-    "a counter called",
-    "TTL,",
-    "so a packet",
-    "stuck in a loop",
-    "dies.",
-    "Uber Eats'",
+    "later, still",
+    "just the address,",
+    "and a counter",
+    "that drops",
+    "at every hop",
+    "so lost packets",
+    "die.",
+    "Only Uber Eats'",
+    "layer 7",
     "load balancer",
-    "reads layer four,",
-    "the port,",
-    "or layer seven,",
-    "the URL.",
-    "The server",
-    "reads all of it,",
-    "down to",
-    "POST slash orders.",
-    "That's why",
-    "a plain router",
-    "can't block a URL,",
-    "but a layer seven",
+    "opens the envelope",
+    "and reads",
+    "\"post orders\".",
+    "So a router",
+    "can't block a URL.",
+    "A layer 7",
     "load balancer can.",
-    "The full lesson",
-    "is at",
-    "tech.katta.cc"
+    "Save this",
+    "before your next",
+    "debugging session."
   ],
   "beats": [
     {
-      "at": "0.0",
-      "words": "Your request crosses a dozen machines, and each one reads only the layers it needs.",
-      "visual": "Hook on frame 1: 'Your request crosses a dozen machines.' in about 90 px white over the dim path of machines and the dim packet card (rows L2, L3, L4, L7). No caption pill."
+      "cue": "frame 0",
+      "words": "Your router has no idea what you ordered.",
+      "visual": "Huge 'Your router / can't see / your order.' (140 px, 'can't see' coral) over a big router (about 640 px) with a coral closed padlock on a blurred 'POST /orders' note; LEDs blink, the lock jitters, slow push-in. No caption pill."
     },
     {
-      "at": "4.0",
-      "words": "Sofia taps Order in New York.",
-      "visual": "Phone lights; the packet card shows all four rows lit: L2 'to MAC of AP', L3 'from 192.168.1.20 to 203.0.113.10' with TTL 64, L4 ':443', L7 'POST /orders' (lock open). A coral dot sits on the phone."
+      "cue": "Sofia",
+      "words": "Sofia taps Order.",
+      "visual": "The hook leaves; Sofia's phone with a white Order button; a finger taps it (coral ripple); on 'Order' a coral envelope bursts out of the phone and grows to the hero: four labels on the outside (MAC 3c:22:fb:01, IP to 203.0.113.10 / from 192.168.1.20, PORT :443, a sealed flap with a lock). Kinetic: ORDER."
     },
     {
-      "at": "6.0",
-      "words": "Her Wi-Fi access point reads layer two: the MAC address, which device is next.",
-      "visual": "Top line 'Reads L2'; the access point lights, the coral dot travels to it; only the L2 row stays lit; the L7 lock closes and its text turns to hex."
+      "cue": "Wi-Fi",
+      "words": "Her Wi-Fi reads one thing: which device is next.",
+      "visual": "A Wi-Fi access point icon pops in above the envelope; a spotlight lights only the MAC label, everything else dims. Kinetic: ONE THING, WHICH DEVICE."
     },
     {
-      "at": "10.0",
-      "words": "Her home router reads layer three, the IP address.",
-      "visual": "Top line 'Reads L3'; the home router lights; only the L3 row lit."
+      "cue": "Her router",
+      "words": "Her router reads one thing: the address, and swaps in her home's public one.",
+      "visual": "The router replaces the access point; the spotlight jumps to the IP label; on 'public' the from-address flips 192.168.1.20 -> 198.51.100.7 with a white flash. Kinetic: ONE THING, ADDRESS, PUBLIC."
     },
     {
-      "at": "12.0",
-      "words": "It swaps her private address for a public one",
-      "visual": "Top line 'NAT'; the L3 source flips 192.168.1.20 -> 198.51.100.7 with a white highlight."
+      "cue": "A dozen",
+      "words": "A dozen routers later, still just the address, and a counter that drops at every hop so lost packets die.",
+      "visual": "The envelope shrinks and zips along a row of 12 small routers (each lights white as it reads the address) while a huge TTL counts 64 -> 52, one tick per router; on 'so' the row becomes two big routers and a coral envelope loops between them, TTL 3, 2, 1, 0; on 'die' it pops with a white cross. Kinetic: A DOZEN, STILL, COUNTER, DROPS, DIE."
     },
     {
-      "at": "14.0",
-      "words": "and picks the next hop.",
-      "visual": "The L2 row rewrites 'to MAC of AP' -> 'to MAC of next router' with a white highlight."
+      "cue": "Only",
+      "words": "Only Uber Eats' layer seven load balancer opens the envelope and reads \"post orders\".",
+      "visual": "The envelope is back at full size with its labels dim; a big load balancer pops in above it; the flap opens on 'opens' and a white 'POST /orders' note slides out on 'reads'. Kinetic: LAYER 7, OPENS, READS."
     },
     {
-      "at": "16.0",
-      "words": "A dozen routers later, each one has read only layer three,",
-      "visual": "Top line 'Reads L3 x 12'; the coral dot travels the 12-router block, lighting each square; the L3 row stays lit."
+      "cue": "So a router",
+      "words": "So a router can't block a URL. A layer seven load balancer can.",
+      "visual": "Split screen: router with the rule 'block /orders' crossed out in coral (CAN'T); then the load balancer with the rule 'block /admin' ticked in white (CAN)."
     },
     {
-      "at": "20.0",
-      "words": "and lowered a counter called TTL,",
-      "visual": "Top line 'TTL 64 -> 52'; the TTL field on the L3 row counts down 64 -> 52, one tick per router."
-    },
-    {
-      "at": "22.0",
-      "words": "so a packet stuck in a loop dies.",
-      "visual": "Inset: a packet circling two routers, TTL 3, 2, 1, 0, then a white cross."
-    },
-    {
-      "at": "24.0",
-      "words": "Uber Eats' load balancer reads layer four, the port,",
-      "visual": "The dot reaches the load balancer; top line 'L4: reads the port'; only the L4 row lit (:443)."
-    },
-    {
-      "at": "27.0",
-      "words": "or layer seven, the URL.",
-      "visual": "Top line 'L7: reads the URL'; the lock on the L7 row opens; the L7 row lit (POST /orders)."
-    },
-    {
-      "at": "29.0",
-      "words": "The server reads all of it, down to POST slash orders.",
-      "visual": "Top line 'Reads L2-L7'; the server lights; all four rows lit."
-    },
-    {
-      "at": "33.0",
-      "words": "That's why a plain router can't block a URL,",
-      "visual": "Top line 'Router: no URL'; back on the home router: L7 row locked and dim, white cross on 'block /orders'."
-    },
-    {
-      "at": "36.0",
-      "words": "but a layer seven load balancer can.",
-      "visual": "Top line 'L7 LB: can'; the load balancer lit, rule 'block /admin' with a white tick."
-    },
-    {
-      "at": "38.0",
-      "words": "The full lesson is at tech dot katta dot cc.",
-      "visual": "End card: wordmark, tech.katta.cc lit part by part, 'Networking layers', 'link in bio' pill."
+      "cue": "Save this",
+      "words": "Save this before your next debugging session.",
+      "visual": "Bookmark drops in; 'Save this / before your next / debugging session.' big; then the end card: wordmark, tech.katta.cc, 'Networking layers', 'link in bio'."
     }
   ]
 }

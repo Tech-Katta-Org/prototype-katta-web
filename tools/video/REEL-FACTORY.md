@@ -1,26 +1,28 @@
-# Reel factory: one Instagram reel every 3 hours
+# Reel factory: one refined reel every 5 hours
 
 The owner's workflow (2026-12-14). There is one reel per syllabus article, free and paid alike, posted to the Tech Katta Instagram account five times a day.
 
-A scheduled task fires at 08:53, 11:53, 14:53, 17:53 and 20:53 IST. Each run does two things:
-1. posts one reel;
-2. spends the rest of the 3 hours building the next one.
+A scheduled task fires every 5 hours: 00:07, 05:07, 10:07, 15:07 and 20:07 IST.
+- **Daytime runs** (10:07, 15:07, 20:07) post one `ready` reel first.
+- **Night runs** (00:07, 05:07) only build, because reach at night is poor.
+- **Every run** builds one reel and spends up to about 4 hours of the Claude 5-hour usage window refining it.
+- **Quality over quantity** (owner, 2026-12-15): a reel that isn't good enough stays `building` and the next run continues it.
 
 The queue is `REEL-QUEUE.md`. The log of posted reels is `PUBLISHED.md`.
 
 Decisions behind this, all from the owner on 2026-12-14:
 - reels are written, voiced and posted without a per-reel yes;
 - the voice is ElevenLabs "Ava";
-- one reel every 3 hours, five a day;
+- one reel every 5 hours, refined for up to 4 hours (2026-12-15; it was every 3 hours on 2026-12-14);
 - every posted MP4 is kept, never deleted.
 
 ## Each run, in order
 
 0. **Start.**
    - Pull `context` (read its notices) and this branch (`claude/lucid-dijkstra-3kmrzh`).
-   - If another run's reel is still `building` and was touched less than 3 hours ago, don't start a second one: post only, then stop.
+   - If a reel is already `building`, continue refining it instead of starting a new one.
 
-1. **Post.** Take the first `ready` row of `REEL-QUEUE.md`.
+1. **Post (daytime runs only).** Take the first `ready` row of `REEL-QUEUE.md`.
    - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish`.
    - If the local `out/` is gone (fresh container), the MP4 and cover are already in the public bucket. Do the same Graph API calls with those URLs, as described in `publish_instagram.sh`.
    - Set the row to `posted`, then commit `PUBLISHED.md` and the queue (`[skip ci]`).
@@ -54,12 +56,30 @@ Decisions behind this, all from the owner on 2026-12-14:
       - Write `POST.md`: caption, alt text, first comment.
       - Set the row to `ready` and commit (`[skip ci]`; audio and out stay ignored), then push.
 
+2b. **Refine passes**, repeated until the reel meets the quality bar or about 4 hours have passed.
+   - Each pass:
+     - extract frames every 0.5 s;
+     - watch the hook and the first 3 s;
+     - check every number against the research table;
+     - read the captions against the voice;
+     - send the builder precise fixes;
+     - re-render.
+   - At least once, start a **fresh Sonnet critic agent** that has not seen the brief's intent. It gets only the MP4 frames and the narration, and it lists what is confusing, slow, ugly or wrong. Weigh its points and fix the real ones.
+   - **Quality bar.** Mark the reel `ready` only when all of these hold:
+     1. Frame 0 makes a stranger stop scrolling: the problem is big and moving, 3–6 words of huge text.
+     2. A newcomer learns one concrete, true thing they didn't know.
+     3. Every number is sourced or marked as our own estimate, and the picture is drawn to scale.
+     4. Something visibly changes every 1.5–2 s, with no dead frames and no overlaps.
+     5. Text is at least 56 px, and the caption never hides the hero.
+     6. The payoff line lands, then the save prompt, then the end card.
+     7. It uses the globe palette only.
+
 3. **Report** to the owner in two lines: what was posted (with the permalink), and what is ready next.
 
 ## Limits to respect
 
-- **ElevenLabs:** about 470 credits a reel. Five a day is about 70,000 credits a month.
-- **Instagram:** at most 100 posts per 24 h. This factory uses five.
+- **ElevenLabs:** about 470 credits a reel, more if a fix changes the words and needs a new take. Up to five builds a day is up to about 70,000 credits a month. When credits are short, the reel waits as `built, stand-in voice`.
+- **Instagram:** at most 100 posts per 24 h. This factory posts three a day.
 - **Quality first.**
   - A reel that fails review stays `building` and is finished next run; it is never rushed out.
   - If the queue has no `ready` reel at a posting time, that slot is skipped.
