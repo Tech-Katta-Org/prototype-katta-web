@@ -8,9 +8,11 @@ The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-Your cache just took down your database.
+Caching: your cache just took down your database.
 When a hot copy expires, 5,000 requests miss at once. Let one request rebuild it while the rest wait, and delete the cached copy on a price change, don't overwrite it.
-Full lesson: link in bio
+Have you ever seen a cache stampede in production? Tell us below.
+Send this to the teammate who owns your Redis.
+System design in 30 seconds. Full lesson: link in bio
 
 #caching #redis #systemdesign #backend #softwareengineering
 ```

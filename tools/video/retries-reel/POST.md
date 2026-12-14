@@ -8,11 +8,13 @@ The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-1 tap. 64 requests.
+Timeouts and retries: 1 tap. 64 requests.
 Three layers, each retrying three times: 4 x 4 x 4 calls hit a server that is already drowning. Retry at one layer, back off with jitter, never retry a bad request.
-Full lesson: link in bio
+How many layers retry in your stack?
+Send this to the person on call this week.
+System design in 30 seconds. Full lesson: link in bio
 
-#systemdesign #backend #softwareengineering #reliability #distributedsystems
+#retries #systemdesign #backend #softwareengineering #distributedsystems
 ```
 
 ## Settings

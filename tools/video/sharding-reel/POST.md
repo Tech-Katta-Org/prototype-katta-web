@@ -8,9 +8,11 @@ The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-We split the database into four. One still caught fire.
+Sharding: we split the database into four. One still caught fire.
 Shard by city and New York takes 12,000 writes a second on a shard that handles 10,000. Shard by a hash of the customer id and every shard gets 7,500, and one customer's orders sit on one shard: one query, not four.
-Full lesson: link in bio
+What would you shard your orders table by?
+Send this to someone about to shard their database.
+System design in 30 seconds. Full lesson: link in bio
 
 #sharding #systemdesign #databases #backend #softwareengineering
 ```

@@ -8,9 +8,11 @@ The voice is a stand-in until the real voice exists (`README.md`).
 
 ## Caption
 ```
-You paid once. Your bank says twice.
+Idempotency: you paid once. Your bank says twice.
 One unique key per tap, the same key on every retry, and the server returns the first receipt instead of charging again.
-Full lesson: link in bio
+Where else would a double request hurt in your app?
+Send this to whoever builds your checkout.
+System design in 30 seconds. Full lesson: link in bio
 
 #idempotency #systemdesign #payments #backend #softwareengineering
 ```
