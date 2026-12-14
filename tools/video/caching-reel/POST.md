@@ -1,7 +1,7 @@
 # Instagram post: "Your cache took down your database" reel (Caching)
 
 The reel `out/caching-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and LinkedIn.
-The voice is a stand-in until the real voice exists (`README.md`).
+The voice is the real ElevenLabs voice (Ava).
 
 ## Before posting (once)
 - **Link in bio:** the caching lesson on tech.katta.cc (check the route when the site is live).
@@ -9,14 +9,25 @@ The voice is a stand-in until the real voice exists (`README.md`).
 ## Caption
 ```
 Caching: your cache just took down your database.
-When a hot copy expires, 5,000 requests miss at once. Let one request rebuild it while the rest wait, and delete the cached copy on a price change, don't overwrite it.
-Have you ever seen a cache stampede in production? Tell us below.
-Send this to the teammate who owns your Redis.
-System design in 30 seconds. Full lesson: link in bio
 
-#caching #redis #systemdesign #backend #softwareengineering
+7 PM. 10,000 people open the same menu. Redis serves each in 1 ms.
+Then the cached copy expires, and 5,000 requests miss at the same instant. Every one hits the database. It falls over.
+This is a cache stampede.
+
+The fix:
+→ let one request rebuild the copy while the rest wait
+→ on a price change, delete the cached copy, don't overwrite it
+
+Ever seen a cache stampede in production?
+Send this to the teammate who owns your Redis.
+Save it for your next system design interview.
+
+System design in 30 seconds · Part 3
+Full lesson: link in bio
+(An imagined Uber Eats example; the numbers are our own estimates.)
+
+#caching #redis #systemdesign #backenddevelopment #softwareengineer
 ```
-(An imagined Uber Eats example; the numbers are our own estimates, not Uber's.)
 
 ## Settings
 - **Cover:** `out/cover.png` (the cracked, flooded database with a white cross and "Your cache did this."). Check the grid crop (centre 1080x1350):

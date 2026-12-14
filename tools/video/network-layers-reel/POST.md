@@ -1,21 +1,30 @@
 # Instagram post: "Your router can't see your order" reel (Networking layers), v3
 
 The reel `out/network-layers-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and
-LinkedIn. The voice is a stand-in until the real voice exists (`README.md`).
+LinkedIn. The voice is the real ElevenLabs voice (Ava).
 
 ## Before posting (once)
 - **Link in bio:** the networking layers lesson on tech.katta.cc (check the route when the site is live).
 
 ## Caption
 ```
-Your router can't see your order.
+Networking layers: your router can't see your order.
 
-It reads the address and nothing else, and every hop lowers a counter so lost packets die. Only a layer 7 load balancer opens the envelope and reads POST /orders.
-Save this before your next debugging session.
+Your Wi-Fi reads one label: the MAC, which device is next.
+Your router reads one label: the IP address. It also swaps in your home's public IP.
+Every hop lowers a counter (TTL), so a lost packet dies instead of looping forever.
+Only a layer 7 load balancer ends HTTPS and reads the request: POST /orders.
 
+That's why a router can't block a URL, and a layer 7 load balancer can.
+
+Which layer do you check first when a request goes missing?
+Send this to the friend who still thinks the router sees everything.
+Save it for your next system design interview.
+
+System design in 30 seconds · Part 2
 Full lesson: link in bio
 
-#networking #osimodel #systemdesign #softwareengineering #backend
+#networking #osimodel #systemdesign #computernetworks #softwareengineer
 ```
 
 ## Settings

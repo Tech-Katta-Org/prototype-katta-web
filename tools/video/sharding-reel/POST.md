@@ -1,7 +1,7 @@
 # Instagram post: "Three fine, one on fire" reel (Sharding)
 
 The reel `out/sharding-reel.mp4` (1080x1920, 33.6 s) and its cover `out/cover.png`. Also works on YouTube Shorts and LinkedIn.
-The voice is a stand-in until the real voice exists (`README.md`).
+The voice is the real ElevenLabs voice (Ava).
 
 ## Before posting (once)
 - **Link in bio:** the Sharding lesson on tech.katta.cc (check the route when the site is live).
@@ -9,14 +9,25 @@ The voice is a stand-in until the real voice exists (`README.md`).
 ## Caption
 ```
 Sharding: we split the database into four. One still caught fire.
-Shard by city and New York takes 12,000 writes a second on a shard that handles 10,000. Shard by a hash of the customer id and every shard gets 7,500, and one customer's orders sit on one shard: one query, not four.
+
+Shard orders by city, and New York is 40% of all orders: 12,000 writes a second on a shard built for 10,000. Three shards fine, one melting. That's a hot shard.
+
+The fix:
+→ shard by a hash of the customer id
+→ writes spread evenly, about 7,500 per shard
+→ one customer's orders live on one shard, so their order history is one query, not four
+
+Pick the key your busiest query already has.
+
 What would you shard your orders table by?
 Send this to someone about to shard their database.
-System design in 30 seconds. Full lesson: link in bio
 
-#sharding #systemdesign #databases #backend #softwareengineering
+System design in 30 seconds · Part 4
+Full lesson: link in bio
+(An imagined Uber Eats example; the numbers are our own estimates.)
+
+#sharding #databases #systemdesign #systemdesigninterview #softwareengineer
 ```
-(An imagined Uber Eats example; the numbers are our own estimates, not Uber's.)
 
 ## Settings
 - **Cover:** `out/cover.png` (the burning, cracking New York shard beside three fine ones, "3 fine. 1 on fire."). Check the grid crop (centre 1080x1350):

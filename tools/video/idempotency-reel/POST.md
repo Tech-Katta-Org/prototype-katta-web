@@ -1,7 +1,7 @@
 # Instagram post: "Charged twice for one order" reel (Idempotency)
 
 The reel `out/idempotency-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and LinkedIn.
-The voice is a stand-in until the real voice exists (`README.md`).
+The voice is the real ElevenLabs voice (Ava).
 
 ## Before posting (once)
 - **Link in bio:** the Idempotency lesson on tech.katta.cc (check the route when the site is live).
@@ -9,12 +9,24 @@ The voice is a stand-in until the real voice exists (`README.md`).
 ## Caption
 ```
 Idempotency: you paid once. Your bank says twice.
-One unique key per tap, the same key on every retry, and the server returns the first receipt instead of charging again.
+
+Sofia taps Pay in a subway tunnel. The payment goes through, but the reply is lost, so the app retries and charges her again.
+
+The fix is an idempotency key:
+→ every tap gets one unique key
+→ every retry sends the same key
+→ the server has seen the key? It returns the first receipt instead of charging
+→ a UNIQUE constraint on the key means two retries at once can't both win
+
+One tap, one key, one charge.
+
 Where else would a double request hurt in your app?
 Send this to whoever builds your checkout.
-System design in 30 seconds. Full lesson: link in bio
 
-#idempotency #systemdesign #payments #backend #softwareengineering
+System design in 30 seconds · Part 5
+Full lesson: link in bio
+
+#idempotency #payments #systemdesign #backenddevelopment #softwareengineer
 ```
 
 ## Settings

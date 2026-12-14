@@ -1,7 +1,7 @@
 # Instagram post: "1 tap, 64 requests" reel (Timeouts and retries)
 
 The reel `out/retries-reel.mp4` (1080x1920) and its cover `out/cover.png`. Also works on YouTube Shorts and LinkedIn.
-The voice is a stand-in until the real voice exists (`README.md`).
+The voice is the real ElevenLabs voice (Ava).
 
 ## Before posting (once)
 - **Link in bio:** the Timeouts and retries lesson on tech.katta.cc (check the route when the site is live).
@@ -9,12 +9,21 @@ The voice is a stand-in until the real voice exists (`README.md`).
 ## Caption
 ```
 Timeouts and retries: 1 tap. 64 requests.
-Three layers, each retrying three times: 4 x 4 x 4 calls hit a server that is already drowning. Retry at one layer, back off with jitter, never retry a bad request.
+
+App → API → orders → restaurants. Restaurants slows down. Every layer times out and retries 3 times: 4 × 4 × 4 = 64 calls from one tap, at a server that's already drowning. This is a retry storm.
+
+The fix:
+→ retry at one layer only
+→ back off 1s, 2s, 4s, with random jitter
+→ never retry a bad request (4xx)
+
 How many layers retry in your stack?
 Send this to the person on call this week.
-System design in 30 seconds. Full lesson: link in bio
 
-#retries #systemdesign #backend #softwareengineering #distributedsystems
+System design in 30 seconds · Part 6
+Full lesson: link in bio
+
+#distributedsystems #microservices #systemdesign #backenddevelopment #softwareengineer
 ```
 
 ## Settings

@@ -33,6 +33,12 @@ Decisions behind this, all from the owner on 2026-12-14:
    - Set the row to `posted`, then commit `PUBLISHED.md` and the queue (`[skip ci]`).
    - If no row is `ready`, skip posting. **Never post a stand-in voice.**
 
+1b. **Refine the next reel to post** (owner, 2026-12-15: "continuously refine the reel that is going to be posted next"). This comes before building.
+   - Take the first `ready` row still in the queue after this run's post.
+   - Render it locally and review frames every 0.5 s against the quality bar and the viral checklist below.
+   - Send real fixes to a Sonnet session. Re-render, re-upload (draft and `katta-social`), and re-check `POST.md`.
+   - Repeat while there is time before its slot. If it already meets every point, say so in the report and move on to building.
+
 2. **Build the next reel.** Take the first `todo` row, set it to `building` and commit.
    1. **Research.** Read the article itself if it exists: `prototype-katta-api` / `tech-katta-api` `content/articles/`, and its syllabus entry in `context/14-SYLLABUS.md`. Then check facts on the web.
       - Pick one surprising, true story with real numbers.
@@ -128,6 +134,25 @@ These get the account throttled or banned.
 8. **Read the numbers** with `ig_insights.sh`: views, reach, saves, shares, average watch time, follows per reel.
    - Log them in the private R2 object `katta-videos/notes/instagram-insights.md`. The video Worker only serves `videos/<slug>/`, so this object is never public. Per the guide, numbers go in the owners' notes, not in any repo.
    - Learn which hooks, topics and lengths hold attention, and write the lesson into `REEL-BRIEF.md`.
+
+**Viral checklist** (research of 2026-12-15; apply it to every reel and every caption):
+1. **What Instagram ranks.** Mosseri (January 2025) named three top signals: watch time, likes per reach and sends per reach.
+   - So every reel needs a line worth forwarding to a friend; "Send this to…" goes in the caption.
+   - Track average watch time and the 3-second view rate in insights.
+2. **The first test audience.** A new reel goes first to a small audience of non-followers, and the first 3 seconds decide whether it spreads.
+   - Frame 0 has the hook as big text with no fade-in, a moving problem, and the topic chip.
+   - Most people watch muted, so the text must tell the story on its own.
+3. **Short and loopable.** Aim for 25–35 s, because a higher completion rate means more reach.
+   - The end card should loop cleanly into frame 0, so a rewatch counts.
+   - Cut any beat that doesn't move the story.
+4. **Original only.** Instagram favours original content. Never reuse other people's clips, and post no watermarks from other apps.
+5. **Captions for search.**
+   - The first line is the topic keyword plus the hook; it is the only line shown before "more".
+   - Then the story in 2–3 short lines, the fix as arrows, a question, the send line, the save line, and the series name with its part number.
+   - **At most 5 hashtags**, which is Instagram's cap: the topic, the field (`#systemdesign`) and one or two audience tags (`#softwareengineer`, `#backenddevelopment`, `#systemdesigninterview`).
+6. **Series.** Use "System design in 30 seconds · Part N" in the caption, with the same chip and cover style, so profile visitors binge.
+7. **Trial reels.** Once the account has 200 followers (a professional account's threshold), post each reel's alternative hook as a trial reel to non-followers first. Keep the hook that wins on 3-second view rate.
+8. **Learn weekly.** Compare hooks, topics and lengths by watch time and sends, and write the lesson into `REEL-BRIEF.md`.
 
 **Posting times:** 10:07, 15:07 and 20:07 IST to start. After a week, move them to the hours the account's own insights show the audience is active.
 
