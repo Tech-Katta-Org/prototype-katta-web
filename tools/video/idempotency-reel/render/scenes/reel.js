@@ -343,7 +343,9 @@ SCENES.reel = S => {
     { lines: [{ s: 'TAP PAY', a: cSofia }], out: cPayW + .85, y: 400, fs: 150 },
     { lines: [{ s: 'SUBWAY', a: cSubway }, { s: 'TUNNEL', a: cTunnel }], out: cTunnel + .75, y: 850, fs: 190 },
     { lines: [{ s: 'LOST', a: cLost, fill: COL.coral }], out: cLost + .45, y: 425, fs: 220 },
-    { lines: [{ s: 'THE FIX', a: tFix }], out: cEvery - .05, y: 960, fs: 210 },
+    // Why: the real voice pauses ~1 s after "The fix:" (the stand-in ran straight on), so leaving at "every" kept the huge word over the rising phone
+    // for 0.9 s; it now leaves 0.6 s after it lands, as before, and still no later than "every".
+    { lines: [{ s: 'THE FIX', a: tFix }], out: Math.min(cEvery - .05, tFix + .6), y: 960, fs: 210 },
     { lines: [{ s: 'UNIQUE', a: cUnique }, { s: 'KEY', a: cKeyW }], out: cKeyW + .8, y: 760, fs: 190 },
     // Why: the top of the server view is otherwise empty while the server checks, so the step is named huge up there
     { lines: [{ s: 'SERVER CHECKS', a: cServer }], out: cSeen - .1, y: 380, fs: 130 },
