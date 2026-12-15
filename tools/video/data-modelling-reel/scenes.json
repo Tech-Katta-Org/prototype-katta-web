@@ -1,0 +1,55 @@
+{
+  "title": "Sofia's receipt changed (Instagram reel, Data modelling)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 3.2
+  },
+  "narration": "Sofia's receipt changed a week after she paid. Last Friday, her pizza cost fourteen dollars. Today the restaurant raised it to sixteen, and her old receipt now says sixteen too. Why? The order didn't store a price. It stored a link to the menu item, and the menu moved. The fix: copy the price into the order the moment she pays. A menu price can change. A receipt never should. Save this before your next system design interview.",
+  "display": {
+    "fourteen dollars.": "$14.",
+    "sixteen,": "$16,",
+    "sixteen": "$16"
+  },
+  "captions": [
+    "Sofia's receipt changed",
+    "a week after",
+    "she paid.",
+    "Last Friday,",
+    "her pizza cost",
+    "$14.",
+    "Today the",
+    "restaurant raised",
+    "it to $16,",
+    "and her old",
+    "receipt now says",
+    "$16 too.",
+    "Why?",
+    "The order didn't",
+    "store a price.",
+    "It stored a link",
+    "to the menu item,",
+    "and the",
+    "menu moved.",
+    "The fix:",
+    "copy the price",
+    "into the order",
+    "the moment",
+    "she pays.",
+    "A menu price",
+    "can change.",
+    "A receipt",
+    "never should.",
+    "Save this",
+    "before your",
+    "next system",
+    "design interview."
+  ],
+  "beats": []
+}
