@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What happens when you type google.com (carousel)</title>
+<style>
+/* Fonts and colours are the reel brand (tools/video/*-reel/render/common.css). The fonts are referenced from the
+   data-modelling reel instead of copied, so there is one binary copy and the carousel can never drift from the reels. */
+@font-face { font-family: "Instrument Sans"; src: url("../../data-modelling-reel/render/fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: "Geist Mono"; src: url("../../data-modelling-reel/render/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; }
+
+:root {
+  /* Same dark scheme as the reels: plain dark page, cards one step lighter. */
+  --page: #121218; --card: #1C1B24; --sunken: #2B2937;
+  --ink: #FFFFFF; --ink-2: #D9D5E6; --ink-3: #ABA6BC;
+  --light: #F1EFF6; --light-ink: #16151D;
+  /* Lilac marks the fix / the part being taught; periwinkle is the quiet structure; coral ONLY marks the problem (a miss, a far trip). */
+  --lilac: #E8D2FF; --peri: #7E86B8; --indigo: #2C3355; --coral: #FF6B4A;
+  --sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #000; font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+/* 1080x1350 is Instagram's tallest feed ratio (4:5); the 80 px padding is the safe margin on every side. */
+.slide { position: relative; width: 1080px; height: 1350px; padding: 80px; background: var(--page); display: flex; flex-direction: column; overflow: hidden; }
+
+/* Top bar: topic chip left, slide counter right, so every slide is identifiable when screenshot or shared alone. */
+.bar { display: flex; justify-content: space-between; align-items: center; height: 60px; flex: none; }
+.chip { font: 700 34px/1 var(--mono); letter-spacing: .06em; color: var(--lilac); background: var(--indigo); border: 3px solid var(--peri); border-radius: 999px; padding: 10px 24px; white-space: nowrap; }
+.num { font: 600 44px/1 var(--mono); color: var(--ink-3); }
+
+/* Step tag + heading: the heading is >= 72 px so it reads at a glance on a phone; the tag says where we are in the journey. */
+.step { margin-top: 44px; font: 700 40px/1 var(--mono); letter-spacing: .08em; color: var(--lilac); flex: none; }
+h1 { margin-top: 18px; font: 700 96px/1.02 var(--sans); letter-spacing: -.035em; flex: none; }
+h1 em { font-style: normal; color: var(--lilac); }
+
+/* The diagram takes the free space between heading and body and centres itself in it, so slides with a short heading do not leave a hole. */
+.fig { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+.fig svg { display: block; width: 920px; overflow: visible; }
+.fig svg text { font-family: var(--sans); }
+.fig svg text.m { font-family: var(--mono); }
+
+/* Body text >= 40 px (46 here) and at most about 25 words per slide: the cheat-sheet rule. */
+.body { font: 500 46px/1.28 var(--sans); color: var(--ink-2); letter-spacing: -.012em; flex: none; margin-bottom: 36px; }
+.body b { color: var(--ink); font-weight: 700; }
+.body i { font-style: normal; color: var(--lilac); font-weight: 700; }
+
+/* Footer brand line: every slide carries the address, so a single saved or shared slide still points home. */
+.foot { flex: none; height: 56px; display: flex; justify-content: space-between; align-items: center; font: 600 40px/1 var(--mono); color: var(--ink-3); }
+.foot .swipe { color: var(--light-ink); background: var(--light); border-radius: 999px; padding: 6px 26px 8px; font-weight: 700; line-height: 1.1; }
+
+/* Slide 1 */
+.hook h1 { font-size: 112px; margin-top: 56px; }
+.hook .sub { margin-top: 28px; font: 600 54px/1.15 var(--sans); color: var(--ink-2); letter-spacing: -.02em; flex: none; }
+.addr { width: 920px; height: 150px; background: var(--card); border: 3px solid var(--peri); border-radius: 75px; display: flex; align-items: center; padding: 0 44px; gap: 24px; font: 600 64px/1 var(--mono); color: var(--lilac); }
+.addr .caret { width: 6px; height: 72px; background: var(--ink); margin-left: -16px; }
+.route { display: flex; align-items: center; justify-content: space-between; width: 920px; margin-top: 44px; font: 700 40px/1 var(--sans); color: var(--ink); }
+.route span.a { color: var(--peri); font-size: 40px; }
+
+/* Slide 6 payoff and slide 7 cards */
+.payoff { background: var(--lilac); color: var(--light-ink); border-radius: 36px; padding: 30px 40px 34px; font: 700 64px/1.08 var(--sans); letter-spacing: -.03em; flex: none; margin-bottom: 24px; }
+.note { font: 500 40px/1.25 var(--sans); color: var(--ink-3); flex: none; margin-bottom: 36px; }
+.cards { display: flex; flex-direction: column; justify-content: center; gap: 30px; margin-top: 20px; flex: 1; }
+.card { background: var(--card); border: 3px solid var(--sunken); border-radius: 32px; padding: 40px 36px; display: flex; align-items: center; gap: 30px; font: 600 52px/1.16 var(--sans); letter-spacing: -.015em; }
+.card .ic { flex: none; width: 96px; height: 96px; border-radius: 22px; background: var(--indigo); border: 3px solid var(--peri); display: flex; align-items: center; justify-content: center; }
+.card .ic svg { width: 50px; height: 50px; }
+.card b { color: var(--lilac); }
+.mark { display: flex; align-items: center; gap: 22px; margin-top: 20px; margin-bottom: 8px; flex: none; }
+.mark .k { width: 96px; height: 96px; border-radius: 29px; background: var(--light); color: var(--light-ink); display: flex; align-items: center; justify-content: center; font: 700 61px/1 var(--sans); }
+.mark .w { font: 700 78px/1 var(--sans); letter-spacing: -.045em; }
+.mark .w s { text-decoration: none; color: var(--lilac); }
+</style>
+</head>
+<body>
+
+<!-- ============ 1 / 7  HOOK ============ -->
+<section class="slide hook" id="s1">
+  <div class="bar"><div class="chip">SYSTEM DESIGN · CHEAT SHEET</div><div class="num">1/7</div></div>
+  <h1>You type <em>google.com.</em></h1>
+  <div class="sub">Here's everything that happens before the page appears.</div>
+  <div class="fig" style="flex-direction:column">
+    <div class="addr">google.com<span class="caret"></span></div>
+    <div class="route"><span>DNS</span><span class="a">→</span><span>Connect</span><span class="a">→</span><span>Request</span><span class="a">→</span><span>Server</span><span class="a">→</span><span>Render</span></div>
+  </div>
+  <div class="foot"><span>tech.katta.cc</span><span class="swipe">swipe →</span></div>
+</section>
+
+<!-- ============ 2 / 7  DNS ============ -->
+<section class="slide" id="s2">
+  <div class="bar"><div class="chip">SYSTEM DESIGN · CHEAT SHEET</div><div class="num">2/7</div></div>
+  <div class="step">1 · DNS</div>
+  <h1>The name becomes <em>an address</em></h1>
+  <div class="fig">
+    <svg viewBox="0 0 920 400" height="400">
+      <defs>
+        <marker id="ah2" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#E8D2FF"/></marker>
+      </defs>
+      <!-- name -> address (203.0.113.7 is a reserved documentation address, so it is an obvious example, not a real server) -->
+      <rect x="0" y="0" width="380" height="110" rx="26" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <text class="m" x="190" y="72" text-anchor="middle" font-size="44" font-weight="600" fill="#E8D2FF">google.com</text>
+      <line x1="396" y1="55" x2="524" y2="55" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah2)"/>
+      <text x="460" y="38" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">DNS</text>
+      <rect x="540" y="0" width="380" height="110" rx="26" fill="#E8D2FF"/>
+      <text class="m" x="730" y="72" text-anchor="middle" font-size="44" font-weight="600" fill="#16151D">203.0.113.7</text>
+      <text x="730" y="154" text-anchor="middle" font-size="40" fill="#ABA6BC">(example address)</text>
+      <!-- the three caches, checked in order: two misses, then a hit at the resolver -->
+      <rect x="0" y="206" width="270" height="130" rx="26" fill="#1C1B24" stroke="#FF6B4A" stroke-width="3"/>
+      <text x="135" y="262" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">Browser</text>
+      <text x="135" y="308" text-anchor="middle" font-size="40" font-weight="500" fill="#ABA6BC">cache</text>
+      <rect x="325" y="206" width="270" height="130" rx="26" fill="#1C1B24" stroke="#FF6B4A" stroke-width="3"/>
+      <text x="460" y="262" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">OS</text>
+      <text x="460" y="308" text-anchor="middle" font-size="40" font-weight="500" fill="#ABA6BC">cache</text>
+      <rect x="650" y="206" width="270" height="130" rx="26" fill="#1C1B24" stroke="#E8D2FF" stroke-width="5"/>
+      <text x="785" y="262" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">Resolver</text>
+      <text x="785" y="308" text-anchor="middle" font-size="40" font-weight="500" fill="#ABA6BC">cache</text>
+      <line x1="277" y1="271" x2="318" y2="271" stroke="#7E86B8" stroke-width="5" stroke-linecap="round" marker-end="url(#ah2)"/>
+      <line x1="602" y1="271" x2="643" y2="271" stroke="#7E86B8" stroke-width="5" stroke-linecap="round" marker-end="url(#ah2)"/>
+      <text class="m" x="135" y="392" text-anchor="middle" font-size="40" font-weight="700" fill="#FF6B4A">miss</text>
+      <text class="m" x="460" y="392" text-anchor="middle" font-size="40" font-weight="700" fill="#FF6B4A">miss</text>
+      <text class="m" x="785" y="392" text-anchor="middle" font-size="40" font-weight="700" fill="#E8D2FF">hit</text>
+    </svg>
+  </div>
+  <div class="body">DNS checks a <b>cache</b> at the browser, the OS and the resolver.<br><i>First hit wins.</i></div>
+  <div class="foot"><span>tech.katta.cc</span><span></span></div>
+</section>
+
+<!-- ============ 3 / 7  CONNECTION ============ -->
+<section class="slide" id="s3">
+  <div class="bar"><div class="chip">SYSTEM DESIGN · CHEAT SHEET</div><div class="num">3/7</div></div>
+  <div class="step">2 · CONNECT</div>
+  <h1>Handshake,<br><em>then a lock</em></h1>
+  <div class="fig">
+    <svg viewBox="0 0 920 450" height="450">
+      <defs>
+        <marker id="ah3" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#E8D2FF"/></marker>
+      </defs>
+      <!-- two parties with lifelines; three TCP messages go between them -->
+      <rect x="0" y="0" width="220" height="80" rx="24" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <text x="110" y="56" text-anchor="middle" font-size="44" font-weight="700" fill="#FFFFFF">You</text>
+      <rect x="700" y="0" width="220" height="80" rx="24" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <text x="810" y="56" text-anchor="middle" font-size="44" font-weight="700" fill="#FFFFFF">Server</text>
+      <line x1="110" y1="88" x2="110" y2="318" stroke="#7E86B8" stroke-width="4" stroke-dasharray="4 12" stroke-linecap="round"/>
+      <line x1="810" y1="88" x2="810" y2="318" stroke="#7E86B8" stroke-width="4" stroke-dasharray="4 12" stroke-linecap="round"/>
+      <line x1="122" y1="150" x2="796" y2="150" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah3)"/>
+      <text class="m" x="460" y="134" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">SYN</text>
+      <line x1="798" y1="220" x2="124" y2="220" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah3)"/>
+      <text class="m" x="460" y="204" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">SYN-ACK</text>
+      <line x1="122" y1="290" x2="796" y2="290" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah3)"/>
+      <text class="m" x="460" y="274" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">ACK</text>
+      <!-- TLS band: after the TCP handshake the two sides agree on keys and everything is encrypted -->
+      <rect x="0" y="346" width="920" height="104" rx="30" fill="#E8D2FF"/>
+      <g transform="translate(46 366)" fill="none" stroke="#16151D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="22" width="44" height="34" rx="8" fill="#16151D"/><path d="M11 22 V14 a15 15 0 0 1 30 0 V22"/></g>
+      <text x="124" y="413" font-size="48" font-weight="700" fill="#16151D">TLS: agree on a key</text>
+    </svg>
+  </div>
+  <div class="body"><b>TCP:</b> "ready?" "ready." "go." Then <i>TLS</i> agrees a secret key, so only you and the server can read the rest.</div>
+  <div class="foot"><span>tech.katta.cc</span><span></span></div>
+</section>
+
+<!-- ============ 4 / 7  THE REQUEST ============ -->
+<section class="slide" id="s4">
+  <div class="bar"><div class="chip">SYSTEM DESIGN · CHEAT SHEET</div><div class="num">4/7</div></div>
+  <div class="step">3 · REQUEST</div>
+  <h1>Through the<br><em>front door</em></h1>
+  <div class="fig">
+    <svg viewBox="0 0 920 400" height="400">
+      <defs>
+        <marker id="ah4" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#E8D2FF"/></marker>
+      </defs>
+      <!-- the HTTP request pill sits over the first hop, which is the one the whole trip is about -->
+      <rect x="40" y="0" width="236" height="64" rx="32" fill="#2C3355" stroke="#7E86B8" stroke-width="3"/>
+      <text class="m" x="158" y="45" text-anchor="middle" font-size="40" font-weight="700" fill="#E8D2FF">HTTP GET</text>
+      <line x1="220" y1="64" x2="220" y2="150" stroke="#7E86B8" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>
+      <!-- You -> Edge (front door, lilac) -> Load balancer -> Servers -->
+      <rect x="0" y="150" width="200" height="190" rx="28" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <text x="100" y="258" text-anchor="middle" font-size="44" font-weight="700" fill="#FFFFFF">You</text>
+      <rect x="240" y="150" width="200" height="190" rx="28" fill="#E8D2FF"/>
+      <!-- a small door shape marks the edge as the front door -->
+      <rect x="310" y="180" width="60" height="68" rx="10" fill="#16151D"/><circle cx="355" cy="216" r="5" fill="#E8D2FF"/>
+      <text x="340" y="300" text-anchor="middle" font-size="44" font-weight="700" fill="#16151D">Edge</text>
+      <rect x="480" y="150" width="200" height="190" rx="28" fill="#1C1B24" stroke="#E8D2FF" stroke-width="4"/>
+      <text x="580" y="236" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">Load</text>
+      <text x="580" y="284" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">balancer</text>
+      <rect x="720" y="150" width="200" height="190" rx="28" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <rect x="752" y="176" width="136" height="32" rx="10" fill="#7E86B8"/>
+      <rect x="752" y="222" width="136" height="32" rx="10" fill="#E8D2FF"/>
+      <rect x="752" y="268" width="136" height="32" rx="10" fill="#7E86B8"/>
+      <line x1="204" y1="245" x2="236" y2="245" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah4)"/>
+      <line x1="444" y1="245" x2="476" y2="245" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah4)"/>
+      <line x1="684" y1="245" x2="716" y2="245" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah4)"/>
+      <text x="820" y="394" text-anchor="middle" font-size="40" font-weight="500" fill="#ABA6BC">servers</text>
+      <text x="340" y="394" text-anchor="middle" font-size="40" font-weight="500" fill="#ABA6BC">nearest to you</text>
+    </svg>
+  </div>
+  <div class="body">Your HTTP request goes to the nearest <b>edge</b>, Google's front door. A <i>load balancer</i> picks a free server.</div>
+  <div class="foot"><span>tech.katta.cc</span><span></span></div>
+</section>
+
+<!-- ============ 5 / 7  THE SERVER ============ -->
+<section class="slide" id="s5">
+  <div class="bar"><div class="chip">SYSTEM DESIGN · CHEAT SHEET</div><div class="num">5/7</div></div>
+  <div class="step">4 · SERVER</div>
+  <h1>The app builds<br><em>the answer</em></h1>
+  <div class="fig">
+    <svg viewBox="0 0 920 440" height="440">
+      <defs>
+        <marker id="ah5" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#E8D2FF"/></marker>
+        <marker id="ah5w" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#FFFFFF"/></marker>
+      </defs>
+      <!-- App in the middle-left; it asks the cache first (1), the database only if needed (2), and answers (white) -->
+      <rect x="0" y="150" width="240" height="140" rx="28" fill="#E8D2FF"/>
+      <text x="120" y="240" text-anchor="middle" font-size="48" font-weight="700" fill="#16151D">App</text>
+      <rect x="380" y="0" width="270" height="130" rx="28" fill="#1C1B24" stroke="#E8D2FF" stroke-width="4"/>
+      <text x="515" y="58" text-anchor="middle" font-size="44" font-weight="700" fill="#FFFFFF">Cache</text>
+      <text x="515" y="104" text-anchor="middle" font-size="40" font-weight="500" fill="#ABA6BC">fast</text>
+      <rect x="380" y="310" width="270" height="130" rx="28" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <text x="515" y="368" text-anchor="middle" font-size="44" font-weight="700" fill="#FFFFFF">Database</text>
+      <text x="515" y="414" text-anchor="middle" font-size="40" font-weight="500" fill="#ABA6BC">slower</text>
+      <line x1="244" y1="178" x2="372" y2="92" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah5)"/>
+      <line x1="244" y1="262" x2="372" y2="348" stroke="#7E86B8" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14" marker-end="url(#ah5)"/>
+      <circle cx="304" cy="124" r="28" fill="#121218" stroke="#E8D2FF" stroke-width="4"/><text class="m" x="304" y="138" text-anchor="middle" font-size="40" font-weight="700" fill="#E8D2FF">1</text>
+      <circle cx="304" cy="316" r="28" fill="#121218" stroke="#7E86B8" stroke-width="4"/><text class="m" x="304" y="330" text-anchor="middle" font-size="40" font-weight="700" fill="#ABA6BC">2</text>
+      <!-- the response leaves the app, passing between cache and database, straight out to the user -->
+      <line x1="250" y1="220" x2="694" y2="220" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah5w)"/>
+      <rect x="704" y="150" width="216" height="140" rx="28" fill="#1C1B24" stroke="#FFFFFF" stroke-width="4"/>
+      <text x="812" y="206" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">Response</text>
+      <text class="m" x="812" y="256" text-anchor="middle" font-size="40" font-weight="600" fill="#E8D2FF">200 OK</text>
+    </svg>
+  </div>
+  <div class="body">The app checks the <b>cache</b> first, then the <b>database</b>. It builds the response and sends it back.</div>
+  <div class="foot"><span>tech.katta.cc</span><span></span></div>
+</section>
+
+<!-- ============ 6 / 7  BACK TO YOU ============ -->
+<section class="slide" id="s6">
+  <div class="bar"><div class="chip">SYSTEM DESIGN · CHEAT SHEET</div><div class="num">6/7</div></div>
+  <div class="step">5 · RENDER</div>
+  <h1>Back <em>to you</em></h1>
+  <div class="fig">
+    <svg viewBox="0 0 920 220" height="220">
+      <defs>
+        <marker id="ah6" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#E8D2FF"/></marker>
+      </defs>
+      <!-- HTML -> CSS + JS -> a painted page: the browser's three jobs after the reply lands -->
+      <rect x="0" y="30" width="250" height="150" rx="28" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <text class="m" x="125" y="120" text-anchor="middle" font-size="48" font-weight="700" fill="#FFFFFF">HTML</text>
+      <rect x="335" y="30" width="250" height="150" rx="28" fill="#1C1B24" stroke="#7E86B8" stroke-width="3"/>
+      <text class="m" x="460" y="106" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">CSS</text>
+      <text class="m" x="460" y="152" text-anchor="middle" font-size="40" font-weight="700" fill="#FFFFFF">+ JS</text>
+      <rect x="670" y="30" width="250" height="150" rx="28" fill="#E8D2FF"/>
+      <!-- a tiny painted page: header bar and two blocks -->
+      <rect x="704" y="56" width="182" height="22" rx="8" fill="#16151D"/>
+      <rect x="704" y="94" width="84" height="60" rx="10" fill="#7E86B8"/>
+      <rect x="800" y="94" width="86" height="60" rx="10" fill="#16151D"/>
+      <line x1="256" y1="105" x2="326" y2="105" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah6)"/>
+      <line x1="591" y1="105" x2="661" y2="105" stroke="#E8D2FF" stroke-width="6" stroke-linecap="round" marker-end="url(#ah6)"/>
+    </svg>
+  </div>
+  <div class="body" style="margin-bottom:26px">The browser turns HTML into the page.</div>
+  <div class="payoff">Fastest trip = the short one.</div>
+  <div class="note">Google answered in 7 ms<br>from Sydney (our own test).</div>
+  <div class="foot"><span>tech.katta.cc</span><span></span></div>
+</section>
+
+<!-- ============ 7 / 7  SAVE + FOLLOW ============ -->
+<section class="slide" id="s7">
+  <div class="bar"><div class="chip">SYSTEM DESIGN · CHEAT SHEET</div><div class="num">7/7</div></div>
+  <h1 style="margin-top:56px">Save this before your next <em>system design interview</em></h1>
+  <div class="cards">
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="#E8D2FF"><path d="M8 5v14l11-7z"/></svg></div><div>Watch the <b>30-second version</b> on our profile</div></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#E8D2FF" stroke-width="3.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></div><div>Follow <b>@tech.katta.cc</b> for daily system design</div></div>
+  </div>
+  <div class="mark"><div class="k">K</div><div class="w">tech.katta.cc</div></div>
+</section>
+
+</body>
+</html>
