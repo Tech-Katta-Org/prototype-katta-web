@@ -1,0 +1,45 @@
+{
+  "title": "GitLab deleted its own database (Biggest outages ever, 5/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "An engineer deleted GitLab's production database. By accident. January 2017. Late at night, fixing replication, they ran a delete on the wrong server. About 300 gigabytes, gone. Then the backups: five methods, and none worked reliably. A six-hour-old copy saved them, and they streamed the recovery live. The lesson? A backup you've never restored isn't a backup. That's part 5 of the biggest outages ever. Follow for part 6.",
+  "display": {},
+  "captions": [
+    "An engineer deleted",
+    "GitLab's production",
+    "database.",
+    "By accident.",
+    "January 2017.",
+    "Late at night,",
+    "fixing replication,",
+    "they ran a delete",
+    "on the wrong server.",
+    "About 300 gigabytes,",
+    "gone.",
+    "Then the backups:",
+    "five methods,",
+    "and none worked",
+    "reliably.",
+    "A six-hour-old copy",
+    "saved them,",
+    "and they streamed",
+    "the recovery live.",
+    "The lesson?",
+    "A backup you've",
+    "never restored",
+    "isn't a backup.",
+    "That's part 5",
+    "of the biggest",
+    "outages ever.",
+    "Follow for part 6."
+  ]
+}
