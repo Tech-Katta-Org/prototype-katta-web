@@ -27,7 +27,7 @@ Does your app survive a DNS outage?
 Send this to the friend who says it's never DNS.
 Save it for your next system design interview.
 
-System design in 30 seconds · Part N
+System design in 30 seconds · Part 4
 Source: Azure status history, tracking ID JR7S-M18
 Full lesson: link in bio
 
