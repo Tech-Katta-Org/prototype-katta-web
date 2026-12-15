@@ -18,9 +18,9 @@ scenes.json              narration (as in PREPRODUCTION), "display" (spoken word
                          "sixteen," -> "$16,", "sixteen" -> "$16"), hand-written caption chunks (1-4 words) and the hold after the voice (3.2 s)
 render/scenes/reel.js    the whole reel; every time in it is a word cue. Beat by beat:
                            0 hook      frame 0 (= the cover): DATA MODELLING chip, "Sofia's receipt changed." (changed coral) and a 680 px
-                                       receipt (Joe's Pizza, Margherita, $14.00) whose price glitches toward $16, tremble; fully on, no
+                                       receipt (Joe's Pizza, Margherita, $14.00) struck out in coral with a coral $16.00 under it (a price edit), tremble; the headline stays to "paid", the edit leaves on "a week"; fully on, no
                                        fade-in, no caption pill
-                           1 a week    "a week after she paid"   calendar chip FRI -> NEXT FRI on "week"; PAID FRI stamp lands on "paid"
+                           1 paid      "a week after she paid"   PAID FRI stamp lands on "paid", the headline leaves and the calendar chip comes in (FRI, then NEXT FRI)
                            2 $14       "Last Friday, her pizza cost fourteen dollars."   chip flips to LAST FRI; white ring on the price and
                                        kinetic $14 on "fourteen"
                            3 menu      "Today the restaurant raised it to sixteen"   the menu tablet slides in; its price flips $14 -> $16 (coral)

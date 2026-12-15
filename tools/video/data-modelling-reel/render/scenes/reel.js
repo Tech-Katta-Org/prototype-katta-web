@@ -1,6 +1,6 @@
 /* The reel, v3 "attention" (PREPRODUCTION.md): Sofia's receipt changed a week after she paid. Every time in it is a word cue
    from audio/reel.words.json. Frame 0 is the hook, fully on (no fade-in): the topic chip, "Sofia's receipt changed." (changed in
-   coral) and a big receipt whose $14.00 glitches toward $16 (the "an imagined example" tag is its footer). Then: a PAID stamp and a
+   coral) and a big receipt whose $14.00 is struck out in coral with a coral $16.00 under it (the "an imagined example" tag is its footer). Then: a PAID stamp and a
    calendar chip (Fri -> next Fri), "$14", the restaurant's menu tablet flips to $16 and the old receipt flips with it (WRONG).
    WHY?: the receipt flips over into the database row (orders: item_id 42, no price) with a dashed lilac link to menu_items
    (LINK); the menu price moves and the receipt moves with it. The fix: a camera flash copies the price into the order as
@@ -13,14 +13,14 @@ SCENES.reel = S => {
   const f2 = K.f2;
 
   // ================================================================ the cues (the narration is the clock)
-  const cChanged = cue('changed'), cEndChanged = endOf('changed');                                                    // beat 0: the hook
-  const cA = cue('a week'), cWeek = cue('week'), cPaid = cue('paid');                                                 // beat 1: PAID stamp, calendar
+  const cChanged = cue('changed');                                                    // beat 0: the hook
+  const cA = cue('a week'), cPaid = cue('paid');                                                 // beat 1: PAID stamp, calendar
   const cLast = cue('Last'), cFriday = cue('Friday'), cPizza = cue('pizza'), cFourteen = cue('fourteen'), cDollars = endOf('dollars'); // beat 2: $14
   const cToday = cue('Today'), cRaised = cue('raised'), cSixteen0 = cue('sixteen', 0);                                // beat 3: the menu goes to $16
   const cSixteen1 = cue('sixteen', 1), cToo = cue('too'), cTooEnd = endOf('too');                                      // beat 4: the old receipt says $16: WRONG
-  const cWhy = cue('Why'), cWhyEnd = endOf('Why'), cOrderW = cue('The order'), cDidnt = cue("didn't"), cPrice0 = cue('price', 0), cPrice0End = endOf('price', 0); // beat 5: no price
+  const cWhy = cue('Why'), cWhyEnd = endOf('Why'), cOrderW = cue('The order'), cDidnt = cue("didn't"), cStore = cue('store'), cPrice0 = cue('price', 0), cPrice0End = endOf('price', 0); // beat 5: no price
   const cStored = cue('stored'), cLink = cue('link'), cMenu0 = cue('menu', 0), cItemEnd = endOf('item');             // beat 5: a link to the menu item
-  const cAnd2 = cue('and the menu'), cMoved = cue('moved');                                // beat 6: the menu moved
+  const cAnd2 = cue('and the menu'), cMoved = cue('moved'), cBack = cMoved + .28;   // $18 is held .28 s (never more than .3 s), so it reads as a tick, not a flicker                                // beat 6: the menu moved
   const cFix = cue('fix'), cCopy = cue('copy'), cPrice1 = cue('price', 1), cPays = cue('pays'), cPaysEnd = endOf('pays'); // beat 7: the fix
   const cAMenu = cue('A menu'), cPrice2 = cue('price', 2), cChange = cue('change'), cAReceipt = cue('A receipt'), cReceipt2 = cue('receipt', 2), cNever = cue('never'), cShouldEnd = endOf('should'); // beat 8: split screen
   const cSave = cue('Save this'), cBefore = cue('before your'), cSystem = cue('system'), cDesign = cue('design'); // beat 9
@@ -139,6 +139,8 @@ SCENES.reel = S => {
 
   // ================================================================ the receipt (hero of the hook, the wrong flip, the split screen and the end card)
   // Why: 680 px wide (hero >= 600), bottom at y 1305 so the caption pill (top 1331) keeps its 24 px of clearance; the zigzag is what makes it read as a receipt.
+  // The whole receipt is drawn 14 px higher (RY): its zigzag bottom is at y 1291 (+4 px of outline), so even a shake burst (up to about 10 px down) leaves 24 px or more above the caption pill (top y 1331).
+  const RY = -14;
   const RC = { x: 200, w: 680, t: 720, b: 1305, cx: 540 };
   const RPATH = (() => {
     const x0 = RC.x, x1 = RC.x + RC.w, y0 = RC.t, yb = RC.b - 25, r = 40, n = 17, tw = RC.w / n;
@@ -146,22 +148,25 @@ SCENES.reel = S => {
     for (let i = 0; i < n; i++) d += `L${f2(x1 - tw * (i + .5))} ${RC.b}L${f2(x1 - tw * (i + 1))} ${yb}`;
     return d + 'Z';
   })();
-  // Why: the price "glitches toward 16" at frame 0: a coral $16.00 ghost shows behind the white $14.00. g is 1 at t = 0 and falls to 0, with a small second
-  // burst each cycle, and it is periodic in 1.2 s, so the end card (which counts time back from the last frame) shows the same glitch as frame 0.
-  const glitchG = tt => { const u = ((tt % 1.2) + 1.2) % 1.2; return u < .36 ? Math.pow(1 - u / .36, 1.5) : (u > .7 && u < .82 ? .7 * Math.sin(Math.PI * (u - .7) / .12) : 0); };
   // Why: 140 px mono makes "$14.00" 504 px wide (inside the 680 px card, the biggest thing on it) and its baseline y 1050 leaves room under it for the stamp and the footer.
   const PRICE_Y = 1050, PRICE_Z = 140;
-  // The price text with its optional glitch ghost and flip squash (sy); tt is the clock the glitch reads (frame time, or the counted-back time of the end card).
-  const priceMk = (str, fill, tt, g, sy = 1) => {
-    // Why: the ghost is ONE coral "$16.00" drawn BEHIND the crisp white price (offset +10 / +8 px, 45 % opacity, 1-2 px jitter), a clean chromatic split
-    // that reads as "about to change"; the white glyphs never move, slice or get clipped, so the price stays legible on a profile grid.
-    let s = '';
-    if (g > .03) s += T(540 + 10 + 1.5 * Math.sin(tt * 61), PRICE_Y + 8 + 1.5 * Math.sin(tt * 53 + 1), '$16.00', PRICE_Z, COL.coral, { m: 1, halo: 0, op: .45 * g });
-    return s + G(1, T(540, PRICE_Y, str, PRICE_Z, fill, { m: 1, halo: 0 }), { cx: 540, cy: PRICE_Y - 50, sy });
+  // Why: the cover must show a CHANGE, so frame 0 is a price edit: the old price struck through in coral and the new coral "$16.00" under it (120 px, y 1190, in the empty
+  // space above the footer). Nothing overlaps except the strike across the old price, which is the point. e (0..1) is how much of the edit is on.
+  const EDIT_Z = 120, EDIT_Y = 1190;
+  // The price text with the optional edit (strike + new price) and the flip squash (sy); tt is the clock of the new price's 1-2 px jitter and pulse
+  // (frame time, or the counted-back time of the end card, so the end card lands on frame 0's pose).
+  const priceMk = (str, fill, tt, e, sy = 1) => {
+    let s = G(1, T(540, PRICE_Y, str, PRICE_Z, fill, { m: 1, halo: 0 }), { cx: 540, cy: PRICE_Y - 50, sy });
+    if (e > .03) {
+      const hw = W('$14.00', PRICE_Z, { w: 700, m: 1 }) / 2 + 14, sy0 = PRICE_Y - PRICE_Z * .36;
+      s += G(e, K.path(`M${f2(540 - hw)} ${f2(sy0)}H${f2(540 + hw)}`, COL.coral, 8) +
+        T(540 + 1.5 * Math.sin(tt * 61), EDIT_Y + 1.5 * Math.sin(tt * 53 + 1), '$16.00', EDIT_Z, COL.coral, { m: 1, halo: 0 }), { cx: 540, cy: EDIT_Y - 40, s: (1 + .025 * Math.sin(tt * 7)) * (.92 + .08 * e) });
+    }
+    return s;
   };
-  // o: price/pf (text and colour), tt (clock for the glitch), g (glitch 0..1), sy (flip squash), edge (outline colour), stamp (0..1 landing progress), lockK (0..1),
+  // o: price/pf (text and colour), tt (clock of the edit's jitter), e (the price edit 0..1: strike + new price), sy (flip squash), edge (outline colour), stamp (0..1 landing progress), lockK (0..1),
   // hl (white highlight ring 0..1), pizzaB (a pulse of the pizza on its word), foot (opacity of the "an imagined example" footer), wrongK (0..1 coral wash)
-  const receiptMk = (t, o = {}) => {
+  const receiptInner = (t, o = {}) => {
     const tt = o.tt === undefined ? t : o.tt;
     let s = `<path d="${RPATH}" fill="url(#scr)" stroke="${o.edge || COL.peri}" stroke-width="8" stroke-linejoin="round"/>`;
     if (o.wrongK) s += `<path d="${RPATH}" fill="${COL.coral}" opacity="${(.16 * o.wrongK).toFixed(3)}"/>`;
@@ -169,18 +174,18 @@ SCENES.reel = S => {
     const pk = o.pizzaB || 0;
     s += G(1, pizza(275, 878, 32), { cx: 275, cy: 878, s: 1 + .3 * pk }) + T(325, 898, 'Margherita', 56, COL.white, { a: 'start', halo: 0 }) + divider(930);
     if (o.hl) s += K.R(RC.x + 30, 942, RC.w - 60, 130, 30, COL.white, `opacity="${(.12 * o.hl).toFixed(3)}"`) + K.R(RC.x + 30, 942, RC.w - 60, 130, 30, 'none', `stroke="${COL.white}" stroke-width="${f2(7 * o.hl)}"`);
-    s += priceMk(o.price || '$14.00', o.pf || COL.white, tt, o.g || 0, o.sy === undefined ? 1 : o.sy);
+    s += priceMk(o.price || '$14.00', o.pf || COL.white, tt, o.e || 0, o.sy === undefined ? 1 : o.sy);
     if (o.stamp > 0) {
       const w = W('PAID FRI', 48, { w: 700 }), sw = w + 118;
       const k = o.stamp;
       s += G(clamp(k * 6), `<rect x="${f2(-sw / 2)}" y="-36" width="${f2(sw)}" height="72" rx="16" fill="${COL.deep}" fill-opacity=".85" stroke="${COL.lilac}" stroke-width="7"/>` + check(-sw / 2 + 46, 0, 24, COL.lilac, 9) + T(-sw / 2 + 80, 17, 'PAID FRI', 48, COL.lilac, { a: 'start', halo: 0 }), { tx: 690, ty: 1143, rot: -7, s: lerp(1.35, 1, k) });   // Why: the stamp starts only 35 % big so its thud stays clear of the price and inside the safe area
     }
-    if (o.lockK) s += G(clamp(o.lockK * 2), lock(272, 1136, 76), { cx: 272, cy: 1160, s: .5 + .5 * Math.min(o.lockK, 1.1) });
+    if (o.lockK) s += G(clamp(o.lockK * 2), lock(272, 1136, 84), { cx: 272, cy: 1160, s: .5 + .5 * Math.min(o.lockK, 1.1) });
     if (o.foot) s += T(540, 1262, 'an imagined example', 48, COL.grey, { w: 600, halo: 0, op: o.foot });
     return s;
   };
-  // the receipt's group: tremble/shake offsets and an optional flip about its vertical centre line (sx 1 -> 0)
-  
+  // Why: one wrapper applies the 14 px lift to every part of the receipt (text, stamp, lock, footer), so no coordinate inside has to change.
+  const receiptMk = (t, o = {}) => `<g transform="translate(0 ${RY})">${receiptInner(t, o)}</g>`;
   // ================================================================ the menu tablet (beat 3, 4 and the split screen)
   const TB = { x: 200, w: 680, t: 395, h: 275 };   // Why: y 395-670 leaves 50 px above the receipt (top 720) and clears the docked chip (bottom 318)
   // Why: the tablet is the restaurant's side of the story; its price is the one thing that moves, so it is the only coloured text on it.
@@ -197,24 +202,25 @@ SCENES.reel = S => {
   const HZ = Math.min(130, 780 / Math.max(wpx("Sofia's receipt", { w: 700 }), wpx('changed.', { w: 700 })) * .985);
   const HOOK_Y1 = 505, HOOK_Y2 = 505 + HZ * 1.04;
   const hookText = t => {
-    // Why: the hook leaves in .12 s as "changed" ends (4 frames or fewer) and is whole, fully on, from t = 0
-    const ex = P(t, cEndChanged - .04, .12, ease.io2); if (t >= cEndChanged + .1) return '';
+    // Why: the headline stays until "paid" (2.68 s) and leaves in .12 s (4 frames or fewer), so the calendar chip can take its place without a collision; it is whole, fully on, from t = 0
+    const ex = P(t, cPaid - .06, .12, ease.io2); if (t >= cPaid + .08) return '';
     const br = 1 + .07 * bump(t, cChanged, .4);          // Why: "changed." swells on its own spoken word, so the hook has a change inside it while frame 0 stays whole
     return G(1 - ex, T(540, HOOK_Y1, "Sofia's receipt", HZ, COL.ink, { ls: -3 }) + G(1, T(540, HOOK_Y2, 'changed.', HZ, COL.coral, { ls: -3 }), { cx: 540, cy: HOOK_Y2 - HZ * .3, s: br }), { ty: -40 * ex });
   };
-  // Why: the calendar chip is the clock of "a week after she paid": FRI -> NEXT FRI on "week", then back to LAST FRI on "Friday," (beat 2).
+  // Why: the calendar chip is the clock of "a week after she paid". It takes the headline's place on "paid" (with the stamp, which also says FRI): FRI, then NEXT FRI as "paid" ends, then LAST FRI on "Friday," (beat 2).
+  const cNext = endOf('paid') - .12;
   const calMk = t => {
-    const a = cA + .04, b = cFourteen - .12; if (t < a || t >= b + .12) return '';
+    const a = cPaid + .06, b = cFourteen - .12; if (t < a || t >= b + .12) return '';
     const k = pop(t, a, .4), out = P(t, b, .12, ease.io2);
-    const txt = t >= cFriday ? 'LAST FRI' : t >= cWeek ? 'NEXT FRI' : 'FRI';
-    const cue0 = t >= cFriday ? cFriday : t >= cWeek ? cWeek : a, sy = flipY(t, cue0), fill = t >= cFriday ? COL.lilac : COL.white;
+    const txt = t >= cFriday ? 'LAST FRI' : t >= cNext ? 'NEXT FRI' : 'FRI';
+    const cue0 = t >= cFriday ? cFriday : t >= cNext ? cNext : a, sy = flipY(t, cue0), fill = t >= cFriday ? COL.lilac : COL.white;
     const inner = K.R(220, 445, 640, 150, 40, 'url(#scr)', `stroke="${COL.peri}" stroke-width="8"`) + calIcon(262, 487, COL.lilac) + G(1, T(600, 550, txt, 84, fill, { halo: 0 }), { cx: 600, cy: 520, sy });
     return G(clamp(k * 2) * (1 - out), inner, { cx: 540, cy: 520, s: (.7 + .3 * Math.min(k, 1.1)) * (1 - .3 * out) });
   };
 
   // ================================================================ the database cards (beats 5-7)
   // Why: both cards are 680 px wide and end by y 1300 (the pill's top is 1331); orders sits at the top (y 615) so y 380-600 stays free for the kinetic words.
-  const OC = { x: 200, w: 680, t: 615, h: 280 }, MC = { x: 200, w: 680, t: 1020, h: 280 };
+  const OC = { x: 200, w: 680, t: 615, h: 280 }, MC = { x: 200, w: 680, t: 1010, h: 280 };
   // Why: 66 px rows hold 52 px mono text (above the 48 px label floor) with room to spare; the shared header height keeps both cards aligned.
   const ROWH = 66, HEADH = 66;
   // Why: every row's text and highlight use one centre line, so a highlight can never sit off its text.
@@ -245,8 +251,8 @@ SCENES.reel = S => {
     for (let j = 0; j < 4; j++) { const u = clamp((t - a - j * .05) / .32); if (u > 0 && u < 1) s += K.dot(ARX, lerp(ARY1, ARY0, ease.o2(u)), 11, COL.coral, 1 - u * .4); }
     return s;
   };
-  // a camera flash: the white wash is the "snapshot" of the fix, so the copy reads as a moment, not a slow change
-  const flashMk = (t, a) => { const u = (t - a) / .18; return u > 0 && u < 1 ? `<rect x="-60" y="0" width="1200" height="1920" fill="#fff" opacity="${(.5 * (1 - u)).toFixed(3)}"/>` : ''; };
+  // a camera flash: a bright white-lilac wash (60 % peak, gone in 4 frames, never a dull grey) is the "snapshot" of the fix, so the copy reads as a moment, not a slow change
+  const flashMk = (t, a) => { const u = (t - a) / .13; return u > 0 && u < 1 ? `<rect x="-60" y="0" width="1200" height="1920" fill="#F4ECFF" opacity="${(.6 * (1 - u)).toFixed(3)}"/>` : ''; };
   // Why: four corner brackets are the viewfinder of the "snapshot": they frame the row that is being copied, so the flash has a subject.
   const brackets = (x, y, w, h, s, f, k) => {
     const L = (px, py, dx, dy) => K.path(`M${px} ${py + dy * s}V${py}H${px + dx * s}`, f, 8);
@@ -265,15 +271,16 @@ SCENES.reel = S => {
     if (t < flipT0 + flipD) {
       const wrong = t >= cSixteen1;
       const stamp = t >= cPaid ? seg(t, cPaid, .22, ease.o4) : 0;
-      const g = glitchG(t) * (1 - seg(t, cEndChanged + .02, .2, ease.lin));
+      // Why: the price edit (strike + coral $16.00) is frame 0's hook; it leaves in .1 s on "a week" so the story restarts clean at $14 on "Last Friday"
+      const e = t < cA ? 1 : 1 - seg(t, cA, .1, ease.lin);
       const hl = t >= cFourteen && t < cToday ? pop(t, cFourteen, .3) * (1 - seg(t, cToday - .08, .08, ease.lin)) : 0;
       const [wx, wy] = shakeAt(t, cSixteen1, 14), fk = 1 - seg(t, cToday - .12, .1, ease.lin);   // Why: the footer tag goes just before the tablet slides in, so it never sits under it
       const flipK = t >= flipT0 ? seg(t, flipT0, flipD, ease.io2) : 0;
-      const rcv = receiptMk(t, { price: wrong ? '$16.00' : '$14.00', pf: wrong ? COL.coral : COL.white, g, sy: wrong ? flipY(t, cSixteen1) : 1, edge: wrong ? COL.coral : COL.peri, wrongK: wrong ? clamp(1 - (t - cSixteen1) / 1.4) * .6 + .4 : 0, stamp, hl, foot: clamp(fk), pizzaB: bump(t, cPizza, .4) });
+      const rcv = receiptMk(t, { price: wrong ? '$16.00' : '$14.00', pf: wrong ? COL.coral : COL.white, e, sy: wrong ? flipY(t, cSixteen1) : 1, edge: wrong ? COL.coral : COL.peri, wrongK: wrong ? clamp(1 - (t - cSixteen1) / 1.4) * .6 + .4 : 0, stamp, hl, foot: clamp(fk), pizzaB: bump(t, cPizza, .4) });
       // Why: the flip is a scale of x about the receipt's centre line (1 -> 0), so the card turns over like a page
       s += G(1, rcv, { cx: RC.cx, cy: 1010, tx: wx, ty: wy, s: Math.max(1 - flipK, .001), sy: 1 });
       // the x-ray scan: a lilac bar sweeps down the receipt just before it flips (Why? -> the picture looks inside)
-      if (t >= scanA && t < flipT0 + .06) { const u = clamp((t - scanA) / scanD), y = lerp(RC.t, RC.b, ease.io2(u)); const gt = Math.max(y - 60, RC.t); s += K.R(RC.x - 20, y - 6, RC.w + 40, 12, 6, COL.lilac, `opacity=".95"`) + K.R(RC.x - 20, gt, RC.w + 40, Math.max(y - 6 - gt, 0), 0, COL.lilac, `opacity=".12"`); }   // Why: the glow trails the bar but never rises above the receipt, so it cannot touch the WHY? above it
+      if (t >= scanA && t < flipT0 + .06) { const u = clamp((t - scanA) / scanD), y = lerp(RC.t, RC.b, ease.io2(u)) + RY; const gt = Math.max(y - 60, RC.t + RY); s += K.R(RC.x - 20, y - 6, RC.w + 40, 12, 6, COL.lilac, `opacity=".95"`) + K.R(RC.x - 20, gt, RC.w + 40, Math.max(y - 6 - gt, 0), 0, COL.lilac, `opacity=".12"`); }   // Why: the glow trails the bar but never rises above the receipt, so it cannot touch the WHY? above it
     }
     // ---- the menu tablet slides in on "Today", flips to $16 on "sixteen", leaves just before WRONG
     if (t >= tTabIn && t < tTabOut + .14) {
@@ -287,13 +294,14 @@ SCENES.reel = S => {
     // ---- the hook
     s += hookText(t);
     // ---- kinetic words of beats 2, 4, 5
-    s += kinetic(t, '$14', cFourteen, cDollars, 270, COL.white, 660, 6);
+    s += kinetic(t, '$14', cFourteen, cDollars, 270, COL.white, 640, 6);
     s += kinetic(t, 'WRONG', cToo, cTooEnd - .1, 240, COL.coral, 650, 10);
     s += kinetic(t, 'WHY?', cWhy, cWhyEnd, 270, COL.lilac, 650, 5);
     return s;
   };
-  S.panel('hook: chip, "Sofia\'s receipt changed.", receipt with a glitching price', 0, cA);
-  S.panel('PAID stamp + calendar chip FRI -> NEXT FRI', cA, cLast);
+  S.panel('hook: chip, "Sofia\'s receipt changed.", receipt with a struck-out $14.00 and a coral $16.00', 0, cA);
+  S.panel('hook stays, clean $14.00 receipt', cA, cPaid + .06);
+  S.panel('PAID stamp + calendar chip FRI -> NEXT FRI', cPaid + .06, cLast);
   S.panel('$14 on the receipt, LAST FRI', cLast, cToday);
   S.panel('menu tablet $14 -> $16', cToday, cSixteen1);
   S.panel('old receipt flips to $16: WRONG', cSixteen1, cWhy);
@@ -308,7 +316,7 @@ SCENES.reel = S => {
     // ---- orders card
     const fixed = t >= cPrice1, wantSlot = t >= cFix && !fixed;
     const hiItem = t >= cMenu0 ? pop(t, cMenu0, .4) : 0;
-    let oc = cardFrame(OC, 'orders') + kv(OC, 0, 'id', '812') + kv(OC, 1, 'item_id', '42', COL.ink2, COL.lilac) + rowHi(OC, 1, hiItem) + (t >= cMoved ? rowHi(OC, 1, bump(t, cMoved, .4) + bump(t, cMoved + .45, .4), COL.coral) : '');
+    let oc = cardFrame(OC, 'orders') + kv(OC, 0, 'id', '812') + kv(OC, 1, 'item_id', '42', COL.ink2, COL.lilac) + rowHi(OC, 1, hiItem) + (t >= cMoved ? rowHi(OC, 1, bump(t, cMoved, .4) + bump(t, cBack, .4), COL.coral) : '');
     const r3 = rowY(OC, 2);
     if (!wantSlot && !fixed) {
       // "no price": a dashed empty slot where the price should be; a white cross on "price"
@@ -322,38 +330,39 @@ SCENES.reel = S => {
     } else {
       const fk = pop(t, cPrice1, .35), lk = t >= cPays ? pop(t, cPays, .4) : 0;
       oc += rowHi(OC, 2, 1) + G(1, T(OC.x + 40, r3 + 18, 'price_paid', 52, COL.white, { a: 'start', m: 1, w: 600, halo: 0 }) + T(OC.x + OC.w - 40, r3 + 18, '$14.00', 52, COL.white, { a: 'end', m: 1, halo: 0 }), { cx: 540, cy: r3, s: 1 + .06 * bump(t, cPrice1, .3) });
-      if (lk > 0) oc += G(clamp(lk * 2), lock(OC.x + OC.w - 262, r3 - 8, 44), { cx: OC.x + OC.w - 262, cy: r3, s: .4 + .6 * Math.min(lk, 1.15) });
+      // Why: the lock is 90 px tall (the key fix symbol must read); a 66 px row cannot hold it, so it hangs just outside the card, beside the price_paid row
+      if (lk > 0) oc += G(clamp(lk * 2), lock(130, r3 - 2, 77), { cx: 130, cy: r3, s: .4 + .6 * Math.min(lk, 1.15) });
       if (t < cPrice1 + .6) oc += brackets(OC.x + 6, r3 - ROWH / 2 - 4, OC.w - 12, ROWH + 8, 26, COL.lilac, clamp(1 - (t - cPrice1 - .25) / .35) * clamp((t - cPrice1) / .06));
       // the order card rings lilac when the lock closes
       if (t >= cPays) { const r = clamp((t - cPays) / .5); if (r < 1) oc += K.R(OC.x - 8 - 24 * ease.o3(r), OC.t - 8 - 24 * ease.o3(r), OC.w + 16 + 48 * ease.o3(r), OC.h + 16 + 48 * ease.o3(r), 40, 'none', `stroke="${COL.lilac}" stroke-width="6" opacity="${(.9 * (1 - r)).toFixed(2)}"`); }
     }
-    const [sx, sy] = shakeAt(t, cMoved, 6), [sx2, sy2] = shakeAt(t, cMoved + .45, 6);
+    const [sx, sy] = shakeAt(t, cMoved, 6), [sx2, sy2] = shakeAt(t, cBack, 6);
     // Why: the order card first stands where the receipt was (so the flip reads as the same object turned over), then glides up as "stored" starts (done by .15 s after it) to make room for menu_items
     const oy = 255 * (1 - seg(t, cStored - .21, .3, ease.io3));
     s += G(clamp(oK * 2), oc, { cx: 540, cy: OC.t + OC.h / 2, s: .93 + .07 * oK, tx: sx + sx2, ty: sy + sy2 + oy });
     // ---- menu_items card (appears on "stored", its price moves on "moved")
     if (t >= cStored) {
-      const mk = pop(t, cStored, .45), up = t >= cMoved && t < cMoved + .45, price = up ? '$18' : '$16';
-      const tick = flipY(t, t >= cMoved + .45 ? cMoved + .45 : cMoved, .2);
-      const edge = bump(t, cMoved, .5) + bump(t, cMoved + .45, .5) > .1 ? COL.coral : COL.peri;
+      const mk = pop(t, cStored, .45), up = t >= cMoved && t < cBack, price = up ? '$18' : '$16';
+      const tick = flipY(t, t >= cBack ? cBack : cMoved, .2);
+      const edge = bump(t, cMoved, .5) + bump(t, cBack, .5) > .1 ? COL.coral : COL.peri;
       const mc = cardFrame(MC, 'menu_items', edge) + kv(MC, 0, 'id', '42', COL.ink2, COL.lilac) + kv(MC, 1, 'name', 'Margherita') + rowHi(MC, 0, hiItem) +
         T(MC.x + 40, rowY(MC, 2) + 18, 'price', 52, COL.ink2, { a: 'start', m: 1, w: 600, halo: 0 }) + G(1, T(MC.x + MC.w - 40, rowY(MC, 2) + 18, price, 52, COL.coral, { a: 'end', m: 1, halo: 0 }), { cx: MC.x + MC.w - 100, cy: rowY(MC, 2), sy: tick });
       s += G(clamp(mk * 2), mc, { cx: 540, cy: MC.t + MC.h / 2, s: .93 + .07 * Math.min(mk, 1.1), ty: (1 - Math.min(mk, 1)) * 40 });
     }
     // ---- the link
     const lp = seg(t, cLink, .45, ease.o3), arrCol = t >= cPays ? COL.grey : COL.lilac;
-    s += linkArrow(t, lp, arrCol) + dragDots(t, cMoved) + dragDots(t, cMoved + .45);
+    s += linkArrow(t, lp, arrCol) + dragDots(t, cMoved) + dragDots(t, cBack);
     // ---- the live pill: what the receipt shows right now (follows the menu, then is copied at checkout)
     if (t >= cAnd2) {
       const k = pop(t, cAnd2, .4), snap = t >= cPrice1;
-      const txt = snap ? 'receipt: $14.00' : 'receipt: ' + (t >= cMoved && t < cMoved + .45 ? '$18' : '$16');
-      const tw = W(txt, 48, { w: 600 }) + 44, cue0 = snap ? cPrice1 : (t >= cMoved + .45 ? cMoved + .45 : t >= cMoved ? cMoved : cAnd2);
-      const y0 = 912, x0 = 440;
+      const txt = snap ? 'receipt: $14.00' : 'receipt: ' + (t >= cMoved && t < cBack ? '$18' : '$16');
+      const tw = W(txt, 48, { w: 600 }) + 44, cue0 = snap ? cPrice1 : (t >= cBack ? cBack : t >= cMoved ? cMoved : cAnd2);
+      const y0 = 906, x0 = 440;
       const pill = K.R(x0, y0, tw, 82, 41, snap ? COL.lilac : COL.coral) + T(x0 + tw / 2, y0 + 58, txt, 48, COL.dark, { w: 600, halo: 0 });
       s += G(clamp(k * 2), G(1, pill, { cx: x0 + tw / 2, cy: y0 + 41, sy: flipY(t, cue0, .2) }), { cx: x0 + tw / 2, cy: y0 + 41, s: .7 + .3 * Math.min(k, 1.1) });
     }
     // ---- kinetic words of beats 5-7 (top zone y 380-600)
-    s += kinetic(t, 'NO PRICE', cDidnt, cPrice0End, 190, COL.coral, 575, 8);
+    s += kinetic(t, 'NO PRICE', cStore, cPrice0End, 190, COL.coral, 575, 8);
     s += kinetic(t, 'LINK', cLink, cItemEnd, 190, COL.lilac, 575, 6);
     s += kinetic(t, 'THE FIX', cFix, cCopy - .14, 190, COL.lilac, 575, 0);
     s += kinetic(t, 'COPY IT', cCopy, cPaysEnd, 190, COL.lilac, 575, 6);
@@ -379,10 +388,13 @@ SCENES.reel = S => {
     // the receipt below: $14.00, locked, never moves; it pulses lilac on each menu change to show it does not follow
     const pulse = bump(t, cPrice2, .4) + bump(t, cChange, .4) + bump(t, cAReceipt, .4);
     const lk = pop(t, cAMenu + .1, .45);
-    s += G(1, receiptMk(t, { price: '$14.00', pf: COL.white, edge: pulse > .05 ? COL.lilac : COL.peri, stamp: 1, lockK: lk, hl: t >= cNever ? pop(t, cNever, .4) : 0, tt: 0, g: 0 }), { cx: RC.cx, cy: 1010, s: 1 + .015 * pulse + .03 * bump(t, cReceipt2, .4) });
+    // Why: the receipt stays at scale 1.0 (a grow would push its bottom toward the caption pill); only its outline pulses lilac
+    s += G(1, receiptMk(t, { price: '$14.00', pf: COL.white, edge: pulse > .05 ? COL.lilac : COL.peri, stamp: 1, lockK: lk, hl: t >= cNever ? pop(t, cNever, .4) : 0, tt: 0, e: 0 }), {});
     // kinetic: RECEIPT = HISTORY (two lines, white then lilac)
     const z = Math.min(150, 780 / wpx('= HISTORY', { w: 700 }));
-    s += kinetic(t, 'RECEIPT', cReceipt2, cShouldEnd - .1, z, COL.white, 530, 6) + kinetic(t, '= HISTORY', cReceipt2 + .14, cShouldEnd - .1, z, COL.lilac, 530 + z * 1.1, 0);
+    // Why: the second line's baseline is 26 px above the receipt's top (y 706), so the words never touch the receipt; the first line sits one line above it
+    const b2 = RC.t + RY - 26, b1 = b2 - z * 1.1;
+    s += kinetic(t, 'RECEIPT', cReceipt2, cShouldEnd - .1, z, COL.white, b1, 6) + kinetic(t, '= HISTORY', cReceipt2 + .14, cShouldEnd - .1, z, COL.lilac, b2, 0);
     return s;
   };
   S.panel('split screen: menu keeps changing, receipt locked at $14.00', tCutF, cReceipt2 - .1);
@@ -420,11 +432,11 @@ SCENES.reel = S => {
   };
   S.panel('save prompt', tSave, cEnd);
 
-  // the end card's receipt sits where it was in frame 0 (same pose: the glitch and tremble clock counts back from the last frame), so the loop is a clean cut
+  // the end card's receipt sits where it was in frame 0 (same pose: the edit's jitter and the tremble clock count back from the last frame), so the loop is a clean cut
   S.draw(t => {
     if (t < cEnd) return '';
     const op = P(t, cEnd + .1, .4), ti = t - S.TOTAL, [tx, ty] = tremble(ti, 2.5);
-    return op < .01 ? '' : DEFS + `<ellipse cx="540" cy="1030" rx="760" ry="780" fill="url(#heroGlow)" opacity=".8"/>` + G(op, receiptMk(t, { tt: ti, g: glitchG(ti), foot: 1 }), { cx: RC.cx, cy: 1010, tx, ty });
+    return op < .01 ? '' : DEFS + `<ellipse cx="540" cy="1030" rx="760" ry="780" fill="url(#heroGlow)" opacity=".8"/>` + G(op, receiptMk(t, { tt: ti, e: 1, foot: 1 }), { cx: RC.cx, cy: 1010, tx, ty });
   });
 
   // the wordmark: a light square with a K and the name; the same on the end card as everywhere on the channel

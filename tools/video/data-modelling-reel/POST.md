@@ -10,6 +10,7 @@ Shorts and LinkedIn. The voice is the real ElevenLabs voice (Ava).
 ## Caption
 ```
 Data modelling: Sofia's receipt changed a week after she paid.
+Reference vs snapshot: the database design mistake behind it, and the one-column fix.
 
 Last Friday her pizza cost $14. Today the restaurant raised it to $16, and her old receipt now says $16 too.
 Why? The order didn't store a price. It stored a link to the menu item, so when the menu moved, the receipt moved with it.
@@ -31,12 +32,12 @@ Full lesson: link in bio
 
 ## Settings
 - **Cover:** `out/cover.png` is frame 0: the DATA MODELLING chip, "Sofia's receipt changed." (changed in coral) and a big receipt
-  from Joe's Pizza whose $14.00 glitches toward $16, with "an imagined example" on its footer. Check the grid crop (centre
+  from Joe's Pizza whose $14.00 is struck out in coral with a coral $16.00 under it, and "an imagined example" on its footer. Check the grid crop (centre
   1080x1350) shows the whole hook:
   `ffmpeg -v error -y -i out/cover.png -vf "crop=1080:1350:0:285" out/cover-grid.png`.
 - **Alt text:** "A lilac DATA MODELLING label above the text Sofia's receipt changed, over a big receipt from Joe's Pizza for a
-  Margherita at $14.00, the price glitching toward $16, marked an imagined example. A PAID Friday stamp lands on the
-  receipt and a calendar flips from Friday to next Friday. Last Friday the pizza cost $14. Today the restaurant's menu
+  Margherita at $14.00 struck through in coral, with a coral $16.00 under it, marked an imagined example. A PAID Friday
+  stamp lands on the receipt and a calendar flips from Friday to next Friday. Last Friday the pizza cost $14. Today the restaurant's menu
   tablet changes the Margherita from $14 to $16, and the old receipt flips to $16 too: WRONG. The receipt turns over into
   a database row: the orders table holds id 812 and item_id 42 but no price, with a dashed link to the menu_items table
   (id 42, Margherita, $16). When the menu price moves to $18 and back, the receipt moves with it. The fix: a camera flash
