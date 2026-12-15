@@ -1,0 +1,44 @@
+{
+  "title": "One line of code took Cloudflare down (Biggest outages ever, 6/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "One line of code took Cloudflare down worldwide. July 2019. Engineers pushed a new firewall rule. Inside it, a regular expression that backtracked, again and again. Every server handling web traffic hit 100% CPU. Sites showed errors for 27 minutes, because the rule went everywhere at once. The lesson? Test the worst-case input, and roll out slowly. That's part 6 of the biggest outages ever. Follow for part 7.",
+  "display": {},
+  "captions": [
+    "One line of code",
+    "took Cloudflare",
+    "down worldwide.",
+    "July 2019.",
+    "Engineers pushed",
+    "a new firewall rule.",
+    "Inside it, a regular",
+    "expression that",
+    "backtracked,",
+    "again and again.",
+    "Every server",
+    "handling web traffic",
+    "hit 100% CPU.",
+    "Sites showed errors",
+    "for 27 minutes,",
+    "because the rule",
+    "went everywhere",
+    "at once.",
+    "The lesson?",
+    "Test the worst-case",
+    "input, and roll out",
+    "slowly.",
+    "That's part 6",
+    "of the biggest",
+    "outages ever.",
+    "Follow for part 7."
+  ]
+}
