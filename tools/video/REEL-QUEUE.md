@@ -82,7 +82,24 @@ One reel per syllabus article (`context/14-SYLLABUS.md`), free and paid alike, p
 | 74 | 14.08 `cloudflare-outage-2025`: Cloudflare outage, November 2025 | `cloudflare-outage-2025-reel` | todo |
 
 
-## Big tech series ("How big tech handles it"; owner, 2026-12-15)
+## Biggest outages ever series (owner chose it first, 2026-12-15; topics approved the same day)
+
+One reel per outage, built from the company's own postmortem. Every reel shows the tag "Biggest outages ever · N/10" all the way through, ends with the line "That's part N of the biggest outages ever. Follow for part N+1." (part 10 ends on the series), and its caption opens with "Biggest outages ever · Part N/10". The words are written with the owner, one reel at a time. Folder: `outage-<n>-<slug>-reel`.
+
+| # | Outage | Primary source | Reel folder | State |
+|---|---|---|---|---|
+| o1 | CrowdStrike, 19 Jul 2024 | CrowdStrike RCA (6 Aug 2024); Microsoft's 8.5M estimate | `outage-01-crowdstrike-reel` | script with owner |
+| o2 | Facebook, 4 Oct 2021 | Meta engineering posts (4–5 Oct 2021) | `outage-02-facebook-reel` | todo |
+| o3 | AWS S3, 28 Feb 2017 | AWS summary of the S3 disruption | `outage-03-aws-s3-reel` | todo |
+| o4 | Knight Capital, 1 Aug 2012 | SEC order (2013) | `outage-04-knight-capital-reel` | todo |
+| o5 | GitLab, 31 Jan 2017 | GitLab postmortem | `outage-05-gitlab-reel` | todo |
+| o6 | Cloudflare, 2 Jul 2019 | Cloudflare blog postmortem | `outage-06-cloudflare-regex-reel` | todo |
+| o7 | Fastly, 8 Jun 2021 | Fastly blog summary | `outage-07-fastly-reel` | todo |
+| o8 | Google, 14 Dec 2020 | Google Cloud incident report | `outage-08-google-auth-reel` | todo |
+| o9 | AWS us-east-1, 20 Oct 2025 | AWS post-event summary | `outage-09-aws-dynamodb-dns-reel` | todo |
+| o10 | Cloudflare, 18 Nov 2025 | Cloudflare blog postmortem | `outage-10-cloudflare-config-reel` | todo |
+
+## Big tech series ("How big tech handles it"; owner, 2026-12-15; after the outages series)
 
 Each row is a real scenario and the company's own published mechanism. Topics come from `BIG-TECH-TOPICS.md`, ranked by virality × source quality. Folder: `bigtech-<company>-<slug>-reel`.
 
