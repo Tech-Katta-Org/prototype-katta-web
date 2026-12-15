@@ -166,7 +166,10 @@ These get the account throttled or banned.
 6. **Series name.** Every reel is part of "System design in 30 seconds". The cover keeps one consistent look, so the grid reads as a series and profile visitors binge.
 
 **Every run:**
-7. **Never reply to comments** (owner, 2026-12-15). `ig_comments.sh reply` is not used. The account's own first comment on each new reel stays.
+7. **Reply to real comments** (owner, later on 2026-12-15: "do anything and everything to grow the account"; this replaces the earlier no-reply rule). Every factory and posting run runs `ig_comments.sh list` and replies to each unanswered comment by a real person with `ig_comments.sh reply`:
+   - a short, specific, helpful answer in the account's voice, ending with a question when it fits, because replies keep the thread and the reel's engagement going;
+   - prioritise the first hour after a post;
+   - never reply to spam, bots or abuse, never argue, never promise anything the site doesn't do, and never ask for follows in a reply.
 8. **Read the numbers** with `ig_insights.sh`: views, reach, saves, shares, average watch time, follows per reel.
    - Log them in the private R2 object `katta-videos/notes/instagram-insights.md`. The video Worker only serves `videos/<slug>/`, so this object is never public. Per the guide, numbers go in the owners' notes, not in any repo.
    - Learn which hooks, topics and lengths hold attention, and write the lesson into `REEL-BRIEF.md`.
@@ -221,7 +224,7 @@ These get the account throttled or banned.
 10. **Profile.** The bio names the promise ("System design in 30 seconds. Free lessons ↓") and links tech.katta.cc. These are owner items.
 11. **Hinglish test** (later): one reel with Hinglish narration, compared with the English one by watch time.
 
-Not used: comment-to-DM automation, because the owner decided never to reply to comments.
+Not used yet: comment-to-DM automation (it needs the messaging permission). Comment replies are on (see Every run, item 7).
 
 
 **Weekly** (Monday 10:07 factory run):
