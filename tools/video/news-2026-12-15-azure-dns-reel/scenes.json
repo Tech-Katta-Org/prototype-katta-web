@@ -1,0 +1,57 @@
+{
+  "title": "Azure apps couldn't find each other (Instagram news reel, DNS)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 3.3
+  },
+  "narration": "Yesterday, Azure apps in Europe couldn't find each other. For about five hours, some DNS lookups in West Europe failed. And every call starts with one: turn a name into an address. No address, no call. So Microsoft sign-in, Front Door and Databricks stumbled too. Azure pulled the sick resolvers out and sent lookups to healthy ones nearby. The lesson: DNS is a dependency. Cache it, retry it, have a backup. Save this before your next system design interview.",
+  "display": {},
+  "captions": [
+    "Yesterday,",
+    "Azure apps in Europe",
+    "couldn't find each other.",
+    "For about five hours,",
+    "some DNS lookups",
+    "in West Europe failed.",
+    "And every call",
+    "starts with one:",
+    "turn a name",
+    "into an address.",
+    "No address,",
+    "no call.",
+    "So Microsoft sign-in,",
+    "Front Door and Databricks",
+    "stumbled too.",
+    "Azure pulled the sick",
+    "resolvers out",
+    "and sent lookups",
+    "to healthy ones nearby.",
+    "The lesson:",
+    "DNS is a dependency.",
+    "Cache it,",
+    "retry it,",
+    "have a backup.",
+    "Save this before",
+    "your next system",
+    "design interview."
+  ],
+  "beats": [
+    { "at": "0.0", "words": "Yesterday, Azure apps in Europe couldn't find each other.", "visual": "Frame 0: chip NEWS · DNS, the hook 'Azure apps couldn't find each other.' (find coral), a globe turned to Europe with a pulsing coral ring at West Europe, app dots with dashed ? lines, and the source tag." },
+    { "at": "3.6", "words": "For about five hours,", "visual": "A UTC clock counts 10:55 to 16:00 and lands on 'hours'; label 14 Dec · UTC." },
+    { "at": "5.24", "words": "some DNS lookups in West Europe failed.", "visual": "Apps send lookup arrows to a resolver box; some bounce back as coral crosses (intermittent)." },
+    { "at": "8.04", "words": "And every call starts with one: turn a name into an address.", "visual": "A phone-book card: app.example.com -> 203.0.113.7, the address fills in on 'address'; the call arrow runs." },
+    { "at": "12.4", "words": "No address, no call.", "visual": "The address goes blank and coral, the call arrow snaps; kinetic NO ADDRESS = NO CALL." },
+    { "at": "14.48", "words": "So Microsoft sign-in, Front Door and Databricks stumbled too.", "visual": "Three service tiles chained to the DNS box tip and dim coral, one on each word." },
+    { "at": "18.68", "words": "Azure pulled the sick resolvers out and sent lookups to healthy ones nearby.", "visual": "The coral resolver slides out; lookups re-route to two lilac resolvers in nearby regions; checks return." },
+    { "at": "22.96", "words": "The lesson: DNS is a dependency.", "visual": "Kinetic DNS = DEPENDENCY; the app is chained to the DNS box in lilac." },
+    { "at": "26.16", "words": "Cache it, retry it, have a backup.", "visual": "Three lilac chips pop on their words: CACHE (respect TTL), RETRY (with backoff), BACKUP RESOLVER." },
+    { "at": "28.92", "words": "Save this before your next system design interview.", "visual": "Bookmark save prompt (pill hidden), then the end card with the globe back in its frame-0 pose (the loop)." }
+  ]
+}
