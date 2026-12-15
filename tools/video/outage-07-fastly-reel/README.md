@@ -24,9 +24,9 @@ render/
                                       (Reddit, Amazon, GOV.UK) at 503, coral wires down to one glowing FASTLY node; a hit on each name ("Reddit" 0.00,
                                       "Amazon" 0.72, "UK" 1.76), "went" 3.12 the kinetic DOWN, "same" 4.16 the kinetic SAME MOMENT and all three cards hit together
                            2 date     "June" 5.52 the month, the day 8 slams in 0.2 s later, "2021" 5.92 the year, tag 09:47 UTC
-                           3 CDN      "They" 7.36 the three sites (healthy), "all" 7.60 users, "behind" 8.20 the CDN band and the lines user to band to site,
-                                      "CDN" 8.96 "CDN ·" and the sublabel, "Fastly" 10.20 "FASTLY"
-                           4 bug      "A month" 11.20 the calendar strip 12 MAY to 8 JUN, "hidden" 12.40 the bug on the 12 MAY dot and the CDN CODE box,
+                           3 CDN      "They" 7.36 the three sites (healthy), the CDN band with its full label "CDN · FASTLY" and its sublabel, "all" 7.60 the big users and
+                                      the lines user to band to site, "Fastly" 10.20 a ring pulses on the band and the kinetic FASTLY
+                           4 bug      "A month" 11.20 the calendar strip 12 MAY to 8 JUN and the CDN CODE box, "hidden" 12.40 the bug on the 12 MAY dot,
                                       "bug" 12.80 the bug slides into the code line, "shipped" 13.32 it lands, turns grey, chip HIDDEN BUG · DORMANT
                            5 setting  "Then" 14.24 the customer card and its SETTING row, "changed" 15.44 a cursor clicks the toggle and it flips,
                                       "valid" 17.12 the VALID stamp (white check) and a pulse runs down into the box, 17.90 the bug wakes coral, chip BUG TRIGGERED
@@ -55,7 +55,9 @@ out/                     generated, not committed: outage-07-fastly-reel.mp4, co
 Coral is failure (the 503 cards, the wires to the node, the triggered bug, the failed edge nodes, the 85%); lilac `#E8D2FF` and periwinkle are healthy
 and the fix; white is the good state (the VALID check, recovered nodes, the failover chip). No green: VALID is a white check. Checked every 0.1 s by
 `--audit`: every visible text is inside x 60-1020, y 250-1480 and at least 48 px, and every drawn shape stays out of the right 150 px, the top
-250 px and at least 24 px above the caption pill. Art reaches y 1292.
+250 px and at least 24 px above the caption pill. Layout of this reel: the kinetic word is one line with its baseline at y 475; the art fills y 520-1357; the caption pill
+sits just under it (top y 1380 in `render/common.css`, text bottom about y 1465), so `render/engine.js` lets art end at y 1357 instead of 1307 (a deliberate change to this reel's copies of those two files).
+The hero (frame 0) is 700 px tall: two hook lines, three 244 x 300 px cards at 503, a 440 x 200 px FASTLY node. The grid tiles are 132 x 104 px.
 
 Known simplifications (flagged for review):
 - The 20 edge-node tiles stand in for Fastly's network: 17 coral of 20 is 85%, 19 healthy of 20 is 95% (illustrative, the post gives only the percentages).
@@ -64,7 +66,9 @@ Known simplifications (flagged for review):
   joint hit on "same moment" rather than a flip from healthy.
 - The bug icon, the CDN code box and the setting toggle are generic: Fastly's post names neither the bug nor the customer setting.
 - The second CDN ("OTHER CDN", failover) is the lesson drawn as a picture; it is not in Fastly's post.
-- Beat 8 is short: the failover chip shows for about 0.45 s before the end card (the lesson sentence ends 0.05 s before "That's part").
+- Beat 8 is short: the failover chip shows for about 0.45 s before the end card (the lesson sentence ends 0.05 s before "That's part"), so it is the biggest chip (64 px, lilac with a coral ring that grows once).
+- Kinetic words are one line (a two-line word would sit on the 520-1357 art band): DOWN, SAME MOMENT, ONE CDN, FASTLY, EARLIER, HIDDEN BUG, CUSTOMER, SETTING, VALID, ERRORS, ONE MINUTE, FIXED, THE LESSON, PROVIDER, FAILURE.
+- The three hero cards are 244 px wide, not 280: with a 150 px right safe zone, three cards, two gaps and the hit shake fit x 138-922 at most.
 
 ## Rebuild
 

@@ -165,7 +165,7 @@
         if (bad.length) { const key = txt.slice(0, 30) + ' :: ' + bad.join(', '); const o = out.get(key) || { first: t, last: t }; o.last = t; out.set(key, o); }
       }
       // Why: the same safe areas apply to the drawn art, not only to text: nothing in the right 150 px (x > 930), the top 250 px, or
-      // within 24 px of the caption pill (top y 1331, so art ends by y 1307). The globe layer is exempt (it has its own poses).
+      // within 24 px of the caption pill (top y 1381 in this reel, so art ends by y 1357). The globe layer is exempt (it has its own poses).
       for (const e of S.stage.querySelectorAll('#fx rect, #fx path, #fx circle, #fx line')) {
         let op = 1; for (let q = e; q && q.id !== 'fx'; q = q.parentElement) op *= parseFloat(getComputedStyle(q).opacity);
         if (op < .3 || e.getAttribute('opacity') && parseFloat(e.getAttribute('opacity')) < .3) continue;
@@ -173,7 +173,7 @@
         const bad = [];
         if (b.right > 931) bad.push('right ' + Math.round(b.right));
         if (b.left < 59) bad.push('left ' + Math.round(b.left));
-        if (b.bottom > 1307) bad.push('bottom ' + Math.round(b.bottom));
+        if (b.bottom > 1357) bad.push('bottom ' + Math.round(b.bottom));   // Why (reel 7): the pill's top moved to y 1381, so art may end at y 1357
         if (b.top < 249 && b.bottom > 0) bad.push('top ' + Math.round(b.top));
         if (bad.length) { const key = 'ART ' + e.tagName + ' ' + Math.round(b.left) + ',' + Math.round(b.top) + ' :: ' + bad.join(', '); const o = out.get(key) || { first: t, last: t }; o.last = t; out.set(key, o); }
       }
