@@ -1,0 +1,47 @@
+{
+  "title": "One setting broke Reddit, Amazon and gov.uk (Biggest outages ever, 7/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "Reddit, Amazon and the UK government's website went down at the same moment. June 2021. They all sat behind one CDN: Fastly. A month earlier, a hidden bug had shipped. Then one customer changed a setting, a perfectly valid one. 85% of Fastly's network started returning errors. Fastly spotted it in one minute and fixed most of it in 49. The lesson? One provider is one point of failure. That's part 7 of the biggest outages ever. Follow for part 8.",
+  "display": {},
+  "captions": [
+    "Reddit, Amazon",
+    "and the UK",
+    "government's website",
+    "went down",
+    "at the same moment.",
+    "June 2021.",
+    "They all sat",
+    "behind one CDN:",
+    "Fastly.",
+    "A month earlier,",
+    "a hidden bug",
+    "had shipped.",
+    "Then one customer",
+    "changed a setting,",
+    "a perfectly valid one.",
+    "85% of Fastly's",
+    "network started",
+    "returning errors.",
+    "Fastly spotted it",
+    "in one minute",
+    "and fixed most of it",
+    "in 49.",
+    "The lesson?",
+    "One provider is",
+    "one point of failure.",
+    "That's part 7",
+    "of the biggest",
+    "outages ever.",
+    "Follow for part 8."
+  ]
+}
