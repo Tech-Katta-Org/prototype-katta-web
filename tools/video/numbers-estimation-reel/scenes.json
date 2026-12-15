@@ -1,0 +1,61 @@
+{
+  "title": "Your servers handled the average. Then dinner happened. (Instagram reel, Numbers and estimation)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 3.6
+  },
+  "narration": "Your servers handled the average. Then dinner happened. A city does a million orders a day. Divide by the seconds in a day: about twelve a second. Easy. But thirty percent land between seven and nine p m. That's over forty a second. On a Friday, double it. Each order is about ten requests, so plan for over eight hundred requests a second, not one hundred twenty. Size for the peak, not the average. Save this before your next system design interview.",
+  "display": {
+    "a million": "1,000,000",
+    "twelve": "12",
+    "thirty percent": "30%",
+    "seven and nine p m.": "7–9 PM.",
+    "over forty": "40+",
+    "ten": "10",
+    "over eight hundred": "800+",
+    "one hundred twenty.": "120."
+  },
+  "captions": [
+    "Your servers",
+    "handled the",
+    "average.",
+    "Then dinner",
+    "happened.",
+    "A city does",
+    "1,000,000 orders",
+    "a day.",
+    "Divide by the",
+    "seconds in a day:",
+    "about 12",
+    "a second.",
+    "Easy.",
+    "But 30%",
+    "land between",
+    "7–9 PM.",
+    "That's 40+",
+    "a second.",
+    "On a Friday,",
+    "double it.",
+    "Each order is",
+    "about 10 requests,",
+    "so plan for",
+    "800+ requests",
+    "a second,",
+    "not 120.",
+    "Size for the",
+    "peak, not",
+    "the average.",
+    "Save this",
+    "before your",
+    "next system",
+    "design interview."
+  ],
+  "beats": []
+}
