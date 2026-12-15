@@ -1,0 +1,44 @@
+{
+  "title": "Google's login ran out of space (Biggest outages ever, 8/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "Gmail, YouTube and Google Docs failed together. December 2020. The cause? Google's login system ran out of storage quota. A migration left an old tool reporting its usage as zero. So the quota shrank, and the login database stopped accepting writes. About 45 minutes of failed sign-ins worldwide. The lesson? Never trust a number that suddenly drops to zero. That's part 8 of the biggest outages ever. Follow for part 9.",
+  "display": {},
+  "captions": [
+    "Gmail, YouTube",
+    "and Google Docs",
+    "failed together.",
+    "December 2020.",
+    "The cause?",
+    "Google's login system",
+    "ran out of storage",
+    "quota.",
+    "A migration left",
+    "an old tool",
+    "reporting its usage",
+    "as zero.",
+    "So the quota shrank,",
+    "and the login database",
+    "stopped accepting writes.",
+    "About 45 minutes",
+    "of failed sign-ins",
+    "worldwide.",
+    "The lesson?",
+    "Never trust a number",
+    "that suddenly drops",
+    "to zero.",
+    "That's part 8",
+    "of the biggest",
+    "outages ever.",
+    "Follow for part 9."
+  ]
+}
