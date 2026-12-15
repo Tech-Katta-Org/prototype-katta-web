@@ -23,7 +23,7 @@ Which number would you have forgotten to multiply: the dinner share, the Friday,
 Send this to the teammate who sizes servers by the daily average.
 Save it for your next system design interview.
 
-System design in 30 seconds · Part 4
+System design in 30 seconds · Part 5
 Full lesson: link in bio
 (An imagined Uber Eats city; the numbers are our own estimates.)
 

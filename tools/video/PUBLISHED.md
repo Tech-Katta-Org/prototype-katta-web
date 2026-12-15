@@ -6,3 +6,4 @@
 | 2026-12-15 | network-layers-reel | https://www.instagram.com/reel/Dg88JOywgCh/ | 18117024784886777 |
 | 2026-12-15 | request-travels-reel | https://www.instagram.com/reel/Dg9dkN_RoUK/ | 18144403609538050 |
 | 2026-12-15 | news-2026-12-15-azure-dns-reel | https://www.instagram.com/reel/Dg9r2uzhh_r/ | 18390353773235905 |
+| 2026-12-15 | numbers-estimation-reel | https://www.instagram.com/reel/Dg-GygyMeVe/ | 18089285690583700 |
