@@ -1,5 +1,7 @@
 # Instagram carousel: "What happens when you type google.com" (system design cheat sheet)
 
+State: ready (reviewed by the main session, 2026-12-15; to post at the 09:07 IST slot)
+
 Seven swipeable slides (1080x1350, 4:5) in `slides/01.png` to `slides/07.png`, the companion to the reel
 `../../request-travels-reel` ("Google answered in 7 ms. Physics says it can't."). Source: `slides.html`; rebuild with
 `render.js` and `contact_sheet.py` (see `README.md`). Publish with `../../publish_carousel.sh` (dry run by default).
