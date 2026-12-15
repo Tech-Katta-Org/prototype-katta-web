@@ -1,0 +1,47 @@
+{
+  "title": "One file crashed 8.5 million Windows computers (Biggest outages ever, 1/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "One file crashed 8.5 million Windows computers. July 19, 2024. CrowdStrike pushed a tiny update to its security software. The update asked for 21 inputs. The software only passed 20. Reading that missing twenty-first crashed Windows at boot. CrowdStrike pulled the update 78 minutes later. But every crashed machine had to be fixed by hand. The lesson? Roll out to a few machines first. That's part 1 of the biggest outages ever. Follow for part 2.",
+  "display": {},
+  "captions": [
+    "One file crashed",
+    "8.5 million",
+    "Windows computers.",
+    "July 19, 2024.",
+    "CrowdStrike pushed",
+    "a tiny update",
+    "to its security",
+    "software.",
+    "The update asked",
+    "for 21 inputs.",
+    "The software",
+    "only passed 20.",
+    "Reading that",
+    "missing twenty-first",
+    "crashed Windows",
+    "at boot.",
+    "CrowdStrike pulled",
+    "the update",
+    "78 minutes later.",
+    "But every crashed",
+    "machine had to be",
+    "fixed by hand.",
+    "The lesson?",
+    "Roll out to",
+    "a few machines first.",
+    "That's part 1",
+    "of the biggest",
+    "outages ever.",
+    "Follow for part 2."
+  ]
+}
