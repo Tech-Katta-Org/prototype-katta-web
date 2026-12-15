@@ -15,30 +15,40 @@ Decisions behind this, all from the owner on 2026-12-14:
 - one reel every 5 hours, refined for up to 4 hours (2026-12-15; it was every 3 hours on 2026-12-14);
 - every posted MP4 is kept, never deleted.
 
-## The daily plan (owner, 2026-12-15)
+## The daily plan (owner, 2026-12-15; series change in the evening)
 
-Three reels a day:
-- **09:07 IST** (added 2026-12-15, the owner allows early posts): an extra article reel, posted only while at least 4 article reels are `ready`, so the main slots never run dry.
-- **12:37 IST:** an article reel, the first `ready` row of the article table in `REEL-QUEUE.md`.
-- **18:37 IST:** the **news reel**, built the same day from the day's system-design news. If none is `ready`, or no story was worth it, post the next article reel instead.
-- **21:37 IST:** an article reel.
+**Owner, 2026-12-15 evening:** post the article reels already made on the schedule below, and from now on make every new reel in the **"How big tech handles it"** series. Each one is a vivid real scenario plus how a named company's system copes; the owner's example is a concert ending, so thousands in one area request an Uber at once. Topics, with their primary sources, are in `BIG-TECH-TOPICS.md` and the queue's "Big tech series" table. No new single-concept article reels are built.
+
+Posting slots (IST):
+- **09:07:** a reviewed cheat-sheet carousel; otherwise a bonus reel if the stock allows.
+- **12:37:** a big-tech series reel when one is `ready`, otherwise the next `ready` article reel.
+- **18:37:** the news reel if one was made today; otherwise as at 12:37. Post earlier once it passes review and is 2 h after the last post.
+- **21:37:** as at 12:37.
 
 Every reel goes through the same steps:
-1. research;
-2. the main session writes the scenes, narration, script, animations and colour scheme (`PREPRODUCTION.md`);
-3. a Sonnet session implements it;
-4. review and refine;
-5. post.
+1. research from primary sources;
+2. the main session writes `PREPRODUCTION.md` and the narration;
+3. the voice is generated once;
+4. a Sonnet agent builds it;
+5. review, then a critic pass;
+6. post.
 
-What each 5-hour run does (all of it subject to the usage gate):
+What each 5-hour run does (all of it subject to the usage gate and the weekly pace):
 
 | Run (IST) | Job |
 |---|---|
-| 00:07 | Build article reel A (for 12:37) |
-| 05:07 | Build article reel B (for 21:37); refine A |
-| 10:07 | **News**: research the last 24–48 h of system-design news (outages, postmortems, engineering blogs, big launches). Pick one story if it is true, well sourced and teaches a syllabus concept; otherwise say why none qualified. Write `PREPRODUCTION.md` and start the build at once. |
-| 15:07 | Finish and refine the news reel: real voice, critic, upload. It must be `ready` by 18:20. Then refine the next article reel. |
-| 20:07 | Refine the 21:37 reel and the reels for the next day |
+| 00:07 | Build big-tech series reel A |
+| 05:07 | Build big-tech series reel B; refine A |
+| 10:07 | **News**: research the last 24–48 h. Build a news reel only for a strong, well-sourced story; otherwise build the next series reel. |
+| 15:07 | Finish the day's reel (critic, upload, ready); make or review the next carousel |
+| 20:07 | Refine the next day's reels and carousel |
+
+**Big-tech series rules:**
+- Facts only from the company's own engineering blog, talk, paper or official statement. Say "Uber says…", and give the year when the source is old ("Uber described this in 2016").
+- Never guess how a company works, and never present speculation as fact.
+- The hook is the scene with a number or a name: "50,000 people leave a stadium…".
+- The lesson is a system-design concept (geo-sharding, pre-scaling, queues, rate limiting…), not trivia. The chip names it.
+- 20–25 s (the v4 growth rules). The caption names the company, the scenario and the concept, so it is found in search.
 
 **News reel rules:**
 - Facts only from primary sources: the company's status page, postmortem or engineering blog, or reputable tech press. Cite them in the research table.

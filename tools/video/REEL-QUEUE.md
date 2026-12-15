@@ -82,6 +82,14 @@ One reel per syllabus article (`context/14-SYLLABUS.md`), free and paid alike, p
 | 74 | 14.08 `cloudflare-outage-2025`: Cloudflare outage, November 2025 | `cloudflare-outage-2025-reel` | todo |
 
 
+## Big tech series ("How big tech handles it"; owner, 2026-12-15)
+
+Each row is a real scenario and the company's own published mechanism. Topics come from `BIG-TECH-TOPICS.md`, ranked by virality × source quality. Folder: `bigtech-<company>-<slug>-reel`.
+
+| # | Scenario | Company source | Reel folder | Concept | State |
+|---|---|---|---|---|---|
+| b1 | A concert ends; thousands request rides in one area | Uber Engineering (to verify) | `bigtech-uber-concert-reel` | geo-indexing, dispatch, surge | todo |
+
 ## News reels (one a day, posted at 18:37 IST)
 
 The 10:07 factory run looks for the day's system-design news: a big outage, a postmortem, an engineering blog post, a scaling story or a launch. It adds a row here only if the story is valuable: true, sourced, and teaching a concept from the syllabus. Folder: `news-<yyyy-mm-dd>-<slug>-reel`.
