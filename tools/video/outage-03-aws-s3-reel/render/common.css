@@ -1,0 +1,33 @@
+/* The one colour scheme of the guide's section 3, for the reel. Every colour comes from here (kit.js reads these
+   variables), so a change of scheme is a change in this file only. */
+@font-face { font-family: "Instrument Sans"; src: url("fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-style: normal; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; }
+
+:root {
+  /* background, cards, text (3.2): the site's plain background, no coloured glow */
+  --page: #121218; --card: #1C1B24; --sunken: #2B2937;
+  --ink: #FFFFFF; --ink-2: #D9D5E6; --ink-3: #ABA6BC;
+  --light: #F1EFF6; --light-ink: #16151D;
+  /* the one part this reel shows: the front door is lilac (3.3) */
+  --part-lb: #E8D2FF;
+  /* what moves (3.4): coral is only the request, white is only the answer, grey is waiting */
+  --fig-request: #FF6B4A; --fig-answer: #FFFFFF; --fig-wait: #ABA6BC;
+  /* the globe (3.2) */
+  --globe-sea-1: #2C3355; --globe-sea-2: #181B2C; --globe-land: #7E86B8; --globe-shade: #0A0A10;
+  --sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--page); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; inset: 0; overflow: hidden; background: var(--page); }
+#main { position: absolute; inset: 0; }
+.abs { position: absolute; }
+svg.layer { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+svg.layer text { font-family: var(--sans); }
+svg.layer text.m { font-family: var(--mono); }
+
+/* captions: 1-4 words on a dark pill centred at y 1380; the word being spoken is white, the others dimmed */
+#cap { position: absolute; left: 0; top: 1330px; width: 1080px; height: 100px; display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 30; }
+#cap .pill { display: inline-block; white-space: nowrap; background: rgba(10, 10, 16, .82); color: #fff; font: 700 64px/1.1 var(--sans); letter-spacing: -.015em; padding: 12px 40px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.09); }
+#cap .pill b { font-weight: 700; color: rgba(255, 255, 255, .55); }
+#cap .pill b.on { color: #fff; }

@@ -1,0 +1,44 @@
+{
+  "title": "One typo broke thousands of websites (Biggest outages ever, 3/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "One typo broke thousands of websites. February 2017. An AWS engineer ran a command to remove a few S3 servers. One input was wrong, and it removed far more. S3 in Virginia went down for about four hours. Even AWS's own status page couldn't update: it depended on S3. The fix? Tools now remove capacity slowly, never below a safe minimum. That's part 3 of the biggest outages ever. Follow for part 4.",
+  "display": {},
+  "captions": [
+    "One typo broke",
+    "thousands of websites.",
+    "February 2017.",
+    "An AWS engineer",
+    "ran a command",
+    "to remove a few",
+    "S3 servers.",
+    "One input was wrong,",
+    "and it removed",
+    "far more.",
+    "S3 in Virginia",
+    "went down for",
+    "about four hours.",
+    "Even AWS's own",
+    "status page couldn't",
+    "update: it depended",
+    "on S3.",
+    "The fix?",
+    "Tools now remove",
+    "capacity slowly,",
+    "never below",
+    "a safe minimum.",
+    "That's part 3",
+    "of the biggest",
+    "outages ever.",
+    "Follow for part 4."
+  ]
+}
