@@ -84,12 +84,12 @@ One reel per syllabus article (`context/14-SYLLABUS.md`), free and paid alike, p
 
 ## Biggest outages ever series (owner chose it first, 2026-12-15; topics approved the same day)
 
-One reel per outage, built from the company's own postmortem. Every reel shows the tag "Biggest outages ever · N/10" all the way through, ends with the line "That's part N of the biggest outages ever. Follow for part N+1." (part 10 ends on the series), and its caption opens with "Biggest outages ever · Part N/10". The words are written with the owner, one reel at a time. Folder: `outage-<n>-<slug>-reel`.
+One reel per outage, built from the company's own postmortem. Every reel shows the tag "Biggest outages ever · N/10" all the way through, ends with the line "That's part N of the biggest outages ever. Follow for part N+1." (part 10 ends on the series), and its caption opens with "Biggest outages ever · Part N/10". Reels 1–2 were written with the owner; the owner then auto-approved all the series' scripts (2026-12-15), which are in `OUTAGES-SCRIPTS.md`. Folder: `outage-<n>-<slug>-reel`.
 
 | # | Outage | Primary source | Reel folder | State |
 |---|---|---|---|---|
-| o1 | CrowdStrike, 19 Jul 2024 | CrowdStrike RCA (6 Aug 2024); Microsoft's 8.5M estimate | `outage-01-crowdstrike-reel` | script with owner |
-| o2 | Facebook, 4 Oct 2021 | Meta engineering posts (4–5 Oct 2021) | `outage-02-facebook-reel` | todo |
+| o1 | CrowdStrike, 19 Jul 2024 | CrowdStrike RCA (6 Aug 2024); Microsoft's 8.5M estimate | `outage-01-crowdstrike-reel` | building |
+| o2 | Facebook, 4 Oct 2021 | Meta engineering posts (4–5 Oct 2021) | `outage-02-facebook-reel` | building |
 | o3 | AWS S3, 28 Feb 2017 | AWS summary of the S3 disruption | `outage-03-aws-s3-reel` | todo |
 | o4 | Knight Capital, 1 Aug 2012 | SEC order (2013) | `outage-04-knight-capital-reel` | todo |
 | o5 | GitLab, 31 Jan 2017 | GitLab postmortem | `outage-05-gitlab-reel` | todo |
