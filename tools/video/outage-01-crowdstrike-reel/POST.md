@@ -1,6 +1,6 @@
 # Instagram post: "One file crashed 8.5 million Windows computers" reel (Biggest outages ever, 1/10)
 
-State: ready
+State: posted
 
 The reel `out/outage-01-crowdstrike-reel.mp4` (1080x1920, 35.2 s) and its cover `out/cover.png` (frame 0). Also works on
 YouTube Shorts and LinkedIn. The voice is the real ElevenLabs voice (Ava). Part 1 of the 10-part "Biggest outages ever" series; the
