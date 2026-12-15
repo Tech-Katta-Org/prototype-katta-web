@@ -171,6 +171,17 @@ These get the account throttled or banned.
    - Log them in the private R2 object `katta-videos/notes/instagram-insights.md`. The video Worker only serves `videos/<slug>/`, so this object is never public. Per the guide, numbers go in the owners' notes, not in any repo.
    - Learn which hooks, topics and lengths hold attention, and write the lesson into `REEL-BRIEF.md`.
 
+**v4 growth rules** (owner, 2026-12-15: "do everything to gain followers"; from the first day's insights). They override the checklist below where they differ:
+- **20–25 s, one idea.** Day 1: average watch was 4–13 s on 33–35 s reels. The best reel (request-travels, v3 hook) held 3x longer than the weakest. Shorter reels raise completion, which is the main reach signal. The narration is about 55–65 words.
+- **The payoff in second 1.** The surprising number or claim is spoken and shown in the first second. Context comes after.
+- **A change every 1–2 s.** No beat holds for more than 2 s without new motion or text.
+- **Shareable angle first.** Pick the angle a viewer would forward: an interview trap, "the bug that took down prod", "it's always DNS". The caption's send line names the person ("Send this to your teammate who…").
+- **News within 6–12 h.** Build as soon as the provider's status page has the facts, and post as soon as the reel passes review; don't wait for a slot. Two posts are still at least 2 h apart.
+- **Cliffhanger now and then.** End some reels with "Part 2 tomorrow" (and post it), to give a reason to follow.
+- **Cross-post** every reel to YouTube Shorts, and to LinkedIn once its token exists, as soon as credentials are set.
+- **Test Hinglish** once after the weekly reset: the same reel in English and in Hinglish. Keep whichever wins on watch time and sends.
+- **Collab posts** with real creators in the niche, once the owner names them.
+
 **Viral checklist** (research of 2026-12-15; apply it to every reel and every caption):
 1. **What Instagram ranks.** Mosseri (January 2025) named three top signals: watch time, likes per reach and sends per reach.
    - So every reel needs a line worth forwarding to a friend; "Send this to…" goes in the caption.
