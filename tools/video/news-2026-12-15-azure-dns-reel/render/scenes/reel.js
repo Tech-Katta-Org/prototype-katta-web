@@ -23,7 +23,7 @@ SCENES.reel = S => {
   const cSave = cue('Save this'), cBefore = cue('before your'), cSystem = cue('system'), cInterview = cue('interview');   // beat 9
   // Why: the whole sentence "Save this before your next system design interview." must be readable, so the end card waits .75 s after the last word
   const cEnd = endOf('interview') + .75;
-  const tSave = cSave - .05;               // the save prompt is a hard cut from the chips (a visible change on the voice's cue)
+  const tSave = cSave;                     // the save prompt is a hard cut from the chips ON the voice's cue: the chips stay until that frame, so no frame in between is blank
   const tB3 = cAnd, tB5 = cSo;             // beat 3 and beat 5 start on their first word; beats 3 and 4 share one scene
 
   S.capFrom = cFor - .05;                  // the hook is the big text, so the pill starts with "For about five hours"
@@ -76,7 +76,7 @@ SCENES.reel = S => {
   // so the words never double up mid-move the way a cross-fade of two chips would.
   const chipCss = 'z-index:25;white-space:nowrap;color:#E8D2FF;background:#2C3355;border:3px solid #7E86B8;font-weight:700;letter-spacing:.06em;text-align:center;font-size:64px;line-height:1.08;padding:.22em .5em;border-radius:52px;left:0;top:0;transform-origin:0 0';
   const chip = S.mk('NEWS · DNS', chipCss);
-  const chipW = chip.getBoundingClientRect().width, DOCK_S = .75, DOCK_X = 60, DOCK_Y = 254, BIG_X = 540 - chipW / 2, BIG_Y = 268;
+  const chipW = chip.getBoundingClientRect().width, DOCK_S = .75, DOCK_X = 60, DOCK_Y = 254, BIG_X = 540 - chipW / 2, BIG_Y = 312;   // Why: the 1080x1350 grid crop of the cover starts at y 285, so the chip's top (312) sits inside it with margin
   S.each(t => {
     const k = ease.io3(clamp((t - CHIP_HOLD) / CHIP_MOVE)), o = 1 - clamp((t - (cEnd - .1)) / .12);
     chip.style.transform = `translate(${lerp(BIG_X, DOCK_X, k).toFixed(1)}px, ${lerp(BIG_Y, DOCK_Y, k).toFixed(1)}px) scale(${lerp(1, DOCK_S, k).toFixed(4)})`;
@@ -87,9 +87,9 @@ SCENES.reel = S => {
   // ================================================================ 0. frame 0: the hook, the globe at West Europe, the source tag (no fade-in)
   // Why: frame 0 is the cover, so the hook is final from the very first frame; three lines at 90 px keep the widest ("couldn't find") near 640 px,
   // inside x 150-930, and the third line's baseline (y 660) stays above the globe's halo (top at y 679).
-  const HZ = 90, HL = [['Azure apps', null], ['couldn\'t ', 'find'], ['each other.', null]];
+  const HZ = 84, HL = [['Some Azure apps', null], ['couldn\u2019t ', 'find'], ['each other.', null]];   // Why: "Some" keeps the claim to what the source says (a subset of customers), and the typographic apostrophe is the house style
   const hookSvg = HL.map(([a, b], i) => {
-    const y = 460 + i * 100;
+    const y = 496 + i * 84;   // Why: the chip ends at about y 415 and the globe halo starts at y 679; 84 px pitch fits three 84 px lines between them (last baseline y 664)
     return `<text x="540" y="${y}" font-size="${HZ}" font-weight="600" fill="${COL.ink}" text-anchor="middle" letter-spacing="${f2(-.03 * HZ)}">${a}${b ? `<tspan fill="${COL.coral}">${b}</tspan>` : ''}</text>`;
   }).join('');
   // Why: the source tag is on the cover from frame 0 and leaves with the hook, so a viewer sees where the story comes from before any claim is made
@@ -147,8 +147,9 @@ SCENES.reel = S => {
     const k = P(t, cFor, cHours - cFor, ease.o2), m = Math.round(lerp(M0, M1, k));
     const landed = t >= cHours, bump = 1 + .08 * Math.sin(Math.PI * clamp((t - cHours) / .35)), z = 170, base = 517;
     const w = W('16:00', z, { m: 1, w: 600 });
+    // Why: the clock lands lilac, not coral: 16:00 is the time the incident was mitigated (the end of the failure, not the failure)
     // Why: digits are drawn from the left edge of the final value's width so the counting number never shifts sideways
-    let s = G(1, T(540 - w / 2, base, hhmm(m), z, landed ? COL.coral : COL.ink, { m: 1, w: 600 }), { s: bump, cx: 540, cy: base - 70 });
+    let s = G(1, T(540 - w / 2, base, hhmm(m), z, landed ? COL.lilac : COL.ink, { m: 1, w: 600 }), { s: bump, cx: 540, cy: base - 70 });
     // Why: the label and the "about 5 hours" tag share one row under the digits (the row ends at y 656, 27 px above the globe's halo): the label starts
     // centred and slides left on "five", so it has made room when the tag lands on "hours", so the row is balanced before and after
     const lw = W('14 Dec · UTC', 48, { w: 500 }), tw = W('about 5 hours', 48, { w: 600 }) + 44, gap = 28, ty = 574, sl = ease.io2(P(t, cFive, cHours - cFive));
@@ -182,13 +183,14 @@ SCENES.reel = S => {
   const solid = (p, k0, k1, f, w = 6) => (k1 - k0 < .004 ? '' : path('M' + p.part(k0, k1).map(q => f2(q[0]) + ' ' + f2(q[1])).join('L'), f, w));
   // Why: a check mark is drawn as a path because the font may not carry the glyph (a missing glyph would show as a box).
   const check = (x, y, z, f, w = 9) => path(`M${f2(x - z)} ${f2(y + z * .05)}L${f2(x - z * .3)} ${f2(y + z * .75)}L${f2(x + z * 1.1)} ${f2(y - z * .8)}`, f, w);
-  // a kinetic word: slams in at a (spring from large), holds to b, then leaves in .1 s (3 frames) so nothing ghosts under the next word
+  // a kinetic word: slams in at a (spring from large, fully opaque from its first frame), holds to b, then leaves in .1 s (3 frames) so nothing ghosts under the next word
+  // Why: it is fully opaque from its first frame (the slam is the scale, not a fade), so no frame shows a dim half-word, and callers end the previous word .02 s before this cue so two words never overlap.
   // Why: the beat's key word fills the top zone (740 px wide at most keeps it, with its shake and slam, out of the right 150 px).
   const kinetic = (t, txt, a, b, size, fill, base = 560, shk = 0, s0max = 1.35) => {
     if (t < a || t > b + .12) return '';
     const k = pop(t, a, .38), out = P(t, b, .1, ease.io2), z = Math.min(size, 740 / wpx(txt, { w: 700 })), [dx, dy] = shakeAt(t, a, shk);
     const s0 = Math.min(s0max, 740 / (wpx(txt, { w: 700 }) * z));   // Why: the slam starts big, but never so big that the word passes x 930
-    return G(clamp(k * 3) * (1 - out), T(540, base, txt, z, fill, { a: 'middle', w: 700 }), { s: lerp(s0, 1, k) * (1 - .3 * out), cx: 540, cy: base - z * .35, dx, dy });
+    return G(1 - out, T(540, base, txt, z, fill, { a: 'middle', w: 700 }), { s: lerp(s0, 1, k) * (1 - .3 * out), cx: 540, cy: base - z * .35, dx, dy });
   };
   // Why: every beat reuses the same app-to-resolver geometry, so lines stay put between beats and nothing seems to jump
   // a line from an app up to a resolver's bottom edge at x tx, as a path object
@@ -226,8 +228,16 @@ SCENES.reel = S => {
     });
     return G(a, s);
   });
-  // the top zone words: DNS LOOKUPS, WEST EUROPE, FAILED, each on its word (the first reads ahead of "lookups" by .5 s, as on-screen text usually does)
-  S.draw(t => kinetic(t, 'DNS LOOKUPS', cDNS0, cWest - .08, 130, COL.white, 560, 6) + kinetic(t, 'WEST EUROPE', cWest, cFailed - .08, 130, COL.white, 560, 6) + kinetic(t, 'FAILED', cFailed, tB3 - .1, 150, COL.coral, 560, 14));
+  // Why: the source says the failures were intermittent and hit a subset of customers ("some queries timed out, retried ones may have succeeded"),
+  // so the beat says so on screen, above the kinetic word, from its first cue; 48 px like every label
+  S.draw(t => {
+    const a = span(t, cSome, tB3);
+    if (a < .004) return '';
+    const lab = 'intermittent \u00b7 some customers', tw = W(lab, 48, { w: 600 }) + 44, pk = pop(t, cSome, .4);
+    return G(a, G(clamp(pk * 2), tag(540 - tw / 2, 344, lab, COL.indigo, COL.ink, 48, { stroke: COL.peri }), { s: grow(pk), cx: 540, cy: 385 }));
+  });
+  // the top zone words: DNS LOOKUPS, WEST EUROPE, SOME FAILED, each on its word (the first reads ahead of "lookups" by .5 s, as on-screen text usually does)
+  S.draw(t => kinetic(t, 'DNS LOOKUPS', cDNS0, cWest - .12, 130, COL.white, 560, 6) + kinetic(t, 'WEST EUROPE', cWest, cFailed - .12, 130, COL.white, 560, 6) + kinetic(t, 'SOME FAILED', cFailed, tB3 - .1, 150, COL.coral, 560, 14));
   S.panel('resolver box, lookups out, crosses', cSome, tB3);
 
   // ================================================================ 3-4. "And every call starts with one: turn a name into an address." / "No address, no call."
@@ -287,9 +297,9 @@ SCENES.reel = S => {
   const arrowGlyph = (x, y, z, f) => path(`M${f2(x - z * .5)} ${f2(y)}H${f2(x + z * .45)}M${f2(x + z * .1)} ${f2(y - z * .32)}L${f2(x + z * .5)} ${f2(y)}L${f2(x + z * .1)} ${f2(y + z * .32)}`, f, z * .09);
   // the top zone words: EVERY CALL, A LOOKUP, NAME -> ADDRESS (beat 3), then NO ADDRESS, = NO CALL (beat 4)
   S.draw(t => {
-    let s = kinetic(t, 'EVERY CALL', cEvery, cOne - .08, 130, COL.white, 560, 6) + kinetic(t, 'A LOOKUP', cOne, cName - .08, 140, COL.lilac, 560, 6);
+    let s = kinetic(t, 'EVERY CALL', cEvery, cOne - .12, 130, COL.white, 560, 6) + kinetic(t, 'A LOOKUP', cOne, cName - .12, 140, COL.lilac, 560, 6);
     if (t >= cName && t <= cNo + .12) {
-      const k = pop(t, cName, .38), out = P(t, cNo - .1, .1, ease.io2), z = 110, a = clamp(k * 3) * (1 - out);
+      const k = pop(t, cName, .38), out = P(t, cNo - .1, .1, ease.io2), z = 110, a = 1 - out;
       const wA = W('ADDRESS', z, { w: 700 }), aw = z * .9, x0 = 540 - (aw + wA) / 2;
       s += G(a, T(540, 450, 'NAME', z, COL.white, { a: 'middle', w: 700 }) + arrowGlyph(x0 + aw * .45, 590 - z * .36, z * .8, COL.lilac) + T(x0 + aw, 590, 'ADDRESS', z, COL.lilac, { w: 700 }), { s: lerp(Math.min(1.3, 740 / (aw + wA)), 1, k) * (1 - .3 * out), cx: 540, cy: 500 });
     }
@@ -297,7 +307,7 @@ SCENES.reel = S => {
     if (t >= cNo2 && t <= tB5 - .1 + .12) {
       // the second line lands on "no call", under the first: = NO CALL
       const k = pop(t, cNo2, .38), out = P(t, tB5 - .1, .1, ease.io2), z = Math.min(116, 740 / wpx('= NO CALL', { w: 700 })), [dx, dy] = shakeAt(t, cNo2, 8);
-      s += G(clamp(k * 3) * (1 - out), T(540, 594, '= NO CALL', z, COL.coral, { a: 'middle', w: 700 }), { s: lerp(1.1, 1, k) * (1 - .3 * out), cx: 540, cy: 594 - z * .35, dx, dy });   // Why: the second line starts only 10 % big, so its slam never lands on the first line above it
+      s += G(1 - out, T(540, 594, '= NO CALL', z, COL.coral, { a: 'middle', w: 700 }), { s: lerp(1.1, 1, k) * (1 - .3 * out), cx: 540, cy: 594 - z * .35, dx, dy });   // Why: the second line starts only 10 % big, so its slam never lands on the first line above it
     }
     return s;
   });
@@ -335,8 +345,8 @@ SCENES.reel = S => {
     });
     return G(a, s);
   });
-  S.draw(t => kinetic(t, 'MICROSOFT', cMicrosoft, cSignin - .08, 140, COL.white, 560, 6) + kinetic(t, 'SIGN-IN', cSignin, cFrontDoor - .08, 140, COL.white, 560, 6) + kinetic(t, 'FRONT DOOR', cFrontDoor, cDatabricks - .08, 140, COL.white, 560, 6) +
-    kinetic(t, 'DATABRICKS', cDatabricks, cStumbled - .08, 130, COL.white, 560, 6) + kinetic(t, 'STUMBLED', cStumbled, cAzure - .1, 150, COL.coral, 560, 12));
+  S.draw(t => kinetic(t, 'MICROSOFT', cMicrosoft, cSignin - .12, 140, COL.white, 560, 6) + kinetic(t, 'SIGN-IN', cSignin, cFrontDoor - .12, 140, COL.white, 560, 6) + kinetic(t, 'FRONT DOOR', cFrontDoor, cDatabricks - .12, 140, COL.white, 560, 6) +
+    kinetic(t, 'DATABRICKS', cDatabricks, cStumbled - .12, 130, COL.white, 560, 6) + kinetic(t, 'STUMBLED', cStumbled, cAzure - .1, 150, COL.coral, 560, 12));
   S.panel('three tiles tip, each on its word', tB5, cAzure);
 
   // ================================================================ 6. "Azure pulled the sick resolvers out and sent lookups to healthy ones nearby."
@@ -380,8 +390,8 @@ SCENES.reel = S => {
     NB.forEach((b, i) => { const rk = clamp((t - cNearby) / .7); if (rk > 0 && rk < 1) s += R(b.cx - b.w / 2 - 6 * rk, BOX.y - 6 * rk, b.w + 12 * rk, BOX.h + 12 * rk, 30 + 6 * rk, 'none', `stroke="${COL.lilac}" stroke-width="5" opacity="${f2((1 - rk) * .8)}"`); });
     return G(a, s);
   });
-  S.draw(t => kinetic(t, 'PULLED', cPulled, cSick - .08, 150, COL.white, 560, 8) + kinetic(t, 'SICK', cSick, cOut - .08, 150, COL.coral, 560, 10) + kinetic(t, 'OUT', cOut, cSent - .08, 150, COL.white, 560, 8) + kinetic(t, 'REROUTED', cSent, cHealthy - .08, 130, COL.lilac, 560, 6) +
-    kinetic(t, 'HEALTHY', cHealthy, cNearby - .08, 140, COL.lilac, 560, 6) + kinetic(t, 'NEARBY', cNearby, cThe - .1, 150, COL.lilac, 560, 6));
+  S.draw(t => kinetic(t, 'PULLED', cPulled, cSick - .12, 150, COL.white, 560, 8) + kinetic(t, 'SICK', cSick, cOut - .12, 150, COL.coral, 560, 10) + kinetic(t, 'OUT', cOut, cSent - .12, 150, COL.white, 560, 8) + kinetic(t, 'REROUTED', cSent, cHealthy - .12, 130, COL.lilac, 560, 6) +
+    kinetic(t, 'HEALTHY', cHealthy, cNearby - .12, 140, COL.lilac, 560, 6) + kinetic(t, 'NEARBY', cNearby, cThe - .1, 150, COL.lilac, 560, 6));
   S.panel('sick resolver slides out, lookups re-route, checks', cAzure, cThe);
 
   // ================================================================ 7. "The lesson: DNS is a dependency.": DNS = DEPENDENCY, the app chained to the DNS box
@@ -409,7 +419,7 @@ SCENES.reel = S => {
     if (lock > 0 && lock < 1) s += ring(540, (BOX.y + BOX.h + APPS[1][1] - AR) / 2, 40 + 160 * ease.o3(lock), COL.lilac, 6, (1 - lock) * .8);
     return G(a, s);
   });
-  S.draw(t => kinetic(t, 'THE LESSON', cThe, cDNS1 - .08, 130, COL.white, 560, 6) + kinetic(t, 'DNS', cDNS1, eDependency, 140, COL.white, 470, 8) + kinetic(t, '= DEPENDENCY', cDependency, eDependency, 130, COL.lilac, 600, 10, 1.1));
+  S.draw(t => kinetic(t, 'THE LESSON', cThe, cDNS1 - .12, 130, COL.white, 560, 6) + kinetic(t, 'DNS', cDNS1, eDependency, 140, COL.white, 470, 8, 1.1) + kinetic(t, '= DEPENDENCY', cDependency, eDependency, 130, COL.lilac, 600, 10, 1.1));
   S.panel('DNS = DEPENDENCY, the chain', cThe, cCache);
 
   // ================================================================ 8. "Cache it, retry it, have a backup.": three lilac chips, each on its word
@@ -427,7 +437,7 @@ SCENES.reel = S => {
     return R(cx - 12, cy - 52, 70, 70, 14, 'none', `stroke="${L}" stroke-width="9"`) + R(cx - 52, cy - 16, 70, 70, 14, L);
   };
   S.draw(t => {
-    const a = span(t, cCache, tSave);
+    const a = P(t, cCache, .1, ease.o2) * (t < tSave ? 1 : 0);   // Why: a hard hold to the save cut (no fade-out), so the chips are on screen until the very frame the prompt starts
     if (a < .004) return '';
     let s = '';
     CH.forEach(([word, note, tc, y], i) => {
@@ -449,12 +459,12 @@ SCENES.reel = S => {
     const k = pop(t, cSave, .5), fall = 1 - clamp(k > 1 ? 1 : k);
     // Why: the bookmark drops in hollow and FILLS white on "before your" (the save is made), with a small bump and a ring: a second motion in the beat
     const fill = P(t, cBefore, .2), bm = 1 + .1 * Math.sin(Math.PI * clamp((t - cBefore) / .3));
-    let s = G(clamp((t - cSave) / .08), `<path d="M470 360H610V600L540 540L470 600Z" fill="${COL.white}" fill-opacity="${f2(fill)}" stroke="${COL.peri}" stroke-width="10" stroke-linejoin="round"/>`, { dy: 50 - 290 * fall, cx: 540, cy: 500, s: 1.3 * bm * (1 + .04 * Math.sin((t - cSave) * 7) * (1 - fall)) });
+    let s = G(1, `<path d="M470 360H610V600L540 540L470 600Z" fill="${COL.white}" fill-opacity="${f2(fill)}" stroke="${COL.peri}" stroke-width="10" stroke-linejoin="round"/>`, { dy: 50 - 290 * fall, cx: 540, cy: 500, s: 1.3 * bm * (1 + .04 * Math.sin((t - cSave) * 7) * (1 - fall)) });
     const rk = clamp((t - cBefore) / .6); if (rk > 0 && rk < 1) s += ring(540, 520, 90 + 110 * ease.o3(rk), COL.lilac, 6, (1 - rk) * .8);   // Why: the ring stops at r 200 (top y 320) so it never reaches the docked chip (bottom y 312, right edge x 420)
     // four lines, each on its spoken words; the last is lilac like the topic
     [['Save this', cSave], ['before your next', cBefore], ['system design', cSystem], ['interview.', cInterview]].forEach(([l, a], i) => {
       const kk = pop(t, a, .4), y = 850 + i * 140, z = Math.min(112, 700 / wpx(l, { w: 600 }));   // Why: 700 px leaves room for the pop overshoot inside x 60-930; 140 px between lines keeps their boxes apart
-      s += G(clamp((t - a) / .07), T(540, y, l, z, i === 3 ? COL.lilac : COL.white, { a: 'middle', w: 600 }), { cx: 540, cy: y - 36, s: .5 + .5 * kk, dy: 30 * (1 - kk) });
+      s += G(clamp((t - a) / .07 + (i === 0 ? 1 : 0)), T(540, y, l, z, i === 3 ? COL.lilac : COL.white, { a: 'middle', w: 600 }), { cx: 540, cy: y - 36, s: .5 + .5 * kk, dy: 30 * (1 - kk) });
     });
     return s;
   });

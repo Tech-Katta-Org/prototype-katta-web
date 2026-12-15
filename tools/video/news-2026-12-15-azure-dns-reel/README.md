@@ -21,12 +21,12 @@ scenes.json              the narration, no "display" changes, the caption chunks
 audio/reel.mp3           the voice-over; audio/reel.words.json has every word's start and end (79 words)
 render/
   scenes/reel.js         the whole reel; every time in it is a word cue. Beat by beat, with its first word and time:
-                           0 hook     frame 0 (= the cover): chip NEWS · DNS, "Azure apps couldn't find each other." (find coral), a globe
+                           0 hook     frame 0 (= the cover): chip NEWS · DNS, "Some Azure apps couldn’t find each other." (find coral; chip top y 312), a globe
                                       (604 px) turned to Europe, a pulsing coral ring at West Europe, three app dots joined by dashed
                                       "?" lines, "Source: Azure status, 14 Dec 2026". The chip docks top-left at 2.6 s; the hook leaves at 3.5 s
-                           1 clock    "For about five hours"        3.60  UTC counter 10:55 -> 16:00, lands on "hours" 4.48, label "14 Dec · UTC"
+                           1 clock    "For about five hours"        3.60  UTC counter 10:55 -> 16:00, lands on "hours" 4.48 (lilac, not coral: 16:00 is the mitigation time), label "14 Dec · UTC"
                            2 lookups  "some DNS lookups in West Europe failed"   5.24  resolver box (DNS 5.40), lookups out (5.92),
-                                      WEST EUROPE (6.40), two apps fail with coral crosses on "failed" 7.12, one gets through
+                                      tag "intermittent · some customers" from 5.24, WEST EUROPE (6.40), two apps fail with coral crosses and the kinetic SOME FAILED on "failed" 7.12, one gets through
                            3 name     "And every call starts with one: turn a name into an address"   8.04  phone-book card,
                                       app.example.com -> 203.0.113.7 typed on "address" 11.44, a call arrow to a server
                            4 no call  "No address, no call."   12.40  address goes blank and coral, NO ADDRESS (12.40), = NO CALL (13.36),
@@ -38,7 +38,7 @@ render/
                                       checks on "healthy" 21.36, ring on "nearby" 22.0
                            7 lesson   "The lesson: DNS is a dependency."   22.96  DNS box (24.0), app (24.64), a chain draws,
                                       = DEPENDENCY on "dependency" 25.33
-                           8 chips    "Cache it, retry it, have a backup."   chips pop on Cache 26.16 / retry 26.96 / backup 28.16
+                           8 chips    "Cache it, retry it, have a backup."   chips pop on Cache 26.16 / retry 26.96 / backup 28.16 and stay until the save cut at 28.87
                            9 save, end "Save this before your next system design interview."   28.87  bookmark, four lines (caption pill
                                       hidden); end card at 32.43: wordmark, tech.katta.cc, "How a request travels", link in bio, and the
                                       globe + marks in the frame-0 pose, so the loop is a clean cut
