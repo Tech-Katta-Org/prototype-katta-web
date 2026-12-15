@@ -88,8 +88,8 @@ One reel per outage, built from the company's own postmortem. Every reel shows t
 
 | # | Outage | Primary source | Reel folder | State |
 |---|---|---|---|---|
-| o1 | CrowdStrike, 19 Jul 2024 | CrowdStrike RCA (6 Aug 2024); Microsoft's 8.5M estimate | `outage-01-crowdstrike-reel` | building |
-| o2 | Facebook, 4 Oct 2021 | Meta engineering posts (4–5 Oct 2021) | `outage-02-facebook-reel` | building |
+| o1 | CrowdStrike, 19 Jul 2024 | CrowdStrike RCA (6 Aug 2024); Microsoft's 8.5M estimate | `outage-01-crowdstrike-reel` | ready |
+| o2 | Facebook, 4 Oct 2021 | Meta engineering posts (4–5 Oct 2021) | `outage-02-facebook-reel` | ready |
 | o3 | AWS S3, 28 Feb 2017 | AWS summary of the S3 disruption | `outage-03-aws-s3-reel` | todo |
 | o4 | Knight Capital, 1 Aug 2012 | SEC order (2013) | `outage-04-knight-capital-reel` | todo |
 | o5 | GitLab, 31 Jan 2017 | GitLab postmortem | `outage-05-gitlab-reel` | todo |

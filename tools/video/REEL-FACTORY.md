@@ -23,7 +23,7 @@ Decisions behind this, all from the owner on 2026-12-14:
 
 Posting slots (IST):
 - **09:07:** a reviewed cheat-sheet carousel; otherwise a bonus reel if the stock allows.
-- **12:37:** a big-tech series reel when one is `ready`, otherwise the next `ready` article reel.
+- **12:37:** a series reel (the outages series now) when one is `ready`, in series order, otherwise the next `ready` article reel.
 - **18:37:** the news reel if one was made today; otherwise as at 12:37. Post earlier once it passes review and is 2 h after the last post.
 - **21:37:** as at 12:37.
 
@@ -212,7 +212,7 @@ These get the account throttled or banned.
    - The first line is the topic keyword plus the hook; it is the only line shown before "more".
    - Then the story in 2–3 short lines, the fix as arrows, a question, the send line, the save line, and the series name with its part number.
    - **At most 5 hashtags**, which is Instagram's cap: the topic, the field (`#systemdesign`) and one or two audience tags (`#softwareengineer`, `#backenddevelopment`, `#systemdesigninterview`).
-6. **Series.** Use "System design in 30 seconds · Part N" in the caption, with the same chip and cover style, so profile visitors binge.
+6. **Series.** Use "System design in 30 seconds · Part N" in the caption, with the same chip and cover style, so profile visitors binge. **Exception:** a reel of a named 10-reel series (folders `outage-*`) keeps its own caption line ("Biggest outages ever · Part N/10", already in its POST.md) and does not get the "System design in 30 seconds" line or a number from PUBLISHED.md.
 7. **Trial reels.** Once the account has 200 followers (a professional account's threshold), post each reel's alternative hook as a trial reel to non-followers first. Keep the hook that wins on 3-second view rate.
 8. **Learn weekly.** Compare hooks, topics and lengths by watch time and sends, and write the lesson into `REEL-BRIEF.md`.
 
