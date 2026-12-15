@@ -91,14 +91,14 @@ What each 5-hour run does (all of it subject to the usage gate):
       - Start the build with `create_session`:
         - `model: "sonnet"`, `effort: "high"`;
         - `source_url` set to this repo, `source_revision` and `outcome_branch` both `claude/lucid-dijkstra-3kmrzh`;
-        - a complete brief, saying to read `REEL-BRIEF.md`, the reel's `PREPRODUCTION.md` and a model reel; build with the stand-in voice; follow why-comments (CLAUDE.md rule 9); commit code only (never `audio/` or `out/`) and push; then call `send_message` to the main session with a short report. The main session's id is in `get_session`.
+        - a complete brief, saying to read `REEL-BRIEF.md`, the reel's `PREPRODUCTION.md` and a model reel; build directly against the real voice already in `audio/` (Opus generates it once, before the build; no stand-in pass); follow why-comments (CLAUDE.md rule 9); commit code only (never `audio/` or `out/`) and push; then call `send_message` to the main session with a short report. The main session's id is in `get_session`.
       - While the build runs, Opus does nothing else for the reel. It ends its turn, and the report wakes it.
    4. **Review.**
       - Pull, then render locally (`prep_data`, `--video`) and extract a frame grid with ffmpeg: frame 0, every beat, the end card. Rendering locally costs compute, not tokens.
       - Check the facts against the picture.
       - Send precise fixes to the same Sonnet session with `send_message` until the reel is right.
    5. **Voice.**
-      - Run `account_get_usage` first; keep at least 1,000 credits in reserve. If there is not enough, leave the row as `built, stand-in voice`, tell the owner, and stop.
+      - Run `account_get_usage` first; keep at least 1,000 credits in reserve. If there is not enough, leave the row as `todo`, tell the owner, and stop: no build starts without the real voice.
       - Otherwise generate Ava **once**: voice id `Qm3vYqvY6yNUsbo2dIyn`, `eleven_v4`, `generations_count` 1, with the narration copied exactly from `scenes.json`.
       - Save `audio/reel.mp3` and `audio/reel.words.json` (08-VIDEOS-AND-REELS section 7.4), and check that the words match `scenes.json`.
    6. **Re-render** with the real voice, locally or through the Sonnet session if timing fixes are needed, and review again: the cover, and the timing on the real voice.
@@ -131,7 +131,7 @@ What each 5-hour run does (all of it subject to the usage gate):
 
 ## Limits to respect
 
-- **ElevenLabs:** about 470 credits a reel, more if a fix changes the words and needs a new take. Up to five builds a day is up to about 70,000 credits a month. When credits are short, the reel waits as `built, stand-in voice`.
+- **ElevenLabs:** about 470 credits a reel, more if a fix changes the words and needs a new take. Up to five builds a day is up to about 70,000 credits a month. When credits are short, the next build waits until credits return.
 - **Instagram:** at most 100 posts per 24 h. This factory posts three a day.
 - **Quality first.**
   - A reel that fails review stays `building` and is finished next run; it is never rushed out.
