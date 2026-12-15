@@ -88,3 +88,4 @@ The 10:07 factory run looks for the day's system-design news: a big outage, a po
 
 | Date | Story | Reel folder | Linked article | State |
 |---|---|---|---|---|
+| 2026-12-15 | Azure DNS West Europe (JR7S-M18): lookups failed ~5 h | `news-2026-12-15-azure-dns-reel` | 01.01 `request-travels` | building |
