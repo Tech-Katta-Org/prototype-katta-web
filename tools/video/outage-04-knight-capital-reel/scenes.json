@@ -1,0 +1,42 @@
+{
+  "title": "$460 million lost in 45 minutes (Biggest outages ever, 4/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "A trading firm lost 460 million dollars in 45 minutes. August 1, 2012. Knight Capital put new code on eight servers. One server was missed. It still had old, dead code, and a reused flag woke it up. It sent about 4 million trades nobody wanted. The lesson? Automate deploys, and delete dead code. That's part 4 of the biggest outages ever. Follow for part 5.",
+  "display": {},
+  "captions": [
+    "A trading firm",
+    "lost 460 million",
+    "dollars in 45 minutes.",
+    "August 1, 2012.",
+    "Knight Capital",
+    "put new code",
+    "on eight servers.",
+    "One server",
+    "was missed.",
+    "It still had",
+    "old, dead code,",
+    "and a reused flag",
+    "woke it up.",
+    "It sent about",
+    "4 million trades",
+    "nobody wanted.",
+    "The lesson?",
+    "Automate deploys,",
+    "and delete",
+    "dead code.",
+    "That's part 4",
+    "of the biggest",
+    "outages ever.",
+    "Follow for part 5."
+  ]
+}
