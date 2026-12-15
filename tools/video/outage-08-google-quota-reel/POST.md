@@ -1,6 +1,6 @@
 # Instagram post: "Google's login ran out of space" reel (Biggest outages ever, 8/10)
 
-State: ready-for-review
+State: ready
 
 The reel `out/outage-08-google-quota-reel.mp4` (1080x1920, 31.9 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and LinkedIn.
 The voice is the real ElevenLabs voice (Ava). Part 8 of the 10-part "Biggest outages ever" series; the facts come only from Google's own incident
