@@ -26,12 +26,13 @@ The schedule, slots, usage gate and growth plan are in `REEL-FACTORY.md`.
    - Cost scales with length: about 450 credits at 75 words, 634 at 110 words.
    - The finished generation's status (`creative_get_flow_run_status`) already holds per-word start and end times. Save them as `audio/reel.words.json` (a list of `{text, start, end}`). Download the mp3 to `audio/reel.mp3` with curl.
    - No transcription step is needed. Never run `prep_words.js` over provider words.
+   - Back up both files at once to the private R2 bucket `katta-videos` under `voices/<reel-folder>/` (owner, 2026-12-15: never waste credits). Generate a voice only for the reel being built next.
 5. **`PREPRODUCTION.md`** (Opus).
    - Sources table, narration, scene table cued to words, colours, and the POST.md text (caption, 5 hashtags at most, first comment with sources).
    - For a series: a series tag on screen all reel ("BIGGEST OUTAGES EVER · N/10", it replaces the topic chip). The end card has the series title, "Part N/10", a "Next: ..." teaser, a Follow prompt and a small copy of the frame-0 hero, so the loop matches.
 6. **Build** (Sonnet 5.5 at high effort).
    - Start it with the Agent tool in this same container, `model: "sonnet"`, `effort: "high"`, run in the background.
-   - One agent may build two reels of a series in a row and reuse the shared components (`outage.js`).
+   - **One agent at a time, never in parallel** (owner, 2026-12-15). One agent may build two reels of a series in a row and reuse the shared components (`outage.js`).
    - Scaffold from the newest finished reel of the same series (now `outage-01-crowdstrike-reel`). News reels scaffold from `news-2026-12-15-azure-dns-reel`.
    - Pipeline: see "Build brief for the agent" below.
 7. **Review** (Opus).

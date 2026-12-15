@@ -85,14 +85,17 @@ Read this first if you are a new session, possibly in a different Claude account
 3. Reply to comments within the first hour after a post.
 4. Send the owner the links after each post.
 
+### Owner rules for pace and spend (2026-12-15)
+
+- **One agent at a time.** Never run build agents (or any agents) in parallel. Start the next only when the last has reported.
+- **Don't spend ElevenLabs credits ahead of the build.** Generate a reel's voice only when that reel is the next one to build now, back it up to R2 at once, and never leave voices unused when a limit may stop the work.
+
 ### Fresh container notes
 
 - `audio/` and `out/` are not in git. A new container has neither.
 - A `ready` reel whose `out/` is missing can still be posted: the MP4 and cover are already in the public R2 bucket `katta-social` under `reels/<slug>.mp4` and `reels/<slug>-cover.jpg`. `publish_instagram.sh` documents the same Graph API calls with those URLs; or re-render the folder (`render/` and `compose.py`, see the folder's README), which needs `audio/`.
-- The voice cannot be regenerated for free. The scripts do not store the MP3 in R2 (`upload_draft_r2.sh` uploads only the packaged video). Where to get it back:
-  - The posted MP4 in `katta-social` already has the voice baked in; the audio track can be extracted from it with ffmpeg for a re-render.
-  - Past generations may still be listed in the ElevenLabs workspace (`creative_get_generations`); check there before paying for a new take.
-  - If neither works, the reel must be re-voiced. That costs credits (about 470 a reel) and changes the words only if the script changes: tell the owner first.
+- **Every voice is backed up** (owner, 2026-12-15: never waste ElevenLabs credits): right after a voice is generated, `audio/reel.mp3` and `audio/reel.words.json` are copied to the private R2 bucket `katta-videos` under `voices/<reel-folder>/`. A new session restores them with a GET on the same R2 object path (Cloudflare API, through the proxy) into the reel's `audio/`, then builds. Outage reels 1–4 are backed up there.
+- Never generate a voice again for a reel that has one in R2. Re-voicing is only for a script change, and the owner is told first.
 - Read the reel folder's `README.md` and `PREPRODUCTION.md` before touching it. Another agent may be building the next outage reel: never edit a reel folder that is `building` unless you know that agent has stopped.
 
 ### Pending owner items (do not invent these)
