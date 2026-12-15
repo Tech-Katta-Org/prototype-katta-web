@@ -19,6 +19,8 @@ Decisions behind this, all from the owner on 2026-12-14:
 
 **Owner, 2026-12-15 evening:** post the article reels already made on the schedule below, and from now on make every new reel in the **"How big tech handles it"** series. Each one is a vivid real scenario plus how a named company's system copes; the owner's example is a concert ending, so thousands in one area request an Uber at once. Topics, with their primary sources, are in `BIG-TECH-TOPICS.md` and the queue's "Big tech series" table. No new single-concept article reels are built.
 
+**Paused builds (owner, 2026-12-15 night):** one series at a time, and every reel's topic is agreed with the owner before it is made. Until then only the reels already made are posted, and the build runs (the factory task) are disabled. The draft topic lists for the three series (big tech handles it, biggest outages, big migrations) are in the chat and await the owner.
+
 Posting slots (IST):
 - **09:07:** a reviewed cheat-sheet carousel; otherwise a bonus reel if the stock allows.
 - **12:37:** a big-tech series reel when one is `ready`, otherwise the next `ready` article reel.
