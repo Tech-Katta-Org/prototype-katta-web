@@ -1,6 +1,6 @@
 # Instagram post: "One empty DNS record broke AWS for 15 hours" reel (Biggest outages ever, 9/10)
 
-State: ready-for-review
+State: ready
 
 The reel `out/outage-09-aws-dynamodb-dns-reel.mp4` (1080x1920, 35.5 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and LinkedIn.
 The voice is the real ElevenLabs voice (Ava). Part 9 of the 10-part "Biggest outages ever" series; the facts come only from AWS's own post-event summary of the
