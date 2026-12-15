@@ -18,6 +18,7 @@ Decisions behind this, all from the owner on 2026-12-14:
 ## The daily plan (owner, 2026-12-15)
 
 Three reels a day:
+- **09:07 IST** (added 2026-12-15, the owner allows early posts): an extra article reel, posted only while at least 4 article reels are `ready`, so the main slots never run dry.
 - **12:37 IST:** an article reel, the first `ready` row of the article table in `REEL-QUEUE.md`.
 - **18:37 IST:** the **news reel**, built the same day from the day's system-design news. If none is `ready`, or no story was worth it, post the next article reel instead.
 - **21:37 IST:** an article reel.
