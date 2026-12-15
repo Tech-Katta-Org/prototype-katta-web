@@ -1,0 +1,46 @@
+{
+  "title": "One empty DNS record broke AWS for 15 hours (Biggest outages ever, 9/10)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "For about 15 hours, apps across the internet kept breaking. October 2025. The root? One DNS record for DynamoDB, in AWS's biggest region, turned up empty. Two copies of an automation raced each other, and the cleanup deleted the live plan. No address, no database. Then EC2 and the services built on it stumbled for hours. The lesson? Guard your automation against itself. That's part 9 of the biggest outages ever. Follow for the finale.",
+  "display": {},
+  "captions": [
+    "For about 15",
+    "hours, apps",
+    "across the internet",
+    "kept breaking.",
+    "October 2025.",
+    "The root?",
+    "One DNS record",
+    "for DynamoDB,",
+    "in AWS's biggest region,",
+    "turned up empty.",
+    "Two copies of",
+    "an automation",
+    "raced each other,",
+    "and the cleanup",
+    "deleted the live plan.",
+    "No address,",
+    "no database.",
+    "Then EC2 and",
+    "the services built",
+    "on it stumbled",
+    "for hours.",
+    "The lesson?",
+    "Guard your automation",
+    "against itself.",
+    "That's part 9",
+    "of the biggest",
+    "outages ever.",
+    "Follow for the finale."
+  ]
+}
