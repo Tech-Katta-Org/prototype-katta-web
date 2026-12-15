@@ -21,7 +21,7 @@ Source: AWS, "Summary of the Amazon S3 Service Disruption in the Northern Virgin
 
 ## 4 · Knight Capital, 1 Aug 2012
 Source: SEC order against Knight Capital Americas (16 Oct 2013).
-> A trading firm lost 460 million dollars in 45 minutes. August 1, 2012. Knight Capital put new code on eight servers. One server was missed. It still had old, dead code, and a reused flag woke it up. It fired millions of orders nobody wanted. Within days, Knight needed a rescue. The lesson? Automate deploys, and delete dead code. That's part 4 of the biggest outages ever. Follow for part 5.
+> A trading firm lost 460 million dollars in 45 minutes. August 1, 2012. Knight Capital put new code on eight servers. One server was missed. It still had old, dead code, and a reused flag woke it up. It fired millions of orders nobody wanted. It sent about 4 million trades nobody wanted. The lesson? Automate deploys, and delete dead code. That's part 4 of the biggest outages ever. Follow for part 5.
 
 ## 5 · GitLab, 31 Jan 2017
 Source: GitLab, "Postmortem of database outage of January 31".
