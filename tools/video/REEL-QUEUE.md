@@ -94,7 +94,7 @@ One reel per outage, built from the company's own postmortem. Every reel shows t
 | o4 | Knight Capital, 1 Aug 2012 | SEC order (2013) | `outage-04-knight-capital-reel` | ready |
 | o5 | GitLab, 31 Jan 2017 | GitLab postmortem | `outage-05-gitlab-reel` | ready |
 | o6 | Cloudflare, 2 Jul 2019 | Cloudflare blog postmortem | `outage-06-cloudflare-regex-reel` | ready |
-| o7 | Fastly, 8 Jun 2021 | Fastly blog summary | `outage-07-fastly-reel` | todo |
+| o7 | Fastly, 8 Jun 2021 | Fastly blog summary | `outage-07-fastly-reel` | ready |
 | o8 | Google, 14 Dec 2020 | Google Cloud incident report | `outage-08-google-auth-reel` | todo |
 | o9 | AWS us-east-1, 20 Oct 2025 | AWS post-event summary | `outage-09-aws-dynamodb-dns-reel` | todo |
 | o10 | Cloudflare, 18 Nov 2025 | Cloudflare blog postmortem | `outage-10-cloudflare-config-reel` | todo |

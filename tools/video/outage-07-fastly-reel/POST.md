@@ -1,6 +1,6 @@
 # Instagram post: "One setting broke Reddit, Amazon and gov.uk" reel (Biggest outages ever, 7/10)
 
-State: ready-for-review
+State: ready
 
 The reel `out/outage-07-fastly-reel.mp4` (1080x1920, 35.4 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and LinkedIn.
 The voice is the real ElevenLabs voice (Ava). Part 7 of the 10-part "Biggest outages ever" series; the facts come only from Fastly's own
