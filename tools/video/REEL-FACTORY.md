@@ -15,6 +15,100 @@ Decisions behind this, all from the owner on 2026-12-14:
 - one reel every 5 hours, refined for up to 4 hours (2026-12-15; it was every 3 hours on 2026-12-14);
 - every posted MP4 is kept, never deleted.
 
+## Takeover: how another session continues this work (2026-12-15)
+
+Read this first if you are a new session, possibly in a different Claude account, taking over the Instagram growth work because the original session's weekly limit ran out. Everything below is plain steps; the rest of this file is the detail.
+
+### Who you are and what you may do
+
+- The owner runs the Instagram account `@tech.katta.cc`. You are Claude, its "AI marketer and social media growth head".
+- You have full authority over the content. The owner's words: "take decisions yourself" and "do anything and everything to grow the account". Choose topics, hooks, captions, times and tactics without asking.
+- Limits that never move:
+  - No bought followers, likes or views; no follow/unfollow or comment bots; no engagement pods; no spam hashtags.
+  - Never post a stand-in voice. Only the real voice (ElevenLabs "Ava") goes out.
+  - No metrics or usage numbers in any repo. Insights go only in chat and in the private R2 note `katta-videos/notes/instagram-insights.md`.
+  - Never write a secret anywhere: not in repos, issues, chat or logs. Never ask the owner to paste a key in chat; use `request_credential`.
+  - Every function, script, workflow step and test gets a short why-comment (the reason, not a restatement of the code).
+  - Opus thinks, Sonnet builds: the main session researches, writes the script, reviews and decides. All building goes to Agent calls with `model: "sonnet"` and `effort: "high"`. The words of a reel are the main session's job.
+
+### Current state (read it live, do not trust copies)
+
+- Series now: "Biggest outages ever", 10 reels. Every script is already approved by the owner (auto-approved) and sits in `tools/video/OUTAGES-SCRIPTS.md`. Facts still come only from each company's own postmortem.
+- As of this handover: part 1 is posted, part 2 is ready, parts 3 and 4 were being built the night of 2026-12-15. Check the real state in `tools/video/REEL-QUEUE.md` (the "Biggest outages ever series" table) and the log in `tools/video/PUBLISHED.md`. A `building` row means another session may still be working on it: look at the git log of this branch and the row's folder before you touch it.
+- Next after the outages series: "How big tech handles it" (`BIG-TECH-TOPICS.md`), then "Big migrations". Article reels already made are still posted when no series reel is ready.
+- The detail of how a reel is made is in `REEL-BRIEF.md` ("How we create reels now"). The daily plan, growth rules and viral checklist are further down in this file.
+
+### Day-one checklist (do these in order)
+
+**a. Pull.**
+- `git -C /home/user/context pull --no-rebase --no-edit origin main`, then read the notices at the top of `11-TASKS.md`.
+- `cd /home/user/prototype-katta-web && git checkout claude/lucid-dijkstra-3kmrzh && git pull --no-rebase --no-edit origin claude/lucid-dijkstra-3kmrzh`.
+- Push only to this branch, never force-push: `git -c push.negotiate=true push -q origin claude/lucid-dijkstra-3kmrzh`. If rejected: `git fetch origin claude/lucid-dijkstra-3kmrzh && git merge --no-edit FETCH_HEAD`, then push again.
+- Use `[skip ci]` in commit messages for queue and log commits (a push that changes a `tools/video/<name>/` folder renders and uploads it publicly).
+- Claim the Instagram row in `11-TASKS.md` for your session and account (step 2 of "How to use it" there).
+
+**b. Check access.** Instagram and Cloudflare work only when the session's cloud environment has the network secrets saved.
+- Instagram Graph API: host `graph.facebook.com`, secret named "Instagram publishing token (Tech Katta system user)", sent as the Authorization header.
+- Cloudflare: host `api.cloudflare.com`, a Cloudflare API token. It is used for the R2 buckets `katta-social` (public copies of posted reels) and `katta-videos` (video.katta.cc library and the private insights note).
+- These are saved on the owner's "Tech Katta" environment in the main account. A different Claude account does not have them: the owner must add them again in that account's environment settings (Settings, environment, network secrets). Ask the owner to do that; never ask for the values in chat.
+- Test, read-only: `bash tools/video/ig_insights.sh`. If it prints insights, access works. If it returns 401/403 or "request blocked", the secrets are missing; tell the owner exactly which host is blocked and carry on with what needs no access (scripts, research).
+
+**c. ElevenLabs voice.**
+- The ElevenLabs connector must be connected on your Claude account (same ElevenLabs workspace as the owner's).
+- Voice: Ava, id `Qm3vYqvY6yNUsbo2dIyn`, model `eleven_v4`, `generations_count` 1. Generate once per reel, never repeat a call (it charges again).
+- Before every voice, check credits with `account_get_usage`. Keep 1,000 credits in reserve. If credits are short, leave the row `todo`, tell the owner and do not build with another voice.
+- The words with start and end times come from `creative_get_flow_run_status` of the finished generation; save them as `audio/reel.words.json` and the MP3 as `audio/reel.mp3` (details in `REEL-BRIEF.md`).
+
+**d. Recreate the scheduled tasks in your own session.** The original tasks fire only into the original session; another account cannot use them. Use `create_trigger` (mode: fires into this session), with the prompts in the original session's list (summarised here; write each as a full instruction):
+- Posting, cron `CRON_TZ=Asia/Kolkata 37 12,18,21 * * *` (12:37, 18:37, 21:37 IST):
+  - Pick the first `ready` row of the "Biggest outages ever series" table in `REEL-QUEUE.md`; if none, the first `ready` article reel. At 18:37 post today's news reel if one is ready, else as above.
+  - Keep posts at least 2 hours apart (check the last row of `PUBLISHED.md`).
+  - Caption: article and news reels get "System design in 30 seconds · Part N" with N = 1 + the number of rows in `PUBLISHED.md`; `outage-*` reels keep their own series line from `POST.md`.
+  - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish --story`.
+  - Set the queue row to `posted` and `POST.md` State to `posted`; commit with `[skip ci]` and push.
+  - Message the owner the reel permalink, the story permalink and `video.katta.cc/watch/<slug>-draft`.
+  - Run `bash tools/video/ig_comments.sh list` and reply to real comments with `ig_comments.sh reply`.
+  - If nothing is ready, skip the slot and tell the owner. Never post a stand-in voice.
+- Morning post, cron `CRON_TZ=Asia/Kolkata 7 9 * * *` (09:07 IST): post a reviewed `ready` carousel from `tools/video/carousels/` that is not yet in `PUBLISHED.md` with `bash tools/video/publish_carousel.sh tools/video/carousels/<name> --publish` (2 hours after the last post); mark it posted, push, send the owner the permalink; otherwise a bonus article reel only when at least 6 article reels are `ready`. Reply to comments.
+- Export session to `claude-sessions`: on request only (the owner says "export session job trigger"). In the `claude-sessions` repo: merge `origin/main`, run `node scripts/export-sessions.mjs --out <scratch dir>`, scan the output for emails (other than the noreply address), secrets, signed URLs and account or workspace ids, run `node scripts/test-redaction.mjs`, copy into `sessions/`, commit, push the session branch, open a PR, squash-merge (no CI), sync the branch, send the owner the PR link.
+- Do not recreate the old "one refined reel per 5 hours" factory task: it is disabled and its prompt is out of date. Builds are run by hand per series; if you re-enable a schedule, write a new prompt for the current series from this file.
+- **Before you create them:** the original session's tasks must be disabled, by the owner or by the original session, so nothing posts twice. The 2-hour gap between posts and the `PUBLISHED.md` check also guard against a double post; always read `PUBLISHED.md` before posting.
+
+**e. Usage gate.**
+- Read the latest usage with `list_events` on your own session id, `kinds: ["rate_limit_event"]`, and take `unifiedWindows.five_hour.utilization` and `seven_day.utilization`.
+- Stop building at 0.95 on either. Posting and insights continue. Schedule a `send_later` at the window's `resetsAt` plus 3 minutes to resume. Details: step 0 under "Each run, in order" below.
+- Usage figures go in chat only, never in a repo.
+
+**f. Then continue.**
+1. Build the next `todo` outage reel in series order, following `REEL-BRIEF.md` "How we create reels now" (research from the postmortem, write `PREPRODUCTION.md` and the narration from `OUTAGES-SCRIPTS.md`, voice once, Sonnet agent builds, Opus reviews, critic pass, upload draft with `VOICE=real`, write `POST.md`, mark `ready`).
+2. Post per the slots in the posting task.
+3. Reply to comments within the first hour after a post.
+4. Send the owner the links after each post.
+
+### Fresh container notes
+
+- `audio/` and `out/` are not in git. A new container has neither.
+- A `ready` reel whose `out/` is missing can still be posted: the MP4 and cover are already in the public R2 bucket `katta-social` under `reels/<slug>.mp4` and `reels/<slug>-cover.jpg`. `publish_instagram.sh` documents the same Graph API calls with those URLs; or re-render the folder (`render/` and `compose.py`, see the folder's README), which needs `audio/`.
+- The voice cannot be regenerated for free. The scripts do not store the MP3 in R2 (`upload_draft_r2.sh` uploads only the packaged video). Where to get it back:
+  - The posted MP4 in `katta-social` already has the voice baked in; the audio track can be extracted from it with ffmpeg for a re-render.
+  - Past generations may still be listed in the ElevenLabs workspace (`creative_get_generations`); check there before paying for a new take.
+  - If neither works, the reel must be re-voiced. That costs credits (about 470 a reel) and changes the words only if the script changes: tell the owner first.
+- Read the reel folder's `README.md` and `PREPRODUCTION.md` before touching it. Another agent may be building the next outage reel: never edit a reel folder that is `building` unless you know that agent has stopped.
+
+### Pending owner items (do not invent these)
+
+- **Sarvam AI** key for Hindi versions. The owner will say "sarvam ready"; then call `request_credential` for host `api.sarvam.ai` with header name `api-subscription-key`.
+- **YouTube** channel and token for Shorts cross-posting: the owner has to decide; ask once.
+- **Collab invites** on outage reels: use the Graph API `collaborators` field (add it to `publish_instagram.sh` when the owner names a creator).
+- **Profile photo, bio and pinned reels**: owner only, in the app. Remind the owner when insights show the best three reels.
+- **LinkedIn** token: the owner will say "linkedin token ready"; then `request_credential`.
+
+### Hand-back
+
+- When the original account's limit resets, the original session takes over again.
+- Whoever is active writes a dated line in the notices of `context/11-TASKS.md` saying who owns the scheduled tasks now (session id and account label), and the other session disables its own tasks first.
+- Update the Instagram row of `11-TASKS.md` (session, account, date) at every hand-over.
+
 ## The daily plan (owner, 2026-12-15; series change in the evening)
 
 **Series, one at a time** (owner, 2026-12-15): every new reel is part of a 10-reel series, and each series' topic list is agreed with the owner first. The order is **Biggest outages ever** (now; the owner approved its 10 topics and auto-approved all its scripts), then "How big tech handles it" (`BIG-TECH-TOPICS.md`), then "Big migrations". The outages series is the queue's "Biggest outages ever series" table, with the series tag and closing line every reel carries. No new single-concept article reels are built; the article reels already made are still posted.
