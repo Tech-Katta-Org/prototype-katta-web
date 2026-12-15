@@ -17,9 +17,9 @@ Decisions behind this, all from the owner on 2026-12-14:
 
 ## The daily plan (owner, 2026-12-15; series change in the evening)
 
-**Owner, 2026-12-15 evening:** post the article reels already made on the schedule below, and from now on make every new reel in the **"How big tech handles it"** series. Each one is a vivid real scenario plus how a named company's system copes; the owner's example is a concert ending, so thousands in one area request an Uber at once. Topics, with their primary sources, are in `BIG-TECH-TOPICS.md` and the queue's "Big tech series" table. No new single-concept article reels are built.
+**Series, one at a time** (owner, 2026-12-15): every new reel is part of a 10-reel series, and each series' topic list is agreed with the owner first. The order is **Biggest outages ever** (now; the owner approved its 10 topics and auto-approved all its scripts), then "How big tech handles it" (`BIG-TECH-TOPICS.md`), then "Big migrations". The outages series is the queue's "Biggest outages ever series" table, with the series tag and closing line every reel carries. No new single-concept article reels are built; the article reels already made are still posted.
 
-**Paused builds (owner, 2026-12-15 night):** one series at a time, and every reel's topic is agreed with the owner before it is made. Until then only the reels already made are posted, and the build runs (the factory task) are disabled. The owner chose **Biggest outages ever** first and approved its 10 topics (2026-12-15); they are the queue's "Biggest outages ever series" table, with the series tag and closing line every reel carries. Big tech handles it and big migrations come after it, with topics agreed the same way.
+**Paused builds** (owner, 2026-12-15 night): the factory build runs were disabled until the topics were agreed. They resume with the outages series.
 
 Posting slots (IST):
 - **09:07:** a reviewed cheat-sheet carousel; otherwise a bonus reel if the stock allows.
@@ -27,7 +27,7 @@ Posting slots (IST):
 - **18:37:** the news reel if one was made today; otherwise as at 12:37. Post earlier once it passes review and is 2 h after the last post.
 - **21:37:** as at 12:37.
 
-Every reel goes through the same steps:
+Every reel goes through the same steps (detail in `REEL-BRIEF.md`):
 1. research from primary sources;
 2. the main session writes `PREPRODUCTION.md` and the narration;
 3. the voice is generated once;
@@ -39,8 +39,8 @@ What each 5-hour run does (all of it subject to the usage gate and the weekly pa
 
 | Run (IST) | Job |
 |---|---|
-| 00:07 | Build big-tech series reel A |
-| 05:07 | Build big-tech series reel B; refine A |
+| 00:07 | Build next series reel A |
+| 05:07 | Build next series reel B; refine A |
 | 10:07 | **News**: research the last 24–48 h. Build a news reel only for a strong, well-sourced story; otherwise build the next series reel. |
 | 15:07 | Finish the day's reel (critic, upload, ready); make or review the next carousel |
 | 20:07 | Refine the next day's reels and carousel |
@@ -76,7 +76,7 @@ What each 5-hour run does (all of it subject to the usage gate and the weekly pa
      - Put both figures in the two-line report to the owner. They go in chat only, never in a repo.
 
 1. **Post** (the posting task at 12:37, 18:37 and 21:37 IST only). Take the first `ready` row of `REEL-QUEUE.md`.
-   - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish`.
+   - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish --story`.
    - If the local `out/` is gone (fresh container), the MP4 and cover are already in the public bucket. Do the same Graph API calls with those URLs, as described in `publish_instagram.sh`.
    - Set the row to `posted`, then commit `PUBLISHED.md` and the queue (`[skip ci]`).
    - If no row is `ready`, skip posting. **Never post a stand-in voice.**
@@ -84,43 +84,15 @@ What each 5-hour run does (all of it subject to the usage gate and the weekly pa
 1b. **Refine the next reel to post** (owner, 2026-12-15: "continuously refine the reel that is going to be posted next"). This comes before building.
    - Take the first `ready` row still in the queue after this run's post.
    - Render it locally and review frames every 0.5 s against the quality bar and the viral checklist below.
-   - Send real fixes to a Sonnet session. Re-render, re-upload (draft and `katta-social`), and re-check `POST.md`.
+   - Send real fixes to the build agent. Re-render, re-upload (draft and `katta-social`), and re-check `POST.md`.
    - Repeat while there is time before its slot. If it already meets every point, say so in the report and move on to building.
 
-2. **Build the next reel.** Take the first `todo` row, set it to `building` and commit.
-   1. **Research.** Read the article itself if it exists: `prototype-katta-api` / `tech-katta-api` `content/articles/`, and its syllabus entry in `context/14-SYLLABUS.md`. Then check facts on the web.
-      - Pick one surprising, true story with real numbers.
-      - Uber Eats is the example system. Mark numbers as "our own estimates" where they are.
-   2. **`PREPRODUCTION.md`.** The main session writes it, never an agent. It holds:
-      - a research table with sources;
-      - the narration (about 450 characters, 30–35 s);
-      - the voice script;
-      - the scene table, with a visible change every 1.5–2 s;
-      - the colour table (globe palette).
-      Follow `REEL-BRIEF.md` (attention rules and lessons a–c) and the v3 reels as models: `osi-model-reel`, `retries-reel`, `sharding-reel`.
-   3. **Build in a Sonnet session** (owner, 2026-12-15: "use Sonnet 5.5 sessions, Opus is the master"). This keeps the Opus context small and saves usage.
-      - The main session (Opus) only researches, writes the words, decides, reviews and voices.
-      - Commit and push `PREPRODUCTION.md` first.
-      - Start the build with `create_session`:
-        - `model: "sonnet"`, `effort: "high"`;
-        - `source_url` set to this repo, `source_revision` and `outcome_branch` both `claude/lucid-dijkstra-3kmrzh`;
-        - a complete brief, saying to read `REEL-BRIEF.md`, the reel's `PREPRODUCTION.md` and a model reel; build directly against the real voice already in `audio/` (Opus generates it once, before the build; no stand-in pass); follow why-comments (CLAUDE.md rule 9); commit code only (never `audio/` or `out/`) and push; then call `send_message` to the main session with a short report. The main session's id is in `get_session`.
-      - While the build runs, Opus does nothing else for the reel. It ends its turn, and the report wakes it.
-   4. **Review.**
-      - Pull, then render locally (`prep_data`, `--video`) and extract a frame grid with ffmpeg: frame 0, every beat, the end card. Rendering locally costs compute, not tokens.
-      - Check the facts against the picture.
-      - Send precise fixes to the same Sonnet session with `send_message` until the reel is right.
-   5. **Voice.**
-      - Run `account_get_usage` first; keep at least 1,000 credits in reserve. If there is not enough, leave the row as `todo`, tell the owner, and stop: no build starts without the real voice.
-      - Otherwise generate Ava **once**: voice id `Qm3vYqvY6yNUsbo2dIyn`, `eleven_v4`, `generations_count` 1, with the narration copied exactly from `scenes.json`.
-      - Save `audio/reel.mp3` and `audio/reel.words.json` (08-VIDEOS-AND-REELS section 7.4), and check that the words match `scenes.json`.
-   6. **Re-render** with the real voice, locally or through the Sonnet session if timing fixes are needed, and review again: the cover, and the timing on the real voice.
-   7. **Upload.**
-      - `upload_draft_r2.sh <dir> <slug>-draft "<hook>"` with `VOICE=real`. That gives the review copy at `video.katta.cc/watch/<slug>-draft`.
-      - Put the MP4 and a JPEG cover in the `katta-social` bucket under `reels/`. `publish_instagram.sh` does this when it posts, but upload now so a fresh container can post without the local files.
-   8. **Post kit and commit.**
-      - Write `POST.md`: caption, alt text, first comment.
-      - Set the row to `ready` and commit (`[skip ci]`; audio and out stay ignored), then push.
+2. **Build the next reel.** Take the first `todo` row, set it to `building` and commit. The steps are in `REEL-BRIEF.md`, "How we create reels now (2026-12-15)"; this doc does not repeat them. In short:
+   - Opus researches, writes the script and `PREPRODUCTION.md`, then generates the voice **once, before the build**. Check credits first and keep at least 1,000 in reserve. If there are not enough, leave the row `todo`, tell the owner and stop: no build starts without the real voice.
+   - Commit and push `PREPRODUCTION.md` (not `audio/`).
+   - A Sonnet agent builds it: the Agent tool in this container, `model: "sonnet"`, `effort: "high"`, in the background. Opus ends its turn while it runs and the report wakes it.
+   - Opus reviews the contact sheet and sends fixes to the same agent (SendMessage).
+   - Upload the draft with `VOICE=real` (`upload_draft_r2.sh`) in the background, write `POST.md`, set the row to `ready`, commit (`[skip ci]`; `audio/` and `out/` stay ignored) and push.
 
 2b. **Refine passes**, repeated until the reel meets the quality bar or about 4 hours have passed.
    - Each pass:
@@ -128,15 +100,15 @@ What each 5-hour run does (all of it subject to the usage gate and the weekly pa
      - watch the hook and the first 3 s;
      - check every number against the research table;
      - read the captions against the voice;
-     - send the Sonnet session precise fixes;
+     - send the build agent precise fixes;
      - re-render.
    - At least once, run a **fresh Sonnet critic** (a short Agent call, or a new Sonnet session) that has not seen the brief's intent. It gets only the MP4 frames and the narration, and it lists what is confusing, slow, ugly or wrong. Weigh its points and fix the real ones.
    - **Quality bar.** Mark the reel `ready` only when all of these hold:
-     1. Frame 0 makes a stranger stop scrolling: the problem is big and moving, 3–6 words of huge text, **and a topic chip names what the reel teaches** (`REEL-BRIEF.md` lesson d).
+     1. Frame 0 makes a stranger stop scrolling: the problem is big and moving, 3–6 words of huge text, **and the series tag or topic chip names what the reel teaches** (`REEL-BRIEF.md` rule 6).
      2. A newcomer learns one concrete, true thing they didn't know.
      3. Every number is sourced or marked as our own estimate, and the picture is drawn to scale.
      4. Something visibly changes every 1.5–2 s, with no dead frames and no overlaps.
-     5. Text is at least 56 px, and the caption never hides the hero.
+     5. Text is at least 48 px, and the caption never hides the hero.
      6. The payoff line lands, then the save prompt, then the end card.
      7. It uses the globe palette only.
 
@@ -204,7 +176,7 @@ These get the account throttled or banned.
 2. **The first test audience.** A new reel goes first to a small audience of non-followers, and the first 3 seconds decide whether it spreads.
    - Frame 0 has the hook as big text with no fade-in, a moving problem, and the topic chip.
    - Most people watch muted, so the text must tell the story on its own.
-3. **Short and loopable.** Aim for 25–35 s, because a higher completion rate means more reach.
+3. **Short and loopable.** Aim for about 25 s, because a higher completion rate means more reach.
    - The end card should loop cleanly into frame 0, so a rewatch counts.
    - Cut any beat that doesn't move the story.
 4. **Original only.** Instagram favours original content. Never reuse other people's clips, and post no watermarks from other apps.
