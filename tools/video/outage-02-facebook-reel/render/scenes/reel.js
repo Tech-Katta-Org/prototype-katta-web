@@ -43,25 +43,26 @@ SCENES.reel = S => {
     const s = HLINES.map(([l, f], i) => G(1, T(540, 462 + i * Math.round(HK * .97), l, HK, f, { a: 'middle', w: 700 }), i === 1 ? { dx, dy } : {})).join('');
     return G(1 - ex, s, { dy: -30 * ex });
   });
-  // the three generic app tiles: plain text, no logos. They flicker from frame 0, grey out one per name, and dissolve on "vanished".
-  // Why: three 250 px tiles with 12 px gaps make a 774 px row (the 600 px hero rule) that ends at x 927, just inside the right 150 px
-  const TILES = [['Facebook', 278, cFacebook0], ['Instagram', 540, cInstagram], ['WhatsApp', 802, cWhatsApp]], TW = 250, TH = 220, TTOP = 770;
+  // the three generic app rows: plain text, no logos. They flicker from frame 0, grey out one per name, and dissolve on "vanished".
+  // Why: the first design (three side-by-side tiles) left "Instagram" and "WhatsApp" touching the tile borders, because three 48 px labels do not fit three
+  // tiles inside x 930; stacked rows give every label 60+ px of inner padding, keep 48 px, and fill the lower part of the frame (rows 600 px wide, x 240-840)
+  const TILES = [['Facebook', cFacebook0], ['Instagram', cInstagram], ['WhatsApp', cWhatsApp]], RX = 240, RW = 600, RH = 100, RGAP = 16, TTOP = 770;
   S.draw(t => {
     const fade = 1 - P(t, cOctober - .08, .1, ease.o2);
     if (fade < .004) return '';
     let s = '';
-    TILES.forEach(([name, cx, cg], i) => {
-      const grey = t >= cg, dis = P(t, cVanished, .45, ease.o3), x0 = cx - TW / 2;
-      // Why: a fixed pseudo-random flicker (changes every 1/14 s) shows "something is wrong" before any word; tiles are fully steady once greyed
+    TILES.forEach(([name, cg], i) => {
+      const grey = t >= cg, dis = P(t, cVanished, .45, ease.o3), y0 = TTOP + i * (RH + RGAP), cy = y0 + RH / 2;
+      // Why: a fixed pseudo-random flicker (changes every 1/14 s) shows "something is wrong" before any word; rows are fully steady once greyed
       const fl = grey ? 1 : .55 + .45 * rnd(Math.floor(t * 14) + i * 7);
       const op = (grey ? .85 : fl) * (1 - .82 * dis);
       const stroke = grey ? COL.grey : COL.lilac, ink = grey ? COL.grey : COL.ink;
-      let tile = R(x0, TTOP, TW, TH, 36, grey ? '#1B1B26' : COL.indigo, `stroke="${stroke}" stroke-width="${grey ? 4 : 6}"${dis > 0 ? ' stroke-dasharray="14 12"' : ''}`);
-      tile += `<circle cx="${cx}" cy="${TTOP + 62}" r="26" fill="${grey ? 'none' : COL.lilac}" stroke="${stroke}" stroke-width="5" opacity=".9"/>`;   // a plain generic glyph (a circle), not a logo
-      if (grey) tile += cross(cx, TTOP + 62, 15, COL.coral, 8);
-      tile += T(cx, TTOP + 168, name, 48, ink, { a: 'middle', w: 500 });
-      const bump = 1;   // Why: no scale bump, so a tile never grows past x 930 (the right 150 px); the grey-out is shown by the colour change and the cross
-      s += G(op, tile, { s: bump * (1 - .08 * dis), cx, cy: TTOP + TH / 2 });
+      let row = R(RX, y0, RW, RH, 32, grey ? '#1B1B26' : COL.indigo, `stroke="${stroke}" stroke-width="${grey ? 4 : 6}"${dis > 0 ? ' stroke-dasharray="14 12"' : ''}`);
+      row += `<circle cx="${RX + 62}" cy="${cy}" r="24" fill="${grey ? 'none' : COL.lilac}" stroke="${stroke}" stroke-width="5" opacity=".9"/>`;   // a plain generic glyph (a circle), not a logo
+      if (grey) row += cross(RX + 62, cy, 14, COL.coral, 8);
+      row += T(RX + 118, cy + 17, name, 48, ink, { w: 500 });
+      row += `<circle cx="${RX + RW - 50}" cy="${cy}" r="12" fill="${grey ? COL.grey : COL.lilac}" opacity="${grey ? .5 : .9}"/>`;   // a status dot on the right: lit while it works, grey when it is gone, so the row is balanced
+      s += G(op, row, { s: 1 - .08 * dis, cx: 540, cy });
     });
     return G(fade, s);
   });
@@ -71,7 +72,7 @@ SCENES.reel = S => {
     if (a < .004) return '';
     const n = Math.round(6 * P(t, .1, cHours - .1, ease.lin)), landed = t >= cHours, z = 200, ww = W('hours', 96, { w: 600 }), wn = W('0', z, { w: 700 }), x0 = 540 - (wn + 30 + ww) / 2;
     const bump = landed ? 1 + .07 * Math.sin(Math.PI * clamp((t - cHours) / .35)) : 1;
-    return G(a, G(1, T(x0 + wn, 1215, String(n), z, landed ? COL.coral : COL.white, { a: 'end', w: 700 }) + T(x0 + wn + 30, 1215, 'hours', 96, landed ? COL.coral : COL.ink2, { w: 600 }), { s: bump, cx: 540, cy: 1140 }));
+    return G(a, G(1, T(x0 + wn, 1290, String(n), z, landed ? COL.coral : COL.white, { a: 'end', w: 700 }) + T(x0 + wn + 30, 1290, 'hours', 96, landed ? COL.coral : COL.ink2, { w: 600 }), { s: bump, cx: 540, cy: 1215 }));
   });
   // "no longer on the internet": the claim of the sentence, on "internet" (Meta: the rest of the internet could not find Facebook)
   S.draw(t => {
@@ -87,8 +88,8 @@ SCENES.reel = S => {
   S.panel('date card 4 OCTOBER 2021', cOctober, cRoutine);
 
   // ================================================================ 3. "A routine command went out to check network capacity.": a terminal types the command
-  // Why: the command is the one in Meta's post (assess the availability of global backbone capacity), short enough for 48 px mono inside the 780 px terminal
-  const CMD = 'check backbone capacity', TERM = { x: 150, y: 700, w: 780, h: 270 };
+  // Why: the command is the one in Meta's post (assess the availability of global backbone capacity), short enough for 48 px mono inside the 780 px terminal; the terminal is 340 px tall and set low so it fills the space under the headline
+  const CMD = 'check backbone capacity', TERM = { x: 150, y: 770, w: 780, h: 340 };
   S.draw(t => {
     const a = span(t, cRoutine, cInstead);
     if (a < .004) return '';
@@ -97,11 +98,11 @@ SCENES.reel = S => {
     const n = Math.floor(CMD.length * P(t, cWent, cCapacity + .5 - cWent, ease.lin)), done = n >= CMD.length;
     let s = R(TERM.x, TERM.y, TERM.w, TERM.h, 30, COL.deep, `stroke="${COL.peri}" stroke-width="6"`) + R(TERM.x, TERM.y, TERM.w, 62, 30, COL.indigo) + R(TERM.x, TERM.y + 32, TERM.w, 30, 0, COL.indigo);
     [0, 1, 2].forEach(i => { s += `<circle cx="${TERM.x + 40 + i * 32}" cy="${TERM.y + 31}" r="10" fill="${[COL.coral, COL.lilac, COL.peri][i]}" opacity=".85"/>`; });   // three window dots: it reads as a terminal without a word
-    const px = TERM.x + 36, by = TERM.y + 160, cw = W('0', 48, { m: 1, w: 600 });
+    const px = TERM.x + 36, by = TERM.y + 205, cw = W('0', 48, { m: 1, w: 600 });
     s += T(px, by, '$', 48, COL.lilac, { m: 1, w: 700 }) + T(px + cw * 1.6, by, CMD.slice(0, n), 48, COL.ink, { m: 1, w: 600 });
     // Why: a blinking block cursor says "a human is typing here"; it blinks on a fixed clock so every render is identical
     if (Math.floor(t * 2.4) % 2 === 0) s += R(px + cw * 1.6 + n * cw + 4, by - 42, 24, 54, 4, COL.lilac);
-    if (done) { const dots = '.'.repeat(1 + Math.floor((t - cCapacity) * 3) % 3); s += T(px, by + 74, 'checking' + dots, 48, COL.grey, { m: 1, w: 500 }); }
+    if (done) { const dots = '.'.repeat(1 + Math.floor((t - cCapacity) * 3) % 3); s += T(px, by + 96, 'checking' + dots, 48, COL.grey, { m: 1, w: 500 }); }
     return G(a, G(clamp(kc * 2), s, { s: grow(kc), cx: 540, cy: TERM.y + TERM.h / 2, dy: 20 * (1 - clamp(kc)) }));
   });
   S.draw(t => kinetic(t, 'ROUTINE', cRoutine + .1, cWent - .12, 150, COL.white, 520, 8) + kinetic(t, 'CHECK', cCheck, cCapacity - .12, 150, COL.lilac, 520, 8) + kinetic(t, 'CAPACITY', cCapacity, cInstead - .1, 150, COL.lilac, 520, 8));
@@ -151,7 +152,7 @@ SCENES.reel = S => {
 
   // ================================================================ 5. "A safety tool should have blocked it, but it had a bug.": the audit tool's shield cracks
   // Why: one horizontal lane (command, shield, network) is the clearest picture of "a check stands in the command's path"; the network box ends at x 930
-  const LANE = { y: 900, cx0: 150, cx1: 384, nx: 700, nw: 230, nh: 200, sx: 545 };
+  const LANE = { y: 960, cx0: 150, cx1: 384, nx: 700, nw: 230, nh: 250, sx: 570 };
   S.draw(t => {
     const a = span(t, cASafety, cCut1);
     if (a < .004) return '';
@@ -163,21 +164,21 @@ SCENES.reel = S => {
     const sick = t >= cBug + .5;
     s += G(clamp(kp * 2), R(LANE.nx, LANE.y - LANE.nh / 2, LANE.nw, LANE.nh, 30, COL.deep, `stroke="${sick ? COL.coral : COL.peri}" stroke-width="6"`) + T(LANE.nx + LANE.nw / 2, LANE.y + 17, 'network', 48, COL.ink, { a: 'middle', w: 600 }), { s: grow(kp), cx: LANE.nx + LANE.nw / 2, cy: LANE.y });
     // the command packet: goes up to the shield and stops on "blocked", then passes through on "bug"
-    const px = t < cBug ? lerp(LANE.cx1 + 40, LANE.sx - 90, blocked) : lerp(LANE.sx - 90, LANE.nx - 30, through);
+    const px = t < cBug ? lerp(LANE.cx1 + 40, LANE.sx - 128, blocked) : lerp(LANE.sx - 128, LANE.nx - 30, through);
     if (t >= cShould - .3) s += R(px - 22, LANE.y - 22, 44, 44, 10, COL.coral);
     // the shield: lilac and solid, it flickers on "but" and cracks on "it had a bug"; the "AUDIT TOOL" label sits under it
     const fl = t >= cBut && t < cBug ? .55 + .45 * Math.sin((t - cBut) * 40) : 1, [dx, dy] = shakeAt(t, cBug, 10);
-    s += G(clamp(ks * 2) * fl, shield(LANE.sx, LANE.y, 120, crack > 0.02 ? COL.coral : COL.lilac, COL.deep, crack), { s: lerp(.5, 1, clamp(ks)), cx: LANE.sx, cy: LANE.y, dx, dy });
+    s += G(clamp(ks * 2) * fl, shield(LANE.sx, LANE.y, 125, crack > 0.02 ? COL.coral : COL.lilac, COL.deep, crack), { s: lerp(.5, 1, clamp(ks)), cx: LANE.sx, cy: LANE.y, dx, dy });
     const lab = 'AUDIT TOOL', tw = W(lab, 48, { w: 700 }) + 44;
-    s += G(clamp(kb * 2), tag(540 - tw / 2, 1040, lab, COL.indigo, COL.lilac, 48, { stroke: COL.lilac }), { s: grow(kb), cx: 540, cy: 1081, dy: 16 * (1 - clamp(kb)) });
+    s += G(clamp(kb * 2), tag(540 - tw / 2, 1135, lab, COL.indigo, COL.lilac, 48, { stroke: COL.lilac }), { s: grow(kb), cx: 540, cy: 1176, dy: 16 * (1 - clamp(kb)) });
     return G(a, s);
   });
   S.draw(t => kinetic(t, 'SAFETY TOOL', cSafety, cBlocked - .12, 130, COL.lilac, 520, 8) + kinetic(t, 'BLOCKED', cBlocked, cBut - .12, 150, COL.white, 520, 8) + kinetic(t, 'BUT', cBut, cBug - .12, 150, COL.lilac, 520, 8) + kinetic(t, 'A BUG', cBug, cCut1 - .1, 170, COL.coral, 520, 14));
   S.panel('safety tool (audit) cracks, the command passes', cASafety, cCut1);
 
   // ================================================================ 6. "Cut off from the data centers, Facebook's DNS servers took themselves offline.": the DNS servers lose their lines
-  // Why: three columns, a data center over its DNS server, ending at x 915, so the cut lines are short and vertical and read at once
-  const XS = [250, 530, 810], DCY = 600, DCH = 120, DNY = 960, DNH = 120, BW = 190;
+  // Why: three columns, a data center over its DNS server, ending at x 915, so the cut lines are vertical and read at once; the "data centers" label sits ABOVE the data-center row so no line runs through it
+  const XS = [250, 530, 810], DCY = 640, DCH = 120, DNY = 1010, DNH = 120, BW = 190;
   S.draw(t => {
     const a = span(t, cCut1, cSo);
     if (a < .004) return '';
@@ -205,28 +206,28 @@ SCENES.reel = S => {
       sv += T(x, DNY + 76, off ? 'OFF' : 'DNS', 56, off ? COL.coral : COL.ink, { a: 'middle', w: 700 });
       s += G(clamp(pop(t, cFbs1 + .1 * i, .4) * 2), sv, { s: grow(pop(t, cFbs1 + .1 * i, .4)) * (off ? 1 + .06 * Math.sin(Math.PI * clamp((t - toff) / .3)) : 1), cx: x, cy: DNY + DNH / 2, dx: sx, dy: sy });
     });
-    s += G(clamp(kt * 2), tag(540 - (W('data centers', 48, { w: 600 }) + 44) / 2, 742, 'data centers', COL.indigo, COL.lilac, 48, { stroke: COL.lilac }), { s: grow(kt), cx: 540, cy: 783, dy: 16 * (1 - clamp(kt)) });
+    s += G(clamp(kt * 2), tag(540 - (W('data centers', 48, { w: 600 }) + 44) / 2, 530, 'data centers', COL.indigo, COL.lilac, 48, { stroke: COL.lilac }), { s: grow(kt), cx: 540, cy: 571, dy: 16 * (1 - clamp(kt)) });
     // the label under the DNS row: "DNS servers", then "switching themselves off" on "themselves" (Meta: the DNS servers withdraw their own routes when they cannot reach the data centers)
     const lab = t >= cThemselves ? 'switching themselves off' : 'DNS servers', tw = W(lab, 48, { w: 600 }) + 44, kl = t >= cThemselves ? pop(t, cThemselves, .4) : kn;
-    s += G(clamp(kl * 2), tag(540 - tw / 2, 1120, lab, COL.indigo, t >= cThemselves ? COL.coral : COL.lilac, 48, { stroke: t >= cThemselves ? COL.coral : COL.lilac }), { s: grow(kl), cx: 540, cy: 1161, dy: 16 * (1 - clamp(kl)) });
+    s += G(clamp(kl * 2), tag(540 - tw / 2, 1175, lab, COL.indigo, t >= cThemselves ? COL.coral : COL.lilac, 48, { stroke: t >= cThemselves ? COL.coral : COL.lilac }), { s: grow(kl), cx: 540, cy: 1216, dy: 16 * (1 - clamp(kl)) });
     return G(a, s);
   });
-  S.draw(t => kinetic(t, 'CUT OFF', cCut1, cDNS - .12, 150, COL.coral, 500, 10) + kinetic(t, 'DNS SERVERS', cDNS, cOffline - .12, 130, COL.lilac, 500, 8) + kinetic(t, 'OFFLINE', cOffline, cSo - .1, 160, COL.coral, 500, 12));
+  S.draw(t => kinetic(t, 'CUT OFF', cCut1, cDNS - .12, 150, COL.coral, 480, 10) + kinetic(t, 'DNS SERVERS', cDNS, cOffline - .12, 130, COL.lilac, 480, 8) + kinetic(t, 'OFFLINE', cOffline, cSo - .1, 160, COL.coral, 480, 12));
   S.panel('DNS servers lose the data centers and switch themselves off', cCut1, cSo);
 
   // ================================================================ 7. "So nobody could find Facebook, not even its own engineers' tools.": the phone book, then the engineers' laptop
-  // Why: the phone-book card (780 px) and the engineer's laptop (640 px) take the same zone in turn, so each is a full-size hero
-  const BOOK = { x: 150, y: 620, w: 780, h: 330 }, VX = 400, ENG = { cx: 540, top: 700, w: 640 };
+  // Why: the phone-book card (780 px, 400 px tall) and the engineer's laptop (670 px) take the same zone in turn, set low so the lower third is used, so each is a full-size hero
+  const BOOK = { x: 150, y: 650, w: 780, h: 400 }, VX = 400, ENG = { cx: 540, top: 770, w: 670 };
   S.draw(t => {   // the phone book: facebook.com has no address
     const a = span(t, cSo, cNot);
     if (a < .004) return '';
-    const kc = pop(t, cSo, .45), blank = t >= cFind, ay = BOOK.y + 290, nHi = t >= cFind + .2 ? Math.max(0, 1 - (t - cFind - .2) / .9) : 0;
+    const kc = pop(t, cSo, .45), blank = t >= cFind, ay = BOOK.y + 366, nHi = t >= cFind + .2 ? Math.max(0, 1 - (t - cFind - .2) / .9) : 0;
     // Why: a dashed rule between the entries makes the card read as a phone book (the same device as the DNS reel's card)
     const dash = y => path(`M${BOOK.x + 30} ${y}H${BOOK.x + BOOK.w - 30}`, COL.peri, 4, 'stroke-dasharray="14 12" opacity=".7"');
-    let s = R(BOOK.x, BOOK.y, BOOK.w, BOOK.h, 28, COL.deep, `stroke="${COL.peri}" stroke-width="5"`) + T(BOOK.x + 30, BOOK.y + 70, 'phone book', 52, COL.lilac, { w: 600 }) + dash(BOOK.y + 100);
-    s += T(BOOK.x + 30, BOOK.y + 178, 'name', 48, COL.grey, { w: 500 }) + T(VX, BOOK.y + 178, 'facebook.com', 56, COL.ink, { m: 1, w: 600 });
-    if (nHi > 0) s += R(VX - 14, BOOK.y + 112, W('facebook.com', 56, { m: 1, w: 600 }) + 28, 84, 18, COL.lilac, `opacity="${f2(.2 * nHi)}"`);
-    s += dash(BOOK.y + 226) + T(BOOK.x + 30, ay, 'address', 48, blank ? COL.coral : COL.grey, { w: 500 });
+    let s = R(BOOK.x, BOOK.y, BOOK.w, BOOK.h, 28, COL.deep, `stroke="${COL.peri}" stroke-width="5"`) + T(BOOK.x + 30, BOOK.y + 84, 'phone book', 52, COL.lilac, { w: 600 }) + dash(BOOK.y + 124);
+    s += T(BOOK.x + 30, BOOK.y + 220, 'name', 48, COL.grey, { w: 500 }) + T(VX, BOOK.y + 220, 'facebook.com', 56, COL.ink, { m: 1, w: 600 });
+    if (nHi > 0) s += R(VX - 14, BOOK.y + 150, W('facebook.com', 56, { m: 1, w: 600 }) + 28, 84, 18, COL.lilac, `opacity="${f2(.2 * nHi)}"`);
+    s += dash(BOOK.y + 278) + T(BOOK.x + 30, ay, 'address', 48, blank ? COL.coral : COL.grey, { w: 500 });
     if (blank) {
       // the empty field: a coral dashed box with three question marks that shake when it lands (Why: "???" says "nobody could find it" without any claim about how)
       const [dx, dy] = shakeAt(t, cFind, 9), kq = pop(t, cFind, .4);
@@ -241,18 +242,18 @@ SCENES.reel = S => {
     let s = laptop(ENG.cx, ENG.top, ENG.w, 'dead');
     const sx = ENG.cx - ENG.w / 2 + ENG.w * .035, sy = ENG.top + ENG.w * .035, sw = ENG.w * .93;
     [cOwn, cEngineers, cTools].forEach((c, i) => {
-      const k = pop(t, c, .35), y = sy + 28 + i * 106;
-      s += G(clamp(k * 2), R(sx + 24, y, sw - 48, 88, 16, '#14162A', `stroke="${COL.coral}" stroke-width="3" stroke-opacity=".7"`) + `<circle cx="${f2(sx + 68)}" cy="${f2(y + 44)}" r="12" fill="${COL.coral}"/>` + T(sx + 100, y + 60, 'can’t connect', 48, COL.coral, { w: 600 }), { s: lerp(.9, 1, clamp(k)), cx: ENG.cx, cy: y + 44, dx: 20 * (1 - clamp(k)) });
+      const k = pop(t, c, .35), y = sy + 24 + i * 108;
+      s += G(clamp(k * 2), R(sx + 24, y, sw - 48, 90, 16, '#14162A', `stroke="${COL.coral}" stroke-width="3" stroke-opacity=".7"`) + `<circle cx="${f2(sx + 68)}" cy="${f2(y + 45)}" r="12" fill="${COL.coral}"/>` + T(sx + 100, y + 61, 'can’t connect', 48, COL.coral, { w: 600 }), { s: lerp(.9, 1, clamp(k)), cx: ENG.cx, cy: y + 44, dx: 20 * (1 - clamp(k)) });
     });
-    s += G(clamp(kt * 2), tag(540 - tw / 2, 584, lab, COL.indigo, COL.lilac, 48, { stroke: COL.peri }), { s: grow(kt), cx: 540, cy: 625, dy: 16 * (1 - clamp(kt)) });
-    return G(a, G(clamp(kl * 2), s, { s: lerp(.94, 1, clamp(kl)), cx: 540, cy: 960 }));
+    s += G(clamp(kt * 2), tag(540 - tw / 2, 662, lab, COL.indigo, COL.lilac, 48, { stroke: COL.peri }), { s: grow(kt), cx: 540, cy: 703, dy: 16 * (1 - clamp(kt)) });
+    return G(a, G(clamp(kl * 2), s, { s: lerp(.94, 1, clamp(kl)), cx: 540, cy: 990 }));
   });
   S.draw(t => kinetic(t, 'NOBODY', cNobody, cCould - .12, 150, COL.white, 520, 8) + kinetic(t, ['CAN’T', 'FIND IT'], cCould, cNot - .12, 112, COL.coral, 585, 10) + kinetic(t, 'NOT EVEN', cNot, cIts - .12, 150, COL.lilac, 500, 8));
   S.panel('phone book cannot find facebook.com; engineers tools cannot connect', cSo, cPeople);
 
   // ================================================================ 8. "People had to go into the data centers in person, through extra security, to bring it back.": walk in, unlock, relight
   // Why: the data center sits right and the person walks in from the left, so the eye travels left to right with the story; the walk ends before the building
-  const DCB = { x: 580, y: 640, w: 320, h: 330 }, DOOR = { x: 740, base: 970, w: 110, h: 160 }, WALK0 = 120, WALK1 = 500;
+  const DCB = { x: 585, y: 650, w: 335, h: 350 }, DOOR = { x: 752, base: 1000, w: 118, h: 170 }, WALK0 = 120, WALK1 = 500;
   // the lock icon; open 0 = shut, 1 = open
   const lock = (cx, cy, s, open, col) => {
     // Why: the lock is the "extra security"; opening it slowly (the shackle lifts and swings) is the whole beat, so it is drawn from simple shapes that can animate
@@ -266,18 +267,18 @@ SCENES.reel = S => {
     let s = '';
     // the data center: a building with windows and a door (the door is the lilac arch of the guide)
     let b = R(DCB.x, DCB.y, DCB.w, DCB.h, 28, COL.deep, `stroke="${COL.lilac}" stroke-width="6"`) + R(DCB.x, DCB.y, DCB.w, 44, 28, COL.lilac, 'opacity=".25"');
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) b += R(DCB.x + 44 + c * 90, DCB.y + 84 + r * 76, 50, 46, 8, COL.lilac, 'opacity=".5"');
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) b += R(DCB.x + 44 + c * 95, DCB.y + 84 + r * 80, 54, 50, 8, COL.lilac, 'opacity=".5"');
     s += G(clamp(kb * 2), b + K.door(DOOR.x, DOOR.base, DOOR.w, DOOR.h, doorOpen), { s: grow(kb), cx: DCB.x + DCB.w / 2, cy: DCB.y + DCB.h / 2 });
     // the lock on the door: appears with "extra", opens slowly through "security"
     const kk = pop(t, cExtra, .4);
     if (kk > .01 && doorOpen < .5) s += G(clamp(kk * 2) * (1 - doorOpen * 2), `<circle cx="${DOOR.x}" cy="${DOOR.base - 70}" r="50" fill="${COL.deep}" opacity=".9"/>` + lock(DOOR.x, DOOR.base - 66, 56, open, COL.coral), { s: lerp(.5, 1, clamp(kk)), cx: DOOR.x, cy: DOOR.base - 70 });
     const lab = 'SECURE ACCESS', tw = W(lab, 48, { w: 700 }) + 44, kl = pop(t, cExtra, .4);
-    s += G(clamp(kl * 2), tag(700 - tw / 2, 1030, lab, COL.indigo, COL.lilac, 48, { stroke: COL.lilac }), { s: grow(kl), cx: 700, cy: 1071, dy: 16 * (1 - clamp(kl)) });
+    s += G(clamp(kl * 2), tag(700 - tw / 2, 1052, lab, COL.indigo, COL.lilac, 48, { stroke: COL.lilac }), { s: grow(kl), cx: 700, cy: 1093, dy: 16 * (1 - clamp(kl)) });
     // the person walks in from the left and stands at the door; the step runs only while moving
     const wk = P(t, cPeople, cCenters1 - cPeople + .2, ease.io2), px = lerp(WALK0, WALK1, wk), moving = wk > .01 && wk < .99;
-    s += G(clamp(pop(t, cPeople, .4) * 2), person(px, 1010, 120, COL.lilac, moving ? t * 14 : 0), { cx: px, cy: 900, dy: 16 * (1 - clamp(pop(t, cPeople, .4))) });
+    s += G(clamp(pop(t, cPeople, .4) * 2), person(px, 1040, 130, COL.lilac, moving ? t * 14 : 0), { cx: px, cy: 930, dy: 16 * (1 - clamp(pop(t, cPeople, .4))) });
     // the links relight, left to right, on "bring it back": grey dots and dotted lines first, lilac as each one is back
-    const NX = [200, 420, 640, 860], NY = 1215, tl = [cBring, cBring + .24, cBack, cBack + .26];
+    const NX = [200, 420, 640, 860], NY = 1240, tl = [cBring, cBring + .24, cBack, cBack + .26];
     for (let i = 0; i < 3; i++) { const lit = t >= tl[i + 1], k = P(t, tl[i + 1] - .2, .25, ease.o2); s += path(`M${NX[i] + 30} ${NY}H${NX[i + 1] - 30}`, lit ? COL.lilac : COL.grey, lit ? 7 : 4, `${lit ? '' : 'stroke-dasharray="4 12" '}opacity="${lit ? 1 : .45}"`); if (lit) s += solid(Path([[NX[i] + 30, NY], [NX[i + 1] - 30, NY]]), 0, k, '#fff', 3); }
     NX.forEach((x, i) => { const lit = t >= tl[i]; s += `<circle cx="${x}" cy="${NY}" r="${lit ? 26 : 20}" fill="${lit ? COL.lilac : COL.deep}" stroke="${lit ? COL.lilac : COL.grey}" stroke-width="5"/>`; });
     return G(a, s);
@@ -316,6 +317,8 @@ SCENES.reel = S => {
   S.panel('two paths in: the broken main path and the out-of-band path', cThe, cEnd);
 
   // ================================================================ 10. end card (the component of reel 1: same card, part 2/10, teaser for part 3)
-  O.endCard({ part: 2, next: ['<span style="color:#E8D2FF">Next:</span> a typo that broke half', 'the internet (AWS S3, 2017)'], followText: 'Follow for part 3', cEnd, cPart: cPart3 - .1, cNext: cBiggest, cUrl: cEver, cFollow });
+  // Why: the three greyed app rows of frame 0, small and without text (under 48 px), so the loop back to frame 0 reads as the same picture coming back
+  const endHero = [0, 1, 2].map(i => { const y = 8 + i * 46; return R(430, y, 220, 38, 13, '#1B1B26', `stroke="${COL.grey}" stroke-width="3"`) + `<circle cx="458" cy="${y + 19}" r="9" fill="none" stroke="${COL.grey}" stroke-width="3"/>` + cross(458, y + 19, 6, COL.coral, 4) + R(482, y + 15, 110, 8, 4, COL.grey, 'opacity=".55"'); }).join('');
+  O.endCard({ hero: endHero, part: 2, next: ['<span style="color:#E8D2FF">Next:</span> a typo that broke half', 'the internet (AWS S3, 2017)'], followText: 'Follow for part 3', cEnd, cPart: cPart3 - .1, cNext: cBiggest, cUrl: cEver, cFollow });
   S.panel('end card: series, part 2/10, next, follow', cEnd, S.TOTAL + 1);
 };

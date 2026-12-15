@@ -56,26 +56,26 @@ SCENES.reel = S => {
   });
 
   // the hero laptop: crashed from frame 0, flickering a little, shaking on "crashed", then it becomes the grid
-  const HERO = { cx: 540, top: 700, w: 680 }, tGrid = cCrashed0 + .18;   // Why: the hero is gone in 3 frames by the time the first grid laptop pops, so the two never overlap
+  const HERO = { cx: 540, top: 736, w: 680 }, tGrid = cCrashed0 + .18;   // Why: the hero is gone in 3 frames by the time the first grid laptop pops, so the two never overlap
   S.draw(t => {
     if (t >= tGrid + .1) return '';
     const ex = P(t, tGrid, .1, ease.o2), [dx, dy] = shakeAt(t, cCrashed0, 12);
     const gl = .5 + .5 * Math.sin(t * 40) * Math.sin(t * 13);   // Why: a small flicker so frame 0 already moves
     // Why: the rule says a 600 px hero while it is the subject; it shrinks and fades as the grid takes over on "crashed"
-    return G(1 - ex, laptop(HERO.cx, HERO.top, HERO.w, 'crash', { text: true, glitch: gl }), { dx, dy, s: lerp(1, .6, ex), cx: 540, cy: 930 });
+    return G(1 - ex, laptop(HERO.cx, HERO.top, HERO.w, 'crash', { text: true, glitch: gl }), { dx, dy, s: lerp(1, .6, ex), cx: 540, cy: 960 });
   });
   // the one file that did it: lands under the laptop on "file", stays under the grid until the date card
   S.draw(t => {
     const a = span(t, cFile, cJuly - .05) * (t < cFile - .02 ? 0 : 1);
     if (a < .004) return '';
     const k = pop(t, cFile, .4), fl = clamp((t - cFile) / .5);
-    let s = tag(540, 1195, 'C-00000291.sys', COL.deep, COL.coral, 48, { m: 1, mid: 1, stroke: COL.coral });
-    if (fl < 1) { const fw = W('C-00000291.sys', 48, { m: 1, w: 600 }) + 44; s += R(540 - fw / 2, 1195, fw, 82, 41, COL.coral, `opacity="${f2(.3 * (1 - fl))}"`); }   // a coral flash as it lands
-    return G(clamp(a * 3), G(clamp(k * 2), s, { dy: 50 * (1 - k), s: lerp(.9, 1, clamp(k)), cx: 540, cy: 1236 }));
+    let s = tag(540, 1222, 'C-00000291.sys', COL.deep, COL.coral, 48, { m: 1, mid: 1, stroke: COL.coral });
+    if (fl < 1) { const fw = W('C-00000291.sys', 48, { m: 1, w: 600 }) + 44; s += R(540 - fw / 2, 1222, fw, 82, 41, COL.coral, `opacity="${f2(.3 * (1 - fl))}"`); }   // a coral flash as it lands
+    return G(clamp(a * 3), G(clamp(k * 2), s, { dy: 50 * (1 - k), s: lerp(.9, 1, clamp(k)), cx: 540, cy: 1263 }));
   });
   // the grid: 20 laptops pop in from the middle outwards and flip blue in a wave that ends as the counter lands on "million"
-  // Why: 5 x 4 laptops of 124 px in a 744 px block: enough to feel like "millions" while the whole grid stays at least 600 px wide and inside x 930
-  const GR = { cols: 5, rows: 4, px: 152, py: 115, w: 124, top: 740 };
+  // Why: 5 x 4 laptops of 128 px in a 752 px block (a little bigger and lower than before, so the grid fills the space down to the file tag): enough to feel like "millions" while the whole grid stays at least 600 px wide and inside x 930
+  const GR = { cols: 5, rows: 4, px: 156, py: 118, w: 128, top: 762 };
   const gridCells = [];
   for (let r = 0; r < GR.rows; r++) for (let c = 0; c < GR.cols; c++) gridCells.push({ cx: 540 + (c - 2) * GR.px, top: GR.top + r * GR.py, d: Math.hypot(c - 2, (r - 1.5) * 1.25), i: r * GR.cols + c });
   const dMax = Math.max(...gridCells.map(c => c.d)), tF0 = cCrashed0 + .36;
@@ -103,17 +103,17 @@ SCENES.reel = S => {
   S.panel('date card 19 JULY 2024 04:09 UTC', cJuly, cCS0);
 
   // ================================================================ 3. "CrowdStrike pushed a tiny update to its security software.": the update fans out
-  // Why: four 150 px laptops (770 px in all) and a 520 px cloud: the fan-out reads as "many machines" and ends by y 1130, clear of the caption pill
-  const LAP3 = [255, 445, 635, 825].map(x => ({ cx: x, top: 1010, w: 150 })), CLD = { cx: 540, cy: 712, w: 520 };
+  // Why: four 160 px laptops (770 px in all) and a 600 px cloud, set low so the picture fills the space between the headline and the label; the fan-out ends by y 1175, clear of the caption pill
+  const LAP3 = [255, 445, 635, 825].map(x => ({ cx: x, top: 1062, w: 160 })), CLD = { cx: 540, cy: 762, w: 600 };
   S.draw(t => {
     const a = span(t, cCS0, cThe0);
     if (a < .004) return '';
     const kc = pop(t, cCS0, .45), kd = pop(t, cCS0 + .2, .4);
     let s = G(clamp(kc * 2), cloud(CLD.cx, CLD.cy, CLD.w, 'CrowdStrike'), { s: grow(kc), cx: CLD.cx, cy: CLD.cy });
     LAP3.forEach((L, i) => {
-      const pk = pop(t, cCS0 + .15 + .1 * i, .4), p = Path([[CLD.cx + (i - 1.5) * 40, CLD.cy + 165], [L.cx, L.top - 12]]);
+      const pk = pop(t, cCS0 + .15 + .1 * i, .4), p = Path([[CLD.cx + (i - 1.5) * 40, CLD.cy + 185], [L.cx, L.top - 12]]);
       const t0 = cPushed + .1 * i, kk = P(t, t0, .5, ease.io2);
-      s += G(clamp(pk * 2), laptop(L.cx, L.top, L.w, 'ok'), { s: grow(pk), cx: L.cx, cy: L.top + 50 });
+      s += G(clamp(pk * 2), laptop(L.cx, L.top, L.w, 'ok'), { s: grow(pk), cx: L.cx, cy: L.top + 53 });
       if (kk > 0) {
         s += p.dashed(0, kk, COL.peri, 6, [14, 12]);
         // Why: packets keep flowing after the first push, so the fan-out stays alive until the next cue
@@ -123,10 +123,10 @@ SCENES.reel = S => {
       }
       // on "security software" each laptop gets a shield: this is the software that was updated
       const ps = pop(t, cSecurity + .06 * i, .35);
-      if (ps > .01) s += G(clamp(ps * 2), shield(L.cx, L.top + 47, 26, COL.lilac, 'none'), { s: lerp(.5, 1, clamp(ps)), cx: L.cx, cy: L.top + 47 });
+      if (ps > .01) s += G(clamp(ps * 2), shield(L.cx, L.top + 50, 28, COL.lilac, 'none'), { s: lerp(.5, 1, clamp(ps)), cx: L.cx, cy: L.top + 50 });
     });
     const ps = pop(t, cSecurity, .4), lab = 'security software', tw = W(lab, 48, { w: 600 }) + 44;
-    s += G(clamp(ps * 2), tag(540 - tw / 2, 1176, lab, COL.indigo, COL.lilac, 48, { stroke: COL.peri }), { s: grow(ps), cx: 540, cy: 1217, dy: 20 * (1 - clamp(ps)) });
+    s += G(clamp(ps * 2), tag(540 - tw / 2, 1210, lab, COL.indigo, COL.lilac, 48, { stroke: COL.peri }), { s: grow(ps), cx: 540, cy: 1251, dy: 20 * (1 - clamp(ps)) });
     return G(a, s);
   });
   S.draw(t => kinetic(t, 'TINY', cTiny, cUpdate0 - .12, 150, COL.white, 500, 8) + kinetic(t, 'UPDATE', cUpdate0, cSecurity - .12, 150, COL.white, 500, 8) +
@@ -135,8 +135,8 @@ SCENES.reel = S => {
 
   // ================================================================ 4-6. 21 slots: "asked for 21", "only passed 20", "reading that missing twenty-first crashed Windows"
   // Why: one grid of 21 slots carries three beats (the ask, the 20, the read of the 21st), so the viewer sees one object change, not three diagrams.
-  // Why: 7 x 3 slots of 98 px is the smallest grid that keeps a 48 px number readable in every slot and ends inside x 930
-  const SL = { cols: 7, sz: 98, step: 110, x0: 161, y0: 770 };
+  // Why: 7 x 3 slots of 98 px (x 148-912, leaving room for the pop and the shake inside x 930) is the smallest grid that keeps a 48 px number readable in every slot and ends inside x 930
+  const SL = { cols: 7, sz: 98, step: 111, x0: 148, y0: 800 };
   const slotXY = i => [SL.x0 + (i % SL.cols) * SL.step, SL.y0 + Math.floor(i / SL.cols) * SL.step];
   const slotC = i => { const [x, y] = slotXY(i); return [x + SL.sz / 2, y + SL.sz / 2]; };
   // Why: the grid leaves on the cue of the crash, so the slots and the blue laptop never share the frame
@@ -173,20 +173,20 @@ SCENES.reel = S => {
     const a = span(t, cThe0, cThe1);
     if (a < .004) return '';
     const kchip = pop(t, cUpdate1, .4), n = Math.round(21 * P(t, cAsked, c21 - cAsked, ease.lin)), kw = pop(t, cInputs, .4), landed = t >= c21;
-    let s = G(clamp(kchip * 2), tag(540, 356, 'C-00000291.sys', COL.deep, COL.coral, 48, { m: 1, mid: 1, stroke: COL.coral }), { s: grow(kchip), cx: 540, cy: 397, dy: 24 * (1 - clamp(kchip)) });
+    let s = G(clamp(kchip * 2), tag(540, 392, 'C-00000291.sys', COL.deep, COL.coral, 48, { m: 1, mid: 1, stroke: COL.coral }), { s: grow(kchip), cx: 540, cy: 433, dy: 24 * (1 - clamp(kchip)) });
     // Why: the number is fully visible only from "asked" (it counts from 0), and lands on its word "21"
-    if (t >= cAsked - .05) s += G(1, bigNum(String(n), 'inputs', 650, 190, landed ? COL.lilac : COL.white, COL.ink2, kw), { s: 1 + (landed ? .07 * Math.sin(Math.PI * clamp((t - c21) / .35)) : 0), cx: 540, cy: 560 });
+    if (t >= cAsked - .05) s += G(1, bigNum(String(n), 'inputs', 700, 190, landed ? COL.lilac : COL.white, COL.ink2, kw), { s: 1 + (landed ? .07 * Math.sin(Math.PI * clamp((t - c21) / .35)) : 0), cx: 540, cy: 610 });
     return G(a, s);
   });
   S.draw(t => {   // beat 5
     const a = span(t, cThe1, cReading);
     if (a < .004) return '';
     const k1 = pop(t, cThe1, .4), n = Math.round(20 * P(t, cOnly, c20 - cOnly, ease.lin)), kw = pop(t, cPassed, .4), landed = t >= c20;
-    let s = G(clamp(k1 * 2), tag(540 - (W('needs 21', 48, { w: 600 }) + 44) / 2, 356, 'needs 21', COL.indigo, COL.ink2, 48, { stroke: COL.peri }), { s: grow(k1), cx: 540, cy: 397, dy: 24 * (1 - clamp(k1)) });
-    s += G(1, bigNum(String(n), 'passed', 650, 190, landed ? COL.lilac : COL.white, COL.ink2, kw), { s: 1 + (landed ? .07 * Math.sin(Math.PI * clamp((t - c20) / .35)) : 0), cx: 540, cy: 560 });
+    let s = G(clamp(k1 * 2), tag(540 - (W('needs 21', 48, { w: 600 }) + 44) / 2, 392, 'needs 21', COL.indigo, COL.ink2, 48, { stroke: COL.peri }), { s: grow(k1), cx: 540, cy: 433, dy: 24 * (1 - clamp(k1)) });
+    s += G(1, bigNum(String(n), 'passed', 700, 190, landed ? COL.lilac : COL.white, COL.ink2, kw), { s: 1 + (landed ? .07 * Math.sin(Math.PI * clamp((t - c20) / .35)) : 0), cx: 540, cy: 610 });
     // the empty slot 21 gets its label as the 20 land (under the grid, clear of the caption pill)
     const ke = pop(t, c20 + .2, .4), lab = 'nothing for slot 21', tw = W(lab, 48, { w: 600 }) + 44;
-    s += G(clamp(ke * 2), tag(540 - tw / 2, 1150, lab, COL.indigo, COL.coral, 48, { stroke: COL.coral }), { s: grow(ke), cx: 540, cy: 1191, dy: 20 * (1 - clamp(ke)) });
+    s += G(clamp(ke * 2), tag(540 - tw / 2, 1204, lab, COL.indigo, COL.coral, 48, { stroke: COL.coral }), { s: grow(ke), cx: 540, cy: 1245, dy: 20 * (1 - clamp(ke)) });
     return G(a, s);
   });
   S.draw(t => {   // beat 6: the read of slot 21
@@ -194,19 +194,19 @@ SCENES.reel = S => {
     if (a < .004) return '';
     const kt = pop(t, cReading, .4), [tx, ty] = slotC(20), ak = P(t, cReading + .1, c21st - cReading - .1, ease.io2);
     const lab = 'reads input 21', tw = W(lab, 48, { w: 600 }) + 44, lx = 150;
-    let s = G(clamp(kt * 2), tag(lx, 1170, lab, COL.indigo, COL.coral, 48, { stroke: COL.coral }), { s: grow(kt), cx: lx + tw / 2, cy: 1211 });
+    let s = G(clamp(kt * 2), tag(lx, 1204, lab, COL.indigo, COL.coral, 48, { stroke: COL.coral }), { s: grow(kt), cx: lx + tw / 2, cy: 1245 });
     // the coral arrow from the label to slot 21: it reaches into the slot that is not there
-    const p = Path(K.bez([lx + tw, 1211], [lx + tw + 130, 1211], [tx, 1180], [tx, ty + SL.sz / 2 + 6], 30));
+    const p = Path(K.bez([lx + tw, 1245], [lx + tw + 130, 1245], [tx, 1215], [tx, ty + SL.sz / 2 + 6], 30));
     s += solid(p, 0, ak, COL.coral, 9);
     if (ak > .98) s += head(tx, ty + SL.sz / 2 + 4, 0, -1, COL.coral, 26);
     return G(a, s);
   });
-  S.draw(t => kinetic(t, ['OUT OF', 'BOUNDS'], cMissing, cCrashed1 - .1, 125, COL.coral, 642, 10));
+  S.draw(t => kinetic(t, ['OUT OF', 'BOUNDS'], cMissing, cCrashed1 - .1, 125, COL.coral, 660, 10));
   S.panel('21 slots: asked 21, passed 20, read the 21st', cThe0, cCrashed1);
 
   // ================================================================ 6b. "crashed Windows at boot": the laptop crashes, reboots, crashes again
-  // Why: the crashing laptop is a 640 px hero (the 600 px rule) placed under the kinetic words and clear of the caption pill
-  const L6 = { cx: 540, top: 720, w: 640 };
+  // Why: the crashing laptop is a 664 px hero (the 600 px rule, small enough that the pop and the shake stay inside x 930) placed low, under the kinetic words and clear of the caption pill
+  const L6 = { cx: 540, top: 780, w: 664 };
   S.draw(t => {
     const a = span(t, cCrashed1, cCS1);
     if (a < .004) return '';
@@ -215,7 +215,7 @@ SCENES.reel = S => {
     else if (t >= cWindows1 + .15 && t < cBoot) { st = 'boot'; o.k = (t - cWindows1) * 1.6; }   // Why: the spinner is the reboot; the second crash lands on "boot"
     else { o.text = true; o.glitch = .5 + .5 * Math.sin(t * 40); const [bx, by] = shakeAt(t, cBoot, 14); if (t >= cBoot) { dx = bx; dy = by; } }
     const kp = pop(t, cCrashed1, .35);
-    return G(a, G(1, laptop(L6.cx, L6.top, L6.w, st, o), { dx, dy, s: lerp(.92, 1, clamp(kp)), cx: 540, cy: 960 }));
+    return G(a, G(1, laptop(L6.cx, L6.top, L6.w, st, o), { dx, dy, s: lerp(.92, 1, clamp(kp)), cx: 540, cy: 1000 }));
   });
   S.draw(t => kinetic(t, 'CRASHED', cCrashed1, cBoot - .12, 150, COL.coral, 560, 12) + kinetic(t, 'AT BOOT', cBoot, cCS1 - .1, 150, COL.coral, 560, 12));
   S.panel('laptop crashes at boot and again', cCrashed1, cCS1);
@@ -287,7 +287,7 @@ SCENES.reel = S => {
 
   // ================================================================ 9. "The lesson? Roll out to a few machines first.": staged rollout, three rings
   // Why: radii 70, 180 and 300 make the outer ring 600 px across (the hero rule) and keep its bottom label above y 1295
-  const RG = { cx: 540, cy: 905, r: [70, 180, 300] };
+  const RG = { cx: 540, cy: 928, r: [70, 180, 300] };
   S.draw(t => {
     const a = span(t, cThe2, cEnd);
     if (a < .004) return '';
@@ -313,6 +313,8 @@ SCENES.reel = S => {
   S.panel('staged rollout, 1 then 100 then everyone', cThe2, cEnd);
 
   // ================================================================ 10. end card
-  O.endCard({ part: 1, next: ['<span style="color:#E8D2FF">Next:</span> Facebook vanished', 'for 6 hours'], followText: 'Follow for part 2', cEnd, cPart: cPart2 - .1, cNext: cue('biggest'), cUrl: cEver, cFollow });
+  // Why: the blue-screen laptop of frame 0, small, so the loop back to frame 0 reads as the same picture (no text: it is under 48 px)
+  const endHero = laptop(540, 14, 170, 'crash', {});
+  O.endCard({ hero: endHero, part: 1, next: ['<span style="color:#E8D2FF">Next:</span> Facebook vanished', 'for 6 hours'], followText: 'Follow for part 2', cEnd, cPart: cPart2 - .1, cNext: cue('biggest'), cUrl: cEver, cFollow });
   S.panel('end card: series, part 1/10, next, follow', cEnd, S.TOTAL + 1);
 };

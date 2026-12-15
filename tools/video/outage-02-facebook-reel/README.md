@@ -15,7 +15,7 @@ be regenerated: never run `prep_words.js`, never call ElevenLabs for this reel. 
 Facts: only the Meta Engineering post of 5 Oct 2021 as listed in the PREPRODUCTION table (a routine command to assess backbone
 capacity took down all backbone connections; the audit tool's bug let it through; the DNS servers withdrew when they could not reach the
 data centers; internal tools failed too; engineers went on-site, with extra time for secure access; about six hours). Nothing about badges
-or doors that did not work (press reports, not Meta). The three app tiles are generic rounded tiles with plain text (no logos). The globe
+or doors that did not work (press reports, not Meta). The three app rows are generic rounded rows with a plain glyph and text (no logos). The globe
 dots are illustrative data-center places, not named sites. No mocking.
 
 ```
@@ -25,7 +25,7 @@ render/
   scenes/outage.js       shared with reel 1: series tag (2/10), end card, date card, palette, motion helpers, laptop, person, shield
   scenes/reel.js         this reel; every time in it is a word cue. Beat by beat, with its first word and time:
                            1 hook     frame 0 (= the cover): series tag, "Facebook vanished for 6 hours" (vanished coral), three flickering generic
-                                      tiles. The hour counter runs 0 to 6 and lands on "hours" 0.64; the tiles grey out on "Facebook" 1.52,
+                                      rows. The hour counter runs 0 to 6 and lands on "hours" 0.64; the rows grey out on "Facebook" 1.52,
                                       "Instagram" 2.24, "WhatsApp" 3.04 and dissolve on "vanished" 3.84; tag "gone from the internet" on "internet" 4.80
                            2 date     "October" 5.60, "4" 6.16, "2021" 6.76, tag "about 6 hours offline"
                            3 command  "A routine" 8.04 a terminal; ROUTINE 8.16; the command `check backbone capacity` types from "went" 9.04;
@@ -66,7 +66,7 @@ only in beat 4 and stays at least 600 px wide with every arc inside y 1307.
 
 Checked every 0.1 s by `--audit`: every visible text is inside x 60-1020, y 250-1480 and at least 48 px, and every drawn shape stays
 out of the right 150 px (x 930), the top 250 px and at least 24 px above the caption pill. The hero of each beat is at least 600 px wide
-(tiles row 780, terminal 780, globe 604, lane 780, server rows 700+, phone book 780, laptop 640, scene 780, rings of beat 9 780).
+(app rows 600, terminal 780, globe 604, lane 780, server rows 700+, phone book 780, laptop 670, scene 780, rings of beat 9 780).
 Kinetic words leave in 3 frames, counters land on their spoken word, the caption pill is hidden for the hook and the end card.
 
 ## Rebuild

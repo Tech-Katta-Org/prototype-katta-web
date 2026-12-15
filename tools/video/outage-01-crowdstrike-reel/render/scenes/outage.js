@@ -114,7 +114,8 @@ window.OUTAGE = S => {
     if (t >= o.cDay) { const rk = cyc(t, o.cDay, 1.1); s += ring(540, CY + 360, 110 + 120 * ease.o3(rk), COL.lilac, 6, (1 - rk) * .7); }   // Why: the ring stops at r 230 so it never crosses the month header (bottom y 670) or the card's bottom edge
     const tw = W(o.tag, 48, { w: 600 }) + 44;
     s += G(clamp(kt * 2), tag(540 - tw / 2, 1168, o.tag, COL.indigo, COL.lilac, 48, { stroke: o.stroke || COL.coral }), { s: grow(kt), cx: 540, cy: 1209, dy: 24 * (1 - clamp(kt)) });
-    return G(A, s, { s: lerp(.96, 1, clamp(kc)), cx: 540, cy: 840 });
+    // Why: the card sits 48 px lower so it is centred between the series tag and the caption pill (the lower third was empty); the tag still ends above y 1307
+    return G(A, s, { s: lerp(.96, 1, clamp(kc)), cx: 540, cy: 840, dy: 48 });
   };
 
   // ================================================================ kinetic words (the beat's key words, huge, then gone)
@@ -148,10 +149,12 @@ window.OUTAGE = S => {
     const row = (html, top, extra = '') => S.mk(html, `left:0;width:1080px;top:${top}px;text-align:center;${extra}`, E);
     const wm = row(mark(76, 56), 256, 'display:flex;justify-content:center;align-items:center;gap:20px');
     const title = row('<div style="font:700 104px/.98 var(--sans);letter-spacing:-.03em;color:#E8D2FF;white-space:nowrap">BIGGEST<br>OUTAGES EVER</div>', 360);
-    const part = row(`<span style="display:inline-block;padding:10px 40px 14px;border-radius:999px;background:#2C3355;border:3px solid #7E86B8;color:#fff;font:700 64px/1 var(--sans);letter-spacing:.04em;white-space:nowrap">PART ${o.part}/10</span>`, 636);
-    const nextEl = row(o.next.map(l => `<div style="font:700 54px/1.2 var(--sans);color:#fff;white-space:nowrap">${l}</div>`).join(''), 790);
-    const follow = row(`<span style="display:inline-flex;align-items:center;padding:14px 52px 16px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 60px/1 var(--sans);white-space:nowrap">${o.followText}</span>`, 1000);
-    const url = row('<div style="font:600 84px/1 var(--sans);letter-spacing:-.04em;white-space:nowrap">tech.katta.cc</div>', 1150);
+    const part = row(`<span style="display:inline-block;padding:10px 40px 14px;border-radius:999px;background:#2C3355;border:3px solid #7E86B8;color:#fff;font:700 64px/1 var(--sans);letter-spacing:.04em;white-space:nowrap">PART ${o.part}/10</span>`, 600);
+    const nextEl = row(o.next.map(l => `<div style="font:700 54px/1.2 var(--sans);color:#fff;white-space:nowrap">${l}</div>`).join(''), 726);
+    // Why: frame 0's hero returns small between the teaser and the Follow pill, so the loop from the last frame to frame 0 reads as the same picture coming back (o.hero is an svg string drawn in a 1080 x 150 box, centred on x 540)
+    const hero = o.hero ? row(`<svg width="1080" height="150" viewBox="0 0 1080 150" style="display:block">${o.hero}</svg>`, 880) : null;
+    const follow = row(`<span style="display:inline-flex;align-items:center;padding:14px 52px 16px;border-radius:999px;background:var(--light);color:var(--light-ink);font:700 60px/1 var(--sans);white-space:nowrap">${o.followText}</span>`, 1050);
+    const url = row('<div style="font:600 84px/1 var(--sans);letter-spacing:-.04em;white-space:nowrap">tech.katta.cc</div>', 1180);
     // Why: the lines must fit 800 px (x 140-940), clear of the right 150 px, whatever the teaser's length
     nextEl.querySelectorAll('div').forEach(d => { d.style.display = 'inline-block'; const z = parseFloat(getComputedStyle(d).fontSize), tw = d.getBoundingClientRect().width; if (tw > 800) d.style.fontSize = Math.floor(z * 800 / tw) + 'px'; d.style.display = 'block'; });
     S.each(t => {
@@ -161,6 +164,7 @@ window.OUTAGE = S => {
       // Why: each ask lands on its own spoken words (part, then the teaser, then Follow), so the card keeps changing while the voice runs
       const at = (el, c, rise = 28) => { const k = pop(t, c, .4); el.style.opacity = clamp(k).toFixed(3); el.style.transform = `translateY(${((1 - k) * rise).toFixed(1)}px)`; };
       at(title, o.cEnd + .1); at(part, o.cPart); at(nextEl, o.cNext); at(follow, o.cFollow);
+      if (hero) at(hero, o.cEnd + .25, 20);   // Why: the hero lands right after the title, early enough that the card is never bare
       const k = pop(t, o.cUrl !== undefined ? o.cUrl : o.cEnd + .3, .4); url.style.opacity = clamp(k).toFixed(3);
       // a small bounce keeps the Follow pill alive for the last seconds
       follow.style.transform += ` scale(${(1 + .03 * Math.sin((t - o.cFollow) * 6) * clamp(pop(t, o.cFollow, .4))).toFixed(4)})`;
