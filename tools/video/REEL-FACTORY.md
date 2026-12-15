@@ -60,6 +60,7 @@ What each 5-hour run does (all of it subject to the usage gate):
        - When the 5-hour window reaches 0.95, stop and schedule `send_later` at its `resetsAt` plus 3 minutes, with "resume the factory: continue <reel> from <step>". When the weekly window reaches 0.95, do the same at the weekly `resetsAt`.
        - A posting slot missed during a limit is posted on resume, but never within 2 hours of another post.
      - **Use the window, don't waste it.** Usage left in a 5-hour window is lost at its reset. When the 5-hour window is under 0.95 shortly before its reset and the weekly pace allows, use it to build ahead: keep at least 3 article reels `ready`.
+     - **Weekly pace** (2026-12-15): a reel costs about 5% of the weekly window. When the stock of `ready` article reels covers the days until the weekly reset (2 a day), build only the daily news reel and save the rest of the week for it, so the 95% line is never hit before the reset.
      - Put both figures in the two-line report to the owner. They go in chat only, never in a repo.
 
 1. **Post** (the posting task at 12:37, 18:37 and 21:37 IST only). Take the first `ready` row of `REEL-QUEUE.md`.
