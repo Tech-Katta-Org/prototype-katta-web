@@ -118,9 +118,14 @@ export const mergeDrafts = (account, anon, signedIn) => {
   return out
 }
 
-// True when the signed-out draft still holds work that was not taken into the account's record (a half it edited that mergeDrafts
-// skipped), so its :anon key must stay until a later load can merge it. Pure, so the keep-or-clear rule is a test.
-export const draftLeftOver = (anon, took) => Boolean(anon) && ['canvas', 'answer'].some((n) => anon.edited[n] && !took[n])
+// What stays of the signed-out draft after a merge: null when nothing is left to keep (clear the :anon key), else the draft with
+// every half that was taken marked not edited. A half left edited would be laid over the account's record again on every later
+// load and raise a conflict for work the account already holds; only the halves mergeDrafts skipped (an edited half the account
+// also had unsynced edits for) remain edited, to be merged once the account's half is synced. Pure, so the rule is a test.
+export const remainingDraft = (anon, took) => {
+  if (!anon || !['canvas', 'answer'].some((n) => anon.edited[n] && !took[n])) return null
+  return { ...anon, edited: { canvas: anon.edited.canvas && !took.canvas, answer: anon.edited.answer && !took.answer } }
+}
 
 // A save that finished after its page was left: record its version and saved marker in the stored record WITHOUT trusting a
 // stored content that a remounted page may already have changed. `current` is the half's comparable text as stored; the record is

@@ -6,7 +6,7 @@ import * as api from '../api.js'
 import { onBeforeSignOut } from '../auth.jsx'
 import { createSaver, loadRetryDelay, planLoad } from '../autosave.js'
 import { emptyDoc, fingerprint, normalise, saveableBytes, toSaveable, LIMITS } from '../canvas/doc.js'
-import { clearLocal, draftLeftOver, markSaved, mergeDrafts, readLocal, usableRecord, writeLocal } from './local.js'
+import { clearLocal, markSaved, mergeDrafts, readLocal, remainingDraft, usableRecord, writeLocal } from './local.js'
 
 // slug -> the flush of the page just left (see cleanup); a page for the same slug waits for it before reading storage
 const pendingFlush = new Map()
@@ -213,9 +213,12 @@ export const useWorkspace = ({ slug, user, catalog }) => {
           }
         }
         persist()
-        // The signed-out draft is cleared only when every half it edited was taken into this account's record. A half skipped because
-        // the account had its own unsynced edit stays in the :anon record, to be merged on a later load once the account half is synced.
-        if (!draftLeftOver(anon, merged.took)) clearLocal(slug, true)
+        // The signed-out draft now lives in this account's record, except a half skipped because the account had its own unsynced edit:
+        // that half stays in the :anon record (taken halves marked not edited, so they are not laid over the account again) and is
+        // merged on a later load once the account's half is synced. Nothing left means the key goes.
+        const left = remainingDraft(anon, merged.took)
+        if (left) writeLocal(slug, left, true)
+        else clearLocal(slug, true)
         setCanvasState(ctx.canvas)
         setAnswerState(ctx.answer)
         if (Object.keys(pending).length > 0) setConflict(pending)
@@ -227,9 +230,15 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     const earlier = pendingFlush.get(slug)
     if (earlier) {
       // settles either way (a failed flush must not leave the page loading forever)
+      // and a flush that hangs must not either: after 4 s the page starts anyway (a late save still lands through markSaved)
+      let started = false
       const go = () => {
-        if (!ctx.dead) begin()
+        clearTimeout(ctx.waitTimer)
+        if (started || ctx.dead) return
+        started = true
+        begin()
       }
+      ctx.waitTimer = setTimeout(go, 4000)
       void earlier.then(go, go)
     } else {
       begin()
@@ -263,6 +272,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       window.removeEventListener('online', onOnline)
       offBeforeSignOut()
       clearTimeout(ctx.retry)
+      clearTimeout(ctx.waitTimer)
       // Moving to another page inside the app: save what is waiting now (the page is alive, so no keepalive is needed). The saver
       // is disposed only after the flush settles: disposing at once would make flush send nothing and drop the answer of a save
       // that is already out, leaving a stale version in the stored record.
@@ -329,7 +339,9 @@ export const useWorkspace = ({ slug, user, catalog }) => {
   // "Start over": the caller confirms; this clears the server's row (signed in) and this device's copy
   const startOver = useCallback(async () => {
     const ctx = ctxRef.current
-    if (!ctx) return
+    // refused until the page has begun (it may still be waiting for the previous page's flush): there is nothing loaded to clear,
+    // and clearing storage now would race that flush's late write. The button is also disabled outside the 'ready' phase.
+    if (!ctx || !ctx.persist) return
     // Saves that are out must finish first and nothing new may start: a save landing after the DELETE would recreate the row, and
     // the next save of the fresh start would meet a version conflict it did not cause.
     if (ctx.saver) await ctx.saver.quiesce()

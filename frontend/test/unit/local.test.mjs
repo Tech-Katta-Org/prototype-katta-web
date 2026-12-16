@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { draftLeftOver, markSaved, mergeDrafts, purgeUserRecords, usableRecord } from '../../src/problem/local.js'
+import { markSaved, mergeDrafts, remainingDraft, purgeUserRecords, usableRecord } from '../../src/problem/local.js'
 
 // a minimal localStorage stand-in with the same key/length/getItem/removeItem surface
 const fakeStorage = (entries) => {
@@ -91,14 +91,21 @@ test('draft overlay reports which halves of the signed-out draft it took', () =>
   assert.deepEqual(mergeDrafts(account(), null, true).took, { canvas: false, answer: false })
 })
 
-test('the signed-out draft is kept only while a half it edited was left out of the merge', () => {
-  // the account has its own unsynced answer, so the draft's answer was skipped: keep the draft for a later load
-  const skipped = mergeDrafts(account({ edited: { canvas: false, answer: true } }), anon(), true)
-  assert.equal(draftLeftOver(anon(), skipped.took), true)
-  // everything it edited was taken: nothing left to lose, clear it
-  assert.equal(draftLeftOver(anon(), mergeDrafts(account(), anon(), true).took), false)
-  // a skipped half the draft never edited is not work, so it does not keep the draft
+test('a partly merged signed-out draft keeps only the halves that were skipped, marked as the only ones still edited', () => {
+  // the account has its own unsynced answer, so the draft's answer was skipped; its canvas was taken
+  const merged = mergeDrafts(account({ edited: { canvas: false, answer: true } }), anon(), true)
+  const left = remainingDraft(anon(), merged.took)
+  assert.deepEqual(left.edited, { canvas: false, answer: true }) // the taken canvas must not be laid over the account again
+  assert.equal(left.answer, 'anon') // the skipped half's content is kept
+  // a later load, once the account's answer is synced, takes the answer and nothing else
+  const later = mergeDrafts(account({ canvas: { v: 1, anon: true } }), left, true)
+  assert.deepEqual(later.took, { canvas: false, answer: true })
+  assert.equal(later.answer, 'anon')
+})
+
+test('nothing is left of the draft when every half it edited was taken, or when it edited nothing', () => {
+  assert.equal(remainingDraft(anon(), mergeDrafts(account(), anon(), true).took), null)
   const d = anon({ edited: { canvas: true, answer: false } })
-  assert.equal(draftLeftOver(d, mergeDrafts(account({ edited: { canvas: false, answer: true } }), d, true).took), false)
-  assert.equal(draftLeftOver(null, { canvas: false, answer: false }), false)
+  assert.equal(remainingDraft(d, mergeDrafts(account({ edited: { canvas: false, answer: true } }), d, true).took), null)
+  assert.equal(remainingDraft(null, { canvas: false, answer: false }), null)
 })
