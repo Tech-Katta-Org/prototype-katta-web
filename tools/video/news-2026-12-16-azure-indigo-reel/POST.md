@@ -1,6 +1,6 @@
 # Instagram post: "287 IndiGo flights cancelled. The cause was Azure." reel (News, recovery)
 
-State: ready-for-review
+State: posted
 
 The reel `out/news-2026-12-16-azure-indigo-reel.mp4` (1080x1920, 36.9 s) and its cover `out/cover.png` (frame 0). Also works on
 YouTube Shorts and LinkedIn. The voice is the real ElevenLabs voice (Ava). It is a news reel; the facts come from the Azure
