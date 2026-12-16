@@ -1,0 +1,205 @@
+// contract: boots the harness (the REAL API app on an in-memory MongoDB) and drives it through src/api.js only, so what the
+// frontend sends and expects is proved against what the API really does. Run with: npm run test:contract
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import * as api from '../src/api.js'
+import * as d from '../src/canvas/doc.js'
+import { buildCatalog } from '../src/canvas/catalog.js'
+import { DEV_ORIGIN, startHarness } from '../dev/harness.mjs'
+import { hasApi, skipNoApi } from './helpers.mjs'
+
+let harness
+// one cookie jar per "browser", so two of them can be two devices of the same person
+const makeBrowser = () => {
+  const jar = new Map()
+  return async (url, init = {}) => {
+    const headers = { ...(init.headers || {}) }
+    // a page on the dev origin sends its Origin on writes; the API refuses a write without it
+    if (init.method && init.method !== 'GET') headers.Origin = DEV_ORIGIN
+    if (jar.size) headers.Cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
+    const res = await fetch(url, { ...init, headers })
+    for (const line of res.headers.getSetCookie()) {
+      const [pair, ...attrs] = line.split(';')
+      const [name, ...rest] = pair.split('=')
+      const expired = attrs.some((a) => /^\s*(max-age=0|expires=thu, 01 jan 1970)/i.test(a))
+      if (expired || rest.join('=') === '') jar.delete(name.trim())
+      else jar.set(name.trim(), rest.join('='))
+    }
+    return res
+  }
+}
+const asBrowser = (browser) => api.configure({ base: harness.url, fetch: browser, onUnauthorized: null })
+
+before(async () => {
+  if (hasApi) harness = await startHarness({ port: 0 })
+})
+after(async () => {
+  if (harness) await harness.close()
+})
+
+const SLUG = 'order-status-updates'
+const t = (name, fn) => test(name, { skip: skipNoApi }, fn)
+
+t('site, problems, one problem with nav and links', async () => {
+  asBrowser(makeBrowser())
+  const site = await api.getSite()
+  assert.equal(typeof site.name, 'string')
+  assert.ok(Array.isArray(site.nav) && site.nav.every((n) => n.href.startsWith('/')))
+  assert.ok(site.counts.problems.total >= 2 && site.counts.articles.total >= 1)
+
+  const all = (await api.getProblems()).problems
+  assert.deepEqual(all.map((p) => p.number), [...all.map((p) => p.number)].sort((a, b) => a - b))
+  const easy = (await api.getProblems({ difficulty: 'easy' })).problems
+  assert.ok(easy.every((p) => p.difficulty === 'easy'))
+  await assert.rejects(api.getProblems({ difficulty: 'nope' }), (e) => e.status === 400 && /difficulty/.test(e.error))
+
+  const first = await api.getProblem(SLUG)
+  assert.equal(first.nav.prev, null)
+  assert.ok(first.nav.next && first.nav.next.slug)
+  assert.ok(first.links.articles.every((a) => a.slug && a.title && a.type))
+  assert.ok(first.links.problems.every((p) => p.slug && typeof p.number === 'number'))
+  assert.ok(first.problem.sections.every((s) => s.id && s.title && Array.isArray(s.blocks)))
+  await assert.rejects(api.getProblem('missing'), (e) => e.status === 404 && e.error === 'Problem not found')
+})
+
+t('articles: list, type filter, one article, unknown', async () => {
+  asBrowser(makeBrowser())
+  const list = (await api.getArticles()).articles
+  assert.ok(list.length >= 1)
+  const concepts = (await api.getArticles({ type: 'concept' })).articles
+  assert.ok(concepts.every((a) => a.type === 'concept'))
+  const { article } = await api.getArticle(list[0].slug)
+  assert.ok(article.sections.every((s) => s.heading && Array.isArray(s.blocks)))
+  assert.ok(Array.isArray(article.related.before) && Array.isArray(article.onTheCloud) && Array.isArray(article.sources))
+  await assert.rejects(api.getArticle('missing'), (e) => e.status === 404)
+})
+
+t('components feed the catalog, and a design built with doc.js can be simulated', async () => {
+  asBrowser(makeBrowser())
+  const data = await api.getComponents()
+  const catalog = buildCatalog(data)
+  assert.ok(data.components.length > 100)
+  assert.ok(catalog.propsOf('client').length > 0)
+  assert.ok(catalog.propsOf('aws.elasticache').length > 0, 'a service resolves to its block settings')
+
+  let doc = d.emptyDoc()
+  doc = d.addNode(doc, 'client', [0, 0]).doc
+  doc = d.addNode(doc, 'server', [8, 0]).doc
+  doc = d.addNode(doc, 'sql-database', [16, 0]).doc
+  doc = d.connect(doc, 'n1', 'n2').doc
+  doc = d.connect(doc, 'n2', 'n3').doc
+  const rps = catalog.propsOf('client').find((p) => p.key === 'rps')
+  doc = d.setNodeProp(doc, 'n1', rps, 5000).doc
+  const result = await api.simulate(d.toSaveable(doc, catalog))
+  assert.deepEqual(Object.keys(result.nodes).sort(), ['n1', 'n2', 'n3'])
+  assert.ok(['ok', 'hot', 'overloaded'].includes(result.nodes.n2.status))
+  assert.equal(typeof result.nodes.n2.utilisation, 'number')
+  assert.ok(result.edges.every((e) => typeof e.rps === 'number'))
+  assert.ok(result.clients.n1 && 'readMs' in result.clients.n1)
+  assert.ok(result.issues.every((i) => i.severity && i.message))
+
+  await assert.rejects(api.simulate({ v: 2, nodes: [], groups: [], edges: [] }), (e) => e.status === 400 && /canvas\.v must be 1/.test(e.error))
+})
+
+t('signed out: personal routes answer 401 and /auth/me is null', async () => {
+  asBrowser(makeBrowser())
+  assert.equal(await api.getMe(), null)
+  await assert.rejects(api.getProgress(), (e) => e.status === 401)
+  await assert.rejects(api.getWorkspace(SLUG), (e) => e.status === 401)
+})
+
+t('dev sign-in, me, progress put/get/delete, sign-out', async () => {
+  asBrowser(makeBrowser())
+  const config = await api.getAuthConfig()
+  assert.equal(config.enabled, true)
+  assert.ok(config.clientId && config.termsVersion)
+  await assert.rejects(api.signInWithGoogle('not-a-dev-token', config.termsVersion), (e) => e.status === 401)
+  await assert.rejects(api.signInWithGoogle('dev:alice', 'wrong-version'), (e) => e.status === 400 && /terms/.test(e.error))
+  const { user } = await api.signInWithGoogle('dev:alice', config.termsVersion)
+  assert.equal(user.email, 'alice@example.com')
+  assert.equal((await api.getMe()).id, user.id)
+
+  assert.deepEqual(await api.getProblemProgress(SLUG), { status: null })
+  const put = await api.putProblemStatus(SLUG, 'solved')
+  assert.equal(put.status, 'solved')
+  assert.equal((await api.getProblemProgress(SLUG)).status, 'solved')
+  await api.putArticleRead((await api.getArticles()).articles[0].slug)
+  const progress = await api.getProgress()
+  assert.equal(progress.problems[SLUG].status, 'solved')
+  assert.equal(Object.keys(progress.articles).length, 1)
+  await assert.rejects(api.putProblemStatus(SLUG, 'bogus'), (e) => e.status === 400)
+  await assert.rejects(api.putProblemStatus('missing', 'solved'), (e) => e.status === 404)
+  assert.equal(await api.deleteProgress('problems', SLUG), null)
+  assert.deepEqual(await api.getProblemProgress(SLUG), { status: null })
+
+  await api.signOut()
+  assert.equal(await api.getMe(), null)
+})
+
+t('workspace: canvas and answer saves, versions, a stale 409 with its body, keepalive, delete', async () => {
+  asBrowser(makeBrowser())
+  const catalog = buildCatalog(await api.getComponents())
+  const { termsVersion } = await api.getAuthConfig()
+  await api.signInWithGoogle('dev:bob', termsVersion)
+
+  assert.deepEqual(await api.getWorkspace(SLUG), { workspace: null })
+  let doc = d.addNode(d.emptyDoc(), 'client', [2, 3]).doc
+  doc = d.addNode(doc, 'aws.elasticache', [10, 3]).doc
+  doc = d.connect(doc, 'n1', 'n2').doc
+  doc = d.setView(doc, { target: [1.005, 0, 2], dist: 25.555, yaw: 0, pitch: 90 }).doc
+  const saveable = d.toSaveable(doc, catalog)
+
+  const c1 = await api.putCanvas(SLUG, saveable, 0)
+  assert.equal(c1.canvas.version, 1)
+  // what comes back is the canonical copy: it fingerprints the same as what was sent, so the page sees no change
+  assert.equal(d.fingerprint(d.normalise(c1.canvas.doc), catalog), d.fingerprint(doc, catalog))
+  const a1 = await api.putAnswer(SLUG, 'my answer', 0)
+  assert.deepEqual([a1.answer.text, a1.answer.version], ['my answer', 1])
+
+  const ws = (await api.getWorkspace(SLUG)).workspace
+  assert.equal(ws.canvas.version, 1)
+  assert.equal(ws.answer.text, 'my answer')
+  assert.equal(ws.canvas.doc.nodes.length, 2)
+
+  // a second device saved first: this one's version is stale and the 409 carries the current copy
+  await api.putAnswer(SLUG, 'theirs', 1)
+  await assert.rejects(api.putAnswer(SLUG, 'mine', 1), (e) => {
+    assert.equal(e.status, 409)
+    assert.equal(e.error, 'version_conflict')
+    assert.equal(e.body.workspace.answer.text, 'theirs')
+    assert.equal(e.body.workspace.answer.version, 2)
+    assert.equal(e.body.workspace.canvas.version, 1)
+    return true
+  })
+  // "keep mine" resends on the server's version
+  assert.equal((await api.putAnswer(SLUG, 'mine', 2)).answer.version, 3)
+  // the keepalive flag is accepted by the request layer and the save works
+  assert.equal((await api.putAnswer(SLUG, 'closing', 3, { keepalive: true })).answer.version, 4)
+
+  // a refused canvas names its path
+  await assert.rejects(api.putCanvas(SLUG, { ...saveable, nodes: [{ id: 'n1', component: 'nope', pos: [0, 0, 0] }] }, 1), (e) => e.status === 400 && /nodes\[0\]\.component/.test(e.error))
+
+  assert.equal(await api.deleteWorkspace(SLUG), null)
+  assert.deepEqual(await api.getWorkspace(SLUG), { workspace: null })
+  await api.signOut()
+})
+
+t('two devices of one person: the second sees the first one\'s save', async () => {
+  const first = makeBrowser()
+  const { termsVersion } = await (asBrowser(first), api.getAuthConfig())
+  await api.signInWithGoogle('dev:carol', termsVersion)
+  await api.putAnswer(SLUG, 'from device one', 0)
+  const second = makeBrowser()
+  asBrowser(second)
+  await api.signInWithGoogle('dev:carol', termsVersion)
+  assert.equal((await api.getWorkspace(SLUG)).workspace.answer.text, 'from device one')
+})
+
+t('account deletion needs the phrase and then signs out', async () => {
+  asBrowser(makeBrowser())
+  const { termsVersion } = await api.getAuthConfig()
+  await api.signInWithGoogle('dev:dave', termsVersion)
+  await assert.rejects(api.deleteAccount('please'), (e) => e.status === 400)
+  assert.equal(await api.deleteAccount('delete my account'), null)
+  assert.equal(await api.getMe(), null)
+})

@@ -1,0 +1,17 @@
+// Why this file: it publishes the renovated frontend as a static-assets-only Worker, served at
+// https://prototype.katta.cc/p/renovate/ (prototype.katta.cc is for experiments, so this never touches the production site).
+// - No `main`: there is no Worker code, only files, so the Worker is just the host for dist/.
+// - No `routes`: the route prototype.katta.cc/p/renovate* is created once outside wrangler, so a deploy cannot move it.
+// - workers_dev is off so the build is not also reachable on a *.workers.dev address that the API's CORS would not allow.
+// - single-page-application fallback: a deep link such as /p/renovate/problems/x has no file, so the Worker answers it with
+//   dist/index.html (copied there by `npm run build:renovate`) and the in-page router shows the right page.
+{
+  "name": "prototype-renovate",
+  "account_id": "d557de60b036188e71f945e0dad18d36",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "../dist",
+    "not_found_handling": "single-page-application"
+  }
+}

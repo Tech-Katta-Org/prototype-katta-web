@@ -1,6 +1,0 @@
-node_modules
-dist
-*.tsbuildinfo
-dist-*
-test-results
-playwright-report

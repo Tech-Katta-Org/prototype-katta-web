@@ -1,26 +1,125 @@
-// All site content comes from the API (backend/src/content). VITE_API_BASE points a local build at
-// a local API (e.g. VITE_API_BASE=http://127.0.0.1:5000 npm run dev).
-export const API=(import.meta.env?.VITE_API_BASE||"https://prototype-api.katta.cc").replace(/\/$/,"");
-const cache=new Map();
-// After a deploy, a tab opened earlier may ask for a chunk (the Lab, a figure) that no longer exists.
-// Vite reports that as "vite:preloadError"; reload once to get the new build instead of an error.
-// The reload is remembered for a minute so a real outage can't cause a reload loop.
-try{addEventListener("vite:preloadError",e=>{let last=0;try{last=Number(sessionStorage.getItem("tk-reloaded"))||0}catch{}
-if(Date.now()-last<60000)return;e.preventDefault();try{sessionStorage.setItem("tk-reloaded",String(Date.now()))}catch{}location.reload()})}catch{}
-// GET a JSON path once per page load; retries once on network errors and 5xx, gives up after 8 s.
-// The text behind the sign-in (a full article, the Lab catalogue, a solution, the 3D stories) depends on who asks: it is fetched with
-// the session cookie. If the browser refuses the credentialed request (a site the API doesn't list, such as a preview), the same
-// request is made without it and returns the public part. After anyone signs in or out these are forgotten and asked again.
-export const GATED=/^\/v1\/(lab|stories|articles\/[^?]+)$/;
-export const forgetGated=()=>{for(const k of [...cache.keys()])if(GATED.test(k))cache.delete(k)};
-try{addEventListener("tk-identity",forgetGated)}catch{}
-export async function fetchApi(path,init={}){if(globalThis.tkGet?.api===API&&(!init.method||init.method==="GET")&&!init.body)return globalThis.tkGet(path,{signal:init.signal});if(GATED.test(path)){try{return await fetch(API+path,{...init,credentials:"include"})}catch(e){if(e?.name==="AbortError")throw e}}return fetch(API+path,init)}
-export function getJSON(path,{timeout=8000,retries=1}={}){
-if(cache.has(path))return cache.get(path);
-const p=(async()=>{let err;for(let i=0;i<=retries;i++){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),timeout);
-try{const r=await fetchApi(path,{signal:ctl.signal});if(r.ok){const body=await r.json();
-// signed out, the Lab catalogue is only its public part; the design canvas of a free problem needs the engine (no article text, no challenge hints)
-if(path==="/v1/lab"&&body?.locked){const e=await fetchApi("/v1/lab/engine",{signal:ctl.signal});if(e.ok)return await e.json()}return body}err=Object.assign(new Error(`HTTP ${r.status}`),{status:r.status});if(r.status<500)break}
-catch(e){err=e}finally{clearTimeout(t)}if(i<retries)await new Promise(res=>setTimeout(res,600))}
-cache.delete(path);throw err})();
-cache.set(path,p);return p}
+// api: the only place that calls fetch. One wrapper (JSON, cookies, errors) and one function per route,
+// so a route change is one edit here and components never build URLs or parse error bodies.
+
+// An error the API answered with (or a network failure, status 0), carrying what the UI needs to react:
+// the status for branching (401, 409, 429), the API's own `error` text to show, Retry-After for 429, the body for 409.
+export class ApiError extends Error {
+  constructor(status, error, { retryAfter = null, body = null } = {}) {
+    super(error)
+    this.name = 'ApiError'
+    this.status = status
+    this.error = error
+    this.retryAfter = retryAfter
+    this.body = body
+  }
+
+  // a failed network call is not the server's answer, and the UI treats it differently (work stays on this device)
+  get isNetwork() {
+    return this.status === 0
+  }
+}
+
+// Module settings, changed only through configure(): the base lets a build call another origin, and the injectable fetch
+// lets tests drive these functions without a browser or a global.
+let base = ''
+let fetchImpl = (...args) => globalThis.fetch(...args)
+// who to tell about a 401 on a personal route, so the header can flip to signed out wherever it happened
+let onUnauthorized = null
+
+export const configure = (opts = {}) => {
+  if (opts.base !== undefined) base = String(opts.base).replace(/\/+$/, '')
+  if (opts.fetch) fetchImpl = opts.fetch
+  if (opts.onUnauthorized !== undefined) onUnauthorized = opts.onUnauthorized
+}
+
+// builds /v1/x?a=b and leaves out empty values, so callers can pass an unset filter without checks
+const withQuery = (path, query) => {
+  const pairs = Object.entries(query || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
+  if (pairs.length === 0) return path
+  return `${path}?${new URLSearchParams(pairs).toString()}`
+}
+
+// Retry-After is whole seconds; anything else (a date, junk) is not worth guessing at
+const parseRetryAfter = (value) => {
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 0 ? Math.ceil(n) : null
+}
+
+// One request. `keepalive` is only for the save sent while the page closes. Returns the parsed JSON, or null for 204.
+export const request = async (method, path, { body, query, keepalive = false } = {}) => {
+  const init = { method, credentials: 'include', headers: { Accept: 'application/json' } }
+  if (body !== undefined) {
+    init.headers['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(body)
+  }
+  if (keepalive) init.keepalive = true
+
+  let res
+  try {
+    res = await fetchImpl(base + withQuery(path, query), init)
+  } catch {
+    // fetch rejects only when no answer came at all (offline, refused, aborted)
+    throw new ApiError(0, 'Network error: could not reach the server')
+  }
+
+  // 204 and empty bodies are normal answers (sign-out, delete); anything else not JSON is read as an error text below
+  let data = null
+  if (res.status !== 204) {
+    try {
+      data = await res.json()
+    } catch {
+      data = null
+    }
+  }
+
+  if (res.status >= 400) {
+    const text = (data && typeof data.error === 'string' && data.error) || res.statusText || `Request failed (${res.status})`
+    // /v1/me is the personal area, so a 401 there means the session ended; /v1/auth/me answering 401 is just "not signed in"
+    if (res.status === 401 && path.startsWith('/v1/me') && onUnauthorized) onUnauthorized()
+    throw new ApiError(res.status, text, { retryAfter: parseRetryAfter(res.headers?.get?.('Retry-After')), body: data })
+  }
+  return data
+}
+
+const slugPath = (slug) => encodeURIComponent(slug)
+
+// ---- public content ----
+export const getSite = () => request('GET', '/v1/site')
+export const getArticles = ({ type } = {}) => request('GET', '/v1/articles', { query: { type } })
+export const getArticle = (slug) => request('GET', `/v1/articles/${slugPath(slug)}`)
+export const getProblems = ({ difficulty } = {}) => request('GET', '/v1/problems', { query: { difficulty } })
+export const getProblem = (slug) => request('GET', `/v1/problems/${slugPath(slug)}`)
+export const getComponents = () => request('GET', '/v1/components')
+export const simulate = (canvas) => request('POST', '/v1/simulate', { body: { canvas } })
+
+// ---- sign-in ----
+export const getAuthConfig = () => request('GET', '/v1/auth/config')
+export const signInWithGoogle = (credential, termsAccepted) => request('POST', '/v1/auth/google', { body: { credential, termsAccepted } })
+// a 401 here is the normal "nobody is signed in", so it becomes null instead of an error
+export const getMe = async () => {
+  try {
+    return (await request('GET', '/v1/auth/me')).user
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return null
+    throw err
+  }
+}
+export const signOut = () => request('POST', '/v1/auth/signout')
+export const signOutAll = () => request('POST', '/v1/auth/signout-all')
+// the phrase is the API's guard against an accidental call, so the caller passes what the person typed
+export const deleteAccount = (confirm) => request('DELETE', '/v1/me', { body: { confirm } })
+
+// ---- progress ----
+export const getProgress = () => request('GET', '/v1/me/progress')
+export const getProblemProgress = (slug) => request('GET', `/v1/me/progress/problems/${slugPath(slug)}`)
+export const putArticleRead = (slug) => request('PUT', `/v1/me/progress/articles/${slugPath(slug)}`, { body: { status: 'read' } })
+export const putProblemStatus = (slug, status) => request('PUT', `/v1/me/progress/problems/${slugPath(slug)}`, { body: { status } })
+export const deleteProgress = (kind, slug) => request('DELETE', `/v1/me/progress/${kind}/${slugPath(slug)}`)
+
+// ---- the problem workspace (two halves with their own versions) ----
+export const getWorkspace = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/workspace`)
+export const putCanvas = (slug, canvas, version, opts) =>
+  request('PUT', `/v1/me/problems/${slugPath(slug)}/workspace/canvas`, { body: { canvas, version }, ...opts })
+export const putAnswer = (slug, answer, version, opts) =>
+  request('PUT', `/v1/me/problems/${slugPath(slug)}/workspace/answer`, { body: { answer, version }, ...opts })
+export const deleteWorkspace = (slug) => request('DELETE', `/v1/me/problems/${slugPath(slug)}/workspace`)

@@ -1,0 +1,87 @@
+// geometry: the 2D top-down maths of the canvas (world units <-> screen pixels, arrows, hit tests). Pure, so it is
+// unit-tested and the SVG component only draws what this returns.
+//
+// World coordinates are the document's: x runs right, z runs down the screen, y (height) is ignored in 2D.
+
+// a part is drawn as a 6 x 3 box centred on its pos: big enough to read a label, small enough that 200 fit on a screen
+export const NODE_W = 6
+export const NODE_H = 3
+
+// pixels per world unit at distance 1 chosen so the default distance of 30 gives 20 px per unit
+const PX_AT_DIST_1 = 600
+// the closest and farthest zoom; the server accepts dist in (0, 1000]
+export const MIN_DIST = 4
+export const MAX_DIST = 1000
+
+export const DEFAULT_VIEW = { target: [0, 0, 0], dist: 30, yaw: 0, pitch: 90 }
+
+export const clampDist = (d) => Math.min(MAX_DIST, Math.max(MIN_DIST, d))
+// zoom is the one number that changes with the wheel; distance is how the saved document stores it
+export const pxPerUnit = (dist) => PX_AT_DIST_1 / dist
+
+// the point of the plane under a pixel of the canvas element (size = its width and height)
+export const toWorld = (view, size, px, py) => {
+  const s = pxPerUnit(view.dist)
+  return [view.target[0] + (px - size.w / 2) / s, view.target[2] + (py - size.h / 2) / s]
+}
+
+// A wheel step zooms toward the pointer: the world point under the pointer stays under it, which feels like a map.
+export const zoomAt = (view, size, px, py, factor) => {
+  const [wx, wz] = toWorld(view, size, px, py)
+  const dist = clampDist(view.dist * factor)
+  const s = pxPerUnit(dist)
+  return { ...view, dist, target: [wx - (px - size.w / 2) / s, view.target[1], wz - (py - size.h / 2) / s] }
+}
+
+// dragging the background by (dx, dy) pixels moves the picture with the pointer, so the target moves the other way
+export const panBy = (view, dxPx, dyPx) => {
+  const s = pxPerUnit(view.dist)
+  return { ...view, target: [view.target[0] - dxPx / s, view.target[1], view.target[2] - dyPx / s] }
+}
+
+// A camera that shows everything (used when a canvas has no saved view yet, and not stored until the person moves it).
+export const fitView = (doc, size) => {
+  const boxes = []
+  for (const n of doc.nodes) boxes.push([n.pos[0] - NODE_W / 2, n.pos[2] - NODE_H / 2, n.pos[0] + NODE_W / 2, n.pos[2] + NODE_H / 2])
+  for (const g of doc.groups) boxes.push([g.pos[0] - g.size[0] / 2, g.pos[2] - g.size[1] / 2, g.pos[0] + g.size[0] / 2, g.pos[2] + g.size[1] / 2])
+  if (boxes.length === 0 || !size.w || !size.h) return DEFAULT_VIEW
+  const minX = Math.min(...boxes.map((b) => b[0]))
+  const minZ = Math.min(...boxes.map((b) => b[1]))
+  const maxX = Math.max(...boxes.map((b) => b[2]))
+  const maxZ = Math.max(...boxes.map((b) => b[3]))
+  // 10 % margin; the scale that fits both axes, but never closer than the default (a larger distance is farther away) so one part is not blown up
+  const s = Math.min(size.w / ((maxX - minX) * 1.1 || 1), size.h / ((maxZ - minZ) * 1.1 || 1))
+  const dist = Math.max(clampDist(PX_AT_DIST_1 / s), DEFAULT_VIEW.dist)
+  return { ...DEFAULT_VIEW, dist, target: [(minX + maxX) / 2, 0, (minZ + maxZ) / 2] }
+}
+
+// where the line from a box centre toward (tx, tz) leaves the box, so an arrow ends at the edge of a part, not under it
+export const clipToBox = (cx, cz, tx, tz, w = NODE_W, h = NODE_H) => {
+  const dx = tx - cx
+  const dz = tz - cz
+  if (dx === 0 && dz === 0) return [cx, cz]
+  const t = Math.min(dx === 0 ? Infinity : w / 2 / Math.abs(dx), dz === 0 ? Infinity : h / 2 / Math.abs(dz))
+  return [cx + dx * t, cz + dz * t]
+}
+
+// An arrow between two parts: both ends clipped to the boxes and shifted sideways by half a unit, so A->B and B->A
+// (two-way traffic is two arrows) do not lie on top of each other.
+export const edgeLine = (a, b) => {
+  const [ax, az] = [a.pos[0], a.pos[2]]
+  const [bx, bz] = [b.pos[0], b.pos[2]]
+  const len = Math.hypot(bx - ax, bz - az) || 1
+  const ox = (-(bz - az) / len) * 0.5
+  const oz = ((bx - ax) / len) * 0.5
+  const [x1, z1] = clipToBox(ax, az, bx, bz)
+  const [x2, z2] = clipToBox(bx, bz, ax, az)
+  return { x1: x1 + ox, z1: z1 + oz, x2: x2 + ox, z2: z2 + oz }
+}
+
+// the part under a world point, topmost (last drawn) first
+export const nodeAt = (nodes, x, z) => {
+  for (let i = nodes.length - 1; i >= 0; i -= 1) {
+    const n = nodes[i]
+    if (Math.abs(x - n.pos[0]) <= NODE_W / 2 && Math.abs(z - n.pos[2]) <= NODE_H / 2) return n
+  }
+  return null
+}

@@ -1,0 +1,144 @@
+// Settings: the panel for whatever is selected on the canvas (a part, an arrow or a group). It only calls the pure
+// operations in canvas/doc.js through onChange, so every rule (limits, ranges, loops) lives there.
+import { useEffect, useState } from 'react'
+import * as ops from '../canvas/doc.js'
+
+// A number box that lets the person type freely: the draft text is kept while typing and only a valid value inside the
+// range is committed, so typing "5" on the way to "50" with min 10 does not snap to 10 mid-word. Blur restores the stored value.
+const NumberField = ({ value, min, max, step, onCommit, label }) => {
+  const [draft, setDraft] = useState(String(value))
+  useEffect(() => setDraft(String(value)), [value])
+  const n = Number(draft)
+  const valid = draft.trim() !== '' && Number.isFinite(n) && n >= min && n <= max && (step !== 1 || Number.isInteger(n))
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      value={draft}
+      min={min}
+      max={max}
+      step={step}
+      className={valid ? '' : 'invalid'}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        const v = Number(e.target.value)
+        if (e.target.value.trim() !== '' && Number.isFinite(v) && v >= min && v <= max && (step !== 1 || Number.isInteger(v))) onCommit(v)
+      }}
+      onBlur={() => setDraft(String(value))}
+    />
+  )
+}
+
+// "No group" plus every group, labelled by name or id; `exclude` keeps a group from being offered as its own parent
+const ParentSelect = ({ doc, value, onChange, exclude = new Set(), label }) => (
+  <label className="field">
+    Parent group
+    <select aria-label={label} value={value || ''} onChange={(e) => onChange(e.target.value)}>
+      <option value="">None</option>
+      {doc.groups.filter((g) => !exclude.has(g.id)).map((g) => (
+        <option key={g.id} value={g.id}>{g.label || g.id} ({g.kind})</option>
+      ))}
+    </select>
+  </label>
+)
+
+const PropControl = ({ def, node, onSet }) => {
+  const current = node.props && Object.hasOwn(node.props, def.key) ? node.props[def.key] : def.default
+  if (def.kind === 'bool') {
+    return (
+      <label className="field inline">
+        <input type="checkbox" checked={Boolean(current)} onChange={(e) => onSet(def, e.target.checked)} />
+        {def.title}
+        <span className="muted small"> (default {def.default ? 'on' : 'off'})</span>
+      </label>
+    )
+  }
+  return (
+    <label className="field">
+      <span>
+        {def.title}
+        {def.unit && <span className="muted small"> ({def.unit})</span>}
+      </span>
+      <NumberField value={current} min={def.min} max={def.max} step={def.kind === 'int' ? 1 : 0.01} onCommit={(v) => onSet(def, v)} label={def.title} />
+      <span className="muted small">default {def.default}, range {def.min} to {def.max}</span>
+    </label>
+  )
+}
+
+export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice }) => {
+  if (!selection) return null
+  // runs an operation and shows its refusal (limits, loops) instead of failing silently
+  const apply = (fn) => {
+    let error = null
+    onChange((d) => {
+      const r = fn(d)
+      error = r.error || null
+      return r.doc
+    })
+    onNotice(error)
+  }
+
+  if (selection.type === 'node') {
+    const node = doc.nodes.find((n) => n.id === selection.id)
+    if (!node) return null
+    const comp = catalog.byId.get(node.component)
+    const defs = catalog.propsOf(node.component)
+    return (
+      <div className="settings" data-testid="settings">
+        <h4>{comp ? comp.title : node.component}</h4>
+        <label className="field">
+          Label
+          <input aria-label="Label" value={node.label || ''} maxLength={ops.LIMITS.nodeLabel} onChange={(e) => apply((d) => ops.setNodeLabel(d, node.id, e.target.value))} />
+        </label>
+        <ParentSelect doc={doc} value={node.parent} label="Parent group" onChange={(v) => apply((d) => ops.setNodeParent(d, node.id, v))} />
+        {defs.map((def) => (
+          <PropControl key={def.key} def={def} node={node} onSet={(d, v) => apply((doc2) => ops.setNodeProp(doc2, node.id, d, v))} />
+        ))}
+        <button className="btn danger" onClick={onRemove}>Delete part</button>
+      </div>
+    )
+  }
+
+  if (selection.type === 'edge') {
+    const edge = doc.edges.find((e) => e.from === selection.from && e.to === selection.to)
+    if (!edge) return null
+    return (
+      <div className="settings" data-testid="settings">
+        <h4>Arrow {edge.from} → {edge.to}</h4>
+        <label className="field">
+          Label
+          <input aria-label="Label" value={edge.label || ''} maxLength={ops.LIMITS.edgeLabel} onChange={(e) => apply((d) => ops.setEdgeLabel(d, edge.from, edge.to, e.target.value))} />
+        </label>
+        <button className="btn danger" onClick={onRemove}>Delete arrow</button>
+      </div>
+    )
+  }
+
+  const group = doc.groups.find((g) => g.id === selection.id)
+  if (!group) return null
+  const below = ops.descendantGroups(doc, group.id)
+  return (
+    <div className="settings" data-testid="settings">
+      <h4>Group {group.id}</h4>
+      <label className="field">
+        Kind
+        <select aria-label="Kind" value={group.kind} onChange={(e) => apply((d) => ops.setGroupKind(d, group.id, e.target.value))}>
+          {ops.GROUP_KINDS.map((k) => <option key={k}>{k}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        Label
+        <input aria-label="Label" value={group.label || ''} maxLength={ops.LIMITS.nodeLabel} onChange={(e) => apply((d) => ops.setGroupLabel(d, group.id, e.target.value))} />
+      </label>
+      <div className="field">
+        Size (width × depth)
+        <span className="two">
+          <NumberField value={group.size[0]} min={1} max={ops.LIMITS.coord} step={1} label="Width" onCommit={(v) => apply((d) => ops.setGroupSize(d, group.id, [v, group.size[1]]))} />
+          <NumberField value={group.size[1]} min={1} max={ops.LIMITS.coord} step={1} label="Depth" onCommit={(v) => apply((d) => ops.setGroupSize(d, group.id, [group.size[0], v]))} />
+        </span>
+      </div>
+      <ParentSelect doc={doc} value={group.parent} label="Parent group" exclude={new Set([group.id, ...below])} onChange={(v) => apply((d) => ops.setGroupParent(d, group.id, v))} />
+      <button className="btn danger" onClick={onRemove}>Delete group</button>
+    </div>
+  )
+}
