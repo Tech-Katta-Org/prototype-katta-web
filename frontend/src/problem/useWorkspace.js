@@ -40,16 +40,31 @@ export const useWorkspace = ({ slug, user, catalog }) => {
 
     // ---- what is on this device ----
     // Signed out, a record stamped with an account is not shown or uploaded; signed in, only this account's records and drafts
-    // made while signed out are used (usableRecord). This device may be shared.
-    const rec = usableRecord(readLocal(slug), userId)
+    // made while signed out are used. This device may be shared.
+    // Signed out: only the draft made signed out. Signed in: this account's record, with any half of the signed-out draft that was
+    // edited laid over it (that is the sign-out -> sign-in flow; its halves have no server versions yet, so they are reconciled
+    // against the server like any unsynced edit).
+    const anon = readLocal(slug, true)
+    const rec = userId ? usableRecord(readLocal(slug), userId) : null
     if (rec) {
       ctx.canvas = rec.canvas ? normalise(rec.canvas) : emptyDoc()
       ctx.answer = rec.answer ?? ''
       ctx.edited = { ...rec.edited }
-      // versions and bases only mean something against the same signed-in account
-      if (userId && rec.user === userId) {
-        ctx.versions = { canvas: rec.canvasVersion, answer: rec.answerVersion }
-        ctx.bases = { canvas: rec.canvasBase, answer: rec.answerBase }
+      ctx.versions = { canvas: rec.canvasVersion, answer: rec.answerVersion }
+      ctx.bases = { canvas: rec.canvasBase, answer: rec.answerBase }
+    }
+    if (anon) {
+      if (!userId || anon.edited.canvas) {
+        ctx.canvas = anon.canvas ? normalise(anon.canvas) : emptyDoc()
+        ctx.edited.canvas = anon.edited.canvas
+        ctx.versions.canvas = 0
+        ctx.bases.canvas = ''
+      }
+      if (!userId || anon.edited.answer) {
+        ctx.answer = anon.answer ?? ''
+        ctx.edited.answer = anon.edited.answer
+        ctx.versions.answer = 0
+        ctx.bases.answer = ''
       }
     }
 
@@ -57,6 +72,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
 
     // every edit and every confirmed save lands here first (localStorage before the server, API-DESIGN 3.3)
     const persist = () => {
+      // an account's copy goes under the account's key and a signed-out draft under the :anon key, never over each other
       writeLocal(slug, {
         user: userId,
         canvas: toSaveable(ctx.canvas, catalog),
@@ -66,7 +82,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         answerVersion: ctx.versions.answer,
         canvasBase: ctx.bases.canvas,
         answerBase: ctx.bases.answer,
-      })
+      }, !userId)
     }
     ctx.persist = persist
     // pushes a copy into both the mutable record and React, used when the server's copy replaces ours
@@ -195,6 +211,8 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         }
       }
       persist()
+      // the signed-out draft now lives in this account's record (or was set aside by the person's choice), so it is not offered again
+      clearLocal(slug, true)
       setCanvasState(ctx.canvas)
       setAnswerState(ctx.answer)
       if (Object.keys(pending).length > 0) setConflict(pending)
@@ -219,7 +237,10 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     document.addEventListener('visibilitychange', onHidden)
     window.addEventListener('online', onOnline)
     // signing out ends the session, so what is waiting must be saved first
-    const offBeforeSignOut = onBeforeSignOut(() => (ctx.saver ? ctx.saver.flush() : undefined))
+    const offBeforeSignOut = onBeforeSignOut(() =>
+      // without a saver (the first load failed) nothing could have been sent, so any edit made here is unsaved
+      ctx.saver ? ctx.saver.flush() : { unsaved: ctx.edited.canvas || ctx.edited.answer },
+    )
 
     return () => {
       window.removeEventListener('pagehide', leave)
@@ -287,15 +308,19 @@ export const useWorkspace = ({ slug, user, catalog }) => {
   const startOver = useCallback(async () => {
     const ctx = ctxRef.current
     if (!ctx) return
+    // Saves that are out must finish first and nothing new may start: a save landing after the DELETE would recreate the row, and
+    // the next save of the fresh start would meet a version conflict it did not cause.
+    if (ctx.saver) await ctx.saver.quiesce()
     if (ctx.userId) {
       try {
         await api.deleteWorkspace(ctx.slug)
       } catch (err) {
+        if (ctx.saver) ctx.saver.resume()
         setStatus({ state: 'error', message: (err && err.error) || 'Could not start over' })
         return
       }
     }
-    clearLocal(ctx.slug)
+    clearLocal(ctx.slug, !ctx.userId)
     ctx.edited = { canvas: false, answer: false }
     ctx.versions = { canvas: 0, answer: 0 }
     ctx.bases = { canvas: '', answer: '' }
@@ -305,10 +330,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     setCanvasState(blank)
     setAnswerState('')
     setConflict(null)
-    if (ctx.saver) {
-      ctx.saver.init('canvas', { value: blank, version: 0 })
-      ctx.saver.init('answer', { value: '', version: 0 })
-    }
+    if (ctx.saver) ctx.saver.reset({ canvas: { value: blank, version: 0 }, answer: { value: '', version: 0 } })
   }, [])
 
   return { phase, canvas, answer, setCanvas, setAnswer, status, conflict, resolveConflict, startOver, signedIn: Boolean(userId) }

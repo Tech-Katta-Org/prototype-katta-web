@@ -49,9 +49,9 @@ export const fitView = (doc, size) => {
   const minZ = Math.min(...boxes.map((b) => b[1]))
   const maxX = Math.max(...boxes.map((b) => b[2]))
   const maxZ = Math.max(...boxes.map((b) => b[3]))
-  // 10 % margin; the scale that fits both axes, but never closer than the default so one part is not blown up
+  // 10 % margin; the scale that fits both axes, but never closer than the default (a larger distance is farther away) so one part is not blown up
   const s = Math.min(size.w / ((maxX - minX) * 1.1 || 1), size.h / ((maxZ - minZ) * 1.1 || 1))
-  const dist = Math.min(clampDist(PX_AT_DIST_1 / s), DEFAULT_VIEW.dist)
+  const dist = Math.max(clampDist(PX_AT_DIST_1 / s), DEFAULT_VIEW.dist)
   return { ...DEFAULT_VIEW, dist, target: [(minX + maxX) / 2, 0, (minZ + maxZ) / 2] }
 }
 

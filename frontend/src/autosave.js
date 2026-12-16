@@ -105,9 +105,14 @@ export const createSaver = ({
   // per-half bookkeeping; `blocked` is why autosave of that half is paused (a conflict waits for the person, an error for an edit)
   const s = {}
   for (const name of Object.keys(halves)) {
-    s[name] = { value: null, serialized: '', saved: '', version: 0, dirtySince: null, timer: null, inFlight: false, blocked: null, offline: false, message: '' }
+    s[name] = { value: null, serialized: '', saved: '', version: 0, dirtySince: null, timer: null, inFlight: false, promise: null, blocked: null, offline: false, message: '' }
   }
   let disposed = false
+  // Bumped by reset() (Start over): a response that belongs to an earlier generation describes a workspace that no longer
+  // exists, so it must not set versions or saved markers.
+  let generation = 0
+  // true while Start over is deleting: nothing may be sent, or a save could recreate the row right after the DELETE
+  let paused = false
   // set when a closing-page request went out, so the second event of the same close (visibilitychange then pagehide) sends nothing
   let leaveSent = false
   let lastStatus = ''
@@ -142,7 +147,7 @@ export const createSaver = ({
   const schedule = (name, delayOverride) => {
     const h = s[name]
     stop(h)
-    if (disposed || h.blocked || !isDirty(h)) return
+    if (disposed || paused || h.blocked || !isDirty(h)) return
     const sinceFirst = h.dirtySince === null ? 0 : now() - h.dirtySince
     const delay = delayOverride !== undefined ? delayOverride : Math.max(0, Math.min(DEBOUNCE_MS, MAX_WAIT_MS - sinceFirst))
     h.timer = setTimer(() => {
@@ -152,10 +157,22 @@ export const createSaver = ({
   }
 
   // sends one half if it changed since the last successful save; resolves when the answer is handled
-  const sendNow = async (name, { keepalive = false } = {}) => {
+  const sendNow = (name, opts = {}) => {
     const h = s[name]
     stop(h)
-    if (disposed || h.inFlight || h.blocked === 'conflict' || !isDirty(h)) return
+    if (disposed || paused || h.inFlight || h.blocked === 'conflict' || !isDirty(h)) return Promise.resolve()
+    // the promise is kept so flush() and Start over can wait for the request that is out
+    const p = run(name, opts)
+    h.promise = p
+    p.finally(() => {
+      if (h.promise === p) h.promise = null
+    })
+    return p
+  }
+
+  const run = async (name, { keepalive = false } = {}) => {
+    const h = s[name]
+    const gen = generation
     const sent = h.serialized
     const sentValue = h.value
     h.inFlight = true
@@ -164,7 +181,7 @@ export const createSaver = ({
     publish()
     try {
       const res = await halves[name].send(sentValue, h.version, { keepalive })
-      if (disposed) return
+      if (disposed || gen !== generation) return
       h.inFlight = false
       h.version = res.version
       h.saved = sent
@@ -190,7 +207,7 @@ export const createSaver = ({
         schedule(name)
       }
     } catch (err) {
-      if (disposed) return
+      if (disposed || gen !== generation) return
       h.inFlight = false
       leaveSent = false
       if (h.dirtySince === null) h.dirtySince = now()
@@ -275,16 +292,48 @@ export const createSaver = ({
       this.init(name, { value, version })
     },
 
-    // saves whatever is waiting right now (used when the person leaves the page inside the app)
-    flush() {
-      return Promise.all(Object.keys(s).map((name) => sendNow(name)))
+    // Saves whatever is waiting, for real: waits for requests that are out, then sends what is still dirty (edits made while
+    // a request was out), and repeats until nothing is pending or a send failed. Resolves { unsaved }: true if a half is still
+    // not on the server (offline, refused, conflict), so a caller about to discard local copies can ask first.
+    async flush() {
+      const names = Object.keys(s)
+      // a handful of rounds is plenty (each round only follows edits made during the previous one); the bound stops a typist
+      // from keeping a sign-out waiting forever
+      for (let round = 0; round < 5; round += 1) {
+        await Promise.all(names.map((n) => s[n].promise))
+        const todo = names.filter((n) => isDirty(s[n]) && !s[n].blocked && !s[n].inFlight)
+        if (todo.length === 0) break
+        await Promise.all(todo.map((n) => sendNow(n)))
+        if (todo.some((n) => s[n].offline || s[n].blocked)) break
+      }
+      return { unsaved: names.some((n) => isDirty(s[n])) }
+    },
+
+    // Start over, step 1: stop sending and wait for the requests that are out, so the DELETE that follows cannot be overtaken
+    // by a save that would recreate the row.
+    async quiesce() {
+      paused = true
+      Object.values(s).forEach(stop)
+      await Promise.all(Object.values(s).map((h) => h.promise))
+    },
+    // the DELETE failed: the work is still there, so saving continues
+    resume() {
+      paused = false
+      Object.keys(s).forEach((n) => schedule(n))
+    },
+    // Start over, step 2 (the DELETE worked): a fresh workspace. Anything still answering from before it is ignored.
+    reset(fresh) {
+      generation += 1
+      paused = false
+      for (const [name, init] of Object.entries(fresh)) this.init(name, init)
     },
 
     // The page is closing: ONE keepalive request, the canvas if it changed, otherwise the answer if it changed and fits.
     // The rest is already in localStorage and the next visit saves it. Returns the name sent, or null.
     leave() {
-      if (disposed || leaveSent) return null
-      const wanted = (name) => isDirty(s[name]) && s[name].blocked !== 'conflict'
+      if (disposed || paused || leaveSent) return null
+      // a half whose request is already out is not the one to send: the closing page's single request goes to the other dirty half
+      const wanted = (name) => isDirty(s[name]) && s[name].blocked !== 'conflict' && !s[name].inFlight
       let name = null
       if (wanted('canvas')) name = 'canvas'
       else if (wanted('answer') && byteLength(halves.answer.body(s.answer.value, s.answer.version)) < KEEPALIVE_BODY_LIMIT) name = 'answer'

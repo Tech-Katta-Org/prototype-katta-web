@@ -26,7 +26,7 @@ export const Account = () => {
       // the account is gone, so its local drafts must not stay on this device (signOut below purges too; this covers a failed sign-out call)
       purgeUserRecords(user.id)
       // the account and its session are gone; this only updates the header and leaves the page
-      await signOut(false)
+      await signOut(false, { skipSave: true })
       navigate('/')
     } catch (err) {
       setProblem(errorText(err))

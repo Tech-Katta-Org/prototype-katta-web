@@ -1,9 +1,14 @@
 // local: the browser copy of a problem's workspace (API-DESIGN 3.3: every edit goes to localStorage first, so nothing
-// typed is lost to a closed tab, a dead connection or a keepalive that did not fit). One key per problem holds both halves
-// and the server versions they were last known at.
+// typed is lost to a closed tab, a dead connection or a keepalive that did not fit). One record holds both halves and the
+// server versions they were last known at.
+//
+// Two keys per problem, so neither kind of draft can overwrite the other:
+//   tk:problem:<slug>       an account's copy, stamped with its user id
+//   tk:problem:<slug>:anon  a draft made while signed out (the one a sign-in is offered)
+// Without the split, a session that expired mid-work would let the first signed-out edit replace the account's unsynced edits.
 
 const PREFIX = 'tk:problem:'
-const key = (slug) => `${PREFIX}${slug}`
+const key = (slug, anon = false) => `${PREFIX}${slug}${anon ? ':anon' : ''}`
 
 // storage can throw (private mode, quota, disabled); the page must keep working with the copy in memory
 const store = () => {
@@ -15,9 +20,9 @@ const store = () => {
 }
 
 // Reads and checks the record; anything that is not what we wrote is treated as "no draft" instead of crashing the page.
-export const readLocal = (slug) => {
+export const readLocal = (slug, anon = false) => {
   try {
-    const raw = store()?.getItem(key(slug))
+    const raw = store()?.getItem(key(slug, anon))
     if (!raw) return null
     const r = JSON.parse(raw)
     if (!r || r.v !== 1) return null
@@ -37,33 +42,28 @@ export const readLocal = (slug) => {
   }
 }
 
-export const writeLocal = (slug, record) => {
+export const writeLocal = (slug, record, anon = false) => {
   try {
-    store()?.setItem(key(slug), JSON.stringify({ v: 1, ...record }))
+    store()?.setItem(key(slug, anon), JSON.stringify({ v: 1, ...record }))
   } catch {
     // a full or blocked storage only loses the offline copy; the server save still works
   }
 }
 
-export const clearLocal = (slug) => {
+export const clearLocal = (slug, anon = false) => {
   try {
-    store()?.removeItem(key(slug))
+    store()?.removeItem(key(slug, anon))
   } catch {
     // nothing to clear if storage is unavailable
   }
 }
 
-// Whose draft may be used here. A record made while signed out (user null) is a draft the next account to sign in may be
-// offered; a record stamped with an account belongs to that account only, so a signed-out page and any other account never
-// see it (this device may be shared).
-export const usableRecord = (rec, userId) => {
-  if (!rec) return null
-  if (rec.user === null) return rec
-  return userId && rec.user === userId ? rec : null
-}
+// An account record is usable only by the account it is stamped with, so a signed-out page and any other account never see it
+// (this device may be shared). Signed-out drafts live under their own key and are read with readLocal(slug, true).
+export const usableRecord = (rec, userId) => (rec && userId && rec.user === userId ? rec : null)
 
 // On sign-out, sign-out everywhere and account deletion: remove every record stamped with that account, so the next person at
-// this device finds nothing of theirs. Drafts made while signed out (user null) stay. Returns how many were removed.
+// this device finds nothing of theirs. Drafts made while signed out (the :anon records) stay. Returns how many were removed.
 export const purgeUserRecords = (userId, storage = store()) => {
   if (!storage || !userId) return 0
   let removed = 0

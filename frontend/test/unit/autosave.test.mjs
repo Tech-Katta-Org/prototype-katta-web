@@ -331,3 +331,89 @@ test('load: a signed-out draft over empty server data is uploaded; over differen
 test('a failed first load retries at 2 s, 5 s, 10 s and then every 30 s', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 10].map(loadRetryDelay), [2000, 5000, 10000, 30000, 30000, 30000])
 })
+
+// a server whose answer the test releases by hand, to hold a request "in flight"
+const held = () => {
+  const waiting = []
+  const handler = (name, value, version) => new Promise((resolve) => waiting.push(() => resolve({ value, version: version + 1 })))
+  return { handler, release: () => waiting.splice(0).forEach((f) => f()), count: () => waiting.length }
+}
+
+test('leave: a half whose request is already out is skipped, and the other dirty half is sent', async () => {
+  const h = held()
+  const { saver, c, sent } = setup(h.handler)
+  saver.edit('canvas', 'c1')
+  await c.advance(DEBOUNCE_MS) // the canvas request is now in flight
+  saver.edit('canvas', 'c2') // dirty again, but its request is out
+  saver.edit('answer', 'a1')
+  assert.equal(saver.leave(), 'answer')
+  assert.equal(sent.at(-1).name, 'answer')
+  assert.equal(sent.at(-1).keepalive, true)
+  h.release()
+})
+
+test('flush waits for a request that is out, then sends what was typed meanwhile, and says if anything is unsaved', async () => {
+  const h = held()
+  const { saver, c, sent } = setup(h.handler)
+  saver.edit('answer', 'a1')
+  await c.advance(DEBOUNCE_MS)
+  saver.edit('answer', 'a1+')
+  let result = null
+  const done = saver.flush().then((r) => { result = r })
+  await Promise.resolve()
+  assert.equal(result, null, 'still waiting for the first request')
+  h.release()
+  await c.advance(0)
+  await Promise.resolve()
+  h.release()
+  await done
+  assert.deepEqual(sent.map((x) => [x.value, x.version]), [['a1', 0], ['a1+', 1]])
+  assert.deepEqual(result, { unsaved: false })
+})
+
+test('flush reports unsaved when the server cannot be reached, and does not loop', async () => {
+  const { saver, c, sent } = setup(async () => { throw new ApiError(0, 'Network error') })
+  saver.edit('answer', 'a1')
+  const r = await saver.flush()
+  assert.deepEqual(r, { unsaved: true })
+  assert.equal(sent.length, 1)
+  void c
+})
+
+test('start over: waits for the save that is out, sends nothing meanwhile, and ignores late answers afterwards', async () => {
+  const h = held()
+  const { saver, c, sent, events } = setup(h.handler)
+  saver.edit('answer', 'a1')
+  await c.advance(DEBOUNCE_MS)
+  let quiet = false
+  const q = saver.quiesce().then(() => { quiet = true })
+  await Promise.resolve()
+  assert.equal(quiet, false, 'the DELETE must wait for the save that is out')
+  saver.edit('answer', 'typed during the delete')
+  await c.advance(30000)
+  assert.equal(sent.length, 1, 'nothing new is sent while paused')
+  h.release()
+  await q
+  assert.equal(quiet, true)
+  saver.reset({ canvas: { value: 'c0', version: 0 }, answer: { value: '', version: 0 } })
+  assert.equal(saver.version('answer'), 0)
+  assert.equal(saver.isDirty('answer'), false)
+  // fresh edits save from version 0
+  saver.edit('answer', 'fresh')
+  await c.advance(DEBOUNCE_MS)
+  assert.equal(sent.at(-1).version, 0)
+  void events
+})
+
+test('a response from before the reset does not set versions or markers', async () => {
+  const h = held()
+  const { saver, c, events } = setup(h.handler)
+  saver.edit('answer', 'old')
+  await c.advance(DEBOUNCE_MS)
+  saver.reset({ canvas: { value: 'c0', version: 0 }, answer: { value: '', version: 0 } })
+  h.release()
+  await c.advance(0)
+  await Promise.resolve()
+  assert.equal(saver.version('answer'), 0)
+  assert.equal(events.saved.length, 0)
+})

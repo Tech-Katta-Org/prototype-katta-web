@@ -63,3 +63,15 @@ test('root-relative figure sources follow the hosting prefix; https ones do not'
   assert.equal(assetUrl('/figures/a.svg', '/'), '/figures/a.svg')
   assert.equal(assetUrl('https://example.com/a.png', '/p/renovate/'), 'https://example.com/a.png')
 })
+
+test('fitView: the whole drawing is shown, never closer than the default distance', () => {
+  const size = { w: 800, h: 600 }
+  const one = fitView({ nodes: [{ pos: [5, 0, 5] }], groups: [] }, size)
+  assert.equal(one.dist, 30) // a single part is not blown up
+  assert.deepEqual(one.target, [5, 0, 5])
+  // 200 units wide needs a camera much farther away than the default, or the ends are off screen
+  const wide = fitView({ nodes: [{ pos: [-100, 0, 0] }, { pos: [100, 0, 0] }], groups: [] }, size)
+  assert.ok(wide.dist > 100, `dist ${wide.dist}`)
+  const px = 600 / wide.dist
+  assert.ok((206 * px) <= size.w, 'the drawing fits the width')
+})

@@ -48,10 +48,16 @@ export const AuthProvider = ({ children }) => {
     }
   }, [])
 
-  const signOut = useCallback(async (everywhere) => {
+  // skipSave: the account is already gone (deleted), so there is nothing to save to and nothing to ask
+  const signOut = useCallback(async (everywhere, { skipSave = false } = {}) => {
     const uid = userIdRef.current
-    // save what is waiting first; a failure must not stop the person from signing out
-    await Promise.allSettled([...beforeSignOut].map((fn) => fn()))
+    if (!skipSave) {
+      // Save what is waiting first. Signing out removes this account's copy from the device, so if something could not be saved
+      // (offline, refused) the person must agree before it is thrown away.
+      const results = await Promise.allSettled([...beforeSignOut].map((fn) => fn()))
+      const unsaved = results.some((r) => r.status === 'fulfilled' && r.value && r.value.unsaved)
+      if (unsaved && !window.confirm('You have changes that are not saved to your account yet. Sign out anyway? They will be removed from this device.')) return
+    }
     try {
       await (everywhere ? api.signOutAll() : api.signOut())
     } catch (err) {
