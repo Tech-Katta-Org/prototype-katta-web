@@ -319,6 +319,10 @@ export const createSaver = ({
     // the DELETE failed: the work is still there, so saving continues
     resume() {
       paused = false
+      // the page may have shown its own message meanwhile (the failed Start over); forgetting the cached status makes publish() say
+      // the real state again instead of dropping it as "unchanged"
+      lastStatus = ''
+      publish()
       Object.keys(s).forEach((n) => schedule(n))
     },
     // Start over, step 2 (the DELETE worked): a fresh workspace. Anything still answering from before it is ignored.
@@ -332,8 +336,8 @@ export const createSaver = ({
     // The rest is already in localStorage and the next visit saves it. Returns the name sent, or null.
     leave() {
       if (disposed || paused || leaveSent) return null
-      // a half whose request is already out is not the one to send: the closing page's single request goes to the other dirty half
-      const wanted = (name) => isDirty(s[name]) && s[name].blocked !== 'conflict' && !s[name].inFlight
+      // a half whose request is already out, or that the server already refused (a conflict, a rejected copy, a lost session), is not the one to send: the closing page's single request goes to the other dirty half
+      const wanted = (name) => isDirty(s[name]) && !s[name].blocked && !s[name].inFlight
       let name = null
       if (wanted('canvas')) name = 'canvas'
       else if (wanted('answer') && byteLength(halves.answer.body(s.answer.value, s.answer.version)) < KEEPALIVE_BODY_LIMIT) name = 'answer'

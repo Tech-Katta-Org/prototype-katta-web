@@ -6,7 +6,7 @@ import * as api from '../api.js'
 import { onBeforeSignOut } from '../auth.jsx'
 import { createSaver, loadRetryDelay, planLoad } from '../autosave.js'
 import { emptyDoc, fingerprint, normalise, saveableBytes, toSaveable, LIMITS } from '../canvas/doc.js'
-import { clearLocal, readLocal, usableRecord, writeLocal } from './local.js'
+import { clearLocal, markSaved, mergeDrafts, readLocal, usableRecord, writeLocal } from './local.js'
 
 export const useWorkspace = ({ slug, user, catalog }) => {
   const userId = user ? user.id : null
@@ -45,28 +45,13 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     // edited laid over it (that is the sign-out -> sign-in flow; its halves have no server versions yet, so they are reconciled
     // against the server like any unsynced edit).
     const anon = readLocal(slug, true)
-    const rec = userId ? usableRecord(readLocal(slug), userId) : null
-    if (rec) {
-      ctx.canvas = rec.canvas ? normalise(rec.canvas) : emptyDoc()
-      ctx.answer = rec.answer ?? ''
-      ctx.edited = { ...rec.edited }
-      ctx.versions = { canvas: rec.canvasVersion, answer: rec.answerVersion }
-      ctx.bases = { canvas: rec.canvasBase, answer: rec.answerBase }
-    }
-    if (anon) {
-      if (!userId || anon.edited.canvas) {
-        ctx.canvas = anon.canvas ? normalise(anon.canvas) : emptyDoc()
-        ctx.edited.canvas = anon.edited.canvas
-        ctx.versions.canvas = 0
-        ctx.bases.canvas = ''
-      }
-      if (!userId || anon.edited.answer) {
-        ctx.answer = anon.answer ?? ''
-        ctx.edited.answer = anon.edited.answer
-        ctx.versions.answer = 0
-        ctx.bases.answer = ''
-      }
-    }
+    const account = userId ? usableRecord(readLocal(slug), userId) : null
+    const merged = mergeDrafts(account, anon, Boolean(userId))
+    ctx.canvas = merged.canvas ? normalise(merged.canvas) : emptyDoc()
+    ctx.answer = merged.answer
+    ctx.edited = merged.edited
+    ctx.versions = merged.versions
+    ctx.bases = merged.bases
 
     const serializers = { canvas: (doc) => fingerprint(doc, catalog), answer: (t) => t }
 
@@ -135,7 +120,16 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         },
         onStatus: (s) => !ctx.dead && setStatus(s),
         onSaved: (name, value, version, replaced, savedSerialized) => {
-          if (ctx.dead) return
+          if (ctx.dead) {
+            // A save that finished after the page was left (it was flushed on the way out). Its version must still reach the stored
+            // record, or the next visit would find the server ahead of this device and ask a false conflict; but only the version
+            // and marker are written, never the content, which a remounted page may already have changed.
+            const rec = readLocal(slug)
+            const current = rec ? (name === 'canvas' ? (rec.canvas ? serializers.canvas(normalise(rec.canvas)) : '') : rec.answer) : null
+            const next = markSaved(rec, userId, name, version, savedSerialized, current)
+            if (next) writeLocal(slug, next)
+            return
+          }
           ctx.versions[name] = version
           ctx.bases[name] = savedSerialized
           // nothing typed since this save: the server now holds everything this device has for the half
@@ -248,12 +242,14 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       window.removeEventListener('online', onOnline)
       offBeforeSignOut()
       clearTimeout(ctx.retry)
-      // moving to another page inside the app: save what is waiting now (the page is alive, so no keepalive is needed)
-      if (ctx.saver) {
-        void ctx.saver.flush()
-        ctx.saver.dispose()
-      }
+      // Moving to another page inside the app: save what is waiting now (the page is alive, so no keepalive is needed). The saver
+      // is disposed only after the flush settles: disposing at once would make flush send nothing and drop the answer of a save
+      // that is already out, leaving a stale version in the stored record.
       ctx.dead = true
+      if (ctx.saver) {
+        const saver = ctx.saver
+        void saver.flush().finally(() => saver.dispose())
+      }
     }
   }, [slug, userId, catalog])
 

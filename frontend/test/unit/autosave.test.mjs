@@ -417,3 +417,24 @@ test('a response from before the reset does not set versions or markers', async 
   assert.equal(saver.version('answer'), 0)
   assert.equal(events.saved.length, 0)
 })
+
+test('leave: a half the server already refused is skipped and the other half gets the closing request', async () => {
+  const { saver, c, sent } = setup(async (name) => {
+    if (name === 'canvas') throw new ApiError(400, 'canvas.nodes[0].pos is wrong')
+    return { value: 'x', version: 1 }
+  })
+  saver.edit('canvas', 'c1')
+  await c.advance(DEBOUNCE_MS) // refused: blocked, still dirty
+  saver.edit('answer', 'a1')
+  assert.equal(saver.leave(), 'answer')
+  assert.equal(sent.at(-1).name, 'answer')
+})
+
+test('resume says the real status again, even if it equals the one published before', async () => {
+  const { saver, events } = setup()
+  const before = events.status.length
+  await saver.quiesce()
+  saver.resume()
+  assert.ok(events.status.length > before, 'status was published again')
+  assert.equal(events.status.at(-1), 'saved')
+})

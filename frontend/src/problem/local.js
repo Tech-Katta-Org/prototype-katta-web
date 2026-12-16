@@ -91,3 +91,40 @@ export const purgeUserRecords = (userId, storage = store()) => {
   }
   return removed
 }
+
+// The account's record with the signed-out draft laid over it, half by half. A half the account itself edited keeps the account's
+// copy (older, unsynced work must not be replaced by a draft made later while signed out); only halves the account did not
+// edit take the draft. Signed out, the draft is simply what there is. `account` may be null. Pure, so the rule is a test.
+export const mergeDrafts = (account, anon, signedIn) => {
+  const out = {
+    canvas: account ? account.canvas : null,
+    answer: account && account.answer !== null ? account.answer : '',
+    edited: account ? { ...account.edited } : { canvas: false, answer: false },
+    versions: account ? { canvas: account.canvasVersion, answer: account.answerVersion } : { canvas: 0, answer: 0 },
+    bases: account ? { canvas: account.canvasBase, answer: account.answerBase } : { canvas: '', answer: '' },
+  }
+  if (!anon) return out
+  for (const name of ['canvas', 'answer']) {
+    if (signedIn && !(anon.edited[name] && !out.edited[name])) continue
+    out[name] = name === 'answer' ? anon.answer ?? '' : anon.canvas
+    out.edited[name] = anon.edited[name]
+    // a draft made signed out has no server versions: it is reconciled against the server like any unsynced edit
+    out.versions[name] = 0
+    out.bases[name] = ''
+  }
+  return out
+}
+
+// A save that finished after its page was left: record its version and saved marker in the stored record WITHOUT rewriting the
+// content, which a remounted page may already have changed. `current` is the half's comparable text as stored; the record is
+// updated only when it still equals what was saved (otherwise the content moved on and the remounted page owns the record).
+// Returns the record to write, or null to leave it alone.
+export const markSaved = (rec, userId, name, version, saved, current) => {
+  if (!rec || rec.user !== userId || current !== saved) return null
+  return {
+    ...rec,
+    edited: { ...rec.edited, [name]: false },
+    [`${name}Version`]: version,
+    [`${name}Base`]: saved,
+  }
+}
