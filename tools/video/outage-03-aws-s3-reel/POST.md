@@ -1,6 +1,6 @@
 # Instagram post: "One typo broke thousands of websites" reel (Biggest outages ever, 3/10)
 
-State: ready
+State: posted
 
 The reel `out/outage-03-aws-s3-reel.mp4` (1080x1920, 33.1 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and
 LinkedIn. The voice is the real ElevenLabs voice (Ava). Part 3 of the 10-part "Biggest outages ever" series; the facts come only from
