@@ -35,7 +35,7 @@ const clock = () => {
 const setup = (handler = async (name, value, version) => ({ value, version: version + 1 })) => {
   const c = clock()
   const sent = []
-  const events = { status: [], saved: [], conflicts: [], unauthorized: 0 }
+  const events = { status: [], saved: [], conflicts: [], unauthorized: 0, sent: [], savedText: [] }
   const half = (name) => ({
     serialize: (v) => v,
     send: async (value, version, opts) => {
@@ -47,7 +47,11 @@ const setup = (handler = async (name, value, version) => ({ value, version: vers
   const saver = createSaver({
     halves: { canvas: half('canvas'), answer: half('answer') },
     onStatus: (s) => events.status.push(s.state),
-    onSaved: (name, value, version, replaced) => events.saved.push({ name, value, version, replaced }),
+    onSaved: (name, value, version, replaced, savedText, sentText) => {
+      events.saved.push({ name, value, version, replaced })
+      events.sent.push(sentText)
+      events.savedText.push(savedText)
+    },
     onConflict: (name, err) => events.conflicts.push({ name, err }),
     onUnauthorized: () => { events.unauthorized += 1 },
     ...c,
@@ -430,11 +434,25 @@ test('leave: a half the server already refused is skipped and the other half get
   assert.equal(sent.at(-1).name, 'answer')
 })
 
-test('resume says the real status again, even if it equals the one published before', async () => {
-  const { saver, events } = setup()
-  const before = events.status.length
+test('resume forgets the cached status without publishing, so a failed Start over keeps its error until the next real change', async () => {
+  const { saver, c, events } = setup()
+  saver.edit('answer', 'a')
+  await c.advance(DEBOUNCE_MS) // saved: 'saved' is now the cached status
   await saver.quiesce()
+  const before = events.status.length
   saver.resume()
-  assert.ok(events.status.length > before, 'status was published again')
+  // publishing here would put 'saved' over the page's own error message that it sets right after resume()
+  assert.equal(events.status.length, before, 'resume published nothing')
+  // the next real change of state is said even though it equals the status cached before the Start over
+  saver.edit('answer', 'a')
+  assert.equal(events.status.length, before + 1)
   assert.equal(events.status.at(-1), 'saved')
+})
+
+test('onSaved is given what was sent as well as the server\'s saved text', async () => {
+  const { saver, c, events } = setup(async (name, value, version) => ({ value: value.toUpperCase(), version: version + 1 }))
+  saver.edit('answer', 'abc')
+  await c.advance(DEBOUNCE_MS)
+  assert.equal(events.sent.at(-1), 'abc')
+  assert.equal(events.savedText.at(-1), 'ABC') // the server rewrote it, so the two differ
 })

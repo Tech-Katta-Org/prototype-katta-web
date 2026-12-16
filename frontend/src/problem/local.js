@@ -102,6 +102,8 @@ export const mergeDrafts = (account, anon, signedIn) => {
     edited: account ? { ...account.edited } : { canvas: false, answer: false },
     versions: account ? { canvas: account.canvasVersion, answer: account.answerVersion } : { canvas: 0, answer: 0 },
     bases: account ? { canvas: account.canvasBase, answer: account.answerBase } : { canvas: '', answer: '' },
+    // the halves of the signed-out draft that were taken into the result, so the caller keeps the draft if one was left out
+    took: { canvas: false, answer: false },
   }
   if (!anon) return out
   for (const name of ['canvas', 'answer']) {
@@ -111,18 +113,25 @@ export const mergeDrafts = (account, anon, signedIn) => {
     // a draft made signed out has no server versions: it is reconciled against the server like any unsynced edit
     out.versions[name] = 0
     out.bases[name] = ''
+    out.took[name] = true
   }
   return out
 }
 
-// A save that finished after its page was left: record its version and saved marker in the stored record WITHOUT rewriting the
-// content, which a remounted page may already have changed. `current` is the half's comparable text as stored; the record is
-// updated only when it still equals what was saved (otherwise the content moved on and the remounted page owns the record).
-// Returns the record to write, or null to leave it alone.
-export const markSaved = (rec, userId, name, version, saved, current) => {
-  if (!rec || rec.user !== userId || current !== saved) return null
+// True when the signed-out draft still holds work that was not taken into the account's record (a half it edited that mergeDrafts
+// skipped), so its :anon key must stay until a later load can merge it. Pure, so the keep-or-clear rule is a test.
+export const draftLeftOver = (anon, took) => Boolean(anon) && ['canvas', 'answer'].some((n) => anon.edited[n] && !took[n])
+
+// A save that finished after its page was left: record its version and saved marker in the stored record WITHOUT trusting a
+// stored content that a remounted page may already have changed. `current` is the half's comparable text as stored; the record is
+// updated only when it equals what was SENT (`sent`), because the server may have rewritten the value (its `saved` text differs,
+// e.g. a rounded camera) and the stored content is then exactly what we sent. It then takes the server's `value` as content, as the
+// live page does, and `saved` as the base. Returns the record to write, or null to leave it alone.
+export const markSaved = (rec, userId, name, { version, sent, saved, value }, current) => {
+  if (!rec || rec.user !== userId || current !== sent) return null
   return {
     ...rec,
+    [name]: value,
     edited: { ...rec.edited, [name]: false },
     [`${name}Version`]: version,
     [`${name}Base`]: saved,

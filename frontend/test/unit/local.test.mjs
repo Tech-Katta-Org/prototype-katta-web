@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { markSaved, mergeDrafts, purgeUserRecords, usableRecord } from '../../src/problem/local.js'
+import { draftLeftOver, markSaved, mergeDrafts, purgeUserRecords, usableRecord } from '../../src/problem/local.js'
 
 // a minimal localStorage stand-in with the same key/length/getItem/removeItem surface
 const fakeStorage = (entries) => {
@@ -59,13 +59,46 @@ test('draft overlay: an unedited draft half changes nothing, and signed out the 
   assert.deepEqual(mergeDrafts(null, null, true).edited, { canvas: false, answer: false })
 })
 
-test('a late save updates the stored version and marker only while the stored content is still what was saved', () => {
+test('a late save updates the stored version and marker only while the stored content is still what was sent', () => {
   const rec = account({ answer: 'hello', edited: { canvas: false, answer: true }, answerVersion: 2, answerBase: 'old' })
-  const next = markSaved(rec, 'u1', 'answer', 3, 'hello', 'hello')
+  const saved = (over) => ({ version: 3, sent: 'hello', saved: 'hello', value: 'hello', ...over })
+  const next = markSaved(rec, 'u1', 'answer', saved(), 'hello')
   assert.deepEqual([next.answerVersion, next.answerBase, next.edited.answer, next.answer], [3, 'hello', false, 'hello'])
   // the content moved on (a remounted page typed more): leave the record alone
-  assert.equal(markSaved(rec, 'u1', 'answer', 3, 'hello', 'hello!'), null)
+  assert.equal(markSaved(rec, 'u1', 'answer', saved(), 'hello!'), null)
   // someone else's or no record
-  assert.equal(markSaved(rec, 'u2', 'answer', 3, 'hello', 'hello'), null)
-  assert.equal(markSaved(null, 'u1', 'answer', 3, 'hello', 'hello'), null)
+  assert.equal(markSaved(rec, 'u2', 'answer', saved(), 'hello'), null)
+  assert.equal(markSaved(null, 'u1', 'answer', saved(), 'hello'), null)
+})
+
+test('a late save the server rewrote still lands: the stored copy is what was sent, so it takes the server\'s value as content', () => {
+  const rec = account({ answer: 'a  ', edited: { canvas: false, answer: true }, answerVersion: 2, answerBase: 'old' })
+  // sent 'a  ', the server kept 'a': comparing with the saved text would call this "moved on" and leave a false conflict for next visit
+  const next = markSaved(rec, 'u1', 'answer', { version: 3, sent: 'a  ', saved: 'a', value: 'a' }, 'a  ')
+  assert.deepEqual([next.answer, next.answerBase, next.answerVersion, next.edited.answer], ['a', 'a', 3, false])
+  // had the page typed more since, the stored text is not what was sent and nothing is written
+  assert.equal(markSaved(rec, 'u1', 'answer', { version: 3, sent: 'a  ', saved: 'a', value: 'a' }, 'a  b'), null)
+})
+
+test('draft overlay reports which halves of the signed-out draft it took', () => {
+  // the account's unsynced answer is kept, so the draft's answer was NOT taken and must not be thrown away
+  const m = mergeDrafts(account({ edited: { canvas: false, answer: true } }), anon(), true)
+  assert.deepEqual(m.took, { canvas: true, answer: false })
+  // an unedited draft half is skipped too, but there is nothing in it to lose
+  assert.deepEqual(mergeDrafts(account(), anon({ edited: { canvas: false, answer: true } }), true).took, { canvas: false, answer: true })
+  // signed out the draft is all there is; no draft takes nothing
+  assert.deepEqual(mergeDrafts(null, anon(), false).took, { canvas: true, answer: true })
+  assert.deepEqual(mergeDrafts(account(), null, true).took, { canvas: false, answer: false })
+})
+
+test('the signed-out draft is kept only while a half it edited was left out of the merge', () => {
+  // the account has its own unsynced answer, so the draft's answer was skipped: keep the draft for a later load
+  const skipped = mergeDrafts(account({ edited: { canvas: false, answer: true } }), anon(), true)
+  assert.equal(draftLeftOver(anon(), skipped.took), true)
+  // everything it edited was taken: nothing left to lose, clear it
+  assert.equal(draftLeftOver(anon(), mergeDrafts(account(), anon(), true).took), false)
+  // a skipped half the draft never edited is not work, so it does not keep the draft
+  const d = anon({ edited: { canvas: true, answer: false } })
+  assert.equal(draftLeftOver(d, mergeDrafts(account({ edited: { canvas: false, answer: true } }), d, true).took), false)
+  assert.equal(draftLeftOver(null, { canvas: false, answer: false }), false)
 })

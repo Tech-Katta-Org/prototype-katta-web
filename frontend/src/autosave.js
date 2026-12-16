@@ -91,7 +91,7 @@ export const STATUS_TEXT = {
 
 // halves: { canvas: half, answer: half } where a half is
 //   { serialize(value) -> string, send(value, version, { keepalive }) -> Promise<{ value, version }>, body(value, version) -> string }
-// callbacks: onStatus({ state, message }), onSaved(name, value, version, replaced, savedSerialized), onConflict(name, error), onUnauthorized()
+// callbacks: onStatus({ state, message }), onSaved(name, value, version, replaced, savedSerialized, sentSerialized), onConflict(name, error), onUnauthorized()
 export const createSaver = ({
   halves,
   onStatus = () => {},
@@ -199,7 +199,7 @@ export const createSaver = ({
           replaced = true
         }
       }
-      onSaved(name, h.value, h.version, replaced, h.saved)
+      onSaved(name, h.value, h.version, replaced, h.saved, sent)
       leaveSent = false
       // edits made while the request was out are the next save
       if (isDirty(h)) {
@@ -319,10 +319,10 @@ export const createSaver = ({
     // the DELETE failed: the work is still there, so saving continues
     resume() {
       paused = false
-      // the page may have shown its own message meanwhile (the failed Start over); forgetting the cached status makes publish() say
-      // the real state again instead of dropping it as "unchanged"
+      // The page shows its own message after this call (the failed Start over). Forgetting the cached status, without publishing now,
+      // makes the next real change of state get published even if it equals the one cached before; publishing here would cache
+      // 'saved' again and then suppress exactly that.
       lastStatus = ''
-      publish()
       Object.keys(s).forEach((n) => schedule(n))
     },
     // Start over, step 2 (the DELETE worked): a fresh workspace. Anything still answering from before it is ignored.
