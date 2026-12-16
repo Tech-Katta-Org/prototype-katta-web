@@ -1,0 +1,264 @@
+// autosave: when and how the two halves of a workspace (canvas, answer) go to the server, following API-DESIGN 3.3.
+// No React and no globals: the clock, timers and the send functions are injected, so the rules (2 s after edits stop,
+// at most 10 s of unsaved work, unchanged content never sent, 409 stops and asks, one request while the page closes)
+// are unit-tested with a fake clock.
+
+// 2 s of quiet means the person paused, so a save is worth one request; typing in bursts does not send one per burst
+export const DEBOUNCE_MS = 2000
+// ...but never leave more than 10 s of work unsaved during continuous editing (a drag session can last minutes)
+export const MAX_WAIT_MS = 10000
+// A failed save (offline, 5xx) is retried on this cadence; edits retry sooner through the normal debounce.
+export const RETRY_MS = 10000
+// fetch's keepalive shares one 64 KB budget for the whole closing page; 63 KB leaves room for headers and the wrapper
+export const KEEPALIVE_BODY_LIMIT = 63 * 1024
+
+const byteLength = (text) => new TextEncoder().encode(text).length
+
+// What to do with one half when the page opens and the server's copy has been read. Pure, so every row of the table is
+// a test. Fingerprints (the comparable text of a copy) are passed instead of documents so canvas and answer share this.
+//   hasLocal: this device holds a draft of this half
+//   localBase: the fingerprint of what the server last confirmed for this device ('' = unknown)
+//   localVersion / serverVersion: the half's version when this device last synced, and now
+//   serverEmpty: the server has nothing for this half yet
+export const reconcileHalf = ({ localFp, hasLocal, localBase, localVersion, serverFp, serverVersion, serverEmpty }) => {
+  // nothing on this device: show the server's copy
+  if (!hasLocal) return { action: 'use-server', version: serverVersion }
+  // the same content on both sides: just adopt the server's version
+  if (localFp === serverFp) return { action: 'in-sync', version: serverVersion }
+  // This device has no edits the server lacks (its copy is what the server last confirmed), so the server's newer copy
+  // wins without asking: nobody's work is lost, and a question here would be noise after every visit from another device.
+  if (localBase !== '' && localFp === localBase) return { action: 'use-server', version: serverVersion }
+  // the server has nothing to lose: keep this device's work and upload it
+  if (serverEmpty) return { action: 'save-local', version: serverVersion }
+  // the server has not moved since this device last synced, so these edits are simply unsaved ones
+  if (localBase !== '' && localVersion === serverVersion) return { action: 'save-local', version: serverVersion }
+  // both sides changed (or this device has a signed-out draft over saved work): the person decides
+  return { action: 'conflict', version: serverVersion }
+}
+
+// the label shown for a state, in one place so the wording is not scattered through components
+export const STATUS_TEXT = {
+  saved: 'Saved',
+  saving: 'Saving…',
+  offline: 'Offline, saved on this device',
+  conflict: 'Conflict',
+  error: 'Not saved',
+  local: 'Saved on this device',
+}
+
+// halves: { canvas: half, answer: half } where a half is
+//   { serialize(value) -> string, send(value, version, { keepalive }) -> Promise<{ value, version }>, body(value, version) -> string }
+// callbacks: onStatus({ state, message }), onSaved(name, value, version, replaced, savedSerialized), onConflict(name, error), onUnauthorized()
+export const createSaver = ({
+  halves,
+  onStatus = () => {},
+  onSaved = () => {},
+  onConflict = () => {},
+  onUnauthorized = () => {},
+  now = () => Date.now(),
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (t) => clearTimeout(t),
+}) => {
+  // per-half bookkeeping; `blocked` is why autosave of that half is paused (a conflict waits for the person, an error for an edit)
+  const s = {}
+  for (const name of Object.keys(halves)) {
+    s[name] = { value: null, serialized: '', saved: '', version: 0, dirtySince: null, timer: null, inFlight: false, blocked: null, offline: false, message: '' }
+  }
+  let disposed = false
+  // set when a closing-page request went out, so the second event of the same close (visibilitychange then pagehide) sends nothing
+  let leaveSent = false
+  let lastStatus = ''
+
+  const isDirty = (h) => h.serialized !== h.saved
+
+  // one status for the badge, worst first: a conflict needs the person, an error is not saved, then offline, saving, saved
+  const publish = () => {
+    const all = Object.values(s)
+    let state = 'saved'
+    let message = ''
+    if (all.some((h) => h.blocked === 'conflict')) state = 'conflict'
+    else if (all.some((h) => h.blocked === 'error')) {
+      state = 'error'
+      message = all.find((h) => h.blocked === 'error').message
+    } else if (all.some((h) => h.offline)) state = 'offline'
+    else if (all.some((h) => h.inFlight || isDirty(h))) state = 'saving'
+    const key = `${state}|${message}`
+    if (key !== lastStatus) {
+      lastStatus = key
+      onStatus({ state, message })
+    }
+  }
+
+  const stop = (h) => {
+    if (h.timer !== null) clearTimer(h.timer)
+    h.timer = null
+  }
+
+  // Waits the debounce, but never past MAX_WAIT_MS after the first unsaved edit. Each edit restarts the wait, so a pause
+  // (not a keystroke) triggers the save.
+  const schedule = (name, delayOverride) => {
+    const h = s[name]
+    stop(h)
+    if (disposed || h.blocked || !isDirty(h)) return
+    const sinceFirst = h.dirtySince === null ? 0 : now() - h.dirtySince
+    const delay = delayOverride !== undefined ? delayOverride : Math.max(0, Math.min(DEBOUNCE_MS, MAX_WAIT_MS - sinceFirst))
+    h.timer = setTimer(() => {
+      h.timer = null
+      void sendNow(name)
+    }, delay)
+  }
+
+  // sends one half if it changed since the last successful save; resolves when the answer is handled
+  const sendNow = async (name, { keepalive = false } = {}) => {
+    const h = s[name]
+    stop(h)
+    if (disposed || h.inFlight || h.blocked === 'conflict' || !isDirty(h)) return
+    const sent = h.serialized
+    const sentValue = h.value
+    h.inFlight = true
+    h.dirtySince = null
+    h.offline = false
+    publish()
+    try {
+      const res = await halves[name].send(sentValue, h.version, { keepalive })
+      if (disposed) return
+      h.inFlight = false
+      h.version = res.version
+      h.saved = sent
+      h.blocked = null
+      h.message = ''
+      let replaced = false
+      // The server's copy replaces ours only if nothing was typed meanwhile, or those edits would be lost. The server's text
+      // can differ from what was sent (it rounds the camera and drops default settings), so the saved marker follows it.
+      if (h.serialized === sent) {
+        const back = halves[name].serialize(res.value)
+        if (back !== sent) {
+          h.value = res.value
+          h.serialized = back
+          h.saved = back
+          replaced = true
+        }
+      }
+      onSaved(name, h.value, h.version, replaced, h.saved)
+      leaveSent = false
+      // edits made while the request was out are the next save
+      if (isDirty(h)) {
+        h.dirtySince = now()
+        schedule(name)
+      }
+    } catch (err) {
+      if (disposed) return
+      h.inFlight = false
+      leaveSent = false
+      if (h.dirtySince === null) h.dirtySince = now()
+      const status = err && err.status
+      if (status === 409) {
+        h.blocked = 'conflict'
+        onConflict(name, err)
+      } else if (status === 401) {
+        h.blocked = 'unauthorized'
+        onUnauthorized()
+      } else if (status === 0 || status >= 500) {
+        // not the content's fault: keep it on this device and try again later
+        h.offline = true
+        schedule(name, RETRY_MS)
+      } else if (status === 429) {
+        h.offline = true
+        schedule(name, Math.max(1, err.retryAfter || 1) * 1000)
+      } else {
+        // 400 / 413: the server refuses this content, so retrying the same text is pointless; the next edit tries again
+        h.blocked = 'error'
+        h.message = (err && err.error) || 'The server refused this copy'
+      }
+    }
+    publish()
+  }
+
+  return {
+    // sets the baseline once the server's copy is known: what it holds is "saved", so only later edits are sent
+    init(name, { value, version, saved }) {
+      const h = s[name]
+      stop(h)
+      h.value = value
+      h.serialized = halves[name].serialize(value)
+      h.saved = saved === undefined ? h.serialized : saved
+      h.version = version
+      h.dirtySince = null
+      h.blocked = null
+      h.offline = false
+      h.message = ''
+      if (isDirty(h)) {
+        h.dirtySince = now()
+        schedule(name)
+      }
+      publish()
+    },
+
+    edit(name, value) {
+      const h = s[name]
+      h.value = value
+      h.serialized = halves[name].serialize(value)
+      leaveSent = false
+      // an edit is the person's answer to a refusal, so it unblocks (a conflict stays until they choose)
+      if (h.blocked === 'error') h.blocked = null
+      if (!isDirty(h)) {
+        stop(h)
+        h.dirtySince = null
+      } else {
+        if (h.dirtySince === null) h.dirtySince = now()
+        schedule(name)
+      }
+      publish()
+    },
+
+    // marks a half as waiting for the person's choice (found on load, where no request failed), so nothing is sent meanwhile
+    holdForConflict(name) {
+      const h = s[name]
+      stop(h)
+      h.blocked = 'conflict'
+      publish()
+    },
+
+    // "keep mine" after a conflict: resend this device's copy on top of the server's current version
+    keepMine(name, serverVersion) {
+      const h = s[name]
+      h.version = serverVersion
+      h.blocked = null
+      return sendNow(name)
+    },
+
+    // "use the saved copy": drop the local edits and take the server's
+    useServer(name, { value, version }) {
+      this.init(name, { value, version })
+    },
+
+    // saves whatever is waiting right now (used when the person leaves the page inside the app)
+    flush() {
+      return Promise.all(Object.keys(s).map((name) => sendNow(name)))
+    },
+
+    // The page is closing: ONE keepalive request, the canvas if it changed, otherwise the answer if it changed and fits.
+    // The rest is already in localStorage and the next visit saves it. Returns the name sent, or null.
+    leave() {
+      if (disposed || leaveSent) return null
+      const wanted = (name) => isDirty(s[name]) && s[name].blocked !== 'conflict'
+      let name = null
+      if (wanted('canvas')) name = 'canvas'
+      else if (wanted('answer') && byteLength(halves.answer.body(s.answer.value, s.answer.version)) < KEEPALIVE_BODY_LIMIT) name = 'answer'
+      if (!name) return null
+      leaveSent = true
+      // a pending timer for this half would send a second request while the first is out
+      stop(s[name])
+      // a request already in flight cannot be replaced (the page may be closing mid-save); the next visit repeats the save
+      void sendNow(name, { keepalive: true })
+      return name
+    },
+
+    isDirty: (name) => isDirty(s[name]),
+    version: (name) => s[name].version,
+    dispose() {
+      disposed = true
+      Object.values(s).forEach(stop)
+    },
+  }
+}

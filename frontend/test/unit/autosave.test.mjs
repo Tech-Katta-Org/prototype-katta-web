@@ -1,0 +1,286 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createSaver, reconcileHalf, DEBOUNCE_MS, MAX_WAIT_MS, KEEPALIVE_BODY_LIMIT } from '../../src/autosave.js'
+import { ApiError } from '../../src/api.js'
+
+// A fake clock: timers fire only when the test advances time, so "2 s after edits stop" is exact.
+const clock = () => {
+  let t = 0
+  let id = 0
+  const timers = new Map()
+  return {
+    now: () => t,
+    setTimer: (fn, ms) => { id += 1; timers.set(id, { at: t + ms, fn }); return id },
+    clearTimer: (h) => timers.delete(h),
+    async advance(ms) {
+      const end = t + ms
+      for (;;) {
+        const due = [...timers.entries()].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0]
+        if (!due) break
+        timers.delete(due[0])
+        t = Math.max(t, due[1].at)
+        due[1].fn()
+        await Promise.resolve()
+        await Promise.resolve()
+      }
+      t = end
+      await Promise.resolve()
+      await Promise.resolve()
+    },
+    pending: () => timers.size,
+  }
+}
+
+// a saver whose server is a function the test controls; both halves are plain strings
+const setup = (handler = async (name, value, version) => ({ value, version: version + 1 })) => {
+  const c = clock()
+  const sent = []
+  const events = { status: [], saved: [], conflicts: [], unauthorized: 0 }
+  const half = (name) => ({
+    serialize: (v) => v,
+    send: async (value, version, opts) => {
+      sent.push({ name, value, version, keepalive: Boolean(opts && opts.keepalive) })
+      return handler(name, value, version)
+    },
+    body: (value, version) => JSON.stringify({ [name]: value, version }),
+  })
+  const saver = createSaver({
+    halves: { canvas: half('canvas'), answer: half('answer') },
+    onStatus: (s) => events.status.push(s.state),
+    onSaved: (name, value, version, replaced) => events.saved.push({ name, value, version, replaced }),
+    onConflict: (name, err) => events.conflicts.push({ name, err }),
+    onUnauthorized: () => { events.unauthorized += 1 },
+    ...c,
+  })
+  saver.init('canvas', { value: 'c0', version: 0 })
+  saver.init('answer', { value: '', version: 0 })
+  return { saver, c, sent, events }
+}
+
+test('saves 2 s after edits stop, not before', async () => {
+  const { saver, c, sent } = setup()
+  saver.edit('answer', 'a')
+  await c.advance(DEBOUNCE_MS - 1)
+  assert.equal(sent.length, 0)
+  await c.advance(1)
+  assert.equal(sent.length, 1)
+  assert.deepEqual(sent[0], { name: 'answer', value: 'a', version: 0, keepalive: false })
+})
+
+test('each edit restarts the 2 s wait', async () => {
+  const { saver, c, sent } = setup()
+  saver.edit('answer', 'a')
+  await c.advance(1500)
+  saver.edit('answer', 'ab')
+  await c.advance(1500)
+  assert.equal(sent.length, 0)
+  await c.advance(500)
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].value, 'ab')
+})
+
+test('continuous edits are saved at least every 10 s', async () => {
+  const { saver, c, sent } = setup()
+  for (let i = 1; i <= 12; i += 1) {
+    saver.edit('answer', `a${i}`)
+    await c.advance(1000)
+  }
+  // edits every second never pause for 2 s, yet a save went out once 10 s of work was unsaved
+  assert.equal(sent[0].value, 'a10') // the edit made at t = 9 s, sent when 10 s of work had been waiting
+  assert.equal(MAX_WAIT_MS, 10000)
+})
+
+test('the version sent is the last known one and advances after each save', async () => {
+  const { saver, c, sent } = setup()
+  saver.edit('answer', 'a')
+  await c.advance(DEBOUNCE_MS)
+  saver.edit('answer', 'ab')
+  await c.advance(DEBOUNCE_MS)
+  assert.deepEqual(sent.map((s) => s.version), [0, 1])
+  assert.equal(saver.version('answer'), 2)
+})
+
+test('unchanged content is never sent, including an edit that returns to the saved text', async () => {
+  const { saver, c, sent } = setup()
+  saver.edit('canvas', 'c0')
+  await c.advance(5000)
+  assert.equal(sent.length, 0)
+  saver.edit('answer', 'x')
+  saver.edit('answer', '')
+  await c.advance(5000)
+  assert.equal(sent.length, 0)
+  assert.equal(c.pending(), 0)
+})
+
+test('the two halves save separately', async () => {
+  const { saver, c, sent } = setup()
+  saver.edit('canvas', 'c1')
+  await c.advance(DEBOUNCE_MS)
+  assert.deepEqual(sent.map((s) => s.name), ['canvas'])
+  saver.edit('answer', 'a')
+  await c.advance(DEBOUNCE_MS)
+  assert.deepEqual(sent.map((s) => s.name), ['canvas', 'answer'])
+})
+
+test('the server copy replaces ours only when nothing was typed meanwhile', async () => {
+  const { saver, c, events } = setup(async (name, value, version) => ({ value: `${value}!`, version: version + 1 }))
+  saver.edit('answer', 'a')
+  await c.advance(DEBOUNCE_MS)
+  assert.deepEqual(events.saved.at(-1), { name: 'answer', value: 'a!', version: 1, replaced: true })
+  // typed while the request was out: the new text stays
+  let release
+  const slow = setup(() => new Promise((resolve) => { release = () => resolve({ value: 'a!', version: 1 }) }))
+  slow.saver.edit('answer', 'a')
+  await slow.c.advance(DEBOUNCE_MS)
+  slow.saver.edit('answer', 'abc')
+  release()
+  await slow.c.advance(0)
+  assert.equal(slow.events.saved.at(-1).replaced, false)
+  assert.equal(slow.events.saved.at(-1).value, 'abc')
+})
+
+test('a 409 stops saving, reports the conflict, and "keep mine" resends on the server version', async () => {
+  let first = true
+  const { saver, c, sent, events } = setup(async (name, value, version) => {
+    if (first) {
+      first = false
+      throw new ApiError(409, 'version_conflict', { body: { workspace: { answer: { text: 'theirs', version: 5 } } } })
+    }
+    return { value, version: version + 1 }
+  })
+  saver.edit('answer', 'mine')
+  await c.advance(DEBOUNCE_MS)
+  assert.equal(events.conflicts.length, 1)
+  assert.equal(events.conflicts[0].err.body.workspace.answer.version, 5)
+  assert.equal(events.status.at(-1), 'conflict')
+  // nothing is retried while the person decides
+  saver.edit('answer', 'mine!')
+  await c.advance(60000)
+  assert.equal(sent.length, 1)
+  await saver.keepMine('answer', 5)
+  assert.deepEqual(sent.at(-1), { name: 'answer', value: 'mine!', version: 5, keepalive: false })
+  assert.equal(events.status.at(-1), 'saved')
+})
+
+test('"use the saved copy" takes the server value as the baseline, so nothing is sent', async () => {
+  const { saver, c, sent } = setup(async () => { throw new ApiError(409, 'version_conflict', { body: {} }) })
+  saver.edit('answer', 'mine')
+  await c.advance(DEBOUNCE_MS)
+  saver.useServer('answer', { value: 'theirs', version: 5 })
+  await c.advance(30000)
+  assert.equal(sent.length, 1)
+  assert.equal(saver.isDirty('answer'), false)
+  assert.equal(saver.version('answer'), 5)
+})
+
+test('offline: status says so and the same content is retried later', async () => {
+  let fail = true
+  const { saver, c, sent, events } = setup(async (name, value, version) => {
+    if (fail) throw new ApiError(0, 'Network error')
+    return { value, version: version + 1 }
+  })
+  saver.edit('answer', 'a')
+  await c.advance(DEBOUNCE_MS)
+  assert.equal(events.status.at(-1), 'offline')
+  fail = false
+  await c.advance(10000)
+  assert.equal(sent.length, 2)
+  assert.equal(events.status.at(-1), 'saved')
+})
+
+test('a refused copy (400) is not retried until the next edit; 401 reports and stops', async () => {
+  const bad = setup(async () => { throw new ApiError(400, 'canvas.nodes[0].pos is wrong') })
+  bad.saver.edit('canvas', 'x')
+  await bad.c.advance(DEBOUNCE_MS)
+  assert.equal(bad.events.status.at(-1), 'error')
+  await bad.c.advance(60000)
+  assert.equal(bad.sent.length, 1)
+  bad.saver.edit('canvas', 'y')
+  await bad.c.advance(DEBOUNCE_MS)
+  assert.equal(bad.sent.length, 2)
+
+  const out = setup(async () => { throw new ApiError(401, 'Signed out') })
+  out.saver.edit('canvas', 'x')
+  await out.c.advance(DEBOUNCE_MS)
+  assert.equal(out.events.unauthorized, 1)
+  await out.c.advance(60000)
+  assert.equal(out.sent.length, 1)
+})
+
+test('429 waits for Retry-After', async () => {
+  let limited = true
+  const { saver, c, sent } = setup(async (name, value, version) => {
+    if (limited) { limited = false; throw new ApiError(429, 'too_many_requests', { retryAfter: 20 }) }
+    return { value, version: version + 1 }
+  })
+  saver.edit('answer', 'a')
+  await c.advance(DEBOUNCE_MS)
+  await c.advance(19000)
+  assert.equal(sent.length, 1)
+  await c.advance(1000)
+  assert.equal(sent.length, 2)
+})
+
+test('leaving the page sends ONE keepalive request: the canvas when it changed', async () => {
+  const { saver, sent } = setup()
+  saver.edit('canvas', 'c1')
+  saver.edit('answer', 'a1')
+  assert.equal(saver.leave(), 'canvas')
+  // visibilitychange and pagehide both fire on a close: the second sends nothing
+  assert.equal(saver.leave(), null)
+  await Promise.resolve()
+  assert.equal(sent.length, 1)
+  assert.deepEqual(sent[0], { name: 'canvas', value: 'c1', version: 0, keepalive: true })
+})
+
+test('leaving sends the answer only when the canvas is unchanged and the body is under 63 KB', async () => {
+  const small = setup()
+  small.saver.edit('answer', 'hello')
+  assert.equal(small.saver.leave(), 'answer')
+  assert.equal(small.sent[0].keepalive, true)
+
+  const big = setup()
+  big.saver.edit('answer', 'x'.repeat(KEEPALIVE_BODY_LIMIT))
+  assert.equal(big.saver.leave(), null)
+  assert.equal(big.sent.length, 0)
+
+  // multi-byte text counts in bytes, not characters
+  const wide = setup()
+  wide.saver.edit('answer', '€'.repeat(Math.ceil(KEEPALIVE_BODY_LIMIT / 3)))
+  assert.equal(wide.saver.leave(), null)
+
+  const none = setup()
+  assert.equal(none.saver.leave(), null)
+})
+
+test('leaving does not send a half that is waiting on a conflict choice', async () => {
+  const { saver, c } = setup(async () => { throw new ApiError(409, 'version_conflict', { body: {} }) })
+  saver.edit('canvas', 'c1')
+  await c.advance(DEBOUNCE_MS)
+  assert.equal(saver.leave(), null)
+})
+
+test('flush sends everything that is waiting right now (leaving inside the app)', async () => {
+  const { saver, sent } = setup()
+  saver.edit('canvas', 'c1')
+  saver.edit('answer', 'a1')
+  await saver.flush()
+  assert.deepEqual(sent.map((s) => s.name).sort(), ['answer', 'canvas'])
+})
+
+test('reconcile: every row of the page-load rules', () => {
+  const base = { hasLocal: true, localFp: 'L', localBase: 'B', localVersion: 2, serverFp: 'S', serverVersion: 2, serverEmpty: false }
+  assert.equal(reconcileHalf({ ...base, hasLocal: false }).action, 'use-server')
+  assert.equal(reconcileHalf({ ...base, serverFp: 'L' }).action, 'in-sync')
+  // this device has no unsaved edits: the newer server copy wins quietly
+  assert.equal(reconcileHalf({ ...base, localFp: 'B', serverVersion: 5 }).action, 'use-server')
+  // the server has nothing: upload the draft
+  assert.equal(reconcileHalf({ ...base, serverEmpty: true, localBase: '', serverVersion: 0 }).action, 'save-local')
+  // the server did not move since the last sync: the edits are just unsaved
+  assert.equal(reconcileHalf(base).action, 'save-local')
+  // both moved: ask
+  assert.equal(reconcileHalf({ ...base, serverVersion: 3 }).action, 'conflict')
+  // a signed-out draft over saved work: ask
+  assert.equal(reconcileHalf({ ...base, localBase: '', localVersion: 0 }).action, 'conflict')
+  assert.equal(reconcileHalf(base).version, 2)
+})

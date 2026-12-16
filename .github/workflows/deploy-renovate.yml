@@ -1,0 +1,58 @@
+name: Deploy renovate (prototype)
+
+# Publishes the renovated frontend (frontend/) to https://prototype.katta.cc/p/renovate/ as the Worker prototype-renovate.
+# It is an experiment host, separate from deploy.yml, so the production site is never touched by this workflow.
+# Needs the repository secret CLOUDFLARE_API_TOKEN (Account -> Workers Scripts -> Edit), the same one deploy.yml uses.
+on:
+  push:
+    branches: [claude/basic-frontend]
+    paths: ['frontend/**', '.github/workflows/deploy-renovate.yml']
+  workflow_dispatch:
+
+# One deploy at a time and never cancel one that is running: cancelling a wrangler upload half way could leave the Worker
+# with a mix of old and new files.
+concurrency:
+  group: prototype-renovate
+  cancel-in-progress: false
+
+# the job only reads the repository; the Cloudflare token is the only credential it needs, and it is passed to one step
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Test, build and deploy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check the Cloudflare token exists
+        # fail first, with a clear message, instead of after the build with wrangler's less helpful authentication error
+        env:
+          HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          [ "$HAS_CF_TOKEN" = true ] || { echo "::error::The secret CLOUDFLARE_API_TOKEN is missing (Account → Workers Scripts → Edit)."; exit 1; }
+      - name: Set up Node.js
+        # the Node version the frontend is developed on (frontend/.nvmrc), with npm's download cache keyed on the lockfile
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        # npm ci installs exactly the lockfile, so the deployed build is the one that was tested
+        run: npm ci
+      - name: Unit tests
+        # a broken rule (autosave, canvas document, paths) stops the deploy before anything is uploaded
+        run: npm test
+      - name: Build for /p/renovate/
+        # sets the path prefix and the API address (https://renovate-api.katta.cc), leaves out the dev sign-in, writes dist/
+        run: npm run build:renovate
+      - name: Deploy
+        # uploads dist/ as the prototype-renovate Worker; the route to it already exists
+        run: npx --yes wrangler@4 deploy --config hosting/renovate.wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

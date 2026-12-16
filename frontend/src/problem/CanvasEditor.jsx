@@ -1,0 +1,286 @@
+// CanvasEditor: the 2D top-down SVG canvas of canvas format 1 (owner: 3D comes later). x is horizontal, z vertical, y is kept
+// as loaded. It draws the document and turns pointer, wheel, drop and key events into the pure operations in canvas/doc.js;
+// it keeps no copy of the design, only transient state for a gesture in progress.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import * as ops from '../canvas/doc.js'
+import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
+import { DRAG_TYPE } from './Sidebar.jsx'
+
+// the saved camera back into a view; a canvas without one gets undefined (the editor then fits the drawing)
+const viewFromDoc = (v) => (v ? { target: v.target, dist: v.dist, yaw: v.yaw, pitch: v.pitch } : null)
+// how long the camera must rest before it is written to the document, so panning is one edit and not a hundred
+const VIEW_COMMIT_MS = 500
+
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+const pct = (u) => (u === null || u === undefined ? '' : `${Math.round(u * 100)}%`)
+const ms = (v) => (v === null || v === undefined ? '—' : `${Math.round(v * 10) / 10} ms`)
+
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice }) => {
+  const svgRef = useRef(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [view, setViewState] = useState(null)
+  // what the camera was last committed to the document, to tell my own commits from a document that arrived from elsewhere
+  const committedView = useRef(undefined)
+  const viewTimer = useRef(null)
+  const ix = useRef(null) // the gesture in progress (pan, node move, group move, connect)
+  const [drag, setDrag] = useState(null) // { kind, id, pos } preview of a move
+  const [wire, setWire] = useState(null) // { from, to: [x, z] } preview of an arrow being drawn
+
+  // ---- size of the drawing area ----
+  useEffect(() => {
+    const el = svgRef.current
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    setSize({ w: el.clientWidth, h: el.clientHeight })
+    return () => ro.disconnect()
+  }, [])
+
+  // ---- camera: starts at the saved view, else fits the drawing; follows a document that changed from outside ----
+  useEffect(() => {
+    if (!size.w) return
+    if (view === null || doc.view !== committedView.current) {
+      committedView.current = doc.view
+      setViewState(viewFromDoc(doc.view) || fitView(doc, size))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc.view, size.w > 0])
+
+  const setView = useCallback(
+    (next) => {
+      setViewState(next)
+      clearTimeout(viewTimer.current)
+      viewTimer.current = setTimeout(() => {
+        onChange((d) => {
+          const out = ops.setView(d, next).doc
+          committedView.current = out.view
+          return out
+        })
+      }, VIEW_COMMIT_MS)
+    },
+    [onChange],
+  )
+  useEffect(() => () => clearTimeout(viewTimer.current), [])
+
+  // ---- the document as drawn: a move in progress is previewed here and only committed when the pointer is released ----
+  const shown = useMemo(() => {
+    if (!drag) return doc
+    return (drag.kind === 'node' ? ops.moveNode(doc, drag.id, drag.pos) : ops.moveGroup(doc, drag.id, drag.pos)).doc
+  }, [doc, drag])
+  const nodeMap = useMemo(() => new Map(shown.nodes.map((n) => [n.id, n])), [shown.nodes])
+  // parents are drawn before their children, so a nested box is never hidden under the box that holds it
+  const groupOrder = useMemo(() => {
+    const depth = (g) => {
+      let d = 0
+      for (let p = g.parent, guard = 0; p !== undefined && guard < 8; guard += 1) {
+        d += 1
+        p = shown.groups.find((x) => x.id === p)?.parent
+      }
+      return d
+    }
+    return [...shown.groups].sort((a, b) => depth(a) - depth(b))
+  }, [shown.groups])
+  const edgeRps = useMemo(() => new Map((run ? run.edges : []).map((e) => [`${e.from}>${e.to}`, e.rps])), [run])
+
+  const scale = view ? pxPerUnit(view.dist) : 1
+  const point = (e) => {
+    const r = svgRef.current.getBoundingClientRect()
+    return toWorld(view, size, e.clientX - r.left, e.clientY - r.top)
+  }
+
+  // ---- wheel: zoom toward the pointer (a non-passive listener, since React's onWheel cannot cancel the page scroll) ----
+  const viewRef = useRef(view)
+  viewRef.current = view
+  const sizeRef = useRef(size)
+  sizeRef.current = size
+  useEffect(() => {
+    const el = svgRef.current
+    const onWheel = (e) => {
+      e.preventDefault()
+      const v = viewRef.current
+      if (!v) return
+      const r = el.getBoundingClientRect()
+      setView(zoomAt(v, sizeRef.current, e.clientX - r.left, e.clientY - r.top, Math.exp(e.deltaY * 0.0015)))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [setView])
+
+  // ---- pointer gestures ----
+  const onPointerDown = (e) => {
+    if (!view || e.button !== 0) return
+    const hit = e.target.closest('[data-kind]')
+    const kind = hit ? hit.dataset.kind : 'background'
+    svgRef.current.setPointerCapture(e.pointerId)
+    const [wx, wz] = point(e)
+    if (kind === 'handle') {
+      ix.current = { type: 'connect', from: hit.dataset.id }
+      setWire({ from: hit.dataset.id, to: [wx, wz] })
+    } else if (kind === 'node') {
+      const n = nodeMap.get(hit.dataset.id)
+      onSelect({ type: 'node', id: n.id })
+      ix.current = { type: 'node', id: n.id, offX: wx - n.pos[0], offZ: wz - n.pos[2], moved: false }
+    } else if (kind === 'group') {
+      const g = shown.groups.find((x) => x.id === hit.dataset.id)
+      onSelect({ type: 'group', id: g.id })
+      ix.current = { type: 'group', id: g.id, offX: wx - g.pos[0], offZ: wz - g.pos[2], moved: false }
+    } else if (kind === 'edge') {
+      onSelect({ type: 'edge', from: hit.dataset.from, to: hit.dataset.to })
+      ix.current = null
+    } else {
+      onSelect(null)
+      ix.current = { type: 'pan', x: e.clientX, y: e.clientY, view }
+    }
+  }
+
+  const onPointerMove = (e) => {
+    const g = ix.current
+    if (!g || !view) return
+    if (g.type === 'pan') {
+      setView(panBy(g.view, e.clientX - g.x, e.clientY - g.y))
+    } else if (g.type === 'connect') {
+      setWire({ from: g.from, to: point(e) })
+    } else {
+      const [wx, wz] = point(e)
+      const pos = [ops.snap(wx - g.offX), ops.snap(wz - g.offZ)]
+      g.moved = true
+      g.pos = pos
+      setDrag((d) => (d && d.id === g.id && d.pos[0] === pos[0] && d.pos[1] === pos[1] ? d : { kind: g.type, id: g.id, pos }))
+    }
+  }
+
+  const onPointerUp = (e) => {
+    const g = ix.current
+    ix.current = null
+    if (svgRef.current.hasPointerCapture(e.pointerId)) svgRef.current.releasePointerCapture(e.pointerId)
+    if (!g) return
+    if (g.type === 'connect') {
+      const [wx, wz] = point(e)
+      const target = nodeAt(doc.nodes, wx, wz)
+      setWire(null)
+      if (target && target.id !== g.from) {
+        let error = null
+        onChange((d) => {
+          const r = ops.connect(d, g.from, target.id)
+          error = r.error || null
+          return r.doc
+        })
+        onNotice(error)
+        if (!error) onSelect({ type: 'edge', from: g.from, to: target.id })
+      } else if (target) onNotice('A part cannot connect to itself.')
+    } else if (g.type === 'node' || g.type === 'group') {
+      if (g.moved) onChange((d) => (g.type === 'node' ? ops.moveNode(d, g.id, g.pos) : ops.moveGroup(d, g.id, g.pos)).doc)
+      setDrag(null)
+    }
+  }
+
+  // ---- drop from the sidebar ----
+  const onDragOver = (e) => {
+    if (e.dataTransfer.types.includes(DRAG_TYPE)) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    }
+  }
+  const onDrop = (e) => {
+    const id = e.dataTransfer.getData(DRAG_TYPE)
+    if (!id || !view || !catalog.byId.has(id)) return
+    e.preventDefault()
+    const [wx, wz] = point(e)
+    let created = null
+    let error = null
+    onChange((d) => {
+      const r = ops.addNode(d, id, [wx, wz])
+      created = r.id
+      error = r.error || null
+      return r.doc
+    })
+    onNotice(error)
+    if (created) onSelect({ type: 'node', id: created })
+  }
+
+  const isSel = (type, a, b) =>
+    selection && selection.type === type && (type === 'edge' ? selection.from === a && selection.to === b : selection.id === a)
+
+  const tx = view ? size.w / 2 - view.target[0] * scale : 0
+  const ty = view ? size.h / 2 - view.target[2] * scale : 0
+
+  return (
+    <svg
+      ref={svgRef}
+      className="canvas-svg"
+      data-testid="canvas"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+    >
+      <defs>
+        <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M 5 0 L 0 0 0 5" fill="none" stroke="var(--grid)" strokeWidth="0.05" />
+        </pattern>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="1" markerHeight="1" markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a9bb0" />
+        </marker>
+      </defs>
+      {view && (
+        <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
+          <rect x={-ops.LIMITS.coord} y={-ops.LIMITS.coord} width={ops.LIMITS.coord * 2} height={ops.LIMITS.coord * 2} fill="url(#grid)" />
+
+          {groupOrder.map((g) => (
+            <g key={g.id} className={`group kind-${g.kind} ${isSel('group', g.id) ? 'selected' : ''}`}>
+              <rect className="group-box" x={g.pos[0] - g.size[0] / 2} y={g.pos[2] - g.size[1] / 2} width={g.size[0]} height={g.size[1]} rx="0.6" />
+              {/* only the header band takes the pointer, so the inside of a box still pans the canvas and lets parts be picked */}
+              <rect className="group-head" data-kind="group" data-id={g.id} x={g.pos[0] - g.size[0] / 2} y={g.pos[2] - g.size[1] / 2} width={g.size[0]} height="1.8" rx="0.6" />
+              <text className="group-label" x={g.pos[0] - g.size[0] / 2 + 0.6} y={g.pos[2] - g.size[1] / 2 + 1.2} pointerEvents="none">
+                {g.kind}: {g.label || g.id}
+              </text>
+            </g>
+          ))}
+
+          {shown.edges.map((e) => {
+            const a = nodeMap.get(e.from)
+            const b = nodeMap.get(e.to)
+            if (!a || !b) return null
+            const l = edgeLine(a, b)
+            const rps = edgeRps.get(`${e.from}>${e.to}`)
+            const mx = (l.x1 + l.x2) / 2
+            const mz = (l.z1 + l.z2) / 2
+            return (
+              <g key={`${e.from}>${e.to}`} className={`edge ${isSel('edge', e.from, e.to) ? 'selected' : ''}`}>
+                <line className="edge-line" x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} markerEnd="url(#arrow)" />
+                <line className="edge-hit" data-kind="edge" data-from={e.from} data-to={e.to} x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} />
+                {e.label && <text className="edge-label" x={mx} y={mz - 0.3} textAnchor="middle" pointerEvents="none">{clip(e.label, 24)}</text>}
+                {rps !== undefined && <text className="edge-rps" x={mx} y={mz + 0.9} textAnchor="middle" pointerEvents="none">{Math.round(rps).toLocaleString()} rps</text>}
+              </g>
+            )
+          })}
+
+          {shown.nodes.map((n) => {
+            const comp = catalog.byId.get(n.component)
+            const sim = run && run.nodes[n.id]
+            const client = run && run.clients[n.id]
+            const title = n.label || (comp ? comp.title : n.component)
+            const sub = n.label ? (comp ? comp.title : n.component) : comp && comp.provider ? catalog.providerTitle.get(comp.provider) : ''
+            let line3 = ''
+            if (client) line3 = `read ${ms(client.readMs)} · write ${ms(client.writeMs)}`
+            else if (sim) line3 = `${pct(sim.utilisation)}${sim.instances ? ` · ×${sim.instances}` : ''}`
+            return (
+              <g key={n.id} className={`node ${sim ? `status-${sim.status}` : ''} ${isSel('node', n.id) ? 'selected' : ''}`} transform={`translate(${n.pos[0]} ${n.pos[2]})`}>
+                <rect className="node-box" data-kind="node" data-id={n.id} x={-NODE_W / 2} y={-NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
+                <text className="node-title" y="-0.35" textAnchor="middle" pointerEvents="none">{clip(title, 17)}</text>
+                <text className="node-sub" y="0.5" textAnchor="middle" pointerEvents="none">{clip(sub || '', 26)}</text>
+                {line3 && <text className="node-run" y="1.2" textAnchor="middle" pointerEvents="none">{line3}</text>}
+                <circle className="handle" data-kind="handle" data-id={n.id} cx={NODE_W / 2} cy="0" r="0.45" />
+              </g>
+            )
+          })}
+
+          {wire && nodeMap.get(wire.from) && (
+            <line className="wire" x1={nodeMap.get(wire.from).pos[0]} y1={nodeMap.get(wire.from).pos[2]} x2={wire.to[0]} y2={wire.to[1]} pointerEvents="none" />
+          )}
+        </g>
+      )}
+    </svg>
+  )
+}
