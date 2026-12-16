@@ -1,0 +1,52 @@
+{
+  "title": "287 IndiGo flights cancelled. The cause was Azure. (News reel, Azure Storage, 14 Dec 2026)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "287 IndiGo flights cancelled. Over 51,000 passengers hit. The cause wasn't IndiGo. It was a Microsoft Azure outage. Sunday night, Microsoft says, a small agent that runs its storage servers kept crashing. The servers went dark, and the apps on top went with them. By 1:41 am, engineers had a working fix. But their recovery tools hit permission problems, so for three and a half hours they fixed servers by hand. The lesson? Test your recovery tools before you need them. Follow for more outages, explained.",
+  "display": {},
+  "captions": [
+    "287 IndiGo",
+    "flights cancelled.",
+    "Over 51,000",
+    "passengers hit.",
+    "The cause",
+    "wasn't IndiGo.",
+    "It was a",
+    "Microsoft Azure outage.",
+    "Sunday night,",
+    "Microsoft says,",
+    "a small agent",
+    "that runs its",
+    "storage servers",
+    "kept crashing.",
+    "The servers",
+    "went dark,",
+    "and the apps",
+    "on top went",
+    "with them.",
+    "By 1:41 am,",
+    "engineers had a",
+    "working fix.",
+    "But their recovery",
+    "tools hit permission",
+    "problems, so for",
+    "three and a half hours",
+    "they fixed servers",
+    "by hand.",
+    "The lesson?",
+    "Test your recovery",
+    "tools before you",
+    "need them.",
+    "Follow for more",
+    "outages, explained."
+  ]
+}
