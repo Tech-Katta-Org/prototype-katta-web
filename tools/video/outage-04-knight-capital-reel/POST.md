@@ -1,6 +1,6 @@
 # Instagram post: "$460 million lost in 45 minutes" reel (Biggest outages ever, 4/10)
 
-State: posted
+State: ready
 
 The reel `out/outage-04-knight-capital-reel.mp4` (1080x1920, 29.7 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and
 LinkedIn. The voice is the real ElevenLabs voice (Ava). Part 4 of the 10-part "Biggest outages ever" series; the facts come only from the SEC
