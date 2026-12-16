@@ -9,3 +9,4 @@
 | 2026-12-15 | numbers-estimation-reel | https://www.instagram.com/reel/Dg-GygyMeVe/ | 18089285690583700 |
 | 2026-12-15 | outage-01-crowdstrike-reel | https://www.instagram.com/reel/Dg-bWwdhLgj/ | 18151886080569723 |
 | 2026-12-16 | news-2026-12-16-azure-indigo-reel | https://www.instagram.com/reel/Dg_kBs4BvOD/ | 18084084707419208 |
+| 2026-12-16 | outage-02-facebook-reel | https://www.instagram.com/reel/DhACWjNCtCd/ | 18092495006297843 |

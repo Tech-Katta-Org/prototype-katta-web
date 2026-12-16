@@ -1,6 +1,6 @@
 # Instagram post: "Facebook vanished for 6 hours" reel (Biggest outages ever, 2/10)
 
-State: ready
+State: posted
 
 The reel `out/outage-02-facebook-reel.mp4` (1080x1920, 43.6 s) and its cover `out/cover.png` (frame 0). Also works on
 YouTube Shorts and LinkedIn. The voice is the real ElevenLabs voice (Ava). Part 2 of the 10-part "Biggest outages ever" series; the
