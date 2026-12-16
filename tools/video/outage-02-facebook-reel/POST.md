@@ -36,7 +36,7 @@ Follow for part 3: the typo that broke half the internet.
   broken main path. The end card says Biggest outages ever, Part 2/10, Next: a typo that broke half the internet (AWS S3, 2017), Follow for
   part 3, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: Meta Engineering, 'More details about the Oct. 4 Facebook outage' (Oct 2021). Did your apps go down that day? 👇`
+- **First comment** (pin it): `You're on call. Facebook, WhatsApp and Instagram vanish from DNS. Where do you look first? A) DNS servers B) BGP routes C) Last config change D) Data centre network. Comment a letter 👇 Source: Meta Engineering (Oct 2021)`
 
 ## After posting
 - Cloudflare Web Analytics, next 48 h: visits to the lesson page, referrers `instagram.com` / `l.instagram.com`.

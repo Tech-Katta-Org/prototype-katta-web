@@ -32,7 +32,7 @@ Follow for part 8: the day Google's login ran out of quota.
   hang from one node, a single point of failure; a second CDN node beside it takes over, multi-CDN failover.
   The end card says Biggest outages ever, Part 7/10, Next: Google's login ran out of quota, Follow for part 8, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: Fastly's own summary of the June 8, 2021 outage. Does your app depend on just one provider? 👇`
+- **First comment** (pin it): `85% of your CDN is returning errors and nothing shipped today. Where do you look first? A) Customer config changes B) Last month's deploy C) Traffic spike D) Network routes. Comment a letter 👇 Source: Fastly (Jun 2021)`
 
 ## After posting
 - Instagram Insights after 7 days: views, saves, shares, profile visits, follows (in the owners' notes, not the repos).

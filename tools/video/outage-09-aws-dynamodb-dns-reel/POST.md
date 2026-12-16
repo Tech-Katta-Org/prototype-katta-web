@@ -32,7 +32,7 @@ Follow for the finale.
   balancers, Lambda and your app wobbles and turns coral from the bottom up. The lesson: a lock between the two automation boxes (one writer at a time) and a shield on the plan
   (never delete the live plan). The end card says Biggest outages ever, Part 9/10, Finale: Cloudflare, Nov 2025, the config file that doubled, Follow for the finale, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: AWS's own post-event summary of the us-east-1 disruption (Oct 2025). Were you on call that night? 👇`
+- **First comment** (pin it): `You're on call. DynamoDB's address has no IPs. Where do you look first? A) The DNS record B) DNS automation logs C) Load balancers D) Recent deploys. Comment a letter 👇 Source: AWS summary (Oct 2025)`
 
 ## After posting
 - Instagram Insights after 7 days: views, saves, shares, profile visits, follows (in the owners' notes, not the repos).

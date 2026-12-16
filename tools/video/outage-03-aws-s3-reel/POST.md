@@ -33,7 +33,7 @@ Follow for part 4: $460 million lost in 45 minutes.
   blocks leave one at a time, a safe minimum line holds, and a block that tries to cross it bounces back. The end card says Biggest outages ever,
   Part 3/10, Next: $460 million lost in 45 minutes (Knight Capital), Follow for part 4, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: AWS, 'Summary of the Amazon S3 Service Disruption' (March 2017). What does your status page depend on? 👇`
+- **First comment** (pin it): `You're on call. S3 errors spike, but your status page still says green. Where do you look first? A) The last command anyone ran B) Error logs C) Capacity graphs D) The status page itself. Comment a letter 👇 Source: AWS (Mar 2017)`
 
 ## After posting
 - Instagram Insights after 7 days: views, saves, shares, profile visits, follows (in the owners' notes, not the repos).

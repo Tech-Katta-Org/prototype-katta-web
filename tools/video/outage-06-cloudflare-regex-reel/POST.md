@@ -32,7 +32,7 @@ Follow for part 7: one customer setting that broke the web.
   The lesson: the regex gets a worst-case input test and a check, and a staged rollout lights one server, then a few, then all of them.
   The end card says Biggest outages ever, Part 6/10, Next: one setting broke Reddit, Amazon and gov.uk, Follow for part 7, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: Cloudflare's own postmortem (July 2019). Ever written a regex you were scared of? 👇`
+- **First comment** (pin it): `You're on call. Every server worldwide hits 100% CPU minutes after a release. Where do you look first? A) The newest firewall rule B) Traffic graphs C) A DDoS D) Hardware. Comment a letter 👇 Source: Cloudflare (Jul 2019)`
 
 ## After posting
 - Instagram Insights after 7 days: views, saves, shares, profile visits, follows (in the owners' notes, not the repos).

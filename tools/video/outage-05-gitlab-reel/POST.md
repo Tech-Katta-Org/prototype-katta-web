@@ -32,7 +32,7 @@ Follow for part 6: the regex that took down Cloudflare.
   and a live stream window appears. The lesson: a backup that was restored gets a check, one never restored stays untested and is not a backup.
   The end card says Biggest outages ever, Part 5/10, Next: one regex took down Cloudflare, Follow for part 6, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: GitLab's own postmortem (Feb 2017). When did you last test a restore? 👇`
+- **First comment** (pin it): `Your production database is gone. You have five backup methods. Which do you trust first? A) Nightly dumps B) Disk snapshots C) The replica D) The staging copy. Comment a letter 👇 Source: GitLab postmortem (Feb 2017)`
 
 ## After posting
 - Instagram Insights after 7 days: views, saves, shares, profile visits, follows (in the owners' notes, not the repos).

@@ -32,7 +32,7 @@ Follow for part 5: the day GitLab deleted its own database.
   deploy ticks all eight servers together, 8 of 8, and the dead code is deleted. The end card says Biggest outages ever, Part 4/10, Next:
   GitLab deleted its own database, Follow for part 5, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: SEC order against Knight Capital (Oct 2013). Does your team still have dead code behind a flag? 👇`
+- **First comment** (pin it): `You're on call. Your trading system is sending orders nobody asked for. What do you do first? A) Hit the kill switch B) Roll back the deploy C) Check each server D) Call the exchange. Comment a letter 👇 Source: SEC order (Oct 2013)`
 
 ## After posting
 - Instagram Insights after 7 days: views, saves, shares, profile visits, follows (in the owners' notes, not the repos).

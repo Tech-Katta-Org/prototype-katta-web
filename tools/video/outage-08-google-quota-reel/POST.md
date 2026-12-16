@@ -31,7 +31,7 @@ Follow for part 9: 15 hours of AWS chaos.
   world map turns coral: failed sign-ins worldwide. The lesson: a usage chart drops straight to zero, an alarm lands, and two guards light up: alert on sudden zero, fail
   safe: keep old quota. The end card says Biggest outages ever, Part 8/10, Next: 15 hours of AWS chaos (Oct 2025), Follow for part 9, tech.katta.cc."
 - **Audio:** the voice-over only (no licensed music).
-- **First comment** (pin it): `Source: Google's own incident report (14 Dec 2020). Do you alert when a metric suddenly drops to zero? 👇`
+- **First comment** (pin it): `Sign-ins fail worldwide and nothing shipped today. Where do you look first? A) Storage quota B) Auth service logs C) Network D) A recent migration. Comment a letter 👇 Source: Google incident report (Dec 2020)`
 
 ## After posting
 - Instagram Insights after 7 days: views, saves, shares, profile visits, follows (in the owners' notes, not the repos).
