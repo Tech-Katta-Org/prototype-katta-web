@@ -3,12 +3,10 @@
 // the order of things on load.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
-import { createSaver, reconcileHalf } from '../autosave.js'
+import { onBeforeSignOut } from '../auth.jsx'
+import { createSaver, loadRetryDelay, planLoad } from '../autosave.js'
 import { emptyDoc, fingerprint, normalise, saveableBytes, toSaveable, LIMITS } from '../canvas/doc.js'
-import { clearLocal, readLocal, writeLocal } from './local.js'
-
-// how long to wait before asking the server again after a failed load (the work stays on this device meanwhile)
-const LOAD_RETRY_MS = 15000
+import { clearLocal, readLocal, usableRecord, writeLocal } from './local.js'
 
 export const useWorkspace = ({ slug, user, catalog }) => {
   const userId = user ? user.id : null
@@ -25,13 +23,15 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     const ctx = {
       slug,
       userId,
-      saver: null,
+      saver: null, // created only after the server's copy has been read (see loadServer)
       canvas: emptyDoc(),
       answer: '',
-      hasLocal: { canvas: false, answer: false },
+      // a half counts as a local copy only when this device changed it and the server has not confirmed it yet
+      edited: { canvas: false, answer: false },
       versions: { canvas: 0, answer: 0 },
       bases: { canvas: '', answer: '' },
       retry: null,
+      attempts: 0,
       dead: false,
     }
     ctxRef.current = ctx
@@ -39,13 +39,13 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     setConflict(null)
 
     // ---- what is on this device ----
-    // A record written by a different signed-in account is not this person's draft, so it is ignored (never uploaded to them).
-    let rec = readLocal(slug)
-    if (rec && rec.user && userId && rec.user !== userId) rec = null
+    // Signed out, a record stamped with an account is not shown or uploaded; signed in, only this account's records and drafts
+    // made while signed out are used (usableRecord). This device may be shared.
+    const rec = usableRecord(readLocal(slug), userId)
     if (rec) {
       ctx.canvas = rec.canvas ? normalise(rec.canvas) : emptyDoc()
       ctx.answer = rec.answer ?? ''
-      ctx.hasLocal = { canvas: rec.canvas !== null, answer: rec.answer !== null }
+      ctx.edited = { ...rec.edited }
       // versions and bases only mean something against the same signed-in account
       if (userId && rec.user === userId) {
         ctx.versions = { canvas: rec.canvasVersion, answer: rec.answerVersion }
@@ -61,6 +61,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         user: userId,
         canvas: toSaveable(ctx.canvas, catalog),
         answer: ctx.answer,
+        edited: ctx.edited,
         canvasVersion: ctx.versions.canvas,
         answerVersion: ctx.versions.answer,
         canvasBase: ctx.bases.canvas,
@@ -80,116 +81,117 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     }
     ctx.adopt = adopt
 
+    setCanvasState(ctx.canvas)
+    setAnswerState(ctx.answer)
+
     if (!userId) {
       // Signed out: localStorage only, no requests; signing in later brings the draft through the same load rules.
       setStatus({ state: 'local', message: '' })
-      setCanvasState(ctx.canvas)
-      setAnswerState(ctx.answer)
       setPhase('ready')
       return () => {
         ctx.dead = true
       }
     }
 
-    // ---- the saver: one per page, owns the timers and versions ----
-    ctx.saver = createSaver({
-      halves: {
-        canvas: {
-          serialize: serializers.canvas,
-          send: async (doc, version, opts) => {
-            const saveable = toSaveable(doc, catalog)
-            // refused here with the server's own wording instead of sending a request that would be a 413
-            if (saveableBytes(saveable) > LIMITS.bytes) throw new api.ApiError(413, 'This canvas is too large to save (63 KB limit). Remove some parts.')
-            const res = await api.putCanvas(slug, saveable, version, opts)
-            return { value: normalise(res.canvas.doc), version: res.canvas.version }
+    // ---- the saver: built only once the server's versions are known ----
+    const makeSaver = () =>
+      createSaver({
+        halves: {
+          canvas: {
+            serialize: serializers.canvas,
+            send: async (doc, version, opts) => {
+              const saveable = toSaveable(doc, catalog)
+              // refused here with the server's own wording instead of sending a request that would be a 413
+              if (saveableBytes(saveable) > LIMITS.bytes) throw new api.ApiError(413, 'This canvas is too large to save (63 KB limit). Remove some parts.')
+              const res = await api.putCanvas(slug, saveable, version, opts)
+              return { value: normalise(res.canvas.doc), version: res.canvas.version }
+            },
+            body: (doc, version) => JSON.stringify({ canvas: toSaveable(doc, catalog), version }),
           },
-          body: (doc, version) => JSON.stringify({ canvas: toSaveable(doc, catalog), version }),
-        },
-        answer: {
-          serialize: serializers.answer,
-          send: async (text, version, opts) => {
-            const res = await api.putAnswer(slug, text, version, opts)
-            return { value: res.answer.text, version: res.answer.version }
+          answer: {
+            serialize: serializers.answer,
+            send: async (text, version, opts) => {
+              const res = await api.putAnswer(slug, text, version, opts)
+              return { value: res.answer.text, version: res.answer.version }
+            },
+            body: (text, version) => JSON.stringify({ answer: text, version }),
           },
-          body: (text, version) => JSON.stringify({ answer: text, version }),
         },
-      },
-      onStatus: (s) => !ctx.dead && setStatus(s),
-      onSaved: (name, value, version, replaced, savedSerialized) => {
-        if (ctx.dead) return
-        ctx.versions[name] = version
-        ctx.bases[name] = savedSerialized
-        if (replaced) adopt(name, value)
-        persist()
-      },
-      onConflict: (name, err) => {
-        if (ctx.dead) return
-        // the 409 carries the server's current copy of both halves (null if it was deleted)
-        const ws = err.body && err.body.workspace
-        const entry =
-          name === 'canvas'
-            ? { value: ws && ws.canvas.doc ? normalise(ws.canvas.doc) : emptyDoc(), version: ws ? ws.canvas.version : 0 }
-            : { value: ws ? ws.answer.text : '', version: ws ? ws.answer.version : 0 }
-        setConflict((c) => ({ ...(c || {}), [name]: entry }))
-      },
-      // the api module has already told the header; the page re-initialises as signed out
-      onUnauthorized: () => {},
-    })
+        onStatus: (s) => !ctx.dead && setStatus(s),
+        onSaved: (name, value, version, replaced, savedSerialized) => {
+          if (ctx.dead) return
+          ctx.versions[name] = version
+          ctx.bases[name] = savedSerialized
+          // nothing typed since this save: the server now holds everything this device has for the half
+          if (serializers[name](value) === savedSerialized) ctx.edited[name] = false
+          if (replaced) adopt(name, value)
+          persist()
+        },
+        onConflict: (name, err) => {
+          if (ctx.dead) return
+          // the 409 carries the server's current copy of both halves (null if it was deleted); only the half that
+          // conflicted is recorded, so the choice never touches the other one
+          const ws = err.body && err.body.workspace
+          const entry =
+            name === 'canvas'
+              ? { value: ws && ws.canvas.doc ? normalise(ws.canvas.doc) : emptyDoc(), version: ws ? ws.canvas.version : 0 }
+              : { value: ws ? ws.answer.text : '', version: ws ? ws.answer.version : 0 }
+          setConflict((c) => ({ ...(c || {}), [name]: entry }))
+        },
+        // the api module has already told the header; the page re-initialises as signed out
+        onUnauthorized: () => {},
+      })
 
-    // ---- load the server's copy and apply the load rules (reconcileHalf) ----
+    // ---- load the server's copy and apply the load rules (planLoad) ----
     const loadServer = async () => {
+      ctx.retry = null
       let workspace
       try {
         ;({ workspace } = await api.getWorkspace(slug))
       } catch (err) {
         if (ctx.dead) return
-        // Could not reach the server: work on the local copy and ask again later. Nothing is lost, it is all in localStorage.
-        setCanvasState(ctx.canvas)
-        setAnswerState(ctx.answer)
+        // Could not read the server's copy, so its versions are unknown: NO saver exists and nothing is sent (a save with
+        // version 0 would be a conflict at best and an overwrite at worst). Work continues on this device; ask again with backoff.
         setStatus({ state: 'offline', message: '' })
         setPhase('ready')
-        if (!err || err.status !== 401) ctx.retry = setTimeout(loadServer, LOAD_RETRY_MS)
+        if (!err || err.status !== 401) {
+          ctx.retry = setTimeout(loadServer, loadRetryDelay(ctx.attempts))
+          ctx.attempts += 1
+        }
         return
       }
       if (ctx.dead) return
+      ctx.attempts = 0
 
       const server = {
         canvas: {
-          value: workspace && workspace.canvas.doc ? normalise(workspace.canvas.doc) : null,
+          value: workspace && workspace.canvas.doc ? normalise(workspace.canvas.doc) : emptyDoc(),
           version: workspace ? workspace.canvas.version : 0,
+          empty: !(workspace && workspace.canvas.doc),
         },
-        answer: { value: workspace ? workspace.answer.text : '', version: workspace ? workspace.answer.version : 0 },
+        answer: {
+          value: workspace ? workspace.answer.text : '',
+          version: workspace ? workspace.answer.version : 0,
+          empty: !workspace || workspace.answer.text === '',
+        },
       }
+      const plan = planLoad({
+        local: { value: { canvas: ctx.canvas, answer: ctx.answer }, edited: ctx.edited, versions: ctx.versions, bases: ctx.bases },
+        server,
+        serializers,
+      })
+      ctx.saver = makeSaver()
       const pending = {}
       for (const name of ['canvas', 'answer']) {
-        const ser = serializers[name]
-        const local = name === 'canvas' ? ctx.canvas : ctx.answer
-        const serverValue = name === 'canvas' ? server.canvas.value ?? emptyDoc() : server.answer.value
-        const serverEmpty = name === 'canvas' ? server.canvas.value === null : server.answer.value === ''
-        const { action, version } = reconcileHalf({
-          hasLocal: ctx.hasLocal[name],
-          localFp: ser(local),
-          localBase: ctx.bases[name],
-          localVersion: ctx.versions[name],
-          serverFp: ser(serverValue),
-          serverVersion: server[name].version,
-          serverEmpty,
-        })
-        ctx.versions[name] = version
-        if (action === 'use-server') {
-          adopt(name, serverValue)
-          ctx.bases[name] = ser(serverValue)
-          ctx.saver.init(name, { value: serverValue, version })
-        } else if (action === 'in-sync') {
-          ctx.bases[name] = ser(serverValue)
-          ctx.saver.init(name, { value: local, version })
-        } else {
-          // save-local and conflict both start with the server's copy as the baseline, so this device's copy counts as unsaved
-          ctx.saver.init(name, { value: local, version, saved: ser(serverValue) })
-          if (action === 'conflict') {
-            ctx.saver.holdForConflict(name)
-            pending[name] = { value: serverValue, version: server[name].version }
-          }
+        const p = plan[name]
+        ctx.versions[name] = p.version
+        ctx.bases[name] = p.base
+        ctx.edited[name] = p.edited
+        if (p.action === 'use-server') adopt(name, p.init.value)
+        ctx.saver.init(name, p.init)
+        if (p.hold) {
+          ctx.saver.holdForConflict(name)
+          pending[name] = p.conflict
         }
       }
       persist()
@@ -198,9 +200,6 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       if (Object.keys(pending).length > 0) setConflict(pending)
       setPhase('ready')
     }
-
-    setCanvasState(ctx.canvas)
-    setAnswerState(ctx.answer)
     void loadServer()
 
     // ---- leaving the page ----
@@ -208,16 +207,25 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     // The saver sends at most one request however many of these fire.
     const leave = () => ctx.saver && ctx.saver.leave()
     const onHidden = () => document.visibilityState === 'hidden' && leave()
-    // back online: save what was waiting without making the person edit again
-    const onOnline = () => ctx.saver && ctx.saver.flush()
+    // back online: retry the load now if it failed, else save what was waiting, without making the person edit again
+    const onOnline = () => {
+      if (ctx.saver) void ctx.saver.flush()
+      else if (ctx.retry !== null) {
+        clearTimeout(ctx.retry)
+        void loadServer()
+      }
+    }
     window.addEventListener('pagehide', leave)
     document.addEventListener('visibilitychange', onHidden)
     window.addEventListener('online', onOnline)
+    // signing out ends the session, so what is waiting must be saved first
+    const offBeforeSignOut = onBeforeSignOut(() => (ctx.saver ? ctx.saver.flush() : undefined))
 
     return () => {
       window.removeEventListener('pagehide', leave)
       document.removeEventListener('visibilitychange', onHidden)
       window.removeEventListener('online', onOnline)
+      offBeforeSignOut()
       clearTimeout(ctx.retry)
       // moving to another page inside the app: save what is waiting now (the page is alive, so no keepalive is needed)
       if (ctx.saver) {
@@ -235,7 +243,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     const next = typeof updater === 'function' ? updater(ctx.canvas) : updater
     if (next === ctx.canvas) return
     ctx.canvas = next
-    ctx.hasLocal.canvas = true
+    ctx.edited.canvas = true
     setCanvasState(next)
     ctx.persist()
     if (ctx.saver) ctx.saver.edit('canvas', next)
@@ -245,18 +253,18 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     const ctx = ctxRef.current
     if (!ctx || ctx.dead || text === ctx.answer) return
     ctx.answer = text
-    ctx.hasLocal.answer = true
+    ctx.edited.answer = true
     setAnswerState(text)
     ctx.persist()
     if (ctx.saver) ctx.saver.edit('answer', text)
   }, [])
 
-  // ---- the person's choice after a conflict: the same choice applies to every half that is in conflict ----
+  // ---- the person's choice after a conflict: it applies only to the halves that are in conflict ----
   const resolveConflict = useCallback(
     (choice) => {
       const ctx = ctxRef.current
       const pending = conflict
-      if (!ctx || !pending) return
+      if (!ctx || !pending || !ctx.saver) return
       setConflict(null)
       for (const [name, server] of Object.entries(pending)) {
         if (choice === 'mine') {
@@ -266,6 +274,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
           ctx.adopt(name, server.value)
           ctx.versions[name] = server.version
           ctx.bases[name] = name === 'canvas' ? fingerprint(server.value, catalog) : server.value
+          ctx.edited[name] = false
           ctx.saver.useServer(name, { value: server.value, version: server.version })
         }
       }
@@ -278,7 +287,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
   const startOver = useCallback(async () => {
     const ctx = ctxRef.current
     if (!ctx) return
-    if (ctx.saver) {
+    if (ctx.userId) {
       try {
         await api.deleteWorkspace(ctx.slug)
       } catch (err) {
@@ -287,7 +296,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       }
     }
     clearLocal(ctx.slug)
-    ctx.hasLocal = { canvas: false, answer: false }
+    ctx.edited = { canvas: false, answer: false }
     ctx.versions = { canvas: 0, answer: 0 }
     ctx.bases = { canvas: '', answer: '' }
     const blank = emptyDoc()

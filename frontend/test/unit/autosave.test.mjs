@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createSaver, reconcileHalf, DEBOUNCE_MS, MAX_WAIT_MS, KEEPALIVE_BODY_LIMIT } from '../../src/autosave.js'
+import { createSaver, loadRetryDelay, planLoad, reconcileHalf, DEBOUNCE_MS, MAX_WAIT_MS, KEEPALIVE_BODY_LIMIT } from '../../src/autosave.js'
 import { ApiError } from '../../src/api.js'
 
 // A fake clock: timers fire only when the test advances time, so "2 s after edits stop" is exact.
@@ -283,4 +283,51 @@ test('reconcile: every row of the page-load rules', () => {
   // a signed-out draft over saved work: ask
   assert.equal(reconcileHalf({ ...base, localBase: '', localVersion: 0 }).action, 'conflict')
   assert.equal(reconcileHalf(base).version, 2)
+})
+
+const strings = { canvas: (v) => v, answer: (v) => v }
+const load = (local, server) => planLoad({ local, server, serializers: strings })
+
+test('load: a half this device never edited is not a local copy, so it cannot conflict or be uploaded', async () => {
+  // the server has answer "x" at v3; the local record has only a canvas edit (its answer is just an empty default)
+  const plan = load(
+    { value: { canvas: 'c-mine', answer: '' }, edited: { canvas: true, answer: false }, versions: { canvas: 1, answer: 0 }, bases: { canvas: 'c-old', answer: '' } },
+    { canvas: { value: 'c-old', version: 1, empty: false }, answer: { value: 'x', version: 3, empty: false } },
+  )
+  assert.equal(plan.answer.action, 'use-server')
+  assert.equal(plan.answer.conflict, null)
+  assert.equal(plan.answer.hold, false)
+  // the canvas edit is an ordinary unsaved edit (the server has not moved), not a conflict
+  assert.equal(plan.canvas.action, 'save-local')
+
+  // fed to a real saver the way the page does it, the answer is never sent
+  const { saver, c, sent } = setup()
+  for (const name of ['canvas', 'answer']) saver.init(name, plan[name].init)
+  await c.advance(60000)
+  assert.deepEqual(sent.map((s) => s.name), ['canvas'])
+  assert.equal(saver.version('answer'), 3)
+})
+
+test('load: only the halves really in conflict are held and offered', () => {
+  const plan = load(
+    { value: { canvas: 'c-mine', answer: 'a-mine' }, edited: { canvas: true, answer: true }, versions: { canvas: 1, answer: 2 }, bases: { canvas: 'c-old', answer: 'a-old' } },
+    { canvas: { value: 'c-theirs', version: 5, empty: false }, answer: { value: 'a-old', version: 2, empty: false } },
+  )
+  assert.equal(plan.canvas.action, 'conflict')
+  assert.deepEqual(plan.canvas.conflict, { value: 'c-theirs', version: 5 })
+  assert.equal(plan.canvas.hold, true)
+  assert.equal(plan.answer.action, 'save-local')
+  assert.equal(plan.answer.hold, false)
+})
+
+test('load: a signed-out draft over empty server data is uploaded; over different saved work it asks', () => {
+  const local = { value: { canvas: 'c1', answer: 'draft' }, edited: { canvas: true, answer: true }, versions: { canvas: 0, answer: 0 }, bases: { canvas: '', answer: '' } }
+  const empty = load(local, { canvas: { value: '', version: 0, empty: true }, answer: { value: '', version: 0, empty: true } })
+  assert.equal(empty.answer.action, 'save-local')
+  const saved = load(local, { canvas: { value: 'c9', version: 4, empty: false }, answer: { value: 'saved', version: 2, empty: false } })
+  assert.equal(saved.answer.action, 'conflict')
+})
+
+test('a failed first load retries at 2 s, 5 s, 10 s and then every 30 s', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 10].map(loadRetryDelay), [2000, 5000, 10000, 30000, 30000, 30000])
 })

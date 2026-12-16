@@ -20,7 +20,16 @@ export const matchRoute = (path) => {
   const clean = path.length > 1 ? path.replace(/\/+$/, '') : path
   for (const [name, re] of ROUTES) {
     const m = re.exec(clean)
-    if (m) return { name, params: m[1] === undefined ? {} : { slug: decodeURIComponent(m[1]) } }
+    if (m) {
+      if (m[1] === undefined) return { name, params: {} }
+      // decodeURIComponent throws on a malformed escape such as %E0; letting that escape would blank the whole app during
+      // render, so a path nobody can decode is simply an unknown page
+      try {
+        return { name, params: { slug: decodeURIComponent(m[1]) } }
+      } catch {
+        return { name: 'notfound', params: {} }
+      }
+    }
   }
   return { name: 'notfound', params: {} }
 }

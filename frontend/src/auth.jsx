@@ -3,6 +3,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from './api.js'
 import { errorText } from './hooks.js'
+import { purgeUserRecords } from './problem/local.js'
+
+// Work that must finish BEFORE the session ends (the problem page saves what is still waiting), registered by whoever holds it.
+// After the sign-out call the cookie is gone and such a save would only fail.
+const beforeSignOut = new Set()
+export const onBeforeSignOut = (fn) => {
+  beforeSignOut.add(fn)
+  return () => beforeSignOut.delete(fn)
+}
 
 const AuthContext = createContext(null)
 export const useAuth = () => useContext(AuthContext)
@@ -11,6 +20,9 @@ export const AuthProvider = ({ children }) => {
   // status: 'loading' until GET /v1/auth/me answers, so a signed-in reader never sees a flash of the sign-in button
   const [state, setState] = useState({ status: 'loading', user: null })
   const [error, setError] = useState('')
+  // the signed-in account's id for the callbacks below, read at call time so they need not be recreated on every sign-in
+  const userIdRef = useRef(null)
+  userIdRef.current = state.user ? state.user.id : null
 
   useEffect(() => {
     // any 401 on a personal route means the session ended; the header updates wherever it was noticed
@@ -37,12 +49,17 @@ export const AuthProvider = ({ children }) => {
   }, [])
 
   const signOut = useCallback(async (everywhere) => {
+    const uid = userIdRef.current
+    // save what is waiting first; a failure must not stop the person from signing out
+    await Promise.allSettled([...beforeSignOut].map((fn) => fn()))
     try {
       await (everywhere ? api.signOutAll() : api.signOut())
     } catch (err) {
       // the cookie may already be gone (401); the page still shows signed out, which is what was asked
       if (!err || err.status !== 401) setError(errorText(err))
     }
+    // this device may be shared: this account's local drafts go with its session (signed-out drafts stay)
+    purgeUserRecords(uid)
     setState({ status: 'out', user: null })
   }, [])
 

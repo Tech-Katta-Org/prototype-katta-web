@@ -1,5 +1,5 @@
 // CanvasTab: the Canvas tab's layout and the small amount of state around the editor (selection, notices, the add-group form).
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { CanvasEditor } from './CanvasEditor.jsx'
 import { RunPanel } from './RunPanel.jsx'
@@ -40,18 +40,21 @@ export const CanvasTab = ({ doc, onChange, catalog, run }) => {
     })
     setSelection(null)
   }, [selection, onChange])
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return
-      const t = e.target
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
-      if (!selection) return
-      e.preventDefault()
-      removeSelection()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [selection, removeSelection])
+  // Delete and Backspace remove the selection, but only when the key was pressed inside the canvas area (a window listener also
+  // fired while the Answer tab was showing and focus sat on a button) and never while typing in a field, where Backspace edits text
+  const onKeyDown = (e) => {
+    if (e.key !== 'Delete' && e.key !== 'Backspace') return
+    const t = e.target
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+    if (!selection) return
+    e.preventDefault()
+    removeSelection()
+  }
+  // The area takes focus when the canvas is pressed so the keys above reach it; a press on a field inside it (the settings
+  // panel) keeps its own focus
+  const onStagePointerDown = (e) => {
+    if (!/^(INPUT|SELECT|TEXTAREA|BUTTON|OPTION)$/.test(e.target.tagName)) e.currentTarget.focus({ preventScroll: true })
+  }
 
   const addGroup = (spec) => {
     let created = null
@@ -80,7 +83,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run }) => {
           <span className="muted small hint">Drag a component in · drag from a part's right dot to connect · Delete removes</span>
         </div>
         {/* the settings float over the drawing only (not the run results below it), so a long issue is never covered */}
-        <div className="canvas-stage">
+        <div className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onStagePointerDown} onDrop={(e) => e.currentTarget.focus({ preventScroll: true })} aria-label="Canvas">
           <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.result : null} onNotice={setNotice} />
           {selection && <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} />}
         </div>

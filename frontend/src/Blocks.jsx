@@ -1,7 +1,26 @@
 // Blocks: the shared block renderer. Articles and problems are made of the same block types (backend/models/blocks.js),
 // so one renderer serves both and a new block type is one case here. All text is rendered as plain text by React; the
 // content has no markup (no markdown library, by decision), so nothing is ever injected as HTML.
+import { useState } from 'react'
 import { Link } from './router.js'
+import { assetUrl } from './paths.js'
+
+// A content figure. The files under paths like /figures/... are not hosted anywhere yet, so a failed load must not leave a
+// broken-image icon: it falls back to a bordered box with the alt text and caption, which is still readable.
+const Figure = ({ b }) => {
+  const [failed, setFailed] = useState(false)
+  return (
+    <figure className="figure">
+      {failed ? (
+        <div className="figure-missing" role="img" aria-label={b.alt}>{b.alt}</div>
+      ) : (
+        // the API only allows our own paths or https for src; a root-relative path is resolved under the hosting prefix
+        <img src={assetUrl(b.src)} alt={b.alt} loading="lazy" onError={() => setFailed(true)} />
+      )}
+      {b.caption && <figcaption>{b.caption}</figcaption>}
+    </figure>
+  )
+}
 
 // each block type is a small function of its fields, kept in one table so the list of types is easy to compare with the API's
 const RENDERERS = {
@@ -25,13 +44,7 @@ const RENDERERS = {
       </pre>
     </figure>
   ),
-  figure: (b) => (
-    <figure className="figure">
-      {/* the API only allows our own paths or https for src, so this cannot point at an arbitrary scheme */}
-      <img src={b.src} alt={b.alt} loading="lazy" />
-      {b.caption && <figcaption>{b.caption}</figcaption>}
-    </figure>
-  ),
+  figure: (b) => <Figure b={b} />,
   table: (b) => (
     <div className="table-wrap">
       <table>

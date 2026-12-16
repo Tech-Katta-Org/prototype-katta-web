@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stripBase, withBase } from '../../src/paths.js'
+import { assetUrl, stripBase, withBase } from '../../src/paths.js'
 import { matchRoute } from '../../src/router.js'
 import { clipToBox, fitView, nodeAt, panBy, toWorld, zoomAt } from '../../src/canvas/geometry.js'
 
@@ -50,4 +50,16 @@ test('geometry: arrows end at the edge of a part, and hit tests find the top par
   assert.equal(nodeAt(nodes, 0.5, 0).id, 'b')
   assert.equal(nodeAt(nodes, 50, 50), null)
   assert.equal(fitView({ nodes: [], groups: [] }, { w: 10, h: 10 }).dist, 30)
+})
+
+test('a malformed escape in the path is the not-found page, not an exception', () => {
+  assert.equal(matchRoute('/problems/%E0').name, 'notfound')
+  assert.equal(matchRoute('/articles/%').name, 'notfound')
+  assert.equal(matchRoute('/problems/ok%20slug').params.slug, 'ok slug')
+})
+
+test('root-relative figure sources follow the hosting prefix; https ones do not', () => {
+  assert.equal(assetUrl('/figures/url-shortener/numbers.svg', '/p/renovate/'), '/p/renovate/figures/url-shortener/numbers.svg')
+  assert.equal(assetUrl('/figures/a.svg', '/'), '/figures/a.svg')
+  assert.equal(assetUrl('https://example.com/a.png', '/p/renovate/'), 'https://example.com/a.png')
 })

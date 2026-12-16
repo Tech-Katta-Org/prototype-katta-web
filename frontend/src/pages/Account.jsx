@@ -3,6 +3,7 @@ import * as api from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { errorText } from '../hooks.js'
 import { navigate } from '../router.js'
+import { purgeUserRecords } from '../problem/local.js'
 import { Loading } from '../ui.jsx'
 
 // the exact phrase the API wants (DELETE /v1/me), typed by the person so a stray click cannot delete an account
@@ -22,6 +23,8 @@ export const Account = () => {
     setProblem('')
     try {
       await api.deleteAccount(typed)
+      // the account is gone, so its local drafts must not stay on this device (signOut below purges too; this covers a failed sign-out call)
+      purgeUserRecords(user.id)
       // the account and its session are gone; this only updates the header and leaves the page
       await signOut(false)
       navigate('/')

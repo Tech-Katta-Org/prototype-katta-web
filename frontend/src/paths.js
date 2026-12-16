@@ -14,3 +14,7 @@ export const stripBase = (pathname, base = BASE) => {
   if (pathname === prefix) return '/'
   return pathname.startsWith(`${prefix}/`) ? pathname.slice(prefix.length) : null
 }
+
+// A content file address: a root-relative path (/figures/x.svg) belongs to this site, so under a hosting prefix it must resolve
+// under the prefix too (a future figures folder is deployed with the site); an https address is left alone.
+export const assetUrl = (src, base = BASE) => (typeof src === 'string' && src.startsWith('/') && !src.startsWith('//') ? withBase(src, base) : src)

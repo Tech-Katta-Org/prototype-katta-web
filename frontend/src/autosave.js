@@ -36,6 +36,49 @@ export const reconcileHalf = ({ localFp, hasLocal, localBase, localVersion, serv
   return { action: 'conflict', version: serverVersion }
 }
 
+// How long to wait before asking the server again after a failed first load: quick at first, then every 30 s. Until a load
+// succeeds nothing is sent (the saver does not exist yet), so a failure can never turn into a save with version 0.
+export const loadRetryDelay = (attempt) => [2000, 5000, 10000][attempt] ?? 30000
+
+// The page-load decision for BOTH halves, each judged on its own: a half this person never edited on this device has no local
+// copy at all, however the record was written, so it can never conflict with the server or be uploaded over it.
+//   local:  { value: {canvas, answer}, edited: {canvas, answer}, versions: {...}, bases: {...} }
+//   server: { canvas: {value, version, empty}, answer: {value, version, empty} }  (value is the blank when the server has none)
+//   serializers: { canvas, answer } turn a copy into its comparable text
+// Returns, per half: action, init (what to hand the saver), base (what the server is known to hold), and for a conflict the
+// server's copy to offer. The page applies it; the saver then sends nothing unless init made the half dirty.
+export const planLoad = ({ local, server, serializers }) => {
+  const plan = {}
+  for (const name of ['canvas', 'answer']) {
+    const ser = serializers[name]
+    const srv = server[name]
+    const serverFp = ser(srv.value)
+    const hasLocal = Boolean(local.edited[name])
+    const mine = local.value[name]
+    const { action, version } = reconcileHalf({
+      hasLocal,
+      localFp: hasLocal ? ser(mine) : '',
+      localBase: local.bases[name],
+      localVersion: local.versions[name],
+      serverFp,
+      serverVersion: srv.version,
+      serverEmpty: srv.empty,
+    })
+    const useServer = action === 'use-server'
+    plan[name] = {
+      action,
+      version,
+      base: serverFp,
+      // the baseline is the server's copy; this device's copy on top of it is what counts as unsaved
+      init: useServer ? { value: srv.value, version } : action === 'in-sync' ? { value: mine, version } : { value: mine, version, saved: serverFp },
+      edited: action === 'save-local' || action === 'conflict',
+      hold: action === 'conflict',
+      conflict: action === 'conflict' ? { value: srv.value, version: srv.version } : null,
+    }
+  }
+  return plan
+}
+
 // the label shown for a state, in one place so the wording is not scattered through components
 export const STATUS_TEXT = {
   saved: 'Saved',

@@ -96,6 +96,7 @@ input.invalid { border-color: var(--bad); }
 .code figcaption { font-size: 0.75rem; color: var(--muted); }
 pre { background: #0f1216; border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; margin: 2px 0; }
 .figure img { max-width: 100%; }
+.figure-missing { border: 1px dashed var(--line); border-radius: 6px; padding: 18px 14px; color: var(--muted); background: var(--panel); text-align: center; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
@@ -152,6 +153,7 @@ th { background: var(--panel); }
 .add-group input[type='number'] { width: 70px; }
 .add-group input[placeholder] { width: 120px; }
 .hint { margin-left: auto; }
+.canvas-stage:focus { outline: none; }
 .canvas-stage { flex: 1; min-height: 0; position: relative; display: flex; }
 .canvas-svg { flex: 1; min-height: 0; width: 100%; background: var(--bg); touch-action: none; user-select: none; cursor: grab; display: block; }
 /* floats over the right edge of the drawing: a side column would resize the canvas and shift the picture every time something is selected */
