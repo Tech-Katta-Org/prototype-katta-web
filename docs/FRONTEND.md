@@ -87,8 +87,9 @@ The pages and routes of the basic frontend stay: Home, Problems, Articles, Artic
   become thin bars that open again on click. Esc leaves full size.
 - **The page remembers** the divider positions and which panel is folded, per reader in `localStorage`
   (`tk-layout`: one small JSON value, the same for every problem).
-- **Narrow screens** (under 900 px) show one panel at a time, with tabs at the bottom: Problem | Design | Console.
-  Run and Submit stay in the top bar.
+- **Narrow screens** (under 900 px) stack the panels in one scrolling column, as LeetCode does: the problem, then
+  the design panel, then the console (checked against a saved LeetCode page, 2026-12-17). Each panel keeps its own tab
+  bar, the design panel and the console can be resized by a corner handle, and Run and Submit stay in the top bar.
 
 ### 4.2 Top bar
 
@@ -112,6 +113,8 @@ They are listed in Settings.
     latency target. A function no service file defines yet is red, and it turns black as soon as one does (checked in
     the browser from the files, without a run);
   - folding sections for "Read first" articles and similar problems (`links`).
+- **Under the description:** the solve rate, the same way LeetCode shows "Accepted 25,258 / 74.9K, Acceptance Rate
+  33.7%". This is open question 5.
 - **Footer:** the Solved tick (the existing menu: Attempted / Solved / clear), Share (copies the link), and the save
   status.
 
@@ -119,18 +122,22 @@ They are listed in Settings.
 
 - **Tabs like an editor's:** **Canvas** is always first and can't be closed. Each opened part file is a tab after it,
   with × to close, a dot when it has unsaved changes, and a red dot when it has a compile error.
-- **Toolbar:**
-  - left: the **3D | 2D** switch (§5.3) and a hint ("3D · drag to orbit" / "2D · top-down");
-  - right: "Python", fit to screen, reset to the starting design, and full size;
-  - on a file tab, the toolbar shows that file's part, Format, and Reset to template.
+- **Toolbar** (LeetCode's editor bar is the language on the left, then Note, Format `{ }` and Reset `↺` as icons on
+  the right):
+  - on the Canvas tab: the **3D | 2D** switch (§5.3) and a hint on the left; fit to screen, reset to the starting
+    design and full size on the right;
+  - on a file tab: "Python ▾" on the left (one language for now); Note, Format and Reset to template on the right;
+  - the status line under the editor reads "Ln 1, Col 1 · Saved", as LeetCode's does.
 - The **components sidebar** sits at the canvas's left (as built: search over `GET /components`, categories, the 34
   blocks and 153 cloud services). Each entry shows its part's 3D thumbnail (§5.2). It folds to a strip of icons.
 
 ### 4.5 Console
 
 - **Testcase:** the visible scenarios as Case 1, Case 2, … chips. Each shows its title and steps in plain words
-  (`call place_order(…) as o1`, `expect {status: "paid"}`, `fault restart_services`). They are read-only: the judge's
-  scenarios are fixed for now.
+  (`call place_order(…) as o1`, `expect {status: "paid"}`, `fault restart_services`), with a **Steps | JSON** switch
+  (LeetCode's examples have the same kind of switch, "Original | C++"). The footer reads "Case 1 of 3".
+  LeetCode lets readers add their own cases (up to 8). Ours are read-only for now, since a scenario needs expected
+  results. Writing your own is listed under later work (§12).
 - **Test Result:** the last Run (§7.2). It opens by itself when a Run finishes, on the first failed case.
 - Before any run, Test Result says "Run your design to see results here."
 
@@ -283,6 +290,9 @@ see open question 1 (§12).
 
 Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling once a second.
 
+- **Signed out**, the bar under the editor reads "Sign in to submit. Run works without an account", in the same
+  place where LeetCode says "You need to log in / sign up to run or submit". On LeetCode both need an account. Ours
+  lets readers Run signed out, because Run happens in the browser.
 - **Pressing Submit:**
   - The page saves first, so the stored files are what was judged.
   - It sends `{ canvas, files, clientId }`. The `clientId` is new for each press, so a retried request is the same
@@ -396,8 +406,14 @@ New for files:
    Worker), so the site works without a third-party CDN and the version always matches the server's. The other
    choice is jsDelivr, which is simpler to set up.
 3. **The timer:** off by default, as written? LeetCode shows it.
-4. **Phones:** one panel at a time (§4.1) makes the page usable for reading, drawing and small edits. Is that enough,
-   or should a phone be read-only for code?
+4. **Phones:** the stacked column (§4.1) makes the page usable for reading, drawing and small edits. Is that
+   enough, or should a phone be read-only for code?
+5. **Public solve counts.** LeetCode shows "Accepted 25,258 / 74.9K, Acceptance Rate 33.7%" under every problem. We
+   could show the same from the submissions (how many readers got Accepted, out of how many tried). The other choice
+   is to leave counts out until there are enough readers for them to mean something. Recommended: leave them out for
+   now.
+6. **Later: your own test cases**, as LeetCode's Testcase tab allows (up to 8). For us that would mean writing a
+   scenario's steps and expected results. That fits after Submit works.
 
 ## 13. Order of work
 
