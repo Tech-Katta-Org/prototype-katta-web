@@ -74,7 +74,7 @@ t('articles: list, type filter, one article, unknown', async () => {
   await assert.rejects(api.getArticle('missing'), (e) => e.status === 404)
 })
 
-t('components feed the catalog, and a design can be built with doc.js and saved in the API's shape', async () => {
+t('components feed the catalog, and a design can be built with doc.js and saved in the API shape', async () => {
   asBrowser(makeBrowser())
   const data = await api.getComponents()
   const catalog = buildCatalog(data)
