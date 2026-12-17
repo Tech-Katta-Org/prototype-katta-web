@@ -1,9 +1,10 @@
-// CanvasEditor: the 2D top-down SVG canvas of canvas format 1 (owner: 3D comes later). x is horizontal, z vertical, y is kept
-// as loaded. It draws the document and turns pointer, wheel, drop and key events into the pure operations in canvas/doc.js;
+// CanvasEditor: the 2D top-down SVG canvas of canvas format 1 (the flat view of FRONTEND.md 5.1; Canvas3D is the other view of the same document). x is horizontal, z vertical, y is kept
+// as loaded. Parts are flat cards in the colour their 3D model wears (FRONTEND.md 5.3), so the two views read as one picture. It draws the document and turns pointer, wheel, drop and key events into the pure operations in canvas/doc.js;
 // it keeps no copy of the design, only transient state for a gesture in progress.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
+import { kindOfComponent } from '../canvas/scene3d.js'
 import { DRAG_TYPE } from './Sidebar.jsx'
 
 // the saved camera back into a view; a canvas without one gets undefined (the editor then fits the drawing)
@@ -15,7 +16,7 @@ const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` 
 const pct = (u) => (u === null || u === undefined ? '' : `${Math.round(u * 100)}%`)
 const ms = (v) => (v === null || v === undefined ? '—' : `${Math.round(v * 10) / 10} ms`)
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken }) => {
   const svgRef = useRef(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setViewState] = useState(null)
@@ -60,6 +61,11 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     [onChange],
   )
   useEffect(() => () => clearTimeout(viewTimer.current), [])
+  // "Fit to screen" (toolbar): the camera that shows every part, the same one a canvas without a saved view starts with
+  useEffect(() => {
+    if (fitToken && size.w) setView(fitView(doc, size))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitToken])
 
   // ---- the document as drawn: a move in progress is previewed here and only committed when the pointer is released ----
   const shown = useMemo(() => {
@@ -115,6 +121,10 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     if (kind === 'handle') {
       ix.current = { type: 'connect', from: hit.dataset.id }
       setWire({ from: hit.dataset.id, to: [wx, wz] })
+    } else if (kind === 'node' && tool === 'connect') {
+      // the Connect tool: a press starts or finishes an arrow instead of selecting and dragging the part
+      ix.current = { type: 'press', id: hit.dataset.id }
+      onPressPart(hit.dataset.id)
     } else if (kind === 'node') {
       const n = nodeMap.get(hit.dataset.id)
       onSelect({ type: 'node', id: n.id })
@@ -135,6 +145,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   const onPointerMove = (e) => {
     const g = ix.current
     if (!g || !view) return
+    if (g.type === 'press') return
     if (g.type === 'pan') {
       setView(panBy(g.view, e.clientX - g.x, e.clientY - g.y))
     } else if (g.type === 'connect') {
@@ -153,7 +164,12 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     ix.current = null
     if (svgRef.current.hasPointerCapture(e.pointerId)) svgRef.current.releasePointerCapture(e.pointerId)
     if (!g) return
-    if (g.type === 'connect') {
+    if (g.type === 'press') {
+      // a drag from one part and a release on another is the same two presses as two clicks
+      const [wx, wz] = point(e)
+      const over = nodeAt(doc.nodes, wx, wz)
+      if (over && over.id !== g.id) onPressPart(over.id)
+    } else if (g.type === 'connect') {
       const [wx, wz] = point(e)
       const target = nodeAt(doc.nodes, wx, wz)
       setWire(null)
@@ -266,7 +282,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             if (client) line3 = `read ${ms(client.readMs)} · write ${ms(client.writeMs)}`
             else if (sim) line3 = `${pct(sim.utilisation)}${sim.instances ? ` · ×${sim.instances}` : ''}`
             return (
-              <g key={n.id} className={`node ${sim ? `status-${sim.status}` : ''} ${isSel('node', n.id) ? 'selected' : ''}`} transform={`translate(${n.pos[0]} ${n.pos[2]})`}>
+              <g key={n.id} className={`node k-${kindOfComponent(n.component, catalog)} ${sim ? `status-${sim.status}` : ''} ${isSel('node', n.id) ? 'selected' : ''}`} transform={`translate(${n.pos[0]} ${n.pos[2]})`}>
                 <rect className="node-box" data-kind="node" data-id={n.id} x={-NODE_W / 2} y={-NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
                 <text className="node-title" y="-0.35" textAnchor="middle" pointerEvents="none">{clip(title, 17)}</text>
                 <text className="node-sub" y="0.5" textAnchor="middle" pointerEvents="none">{clip(sub || '', 26)}</text>

@@ -1,0 +1,255 @@
+// Canvas3D: the 3D view of the canvas document (FRONTEND.md 5). It draws nothing itself: it feeds the lazy world (world-lazy.js) the scene that canvas/scene3d.js works out from the document,
+// and turns pointer, wheel, drop and touch events on the host into the same pure edits the 2D editor makes (canvas/doc.js). It renders null; the host element belongs to CanvasTab.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as ops from '../canvas/doc.js'
+import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
+import { DRAG_TYPE } from './Sidebar.jsx'
+
+// how long the camera must rest before it is written to the document, so one orbit is one edit and not a hundred (the same as the 2D editor)
+const VIEW_COMMIT_MS = 500
+// a press that moves less than this many pixels is a click, not the start of a drag: a shaky finger must not move a part by a unit
+const CLICK_SLOP = 4
+// how much of the engine's framing distance the canvas uses: the engine leaves room for the landing's words, which this canvas does not have, so parts can fill more of the panel
+const FRAME_PAD = 0.9
+
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken }) => {
+  const [drag, setDrag] = useState(null)
+  // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
+  const shown = useMemo(() => {
+    if (!drag) return doc
+    return (drag.kind === 'node' ? ops.moveNode(doc, drag.id, drag.pos) : ops.moveGroup(doc, drag.id, drag.pos)).doc
+  }, [doc, drag])
+  const system = useMemo(() => toSystem(shown, catalog), [shown.nodes, shown.edges, shown.groups, catalog]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- the scene follows the document ----
+  useEffect(() => {
+    world.setSystem({ parts: system.parts, paths: system.paths }, { instant: false })
+    world.setGroups(system.groups)
+  }, [world, system])
+  // status colours and labels follow the run result and the names; the speed is 0 because moving dots are the Traffic view (spec 5.5), which arrives with the judge
+  useEffect(() => {
+    const states = toStates(doc, run && run.phase === 'done' ? run.result : null)
+    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, run && run.phase === 'done' ? run.result : null), speed: 0 })
+  }, [world, doc.nodes, catalog, run]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    world.setSelected(toSelected(selection))
+  }, [world, selection])
+  // the label layer: pills may sit anywhere in the panel (the landing keeps them below its top bar and in a band on phones)
+  useEffect(() => {
+    world.setLabelTop(8)
+    world.setLabelBand(1)
+  }, [world])
+
+  // ---- the camera: the saved view, else one that frames the parts; it follows a document that changed from outside (undo, a reload) ----
+  const committed = useRef(undefined)
+  const applied = useRef(false)
+  const viewTimer = useRef(null)
+  const docRef = useRef(doc)
+  docRef.current = doc
+  const camNow = () => ({ ...world.getCamera() })
+  const commitView = () => {
+    clearTimeout(viewTimer.current)
+    viewTimer.current = setTimeout(() => {
+      onChange((d) => {
+        const out = ops.setView(d, viewFromCamera(world.getCamera(), d.view)).doc
+        committed.current = out.view
+        return out
+      })
+    }, VIEW_COMMIT_MS)
+  }
+  useEffect(() => () => clearTimeout(viewTimer.current), [])
+  useEffect(() => {
+    if (!ready) return
+    if (applied.current && doc.view === committed.current) return
+    applied.current = true
+    committed.current = doc.view
+    const saved = cameraFromView(doc.view)
+    const framed = doc.nodes.length ? world.frame(FRAME_PAD) : { t: [0, 0], dist: 20 }
+    // phoneSy 0.5: the landing shifts the scene down on a phone to leave room for its words; the canvas has none
+    world.setCamera({ ...(saved || { ...framed, ...DEFAULT_ANGLE }), phoneSy: 0.5 }, { instant: true })
+  }, [ready, doc.view, world]) // eslint-disable-line react-hooks/exhaustive-deps
+  // "Fit to screen": frame every part, at the angle the reader has
+  useEffect(() => {
+    if (!fitToken || !ready) return
+    const cur = camNow()
+    const f = doc.nodes.length || doc.groups.length ? world.frame(FRAME_PAD) : { t: [0, 0], dist: 20 }
+    world.setCamera({ ...cur, t: f.t, dist: f.dist })
+    commitView()
+  }, [fitToken]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- pointer gestures on the host ----
+  // the latest props for the native listeners below, which are added once and so would otherwise see the first render's
+  const live = useRef({})
+  live.current = { doc, onChange, catalog, onSelect, onNotice, tool, onPressPart, drag: setDrag }
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return undefined
+    const pointers = new Map() // active pointers, for the two-finger gesture
+    let g = null // the gesture in progress
+    const size = () => ({ w: host.clientWidth, h: host.clientHeight })
+    const floor = (e) => world.groundAt(e.clientX, e.clientY)
+    const docXZ = (e) => {
+      const p = floor(e)
+      return p ? [p[0] / S3, p[1] / S3] : null
+    }
+
+    const down = (e) => {
+      if (!world.ready) return
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      host.setPointerCapture(e.pointerId)
+      const L = live.current
+      if (pointers.size === 2) {
+        // a second finger turns whatever the first was doing into a camera gesture
+        g = { type: 'camera' }
+        L.drag(null)
+        return
+      }
+      if (e.button === 2) {
+        g = { type: 'orbit', x: e.clientX, y: e.clientY }
+        return
+      }
+      if (e.button !== 0 && e.pointerType === 'mouse') return
+      const part = world.pickAt(e.clientX, e.clientY)
+      const at = docXZ(e)
+      if (L.tool === 'connect') {
+        if (part) {
+          g = { type: 'press', id: part }
+          L.onPressPart(part)
+        } else g = { type: 'pan', x: e.clientX, y: e.clientY }
+        return
+      }
+      if (part) {
+        const n = L.doc.nodes.find((x) => x.id === part)
+        L.onSelect({ type: 'node', id: part })
+        g = { type: 'node', id: part, x: e.clientX, y: e.clientY, off: at && n ? [at[0] - n.pos[0], at[1] - n.pos[2]] : [0, 0], moved: false }
+        return
+      }
+      const head = at && groupHeaderAt(L.doc, at[0], at[1])
+      if (head) {
+        L.onSelect({ type: 'group', id: head.id })
+        g = { type: 'group', id: head.id, x: e.clientX, y: e.clientY, off: [at[0] - head.pos[0], at[1] - head.pos[2]], moved: false }
+        return
+      }
+      const edge = at && edgeAt(L.doc, at[0], at[1])
+      if (edge) {
+        L.onSelect({ type: 'edge', from: edge.from, to: edge.to })
+        g = null
+        return
+      }
+      L.onSelect(null)
+      g = { type: 'pan', x: e.clientX, y: e.clientY }
+    }
+
+    const move = (e) => {
+      const prev = pointers.get(e.pointerId)
+      if (!prev || !g) return
+      const L = live.current
+      const dx = e.clientX - prev.x
+      const dy = e.clientY - prev.y
+      if (g.type === 'camera' && pointers.size >= 2) {
+        // two fingers: the change in their distance zooms, the movement of their middle orbits (spec 5.4)
+        const ids = [...pointers.keys()]
+        const [p1, p2] = ids.map((id) => pointers.get(id))
+        const [q1, q2] = ids.map((id) => (id === e.pointerId ? { x: e.clientX, y: e.clientY } : pointers.get(id)))
+        const before = Math.hypot(p1.x - p2.x, p1.y - p2.y)
+        const after = Math.hypot(q1.x - q2.x, q1.y - q2.y)
+        let cam = camNow()
+        if (before > 0 && after > 0) cam = zoomCamera(cam, before / after)
+        cam = orbitCamera(cam, dx / 2, dy / 2)
+        world.setCamera(cam, { instant: true })
+        commitView()
+      } else if (g.type === 'pan') {
+        world.setCamera(panCamera(camNow(), dx, dy, size()), { instant: true })
+        commitView()
+      } else if (g.type === 'orbit') {
+        world.setCamera(orbitCamera(camNow(), dx, dy), { instant: true })
+        commitView()
+      } else if (g.type === 'node' || g.type === 'group') {
+        if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < CLICK_SLOP) return
+        const at = docXZ(e)
+        if (!at) return
+        g.moved = true
+        const pos = [ops.snap(at[0] - g.off[0]), ops.snap(at[1] - g.off[1])]
+        g.pos = pos
+        L.drag({ kind: g.type, id: g.id, pos })
+      }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    }
+
+    const up = (e) => {
+      const L = live.current
+      pointers.delete(e.pointerId)
+      if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId)
+      const done = g
+      if (pointers.size > 0) return
+      g = null
+      if (!done) return
+      if (done.type === 'press') {
+        // a drag from one part and a release on another is the same two presses as two clicks
+        const over = world.pickAt(e.clientX, e.clientY)
+        if (over && over !== done.id) L.onPressPart(over)
+      } else if ((done.type === 'node' || done.type === 'group') && done.moved && done.pos) {
+        L.onChange((d) => (done.type === 'node' ? ops.moveNode(d, done.id, done.pos) : ops.moveGroup(d, done.id, done.pos)).doc)
+        L.drag(null)
+      } else {
+        L.drag(null)
+      }
+    }
+
+    // the wheel zooms about the centre; a non-passive listener so the page does not scroll too
+    const wheel = (e) => {
+      e.preventDefault()
+      world.setCamera(zoomCamera(camNow(), Math.exp(e.deltaY * 0.0015)), { instant: true })
+      commitView()
+    }
+    const menu = (e) => e.preventDefault() // right-drag orbits, so the browser's menu must not open under it
+
+    // a component dragged in from the sidebar lands where the pointer meets the floor
+    const over = (e) => {
+      if (e.dataTransfer.types.includes(DRAG_TYPE)) {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+      }
+    }
+    const drop = (e) => {
+      const id = e.dataTransfer.getData(DRAG_TYPE)
+      const L = live.current
+      if (!id || !L.catalog.byId.has(id)) return
+      e.preventDefault()
+      const p = floor(e)
+      if (!p) return
+      const [x, z] = toDocXZ(p[0], p[1], ops.snap)
+      let created = null
+      let error = null
+      L.onChange((d) => {
+        const r = ops.addNode(d, id, [x, z])
+        created = r.id
+        error = r.error || null
+        return r.doc
+      })
+      L.onNotice(error)
+      if (created) L.onSelect({ type: 'node', id: created })
+    }
+
+    host.addEventListener('pointerdown', down)
+    host.addEventListener('pointermove', move)
+    host.addEventListener('pointerup', up)
+    host.addEventListener('pointercancel', up)
+    host.addEventListener('wheel', wheel, { passive: false })
+    host.addEventListener('contextmenu', menu)
+    host.addEventListener('dragover', over)
+    host.addEventListener('drop', drop)
+    return () => {
+      host.removeEventListener('pointerdown', down)
+      host.removeEventListener('pointermove', move)
+      host.removeEventListener('pointerup', up)
+      host.removeEventListener('pointercancel', up)
+      host.removeEventListener('wheel', wheel)
+      host.removeEventListener('contextmenu', menu)
+      host.removeEventListener('dragover', over)
+      host.removeEventListener('drop', drop)
+    }
+  }, [world, hostRef]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+

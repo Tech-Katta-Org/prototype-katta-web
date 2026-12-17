@@ -14,7 +14,7 @@ import { listName, randomProblem } from './topbar.js'
 const goTo = (p) => p && navigate(`/problems/${encodeURIComponent(p.slug)}`)
 const keysOf = (action) => SHORTCUTS.find((s) => s.action === action).keys
 
-export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, onList, onResetLayout }) => {
+export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, onUndo, onRedo, onList, onResetLayout }) => {
   const { progress } = useProgress()
   const [shuffling, setShuffling] = useState(false)
   // Submit before the judge exists (F5): signed out it is the way into sign-in (the work stays on this device and follows the reader), signed in it waits.
@@ -37,12 +37,15 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, on
 
   // The shortcuts act on the newest handlers without re-registering the window listener on every render.
   const act = useRef({})
-  act.current = { run: () => canRun && onRun(), submit, save: onSave }
+  act.current = { run: () => canRun && onRun(), submit, save: onSave, undo: onUndo, redo: onRedo }
   useEffect(() => {
     // Ctrl/Cmd+S is claimed even inside the answer box so the browser's "save page" dialog never opens over a design; the other two do nothing in a browser.
     const onKey = (e) => {
       const action = shortcutFor(e)
       if (!action) return
+      // in a text box Ctrl+Z is the box's own undo of what was typed, not the canvas's; leave it alone
+      const t = e.target
+      if ((action === 'undo' || action === 'redo') && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       e.preventDefault()
       act.current[action]()
     }

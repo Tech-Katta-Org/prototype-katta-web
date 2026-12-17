@@ -1,8 +1,13 @@
 // CanvasTab: the Canvas tab's layout and the small amount of state around the editor (notices, the add-group form). The selection is owned by the page,
 // because the run results now live in the console panel and a click on an issue there must select a part here.
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
+import * as connectTool from '../canvas/connect.js'
+import { useLazyWorld } from '../world/useLazyWorld.js'
+import { Icon } from '../shell/icons.jsx'
+import { Canvas3D } from './Canvas3D.jsx'
 import { CanvasEditor } from './CanvasEditor.jsx'
+import { ViewToggle } from './ViewToggle.jsx'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
 
@@ -26,7 +31,14 @@ const AddGroup = ({ onAdd }) => {
   )
 }
 
-export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection }) => {
+export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history }) => {
+  // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
+  const hostRef = useRef(null)
+  const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
+  const flat = view.status === 'flat'
+  const [tool, setTool] = useState('select')
+  const [fitToken, setFitToken] = useState(0)
+  const conn = useRef(connectTool.idle())
   const [notice, setNotice] = useState(null)
 
   // Delete and Backspace remove the selection, except while typing in a field (Backspace edits text there)
@@ -69,22 +81,63 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
     if (created) setSelection({ type: 'group', id: created })
   }
 
+  // The Connect tool (both views): the first press picks the part an arrow starts at, the second finishes it. The part that is waiting is shown as selected.
+  const pressPart = useCallback(
+    (id) => {
+      const r = connectTool.press(conn.current, id)
+      conn.current = r.state
+      if (r.connect) {
+        let error = null
+        onChange((d) => {
+          const out = ops.connect(d, r.connect[0], r.connect[1])
+          error = out.error || null
+          return out.doc
+        })
+        setNotice(error)
+        setSelection(error ? null : { type: 'edge', from: r.connect[0], to: r.connect[1] })
+      } else if (r.state.from) {
+        setNotice(null)
+        setSelection({ type: 'node', id })
+      } else setSelection(null)
+    },
+    [onChange, setSelection],
+  )
+  const chooseTool = (t) => {
+    conn.current = connectTool.idle()
+    setTool(t)
+  }
+
   return (
     <div className="canvas-tab">
-      <Sidebar catalog={catalog} />
+      <Sidebar catalog={catalog} thumbs3d={view.status === 'on'} />
       <div className="canvas-main">
         <div className="canvas-toolbar">
+          <ViewToggle world={world} view={view} />
+          <button type="button" className={`btn sm ${tool === 'connect' ? 'primary' : ''}`} aria-pressed={tool === 'connect'} onClick={() => chooseTool(tool === 'connect' ? 'select' : 'connect')} title="Connect: press a part, then the part it calls">
+            <Icon name="connect" size={14} />
+            Connect
+          </button>
           <AddGroup onAdd={addGroup} />
-          <span className="muted small">
-            {doc.nodes.length}/{ops.LIMITS.nodes} parts · {doc.edges.length}/{ops.LIMITS.edges} arrows · {doc.groups.length}/{ops.LIMITS.groups} groups
-          </span>
+          <span className="grow" />
+          <button type="button" className="icon-btn sm" onClick={history.undo} disabled={!history.canUndo} aria-label="Undo" title="Undo (Ctrl/Cmd + Z)"><Icon name="undo" size={16} /></button>
+          <button type="button" className="icon-btn sm" onClick={history.redo} disabled={!history.canRedo} aria-label="Redo" title="Redo (Ctrl/Cmd + Shift + Z)"><Icon name="redo" size={16} /></button>
+          <button type="button" className="icon-btn sm" onClick={() => setFitToken((n) => n + 1)} aria-label="Fit to screen" title="Fit to screen"><Icon name="fit" size={16} /></button>
+        </div>
+        {/* the counts and the hint on their own thin line, so the buttons above keep one row at any width */}
+        <div className="canvas-meta muted small">
+          <span>{doc.nodes.length}/{ops.LIMITS.nodes} parts · {doc.edges.length}/{ops.LIMITS.edges} arrows · {doc.groups.length}/{ops.LIMITS.groups} groups</span>
           {notice && <span className="error small" role="alert">{notice}</span>}
-          <span className="muted small hint">Drag a component in · drag from a part's right dot to connect · Delete removes</span>
+          <span className="hint">{flat ? "Drag a component in · drag from a part's right dot to connect · Delete removes" : 'Drag a component in · right-drag to orbit · Delete removes'}</span>
         </div>
         {/* the settings float over the drawing only (not the run results below it), so a long issue is never covered */}
         <div className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onStagePointerDown} onDrop={(e) => e.currentTarget.focus({ preventScroll: true })} aria-label="Canvas">
-          <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.result : null} onNotice={setNotice} />
-          {selection && <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} />}
+          {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
+          <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
+          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
+          {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
+          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.result : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
+          {/* the settings stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
+          {selection && tool !== 'connect' && <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} />}
         </div>
       </div>
     </div>

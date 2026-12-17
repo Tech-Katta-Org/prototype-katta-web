@@ -106,3 +106,63 @@
   .topbar .logo-word, .topbar .user-name, .topbar-word, .topbar-layout { display: none; }
 }
 .panel-tabs .grow { flex: 1; min-width: 0; align-self: stretch; } /* the spacer that pushes the right-end buttons over; it is as tall as the bar so a double-click on it counts as the empty bar */
+
+/* ---------- the 3D | 2D canvas (FRONTEND.md 5) ---------- */
+/* the 3D host: the world makes the canvas and the label layer inside it. Not .world-host, whose mask fades the left of the landing's scene */
+.canvas3d { position: absolute; inset: 0; touch-action: none; }
+.canvas3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.canvas3d[hidden] { display: none; }
+.canvas-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; }
+.p3-group { opacity: .9; }
+.p3-group b { font-weight: 600; font-size: 11px; color: var(--ink-2); }
+.canvas-stage { background: var(--page); }
+.canvas-main { container-type: inline-size; }
+.canvas-meta { display: flex; align-items: center; gap: 12px; padding: 3px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.canvas-meta .hint { margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@container (max-width: 640px) { .canvas-meta .hint { display: none; } }
+.canvas-toolbar .grow { flex: 1; }
+.canvas-toolbar { gap: 8px; }
+.canvas-toolbar .icon-btn.sm { border-color: transparent; }
+.canvas-toolbar .icon-btn.sm:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+/* the switch: two segments, the pressed one filled */
+.view-toggle { display: inline-flex; align-items: center; gap: 8px; }
+.view-toggle .seg { min-height: 28px; padding: 0 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.view-toggle .seg:first-of-type { border-radius: 999px 0 0 999px; margin-right: -8px; }
+.view-toggle .seg:nth-of-type(2) { border-radius: 0 999px 999px 0; }
+.view-toggle .seg[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.view-toggle .seg:disabled { opacity: .45; cursor: default; }
+.view-why { max-width: 260px; }
+
+/* ---------- the components sidebar: a 3D picture beside each name, and a strip of icons when folded ---------- */
+.sidebar { position: relative; }
+.sidebar-fold { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; z-index: 1; }
+.sidebar .search { margin-right: 36px; }
+.sidebar.is-folded { width: 56px; }
+.sidebar.is-folded .comp-list { padding-top: 34px; }
+.sidebar.is-folded .comp-row { align-items: center; padding: 4px 0; }
+.sidebar.is-folded .comp-text { display: none; }
+.comp-row { flex-direction: row; align-items: center; gap: 8px; }
+.comp-text { display: flex; flex-direction: column; min-width: 0; }
+.thumb { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; }
+/* the flat swatch a reader without 3D sees: the kind's pastel in a rounded square with its edge colour */
+.thumb.flat { background: var(--fill); border: 1.5px solid var(--edge); width: 28px; height: 28px; margin: 4px; }
+
+/* ---------- the flat view: cards in the colour of their 3D model ---------- */
+.node.k-laptop, .thumb.k-laptop { --fill: var(--mist); --edge: var(--mist-edge); }
+.node.k-globe, .thumb.k-globe { --fill: var(--rose); --edge: var(--rose-edge); }
+.node.k-lb, .node.k-small, .thumb.k-lb, .thumb.k-small { --fill: var(--lilac); --edge: var(--lilac-edge); }
+.node.k-server, .thumb.k-server { --fill: var(--sky); --edge: var(--sky-edge); }
+.node.k-consumer, .thumb.k-consumer { --fill: var(--lime); --edge: var(--lime-edge); }
+.node.k-cache, .thumb.k-cache { --fill: var(--peach); --edge: var(--peach-edge); }
+.node.k-db, .thumb.k-db { --fill: var(--mint); --edge: var(--mint-edge); }
+.node.k-queue, .node.k-kafka, .thumb.k-queue, .thumb.k-kafka { --fill: var(--lemon); --edge: var(--lemon-edge); }
+.node .node-box { fill: var(--fill, var(--sunken)); stroke: var(--edge, var(--ink-3)); }
+/* the part's text sits on a pastel in both themes, so it uses the dark ink the pastels were chosen for */
+.node .node-title, .node .node-sub, .node .node-run { fill: #1B1A22; }
+.node .node-sub { opacity: .75; }
+.node.status-ok .node-box, .node.status-hot .node-box, .node.status-overloaded .node-box { fill: var(--fill, var(--sunken)); } /* a status shows in the outline, so the card keeps its kind's colour and its text stays readable */
+.node.status-ok .node-box { stroke: var(--ok-fill); stroke-width: 0.3; }
+.node.status-hot .node-box { stroke: var(--warn-fill); stroke-width: 0.35; }
+.node.status-overloaded .node-box { stroke: var(--alert-fill); stroke-width: 0.4; }
+.node.selected .node-box { stroke: var(--accent); stroke-width: 0.35; }

@@ -188,7 +188,7 @@ test('other keys and modifier variants are left alone', () => {
 
 // why: Settings lists these from one place, so each action must be listed exactly once with its keys
 test('every shortcut action is listed once with its keys', () => {
-  assert.deepEqual(SHORTCUTS.map((s) => s.action), ['run', 'submit', 'save'])
+  assert.deepEqual(SHORTCUTS.map((s) => s.action), ['run', 'submit', 'save', 'undo', 'redo'])
   assert.ok(SHORTCUTS.every((s) => s.keys && s.label))
 })
 

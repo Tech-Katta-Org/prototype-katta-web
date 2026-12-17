@@ -68,9 +68,10 @@ const afterFirstView = (fn) => {
 
 // host: an empty element the world draws in (it owns the canvas and the labels inside it, because a canvas whose context was released cannot
 // draw again, so going 2D and back needs a fresh one and React must not own it).
-// opts: start 'idle' | 'visible' (a card: when it scrolls into view) | 'scroll' (a scroll story: also on the first scroll);
+// opts: start 'idle' | 'visible' (a card: when it scrolls into view) | 'scroll' (a scroll story: also on the first scroll) | 'now' (the problem canvas: the reader came to draw, so
+//       3D starts as soon as the page has mounted, not after the landing's 4 s wait); arrows puts arrowheads on the paths (the problem canvas);
 //       onMode({ status, mode, why }) is called on every change; status is 'poster' | 'loading' | 'on' | 'flat'.
-export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(), still = false, label = '', onMode = () => {} } = {}) => {
+export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(), still = false, label = '', arrows = false, onMode = () => {} } = {}) => {
   let real = null
   let canvas = null
   let dead = false
@@ -78,7 +79,7 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
   let chose2d = false // a start still waiting (idle time) must not bring 3D back over the reader's choice
   const cleanups = []
   const readyCbs = []
-  const kept = { system: null, state: null, camera: null, band: null, top: null, minX: null, mode: null, pick: null }
+  const kept = { system: null, state: null, camera: null, band: null, top: null, minX: null, mode: null, pick: null, groups: null, selected: null }
 
   const emit = (status, why = '') => onMode({ status, mode: status === 'flat' ? '2d' : '3d', why })
 
@@ -131,9 +132,10 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
         return
       }
       const m = await loadEngine()
-      if (dead) return
+      // the reader pressed 2D while the engine was still arriving: the choice stands, and nothing is mounted
+      if (dead || chose2d) return
       const overlay = mountCanvas()
-      real = m.createWorld(canvas, overlay, { reduced, still, label }) || null
+      real = m.createWorld(canvas, overlay, { reduced, still, label, arrows }) || null
       if (!real) {
         started = false
         chose2d = true
@@ -149,6 +151,8 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     canvas.addEventListener('webglcontextlost', onLost)
     // What the page said so far, in the order it matters; the camera is set where it was so there is no flight from the default.
     if (kept.system) real.setSystem(kept.system.a, kept.system.o)
+    if (kept.groups) real.setGroups(kept.groups.a)
+    if (kept.selected) real.setSelected(kept.selected.a)
     if (kept.state) real.setState(kept.state.a, kept.state.o)
     if (kept.band !== null) real.setLabelBand(kept.band)
     if (kept.top !== null) real.setLabelTop(kept.top)
@@ -182,7 +186,8 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     emit('flat', first.why)
   } else {
     emit('poster')
-    if (start === 'visible') {
+    if (start === 'now') autoRun()
+    else if (start === 'visible') {
       if (typeof IntersectionObserver === 'undefined') afterFirstView(autoRun)
       else {
         const io = new IntersectionObserver((entries) => {
@@ -249,6 +254,9 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     onReady: (fn) => (real ? fn(real) : readyCbs.push(fn)),
     setSystem: keep('system', 'setSystem'),
     setState: keep('state', 'setState'),
+    // the problem canvas's additions: group boxes and the selection (world.js)
+    setGroups: keep('groups', 'setGroups'),
+    setSelected: keep('selected', 'setSelected'),
     setCamera: keep('camera', 'setCamera'),
     frame,
     setLabelBand: setter('band', 'setLabelBand'),
