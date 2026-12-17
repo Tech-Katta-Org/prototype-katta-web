@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Publish a finished reel to the Tech Katta Instagram account.
 #
-# Usage: publish_instagram.sh <reel-dir> [--dry-run] [--publish] [--story]
+# Usage: publish_instagram.sh <reel-dir> [--dry-run] [--publish] [--story] [--from-bucket]
 #   (no flags)  upload to R2, create the IG container, wait for FINISHED, print its id
 #   --dry-run   parse POST.md and print the caption; no network calls
 #   --publish   additionally media_publish and log to PUBLISHED.md
 #               It never comments: the owner turned off all automated comments on 2026-12-17,
 #               after Meta blocked the app's API access for unusual activity.
+#   --from-bucket  skip the upload: post the MP4 and cover already in katta-social (reels/<slug>.mp4,
+#               reels/<slug>-cover.jpg). For a fresh container, where out/ is gone but the files are up.
 #   --story     with --publish: after the reel is live, also publish the same MP4 as a story.
 #               A story failure never hides the reel's success: it logs a warning and the
 #               script exits non-zero only at the very end. (With --dry-run it just prints the plan.)
@@ -38,6 +40,8 @@ readonly PUBLISHED_LOG="$SCRIPT_DIR/PUBLISHED.md"
 DRY_RUN=0
 DO_PUBLISH=0
 DO_STORY=0
+# 1 = the files are already public in katta-social, so nothing is uploaded and out/ isn't needed.
+FROM_BUCKET=0
 # Set to 1 by any non-fatal failure (the story) so the script finishes the
 # remaining steps but still exits non-zero at the very end.
 LATE_FAILURE=0
@@ -48,7 +52,7 @@ TMP=""
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 # Short usage text, shown on bad arguments.
-usage() { echo "Usage: $0 <reel-dir> [--dry-run] [--publish] [--story]" >&2; exit 2; }
+usage() { echo "Usage: $0 <reel-dir> [--dry-run] [--publish] [--story] [--from-bucket]" >&2; exit 2; }
 
 # Non-fatal problem: say so on stderr and remember it for the final exit code, so a
 # secondary step failing can never mask or undo a post that already went out.
@@ -64,6 +68,7 @@ parse_args() {
       --dry-run) DRY_RUN=1 ;;
       --publish) DO_PUBLISH=1 ;;
       --story) DO_STORY=1 ;;
+      --from-bucket) FROM_BUCKET=1 ;;
       -h|--help) usage ;;
       -*) usage ;;
       *) [ -z "$REEL_DIR" ] || usage; REEL_DIR="$1" ;;
@@ -282,8 +287,10 @@ main() {
 
   # Validate every input up front so we fail before any upload.
   [ -f "$POST_MD" ] || die "missing $POST_MD"
-  [ -f "$MP4" ] || die "missing reel video $MP4"
-  [ -f "$COVER_PNG" ] || die "missing cover $COVER_PNG"
+  if [ "$FROM_BUCKET" = 0 ]; then
+    [ -f "$MP4" ] || die "missing reel video $MP4"
+    [ -f "$COVER_PNG" ] || die "missing cover $COVER_PNG"
+  fi
 
   TMP="$(mktemp -d)"
   trap cleanup EXIT
@@ -305,15 +312,23 @@ main() {
     return 0
   fi
 
-  command -v ffmpeg >/dev/null || die "ffmpeg is required to convert the cover to JPEG"
   command -v curl >/dev/null || die "curl is required"
-  load_account_id
+  if [ "$FROM_BUCKET" = 1 ]; then
+    # Instagram fetches these URLs itself, so a missing file would only fail later, after a
+    # container was made; check both are public now instead.
+    for f in "$SLUG.mp4" "$SLUG-cover.jpg"; do
+      [ "$(curl -s -o /dev/null -w '%{http_code}' -I "$PUBLIC_BASE/$f")" = 200 ] || die "not public in katta-social: $f"
+    done
+  else
+    command -v ffmpeg >/dev/null || die "ffmpeg is required to convert the cover to JPEG"
+    load_account_id
 
-  # Instagram's cover_url only accepts JPEG; -q:v 2 keeps it near-lossless.
-  ffmpeg -v error -y -i "$COVER_PNG" -q:v 2 "$TMP/cover.jpg" || die "cover JPEG conversion failed"
+    # Instagram's cover_url only accepts JPEG; -q:v 2 keeps it near-lossless.
+    ffmpeg -v error -y -i "$COVER_PNG" -q:v 2 "$TMP/cover.jpg" || die "cover JPEG conversion failed"
 
-  r2_put "$MP4" "reels/$SLUG.mp4" "video/mp4"
-  r2_put "$TMP/cover.jpg" "reels/$SLUG-cover.jpg" "image/jpeg"
+    r2_put "$MP4" "reels/$SLUG.mp4" "video/mp4"
+    r2_put "$TMP/cover.jpg" "reels/$SLUG-cover.jpg" "image/jpeg"
+  fi
 
   check_quota
 

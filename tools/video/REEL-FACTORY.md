@@ -91,7 +91,8 @@ Read this first if you are a new session, possibly in a different Claude account
 ### Fresh container notes
 
 - `audio/` and `out/` are not in git. A new container has neither.
-- A `ready` reel whose `out/` is missing can still be posted: the MP4 and cover are already in the public R2 bucket `katta-social` under `reels/<slug>.mp4` and `reels/<slug>-cover.jpg`. `publish_instagram.sh` documents the same Graph API calls with those URLs; or re-render the folder (`render/` and `compose.py`, see the folder's README), which needs `audio/`.
+- A `ready` reel whose `out/` is missing is posted with `publish_instagram.sh <dir> --publish --story --from-bucket` (2026-12-17). For outages parts 5–9 and data modelling, the MP4s in `katta-social` were rebuilt on 2026-12-17 from the 1080p review copies on video.katta.cc (stream copy, no re-encode), with frame 0 as the cover.
+- Before that flag existed: the MP4 and cover are already in the public R2 bucket `katta-social` under `reels/<slug>.mp4` and `reels/<slug>-cover.jpg`. `publish_instagram.sh` documents the same Graph API calls with those URLs; or re-render the folder (`render/` and `compose.py`, see the folder's README), which needs `audio/`.
 - **Every voice is backed up** (owner, 2026-12-15: never waste ElevenLabs credits): right after a voice is generated, `audio/reel.mp3` and `audio/reel.words.json` are copied to the private R2 bucket `katta-videos` under `voices/<reel-folder>/`. A new session restores them with a GET on the same R2 object path (Cloudflare API, through the proxy) into the reel's `audio/`, then builds. Outage reels 1–4 are backed up there.
 - Never generate a voice again for a reel that has one in R2. Re-voicing is only for a script change, and the owner is told first.
 - Read the reel folder's `README.md` and `PREPRODUCTION.md` before touching it. Another agent may be building the next outage reel: never edit a reel folder that is `building` unless you know that agent has stopped.
