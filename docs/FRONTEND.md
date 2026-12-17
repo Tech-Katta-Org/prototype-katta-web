@@ -1,6 +1,6 @@
-# The frontend: the problem-solving page, LeetCode's layout with tech.katta.cc's 3D parts
+# The frontend: tech.katta.cc's site with a LeetCode-style problem page
 
-Status: **draft for the owner's review (2026-12-17)**. It is the frontend partner of the backend specs in
+Status: **agreed; being built (2026-12-17)**. The prototype repos merge without review rounds (owner, 2026-12-17). It is the frontend partner of the backend specs in
 `prototype-katta-api`: `docs/API-DESIGN.md` (routes, workspace, canvas, simulator) and `docs/JUDGE.md` (Python per
 part, Run and Submit). Where this file and those disagree on an API detail, those win and this file is fixed.
 
@@ -51,10 +51,190 @@ Added, each loaded only when needed:
 
 No UI kit, no CSS framework and no state library: the page's state is small and lives in a few hooks.
 
-## 3. Pages
+## 3. The site: shell, landing, dashboard, articles and problems
 
-The pages and routes of the basic frontend stay: Home, Problems, Articles, Article, Account, and the problem page
-`/problems/:slug`. This spec is about the problem page. The others change only where §8 (the theme) touches them.
+Owner, 2026-12-17: "a landing page refer to tech.katta.cc, dashboard page refer to tech.katta.cc, articles same as
+above, problems page refer to the layout that we decided". So every page except the problem page follows
+tech.katta.cc (`tech-katta-web/frontend/site3d`), rebuilt in this repo's React. It is not copied as a second site:
+the pages read the prototype API (`prototype-katta-api`), whose content model differs (§3.8).
+
+### 3.1 Routes
+
+| Route | Page | tech.katta.cc source it follows |
+|---|---|---|
+| `/` | Landing (§3.3) | `pages/landing.js`, `story.js` |
+| `/home` | Dashboard (§3.4) | `pages/me.js` |
+| `/learn`, `/learn/:section` | Articles index (§3.5); `/learn` is Concepts | `pages/learn.js` |
+| `/learn/:section/:slug` | Article (§3.6) | `pages/article.js` |
+| `/problems` | Problems list (§3.7) | `pages/problems.js` |
+| `/problems/:slug` | Problem page (§4) | the layout drawing |
+| `/account` | Account, as built | — |
+
+The old `/articles` and `/articles/:slug` addresses redirect (client-side, with `replace`) to their `/learn`
+addresses, so links already shared keep working. Everything stays under the base `/p/renovate/` (`paths.js`). A
+signed-in reader who opens `/` sees the landing too (tech.katta.cc does the same); "Start preparing →" and the logo's
+Home link go to `/home`. After sign-in started on the landing, the page goes to `/home`.
+
+### 3.2 The shell: header, sidebar, tab bar, footer, search, theme
+
+All pages but the problem page share one shell (`src/shell/`). The problem page keeps its own top bar (§4.2) and no
+sidebar or footer, as on LeetCode.
+
+- **Header** (fixed, 56 px): the logo (to `/home`), **Home**, **Learn**, **Solve** (`/problems`), a search button
+  showing "⌘K", the theme button (sun / moon), then **Sign in** (Google, as built) or the account menu, and the accent
+  pill **Start preparing →** (to `/home`). On the landing the header is transparent over the 3D story until it
+  scrolls.
+- **Left sidebar** on `/home`, `/learn/*` and `/problems` (not on the landing or an article's reading column on
+  phones): Home, the four article sections with "read / total" counts, Problems with "solved / total", and You
+  (`/account`). Each entry has its pastel dot (§3.9). It folds to a 56 px rail; the choice is kept in `tk-side`.
+  On an article page the current section's entry opens its lesson list under it, with the current lesson marked.
+- **Phone tab bar** (below 760 px, replacing the sidebar): Home, Learn, Solve, You, frosted glass, fixed at the bottom,
+  with the safe-area inset.
+- **Footer** (landing, dashboard, articles, problems list): the logo, one line "System design practice, free while in
+  beta", and links Learn, Problems, Privacy, Terms. Privacy and Terms point to tech.katta.cc's pages.
+- **Search (⌘K / Ctrl+K, or the header button):** a dialog over the page. It searches article titles and deks and
+  problem titles and topics, in the browser, over the two lists the site already loads (`GET /v1/articles`,
+  `GET /v1/problems`), with the same normaliser as the canvas search (`canvas/search.js`). Arrow keys move, Enter
+  opens, Escape closes. Results show a kind label (Concept, Component, Interview guide, Real system, Problem). No
+  server search: the lists are small.
+- **Theme:** `tk-theme` = `dark` | `light` | `system`, **dark by default**, as on tech.katta.cc (and LeetCode). A tiny
+  inline script in `index.html` sets `data-theme` on `<html>` before the first paint, so there is no flash. The
+  header button cycles dark → light; Settings (§8) offers system too.
+- **Signed out:** everything is readable and the problem page runs (§1 rule 4); only progress ticks, saving to the
+  account and Submit need sign-in. The sign-in button opens Google's prompt; the terms checkbox is the API's
+  (`termsAccepted`).
+
+### 3.3 Landing (`/`)
+
+Follows tech.katta.cc's landing: a pinned, scroll-driven 3D story over one system, then a canvas glimpse, then the
+call to start. Its running example is the prototype's (the food-delivery example of `GET /v1/site` `example`, with its
+disclaimer shown in the footer line).
+
+1. **The story (pinned, 4 steps).** One 3D scene of the order system the two problems use: phones → load balancer →
+   order servers → `order_events` topic → notifier → orders database, plus a cache beside the menu service. Built with
+   the ported 3D engine (§5.2, `world.js`), camera and highlights driven by **scroll position only** (no timers, as
+   `story.js`). A progress strip shows `00 / 03`, four segments and the chapter name.
+   - **Hero:** headline "System design, practised like LeetCode" / second line "Draw it, code each part, run the
+     tests"; a lead of one sentence; buttons **Start preparing →** (`/home`) and **See how it works ↓**; the hint
+     "Tap any part to see what it does".
+   - **01 Learn:** the database lights amber as reads pile up; the cache appears and takes the load. A legend of part
+     colours (chips; tapping one highlights those parts). Link "Read the concepts →" (`/learn/concepts`).
+   - **02 Design:** the camera turns to the topic and the notifier; three example questions pinned to parts ("What if
+     the notifier is down?"). Link "Interview guides →".
+   - **03 Solve:** a heavier evening: the stress test's breaking point shown as one part going red, and the verdict
+     chip "Doesn't Scale · orders_db". Buttons **Solve Order status updates →** and **All problems →**.
+   - **Part cards:** tapping a part opens a card (its name, what it does, "Now:" its state in this step, "Interviewers
+     ask" one question, and "Learn it →" the matching article when one exists). A pulsing ring marks the topic until
+     the first tap or scroll.
+2. **The canvas glimpse:** a still, framed copy of the problem page (top bar, the three panels, a Wrong Answer in the
+   console) with the 3D canvas live inside it (a second small scene) and a flat HTML version beneath for 2D. Any tap
+   opens `/problems/order-status-updates`.
+3. **What's inside:** three cards with the real counts from `GET /v1/site` `counts`: articles by section, problems by
+   difficulty, and "Run in your browser, Submit on the server".
+4. **Free while in beta:** Sign in with Google (or, signed in, "Go to your dashboard →"), "Solve your first problem".
+5. **Footer.**
+
+**3D on the landing:** a poster image (`public/posters/landing-{dark,light}-{wide,phone}.webp`, rendered from the
+scene by a script in `dev/`) shows first; the engine loads after the first scroll, a tap, or 4 s of idle
+(`world-lazy.js`'s rule). With no WebGL, `tk-view-2d=1` or reduced motion, the story uses the 2D drawing of the same
+system (`figure2d.js`'s top-down SVG) and steps change on scroll without camera moves. A "Try it in 2D / 3D" button
+sits on the scene and writes the same keys as the canvas (§5.3).
+
+### 3.4 Dashboard (`/home`)
+
+Follows tech.katta.cc's `/home` (`me.js`, `DASHBOARD-REVIEW.md`): **no 3D and no animation** on this page (decided there
+for speed and calm), no streaks and no charts.
+
+1. **Header:** "Your system design prep" / "N of M articles read · N of M problems solved", and a one-line lead.
+2. **Progress line** (a thin bar of four segments, one per section, plus problems):
+   - signed out: "Track your progress. **Sign in**";
+   - signed in: "x of y concepts · x of y components · x of y interview guides · x of y real systems · x of y problems",
+     and "Weakest: <section with the lowest share read>".
+3. **Up next** (three rows of three tiles):
+   - **Read:** the next three unread articles, in the site's order (concepts first, then components, then guides,
+     then real systems; within a section by `series` then list order);
+   - **Solve:** the problem the reader last worked on ("Continue · saved 2 h ago", from the local workspace or
+     `/me/progress` `attempted`), then the next unsolved problems;
+   - **Review:** the reader's last submission's verdict per problem (from judge step 4's `GET .../submissions`, once it
+     exists; until then this row is hidden).
+   A tile has a mono kicker (section or difficulty), a bold title, a muted line (dek or topics) and a tick or arrow. A
+   new reader with nothing read sees "Start here" with the first concept, the first guide and the first problem.
+4. **Everything:** tabs Concepts | Components | Interview guides | Real systems | Problems with counts, and under
+   them a grid of cards with ticks, grouped by `series` (problems by difficulty). The chosen tab is in the URL hash.
+5. **Footer.**
+
+**Data:** `GET /v1/articles`, `GET /v1/problems`, `GET /v1/me/progress` (signed in), and the local workspace index
+(`problem/local.js`) for "Continue". Signed out, progress ticks are not shown (the API keeps progress per account;
+no second local progress store).
+
+### 3.5 Articles index (`/learn/:section`)
+
+Follows `learn.js`.
+- **Header:** a breadcrumb (Learn / Concepts), a two-line headline per section (thin first line, heavy second line),
+  a lead, and tabs **Concepts · Components · Interview guides · Real systems** with counts. On phones the tabs scroll
+  sideways and swipe.
+- **Groups:** articles grouped by `series` (in first-seen order); a "Groups" jump nav when a section has more than one.
+- **Rows** (numbered lessons, `01.03` = group 1, item 3): a done tick (signed in), the title (split at ": " into a bold
+  part and a muted part), the dek on a second line, "N min", and a "New" tag for articles updated in the last 14 days.
+- No search box on the page (search is ⌘K), no 3D.
+- `?type=` links from the old page map to their section.
+
+### 3.6 Article (`/learn/:section/:slug`)
+
+Follows `article.js`.
+- **Reading line:** a 2 px accent line at the very top showing how far down the article the reader is.
+- **Title card:** breadcrumb, the lesson number (`01.03`), the title in two lines (thin, heavy), the dek as the lead,
+  "N min read · Updated <date>" and a done tick. For a design article whose problem exists, a **Solve it on the canvas
+  →** button.
+- **Video slot:** a 16:9 frame. If the article has a video on `video.katta.cc` (a small map in `src/learn/videos.js`,
+  as tech.katta.cc's `videos.js`), it embeds `https://video.katta.cc/watch/<slug>`; otherwise the slot is left out
+  (no "on its way" placeholder in the prototype).
+- **Body:** the prototype's `scenario`, then `sections[]` (each heading an `h2` with an id), rendered by the existing
+  `Blocks.jsx` (p, h3, list, code, figure, table, numbers, pitfall, options, lab). Then Takeaways, "On the cloud", and
+  Sources in a muted aside.
+- **Right rail** (from 1100 px): **On this page** (the h2s, sticky, the current one marked as the reader scrolls) and
+  **Read next** (the article's `related.next`; no extra request per problem). Below 1100 px the contents fold into an "On this page" `<details>` above
+  the body when there are more than two h2s.
+- **Lesson bar** (fixed at the bottom, as on tech.katta.cc): the section link, "3 / 8 in <series>" opening the group's
+  lesson list, ‹ › to the previous and next article in the site order, Share (copies the link), and **Mark complete &
+  next** (signed in: `PUT /v1/me/progress/articles/:slug`, then opens the next article; signed out: opens sign-in).
+- **Footer of the article:** Read before / Read next (`related`), and previous / next cards.
+
+### 3.7 Problems list (`/problems`)
+
+Follows `problems.js`, without its Warm-ups tab (the prototype has no simulator incidents).
+- **Header:** "Problems" / a lead; a search-as-you-type box filtering title and topics (the list is small).
+- **Groups by difficulty:** Easy, Medium, Hard, each with its count. Rows: the problem number, a status mark (solved
+  ✓, attempted ◐, none ○; from `/me/progress`, plus "started" when there is a local workspace), the title and topic
+  chips. (A "N tests" line waits for the list route to carry it; one judge request per row would be a request per
+  item.)
+- **Hover / focus prefetch:** hovering a row starts loading the problem page's code chunk (Vite dynamic import), as
+  tech.katta.cc's `prefetchIslands`.
+- `?difficulty=` keeps working and selects the group.
+
+### 3.8 Content model: why the pages map and don't copy
+
+tech.katta.cc's API (`tech-katta-api`) has articles in sections and groups with a flat `body[]`; the prototype API has
+`type`, `series` and `sections[]`. The pages map the prototype's fields and **the API doesn't change for §3**:
+
+| tech.katta.cc | prototype |
+|---|---|
+| section `concepts` / `components` / `interview-questions` / `real-systems` | `type` `concept` / `component` / `design` / `real-system` |
+| group | `series` |
+| lesson number `no` | position in the section's list (group index . item index) |
+| `body[]` blocks | `scenario` + `sections[].blocks` via `Blocks.jsx` |
+| `fig` (theme-aware SVG from the figure build) | `figure` (`src`, an image) for now |
+
+Mapping lives in one module, `src/learn/sections.js`, so a later content move changes one file.
+
+### 3.9 Look: tech.katta.cc's tokens
+
+`src/styles/tokens.css` takes tech.katta.cc's values (`site3d/styles/app.css`): Instrument Sans, Source Serif 4,
+Geist Mono (self-hosted with `@fontsource-variable`, no Google Fonts request); light page `#FAF8F5`, ink `#000`, card
+`#FFF`, accent `#2F4BB3`; dark page `#121218`, card `#1C1B24`, accent `#A9BCFF`; the eight pastels with fill and edge
+(sky, lilac, peach, mint, lemon, rose, lime, mist) and the part-kind map (§5.2); wrap 1200 px; pill buttons; mono
+kickers; the two-weight headline. The current dark-only `styles.css` is replaced by these tokens, and the problem page
+uses them too.
 
 ## 4. The problem page
 
@@ -342,8 +522,8 @@ Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling o
 - **The look is tech.katta.cc's:**
   - its type (Instrument Sans, Source Serif 4 for long text, Geist Mono for code) and its page colours;
   - the six part colours;
-  - light and dark themes, following the system until the reader picks one. (LeetCode's default is dark; we follow
-    the system, as tech.katta.cc does.)
+  - light and dark themes, **dark by default** as on tech.katta.cc and LeetCode, or following the system if the
+    reader picks that (`tk-theme`, §3.2).
 - **Settings:**
   - theme;
   - editor font size;
@@ -441,15 +621,21 @@ New for files:
 
 ## 13. Order of work
 
-Each step is one issue and one PR into `claude/basic-frontend`, one agent at a time, with `/code-review` until clean.
+Each step is one issue and one PR into `claude/basic-frontend`, built by one agent at a time, merged as soon as the
+unit tests, the build and CI pass (owner, 2026-12-17: no review rounds in the prototype repos). Each merge deploys to
+prototype.katta.cc/p/renovate.
 
 | Step | What | Needs from the API |
 |---|---|---|
-| F1 | The layout: three panels, dividers, fold and full size, remembered; the top bar with shortcuts; the left-panel tabs; the console shell; narrow screens | nothing new |
-| F2 | The 3D canvas: port the `world.js` parts and palette, the role-to-model table, labels, thumbnails, the 3D \| 2D switch and its fallbacks, undo / redo, 2D restyled | nothing new |
-| F3 | The part card, files and descriptions: templates, the editor, file tabs, the files half with autosave, 409 and sign-in upload; the contract table | judge step 2 (files half, judge route) |
+| S1 | The shell and the look: tokens and fonts (§3.9), dark/light theme with no flash, header, sidebar, phone tab bar, footer, ⌘K search, the new routes and the `/articles` redirects | nothing new |
+| S2 | Articles: the index by section (§3.5) and the article page (§3.6) with reading line, contents rail, lesson bar, Mark complete & next | nothing new |
+| S3 | Problems list (§3.7) and the dashboard (§3.4) | nothing new |
+| S4 | The 3D engine port (`world.js`, palette, quality watchdog, `view-pref`, lazy loading; §5) and the landing story (§3.3), with its 2D fallback and posters | nothing new |
+| F1 | The problem page layout: three panels, dividers, fold and full size, remembered; the top bar with shortcuts; the left-panel tabs; the console shell; narrow screens | nothing new |
+| F2 | The 3D canvas on the problem page: the role-to-model table, labels, thumbnails, the 3D \| 2D switch and its fallbacks, undo / redo, 2D restyled (uses S4's engine) | nothing new |
+| F3 | The part card, files and descriptions: templates, the editor, file tabs, the files half with autosave, 409 and sign-in upload; the contract table | judge step 2 (merged) |
 | F4 | Run in the browser: the Python worker, the judge core bundle, cross-origin isolation, Test Result, canvas overlays, the browser = server CI test | judge step 2 (and step 3 for scale) |
 | F5 | Submit, the Result tab and the Submissions tab | judge step 4 |
-| F6 | Settings, dark theme, the timer, keyboard canvas mode, performance budgets checked in CI | nothing new |
+| F6 | Settings, the timer, My notes, keyboard canvas mode, performance budgets checked in CI | nothing new |
 
-F1 and F2 can start now. F3 and F4 follow the merge of judge step 2 (`prototype-katta-api` #64).
+S1 comes first because every other page sits in its shell. S4 comes before F2 so the canvas reuses one engine.
