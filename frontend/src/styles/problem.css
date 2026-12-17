@@ -1,0 +1,224 @@
+/* the problem page (FRONTEND.md 4): a top bar over three white cards (problem, design, console) on a grey gutter, 8 px corners and 8 px gaps.
+   Where the dividers sit is not here: layout.js turns the stored layout into grid tracks and the page writes them inline, so this file holds only looks and
+   the rules that do not depend on the tracks. Colours are tokens only. */
+
+/* the grey gutter is the page itself; the cards sit on it */
+.problem-page { height: 100%; display: flex; flex-direction: column; position: relative; background: var(--sunken); }
+.problem-page [hidden] { display: none !important; } /* the fold and tab switches use the attribute, and the flex rules below would otherwise override it */
+.is-hidden { display: none !important; }
+
+/* ---------- top bar ---------- */
+.topbar { display: flex; align-items: center; gap: 12px; margin: 8px; padding: 5px 10px; min-height: 46px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.topbar-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.topbar-mid { position: absolute; left: 50%; transform: translateX(-50%); } /* centred on the page whatever the two sides weigh */
+.topbar-end { margin-left: auto; }
+.topbar-list { gap: 6px; }
+.icon-btn.sm { width: 32px; height: 32px; }
+.icon-btn:disabled { opacity: .4; cursor: default; }
+.btn.submit:not(:disabled) { background: var(--ok-fill); border-color: var(--ok-fill); color: #fff; } /* green: the one step that counts (4.2) */
+.btn.submit:not(:disabled):hover { background: var(--ok); border-color: var(--ok); }
+
+/* ---------- the three panels ---------- */
+.split { flex: 1; min-height: 0; margin: 0 8px 8px; display: grid; grid-template-rows: minmax(0, 1fr); }
+.right-col { grid-column: 3; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.panel-problem { grid-column: 1; grid-row: 1; }
+.panel-design { grid-row: 1; }
+.panel-console { grid-row: 3; }
+.panel-inner { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane { flex: 1; min-height: 0; }
+.pane.scroll { overflow: auto; padding: 12px 16px; }
+
+/* the tab bar: tabs left, the panel's own actions, then full size and collapse at the right end */
+.panel-tabs { flex: none; display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--sunken); border-bottom: 1px solid var(--line); user-select: none; overflow-x: auto; scrollbar-width: none; }
+.panel-tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.panel-tabs .btn.sm { min-height: 28px; padding: 0 10px; font-size: 13px; }
+.panel-tabs .icon-btn.sm { width: 28px; height: 28px; border-color: transparent; }
+.panel-tabs .icon-btn.sm:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+/* a folded panel is a thin bar that opens on click; the label turns on its side when the bar is a column */
+.panel.is-folded { cursor: pointer; }
+.panel-bar { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; border: 0; background: var(--sunken); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.panel-bar:hover { color: var(--ink); background: color-mix(in srgb, var(--accent) 10%, var(--sunken)); }
+.panel-problem .panel-bar { flex-direction: column; }
+.panel-problem .panel-bar-label { writing-mode: vertical-rl; }
+.right-col.all-folded .panel-bar-label { display: none; } /* the right side is one 36 px strip when both its panels are folded: the arrow and the tooltip name it */
+
+/* ---------- dividers: 8 px strips that look like gutter until they are reached ---------- */
+.divider { position: relative; border-radius: 4px; background: transparent; touch-action: none; outline: none; }
+.divider-h { grid-column: 2; grid-row: 1; cursor: col-resize; }
+.divider-v { grid-row: 2; cursor: row-resize; }
+.divider::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 2px; background: var(--line-2); transition: background-color .15s; }
+.divider-h::after { width: 2px; height: 36px; }
+.divider-v::after { width: 36px; height: 2px; }
+.divider:hover::after, .divider:focus-visible::after, .divider:active::after { background: var(--accent); }
+.divider:focus-visible { box-shadow: 0 0 0 2px var(--accent-soft); }
+.divider.is-fixed { cursor: default; pointer-events: none; }
+.divider.is-fixed::after { display: none; }
+
+/* ---------- the left panel ---------- */
+.problem-title { font-size: 1.3rem; margin: 0 0 8px; line-height: 1.25; }
+.problem-no { color: var(--ink-3); font-weight: 500; font-size: .85em; }
+.chips { margin: 0 0 12px; }
+.fold-row { border-top: 1px solid var(--line); padding: 8px 0; }
+.fold-row summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.fold-body { padding-top: 8px; }
+.fold-body ul { margin: 0; padding-left: 18px; }
+.pane.answer { display: flex; flex-direction: column; padding: 10px; }
+.pane.answer textarea { flex: 1; resize: none; font-family: var(--mono); }
+.counter { text-align: right; padding-top: 4px; }
+/* the footer stays under every tab; its menu opens upward because there is no room below it */
+.panel-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--line); background: var(--card); }
+.panel-foot .menu { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; }
+.save { font-size: 0.82rem; color: var(--ink-3); }
+.save-conflict, .save-error { color: var(--alert); }
+.save-offline, .save-saving { color: var(--warn); }
+
+/* ---------- the design and console panels ---------- */
+.note { margin: 0; padding: 4px 12px; background: var(--sunken); color: var(--ink-3); }
+.canvas-pane { display: flex; flex-direction: column; }
+.canvas-pane .canvas-tab { flex: 1; min-height: 0; }
+.panel-console .run-panel { max-height: none; border: 0; padding: 0; background: none; }
+
+/* ---------- narrow screens: one scrolling column, problem then design then console (4.1) ---------- */
+@media (max-width: 899px) {
+  .split { display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+  .right-col { display: contents; }
+  .divider { display: none; }
+  .panel { flex: none; }
+  .panel-problem { max-height: none; }
+  /* the two working panels keep a height of their own that a corner handle changes, since the column scrolls and a divider has nothing to push against */
+  .panel-design { height: 85vh; min-height: 480px; resize: vertical; }
+  .canvas-toolbar .hint { display: none; }
+  .panel-console { height: 240px; min-height: 120px; resize: vertical; }
+  .panel-fold, .panel-full { display: none; }
+  .canvas-tab { flex-direction: column; }
+  .canvas-tab .sidebar { width: auto; max-height: 130px; border-right: 0; border-bottom: 1px solid var(--line); }
+}
+/* phones: Run and Submit drop to a second row of the bar, and the words around the icons go */
+@media (max-width: 759px) {
+  .topbar { flex-wrap: wrap; gap: 6px 8px; }
+  .topbar-mid { position: static; transform: none; order: 3; flex-basis: 100%; justify-content: center; }
+  .topbar .logo-word, .topbar .user-name, .topbar-word, .topbar-layout { display: none; }
+}
+.panel-tabs .grow { flex: 1; min-width: 0; align-self: stretch; } /* the spacer that pushes the right-end buttons over; it is as tall as the bar so a double-click on it counts as the empty bar */
+
+/* ---------- the 3D | 2D canvas (FRONTEND.md 5) ---------- */
+/* the 3D host: the world makes the canvas and the label layer inside it. Not .world-host, whose mask fades the left of the landing's scene */
+.canvas3d { position: absolute; inset: 0; touch-action: none; }
+.canvas3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.canvas3d[hidden] { display: none; }
+.canvas-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; }
+.p3-group { opacity: .9; }
+.p3-group b { font-weight: 600; font-size: 11px; color: var(--ink-2); }
+.canvas-stage { background: var(--page); }
+.canvas-main { container-type: inline-size; }
+.canvas-meta { display: flex; align-items: center; gap: 12px; padding: 3px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.canvas-meta .hint { margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@container (max-width: 640px) { .canvas-meta .hint { display: none; } }
+.canvas-toolbar .grow { flex: 1; }
+.canvas-toolbar { gap: 8px; }
+.canvas-toolbar .icon-btn.sm { border-color: transparent; }
+.canvas-toolbar .icon-btn.sm:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+/* the switch: two segments, the pressed one filled */
+.view-toggle { display: inline-flex; align-items: center; gap: 8px; }
+.view-toggle .seg { min-height: 28px; padding: 0 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.view-toggle .seg:first-of-type { border-radius: 999px 0 0 999px; margin-right: -8px; }
+.view-toggle .seg:nth-of-type(2) { border-radius: 0 999px 999px 0; }
+.view-toggle .seg[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.view-toggle .seg:disabled { opacity: .45; cursor: default; }
+.view-why { max-width: 260px; }
+
+/* ---------- the components sidebar: a 3D picture beside each name, and a strip of icons when folded ---------- */
+.sidebar { position: relative; }
+.sidebar-fold { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; z-index: 1; }
+.sidebar .search { margin-right: 36px; }
+.sidebar.is-folded { width: 56px; }
+.sidebar.is-folded .comp-list { padding-top: 34px; }
+.sidebar.is-folded .comp-row { align-items: center; padding: 4px 0; }
+.sidebar.is-folded .comp-text { display: none; }
+.comp-row { flex-direction: row; align-items: center; gap: 8px; }
+.comp-text { display: flex; flex-direction: column; min-width: 0; }
+.thumb { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; }
+/* the flat swatch a reader without 3D sees: the kind's pastel in a rounded square with its edge colour */
+.thumb.flat { background: var(--fill); border: 1.5px solid var(--edge); width: 28px; height: 28px; margin: 4px; }
+
+/* ---------- the flat view: cards in the colour of their 3D model ---------- */
+.node.k-laptop, .thumb.k-laptop { --fill: var(--mist); --edge: var(--mist-edge); }
+.node.k-globe, .thumb.k-globe { --fill: var(--rose); --edge: var(--rose-edge); }
+.node.k-lb, .node.k-small, .thumb.k-lb, .thumb.k-small { --fill: var(--lilac); --edge: var(--lilac-edge); }
+.node.k-server, .thumb.k-server { --fill: var(--sky); --edge: var(--sky-edge); }
+.node.k-consumer, .thumb.k-consumer { --fill: var(--lime); --edge: var(--lime-edge); }
+.node.k-cache, .thumb.k-cache { --fill: var(--peach); --edge: var(--peach-edge); }
+.node.k-db, .thumb.k-db { --fill: var(--mint); --edge: var(--mint-edge); }
+.node.k-queue, .node.k-kafka, .thumb.k-queue, .thumb.k-kafka { --fill: var(--lemon); --edge: var(--lemon-edge); }
+.node .node-box { fill: var(--fill, var(--sunken)); stroke: var(--edge, var(--ink-3)); }
+/* the part's text sits on a pastel in both themes, so it uses the dark ink the pastels were chosen for */
+.node .node-title, .node .node-sub, .node .node-run { fill: #1B1A22; }
+.node .node-sub { opacity: .75; }
+.node.status-ok .node-box, .node.status-hot .node-box, .node.status-overloaded .node-box { fill: var(--fill, var(--sunken)); } /* a status shows in the outline, so the card keeps its kind's colour and its text stays readable */
+.node.status-ok .node-box { stroke: var(--ok-fill); stroke-width: 0.3; }
+.node.status-hot .node-box { stroke: var(--warn-fill); stroke-width: 0.35; }
+.node.status-overloaded .node-box { stroke: var(--alert-fill); stroke-width: 0.4; }
+.node.selected .node-box { stroke: var(--accent); stroke-width: 0.35; }
+
+/* ---------- file tabs, the part card and the editor (FRONTEND.md 4.4, 6.1, 6.3) ---------- */
+/* a closable tab: the tab and its × share one frame, so they read as one tab; the dots say unsaved (accent) or a compile error (red) */
+.tab-pair { flex: none; display: inline-flex; align-items: center; border-radius: 6px; }
+.tab-pair.on { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.tab-pair .tab { padding-right: 4px; box-shadow: none; background: transparent; display: inline-flex; align-items: center; gap: 6px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-close { width: 22px; height: 22px; margin-right: 3px; border: 0; border-radius: 4px; background: transparent; color: var(--ink-3); font-size: 16px; line-height: 1; cursor: pointer; }
+.tab-close:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
+.tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.tab-dot.dirty { background: var(--accent); }
+.tab-dot.error { background: var(--alert-fill); }
+
+/* the part card floats where the settings did, a little wider for its tabs; the title is the label, then the file name */
+.part-panel { width: 300px; max-width: 88%; padding: 8px 0 0; display: flex; flex-direction: column; }
+.part-panel h4 { margin: 4px 14px 6px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.card-tab { flex: none; padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-3); font-size: 13px; font-weight: 600; cursor: pointer; }
+.card-tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+.card-body { padding: 10px 14px 14px; overflow: auto; }
+.card-body textarea { width: 100%; resize: vertical; font: inherit; }
+.card-code .row { display: flex; gap: 8px; margin: 8px 0; }
+.card-docs code { font-family: var(--mono); font-size: 12px; }
+
+/* a file tab: toolbar, the editor filling the rest, the status line under it */
+.file-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.file-toolbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
+.file-toolbar .lang { height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 13px; }
+.file-toolbar .file-name { font-family: var(--mono); }
+.file-toolbar .icon-btn.on { background: var(--accent-soft); }
+.file-note { flex: none; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--sunken); max-height: 40%; overflow: auto; }
+.file-note textarea { width: 100%; resize: vertical; font: inherit; }
+.file-editor { flex: 1; min-height: 0; position: relative; }
+.file-editor .code-host, .file-editor .cm-editor { height: 100%; }
+.file-loading { padding: 12px; }
+.file-status { flex: none; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 4px 12px; border-top: 1px solid var(--line); background: var(--sunken); color: var(--ink-3); }
+.file-status .error { color: var(--alert); }
+.file-status .warn { color: var(--warn); }
+
+/* the colours of the syntax classes (@lezer/highlight's classHighlighter) follow the theme through the tokens, so dark needs no second set */
+.tok-keyword, .tok-bool, .tok-null, .tok-operatorKeyword { color: var(--accent-ink); font-weight: 600; }
+.tok-string, .tok-string2 { color: var(--ok); }
+.tok-number { color: var(--warn); }
+.tok-comment { color: var(--ink-3); font-style: italic; }
+.tok-meta, .tok-definition.tok-variableName { color: var(--lilac-edge); }
+.tok-function.tok-variableName, .tok-function.tok-propertyName { color: var(--accent-ink); }
+.tok-propertyName { color: var(--ink-2); }
+
+/* the contract table in the description: a function no service file defines yet is red, and turns normal as soon as one does */
+.contract { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 16px; }
+.contract th { text-align: left; color: var(--ink-3); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line-2); }
+.contract td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.contract code { font-family: var(--mono); font-size: 12px; }
+.contract .missing { color: var(--alert); }
+.contract .missing code { color: var(--alert); }
+.conflict-list { margin: 8px 0; padding-left: 18px; }
+.conflict-list li { margin: 4px 0; }

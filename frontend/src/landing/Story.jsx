@@ -1,312 +1,333 @@
-// Story: the landing's pinned, scroll-driven 3D story (FRONTEND.md 3.3): a hero and three chapters over one system. Where the page is
-// scrolled to decides what the scene shows (src/three/scroll.js); nothing runs on a timer. The scene is drawn by the lazily loaded engine,
-// or, where 3D is off, by the 2D figure; the words and the part cards are the same either way.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+// Story: the landing's pinned, scroll-driven 3D story over one system (FRONTEND.md 3.3). The 3D engine, the posters and the 2D drawing come from
+// ../world; the maths is in story.js and the data in system.js. The scroll position is the only thing that moves the camera (no timers). Per frame the
+// engine is driven imperatively (a React render per scroll frame would be far too slow); React state changes only when the step or the card changes.
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from '../router.js'
+import { withBase } from '../paths.js'
 import { useContent } from '../content.jsx'
 import { useTheme } from '../shell/useTheme.js'
-import { CAM_RATE, STATE_RATE, camsFor, chapterOf, fracOf, frameOf, sceneAt, stepAt, wordsAt } from '../three/scroll.js'
-import { reducedMotion } from '../three/world-lazy.js'
-import { Stage } from './Stage.jsx'
+import { Figure2D } from '../world/Figure2D.jsx'
+import { ViewSwitch } from '../world/ViewSwitch.jsx'
+import { useLazyWorld } from '../world/useLazyWorld.js'
+import { reducedMotion } from '../world/view-pref.js'
+import { LEGEND, pastelOf } from '../world/palette.js'
+import { CAM_RATE, STATE_RATE, camsFor, clamp, ease, lerpCam, progressOf, revealFor, stepAt, unionOf } from './story.js'
+import { NAMES, STEPS, highlightState } from './system.js'
 import { PartCard } from './PartCard.jsx'
-import { CHAPTER_NAMES, LEGEND, PART_INFO, STEPS, SYSTEM, shownState, spotlight } from './system.js'
+import { TapRing } from './TapRing.jsx'
 
-// the story's camera frames the whole system once; each step's shot is derived from it
-const FRAMED = frameOf(SYSTEM)
-const PHONE = 760
+const LAST = STEPS.length - 1
 
-// a part's dot in the colour of its kind, the same as its 3D label (the signature of the site: a named part wears its colour)
-const Dot = ({ kind }) => <i className="pdot" style={{ '--c': `var(--k-${kind})` }} aria-hidden="true" />
-
-// Style writes only when the value changed: an unchanged custom property still makes the browser check what it affects.
-const setVar = (el, name, v) => {
-  const key = `__${name}`
-  if (el[key] !== v) {
-    el[key] = v
-    el.style.setProperty(name, v)
-  }
+// The poster: the scene as an image in the page's theme and the screen's size, shown from the first paint (it is the biggest thing the first view
+// paints) until the live 3D takes over. Made by dev/make-posters.mjs.
+const Poster = ({ theme }) => {
+  const src = (size) => withBase(`/posters/landing-${theme}-${size}.webp`)
+  return (
+    <picture className="poster-pic">
+      <source media="(max-width: 760px)" srcSet={src('phone')} />
+      <img className="poster" src={src('wide')} width="1280" height="720" alt="" aria-hidden="true" fetchpriority="high" decoding="async" />
+    </picture>
+  )
 }
 
+// A coloured dot beside a part's name in the words, the same colour as its 3D model and its label (FRONTEND.md 3.9).
+const Dot = ({ kind }) => <i className="pdot" style={{ '--c': `var(--${pastelOf(kind)})` }} aria-hidden="true" />
+
 export const Story = () => {
-  const { learn } = useContent()
-  const { theme } = useTheme()
   const rootRef = useRef(null)
+  const stageRef = useRef(null)
+  const hostRef = useRef(null)
   const stepRefs = useRef([])
-  const worldRef = useRef(null)
-  const ringRef = useRef(null)
-  const [flat, setFlat] = useState(false)
-  const [view, setView] = useState({ i: 0, late: false })
-  // the strip names the chapter the reader is mostly in (nearest whole step), which is not the step that has just started to arrive
-  const [chapter, setChapter] = useState(0)
-  const [spot, setSpot] = useState(null)
-  const [card, setCard] = useState(null) // { id, anchor, y }: the open part card and where the page was when it opened
-  const [ring, setRing] = useState(true)
-  // The scroll handler runs outside React and must see the latest choices without being re-created on every change.
-  const live = useRef({})
-  live.current = { spot, flat }
-  const updateRef = useRef(() => {})
+  const updateRef = useRef(null)
+  const { theme } = useTheme()
+  const { articles } = useContent()
+  const { world, view } = useLazyWorld(hostRef, {
+    start: 'scroll',
+    label: 'A system in 3D: phones, a load balancer, order servers, a topic, a notifier, a cache and the orders database. Tap a part to learn what it does.',
+  })
+  const [i, setI] = useState(0) // the step the progress strip shows
+  const [cur, setCur] = useState(0) // the step the scene shows (changes when a step's change has played)
+  const [open, setOpen] = useState(null) // { id, anchor }
+  const [kind, setKind] = useState('') // the legend chip that is on
+  const [hint, setHint] = useState(true) // the "tap a part" ring, until a tap or a scroll
+  const flatRef = useRef(false)
+  const kindRef = useRef('')
+  flatRef.current = view.mode === '2d'
+  kindRef.current = kind
 
-  // ---- where a part is on the screen, for the card and the pulsing ring ----
-  // 3D: the engine projects the part; 2D: the part's box in the figure. Both are viewport coordinates (the stage fills the viewport, so
-  // no layout read is needed per frame). null while the poster shows: nothing to point at yet.
-  const anchorOf = useCallback((id) => {
-    const w = worldRef.current
-    const xy = w && !live.current.flat ? w.screenOf(id) : null
-    if (xy) return xy
-    const g = rootRef.current && rootRef.current.querySelector(`.figure2d [data-part="${id}"]`)
-    if (!g) return null
-    const r = g.getBoundingClientRect()
-    return [r.left + r.width / 2, r.top]
-  }, [])
-
-  // a tap on a part (in 3D or in the 2D figure) or on its legend chip: the same card either way, so no reader needs 3D to learn what a part does
-  const openPart = useCallback((id) => {
-    setRing(false)
-    setCard({ id, anchor: anchorOf(id), y: window.scrollY })
-  }, [anchorOf])
-  // one close path for the button, Escape and a scroll
-  const closeCard = useCallback(() => setCard(null), [])
-
-  // ---- the scroll story ----
-  useEffect(() => {
-    const root = rootRef.current
-    const els = stepRefs.current
-    const stage = root.querySelector('.stage')
-    const reduced = reducedMotion()
-    let tops = null
-    let end = Infinity
-    let cams = camsFor(STEPS, FRAMED, { phone: window.innerWidth <= PHONE })
-    let raf = 0
-    let lastI = -1
-    let lastLate = false
-    let lastChapter = 0
-    let first = true
-
-    // Section positions come from a cache measured when the page's size changes, never from a layout read per frame: asking for a box right
-    // after the style writes of the last frame made the browser lay the page out again on every scroll frame.
-    const measure = () => {
-      const y = window.scrollY
-      tops = els.map((el) => el.getBoundingClientRect().top + y)
-      end = root.getBoundingClientRect().bottom + y
-      cams = camsFor(STEPS, FRAMED, { phone: window.innerWidth <= PHONE })
+  // A tap on a part (3D pick, or a 2D button): open its card beside it (a sheet on phones) and drop the hint.
+  const openPart = useCallback((id, rect) => {
+    if (!id) return
+    setHint(false)
+    let anchor = null
+    if (rect) anchor = { x: rect.right, y: rect.top }
+    else if (world && hostRef.current) {
+      const xy = world.screenOf(id)
+      const r = hostRef.current.getBoundingClientRect()
+      if (xy) anchor = { x: r.left + xy[0], y: r.top + xy[1] }
     }
+    setOpen({ id, anchor })
+  }, [world])
+  const closeCard = useCallback(() => setOpen(null), [])
+  const dropHint = useCallback(() => setHint(false), [])
 
-    // everything the scroll decides, in one pass: the words, the stage's custom properties, the progress strip and the scene
+  useEffect(() => {
+    if (world) world.onPick((id) => id && openPart(id))
+  }, [world, openPart])
+
+  // The scroll drives everything: which step shows, the words' fade, and (in 3D) the camera, the state blend and the reveal of new parts.
+  useEffect(() => {
+    if (!world) return undefined
+    const els = stepRefs.current
+    const stage = stageRef.current
+    const root = rootRef.current
+    const host = hostRef.current
+    const reduced = reducedMotion()
+    let cams = camsFor(STEPS, window.innerWidth)
+    let tops = null
+    let storyEnd = Infinity
+    let raf = 0
+    let introRaf = 0
+    let lastStep = -1
+    let sysKey = ''
+    // style writes only when the value changed: an unchanged custom property still makes the browser check what it affects
+    const setVar = (el, name, v) => {
+      const key = `__${name}`
+      if (el[key] !== v) {
+        el[key] = v
+        el.style.setProperty(name, v)
+      }
+    }
+    const system = (key, sys) => {
+      if (key !== sysKey) {
+        sysKey = key
+        world.setSystem(sys)
+      }
+    }
+    // the legend chip's highlight is applied to whichever state is about to be shown
+    const stateOf = (step) => highlightState(step.state, step.system, kindRef.current)
+    // where each section is comes from a cache measured on load and resize, never per frame (see story.js stepAt)
+    const measure = () => {
+      tops = els.map((el) => el.getBoundingClientRect().top + window.scrollY)
+      storyEnd = root.getBoundingClientRect().bottom + window.scrollY
+    }
     const update = () => {
       raf = 0
       if (!tops) measure()
-      const vh = window.innerHeight
-      const pos = stepAt(tops, window.scrollY, vh)
-      const { i, a, t } = pos
-      const scene = sceneAt(STEPS, cams, pos)
-
-      // the words: the incoming ones rise as you scroll, the outgoing ones lift away; both follow the scroll, both ways
-      root.classList.toggle('at-hero', i === 0)
+      const { i: n, a, t } = stepAt(tops, window.scrollY, window.innerHeight)
+      root.classList.toggle('at-hero', n === 0)
+      // below the story the 2D / 3D button has nothing to switch, so it steps aside once the story's end is above the middle of the screen
+      root.classList.toggle('past', window.scrollY + window.innerHeight * 0.5 > storyEnd)
+      // the words: the incoming ones rise as you scroll (--t), the outgoing ones lift away and fade (--o); both follow the scroll, both ways
       els.forEach((el, k) => {
         if (k === 0) return
-        const { tin, out } = wordsAt(k, i, a, t)
+        const tin = k === n ? ease(t) : k < n ? 1 : 0
+        const out = k === n - 1 ? clamp((a - 0.35) * 2.4) : k < n - 1 ? 1 : 0
         setVar(el, '--t', tin.toFixed(3))
         setVar(el, '--o', out.toFixed(3))
-        const on = k === i && t > 0.5
-        if (el.__live !== on) {
-          el.__live = on
-          el.classList.toggle('live', on)
+        const live = k === n && t > 0.5
+        if (el.__live !== live) {
+          el.__live = live
+          el.classList.toggle('live', live)
         }
       })
-      setVar(stage, '--side', scene.side.toFixed(3))
-      setVar(stage, '--read', scene.read.toFixed(3))
-      // the "Try it in 2D" button belongs to the story, so it steps aside once the last chapter has gone by
-      const past = window.scrollY + vh * 0.5 > end
-      if (document.body.classList.contains('past-story') !== past) document.body.classList.toggle('past-story', past)
-
-      // a legend chip's highlight belongs to the step it was tapped in
-      const sp = i === lastI ? live.current.spot : null
-      // React state only changes when the step or its half changes: a handful of times per visit, not per frame
-      const late = i > 0 && (STEPS[i].after ? scene.mix > 0.5 && scene.phase === 2 : t > 0.5)
-      if (i !== lastI || late !== lastLate) {
-        lastI = i
-        lastLate = late
-        setView({ i, late })
-        if (sp !== live.current.spot) setSpot(null)
+      if (!flatRef.current) {
+        world.setLabelBand(0.94) // labels fade out with --read once the words come in
+        const step = STEPS[n]
+        const prev = STEPS[Math.max(0, n - 1)]
+        if (n === 0) {
+          system('s0', step.system)
+          world.setState(stateOf(step), { rate: STATE_RATE })
+          if (!introRaf) world.setCamera(cams[0].centre, { rate: CAM_RATE })
+          setVar(host, '--side', '0')
+          setVar(stage, '--read', '0')
+        } else if (a < 1) {
+          // phase 1: from the previous step to this one, driven by the scroll
+          const m = ease(a)
+          system(`u${n}`, unionOf(prev.system, step.system))
+          world.setState({ ...stateOf(step), avoid: 0 }, { from: stateOf(prev), mix: m, reveal: revealFor(prev.system.parts, step.system.parts, a), rate: STATE_RATE })
+          world.setCamera(lerpCam(cams[n - 1].side ? cams[n - 1].aside : cams[n - 1].centre, cams[n].centre, m), { rate: CAM_RATE })
+          setVar(host, '--side', ((1 - m) * (cams[n - 1].side && n - 1 > 0 ? 1 : 0)).toFixed(3))
+          setVar(stage, '--read', (n - 1 > 0 ? 1 - clamp(a / 0.25) : 0).toFixed(3))
+        } else {
+          // phase 2: this step, while its words come in; the scene slides aside
+          system(`s${n}`, step.system)
+          const k = ease(t)
+          const side = cams[n].side
+          world.setState({ ...stateOf(step), avoid: side && k > 0.5 ? 0.47 : 0 }, { rate: STATE_RATE })
+          world.setCamera(lerpCam(cams[n].centre, cams[n].aside, k), { rate: CAM_RATE })
+          setVar(host, '--side', (side ? k : 0).toFixed(3))
+          setVar(stage, '--read', k.toFixed(3))
+        }
+      } else {
+        setVar(stage, '--read', '0')
       }
-
-      const ch = chapterOf(fracOf(i, a, t), STEPS.length)
-      if (ch !== lastChapter) {
-        lastChapter = ch
-        setChapter(ch)
+      const frac = progressOf(n, a, t)
+      if (n !== lastStep) {
+        lastStep = n
+        setI(n)
       }
-
-      const w = worldRef.current
-      if (w) {
-        const to = spotlight(scene.to, sp)
-        const from = scene.from ? spotlight(scene.from, sp) : null
-        w.setState({ ...to, avoid: scene.avoid || 0 }, from ? { from, mix: scene.mix, rate: STATE_RATE } : { rate: STATE_RATE })
-        w.setCamera(scene.camera, first ? { instant: true } : { rate: CAM_RATE })
-        first = false
-      }
+      setCur(Math.max(0, Math.min(LAST, Math.round(frac))))
     }
-    // many scroll events can arrive per frame; one animation frame does the work for all of them
-    const request = () => {
+    const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
     }
-    updateRef.current = update
-    // a resize changes every section's position and which camera shots apply (a phone turned), so both are measured again
+    updateRef.current = onScroll
     const onResize = () => {
       tops = null
-      request()
+      cams = camsFor(STEPS, window.innerWidth)
+      onScroll()
     }
-    window.addEventListener('scroll', request, { passive: true })
-    window.addEventListener('resize', onResize)
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null
-    ro?.observe(root)
-    ro?.observe(document.documentElement)
-    // the web fonts change the words' height, which moves every section below them
-    document.fonts?.ready.then(onResize)
+    if (ro) {
+      ro.observe(root)
+      ro.observe(document.documentElement)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize)
+    window.addEventListener('load', onResize, { once: true })
+    // the opening builds itself: parts rise out of the floor one by one, from the phones to the database (once the engine has arrived; until then
+    // the page shows its poster). Skipped for reduced motion, and abandoned the moment the reader scrolls on.
+    world.setSystem(STEPS[0].system)
+    sysKey = 's0'
+    world.setState(STEPS[0].state)
+    world.setCamera(cams[0].centre, { instant: true })
+    const intro = () => {
+      if (reduced || lastStep > 0) return
+      const order = Object.entries(STEPS[0].system.parts).sort((p, q) => p[1].x - q[1].x || p[1].z - q[1].z).map(([id]) => id)
+      const t0 = performance.now()
+      const tick = (now) => {
+        if (lastStep > 0) {
+          introRaf = 0
+          return
+        }
+        const t = (now - t0) / 1000
+        const reveal = {}
+        order.forEach((id, k) => {
+          reveal[id] = clamp((t - 0.15 - k * 0.13) / 0.45)
+        })
+        world.setState(STEPS[0].state, { reveal, rate: 12 })
+        if (t < 0.6 + order.length * 0.13) introRaf = requestAnimationFrame(tick)
+        else {
+          introRaf = 0
+          world.setState(STEPS[0].state)
+        }
+      }
+      tick(t0)
+    }
+    world.onReady(intro)
     update()
     return () => {
       cancelAnimationFrame(raf)
-      window.removeEventListener('scroll', request)
+      cancelAnimationFrame(introRaf)
+      updateRef.current = null
+      window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onResize)
-      ro?.disconnect()
-      document.body.classList.remove('past-story')
+      window.removeEventListener('load', onResize)
+      if (ro) ro.disconnect()
     }
-  }, [])
+  }, [world])
 
-  // a legend chip or a flat/3D switch changes what the scene shows without any scroll: draw it now
-  useEffect(() => { updateRef.current() }, [spot, flat])
-
-  // the engine arrives later than the page: it gets the current step the moment it exists
-  // A tap on a 3D part opens its card; a tap on the floor does nothing (the engine reports null and the card, if open, closes on scroll or Escape).
-  const onWorld = useCallback((w) => {
-    worldRef.current = w
-    if (w) {
-      w.onPick((id) => id && openPart(id))
-      updateRef.current()
-    }
-  }, [openPart])
-
-  // scrolling moves the story on, so a card left open closes (and the pulsing ring has done its job)
+  // when the view changes (3D arrives, or the reader switches), or a legend chip is toggled, drive the scene again from the current scroll
   useEffect(() => {
-    if (!card) return undefined
-    const onScroll = () => Math.abs(window.scrollY - card.y) > 80 && setCard(null)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [card])
+    if (updateRef.current) updateRef.current()
+  }, [view.status, view.mode, kind])
 
-  // The first hint, in the scene itself: a ring pulsing on the topic until a part is tapped or the page scrolls.
+  // the opening is also where the page can be left at the top: a card about a part of another step would be stale, so it closes when the step changes
   useEffect(() => {
-    if (!ring) return undefined
-    let raf = 0
-    const tick = () => {
-      if (window.scrollY > window.innerHeight * 0.25) {
-        setRing(false)
-        return
-      }
-      const el = ringRef.current
-      const xy = el && anchorOf('topic')
-      if (el) {
-        if (xy) {
-          el.style.left = `${xy[0]}px`
-          el.style.top = `${xy[1] + 10}px`
-          el.style.opacity = ''
-        } else el.style.opacity = '0'
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    tick()
-    return () => cancelAnimationFrame(raf)
-  }, [ring, anchorOf])
+    setOpen(null)
+  }, [i])
 
-  const bySlug = learn.bySlug
-  // what the step is showing right now (its start, or its end once the words are in), with any legend spotlight: the card and the 2D figure read it
-  const state = useMemo(() => spotlight(shownState(STEPS[view.i], view.late), spot), [view, spot])
-  // the 2D figure follows the step directly (no camera): the same state the 3D would settle on
-  const figureState = state
-
-  // a legend chip spotlights its parts (a second tap on the same chip clears it) and opens the card of the first, so it is also the keyboard's way to a card
-  const onSpot = (chip) => {
-    const same = spot && spot.join() === chip.ids.join()
-    setSpot(same ? null : chip.ids)
-    if (!same) openPart(chip.ids[0])
-  }
-  // "See how it works": scroll to the first chapter's words (smoothly, unless the reader asked for less motion)
-  const goFirstChapter = () => {
+  const scrollNext = () => {
     const el = stepRefs.current[1]
-    const top = el.getBoundingClientRect().top + window.scrollY + window.innerHeight * 0.1
-    window.scrollTo({ top, behavior: reducedMotion() ? 'auto' : 'smooth' })
+    if (el) window.scrollTo({ top: el.offsetTop + window.innerHeight * 0.28, behavior: reducedMotion() ? 'auto' : 'smooth' })
   }
-
+  const setStep = (k) => (el) => {
+    stepRefs.current[k] = el
+  }
+  // the 2D drawing shows the step's system and state (with the legend highlight), changing as the story's steps change
+  const flatStep = STEPS[cur]
+  const flatState = highlightState(flatStep.state, flatStep.system, kind)
+  const chip = (k) => () => setKind((v) => (v === k ? '' : k))
 
   return (
-    <section className="story landing-story" ref={rootRef} aria-label="How Tech Katta works, one system over four steps">
-      <Stage theme={theme} flat={flat} figureState={figureState} onFlat={setFlat} onWorld={onWorld} onPart={openPart} onPartKey={openPart}>
-        <div className="progress" aria-hidden="true">
-          <span className="mono n">{`0${chapter} / 0${STEPS.length - 1}`}</span>
-          <span className="segs">{STEPS.map((s, k) => <i key={s.name} className={k <= chapter ? 'on' : ''} />)}</span>
-          <span className="mono name">{CHAPTER_NAMES[chapter]}</span>
-        </div>
-      </Stage>
-
-      <div className="step hero" data-step="0" ref={(el) => { stepRefs.current[0] = el }}>
-        <h1 className="headline">
-          <span className="thin">System design, practised like LeetCode</span>
-          <span className="heavy accent">Draw it, code each part, run the tests</span>
-        </h1>
-        <p className="lead">Pick a real problem, draw the system on a canvas, write what each part does and let the tests tell you whether it holds.</p>
-        <div className="actions">
-          <Link className="btn primary lg" to="/home">Start preparing<span aria-hidden="true"> →</span></Link>
-          <button className="btn lg" type="button" onClick={goFirstChapter}>See how it works<span aria-hidden="true"> ↓</span></button>
-        </div>
-        <p className="explore-hint"><i className="eh-dot" aria-hidden="true" />Tap any part to see what it does</p>
-      </div>
-
-      <div className="step scrub" data-step="1" ref={(el) => { stepRefs.current[1] = el }}>
-        <div className="pin"><div className="words">
-          <p className="kicker"><span>01</span>Learn</p>
-          <h2 className="headline"><span className="thin">Learn the idea in one picture</span><span className="heavy accent">Reads pile up, a cache takes them</span></h2>
-          <p className="lead">Each concept is a short story over a real system. Here the menu is read far more than it is written, so <Dot kind="db" />orders_db slows down until a <Dot kind="cache" />cache stands in front of it.</p>
-          <ul className="legend" aria-label="The parts, by colour">
-            {LEGEND.map((chip) => (
-              <li key={chip.name}>
-                <button type="button" aria-pressed={!!spot && spot.join() === chip.ids.join()} onClick={() => onSpot(chip)}>
-                  <i style={{ background: `var(--${chip.pastel})`, borderColor: `var(--${chip.pastel}-edge)` }} />{chip.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="actions"><Link className="btn" to="/learn/concepts">Read the concepts<span aria-hidden="true"> →</span></Link></div>
-        </div></div>
-      </div>
-
-      <div className="step scrub" data-step="2" ref={(el) => { stepRefs.current[2] = el }}>
-        <div className="pin"><div className="words">
-          <p className="kicker"><span>02</span>Design</p>
-          <h2 className="headline"><span className="thin">Answer what interviewers ask</span><span className="heavy accent">Every part has a question</span></h2>
-          <p className="lead">The interview guides walk through what to clarify, what to estimate and the trade-offs to say out loud. For example, on this system:</p>
-          <ul className="qs">
-            {['os0', 'topic', 'notifier'].map((id) => (
-              <li key={id}><Dot kind={PART_INFO[id].kind} />{STEPS[2].state.labels[id][2]}</li>
-            ))}
-          </ul>
-          <div className="actions"><Link className="btn" to="/learn/interview-questions">Interview guides<span aria-hidden="true"> →</span></Link></div>
-        </div></div>
-      </div>
-
-      <div className="step scrub" data-step="3" ref={(el) => { stepRefs.current[3] = el }}>
-        <div className="pin"><div className="words">
-          <p className="kicker"><span>03</span>Solve</p>
-          <h2 className="headline"><span className="thin">Solve it, then break it</span><span className="heavy accent">A stress test tells you if it holds</span></h2>
-          <p className="lead">Draw your design, code each part and run the tests in your browser. Then submit: the server sends a heavier evening through it and names the part that gives way.</p>
-          <p className="verdict" role="note"><span className="chip alert">Doesn’t Scale</span><span className="mono">orders_db</span></p>
-          <div className="actions">
-            <Link className="btn primary" to="/problems/order-status-updates">Solve Order status updates<span aria-hidden="true"> →</span></Link>
-            <Link className="btn" to="/problems">All problems</Link>
+    <section ref={rootRef} className={`story landing-story${view.mode === '2d' ? ' flat-view' : ''}`}>
+      <div className="stage-wrap">
+        <div ref={stageRef} className="stage" data-three={view.status}>
+          {view.mode === '3d' && <Poster theme={theme} />}
+          <div ref={hostRef} className="world-host" />
+          {view.mode === '2d' && (
+            <div className="fig-stage">
+              <Figure2D system={flatStep.system} state={flatState} onPick={(id, rect) => openPart(id, rect)} pulseId={hint ? 'topic' : null} />
+            </div>
+          )}
+          <div className="progress" aria-hidden="true">
+            <span className="mono n">0{i} / 0{LAST}</span>
+            <span className="segs">{STEPS.slice(1).map((s, k) => <i key={NAMES[k + 1]} className={k < i ? 'on' : ''} />)}</span>
+            <span className="mono name">{NAMES[i]}</span>
           </div>
-        </div></div>
+        </div>
+      </div>
+      <ViewSwitch world={world} view={view} className="pin" />
+      {world && view.status === 'on' && hint && <TapRing world={world} hostRef={hostRef} onGone={dropHint} />}
+
+      <div ref={setStep(0)} className="step hero" data-step="0">
+        <h1 className="headline"><span className="thin">System design, practised like LeetCode</span><span className="heavy accent">Draw it, code each part, run the tests</span></h1>
+        <p className="lead">Draw a design, write each part's logic in Python, and see which tests it passes. Free while we are in beta.</p>
+        <div className="actions">
+          <Link className="btn primary lg" to="/home">Start preparing →</Link>
+          <button type="button" className="btn lg" onClick={scrollNext}>See how it works ↓</button>
+        </div>
+        <p className="explore-hint"><span className="eh-tap"><i className="eh-dot" aria-hidden="true" />Tap any part to see what it does</span></p>
       </div>
 
-      {ring && <i className="tap-ring" ref={ringRef} aria-hidden="true" />}
-      {card && <PartCard key={card.id} id={card.id} state={state} chapter={view.i} anchor={card.anchor} bySlug={bySlug} onClose={closeCard} />}
+      <Step setRef={setStep(1)} n={1} data-step="1" kicker="Learn" thin="Reads pile up on the database" heavy="A cache takes the load">
+        <p className="lead">Every concept is a short story on one system. Here the {<Dot kind="db" />}orders database fills with reads until a {<Dot kind="cache" />}cache rises to take them.</p>
+        <ul className="legend">
+          {LEGEND.map(([k, name]) => (
+            <li key={k}>
+              <button type="button" aria-pressed={kind === k} onClick={chip(k)}>
+                <i style={{ background: `var(--${pastelOf(k)})`, borderColor: `var(--${pastelOf(k)}-edge)` }} />{name}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="actions"><Link className="btn" to="/learn/concepts">Read the concepts →</Link></div>
+      </Step>
+
+      <Step setRef={setStep(2)} n={2} data-step="2" kicker="Design" thin="Questions interviewers ask" heavy="Pinned to the part they are about">
+        <p className="lead">Each question sits on the part it is about, so you practise saying where the trade-off is.</p>
+        <ul className="qs">
+          <li><Dot kind="server" />What if an order is sent twice?</li>
+          <li><Dot kind="kafka" />Why a topic, not a direct call?</li>
+          <li><Dot kind="consumer" />What if the notifier is down?</li>
+        </ul>
+        <div className="actions"><Link className="btn" to="/learn/interview-questions">Interview guides →</Link></div>
+      </Step>
+
+      <Step setRef={setStep(3)} n={3} data-step="3" kicker="Solve" thin="A heavier evening" heavy="Find where it breaks">
+        <p className="lead">The stress test sends more orders until one part gives way, and names it.</p>
+        <p><span className="verdict">Doesn't Scale · orders_db</span></p>
+        <div className="actions">
+          <Link className="btn primary" to="/problems/order-status-updates">Solve Order status updates →</Link>
+          <Link className="btn" to="/problems">All problems</Link>
+        </div>
+      </Step>
+      {open && <PartCard id={open.id} step={cur} anchor={open.anchor} articles={articles.data} onClose={closeCard} />}
     </section>
   )
 }
+
+// One pinned step: its words wait inside a sticky panel while the scene plays the change (the .scrub / .pin / .card structure story.css lays out).
+// `data-step` is passed through so tests and the page can find a step by number.
+const Step = ({ setRef, n, kicker, thin, heavy, children, ...rest }) => (
+  <div ref={setRef} className="step scrub" {...rest}>
+    <div className="pin">
+      <div className="card">
+        <p className="kicker"><span>0{n}</span><i />{kicker}</p>
+        <h2 className="headline"><span className="thin">{thin}</span><span className="heavy accent">{heavy}</span></h2>
+        {children}
+      </div>
+    </div>
+  </div>
+)

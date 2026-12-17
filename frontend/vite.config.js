@@ -10,8 +10,8 @@ const base = process.env.VITE_BASE || '/'
 export default defineConfig({
   base,
   plugins: [react()],
-  // The 3D engine (three.js, about 140 KB gzip) is its own lazily loaded chunk by design (FRONTEND.md 5, 10): it is never in the first view, so the
-  // default 500 KB warning would only repeat what the design already decided.
+  // The 3D engine chunk (three.js, about 140 KB gzipped) is over the default 500 KB warning on purpose: it loads only when a scene needs it
+  // (FRONTEND.md 10), so the warning would be noise on every build. The first-view budget (150 KB gzipped) is what matters and is checked by the size line.
   build: { chunkSizeWarningLimit: 600 },
   server: {
     port: 5173,

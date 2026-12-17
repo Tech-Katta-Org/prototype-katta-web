@@ -1,30 +1,36 @@
-// ProblemPage: the LeetCode-style page: a top bar, the problem on the left, the canvas and the answer on the right.
-// It owns the page-level state (run result, drawer, divider position, progress badge); the workspace hook owns the
+// ProblemPage: the LeetCode-style page (FRONTEND.md 4): a top bar and three panels, the problem on the left, the design top right and the console
+// bottom right. It owns the page-level state (run result, selection, drawer, tabs); useLayout owns where the panels are, the workspace hook owns the
 // drawing and the answer, and the canvas components own their gestures.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { STATUS_TEXT } from '../autosave.js'
 import { toSaveable } from '../canvas/doc.js'
+import * as hist from '../canvas/history.js'
+import { selectionExists } from '../canvas/scene3d.js'
 import { Blocks } from '../Blocks.jsx'
 import { useAuth } from '../auth.jsx'
 import { errorText, loadCatalog, problemLabel, useAsync } from '../hooks.js'
 import { Link, navigate } from '../router.js'
 import { lessonPath } from '../learn/sections.js'
-import { Logo } from '../shell/Logo.jsx'
-import { ThemeButton } from '../shell/ThemeButton.jsx'
-import { AccountControl } from '../shell/AccountControl.jsx'
 import { useProgress } from '../progress.jsx'
-import { DifficultyChip, ErrorBox, Loading, TopicChips } from '../ui.jsx'
+import { DifficultyChip, ErrorBox, Loading, Tick, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
+import { Contract } from './Contract.jsx'
+import { FilePane } from './FilePane.jsx'
+import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
+import { filesDiffer, partsWithFiles } from './files.js'
+import { scan } from './python-check.js'
+import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
+import { Panel } from './Panel.jsx'
+import { RunPanel } from './RunPanel.jsx'
+import { TopBar } from './TopBar.jsx'
+import { canDragH, canDragV, tracks } from './layout.js'
+import { useLayout } from './useLayout.js'
 import { useWorkspace } from './useWorkspace.js'
 
 const MAX_ANSWER = 50000
-// the divider keeps both panels usable: neither can be dragged narrower than a quarter of the page
-const MIN_SPLIT = 25
-const MAX_SPLIT = 75
-
 const STATUS_LABEL = { attempted: 'Attempted', solved: 'Solved' }
 
 // The badge with its menu (Attempted / Solved / clear). The status comes from the one-problem progress route, and the
@@ -84,14 +90,32 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   )
 }
 
-// The choice after a conflict (a 409, or a different copy found on load): which half differs is named, so it is clear what is at stake.
-const ConflictDialog = ({ conflict, onChoose }) => (
+// "12 Dec, 14:05" for the moment a server copy was saved, so the person can tell which copy is newer; empty when the server did not say
+const savedAt = (iso) => {
+  const d = iso ? new Date(iso) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+}
+const HALF_NAME = { canvas: 'drawing', answer: 'written answer', files: 'code' }
+
+// The choice after a conflict (a 409, or a different copy found on load): each half that differs is named with when the saved copy
+// was saved, and for the code which files differ, so it is clear what is at stake. Code is never overwritten without this question.
+const ConflictDialog = ({ conflict, localFiles, onChoose }) => (
   <div className="modal-wrap" role="dialog" aria-modal="true" aria-label="Conflict">
     <div className="modal">
       <h3>This problem was changed somewhere else</h3>
-      <p>
-        The saved copy of your {Object.keys(conflict).join(' and ')} is different from the one on this device. Which one do you want to keep?
-      </p>
+      <p>The saved copy is different from the one on this device. Which one do you want to keep?</p>
+      <ul className="conflict-list">
+        {Object.entries(conflict).map(([name, c]) => {
+          const when = savedAt(c.updatedAt)
+          const differ = name === 'files' ? filesDiffer(localFiles, c.value) : []
+          return (
+            <li key={name}>
+              Your {HALF_NAME[name]}{when ? `: the saved copy is from ${when}` : ''}
+              {differ.length > 0 && <> (differs in <strong>{differ.join(', ')}</strong>)</>}
+            </li>
+          )
+        })}
+      </ul>
       <div className="modal-actions">
         <button className="btn primary" onClick={() => onChoose('mine')}>Keep this device's copy</button>
         <button className="btn" onClick={() => onChoose('saved')}>Use the saved copy</button>
@@ -100,22 +124,136 @@ const ConflictDialog = ({ conflict, onChoose }) => (
   </div>
 )
 
+// Share (FRONTEND.md 4.3): copies this problem's link. The confirmation is a short word in the button itself, so there is no toast to place or dismiss.
+const ShareButton = () => {
+  const [state, setState] = useState('idle')
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setState('copied')
+    } catch {
+      // no clipboard permission (an insecure origin, an embedded view): say so rather than seem to have worked
+      setState('failed')
+    }
+    window.setTimeout(() => setState('idle'), 2000)
+  }
+  return (
+    <button type="button" className="btn ghost sm" onClick={share}>
+      {state === 'copied' ? 'Link copied' : state === 'failed' ? 'Could not copy' : 'Share'}
+    </button>
+  )
+}
+
+// A folding row of the Description (Topics, Read first, Similar problems): a native <details>, so it opens from the keyboard and needs no state.
+const Fold = ({ title, children }) => (
+  <details className="fold-row">
+    <summary>{title}</summary>
+    <div className="fold-body">{children}</div>
+  </details>
+)
+
+const LEFT_TABS = [
+  { id: 'description', label: 'Description' },
+  { id: 'answer', label: 'Answer' },
+  { id: 'submissions', label: 'Submissions' },
+]
+const CONSOLE_TABS = [
+  { id: 'testcase', label: 'Testcase' },
+  { id: 'result', label: 'Test Result' },
+]
+
 const ProblemBody = ({ slug, data, catalog }) => {
   const { problem, nav, links } = data
   const { user } = useAuth()
+  const { progress } = useProgress()
   const ws = useWorkspace({ slug, user, catalog })
-  const [tab, setTab] = useState('canvas')
+  const lay = useLayout()
+  const [leftTab, setLeftTab] = useState('description')
+  const [consoleTab, setConsoleTab] = useState('testcase')
+  const [selection, setSelection] = useState(null)
   const [drawer, setDrawer] = useState(false)
-  const [split, setSplit] = useState(42)
   const [run, setRun] = useState({ phase: 'idle' })
   const [badgeKey, setBadgeKey] = useState(0)
-  const bodyRef = useRef(null)
+  // ---- files (FRONTEND.md 6): the judge file (contract, templates), the open file tabs and which files were edited since the last save ----
+  // a problem with no judge file yet answers 404; the page then simply has no contract table and empty templates
+  const judgeQ = useAsync(() => api.getJudge(slug).then((r) => r.judge, () => null), [slug])
+  const judge = judgeQ.data || null
+  const [tabs, setTabs] = useState(initialTabs)
+  const [jump, setJump] = useState(null)
+  const [touched, setTouched] = useState(() => new Set())
+  const openFile = useCallback((path, line) => {
+    setTabs((s) => openTab(s, path))
+    // a line asks for the cursor and a flash there; opening from the card does not
+    setJump(line ? { path, line, n: Date.now() } : null)
+  }, [])
+  const onRenamed = useCallback((from, to) => setTabs((s) => renameTab(s, from, to)), [])
+  const onEdited = useCallback((path) => setTouched((s) => (s.has(path) ? s : new Set(s).add(path))), [])
+  // a file that is gone (Start over, the server's copy, a removed file) must not leave a tab on nothing
+  useEffect(() => {
+    setTabs((s) => pruneTabs(s, (p) => Object.hasOwn(ws.files.files, p)))
+  }, [ws.files.files])
+  // the dots mean "edited and not yet saved": they clear when the save lands (signed out there is no server, so no dot ever shows)
+  useEffect(() => {
+    if (ws.status.state === 'saved') setTouched((s) => (s.size === 0 ? s : new Set()))
+  }, [ws.status.state])
+  const fileErrors = useMemo(() => Object.fromEntries(tabs.open.map((p) => [p, scan(ws.files.files[p] || '').errors.length > 0])), [tabs.open, ws.files.files])
+  const designTabs = useMemo(
+    () => [
+      { id: CANVAS, label: 'Canvas' },
+      ...tabs.open.map((p) => ({
+        id: p,
+        label: p,
+        title: p,
+        error: fileErrors[p],
+        dirty: touched.has(p) && ws.status.state !== 'saved' && ws.status.state !== 'local',
+        onClose: () => setTabs((s) => closeTab(s, p)),
+      })),
+    ],
+    [tabs.open, fileErrors, touched, ws.status.state],
+  )
+  // the files held by compute parts: what the contract table looks in
+  const servicePaths = useMemo(() => partsWithFiles(ws.canvas, catalog).filter((p) => p.kind === 'service' && p.path).map((p) => p.path), [ws.canvas, catalog])
+  // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
+  const history = useRef(hist.emptyHistory())
+  const [, bump] = useState(0)
+  const edit = useCallback(
+    (updater) =>
+      ws.setCanvas((d) => {
+        const next = typeof updater === 'function' ? updater(d) : updater
+        if (next !== d && hist.isEdit(d, next)) {
+          history.current = hist.record(history.current, d)
+          bump((n) => n + 1)
+        }
+        return next
+      }),
+    [ws.setCanvas], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  // the current document comes from setCanvas itself (not a render's copy), so two quick undos from a held key never act on the same one
+  const step = (fn) =>
+    ws.setCanvas((d) => {
+      const r = fn(history.current, d)
+      if (!r) return d
+      history.current = r.history
+      bump((n) => n + 1)
+      return r.doc
+    })
+  const undo = () => step(hist.undo)
+  const redo = () => step(hist.redo)
+  const splitRef = useRef(null)
+  const rightRef = useRef(null)
+  const mark = progress.problems[slug] && progress.problems[slug].status
 
   // ---- the run: the canvas as the server would store it, sent to the public simulate route ----
   const canvasRef = useRef(ws.canvas)
   canvasRef.current = ws.canvas
+  // Showing a run's result means the console must be on screen: it is opened if folded, and full size on another panel is left (spec 4.5).
+  const revealConsole = () => {
+    setConsoleTab('result')
+    if (!lay.narrow && lay.layout.folded.console) lay.fold('console')
+    if (lay.full && lay.full !== 'console') lay.toggleFullSize(lay.full)
+  }
   const doRun = async () => {
-    setTab('canvas')
+    revealConsole()
     const sent = ws.canvas
     setRun({ phase: 'running' })
     try {
@@ -128,6 +266,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
       setRun({ phase: 'error', error: err })
     }
   }
+  // a step back can remove the part that is selected; the settings panel must not keep editing it
+  useEffect(() => {
+    if (!selectionExists(ws.canvas, selection)) setSelection(null)
+  }, [ws.canvas, selection])
   // the overlay describes one design, so any change to the parts, groups or arrows clears it (moving the camera does not)
   useEffect(() => {
     setRun((r) => (r.phase === 'idle' ? r : { phase: 'idle' }))
@@ -140,116 +282,148 @@ const ProblemBody = ({ slug, data, catalog }) => {
     prevState.current = ws.status.state
   }, [ws.status.state])
 
-  // ---- the divider: plain pointer events on the strip between the panels ----
-  const onDividerDown = (e) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    const rect = bodyRef.current.getBoundingClientRect()
-    const move = (ev) => setSplit(Math.min(MAX_SPLIT, Math.max(MIN_SPLIT, ((ev.clientX - rect.left) / rect.width) * 100)))
-    const up = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
-
   const confirmStartOver = () => {
-    if (window.confirm('Start over? This clears your canvas and your answer, here and on the server.')) void ws.startOver()
+    if (window.confirm('Start over? This clears your canvas, your answer and your code, here and on the server.')) {
+      // the document is replaced wholesale, so nothing earlier can be stepped back to
+      history.current = hist.emptyHistory()
+      void ws.startOver()
+    }
   }
   const closeDrawer = useCallback(() => setDrawer(false), [])
-  const go = (n) => n && navigate(`/problems/${encodeURIComponent(n.slug)}`)
+
+  // Narrow screens stack the panels and ignore folding and full size (FRONTEND.md 4.1), so those values are only read on the side-by-side layout.
+  const { narrow, layout, full } = lay
+  const folded = narrow ? { problem: false, design: false, console: false } : layout.folded
+  const t = tracks(layout, full)
+  const panelProps = (id) => ({
+    id,
+    folded: folded[id],
+    isFull: full === id,
+    onFold: lay.fold,
+    onFull: lay.toggleFullSize,
+    onOpen: lay.fold,
+    className: t.hide[id] ? 'is-hidden' : '',
+  })
+  const rightHidden = t.hide.design && t.hide.console
+  const allRightFolded = folded.design && folded.console
 
   return (
     <div className="problem-page">
-      <div className="topbar">
-        <Logo />
-        <button className="btn" onClick={() => setDrawer(true)}>Problem list</button>
-        <button className="btn" aria-label="Previous problem" disabled={!nav.prev} title={nav.prev ? nav.prev.title : ''} onClick={() => go(nav.prev)}>‹</button>
-        <button className="btn" aria-label="Next problem" disabled={!nav.next} title={nav.next ? nav.next.title : ''} onClick={() => go(nav.next)}>›</button>
-        <span className="topbar-title">{problemLabel(problem.number)} · {problem.title}</span>
-        <ProgressBadge slug={slug} refreshKey={badgeKey} />
-        <button className="btn primary" onClick={doRun} disabled={ws.phase !== 'ready' || run.phase === 'running'}>▶ Run</button>
-        {/* the shell's header is not on this page, so the theme and the account live in its own bar */}
-        <ThemeButton />
-        <AccountControl />
-      </div>
+      <TopBar
+        slug={slug}
+        nav={nav}
+        signedIn={ws.signedIn}
+        canRun={ws.phase === 'ready'}
+        running={run.phase === 'running'}
+        onRun={doRun}
+        onSave={() => void ws.saveNow()}
+        onUndo={undo}
+        onRedo={redo}
+        onList={() => setDrawer(true)}
+        onResetLayout={lay.reset}
+      />
 
-      <div className="split" ref={bodyRef}>
-        <section className="panel left" style={{ width: `${split}%` }}>
-          <p className="muted small">{problemLabel(problem.number)}</p>
-          <h1>{problem.title}</h1>
-          <p>
-            <DifficultyChip difficulty={problem.difficulty} /> <TopicChips topics={problem.topics} />
-          </p>
-          {problem.sections.map((s) => (
-            <section key={s.id}>
-              <h2>{s.title}</h2>
-              <Blocks blocks={s.blocks} />
-            </section>
-          ))}
-          {links.articles.length > 0 && (
-            <section>
-              <h2>Read first</h2>
-              <ul>
-                {links.articles.map((a) => (
-                  <li key={a.slug}><Link to={lessonPath(a)}>{a.title}</Link> <span className="muted small">{a.type}</span></li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {links.problems.length > 0 && (
-            <section>
-              <h2>Similar problems</h2>
-              <ul>
-                {links.problems.map((p) => (
-                  <li key={p.slug}>
-                    <Link to={`/problems/${encodeURIComponent(p.slug)}`}>{problemLabel(p.number)} · {p.title}</Link> <DifficultyChip difficulty={p.difficulty} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </section>
-
-        <div className="divider" role="separator" aria-orientation="vertical" onPointerDown={onDividerDown} />
-
-        <section className="panel right">
-          <div className="tabs">
-            <button className={`tab ${tab === 'canvas' ? 'on' : ''}`} onClick={() => setTab('canvas')}>Canvas</button>
-            <button className={`tab ${tab === 'answer' ? 'on' : ''}`} onClick={() => setTab('answer')}>Your answer</button>
+      <div className={`split ${narrow ? 'is-narrow' : ''}`} ref={splitRef} style={narrow ? undefined : { gridTemplateColumns: t.cols }}>
+        <Panel {...panelProps('problem')} title="Problem" tabs={LEFT_TABS} active={leftTab} onTab={setLeftTab}>
+          <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={leftTab !== 'description'}>
+            <h1 className="problem-title">
+              <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} />}
+            </h1>
+            <p className="chips">
+              <DifficultyChip difficulty={problem.difficulty} />
+            </p>
+            {problem.sections.map((s) => (
+              <section key={s.id}>
+                <h2>{s.title}</h2>
+                <Blocks blocks={s.blocks} />
+              </section>
+            ))}
+            <Contract judge={judge} files={ws.files} servicePaths={servicePaths} />
+            {problem.topics.length > 0 && (
+              <Fold title="Topics">
+                <TopicChips topics={problem.topics} />
+              </Fold>
+            )}
+            {links.articles.length > 0 && (
+              <Fold title="Read first">
+                <ul>
+                  {links.articles.map((a) => (
+                    <li key={a.slug}><Link to={lessonPath(a)}>{a.title}</Link> <span className="muted small">{a.type}</span></li>
+                  ))}
+                </ul>
+              </Fold>
+            )}
+            {links.problems.length > 0 && (
+              <Fold title="Similar problems">
+                <ul>
+                  {links.problems.map((p) => (
+                    <li key={p.slug}>
+                      <Link to={`/problems/${encodeURIComponent(p.slug)}`}>{problemLabel(p.number)} · {p.title}</Link> <DifficultyChip difficulty={p.difficulty} />
+                    </li>
+                  ))}
+                </ul>
+              </Fold>
+            )}
+          </div>
+          <div className="pane answer" role="tabpanel" id="pane-problem-answer" aria-labelledby="tab-problem-answer" hidden={leftTab !== 'answer'}>
+            <textarea aria-label="Your answer" placeholder="Write your design here" value={ws.answer} maxLength={MAX_ANSWER} onChange={(e) => ws.setAnswer(e.target.value)} />
+            <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
+          </div>
+          <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
+            <p className="muted">{ws.signedIn ? 'Your submissions will be listed here once the judge is in.' : 'Sign in to see your submissions here.'}</p>
+          </div>
+          {/* the footer stays in view under every tab: progress, share and whether the work is safe */}
+          <div className="panel-foot">
+            <ProgressBadge slug={slug} refreshKey={badgeKey} />
+            <ShareButton />
             <span className="grow" />
             <span className={`save save-${ws.status.state}`} data-testid="save-status" role="status">
               {STATUS_TEXT[ws.status.state]}
               {ws.status.message ? `: ${ws.status.message}` : ''}
             </span>
-            <button className="btn ghost" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>
           </div>
-          {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-          {ws.phase !== 'ready' ? (
-            <Loading what="Opening your workspace" />
-          ) : (
-            <>
-              {/* both tabs stay mounted so the camera and selection survive a trip to the answer */}
-              <div className="tab-body" hidden={tab !== 'canvas'}>
-                <CanvasTab doc={ws.canvas} onChange={ws.setCanvas} catalog={catalog} run={run} />
+        </Panel>
+
+        <Divider axis="h" boxRef={splitRef} value={layout.h} onChange={lay.setH} label="Resize the problem panel" disabled={narrow || !canDragH(layout, full)} hidden={Boolean(full)} />
+
+        <div className={`right-col ${rightHidden ? 'is-hidden' : ''} ${allRightFolded ? 'all-folded' : ''}`} ref={rightRef} style={narrow ? undefined : { gridTemplateRows: t.rows }}>
+          <Panel
+            {...panelProps('design')}
+            title="Design"
+            tabs={designTabs}
+            active={tabs.active}
+            onTab={(id) => setTabs((s) => selectTab(s, id))}
+            actions={<button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>}
+          >
+            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={tabs.active !== CANVAS}>
+              {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, openFile, onRenamed }} />}
+            </div>
+            {tabs.active !== CANVAS && (
+              <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
+                <FilePane key={tabs.active} path={tabs.active} files={ws.files} setFiles={ws.setFiles} doc={ws.canvas} catalog={catalog} judge={judge} status={ws.status} jump={jump} onEdited={onEdited} />
               </div>
-              <div className="tab-body answer" hidden={tab !== 'answer'}>
-                <textarea
-                  aria-label="Your answer"
-                  placeholder="Write your design here"
-                  value={ws.answer}
-                  maxLength={MAX_ANSWER}
-                  onChange={(e) => ws.setAnswer(e.target.value)}
-                />
-                <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
-              </div>
-            </>
-          )}
-        </section>
+            )}
+          </Panel>
+
+          <Divider axis="v" boxRef={rightRef} value={layout.v} onChange={lay.setV} label="Resize the console" disabled={narrow || !canDragV(layout, full)} hidden={Boolean(full)} />
+
+          <Panel {...panelProps('console')} title="Console" tabs={CONSOLE_TABS} active={consoleTab} onTab={setConsoleTab}>
+            <div className="pane scroll" role="tabpanel" id="pane-console-testcase" aria-labelledby="tab-console-testcase" hidden={consoleTab !== 'testcase'}>
+              <p className="muted small">Run sends the design on the canvas as it is. Your own test cases arrive with the judge.</p>
+            </div>
+            <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
+              {run.phase === 'idle' ? <p className="muted small">Run your design to see results here.</p> : <RunPanel run={run} doc={ws.canvas} onSelect={setSelection} />}
+            </div>
+          </Panel>
+        </div>
       </div>
 
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}
-      {ws.conflict && <ConflictDialog conflict={ws.conflict} onChoose={ws.resolveConflict} />}
+      {ws.conflict && <ConflictDialog conflict={ws.conflict} localFiles={ws.files} onChoose={(choice) => {
+        history.current = hist.emptyHistory()
+        ws.resolveConflict(choice)
+      }} />}
     </div>
   )
 }

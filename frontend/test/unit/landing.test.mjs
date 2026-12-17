@@ -1,108 +1,207 @@
+// landing: the story's data and maths, and the small pure helpers of the landing page (FRONTEND.md 3.3). No browser: the story is driven by pure
+// functions, so a scroll position can be walked through them.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FLAT_SYSTEM, GLIMPSE_SYSTEM, LEGEND, PART_INFO, STEPS, SYSTEM, askOf, flatten, learnTarget, nowOf, shownState, spotlight, toneOf } from '../../src/landing/system.js'
-import { articleLines, insideCards, problemLines } from '../../src/landing/inside.js'
-import { KIND_PASTEL } from '../../src/three/palette.js'
+import { FULL, NAMES, OPENING, PART_INFO, STEPS, askOf, buildSystem, firstOfKind, highlightState, kindOf, nowOf } from '../../src/landing/system.js'
+import { CAM_RATE, camsFor, clamp, ease, frameOf, lerpCam, progressOf, revealFor, stepAt, unionOf } from '../../src/landing/story.js'
+import { articleFor, cardPosition } from '../../src/landing/card.js'
+import { articleLine, problemLine } from '../../src/landing/counts.js'
+import { KIND_PASTEL } from '../../src/world/palette.js'
 
-const ids = Object.keys(SYSTEM.parts)
+// ---------- the data ----------
 
-// why: a typo in an id would silently show nothing in the 3D (the engine ignores unknown ids), so the data is checked once here
-test('every path, step state, label and card names a real part', () => {
-  for (const [id, [a, b]] of Object.entries(SYSTEM.paths)) assert.ok(SYSTEM.parts[a] && SYSTEM.parts[b], `path ${id}`)
-  for (const [k, step] of STEPS.entries()) {
-    for (const st of [step.state, step.after].filter(Boolean)) {
-      for (const id of [...Object.keys(st.parts || {}), ...Object.keys(st.labels || {})]) assert.ok(SYSTEM.parts[id], `step ${k}: ${id}`)
-      for (const id of Object.keys(st.paths || {})) assert.ok(SYSTEM.paths[id], `step ${k} path ${id}`)
+// why: a path to a part that does not exist makes the engine skip the path silently, so a typo would hide an arrow without any error
+test('every path joins two parts that exist, in both systems', () => {
+  for (const sys of [OPENING, FULL]) {
+    for (const [id, [a, b]] of Object.entries(sys.paths)) {
+      assert.ok(sys.parts[a] && sys.parts[b], `${id}: ${a} -> ${b}`)
     }
   }
-  assert.deepEqual(Object.keys(PART_INFO).sort(), ids.slice().sort(), 'a card for every part and no more')
-  for (const id of ids) assert.equal(PART_INFO[id].kind, SYSTEM.parts[id].kind, `${id} kind`)
-  for (const p of Object.values({ ...SYSTEM.parts, ...GLIMPSE_SYSTEM.parts })) assert.ok(KIND_PASTEL[p.kind], `kind ${p.kind} has a colour`)
 })
 
-// why: the story is four steps (FRONTEND.md 3.3): the opening and three chapters; the strip says 00 / 03
-test('there are four steps and the cache is not there until the Learn chapter brings it', () => {
-  assert.deepEqual(STEPS.map((s) => s.name), ['Start', 'Learn', 'Design', 'Solve'])
-  assert.equal(STEPS[0].state.parts.cache, 'hidden')
-  assert.equal(STEPS[1].state.parts.cache, 'hidden')
-  assert.equal(STEPS[1].after.parts.cache, 'ok')
-  assert.equal(STEPS[1].state.parts.db, 'warn') // reads pile up first
-  assert.equal(STEPS[3].after.parts.db, 'alert') // the stress test breaks one part, and only one
-  assert.equal(Object.values(STEPS[3].after.parts).filter((t) => t === 'alert').length, 1)
+// why: the opening has no cache, so the cache can rise in step 1; every other part of the opening must also be in the full system, or a part would
+// vanish mid-story
+test('the opening is the full system minus the cache, and the menu reads the database directly until the cache exists', () => {
+  assert.equal(OPENING.parts.cache, undefined)
+  assert.ok(FULL.parts.cache)
+  for (const id of Object.keys(OPENING.parts)) assert.deepEqual(FULL.parts[id], OPENING.parts[id], id)
+  assert.deepEqual(OPENING.paths['menu-db'], ['menu', 'orders_db'])
+  assert.equal(FULL.paths['menu-db'], undefined)
+  assert.deepEqual(FULL.paths['menu-cache'], ['menu', 'cache'])
+  assert.deepEqual(buildSystem().parts, FULL.parts)
 })
 
-// why: the legend is the keyboard's way to every part card, so each part must be reachable through exactly one chip
-test('legend chips name every part once', () => {
-  const all = LEGEND.flatMap((c) => c.ids)
-  assert.deepEqual(all.slice().sort(), ids.slice().sort())
-  for (const chip of LEGEND) for (const id of chip.ids) assert.equal(SYSTEM.parts[id].kind, chip.kind)
+// why: the story names parts by id in states, labels, fills and path statuses; an id the system does not have is silently ignored by the engine
+test('every id a step mentions is a part or path of that step', () => {
+  STEPS.forEach((step, n) => {
+    const { parts, paths } = step.system
+    const st = step.state
+    for (const key of ['parts', 'labels', 'fill']) for (const id of Object.keys(st[key] || {})) assert.ok(parts[id], `step ${n} ${key} ${id}`)
+    for (const id of Object.keys(st.paths || {})) assert.ok(paths[id] || parts[id], `step ${n} path ${id}`)
+  })
 })
 
-// why: a chip spotlights its parts, but must never bring back a part the story has not shown yet
-test('spotlight dims the others, keeps hidden parts hidden and leaves no selection alone', () => {
-  const base = { parts: { cache: 'hidden', db: 'warn' }, labels: { db: [''] } }
-  const s = spotlight(base, ['db'])
-  assert.equal(s.parts.cache, 'hidden')
-  assert.equal(s.parts.db, 'warn')
-  assert.equal(s.parts.phones, 'dim')
-  assert.deepEqual(s.labels, base.labels)
-  assert.equal(spotlight(base, null), base)
-  assert.equal(spotlight(base, []), base)
-  assert.equal(base.parts.phones, undefined) // the step's own data is not changed
+// why: the progress strip prints "0n / 03", so the step list and the names must agree
+test('there are four steps with a name each', () => {
+  assert.equal(STEPS.length, 4)
+  assert.equal(NAMES.length, STEPS.length)
 })
 
-// why: the card's "Now" line comes from what the step shows, so it must follow the step and the chapter's end
-test('nowOf, askOf and toneOf read the state the step shows', () => {
-  const learn = shownState(STEPS[1], false)
-  const learnEnd = shownState(STEPS[1], true)
-  assert.equal(nowOf(learn, 'db', 1), 'reads pile up')
-  assert.equal(nowOf(learnEnd, 'db', 1), 'reads drop')
-  assert.equal(nowOf(learnEnd, 'os0', 1), '') // nothing to say about a part the step does not mention
-  assert.equal(nowOf(shownState(STEPS[2], false), 'topic', 2), 'healthy') // no pinned value: the state in a word
-  assert.equal(nowOf(shownState(STEPS[0], false), 'topic', 0), '') // the opening only names parts
-  assert.equal(toneOf(learn, 'db'), 'warn')
-  assert.equal(askOf(shownState(STEPS[2], false), 'notifier'), 'What if the notifier is down?')
-  assert.equal(askOf(learn, 'lb'), PART_INFO.lb.ask) // no pinned question: the part's own
-  assert.ok(ids.every((id) => /\?$/.test(PART_INFO[id].ask)), 'every card has a question')
+// why: a tapped part with no card text would open an empty card; every kind in the system needs its words and a colour
+test('every kind in the system has card text and a colour', () => {
+  for (const p of Object.values(FULL.parts)) {
+    assert.ok(PART_INFO[p.kind], p.kind)
+    assert.ok(PART_INFO[p.kind].what && PART_INFO[p.kind].ask, p.kind)
+    assert.ok(KIND_PASTEL[p.kind], p.kind)
+  }
+  assert.equal(kindOf('orders_db'), 'db')
+  assert.equal(kindOf('nope'), null)
 })
 
-// why: a card must never link to a lesson that does not exist (the content only has what the API holds)
-test('learnTarget links only to articles the list holds', () => {
-  const bySlug = new Map([['caching', { article: { slug: 'caching', title: 'Caching: how it works', type: 'concept' } }]])
-  const pathOf = (a) => `/learn/concepts/${a.slug}`
-  assert.deepEqual(learnTarget('cache', bySlug, pathOf), { title: 'Caching: how it works', to: '/learn/concepts/caching' })
-  assert.equal(learnTarget('lb', bySlug, pathOf), null) // its article is not in the list
-  assert.equal(learnTarget('phones', bySlug, pathOf), null) // it has none
-  assert.equal(learnTarget('cache', null, pathOf), null) // the list has not loaded
+// why: spec 3.3 step 3: "the stress test's breaking point shown as one part going red"; exactly one part must be red
+test('the last step breaks exactly one part, the orders database', () => {
+  const alerts = Object.entries(STEPS[3].state.parts).filter(([, s]) => s === 'alert').map(([id]) => id)
+  assert.deepEqual(alerts, ['orders_db'])
 })
 
-// ---------- what's inside ----------
-
-const COUNTS = { articles: { total: 5, byType: { concept: 2, component: 0, design: 3, 'real-system': 0 } }, problems: { total: 3, byDifficulty: { easy: 1, medium: 2, hard: 0 } } }
-// why: the cards state real numbers, and a bucket with nothing in it must not show as "0 components"
-test('articleLines and problemLines follow the site order and skip empty buckets', () => {
-  assert.deepEqual(articleLines(COUNTS.articles.byType).map((l) => [l.label, l.n]), [['Concepts', 2], ['Interview guides', 3]])
-  assert.deepEqual(problemLines(COUNTS.problems.byDifficulty).map((l) => [l.label, l.n]), [['Easy', 1], ['Medium', 2]])
-  assert.deepEqual(articleLines(undefined), [])
+// why: the card's "Now" line is the step's own words when it has them, a status word otherwise, and nothing on the opening (its labels are names)
+test('"Now" and "Interviewers ask" come from the step', () => {
+  assert.equal(nowOf(0, 'orders_db'), '')
+  assert.equal(nowOf(1, 'orders_db'), 'reads pile up')
+  assert.equal(nowOf(1, 'lb'), 'healthy')
+  assert.equal(nowOf(3, 'menu'), 'busy')
+  assert.equal(nowOf(2, 'notifier'), '') // its label is a question, shown as "Interviewers ask" instead
+  assert.equal(askOf(2, 'notifier'), 'What if the notifier is down?')
+  assert.equal(askOf(1, 'notifier'), PART_INFO.consumer.ask)
 })
 
-test('insideCards uses the real totals, singular and plural, and still works without counts', () => {
-  const [learn, solve, run] = insideCards(COUNTS)
-  assert.equal(learn.title, '5 articles')
-  assert.equal(solve.title, '3 problems')
-  assert.equal(run.title, 'Run in your browser')
-  assert.match(run.text, /Submit on the server/)
-  assert.equal(insideCards({ articles: { total: 1, byType: {} }, problems: { total: 1, byDifficulty: {} } })[0].title, '1 article')
-  const none = insideCards(null) // the API is unreachable: words only, no invented numbers
-  assert.deepEqual(none.map((c) => c.lines), [[], [], []])
-  assert.ok(none.every((c) => !/\d/.test(c.title)))
+// why: a legend chip highlights its kind by dimming everything else, and must never un-hide a part the step has hidden
+test('highlightState dims other kinds, keeps hidden parts hidden and passes through with no kind', () => {
+  const st = { parts: { o0: 'warn', cache: 'hidden', lb: 'ok' } }
+  assert.equal(highlightState(st, FULL, ''), st)
+  const h = highlightState(st, FULL, 'server')
+  assert.equal(h.parts.o0, 'warn')
+  assert.equal(h.parts.menu, 'ok')
+  assert.equal(h.parts.lb, 'dim')
+  assert.equal(h.parts.cache, 'hidden')
+  assert.equal(firstOfKind('db'), 'orders_db')
+  assert.equal(firstOfKind('zzz'), null)
 })
 
-// why: the flat figure shortens the columns only; moving a row or dropping a part would make it a different system from the 3D one
-test('flatten pulls the columns together and changes nothing else', () => {
-  const flat = flatten(SYSTEM, 0.5)
-  assert.deepEqual(Object.keys(flat.parts), Object.keys(SYSTEM.parts))
-  for (const [id, p] of Object.entries(SYSTEM.parts)) assert.deepEqual(flat.parts[id], { ...p, x: p.x * 0.5 })
-  assert.equal(flat.paths, SYSTEM.paths)
-  assert.ok(Math.max(...Object.values(FLAT_SYSTEM.parts).map((p) => p.x)) < Math.max(...Object.values(SYSTEM.parts).map((p) => p.x)))
+// ---------- the scroll maths ----------
+
+// why: the page positions of four steps on a 800 px screen: the hero fills the first screen, each chapter is 1.4 screens
+const tops = [0, 800, 1920, 3040]
+
+test('stepAt: the hero first, then each chapter as its section comes up the screen', () => {
+  assert.deepEqual(stepAt(tops, 0, 800), { i: 0, a: 1, t: 1 })
+  const early = stepAt(tops, 100, 800) // step 1's top is 700 px down: it has just come into view
+  assert.equal(early.i, 1)
+  assert.ok(early.a > 0 && early.a < 0.2)
+  assert.equal(early.t, 0)
+  const top = stepAt(tops, 800, 800) // step 1's top is at the top of the screen: its change has played, its words are coming in
+  assert.equal(top.i, 1)
+  assert.equal(top.a, 1)
+  assert.ok(top.t > 0.4 && top.t < 0.6)
+  assert.equal(stepAt(tops, 960, 800).t, 1) // 160 px further: the words are fully in
+  assert.equal(stepAt(tops, 1500, 800).i, 2)
+})
+
+// why: scrolling backwards must play the story backwards, so the same position always gives the same answer
+test('stepAt is a pure function of the scroll position', () => {
+  for (const y of [0, 450, 900, 1300, 2000, 3100]) assert.deepEqual(stepAt(tops, y, 800), stepAt(tops, y, 800))
+})
+
+// why: the progress strip must never run backwards as the reader scrolls forward
+test('progressOf grows with the scroll', () => {
+  let last = -1
+  for (let y = 0; y <= 3500; y += 50) {
+    const { i, a, t } = stepAt(tops, y, 800)
+    const p = progressOf(i, a, t)
+    assert.ok(p >= last - 1e-9, `at ${y}`)
+    last = p
+  }
+  assert.equal(progressOf(0, 1, 1), 0)
+})
+
+test('clamp, ease and lerpCam behave at their ends', () => {
+  assert.equal(clamp(-1), 0)
+  assert.equal(clamp(2), 1)
+  assert.equal(ease(0), 0)
+  assert.equal(ease(1), 1)
+  assert.equal(ease(0.5), 0.5)
+  const a = { t: [0, 0], dist: 10, az: 0, el: 0, sx: 0, sy: 0, phoneSy: 0 }
+  const b = { t: [10, 20], dist: 30, az: 40, el: 60, sx: 1, sy: 1, phoneSy: 1 }
+  assert.deepEqual(lerpCam(a, b, 0), a)
+  assert.deepEqual(lerpCam(a, b, 1), b)
+  assert.deepEqual(lerpCam(a, b, 0.5).t, [5, 10])
+  assert.ok(CAM_RATE >= 12, 'tight enough to follow the finger')
+})
+
+// why: new parts must rise one by one in order from the left, removed parts must sink, and kept parts must not be in the map (they stay up)
+test('revealFor raises new parts left to right and sinks removed ones', () => {
+  const before = { a: { x: 0, z: 0 }, gone: { x: 1, z: 0 } }
+  const after = { a: { x: 0, z: 0 }, n1: { x: 5, z: 0 }, n2: { x: 9, z: 0 } }
+  const start = revealFor(before, after, 0)
+  assert.equal(start.n1, 0)
+  assert.equal(start.gone, 1)
+  assert.equal(start.a, undefined)
+  const mid = revealFor(before, after, 0.45)
+  assert.ok(mid.n1 > mid.n2, 'the left part rises first')
+  const end = revealFor(before, after, 1)
+  assert.equal(end.n1, 1)
+  assert.equal(end.n2, 1)
+  assert.equal(end.gone, 0)
+})
+
+test('unionOf keeps parts and paths of both steps', () => {
+  const u = unionOf(OPENING, FULL)
+  assert.ok(u.parts.cache && u.parts.phones)
+  assert.ok(u.paths['menu-db'] && u.paths['menu-cache'])
+})
+
+// why: each chapter needs two shots (centre while it plays, aside while read) and phones need their own closer framing
+test('camsFor gives every step a centre and an aside shot, closer on phones for steps that ask', () => {
+  const wide = camsFor(STEPS, 1280)
+  const phone = camsFor(STEPS, 390)
+  assert.equal(wide.length, STEPS.length)
+  for (const c of wide) assert.ok(c.centre && c.aside)
+  assert.ok(phone[1].centre.dist > wide[1].centre.dist, 'phoneZoom 1.3 on the hold steps frames wider on a phone')
+  assert.equal(wide[1].aside.dist, wide[1].centre.dist, 'a hold step keeps one distance')
+  assert.ok(wide[0].centre.dist > 0)
+  const f = frameOf(FULL)
+  assert.ok(f.dist > 12 && f.t[0] > 0)
+})
+
+// ---------- the card and the counts ----------
+
+// why: the card must stay inside the window next to its part, and become a bottom sheet on phones or when its part is not on the screen
+test('cardPosition keeps the card in the window and uses a sheet on phones', () => {
+  assert.equal(cardPosition({ x: 10, y: 10 }, 390, 800), null)
+  assert.equal(cardPosition(null, 1280, 800), null)
+  assert.deepEqual(cardPosition({ x: 100, y: 400 }, 1280, 800), { left: 124, top: 340 })
+  const edge = cardPosition({ x: 1270, y: 790 }, 1280, 800)
+  assert.ok(edge.left + 300 <= 1280 - 16 + 1e-9)
+  assert.ok(edge.top + 280 <= 800 + 1e-9)
+  assert.equal(cardPosition({ x: 0, y: 0 }, 1280, 800).left, 24)
+  assert.equal(cardPosition({ x: 0, y: 0 }, 1280, 800).top, 16)
+})
+
+// why: "Learn it" appears only when the article is in the loaded list; the prototype has few articles and a dead link is worse than none
+test('articleFor finds the matching article or nothing', () => {
+  const list = [{ slug: 'caching', title: 'Caching', type: 'concept' }]
+  assert.equal(articleFor('cache', list).slug, 'caching')
+  assert.equal(articleFor('cache', []), null)
+  assert.equal(articleFor('cache', null), null)
+  assert.equal(articleFor('db', list), null)
+  assert.equal(articleFor('nonsense', list), null)
+})
+
+// why: the cards show the API's real counts in the sidebar's words; an unknown type must not print "undefined"
+test('the count lines use the sections\' names, the right plural and the difficulty order', () => {
+  assert.equal(articleLine({ concept: 2, design: 1 }), '2 concepts · 1 interview guide')
+  assert.equal(articleLine({ concept: 1, other: 5 }), '1 concept')
+  assert.equal(articleLine(undefined), '')
+  assert.equal(problemLine({ hard: 1, easy: 2 }), '2 Easy · 1 Hard')
+  assert.equal(problemLine({}), '')
 })

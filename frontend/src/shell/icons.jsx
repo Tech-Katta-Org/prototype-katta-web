@@ -40,6 +40,30 @@ const PATHS = {
     </>
   ),
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
+  // panel actions of the problem page (full size, leave full size, fold) and its top bar (list, previous, next, random, layout)
+  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  shrink: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />,
+  collapse: <path d="M5 12h14M12 5v0" />,
+  list: <path d="M5 7h14M5 12h14M5 17h14" />,
+  prev: <path d="m14.5 6-6 6 6 6" />,
+  next: <path d="m9.5 6 6 6-6 6" />,
+  random: <path d="M4 7h3.5c3 0 5 10 8.5 10H20M4 17h3.5c1.4 0 2.5-1.4 3.4-3M13 8.2c.8-.7 1.7-1.2 3-1.2H20m-2.5-2.5L20 7l-2.5 2.5m0 5L20 17l-2.5 2.5" />,
+  layout: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M10 4.5v15M10 12h10.5" />
+    </>
+  ),
+  connect: <path d="M5 17 17 5M9 5h8v8" />,
+  undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
+  redo: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
+  // the file toolbar (FRONTEND.md 4.4): a note card, braces for Format, a turning arrow for Reset
+  note: <path d="M6 4h12a1 1 0 0 1 1 1v10l-5 5H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM14 20v-4a1 1 0 0 1 1-1h4M8.5 9h7M8.5 12.5h4" />,
+  braces: <path d="M9 4.5C7 4.5 6.5 5.5 6.5 7v2.5c0 1.2-.8 2.5-2.5 2.5 1.7 0 2.5 1.3 2.5 2.5V17c0 1.5.5 2.5 2.5 2.5M15 4.5c2 0 2.5 1 2.5 2.5v2.5c0 1.2.8 2.5 2.5 2.5-1.7 0-2.5 1.3-2.5 2.5V17c0 1.5-.5 2.5-2.5 2.5" />,
+  reset: <path d="M5 5v5h5M5.6 10A7.5 7.5 0 1 1 5 13" />,
+  fit: <path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15M9 9h6v6H9z" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  upload: <path d="M12 16V5m-5 5 5-5 5 5M5 19h14" />,
   rail: (
     <>
       <rect x="3.5" y="4.5" width="17" height="15" rx="3" />

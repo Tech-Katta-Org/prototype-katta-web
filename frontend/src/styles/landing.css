@@ -1,184 +1,196 @@
-/* landing: the pinned 3D story, the canvas glimpse, what's inside and the beta call (FRONTEND.md 3.3). Colours are tokens only.
-   Stacking, low to high: stage 0, words 1, progress 3, "Try it in 2D" 35, header 30 / tab bar 40, part card 45. */
+/* landing: the pinned 3D story, its 2D drawing, the canvas glimpse and the sections below (FRONTEND.md 3.3). Tokens only: the pastels and the
+   status colours come from tokens.css, so the story is the same colours as every other page. Stacking inside the story: stage 0, words 1, switch 5;
+   the part card and the tap ring are portalled to <body> so they sit above the header's 30 where they must. */
 
-/* the page starts under the transparent header, so the story is the first thing on screen */
-.landing { margin-top: calc(-1 * (var(--head-h) + env(safe-area-inset-top))); }
-.landing .headline { margin-bottom: 16px; }
-.landing .accent { color: var(--accent-ink); }
-.landing .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-.btn.lg { min-height: 46px; padding: 0 22px; font-size: 16px; }
+.accent { color: var(--accent-ink); }
+/* the headline's two voices each take a line: thin and quiet above, heavy below (FRONTEND.md 3.9) */
+.headline .thin, .headline .heavy { display: block; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.btn.lg { min-height: 48px; padding: 0 22px; font-size: 16px; }
+.pdot { display: inline-block; width: .5em; height: .5em; margin: 0 .3em .08em .05em; border-radius: 50%; background: var(--c); vertical-align: middle; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
+.kicker i { width: 14px; height: 1px; background: currentColor; opacity: .5; }
+.kicker span { color: var(--ink); font-weight: 600; }
+/* the verdict chip: words and a colour, never colour alone (FRONTEND.md 8) */
+.verdict { display: inline-block; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--alert); background: var(--alert-soft); color: var(--alert); font: 600 14px/1 var(--sans); }
 
 /* ---------- the story ---------- */
-.story { position: relative; --mute: var(--ink-3); }
+/* the story starts under the transparent header, so the main's top padding is pulled back out */
+.landing-story { position: relative; isolation: isolate; margin-top: calc(-1 * (var(--head-h) + env(safe-area-inset-top))); }
 .stage-wrap { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-/* one stage as tall as the window that sticks while the steps scroll past; --side slides the scene right while the words are read,
-   --read quietens it so the words win (both are set from the scroll position, scroll.js) */
-.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; --side: 0; --read: 0; }
-.stage-gl, .poster-pic, .figure2d { position: absolute; inset: 0; }
-.stage-gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: auto; }
-.overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.poster-pic, .poster { display: block; width: 100%; height: 100%; }
-.poster { object-fit: cover; object-position: 60% 50%; transition: opacity .5s; }
-/* the live scene takes over from the poster once it draws */
+.stage { --read: 0; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; pointer-events: none; }
+/* the engine draws into .world-host (it makes the canvas and the label layer itself); the host takes the press that asks for 3D at once */
+.world-host, .poster-pic, .fig-stage { position: absolute; inset: 0; }
+.world-host { pointer-events: auto; --side: 0; }
+.world-host canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.poster-pic { display: block; pointer-events: none; }
+.poster { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .5s; }
+/* the live canvas has taken over: the poster fades out instead of being cut away, so the swap is not a flash */
 .stage[data-three="on"] .poster { opacity: 0; }
-.stage.is-flat .stage-gl { display: none; }
-.stage-gl, .poster-pic, .figure2d {
-  opacity: calc(1 - var(--read) * .5); filter: saturate(calc(1 - var(--read) * .35));
-  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--side))) 0 28%, #000 52%); mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--side))) 0 28%, #000 52%);
-}
-.stage .overlay { opacity: calc(1 - min(1, var(--read) * 2.5)); }
-/* the 2D figure: the same system seen from above, big enough to read, quiet enough for the words */
-.figure2d { display: grid; place-items: center; padding: 70px 2vw 70px 38vw; pointer-events: auto; }
-.figure2d svg { width: 100%; max-height: 100%; }
-/* the flat figure is the picture itself, so the words dim it less than they dim a 3D scene */
-.figure2d { opacity: calc(1 - var(--read) * .2); }
-.figure2d [data-part] { cursor: pointer; }
-.figure2d [data-part]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the scene slides aside while the words are read: the canvas's left edge fades under the words, and the whole picture quietens with --read. The labels
+   are not dimmed (they are hidden on the words' side by the engine's `avoid`), so a question pinned to a part stays legible */
+.world-host canvas, .poster-pic, .fig-stage { -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--side, 0))) 0 30%, #000 52%); mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--side, 0))) 0 30%, #000 52%);
+  opacity: calc(1 - var(--read) * .45); filter: saturate(calc(1 - var(--read) * .35)); }
+.overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 
-.progress { position: absolute; left: var(--gut); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 14px; color: var(--ink-2); font-size: 12px; pointer-events: none; }
+.step { position: relative; z-index: 1; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 120px var(--gut); }
+.step > * { max-width: 470px; }
+/* the steps cover the whole stage, so only their words take the pointer: everything else falls through to the scene beneath, which is what makes a part tappable */
+.step { pointer-events: none; }
+.step.hero > *, .step.scrub.live .card { pointer-events: auto; }
+.step.hero { align-items: flex-start; }
+.step.hero > * { max-width: 600px; }
+.step.hero .headline { font-size: clamp(38px, 5vw, 72px); letter-spacing: -.04em; }
+.step.hero .lead { color: var(--ink); max-width: 30em; }
+/* each chapter: a tall section whose sticky panel holds the words while the scene plays the change (story.js) */
+.step.scrub { display: block; min-height: 0; height: 140vh; height: 140svh; padding: 0; }
+.step.scrub > .pin { max-width: none; position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 110px var(--gut) 90px; }
+.step.scrub:not(.live) .pin { pointer-events: none; }
+/* --t is the words coming in (0..1), --o going out; both follow the scroll, so scrolling back plays them backwards */
+.step.scrub .card { max-width: 470px; opacity: calc(var(--t, 0) * (1 - var(--o, 0))); transform: translateY(calc((1 - var(--t, 0)) * 48px - var(--o, 0) * 48px)); }
+.card .lead { color: var(--ink); }
+
+.progress { position: absolute; right: max(14px, calc(var(--gut) - 90px)); top: 50%; translate: 0 -50%; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 10px; color: var(--ink-2); font-size: 12px; }
 .progress .n { color: var(--ink); }
-.segs { display: flex; gap: 4px; }
-.segs i { width: 18px; height: 2px; background: var(--line-2); transition: background-color .4s, width .4s; }
-.segs i.on { width: 26px; background: var(--accent); }
+.progress .name { display: none; }
+.segs { display: flex; flex-direction: column; gap: 6px; }
+.segs i { width: 2px; height: 16px; border-radius: 1px; background: var(--line-2); transition: background-color .4s, height .4s; }
+.segs i.on { height: 26px; background: var(--ink); }
 
-.step { position: relative; z-index: 1; pointer-events: none; }
-.step.hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 110px var(--gut) 100px; }
-.step.hero > * { max-width: 600px; pointer-events: auto; }
-.step.hero .headline { font-size: clamp(38px, 4.4vw, 66px); letter-spacing: -.04em; }
-.step.hero .thin { display: block; color: var(--ink); font-weight: 600; }
-.step.hero .heavy { display: block; }
-.step.hero .lead { color: var(--ink); max-width: 24em; }
-/* a chapter is a tall section whose words are pinned: while it scrolls into place the scene plays the change, then the words come in */
-.step.scrub { height: 150vh; height: 150svh; }
-.step.scrub > .pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 100px var(--gut) 90px; }
-.words { max-width: 470px; pointer-events: auto; opacity: calc(var(--t, 0) * (1 - var(--o, 0))); transform: translateY(calc((1 - var(--t, 0)) * 36px - var(--o, 0) * 36px)); }
-/* the words of a chapter that is not on screen cannot be tapped through the stage */
-.step.scrub:not(.live) .words { pointer-events: none; }
-.words .lead { color: var(--ink); }
-.words .headline .thin { display: block; }
-.words .headline .heavy { display: block; }
-
-.explore-hint { display: inline-flex; align-items: center; gap: 10px; margin: 26px 0 0; padding: 9px 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line-2); font-size: 14px; color: var(--ink-2); }
+.explore-hint { position: relative; z-index: 6; display: inline-flex; align-items: center; gap: 10px; margin: 26px 0 0; padding: 10px 16px; border-radius: 999px; width: fit-content; background: var(--card); border: 1px solid var(--line-2); font-size: 14px; }
 .eh-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--sky); flex: none; }
-.eh-dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--sky); animation: pulse 1.8s var(--out) infinite; }
-@keyframes pulse { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
-/* the ring on the topic: where a first tap is worth it */
-.tap-ring { position: fixed; z-index: 4; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none; border: 2px solid #fff; background: var(--sky); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sky) 35%, transparent), 0 4px 14px rgb(0 0 0 / .35); transition: opacity .3s; }
-.tap-ring::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid var(--sky); animation: pulse 1.8s var(--out) infinite; }
+.eh-dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--sky); animation: eh-pulse 1.6s var(--out) infinite; }
+@keyframes eh-pulse { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+.tap-ring { position: fixed; z-index: 4; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none; border: 2px solid #fff; background: var(--sky); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sky) 35%, transparent), 0 4px 14px rgb(0 0 0 / .35); transition: opacity .2s; }
+.tap-ring::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid var(--sky); animation: eh-pulse 1.8s var(--out) infinite; }
 
-.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 18px 0 0; padding: 0; }
-.legend button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); font-size: 14px; font-weight: 600; }
-.legend button:hover { border-color: var(--accent); }
-.legend button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.legend i { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid; }
-.qs { list-style: none; display: grid; gap: 10px; margin: 18px 0 0; padding: 0; }
-.qs li { font-size: 17px; line-height: 1.35; font-weight: 600; }
-.pdot { display: inline-block; width: .55em; height: .55em; margin: 0 .35em .08em .05em; border-radius: 50%; background: var(--c); vertical-align: middle; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
-.verdict { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; font-size: 14px; }
-.chip.alert { background: var(--alert-soft); color: var(--alert); border-color: transparent; font-weight: 700; }
+.legend { list-style: none; display: grid; grid-template-columns: repeat(3, auto); gap: 10px 18px; margin: 6px 0 0; padding: 0; width: fit-content; font-size: 14px; font-weight: 600; }
+.legend button { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 10px 0 6px; border: 1px solid transparent; border-radius: 10px; background: none; }
+.legend button:hover { border-color: var(--line-2); }
+.legend button[aria-pressed="true"] { border-color: var(--ink); background: var(--card); }
+.legend i { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid; }
+.qs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; font-weight: 600; }
 
-/* ---------- the labels over the 3D scene (the engine creates them) ---------- */
-.p3 { position: absolute; left: 0; top: 0; translate: -50% -100%; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 999px;
-  background: var(--card); border: 1px solid var(--line-2); box-shadow: 0 2px 0 rgba(23, 22, 26, .06); font: 400 12px/1 var(--mono); color: var(--ink-3); transition: opacity .35s ease-out; }
+/* ---------- 3D labels (world.js): small pills over the canvas ---------- */
+.p3 { position: absolute; left: 0; top: 0; translate: -50% -100%; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--card); box-shadow: 0 2px 0 rgba(23, 22, 26, .06); font: 400 12px/1 var(--mono); color: var(--ink-3); pointer-events: none; transition: opacity .35s ease-out; }
 .p3 b { font: 600 12px/1 var(--sans); color: var(--ink); }
-.p3 .led { width: 6px; height: 6px; border-radius: 50%; background: var(--mute); }
+.p3 .led { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
 .p3 .led.ok { background: var(--ok-fill); } .p3 .v.ok { color: var(--ok); }
 .p3 .led.warn { background: var(--warn-fill); } .p3 .v.warn { color: var(--warn); }
 .p3 .led.alert { background: var(--alert-fill); } .p3 .v.alert { color: var(--alert); }
 .p3-leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.p3-leaders line { stroke: var(--mute); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+.p3-leaders line { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
 
-/* "Try it in 2D / 3D": pinned to the screen, above the words; below the story it has nothing to switch, so it steps aside */
-.play3d { position: fixed; right: 16px; bottom: 16px; z-index: 35; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--glass); color: var(--ink); font: 600 14px/1 var(--sans); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.play3d:hover { border-color: var(--accent); }
-.play3d::before { content: "▶"; font-size: 10px; margin-right: 8px; }
-.play3d.to2d::before { content: none; }
-body.past-story .play3d.pin { display: none; }
+/* ---------- the 2D drawing (Figure2D) ---------- */
+.fig-stage { display: grid; place-items: center; padding: 14vh var(--gut) 12vh 34%; pointer-events: none; }
+.fig2d { width: 100%; max-height: 100%; height: auto; overflow: visible; pointer-events: auto; }
+/* on a phone the drawing keeps a width its words can be read at, and the stage scrolls sideways instead of shrinking it to nothing */
+@media (max-width: 760px) { .fig-stage { overflow-x: auto; justify-items: start; pointer-events: auto; } .fig-stage .fig2d { min-width: 700px; } }
+.fig-line { stroke: var(--ink-3); stroke-opacity: .55; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; transition: stroke .3s; }
+.fig-line.tone-alert, .fig-line.tone-warn { stroke: var(--alert-fill); stroke-opacity: .9; stroke-dasharray: none; }
+.fig-line.tone-ok { stroke: var(--ok-fill); stroke-opacity: .8; stroke-dasharray: none; }
+.fig-part { cursor: pointer; transition: opacity .3s; }
+.fig-part rect { stroke: var(--edge); stroke-width: 1.5; transition: stroke .3s; }
+.fig-part.tone-ok rect { stroke: var(--ok-fill); stroke-width: 3; }
+.fig-part.tone-warn rect { stroke: var(--warn-fill); stroke-width: 3; }
+.fig-part.tone-alert rect { stroke: var(--alert-fill); stroke-width: 3; }
+.fig-part.tone-dim { opacity: .3; }
+.fig-part:focus-visible { outline: none; }
+.fig-part:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
+.fig-part.pulse rect { animation: fig-pulse 1.6s ease-in-out infinite; }
+@keyframes fig-pulse { 50% { stroke-width: 6; stroke-opacity: .45; } }
+.fig-ask circle { fill: var(--accent); }
+.fig-ask text { font: 700 13px var(--sans); fill: var(--on-accent); }
+.fig-name { font: 600 15px var(--sans); fill: var(--ink-2); }
+.fig-value { font: 400 12px var(--mono); fill: var(--ink-3); }
 
-/* ---------- the part card: beside the part on wide screens, a sheet above the tab bar on phones ---------- */
-.part-card { position: fixed; z-index: 45; width: 300px; max-width: calc(100% - 24px); padding: 16px 18px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: pc-in .28s var(--out) both; }
-@keyframes pc-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-.part-card:focus { outline: none; }
-.part-card:focus-visible { outline: 2px solid var(--accent); }
-.pc-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 22px; line-height: 1; }
-.pc-x:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
-.pc-name { display: flex; align-items: center; margin: 0 36px 6px 0; font-size: 18px; font-weight: 600; }
-.pc-what { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
-.pc-now { display: flex; flex-direction: column; gap: 2px; margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, transparent); font-size: 14px; font-weight: 600; }
-.pc-now .mono { font-weight: 400; font-size: 12px; color: var(--ink-3); }
-.pc-now.alert { color: var(--alert); } .pc-now.warn { color: var(--warn); } .pc-now.ok { color: var(--ok); }
-.pc-go { display: inline-block; font-size: 14px; font-weight: 600; color: var(--accent-ink); }
-.part-card.sheet { left: 12px; right: 12px; width: auto; top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px); max-width: none; }
-@media (min-width: 1000px) { .part-card.sheet { bottom: 24px; left: auto; right: 24px; width: 340px; } }
+/* ---------- "Try it in 2D / 3D" and the reason ---------- */
+.view-switch { display: flex; align-items: center; gap: 10px; }
+.view-switch.pin { position: fixed; right: 16px; bottom: 16px; z-index: 5; flex-direction: column; align-items: flex-end; max-width: 300px; }
+.view-switch.inline { justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+.view-why { padding: 6px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--ink-2); }
+.landing-story.past .view-switch { display: none; }
 
-/* ---------- the canvas glimpse ---------- */
-.glimpse, .inside, .beta { padding-top: 72px; padding-bottom: 0; }
-.glimpse-frame { display: block; margin-top: 22px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-lg); overflow: hidden; color: var(--ink); text-decoration: none; transition: border-color .15s, transform .2s var(--out); }
-.glimpse-frame:hover { border-color: var(--accent); text-decoration: none; }
-.glimpse-frame:focus-visible { outline-offset: 4px; }
-.gl-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--sunken); font-size: 14px; }
-.gl-back { color: var(--ink-3); }
-.gl-bar b { font-weight: 600; }
-.gl-run, .gl-submit { margin-left: auto; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: 13px; }
-.gl-run + .gl-submit { margin-left: 0; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.gl-panels { display: grid; grid-template-columns: 1fr 1.5fr 1fr; min-height: 280px; }
-.gl-panel { padding: 14px 16px; font-size: 14px; min-width: 0; }
-.gl-panel + .gl-panel { border-left: 1px solid var(--line); }
-.gl-panel p { margin: 0 0 8px; }
-.gl-panel ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
-.gl-h { color: var(--ink-3); font-size: 12px !important; }
-.gl-right pre { margin: 0; padding: 10px; border-radius: 8px; background: var(--sunken); font: 400 12px/1.5 var(--mono); color: var(--ink-2); overflow: hidden; }
-.gl-stage { position: relative; height: 230px; border-radius: 10px; background: color-mix(in srgb, var(--sunken) 60%, transparent); overflow: hidden; }
-/* the flat row is the 2D version and the stand-in while the engine loads; the live scene covers it once it draws */
-.gl-flat { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; padding: 12px; }
-.gl-part { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line-2); font-weight: 600; font-size: 13px; }
-.gl-part i { width: 14px; height: 14px; border-radius: 4px; }
-.gl-part em { font-style: normal; color: var(--ink-3); margin-left: 6px; }
-.gl-gl { position: absolute; inset: 0; opacity: 0; transition: opacity .4s; }
-.gl-gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.is-3d .gl-gl { opacity: 1; }
-.is-3d .gl-flat { visibility: hidden; }
-.gl-console { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--sunken); font-size: 13px; color: var(--ink-2); }
+/* ---------- the part card ---------- */
+.part-card { position: fixed; z-index: 45; width: 300px; max-width: calc(100% - 24px); padding: 16px 18px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); outline: none; animation: pc-in .18s var(--out); }
+.part-card.sheet { left: 12px; right: 12px; width: auto; top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px); max-width: none; }
+@keyframes pc-in { from { opacity: 0; translate: 0 8px; } }
+.pc-x { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; font-size: 20px; line-height: 1; color: var(--ink-3); }
+.pc-x:hover { background: var(--sunken); color: var(--ink); }
+.pc-name { margin: 0 0 6px; font-weight: 700; font-size: 17px; }
+.pc-what { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+.pc-now { margin: 0 0 8px; font-size: 14px; }
+.pc-now .mono { display: block; margin-bottom: 2px; font-size: 11px; color: var(--ink-3); text-transform: uppercase; }
+.pc-go { display: inline-block; margin-top: 4px; font-weight: 600; font-size: 14px; color: var(--accent-ink); }
 
-/* ---------- what's inside, and the beta call ---------- */
-.inside-cards { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 22px 0 0; padding: 0; }
-.inside-card { display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--shadow); }
-.inside-card h3 { font-size: 24px; letter-spacing: -.02em; }
-.inside-card p { margin: 0; }
-.ic-k { font-size: 12px; color: var(--ink-3); }
-.ic-lines { list-style: none; display: grid; gap: 2px; margin: 4px 0 0; padding: 0; }
-.ic-lines a { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); text-decoration: none; font-size: 15px; padding: 2px 0; }
-.ic-lines a:hover { color: var(--accent-ink); }
-.ic-lines b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.ic-go { margin-top: auto; padding-top: 10px; font-weight: 600; color: var(--accent-ink); text-decoration: none; }
-.beta-box { padding: 36px; border: 1px solid var(--line-2); border-radius: 20px; background: color-mix(in srgb, var(--accent-soft) 70%, var(--card)); }
+/* ---------- the sections below the story ---------- */
+.landing { display: block; }
+.land-sec { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 72px 24px 8px; }
+.land-sec .headline { margin-top: 4px; }
 
-/* ---------- phones: the scene fills the screen, the words sit in a panel at the bottom ---------- */
+/* the canvas glimpse: a still, framed copy of the problem page */
+.glimpse-wrap { margin-top: 26px; }
+.glimpse { display: block; border: 1px solid var(--line-2); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: var(--shadow-lg); color: inherit; text-decoration: none; }
+.glimpse:hover { border-color: var(--accent); text-decoration: none; }
+.gl-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.gl-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-nav { color: var(--ink-3); letter-spacing: .2em; }
+.gl-run { padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line-2); font-weight: 600; font-size: 13px; }
+.gl-run.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.gl-body { display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; min-height: 340px; }
+.gl-left, .gl-right { padding: 14px 16px; font-size: 14px; }
+.gl-left { border-right: 1px solid var(--line); }
+.gl-right { border-left: 1px solid var(--line); background: var(--sunken); }
+.gl-k { margin: 0 0 6px; font-size: 11px; color: var(--ink-3); text-transform: uppercase; }
+.gl-right pre { margin: 0 0 14px; font: 400 12px/1.5 var(--mono); white-space: pre-wrap; color: var(--ink-2); }
+.gl-design { position: relative; min-height: 300px; display: grid; place-items: center; padding: 12px; }
+.gl-world { position: absolute; inset: 0; }
+.gl-world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gl-flat { width: 100%; max-width: 520px; }
+/* the flat drawing is the fallback beneath the live canvas: it goes away only once the canvas is drawing, so there is never an empty frame */
+.gl-design.live .gl-flat { visibility: hidden; }
+@media (max-width: 760px) { .gl-body { grid-template-columns: 1fr; } .gl-left { display: none; } .gl-right { border-left: 0; border-top: 1px solid var(--line); } .gl-design { min-height: 240px; } }
+
+.inside { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.inside-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 18px 20px; border-radius: 14px; border: 1px solid var(--line); border-top: 4px solid var(--acc); background: var(--card); color: inherit; text-decoration: none; box-shadow: var(--shadow); }
+a.inside-card:hover { border-color: var(--acc); text-decoration: none; }
+.inside-card .mono { font-size: 12px; color: var(--ink-3); text-transform: uppercase; }
+.inside-card b { font-size: 20px; letter-spacing: -.02em; }
+@media (max-width: 900px) { .inside { grid-template-columns: 1fr; } }
+.free .lead { max-width: 52ch; }
+.example-note { max-width: var(--wrap); margin: 28px auto 0; padding: 0 24px; }
+
+/* ---------- phones: the scene takes the screen, the words sit at the bottom in a glass panel ---------- */
 @media (max-width: 760px) {
-  .step.hero { justify-content: flex-start; padding: 92px 16px 0; min-height: 100svh; }
-  .step.hero .lead { max-width: none; }
-  .step.hero .actions { margin-top: 16px; }
-  .explore-hint { margin-top: 14px; }
-  .step.hero .headline { font-size: clamp(34px, 10vw, 44px); }
-  .step.scrub { height: 140svh; }
-  .step.scrub > .pin { align-items: flex-end; padding: 0 12px calc(max(12px, env(safe-area-inset-bottom)) + 84px); }
-  .words { max-width: none; padding: 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line-2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .words .headline { font-size: 26px; }
-  .words .lead { font-size: 15px; }
-  .stage-gl, .poster-pic, .figure2d { -webkit-mask-image: none; mask-image: none; opacity: calc(1 - var(--read) * .3); }
-  /* a phone is too narrow to read the whole system at once: the figure keeps a readable size and scrolls sideways */
-  .figure2d { padding: 110px 8px 0; align-items: start; justify-items: start; overflow-x: auto; overflow-y: hidden; }
-  .figure2d svg { width: 1000px; max-width: none; flex: none; }
-  .progress { left: 16px; bottom: auto; top: calc(var(--head-h) + 6px + env(safe-area-inset-top)); }
-  .progress .name { display: none; }
-  .play3d { bottom: auto; top: calc(var(--head-h) + 6px + env(safe-area-inset-top)); right: 12px; min-height: 32px; padding: 0 12px; font-size: 13px; }
-  .gl-panels { grid-template-columns: 1fr; }
-  .gl-left, .gl-right { display: none; }
-  .inside-cards { grid-template-columns: 1fr; }
-  .beta-box { padding: 24px 18px; }
+  .step { min-height: 0; padding: 96px 16px 64px; justify-content: flex-start; }
+  .step > *, .step.hero > * { max-width: none; }
+  .step.hero { min-height: 100svh; padding-top: 80px; }
+  .step.hero .headline { font-size: clamp(28px, 8.2vw, 36px); margin-bottom: 12px; }
+  .step.hero .lead { font-size: 15px; margin: 0; }
+  /* both buttons stay on one row so the opening leaves the lower half of the screen to the scene */
+  .step.hero .actions { flex-wrap: nowrap; gap: 10px; margin-top: 16px; }
+  .step.hero .actions .btn { padding: 0 14px; min-height: 44px; font-size: 15px; }
+  .explore-hint { margin-top: 14px; padding: 8px 14px; font-size: 13px; }
+  .step.scrub { height: 120svh; padding: 0; }
+  .step.scrub > .pin { justify-content: flex-end; padding: 0 12px calc(max(16px, env(safe-area-inset-bottom)) + 88px); }
+  .step.scrub .card { max-width: none; padding: 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .step.scrub .card .headline { font-size: clamp(24px, 7vw, 32px); }
+  .step.scrub .card .lead { font-size: 15px; margin: 0 0 8px; }
+  .progress { display: none; }
+  .legend { grid-template-columns: repeat(2, auto); }
+  /* the words must stay readable over the scene: the page colour fades in at the bottom, and at the top on the opening */
+  .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 40%, color-mix(in srgb, var(--page) 88%, transparent) 64%, var(--page) 82%); opacity: var(--read); }
+  .at-hero .stage::after { opacity: 1; background: linear-gradient(var(--page) 14%, color-mix(in srgb, var(--page) 85%, transparent) 36%, transparent 54%); }
+  .world-host canvas, .poster-pic, .fig-stage { -webkit-mask-image: none; mask-image: none; opacity: calc(1 - var(--read) * .25); }
+  .fig-stage { place-items: start; align-content: start; padding: 72px 12px 0; }
+  .at-hero .fig-stage { align-content: end; padding: 0 12px 20svh; }
+  /* the chapters' cards fill the bottom, so the switch sits at the top (under the header); on the opening, which has the scene at the bottom, it sits there */
+  .view-switch.pin { top: calc(var(--head-h) + env(safe-area-inset-top) + 8px); bottom: auto; right: 12px; }
+  .at-hero .view-switch.pin { top: auto; bottom: 96px; }
+  .part-card { width: auto; }
+  .gl-bar .gl-run { display: none; }
+  .p3 { font-size: 12px; padding: 4px 8px 4px 6px; }
 }
-@media (max-width: 400px) { .step.hero .actions .btn.lg { padding: 0 16px; } }
-@media (prefers-reduced-motion: reduce) { .part-card, .eh-dot::after, .tap-ring::after { animation: none; } }
-
-/* the last chapter is followed by the page, so it needs no dwell after its words */
-.landing-story .step.scrub[data-step="3"] { height: 125vh; height: 125svh; }
+@media (prefers-reduced-motion: reduce) {
+  .eh-dot::after, .tap-ring::after, .fig-part.pulse rect { animation: none; }
+  .step.scrub .card { transform: none; }
+}

@@ -1,107 +1,75 @@
-// Glimpse: a still, framed copy of the problem page with a small live 3D scene inside (FRONTEND.md 3.3). Any tap opens the real problem.
-// It is one link, so it works with a keyboard and a screen reader without anything inside it needing to be interactive. The flat row of
-// parts is both the 2D version and what shows while the engine loads, so there is never an empty frame.
-import { useEffect, useRef, useState } from 'react'
+// Glimpse: "the canvas glimpse" (FRONTEND.md 3.3): a still, framed copy of the problem page (top bar, three panels, a Wrong Answer in the console)
+// with the 3D canvas live inside it (a second small scene) and a flat HTML drawing beneath for 2D. Any tap opens the problem. It starts its 3D
+// when it scrolls into view, so it costs nothing to a reader who never gets this far.
+import { useEffect, useRef } from 'react'
 import { Link } from '../router.js'
-import { createWorld, reducedMotion, whyNotAuto } from '../three/world-lazy.js'
-import { GLIMPSE_CAMERA, GLIMPSE_STATE, GLIMPSE_SYSTEM } from './system.js'
+import { Figure2D } from '../world/Figure2D.jsx'
+import { ViewSwitch } from '../world/ViewSwitch.jsx'
+import { useLazyWorld } from '../world/useLazyWorld.js'
 
-const FLAT_ROW = Object.values(GLIMPSE_SYSTEM.parts)
+// The problem's starting design: phones, a load balancer and one order server, with no database yet; that missing part is what the
+// console's Wrong Answer is about, so the picture tells the same story as the words next to it.
+export const GLIMPSE = {
+  system: {
+    parts: {
+      phones: { kind: 'laptop', x: -3.6, z: 0, name: 'Phones' },
+      lb: { kind: 'lb', x: 0, z: 0, name: 'Load balancer' },
+      server: { kind: 'server', x: 3.6, z: 0, name: 'Order server' },
+    },
+    paths: { a: ['phones', 'lb'], b: ['lb', 'server'] },
+  },
+  state: { labels: { server: ['no database yet', 'warn'] }, parts: { server: 'warn' }, speed: 0.8 },
+}
+
+export const GLIMPSE_PROBLEM = '/problems/order-status-updates'
 
 export const Glimpse = () => {
-  const frameRef = useRef(null)
-  const glRef = useRef(null)
-  const [is3d, setIs3d] = useState(false)
-
+  const hostRef = useRef(null)
+  const { world, view } = useLazyWorld(hostRef, {
+    start: 'visible',
+    label: 'The starting design of the Order status updates problem in 3D: phones, a load balancer and an order server, and the database it still needs.',
+  })
+  // The world remembers what it is told and replays it when the engine arrives, so this runs once; instant so the card opens already built.
   useEffect(() => {
-    // made by hand like the story's canvas: the engine may replace it, and React must not own a node that is replaced
-    const gl = glRef.current
-    const canvas = document.createElement('canvas')
-    const overlay = document.createElement('div')
-    overlay.className = 'overlay'
-    overlay.setAttribute('aria-hidden', 'true')
-    gl.append(canvas, overlay)
-    let seen = null
-    let alive = true
-    const world = createWorld(canvas, overlay, {
-      // 'manual' and no buttons: the story above owns the "Try it in 2D" switch, and this card starts when it is seen, not when the page loads
-      start: 'manual',
-      button: false,
-      reduced: reducedMotion(),
-      label: 'The first design of the problem in 3D: phones, an order server and the orders database.',
-      onFlat: (on) => alive && setIs3d(!on),
-    })
-    world.setLabelBand(0.94)
+    if (!world) return
+    world.setSystem(GLIMPSE.system, { instant: true })
+    world.setState(GLIMPSE.state)
+    world.setLabelBand(0.94) // a card, not the full-screen story: labels may sit anywhere in it
     world.setLabelTop(8)
-    world.setSystem(GLIMPSE_SYSTEM, { instant: true })
-    world.setState(GLIMPSE_STATE)
-    world.setCamera(GLIMPSE_CAMERA, { instant: true })
-    world.onReady(() => alive && setIs3d(true))
-    // asked at the moment it would start, so a 2D choice made after the page opened still counts
-    const start = () => { if (!whyNotAuto()) world.play() }
-    if (typeof IntersectionObserver === 'undefined') start()
-    else {
-      seen = new IntersectionObserver((es) => {
-        if (es.some((e) => e.isIntersecting)) {
-          seen.disconnect()
-          start()
-        }
-      }, { rootMargin: '200px' })
-      seen.observe(frameRef.current)
-    }
-    return () => {
-      alive = false
-      seen?.disconnect()
-      world.destroy()
-      gl.replaceChildren()
-    }
-  }, [])
+    // 0.9: tight enough that the three parts fill the card; the engine itself widens the shot on a phone (placeCamera)
+    world.setCamera({ ...world.frame(0.9), az: 40, el: 32, sx: 0.5, sy: 0.5, phoneSy: 0.5 }, { instant: true })
+  }, [world])
 
   return (
-    <section className="glimpse page" aria-labelledby="glimpse-h">
-      <p className="kicker mono">The canvas</p>
-      <h2 className="headline sm" id="glimpse-h"><span className="thin">One problem, one canvas,</span> <span className="heavy">every part runnable</span></h2>
-      {/* Link is not a ref-forwarding component, so the observer watches this wrapper */}
-      <div ref={frameRef}>
-      <Link className={`glimpse-frame${is3d ? ' is-3d' : ''}`} to="/problems/order-status-updates" aria-label="Open the problem: Order status updates">
+    <div className="glimpse-wrap">
+      <Link to={GLIMPSE_PROBLEM} className="glimpse" aria-label="Open the problem: Order status updates">
         <div className="gl-bar" aria-hidden="true">
-          <span className="gl-back">‹ Problems</span>
+          <span className="gl-nav">‹ ›</span>
           <b>Order status updates</b>
-          <span className="chip diff-easy">easy</span>
+          <span className="chip">Medium</span>
           <span className="gl-run">Run</span>
-          <span className="gl-submit">Submit</span>
+          <span className="gl-run primary">Submit</span>
         </div>
-        <div className="gl-panels" aria-hidden="true">
-          <div className="gl-panel gl-left">
-            <p className="mono gl-h">Problem</p>
-            <p>After a customer places an order, the app shows its status as it moves from placed to delivered. Design the system that pushes these updates.</p>
-            <ul><li>A status change reaches the phone quickly</li><li>No update is lost when a server fails</li></ul>
+        <div className="gl-body">
+          <div className="gl-left" aria-hidden="true">
+            <p className="mono gl-k">Description</p>
+            <p>Customers want to see where their order is. Design the system, then write the logic of each part.</p>
+            <p className="muted small">Visible tests run in your browser; Submit runs them all on the server.</p>
           </div>
-          <div className="gl-panel gl-mid">
-            <p className="mono gl-h">Design</p>
-            <div className="gl-stage">
-              <div className="gl-flat">
-                {FLAT_ROW.map((p, k) => (
-                  <span key={p.name} className="gl-part">
-                    <i style={{ background: `var(--k-${p.kind})` }} />{p.name}
-                    {k < FLAT_ROW.length - 1 && <em>→</em>}
-                  </span>
-                ))}
-              </div>
-              <div className="gl-gl" ref={glRef} />
-            </div>
+          <div className={`gl-design${view.status === 'on' ? ' live' : ''}`}>
+            <div className="gl-flat"><Figure2D system={GLIMPSE.system} state={GLIMPSE.state} /></div>
+            <div ref={hostRef} className="gl-world" />
           </div>
-          <div className="gl-panel gl-right">
-            <p className="mono gl-h">notifier.js</p>
-            <pre>{'export function onEvent(e) {\n  // tell the phone, then\n  // record the new status\n}'}</pre>
+          <div className="gl-right" aria-hidden="true">
+            <p className="mono gl-k">order_service.py</p>
+            <pre>{'def handle(order, store):\n    store.save(order)\n    return order.status'}</pre>
+            <p className="mono gl-k">Console</p>
+            <p><span className="verdict">Wrong Answer</span></p>
+            <p className="small muted">The order status is lost when a server restarts.</p>
           </div>
-        </div>
-        <div className="gl-console" aria-hidden="true">
-          <span className="chip alert">Wrong Answer</span>
-          <span className="mono">Test 2 of 5: after “delivered”, the order still says “preparing”.</span>
         </div>
       </Link>
-      </div>
-    </section>
+      <ViewSwitch world={world} view={view} className="inline" />
+    </div>
   )
 }

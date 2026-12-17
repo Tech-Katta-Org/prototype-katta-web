@@ -1,4 +1,4 @@
-// Settings: the panel for whatever is selected on the canvas (a part, an arrow or a group). It only calls the pure
+// Settings: the panel for an arrow or a group, and the fields of a part's Settings tab. It only calls the pure
 // operations in canvas/doc.js through onChange, so every rule (limits, ranges, loops) lives there.
 import { useEffect, useState } from 'react'
 import * as ops from '../canvas/doc.js'
@@ -65,39 +65,51 @@ const PropControl = ({ def, node, onSet }) => {
   )
 }
 
-export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice }) => {
-  if (!selection) return null
-  // runs an operation and shows its refusal (limits, loops) instead of failing silently
-  const apply = (fn) => {
-    let error = null
-    onChange((d) => {
-      const r = fn(d)
-      error = r.error || null
-      return r.doc
-    })
-    onNotice(error)
-  }
+// Runs a pure document operation through onChange and shows its refusal (limits, loops) instead of failing silently. One helper
+// for the part card and this panel, so both report a refused edit the same way.
+export const makeApply = (onChange, onNotice) => (fn) => {
+  let error = null
+  onChange((d) => {
+    const r = fn(d)
+    error = r.error || null
+    return r.doc
+  })
+  onNotice(error)
+}
 
-  if (selection.type === 'node') {
-    const node = doc.nodes.find((n) => n.id === selection.id)
-    if (!node) return null
-    const comp = catalog.byId.get(node.component)
-    const defs = catalog.propsOf(node.component)
-    return (
-      <div className="settings" data-testid="settings">
-        <h4>{comp ? comp.title : node.component}</h4>
+// The fields of a part's Settings tab: label, parent group, the block's own settings, which client it is, and Delete. They are the
+// old settings panel's content, moved under the part card's Settings tab (FRONTEND.md 6.1: "the block's props, as built").
+export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients }) => {
+  const defs = catalog.propsOf(node.component)
+  return (
+    <>
+      <label className="field">
+        Label
+        <input aria-label="Label" value={node.label || ''} maxLength={ops.LIMITS.nodeLabel} onChange={(e) => apply((d) => ops.setNodeLabel(d, node.id, e.target.value))} />
+      </label>
+      {/* which of the problem's clients this part is: the judge sends each client's requests from the part that holds its name */}
+      {catalog.blockOf(node.component) === 'client' && clients.length > 0 && (
         <label className="field">
-          Label
-          <input aria-label="Label" value={node.label || ''} maxLength={ops.LIMITS.nodeLabel} onChange={(e) => apply((d) => ops.setNodeLabel(d, node.id, e.target.value))} />
+          Which client is this?
+          <select aria-label="Client" value={node.app || ''} onChange={(e) => apply((d) => ops.setNodeApp(d, node.id, e.target.value || null))}>
+            <option value="">Not chosen</option>
+            {clients.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
         </label>
-        <ParentSelect doc={doc} value={node.parent} label="Parent group" onChange={(v) => apply((d) => ops.setNodeParent(d, node.id, v))} />
-        {defs.map((def) => (
-          <PropControl key={def.key} def={def} node={node} onSet={(d, v) => apply((doc2) => ops.setNodeProp(doc2, node.id, d, v))} />
-        ))}
-        <button className="btn danger" onClick={onRemove}>Delete part</button>
-      </div>
-    )
-  }
+      )}
+      <ParentSelect doc={doc} value={node.parent} label="Parent group" onChange={(v) => apply((d) => ops.setNodeParent(d, node.id, v))} />
+      {defs.map((def) => (
+        <PropControl key={def.key} def={def} node={node} onSet={(d, v) => apply((doc2) => ops.setNodeProp(doc2, node.id, d, v))} />
+      ))}
+      <button className="btn danger" onClick={onRemove}>Delete part</button>
+    </>
+  )
+}
+
+// The panel for an arrow or a group. A part has the richer part card (PartCard.jsx), so this returns nothing for one.
+export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice }) => {
+  if (!selection || selection.type === 'node') return null
+  const apply = makeApply(onChange, onNotice)
 
   if (selection.type === 'edge') {
     const edge = doc.edges.find((e) => e.from === selection.from && e.to === selection.to)

@@ -10,7 +10,7 @@ import { legacyListTarget } from './learn/sections.js'
 import { Shell } from './shell/Shell.jsx'
 import { SearchProvider } from './shell/search.jsx'
 import { useTheme } from './shell/useTheme.js'
-import { Landing } from './landing/Landing.jsx'
+import { Home } from './pages/Home.jsx'
 import { Dashboard } from './pages/Dashboard.jsx'
 import { Problems } from './pages/Problems.jsx'
 import { Articles } from './pages/Articles.jsx'
@@ -28,7 +28,7 @@ const ProblemPage = lazy(() => loadProblemPage().then((m) => ({ default: m.Probl
 const Page = ({ route }) => {
   const { name, params, search } = route
   switch (name) {
-    case 'landing': return <Landing />
+    case 'landing': return <Home />
     case 'dashboard': return <Dashboard />
     case 'learn':
       // an old /learn?type=design style link names its section in the query

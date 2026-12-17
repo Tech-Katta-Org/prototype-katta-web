@@ -112,3 +112,17 @@ test('sign-in and delete-account bodies match the API', async () => {
   assert.equal(s.calls[1].init.method, 'DELETE')
   assert.deepEqual(JSON.parse(s.calls[1].init.body), { confirm: 'delete my account' })
 })
+
+test('the files half goes to its own route with its own version, and the judge file is a public GET', async () => {
+  const s = stub(200, {})
+  use(s)
+  const files = { language: 'python', files: { 'a.py': 'x' }, notes: {} }
+  await api.putFiles('order status', files, 2, { keepalive: true })
+  assert.equal(s.calls[0].url, 'https://api.example/v1/me/problems/order%20status/workspace/files')
+  assert.equal(s.calls[0].init.method, 'PUT')
+  assert.equal(s.calls[0].init.keepalive, true)
+  assert.deepEqual(JSON.parse(s.calls[0].init.body), { files, version: 2 })
+  await api.getJudge('order status')
+  assert.equal(s.calls[1].url, 'https://api.example/v1/problems/order%20status/judge')
+  assert.equal(s.calls[1].init.method, 'GET')
+})

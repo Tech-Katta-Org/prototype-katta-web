@@ -1,0 +1,40 @@
+// quality: the 3D quality watchdog as plain functions, so a test can feed it frame times without a browser (world.js calls them).
+// Levels: 0 full, 1 light, 2 lighter (no shadows), 3 lowest (30 fps). The levels themselves are described at the top of world.js.
+
+// A remembered level goes stale: a phone that was slow while a page was loading should not stay low for ever (12 hours).
+export const Q_TTL = 12 * 3600 * 1000
+
+// Reads the stored "<level>@<ms>" value. Returns null for nothing, an expired value or a malformed one, so the caller falls back to the
+// device guess instead of trusting garbage (an old bare number from an earlier version was kept for ever and is ignored on purpose).
+export const parseQuality = (v, now = Date.now()) => {
+  const m = /^([0-3])@(\d+)$/.exec(v ?? '')
+  return m && now - +m[2] < Q_TTL ? +m[1] : null
+}
+
+// A fresh counter set for one world; separate worlds must not share counts or one slow canvas would lower the other.
+export const newWatch = () => ({ slow: 0, fast: 0, ups: 0 })
+
+// One reading (about 2 s of frames, avg = ms a frame) at `quality`, `sinceChange` ms after the last change.
+// 'down' after two slow readings in a row (slower than 22 ms, about 45 fps: the spec's floor, FRONTEND.md 10); 'up' after three fast ones
+// (faster than 17.5 ms), or eight at the lowest level (frames are held to 30 fps there, so only time can tell). Never within 15 s of a change
+// and at most three times, so the level cannot flap between two values on a device that sits right at the edge.
+export const judge = (w, avg, quality, sinceChange) => {
+  w.slow = quality < 3 && avg > 22 ? w.slow + 1 : 0
+  w.fast = quality < 3 ? (avg < 17.5 ? w.fast + 1 : 0) : w.fast + 1
+  if (w.slow >= 2) {
+    w.slow = 0
+    w.fast = 0
+    return 'down'
+  }
+  if (sinceChange > 15000 && w.ups < 3 && quality > 0 && w.fast >= (quality >= 3 ? 8 : 3)) {
+    w.fast = 0
+    w.ups++
+    return 'up'
+  }
+  return null
+}
+
+// The level a device starts at when nothing is remembered: a phone with few cores or little memory (or Data Saver on) starts light, so its
+// first seconds are smooth, and the watchdog moves it from there. `nav` is injected so the rule is testable.
+export const startQuality = (nav) => ((nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4 || (nav.connection && nav.connection.saveData) ? 1 : 0)
+

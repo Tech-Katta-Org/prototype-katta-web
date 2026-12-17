@@ -1,12 +1,17 @@
 // Sidebar: the components list on the left of the canvas. Search, provider chips, results grouped by category; a row is
 // dragged onto the canvas to place a part (HTML5 drag and drop, so no extra library).
-import { memo, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { buildSearchIndex, searchComponents } from '../canvas/search.js'
+import { kindOfComponent } from '../canvas/scene3d.js'
+import { useTheme } from '../shell/useTheme.js'
+import { onThumbs, renderThumbs } from '../world/thumbs.js'
+import { Thumb } from './Thumb.jsx'
 
 // the type the canvas accepts in a drop, so dragging a link or a file from elsewhere is ignored
 export const DRAG_TYPE = 'application/x-katta-component'
 
-const Row = memo(({ c, catalog }) => (
+// `rev` changes when a batch of thumbnails lands, so the memo lets the row redraw its picture and not otherwise
+const Row = memo(({ c, catalog, kind, theme, rev, compact }) => (
   <li
     className="comp-row"
     draggable
@@ -19,8 +24,10 @@ const Row = memo(({ c, catalog }) => (
     title={c.summary}
     data-component={c.id}
   >
+    <Thumb kind={kind} theme={theme} />
+    <span className="comp-text">
     <span className="comp-title">{c.title}</span>
-    {c.provider && (
+    {!compact && c.provider && (
       <span className="comp-sub muted small">
         {catalog.providerTitle.get(c.provider)} · fills {catalog.blockTitle(c.block)}
         {c.docs && (
@@ -31,11 +38,24 @@ const Row = memo(({ c, catalog }) => (
         )}
       </span>
     )}
+    </span>
   </li>
 ))
 
-export const Sidebar = ({ catalog }) => {
+export const Sidebar = ({ catalog, thumbs3d }) => {
+  const { theme } = useTheme()
   const [query, setQuery] = useState('')
+  // "folds to a strip of icons" (FRONTEND.md 4.4): the picture stays, the words go, which makes room for the drawing
+  const [folded, setFolded] = useState(false)
+  // one subscription for the whole list: a batch of thumbnails bumps `rev`, which the rows see as a changed prop
+  const [rev, setRev] = useState(0)
+  useEffect(() => onThumbs(() => setRev((n) => n + 1)), [])
+  // render the 3D thumbnails once the engine is up (and again for the other theme the first time it is on)
+  useEffect(() => {
+    if (thumbs3d) void renderThumbs(theme)
+  }, [thumbs3d, theme])
+  // the model of each component, worked out once per catalog and not per row per render
+  const kinds = useMemo(() => new Map(catalog.components.map((c) => [c.id, kindOfComponent(c.id, catalog)])), [catalog])
   const [providers, setProviders] = useState(() => new Set())
   // the index is built once per catalog, the filter once per change of input (not per render)
   const index = useMemo(() => buildSearchIndex(catalog), [catalog])
@@ -51,23 +71,26 @@ export const Sidebar = ({ catalog }) => {
     })
 
   return (
-    <aside className="sidebar">
-      <input className="search" type="search" placeholder="Search components" aria-label="Search components" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <div className="chips-row">
+    <aside className={`sidebar ${folded ? 'is-folded' : ''}`}>
+      <button type="button" className="icon-btn sm sidebar-fold" onClick={() => setFolded(!folded)} aria-pressed={folded} aria-label={folded ? 'Show component names' : 'Fold the components to icons'} title={folded ? 'Show names' : 'Fold to icons'}>
+        {folded ? '›' : '‹'}
+      </button>
+      {!folded && <input className="search" type="search" placeholder="Search components" aria-label="Search components" value={query} onChange={(e) => setQuery(e.target.value)} />}
+      {!folded && <div className="chips-row">
         {chips.map((p) => (
           <button key={p.id} className={`pill ${providers.has(p.id) ? 'on' : ''}`} onClick={() => toggle(p.id)} aria-pressed={providers.has(p.id)}>
             {p.title}
           </button>
         ))}
-      </div>
+      </div>}
       <div className="comp-list">
-        {groups.length === 0 && <p className="muted small pad">Nothing matches.</p>}
+        {groups.length === 0 && !folded && <p className="muted small pad">Nothing matches.</p>}
         {groups.map(({ category, items }) => (
           <section key={category.id}>
-            <h4>{category.title}</h4>
+            {!folded && <h4>{category.title}</h4>}
             <ul>
               {items.map((c) => (
-                <Row key={c.id} c={c} catalog={catalog} />
+                <Row key={c.id} c={c} catalog={catalog} kind={kinds.get(c.id)} theme={theme} rev={rev} compact={folded} />
               ))}
             </ul>
           </section>
