@@ -2,3 +2,5 @@
 // (with '@katta/judge-core' pointing at the API checkout) into src/judge/vendor/judge-core.js, so the worker never reaches into the API repo itself.
 export { judgeDesign } from '@katta/judge-core/judge.js'
 export { createInProcessHost, PYODIDE_OPTIONS } from '@katta/judge-core/pyinit.js'
+// Why the runner too: the browser's Run records the correctness tests' traces for the Trace tab (src/judge/traces.js). The core does not return them (and Submit must not), so the worker watches the runner.
+export { ScenarioRunner } from '@katta/judge-core/scenario.js'

@@ -1,8 +1,13 @@
 // TestResult: what the console shows after a Run (FRONTEND.md 7.2): the verdict, the stage row, the failed visible test with its output against what was
 // expected, compile and wiring errors with links to the line, the scale figures, and the hints folded. The same result also draws on the canvas (result.js overlayOf).
+import { useMemo, useState } from 'react'
 import { Loading } from '../ui.jsx'
+import { Metrics } from './Metrics.jsx'
+import { Trace } from './Trace.jsx'
+import { metricTests } from './metrics.js'
 import { hiddenSummary } from './submit.js'
-import { STAGES, clipLog, failedRow, fieldLines, isUnexpectedUserError, percent, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from './result.js'
+import { traceTests } from './trace.js'
+import { GROUPS, STAGES, clipLog, failedRow, fieldLines, groupOf, groupedRows, hasGenericTests, isUnexpectedUserError, percent, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from './result.js'
 
 const MARK = { pass: '✓', fail: '✗', none: '·' }
 const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -116,9 +121,10 @@ const FnLine = ({ f, bands }) => (
 )
 
 // the figures of the scale stage. Run shows them exactly and says they are an estimate (Submit shows bands); a result in bands shows the bands only.
-const Scale = ({ result, nameOf }) => {
+// `group` shows only that group's tests (the grouped layout, JUDGE.md 8.9) and `note` says whether to print the estimate line (once, not in every group)
+const Scale = ({ result, nameOf, group = null, note = true }) => {
   const { scale } = result
-  const all = scaleBlocks(result)
+  const all = scaleBlocks(result, group)
   // Why hidden scale tests are set apart: a Submit shows only their title, status and band message (JUDGE.md 8.6), so they have no parts, no headroom and no first part to break
   const load = all.load.filter((t) => !t.hidden)
   const stress = all.stress.filter((t) => !t.hidden)
@@ -130,7 +136,7 @@ const Scale = ({ result, nameOf }) => {
   return (
     <section className="scale" data-testid="scale">
       <h4>Scale</h4>
-      {scale.estimate && <p className="small muted">Estimate: Submit also measures your code on hidden inputs.</p>}
+      {note && scale.estimate && <p className="small muted">Estimate: Submit also measures your code on hidden inputs.</p>}
       {load.map((t) => (
         <div key={t.id}>
           <h5>{t.title} load{t.status === 'failed' ? ' (failed)' : ''}</h5>
@@ -170,15 +176,43 @@ const Scale = ({ result, nameOf }) => {
   )
 }
 
-// `submitted` is the Result tab's reading of a stored submission (FRONTEND.md 7.3): the same layout as a Run, but the hidden tests are one line (all passed, the first failed
-// title, or not run) instead of rows, the count says "visible", and the figures are bands. Nothing here reads a hidden test's message: the server sends none (JUDGE.md 7.2).
-export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false }) => {
-  if (run.phase === 'idle') return null
-  if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}%</p></div>
-  if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
-  if (run.phase === 'error') return <div className="result"><p className="error" role="alert">{runErrorText(run.error)}</p></div>
+// the visible tests as a list: a mark, the title and the status in words for a screen reader
+const TestList = ({ rows }) => (
+  <ul className="tests" aria-label="Visible tests">
+    {rows.map((r) => (
+      <li key={r.id} className={`t-${r.status}`}>
+        <span aria-hidden="true">{r.status === 'passed' ? '✓' : r.status === 'failed' ? '✗' : '·'}</span> {r.title}
+        <span className="sr-only"> {r.status}</span>
+      </li>
+    ))}
+  </ul>
+)
 
-  const { result } = run
+// The sub-tabs of a finished result: the summary always; Metrics when the result has charts or a hidden chaos test to name; Trace when a Run recorded one. Why only the ones with
+// something to show: an empty tab teaches nothing and costs a click. Arrow keys move between them (the tabs pattern).
+const SubTabs = ({ tabs, active, onPick }) => {
+  const move = (e) => {
+    const i = tabs.findIndex((t) => t.id === active)
+    const to = e.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : e.key === 'ArrowLeft' ? tabs[(i + tabs.length - 1) % tabs.length] : null
+    if (!to) return
+    e.preventDefault()
+    onPick(to.id)
+    document.getElementById(`rsub-${to.id}`)?.focus()
+  }
+  return (
+    <div className="subtabs" role="tablist" aria-label="Result views" onKeyDown={move}>
+      {tabs.map((t) => (
+        <button key={t.id} type="button" role="tab" id={`rsub-${t.id}`} aria-selected={active === t.id} aria-controls={`rsubpane-${t.id}`} tabIndex={active === t.id ? 0 : -1} className={`subtab ${active === t.id ? 'on' : ''}`} onClick={() => onPick(t.id)}>
+          {t.title}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// The part of the console that belongs to a finished result. Why its own component: the sub-tab choice is state, and the early returns above it must not change the order of hooks.
+const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog }) => {
+  const [sub, setSub] = useState('summary')
   const tone = toneOf(result.verdict)
   const stages = stagesOf(result)
   const rows = visibleRows(result).filter((r) => !(submitted && r.hidden))
@@ -192,6 +226,20 @@ export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = 
   const filePaths = Object.keys(files.files || {})
   const shownErrors = result.verdict === 'Compile Error' || result.verdict === 'Wiring Error' ? result.errors || [] : []
   const hints = result.hints || []
+  const grouped = hasGenericTests(result)
+  const byGroup = groupedRows(rows)
+
+  // Why these three lookups here: the charts colour a part by its role on the canvas, and the trace names a part by its file's stem; the result carries neither
+  const roleOf = useMemo(() => (id) => {
+    const n = doc.nodes.find((x) => x.id === id)
+    return n && catalog ? catalog.roleOf(n.component) : null
+  }, [doc, catalog])
+  const stems = useMemo(() => new Map(doc.nodes.filter((n) => typeof n.file === 'string').map((n) => [n.file.replace(/\.py$/, ''), n.label || n.id])), [doc])
+  const metricTabs = useMemo(() => { const m = metricTests(result); return m.withSeries.length > 0 || m.hiddenTitles.length > 0 }, [result])
+  const traceTab = useMemo(() => traceTests(result).length > 0, [result])
+  const tabs = [{ id: 'summary', title: 'Summary' }, ...(metricTabs ? [{ id: 'metrics', title: 'Metrics' }] : []), ...(traceTab && !submitted ? [{ id: 'trace', title: 'Trace' }] : [])]
+  // a result that no longer has the tab that was open (a new Run) shows the summary
+  const view = tabs.some((t) => t.id === sub) ? sub : 'summary'
 
   return (
     <div className="result" data-testid="run-panel">
@@ -199,62 +247,94 @@ export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = 
         <h3 data-testid="verdict">{result.verdict}</h3>
         {result.total > 0 && <span className="count">{result.passed} / {result.total} {submitted ? 'visible tests' : 'tests'}</span>}
       </header>
-      {hidden && hidden.kind !== 'none' && (
-        <p className={`hidden-line hidden-${hidden.kind}`} data-testid="hidden-summary">
-          <span aria-hidden="true">{hidden.kind === 'passed' ? '✓' : hidden.kind === 'failed' ? '✗' : '·'}</span> {hidden.text}
-        </p>
+      {tabs.length > 1 && <SubTabs tabs={tabs} active={view} onPick={setSub} />}
+      {view === 'metrics' && (
+        <div role="tabpanel" id="rsubpane-metrics" aria-labelledby="rsub-metrics"><Metrics result={result} roleOf={roleOf} /></div>
       )}
-      {result.message && <p className="msg" data-testid="verdict-message">{result.message}</p>}
-      <ol className="stages" aria-label="Stages">
-        {STAGES.map((name, i) => (
-          <li key={name} className={`st-${stages[i]}`}>
-            {name} <span aria-hidden="true">{MARK[stages[i]]}</span>
-            <span className="sr-only"> {STAGE_WORD[stages[i]]}</span>
-          </li>
-        ))}
-      </ol>
-
-      {result.verdict === 'Design Checked' && (
-        <section data-testid="described">
-          <p className="small">Parts still to code:</p>
-          <ul className="errlist">
-            {(result.described || []).map((d) => (
-              <li key={d.part}><PartLink id={d.part} label={d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
-            ))}
-          </ul>
-        </section>
+      {view === 'trace' && (
+        <div role="tabpanel" id="rsubpane-trace" aria-labelledby="rsub-trace"><Trace result={result} stems={stems} /></div>
       )}
-
-      {shownErrors.length > 0 && <ErrorList errors={shownErrors} nodeIds={nodeIds} nameOf={nameOf} onOpenFile={onOpenFile} onSelect={onSelect} files={filePaths} />}
-
-      {failed && <FailedTest row={failed} onOpenFile={onOpenFile} files={filePaths} />}
-
-      {rows.length > 0 && (
-        <ul className="tests" aria-label="Visible tests">
-          {rows.map((r) => (
-            <li key={r.id} className={`t-${r.status}`}>
-              <span aria-hidden="true">{r.status === 'passed' ? '✓' : r.status === 'failed' ? '✗' : '·'}</span> {r.title}
-              <span className="sr-only"> {r.status}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Scale result={result} nameOf={nameOf} />
-
-      {hints.length > 0 && (
-        <details className="hints" data-testid="hints">
-          <summary>Hints ({hints.length})</summary>
-          <ul className="errlist">
-            {hints.map((h, i) => (
-              <li key={i}>
-                {h.message}{' '}
-                {h.file && <Where file={h.file} line={h.line} onOpenFile={onOpenFile} files={filePaths} />}
+      {view === 'summary' && (
+        <div className="result-body" role={tabs.length > 1 ? 'tabpanel' : undefined} id={tabs.length > 1 ? 'rsubpane-summary' : undefined} aria-labelledby={tabs.length > 1 ? 'rsub-summary' : undefined}>
+          {hidden && hidden.kind !== 'none' && (
+            <p className={`hidden-line hidden-${hidden.kind}`} data-testid="hidden-summary">
+              <span aria-hidden="true">{hidden.kind === 'passed' ? '✓' : hidden.kind === 'failed' ? '✗' : '·'}</span> {hidden.text}
+            </p>
+          )}
+          {result.message && <p className="msg" data-testid="verdict-message">{result.message}</p>}
+          <ol className="stages" aria-label="Stages">
+            {STAGES.map((name, i) => (
+              <li key={name} className={`st-${stages[i]}`}>
+                {name} <span aria-hidden="true">{MARK[stages[i]]}</span>
+                <span className="sr-only"> {STAGE_WORD[stages[i]]}</span>
               </li>
             ))}
-          </ul>
-        </details>
+          </ol>
+
+          {result.verdict === 'Design Checked' && (
+            <section data-testid="described">
+              <p className="small">Parts still to code:</p>
+              <ul className="errlist">
+                {(result.described || []).map((d) => (
+                  <li key={d.part}><PartLink id={d.part} label={d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {shownErrors.length > 0 && <ErrorList errors={shownErrors} nodeIds={nodeIds} nameOf={nameOf} onOpenFile={onOpenFile} onSelect={onSelect} files={filePaths} />}
+
+          {failed && <FailedTest row={failed} onOpenFile={onOpenFile} files={filePaths} />}
+
+          {grouped ? (
+            <>
+              {result.scale && result.scale.estimate && <p className="small muted">Estimate: Submit also measures your code on hidden inputs.</p>}
+              {GROUPS.map((g) => {
+                const hasScale = scaleBlocks(result, g.id)
+                const any = byGroup[g.id].length > 0 || [...hasScale.load, ...hasScale.stress, ...hasScale.failure].length > 0
+                if (!any) return null
+                return (
+                  <section key={g.id} className={`tgroup tgroup-${g.id}`} data-testid={`group-${g.id}`} aria-label={`${g.title} tests`}>
+                    <h4 className="tgroup-title">{g.title} tests</h4>
+                    {byGroup[g.id].length > 0 && <TestList rows={byGroup[g.id]} />}
+                    <Scale result={result} nameOf={nameOf} group={g.id} note={false} />
+                  </section>
+                )
+              })}
+            </>
+          ) : (
+            <>
+              {rows.length > 0 && <TestList rows={rows} />}
+              <Scale result={result} nameOf={nameOf} />
+            </>
+          )}
+
+          {hints.length > 0 && (
+            <details className="hints" data-testid="hints">
+              <summary>Hints ({hints.length})</summary>
+              <ul className="errlist">
+                {hints.map((h, i) => (
+                  <li key={i}>
+                    {h.message}{' '}
+                    {h.file && <Where file={h.file} line={h.line} onOpenFile={onOpenFile} files={filePaths} />}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       )}
     </div>
   )
+}
+
+// `submitted` is the Result tab's reading of a stored submission (FRONTEND.md 7.3): the same layout as a Run, but the hidden tests are one line (all passed, the first failed
+// title, or not run) instead of rows, the count says "visible", and the figures are bands. Nothing here reads a hidden test's message: the server sends none (JUDGE.md 7.2).
+// `catalog` (optional) gives the parts' roles, so the Metrics charts use each part's canvas colour; without it every part is the neutral one.
+export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null }) => {
+  if (run.phase === 'idle') return null
+  if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}%</p></div>
+  if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
+  if (run.phase === 'error') return <div className="result"><p className="error" role="alert">{runErrorText(run.error)}</p></div>
+  return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} />
 }
