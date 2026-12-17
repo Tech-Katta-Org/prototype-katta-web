@@ -1,0 +1,415 @@
+# The frontend: the problem-solving page, LeetCode's layout with tech.katta.cc's 3D parts
+
+Status: **draft for the owner's review (2026-12-17)**. It is the frontend partner of the backend specs in
+`prototype-katta-api`: `docs/API-DESIGN.md` (routes, workspace, canvas, simulator) and `docs/JUDGE.md` (Python per
+part, Run and Submit). Where this file and those disagree on an API detail, those win and this file is fixed.
+
+Branch: `claude/basic-frontend` (never merged into `main`; served at prototype.katta.cc/p/renovate). It extends what
+is already there (web #90, #91): Vite + React 18, plain CSS, the small history router, `api.js`, `autosave.js` and
+the 2D canvas editor.
+
+Owner's direction:
+- "LeetCode for system design" (2026-12-15). The problem page follows **LeetCode's problem-solving layout**
+  (2026-12-16 and 2026-12-17).
+- The left part is the problem: its title and description. The top bar has the problem list and previous / next arrows
+  (2026-12-16).
+- The canvas is 3D, with a **Miro-style left sidebar** of components and services and a search bar (2026-12-16).
+- **"The 3d components as we have on the tech.katta.cc currently"**, with the option to see them in 2D (2026-12-17).
+- Tapping a part opens its file, where the reader writes its logic in Python. A free-text description box sits on
+  every part (2026-12-16).
+
+The layout drawing is the Claude artifact "Problem page layout". Its row "LeetCode's problem-solving layout, for system
+design" is this spec drawn.
+
+## 1. Principles
+
+1. **LeetCode's layout, our content.** A reader who knows LeetCode should know where everything is. The code panel
+   becomes the design panel (canvas plus files), and the function signature becomes the contract.
+2. **Same parts as tech.katta.cc.** The 3D models, their colours and the 3D | 2D switch come from tech.katta.cc, so
+   both sites look like one product.
+3. **Run in the browser gives the server's answer.** Run uses the same judge code as Submit (`JUDGE.md` §6), so a
+   visible test never passes in the browser and fails on Submit.
+4. **Works signed out.** Everything is kept in `localStorage` first. Sign-in only adds saving to the account and
+   Submit (API-DESIGN §2 rule 4).
+5. **Fast first view.** The problem text and the page frame come first. The 3D engine, the editor and Python load
+   when they are first needed (§10).
+6. **Free.** No paid fields, gates or previews.
+
+## 2. Stack
+
+Kept as it is: Vite + React 18, plain CSS, the small history router (no router library, owner), `api.js` as the only
+place that calls `fetch`, and `autosave.js` with injected clocks.
+
+Added, each loaded only when needed:
+
+| What | Why this one |
+|---|---|
+| `three` (npm, pinned to the version tech.katta.cc vendors) | The 3D parts are tech.katta.cc's three.js models (§5). The same library means the models port as they are |
+| CodeMirror 6 with `@codemirror/lang-python` | An editor with syntax colours, completion, line markers and search, at a fraction of Monaco's size. Phones get a usable editor too |
+| Pyodide (the version the API pins, `JUDGE.md` §6, today 314.0.8) in a Web Worker | Run executes the reader's Python in the browser, off the main thread |
+| The judge core (`backend/judge/core/`), bundled at build time from the API commit in `.api-ref` | Run and Submit use one copy of the judge. The build fails if `.api-ref` is missing or the core doesn't bundle |
+
+No UI kit, no CSS framework and no state library: the page's state is small and lives in a few hooks.
+
+## 3. Pages
+
+The pages and routes of the basic frontend stay: Home, Problems, Articles, Article, Account, and the problem page
+`/problems/:slug`. This spec is about the problem page. The others change only where §8 (the theme) touches them.
+
+## 4. The problem page
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Tech Katta  ☰ Problem List  ‹ ›  ⤮          ▶ Run   ⇪ Submit          ▣  ⚙  ⏱  Streak  (A) │ top bar
+├────────────────────────────────┬─────────────────────────────────────────────────────────────┤
+│ Description│Answer│Submissions │ Canvas │ order_service.py × │ orders_db.py ×                 │
+│ │Result                        │ [3D|2D]  3D · drag to orbit             Python   ⛶  ↺       │
+│                                │ ┌────────────┬──────────────────────────────────────────┐   │
+│ 1. Order status updates   ✓    │ │ Components │                                          │   │
+│ [Medium] [Topics] [Read first] │ │ [search…]  │      3D parts on the floor               │   │
+│                                │ │ COMPUTE    │      (client, LB, servers, cache, …)     │   │
+│ Brief                          │ │  ▣ Server  │                         ┌─ part card ─┐  │   │
+│ Requirements                   │ │ DATA …     │                         │ Description │  │   │
+│ Constraints                    │ └────────────┴──────────────────────────┴─────────────┘  │   │
+│ Contract  fn · caller · share  ├─────────────────────────────────────────────────────────────┤
+│ ▸ Read first ▸ Similar         │ Testcase │ Test Result                                      │
+│ ☑ Solved  Share         Saved  │ Wrong Answer   Case 1 · step 5   Output … Expected …        │
+└────────────────────────────────┴─────────────────────────────────────────────────────────────┘
+```
+
+### 4.1 Panels and dividers
+
+- **Three panels on a grey gutter:** the problem (left), the design (top right) and the console (bottom right). Each
+  panel is a white card with 8 px corners and 8 px gutters, as on LeetCode.
+- **Both dividers drag.** Defaults: the problem gets 38% of the width, the console 30% of the right side's height. No
+  panel goes below a minimum (problem 300 px, design 360 × 240 px, console 120 px).
+- **Fold and full size:** a double-click on a panel's tab bar, or its own button, makes it full size. The folded panels
+  become thin bars that open again on click. Esc leaves full size.
+- **The page remembers** the divider positions and which panel is folded, per reader in `localStorage`
+  (`tk-layout`: one small JSON value, the same for every problem).
+- **Narrow screens** (under 900 px) show one panel at a time, with tabs at the bottom: Problem | Design | Console.
+  Run and Submit stay in the top bar.
+
+### 4.2 Top bar
+
+| Left | Middle | Right |
+|---|---|---|
+| Logo (home), **☰ Problem List** (opens the drawer of every problem with ticks and difficulty, as built), **‹ ›** (previous / next from `nav`), **⤮** (a random unsolved problem) | **▶ Run**, **⇪ Submit** (Submit needs sign-in; signed out, it opens sign-in and keeps the work) | **Layout** (reset the panels), **Settings** (§8), **Timer** (off by default; a stopwatch when on), **Streak** (from `/me/stats`), account |
+
+Shortcuts: **Ctrl/Cmd + '** runs, **Ctrl/Cmd + Enter** submits, **Ctrl/Cmd + S** saves now (and shows "Saved").
+They are listed in Settings.
+
+### 4.3 Left panel: the problem
+
+- **Tabs:** Description | Answer | Submissions, and after a Submit a **Result** tab (§7.3). LeetCode's Editorial and
+  Solutions are left out (owner, 13 Dec: no solutions or hints). Answer is the written answer, which already exists.
+- **Description**, top to bottom:
+  - the title with its number, and on the right **Accepted** (from the submissions, `JUDGE.md` §9.2) or the
+    reader's own Solved / Attempted mark;
+  - chips: difficulty, topics, "Read first";
+  - the brief, the requirements and the constraints;
+  - the **contract table** from `GET /problems/:slug/judge`: each function with its caller, traffic share and
+    latency target. A function no service file defines yet is red, and it turns black as soon as one does (checked in
+    the browser from the files, without a run);
+  - folding sections for "Read first" articles and similar problems (`links`).
+- **Footer:** the Solved tick (the existing menu: Attempted / Solved / clear), Share (copies the link), and the save
+  status.
+
+### 4.4 Design panel: canvas and files
+
+- **Tabs like an editor's:** **Canvas** is always first and can't be closed. Each opened part file is a tab after it,
+  with × to close, a dot when it has unsaved changes, and a red dot when it has a compile error.
+- **Toolbar:**
+  - left: the **3D | 2D** switch (§5.3) and a hint ("3D · drag to orbit" / "2D · top-down");
+  - right: "Python", fit to screen, reset to the starting design, and full size;
+  - on a file tab, the toolbar shows that file's part, Format, and Reset to template.
+- The **components sidebar** sits at the canvas's left (as built: search over `GET /components`, categories, the 34
+  blocks and 153 cloud services). Each entry shows its part's 3D thumbnail (§5.2). It folds to a strip of icons.
+
+### 4.5 Console
+
+- **Testcase:** the visible scenarios as Case 1, Case 2, … chips. Each shows its title and steps in plain words
+  (`call place_order(…) as o1`, `expect {status: "paid"}`, `fault restart_services`). They are read-only: the judge's
+  scenarios are fixed for now.
+- **Test Result:** the last Run (§7.2). It opens by itself when a Run finishes, on the first failed case.
+- Before any run, Test Result says "Run your design to see results here."
+
+## 5. The canvas: tech.katta.cc's 3D parts, and 2D
+
+### 5.1 One design, two views
+
+The canvas document is format 1 (API-DESIGN §3.3.1): every part has a 3D position `pos` [x, y, z].
+- **3D** draws it in perspective and orbits around it.
+- **2D** looks straight down. Dragging there changes x and z and keeps y.
+
+Switching never changes the document, so the same design saves the same way from either view.
+
+### 5.2 The parts
+
+The models are ported from tech-katta-web `frontend/site3d/scripts/world.js`, with their colours from `palette.js`
+and their quality levels from `quality.js`. That means the same rounded matte models, one bright colour per kind,
+amber indicator lights, a soft shadow on a light floor, and the same status looks (a coral glow when a part fails,
+amber when busy, a green halo when healthy).
+
+| Component role (API-DESIGN §3.3.3) | 3D model (`world.js` kind) | Colour |
+|---|---|---|
+| `source` client | laptop | mist |
+| `edge-cache` (CDN) | globe | rose |
+| `proxy` (load balancer, API gateway) | hexagon (`lb`) | lilac |
+| `compute`: server, realtime gateway, workflow | server block with lights | sky |
+| `compute`: worker, function | octagon (`consumer`) | lime |
+| `source` scheduler | server block | sky |
+| `cache` | low block with a bolt | peach |
+| `store` (every database) | stacked discs (`db`, two discs when it has replicas) | mint |
+| `queue` | row of slabs | lemon |
+| `fanout` (event stream, pub/sub) | partition logs (`kafka`, one log per partition) | lemon |
+| `sink` external service, `data-pipeline`, anything else | small block | lilac |
+
+A cloud service draws as its block (AWS ElastiCache draws as a cache), with the service's name on its label.
+
+- **Labels** are HTML pills over the canvas (crisp at any zoom), as on tech.katta.cc: the part's label, or else the
+  component's title. Two copies of one service show as two models with one label "order_service ×2".
+- **Thumbnails** for the sidebar are rendered once per kind from the same models and cached, as
+  tech-katta-web's `lab/thumb.jsx` does.
+
+### 5.3 The 3D | 2D switch
+
+- **One choice per reader,** kept in `localStorage`, under the same keys tech.katta.cc uses (`tk-view-2d`, with
+  `tk-design-view` written alongside), so the code that reads it can be shared. It is not saved in the canvas document.
+- **3D by default** (owner, 2026-11-29: 3D is the default everywhere).
+- **2D is used** when the browser has no WebGL, when the 3D context is lost (a phone short of graphics memory), or
+  when the reader asked for less motion and hasn't picked 3D. The switch then says why.
+- **2D** is the existing SVG editor, restyled: flat cards in the same colours as the 3D parts, the same labels and
+  arrows.
+
+### 5.4 What a reader can do, in both views
+
+- **Drag** a component from the sidebar onto the floor.
+- **Move** a part by dragging it. **Connect** two parts with the Connect tool, or by dragging from a part's edge
+  handle in 2D.
+- **Group** parts in a region, zone or network box.
+- **Click** a part to select it, which opens its part card (§6.1). **Delete** removes the selection.
+- **Pan** by dragging the floor; **zoom** with the wheel or a pinch. In 3D, **orbit** with right-drag or two fingers.
+- **Undo / Redo** with Ctrl/Cmd + Z and Shift + Z: a history of document edits (new), at most 100 steps, kept in
+  memory for the visit.
+- The camera is saved in the document's `view` (as built), so the design opens where it was left.
+
+### 5.5 Overlays
+
+- **Run results on the canvas:** after a Run, the part that failed glows coral and its arrows show the call that
+  failed. The overlay clears on the next edit, as the simulator overlay does today.
+- **Traffic view** (step 3 of the judge): requests flow along the arrows as moving dots, and each part shows its load
+  colour, using `world.js`'s path and dot drawing. Until step 3, the existing simulator overlay (`POST /simulate`)
+  stays, behind a "Traffic" button in the toolbar.
+
+## 6. Parts, files and descriptions
+
+### 6.1 The part card
+
+Selecting a part opens a small card at the canvas's top right, so it never covers the middle of the design.
+- The card has three tabs:
+  - **Description:** the free-text box (`JUDGE.md` §9.1), at most 2 KB, never judged.
+  - **Settings:** the block's `props`, as built.
+  - **Code:** opens the part's file as a design-panel tab.
+- The card's title is the part's label, then its file name ("Server ×2 · order_service.py").
+- Parts that never have code (clients, proxies, CDNs, external services) show Description and Settings only. An
+  external service shows its read-only mock documentation (`externals[].doc`) instead of Code.
+
+### 6.2 Files
+
+- **Made from the template on first open** of the Code tab (`JUDGE.md` §2), from the judge file's `templates`. The
+  name is suggested from the part's label (`Order service` → `order_service.py`) and can be changed in the card.
+- **Compute parts may share a file:** the card's "File:" field lists the existing service files. Two copies of one
+  service point at one file.
+- **Limits checked before saving,** the same as the server (`JUDGE.md` §9.1):
+  - names `^[a-z][a-z0-9_]{0,40}\.py$`;
+  - 40 files, 20 KB each and 200 KB in all;
+  - no control characters except tab and newline (stripped on paste, with a note).
+- **A part's description and file** both live in the files half (`notes` and `files`), saved together.
+
+### 6.3 The editor
+
+CodeMirror 6, with:
+- Python syntax colours, and completion for the `katta` SDK and the problem's `contract` types. The names come from
+  the judge file, so completion also suggests the names of other parts' files (`db("orders_db")`).
+- Live checks without running:
+  - parse errors (from a small Python tokenizer in the browser, or from Pyodide once it has loaded);
+  - calls to a part with no arrow from this part, underlined as a wiring warning, using the judge core's static
+    wiring check.
+- Search, matching brackets, auto-indent of 4 spaces, Format (whitespace only: indentation and trailing spaces), and
+  "Ln, Col" in the status line.
+- Jumping to a file and line from any result: the tab opens and the line is highlighted.
+
+## 7. Run, Submit and results
+
+### 7.1 Run (in the browser)
+
+1. **Load once per page:** `GET /problems/:slug/judge` (the contract, templates and visible tests, cached with ETag).
+   On the first Run, the Python worker loads too (Pyodide and the judge core), with a progress line in the console
+   ("Loading Python… 60%").
+2. **Run** sends the canvas and the files to the worker, which runs the judge core on the **visible** tests only:
+   compile, then wiring, then correctness (and, from judge step 3, the visible scale tests).
+3. If any part is described but not coded, Run gives **Design Checked** instead (`JUDGE.md` §8.5): the canvas-only
+   check, labelled "Design checked, logic not judged", with the parts still to code.
+4. The result goes to the console (§7.2) and to the canvas (§5.5).
+
+**Limits:** the same counted limits as the server, so the same verdict. The 30 s backstop ends the worker:
+"cut off by the time limit".
+
+The worker needs `SharedArrayBuffer` for the judge's synchronous calls (`JUDGE.md` §6.1). That needs the page to be
+cross-origin isolated: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`,
+set in the static host's `_headers` file. Google's sign-in popup must still work under these headers. If it doesn't,
+see open question 1 (§12).
+
+### 7.2 What Test Result shows
+
+- **The verdict** in large type, coloured:
+  - Accepted: green.
+  - Wrong Answer, Runtime Error, Time Limit Exceeded, Memory Limit Exceeded, Compile Error, Wiring Error: red.
+  - Doesn't Scale, Not Fault Tolerant: amber.
+  - Judge Timeout, Judge Error: grey.
+- **The stages** as a row: Compile ✓ · Wiring ✓ · Correctness ✗ · Scale ·.
+- **For a failed visible test:**
+  - the case, the step and its call;
+  - **Output** against **Expected**, side by side, with the differing fields highlighted;
+  - the `log` output, at most 64 KB;
+  - for a Runtime Error, the traceback of the reader's frames;
+  - a link to the file and line.
+- **Compile and Wiring errors** list every error, each linking to its file and line. A Wiring Error also highlights
+  the two parts and the missing arrow on the canvas.
+- **Hints** (judge step 3) under the verdict, folded.
+
+### 7.3 Submit (on the server)
+
+Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling once a second.
+
+- **Pressing Submit:**
+  - The page saves first, so the stored files are what was judged.
+  - It sends `{ canvas, files, clientId }`. The `clientId` is new for each press, so a retried request is the same
+    submission.
+  - While waiting, it shows "Queued" and then "Running" in the Result tab.
+- **When it's done**, the left panel opens the **Result** tab:
+  - the verdict, in large type;
+  - visible tests: passed / total;
+  - hidden tests: either "all passed" or only the first failed title (`JUDGE.md` §7.2: no inputs, logs, lines or
+    counts);
+  - the scale score in bands, and the first part to break (judge step 3);
+  - the hints.
+- **Errors, said plainly:**
+  - `429`: "10 submissions a minute and 100 a day; try again in N s".
+  - `503 judge_busy`: "The judge is busy; try again in a minute".
+  - One pending at a time: Submit is disabled while one runs.
+- **The first Accepted:** a short celebration, and the problem shows Accepted everywhere.
+
+### 7.4 Submissions tab
+
+- **The reader's last 50 submissions:** verdict (coloured), visible passed / total, hidden passed, the score band, and
+  when.
+- **Opening one** shows its canvas and files read-only, with "Restore this version" (which saves it as the current
+  work, after asking).
+
+## 8. Theme, settings and accessibility
+
+- **The look is tech.katta.cc's:**
+  - its type (Instrument Sans, Source Serif 4 for long text, Geist Mono for code) and its page colours;
+  - the six part colours;
+  - light and dark themes, following the system until the reader picks one.
+- **Settings:**
+  - theme;
+  - editor font size;
+  - editor keys (default or Vim);
+  - the timer on or off;
+  - 3D quality (auto, or one of tech.katta.cc's levels);
+  - the shortcut list.
+  
+  They're kept in `localStorage` (`tk-settings`).
+- **Accessibility:**
+  - every control is a real button, link or input, and is reachable by keyboard;
+  - the canvas has a keyboard mode: Tab through the parts, arrow keys move the selected one, and Enter opens its
+    card;
+  - the 3D canvas has a text alternative listing the parts and arrows;
+  - verdict colours always come with words;
+  - reduced motion stops the camera drift and the flowing dots.
+
+## 9. Saving and sync
+
+The workspace has **three halves** now: canvas, answer and files (`JUDGE.md` §9.1). Each half saves on its own with
+the existing rules in `autosave.js`:
+- 2 s after edits stop, and never more than 10 s of unsaved work;
+- unchanged content is never sent;
+- a 409 stops and asks.
+
+New for files:
+
+- **The files half** is `PUT /me/problems/:slug/workspace/files` with `{ files: { language, files, notes }, version }`.
+  It sends the whole `notes` map, but only for parts on the current canvas.
+- **Leaving the page:** one keepalive request, in this order: the canvas if it changed, else the answer, else the files
+  if they changed and fit in 63 KB. Everything is in `localStorage` first.
+- **A 409** names the half that differs and shows when each copy was saved. For files, it also lists which files
+  differ. Code is never overwritten without asking.
+- **Start over** clears all three halves, after asking.
+- **Signed out:** the three halves live in `localStorage` per problem. After sign-in, `POST /me/sync` carries progress
+  as today, and then each problem's files go up one problem at a time (`JUDGE.md` §9.1). Where the server's files
+  differ, the reader is asked which to keep.
+
+## 10. Performance
+
+- **First view under 150 KB of JavaScript (gzipped):** the page frame, the problem text and the 2D canvas.
+- **Loaded later, each in its own chunk:**
+  - the 3D engine and models (about 160 KB), when the canvas first shows in 3D;
+  - the editor (about 120 KB), when a file first opens;
+  - Pyodide and the judge core, on the first Run. Pyodide is large (about 10 MB). It is cached by the browser
+    after the first time, and the console shows its progress.
+- **3D quality:** the same four levels as tech.katta.cc. A device that can't hold about 45 frames a second steps
+  down by itself.
+- **Requests:** the problem page makes the calls the README lists, plus `GET /problems/:slug/judge` (cached), plus
+  the files half with the workspace read.
+
+## 11. Testing
+
+- **Unit (`node --test`, no browser):**
+  - the layout state (divider limits, what is remembered);
+  - the view choice (3D | 2D rules and fallbacks);
+  - file names and limits;
+  - the three-half autosave and keepalive order;
+  - the result formatting, including that nothing from a hidden test is shown.
+- **Contract (the real API at `.api-ref`, through `api.js` only):**
+  - the judge route;
+  - the files half (save, 409, Start over, limits);
+  - submissions (when judge step 4 lands).
+- **Same verdict in the browser as on the server:** for the problems' reference and wrong designs (`JUDGE.md` §8.4),
+  Run in a real browser (Playwright) must give exactly the server's visible-test results. CI fails otherwise.
+- **Browser checks (Playwright, at 1440 × 900 and a phone):**
+  - drag, fold and full-size the panels;
+  - 3D | 2D, and the fallback with WebGL off;
+  - place, connect and select parts, and open a file;
+  - type code, Run, jump to a line, Submit;
+  - reload, and a two-tab conflict.
+
+## 12. Open questions for the owner
+
+1. **Cross-origin isolation and Google sign-in.** Run needs the page isolated (§7.1). If Google's popup sign-in
+   breaks under it, there are two choices:
+   - **Recommended:** sign in on a small separate page without the headers, which then returns to the problem.
+   - Run Python without `SharedArrayBuffer`, which is slower and needs a second judge path.
+2. **Where Pyodide is served from.** Recommended: from our own origin (about 10 MB of static files on the same
+   Worker), so the site works without a third-party CDN and the version always matches the server's. The other
+   choice is jsDelivr, which is simpler to set up.
+3. **The timer:** off by default, as written? LeetCode shows it.
+4. **Phones:** one panel at a time (§4.1) makes the page usable for reading, drawing and small edits. Is that enough,
+   or should a phone be read-only for code?
+
+## 13. Order of work
+
+Each step is one issue and one PR into `claude/basic-frontend`, one agent at a time, with `/code-review` until clean.
+
+| Step | What | Needs from the API |
+|---|---|---|
+| F1 | The layout: three panels, dividers, fold and full size, remembered; the top bar with shortcuts; the left-panel tabs; the console shell; narrow screens | nothing new |
+| F2 | The 3D canvas: port the `world.js` parts and palette, the role-to-model table, labels, thumbnails, the 3D \| 2D switch and its fallbacks, undo / redo, 2D restyled | nothing new |
+| F3 | The part card, files and descriptions: templates, the editor, file tabs, the files half with autosave, 409 and sign-in upload; the contract table | judge step 2 (files half, judge route) |
+| F4 | Run in the browser: the Python worker, the judge core bundle, cross-origin isolation, Test Result, canvas overlays, the browser = server CI test | judge step 2 (and step 3 for scale) |
+| F5 | Submit, the Result tab and the Submissions tab | judge step 4 |
+| F6 | Settings, dark theme, the timer, keyboard canvas mode, performance budgets checked in CI | nothing new |
+
+F1 and F2 can start now. F3 and F4 follow the merge of judge step 2 (`prototype-katta-api` #64).
