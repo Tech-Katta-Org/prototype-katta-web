@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "node --test \"test/unit/*.test.mjs\"",
     "test:contract": "node --test test/contract.test.mjs",
-    "harness": "node dev/harness.mjs"
+    "harness": "node dev/harness.mjs",
+    "posters": "node dev/make-posters.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "5.3.1",
