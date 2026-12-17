@@ -67,9 +67,8 @@ Read this first if you are a new session, possibly in a different Claude account
   - Run `bash tools/video/publish_instagram.sh tools/video/<folder> --publish --story`.
   - Set the queue row to `posted` and `POST.md` State to `posted`; commit with `[skip ci]` and push.
   - Message the owner the reel permalink, the story permalink and `video.katta.cc/watch/<slug>-draft`.
-  - Run `bash tools/video/ig_comments.sh list` and reply to real comments with `ig_comments.sh reply`.
   - If nothing is ready, skip the slot and tell the owner. Never post a stand-in voice.
-- Morning post, cron `CRON_TZ=Asia/Kolkata 7 9 * * *` (09:07 IST): post a reviewed `ready` carousel from `tools/video/carousels/` that is not yet in `PUBLISHED.md` with `bash tools/video/publish_carousel.sh tools/video/carousels/<name> --publish` (2 hours after the last post); mark it posted, push, send the owner the permalink; otherwise a bonus article reel only when at least 6 article reels are `ready`. Reply to comments.
+- Morning post, cron `CRON_TZ=Asia/Kolkata 7 9 * * *` (09:07 IST): post a reviewed `ready` carousel from `tools/video/carousels/` that is not yet in `PUBLISHED.md` with `bash tools/video/publish_carousel.sh tools/video/carousels/<name> --publish` (2 hours after the last post); mark it posted, push, send the owner the permalink; otherwise a bonus article reel only when at least 6 article reels are `ready`.
 - Export session to `claude-sessions`: on request only (the owner says "export session job trigger"). In the `claude-sessions` repo: merge `origin/main`, run `node scripts/export-sessions.mjs --out <scratch dir>`, scan the output for emails (other than the noreply address), secrets, signed URLs and account or workspace ids, run `node scripts/test-redaction.mjs`, copy into `sessions/`, commit, push the session branch, open a PR, squash-merge (no CI), sync the branch, send the owner the PR link.
 - Do not recreate the old "one refined reel per 5 hours" factory task: it is disabled and its prompt is out of date. Builds are run by hand per series; if you re-enable a schedule, write a new prompt for the current series from this file.
 - **Before you create them:** the original session's tasks must be disabled, by the owner or by the original session, so nothing posts twice. The 2-hour gap between posts and the `PUBLISHED.md` check also guard against a double post; always read `PUBLISHED.md` before posting.
@@ -82,8 +81,7 @@ Read this first if you are a new session, possibly in a different Claude account
 **f. Then continue.**
 1. Build the next `todo` outage reel in series order, following `REEL-BRIEF.md` "How we create reels now" (research from the postmortem, write `PREPRODUCTION.md` and the narration from `OUTAGES-SCRIPTS.md`, voice once, Sonnet agent builds, Opus reviews, critic pass, upload draft with `VOICE=real`, write `POST.md`, mark `ready`).
 2. Post per the slots in the posting task.
-3. Reply to comments within the first hour after a post.
-4. Send the owner the links after each post.
+3. Send the owner the links after each post.
 
 ### Owner rules for pace and spend (2026-12-15)
 
@@ -111,6 +109,10 @@ Read this first if you are a new session, possibly in a different Claude account
 - When the original account's limit resets, the original session takes over again.
 - Whoever is active writes a dated line in the notices of `context/11-TASKS.md` saying who owns the scheduled tasks now (session id and account label), and the other session disables its own tasks first.
 - Update the Instagram row of `11-TASKS.md` (session, account, date) at every hand-over.
+
+## No automated comments (owner, 2026-12-17)
+
+On 2026-12-16 Meta blocked the app's API access for "unusual activity". The owner had it lifted on 2026-12-17 and decided: **keep the posting pace, but post no comments.** `publish_instagram.sh` no longer posts the first comment (the `First comment` line in a POST.md is ignored), and no run replies to comments. Posting slots and the story after each reel stay as they are.
 
 ## The daily plan (owner, 2026-12-15; series change in the evening)
 
@@ -242,15 +244,12 @@ These get the account throttled or banned.
    - The save prompt stays.
    - Add "Send this to a teammate who…" where it fits; shares and saves are the signals that push reach.
    - The end card loops cleanly back to the start.
-4. **First comment:** a question, posted right away.
+4. **No comments from the account** (owner, 2026-12-17): no first comment and no replies through the API. See "No automated comments" below.
 5. **Story:** share the reel to the account's story right after posting (`publish_instagram.sh --story`). Followers see it twice.
 6. **Series name.** Every reel is part of "System design in 30 seconds". The cover keeps one consistent look, so the grid reads as a series and profile visitors binge.
 
 **Every run:**
-7. **Reply to real comments** (owner, later on 2026-12-15: "do anything and everything to grow the account"; this replaces the earlier no-reply rule). Every factory and posting run runs `ig_comments.sh list` and replies to each unanswered comment by a real person with `ig_comments.sh reply`:
-   - a short, specific, helpful answer in the account's voice, ending with a question when it fits, because replies keep the thread and the reel's engagement going;
-   - prioritise the first hour after a post;
-   - never reply to spam, bots or abuse, never argue, never promise anything the site doesn't do, and never ask for follows in a reply.
+7. **No comment replies** (owner, 2026-12-17). The account doesn't reply to comments through the API; the owner replies by hand in the app if they want to. `ig_comments.sh` stays for reading comments only (`list`); never run `reply`.
 8. **Read the numbers** with `ig_insights.sh`: views, reach, saves, shares, average watch time, follows per reel.
    - Log them in the private R2 object `katta-videos/notes/instagram-insights.md`. The video Worker only serves `videos/<slug>/`, so this object is never public. Per the guide, numbers go in the owners' notes, not in any repo.
    - Learn which hooks, topics and lengths hold attention, and write the lesson into `REEL-BRIEF.md`.
@@ -305,7 +304,7 @@ These get the account throttled or banned.
 10. **Profile.** The bio names the promise ("System design in 30 seconds. Free lessons ↓") and links tech.katta.cc. These are owner items.
 11. **Hinglish test** (later): one reel with Hinglish narration, compared with the English one by watch time.
 
-Not used yet: comment-to-DM automation (it needs the messaging permission). Comment replies are on (see Every run, item 7).
+Not used: comment-to-DM automation. Comment replies are off (see "No automated comments").
 
 
 **Weekly** (Monday 10:07 factory run):

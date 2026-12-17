@@ -73,7 +73,7 @@ Most sources below are marketing blogs, not studies. Treat them as practitioner 
   - Design for completion and replay: short, and the end card loops into frame 0, with no dead end.
   - Put the payoff in second 1.
   - The series line plus "Follow for part N+1" drives follows.
-  - The first comment asks a question, to drive comments.
+  - No first comment: the account posts no comments (owner, 2026-12-17). Put the question in the caption.
 
 ## What a good reel is: the rules
 

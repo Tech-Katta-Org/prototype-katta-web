@@ -3,8 +3,10 @@
 #
 # Usage: publish_instagram.sh <reel-dir> [--dry-run] [--publish] [--story]
 #   (no flags)  upload to R2, create the IG container, wait for FINISHED, print its id
-#   --dry-run   parse POST.md and print the caption + first comment; no network calls
-#   --publish   additionally media_publish, post the first comment, log to PUBLISHED.md
+#   --dry-run   parse POST.md and print the caption; no network calls
+#   --publish   additionally media_publish and log to PUBLISHED.md
+#               It never comments: the owner turned off all automated comments on 2026-12-17,
+#               after Meta blocked the app's API access for unusual activity.
 #   --story     with --publish: after the reel is live, also publish the same MP4 as a story.
 #               A story failure never hides the reel's success: it logs a warning and the
 #               script exits non-zero only at the very end. (With --dry-run it just prints the plan.)
@@ -36,7 +38,7 @@ readonly PUBLISHED_LOG="$SCRIPT_DIR/PUBLISHED.md"
 DRY_RUN=0
 DO_PUBLISH=0
 DO_STORY=0
-# Set to 1 by any non-fatal failure (first comment, story) so the script finishes the
+# Set to 1 by any non-fatal failure (the story) so the script finishes the
 # remaining steps but still exits non-zero at the very end.
 LATE_FAILURE=0
 REEL_DIR=""
@@ -76,12 +78,12 @@ parse_args() {
   [ -d "$REEL_DIR" ] || die "reel dir not found: $REEL_DIR"
 }
 
-# Extract caption and first comment from POST.md with python3 (multi-line fenced block
-# and backtick parsing are fragile in pure shell). Writes caption.txt / comment.txt to $TMP.
+# Extract the caption from POST.md with python3 (multi-line fenced block
+# and backtick parsing are fragile in pure shell). Writes caption.txt to $TMP.
 parse_post() {
-  python3 -I - "$POST_MD" "$TMP/caption.txt" "$TMP/comment.txt" <<'PY'
+  python3 -I - "$POST_MD" "$TMP/caption.txt" <<'PY'
 import re, sys
-post, cap_out, com_out = sys.argv[1:4]
+post, cap_out = sys.argv[1:3]
 lines = open(post, encoding="utf-8").read().split("\n")
 
 # Caption: the first fenced block after the "## Caption" heading.
@@ -99,16 +101,8 @@ caption = "\n".join(lines[j + 1:k]).strip()
 if not caption:
     sys.exit("caption block is empty")
 
-# First comment: the first backticked span on the '- **First comment**' line.
-cl = next((l for l in lines if l.startswith("- **First comment**")), None)
-if cl is None:
-    sys.exit("POST.md has no '- **First comment**' line")
-m = re.search(r"`([^`]+)`", cl)
-if not m:
-    sys.exit("no backticked text on the '- **First comment**' line")
-
+# A POST.md's '- **First comment**' line is ignored on purpose: no automated comments.
 open(cap_out, "w", encoding="utf-8").write(caption)
-open(com_out, "w", encoding="utf-8").write(m.group(1).strip())
 PY
 }
 
@@ -243,25 +237,18 @@ log_published() {
   printf '| %s | %s | %s | %s |\n' "$(date -u +%Y-%m-%d)" "$SLUG" "$1" "$2" >> "$PUBLISHED_LOG"
 }
 
-# The irreversible part, only reached with --publish: publish, read back the permalink,
-# post the first comment, log. The log is written before a comment failure aborts, so a
-# live post is never left unrecorded.
-publish_and_comment() {
-  local out media info permalink comment_ok=1
+# The irreversible part, only reached with --publish: publish, read back the permalink, log,
+# so a live post is never left unrecorded. No comment is posted (owner, 2026-12-17).
+publish_reel() {
+  local out media info permalink
   out="$(graph_post "$IG_USER_ID/media_publish" "creation_id=$CONTAINER")"
   media="$(json_get "$out" id)"
   [ -n "$media" ] || die "media_publish returned no id: ${out:0:300}"
   info="$(graph_get "$media?fields=permalink,media_product_type,timestamp")"
   permalink="$(json_get "$info" permalink)"
   echo "published: $permalink (media id $media, type $(json_get "$info" media_product_type))"
-  graph_post "$media/comments" "message=$COMMENT" >/dev/null || comment_ok=0
   log_published "$permalink" "$media"
-  # Not fatal: a --story must still go out after a live reel; the exit code reports it at the end.
-  if [ "$comment_ok" = 1 ]; then
-    echo "first comment posted; logged to $PUBLISHED_LOG"
-  else
-    warn_late "post is live but the first comment failed; post it manually"
-  fi
+  echo "logged to $PUBLISHED_LOG"
 }
 
 # Publish the same MP4 as a story (--story). The MP4 is already public at PUBLIC_BASE from
@@ -302,14 +289,12 @@ main() {
   trap cleanup EXIT
   parse_post || die "could not parse $POST_MD"
   CAPTION="$(cat "$TMP/caption.txt")"
-  COMMENT="$(cat "$TMP/comment.txt")"
 
   if [ "$DRY_RUN" = 1 ]; then
     echo "slug: $SLUG"
     echo "video: $MP4"
     echo "cover: $COVER_PNG"
     echo "--- caption ---"; printf '%s\n' "$CAPTION"
-    echo "--- first comment ---"; printf '%s\n' "$COMMENT"
     if [ "$DO_STORY" = 1 ]; then
       # Stories accept video up to 60 s; warn now rather than after the reel is already live.
       echo "--- story ---"
@@ -344,7 +329,7 @@ main() {
   echo "container $CONTAINER is FINISHED"
 
   if [ "$DO_PUBLISH" = 1 ]; then
-    publish_and_comment
+    publish_reel
     if [ "$DO_STORY" = 1 ]; then
       warn_story_length
       ( publish_story ) || warn_late "the reel is live, but publishing the story failed"
