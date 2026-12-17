@@ -1,6 +1,6 @@
 # Instagram post: "One line of code took Cloudflare down" reel (Biggest outages ever, 6/10)
 
-State: ready
+State: posted
 
 The reel `out/outage-06-cloudflare-regex-reel.mp4` (1080x1920, 33.0 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and LinkedIn.
 The voice is the real ElevenLabs voice (Ava). Part 6 of the 10-part "Biggest outages ever" series; the facts come only from Cloudflare's own

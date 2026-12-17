@@ -287,7 +287,7 @@ main() {
 
   # Refuse a reel already in the publish log: two sessions once posted the same reel 4 hours
   # apart (2026-12-17), and Instagram's API can't delete the duplicate, so stop it before upload.
-  if [ "$PUBLISH" = 1 ] && grep -q "| $SLUG |" "$PUBLISHED_LOG" 2>/dev/null; then
+  if [ "$DO_PUBLISH" = 1 ] && grep -q "| $SLUG |" "$PUBLISHED_LOG" 2>/dev/null; then
     die "$SLUG is already in PUBLISHED.md; refusing to post it twice"
   fi
 

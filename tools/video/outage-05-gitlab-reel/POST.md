@@ -1,6 +1,6 @@
 # Instagram post: "GitLab deleted its own database" reel (Biggest outages ever, 5/10)
 
-State: ready
+State: posted
 
 The reel `out/outage-05-gitlab-reel.mp4` (1080x1920, 33.8 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and LinkedIn.
 The voice is the real ElevenLabs voice (Ava). Part 5 of the 10-part "Biggest outages ever" series; the facts come only from GitLab's own
