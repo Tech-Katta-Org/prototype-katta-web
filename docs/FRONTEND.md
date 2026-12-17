@@ -95,7 +95,7 @@ The pages and routes of the basic frontend stay: Home, Problems, Articles, Artic
 
 | Left | Middle | Right |
 |---|---|---|
-| Logo (home), **☰ list name** (the button shows the name of the list the reader came from, "All problems" by default, and opens the drawer of every problem with ticks and difficulty, as built), **‹ ›** (previous / next from `nav`), **⤮** (a random unsolved problem) | **▶ Run**, **⇪ Submit** in green (Submit needs sign-in; signed out, it opens sign-in and keeps the work), **Notes** (the reader's own notes on this problem, open question 7) | **Layout** (reset the panels), **Settings** (§8), **Timer** (off by default; a stopwatch when on), **Streak** (from `/me/stats`), account, or **Log in** when signed out |
+| Logo (home), **☰ list name** (the button shows the name of the list the reader came from, "All problems" by default, and opens the drawer of every problem with ticks and difficulty, as built), **‹ ›** (previous / next from `nav`), **⤮** (a random unsolved problem) | **▶ Run**, **⇪ Submit** in green (Submit needs sign-in; signed out, it opens sign-in and keeps the work), **My notes** (one private note on the whole problem, open question 7; not the per-part descriptions of §6.1, which the files half stores as `notes`) | **Layout** (reset the panels), **Settings** (§8), **Timer** (off by default; a stopwatch when on), **Streak** (from `/me/stats`), account, or **Log in** when signed out |
 
 LeetCode's middle group, checked on 2026-12-17 against the owner's screenshot of the desktop page, is Debug, Run,
 Submit, Notes and AI. We leave out **Debug**, because our Run already shows each request's path through the parts
@@ -240,7 +240,7 @@ Selecting a part opens a small card at the canvas's top right, so it never cover
 - **Limits checked before saving,** the same as the server (`JUDGE.md` §9.1):
   - names `^[a-z][a-z0-9_]{0,40}\.py$`;
   - 40 files, 20 KB each and 200 KB in all;
-  - no control characters except tab and newline (stripped on paste, with a note).
+  - no control characters except tab, newline and carriage return (stripped on paste, with a note).
 - **A part's description and file** both live in the files half (`notes` and `files`), saved together.
 
 ### 6.3 The editor
@@ -251,7 +251,8 @@ CodeMirror 6, with:
 - Live checks without running:
   - parse errors (from a small Python tokenizer in the browser, or from Pyodide once it has loaded);
   - calls to a part with no arrow from this part, underlined as a wiring warning, using the judge core's static
-    wiring check.
+    wiring check, with step 2's rules (`JUDGE.md` §8.5): `external(name)` needs an arrow to any external service
+    (`sink`) part, a part calling its own file needs none, and parts sharing a file share their arrows.
 - Search, matching brackets, auto-indent of 4 spaces, Format (whitespace only: indentation and trailing spaces), and
   "Ln, Col" in the status line.
 - Jumping to a file and line from any result: the tab opens and the line is highlighted.
@@ -284,15 +285,21 @@ see open question 1 (§12).
   - Wrong Answer, Runtime Error, Time Limit Exceeded, Memory Limit Exceeded, Compile Error, Wiring Error: red.
   - Doesn't Scale, Not Fault Tolerant: amber.
   - Judge Timeout, Judge Error: grey.
+  - Design Checked (Run only, while a part is described but not coded): blue, with the parts still to code.
 - **The stages** as a row: Compile ✓ · Wiring ✓ · Correctness ✗ · Scale ·.
 - **For a failed visible test:**
   - the case, the step and its call;
   - **Output** against **Expected**, side by side, with the differing fields highlighted;
   - the `log` output, at most 64 KB;
   - for a Runtime Error, the traceback of the reader's frames;
+  - for a call that raised a `UserError` the test didn't expect, the judge's own wording ("place_order raised
+    UserError("out_of_stock") instead of returning a result") rather than a field-by-field diff;
   - a link to the file and line.
 - **Compile and Wiring errors** list every error, each linking to its file and line. A Wiring Error also highlights
   the two parts and the missing arrow on the canvas.
+- **Scale** (judge step 3): Run shows exact figures (how busy each part is, each function's latency against its
+  target, the stress score), labelled "Estimate: Submit also measures your code on hidden inputs". Submit shows the
+  same figures in bands (§7.3).
 - **Hints** (judge step 3) under the verdict, folded.
 
 ### 7.3 Submit (on the server)
@@ -310,9 +317,12 @@ Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling o
 - **When it's done**, the left panel opens the **Result** tab:
   - the verdict, in large type;
   - visible tests: passed / total;
-  - hidden tests: either "all passed" or only the first failed title (`JUDGE.md` §7.2: no inputs, logs, lines or
-    counts);
-  - the scale score in bands, and the first part to break (judge step 3);
+  - hidden tests: "all passed", only the first failed title (`JUDGE.md` §7.2: no inputs, logs, lines or counts), or
+    "not run" when a visible test already failed (`hiddenPassed` is false then, so the page reads it with the visible
+    result and never shows "hidden failed" for tests that never ran);
+  - the scale score in bands, and the first part to break (judge step 3): how busy as under 70 %, 70-100 % or over
+    100 %, latency as within or over target, and the stress score as the largest of 1, 1.5, 2, 3, 5, 10, 20, 50 and
+    100 x the peak the design holds;
   - the hints.
 - **Errors, said plainly:**
   - `429`: "10 submissions a minute and 100 a day; try again in N s".
@@ -424,8 +434,9 @@ New for files:
    now.
 6. **Later: your own test cases**, as LeetCode's Testcase tab allows (up to 8). For us that would mean writing a
    scenario's steps and expected results. That fits after Submit works.
-7. **Notes.** LeetCode keeps a private note per problem behind its Notes button. Ours would be plain text saved with
-   the workspace (§9), which needs one more field in the API. Recommended: take it in F6, kept in the browser at first,
+7. **My notes.** LeetCode keeps a private note per problem behind its Notes button. Ours would be plain text for the
+   whole problem, separate from the per-part descriptions (the files half's `notes` map, §6.1), saved with the
+   workspace (§9), which needs one more field in the API. Recommended: take it in F6, kept in the browser at first,
    and add the field when it's wanted on a second device. The other choice is to leave it out.
 
 ## 13. Order of work
