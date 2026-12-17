@@ -20,9 +20,10 @@ const store = () => {
 }
 
 // Reads and checks the record; anything that is not what we wrote is treated as "no draft" instead of crashing the page.
-export const readLocal = (slug, anon = false) => {
+// `storage` is a parameter so a scan of many keys (and the tests) can read the same checked record without a window
+export const readLocal = (slug, anon = false, storage = store()) => {
   try {
-    const raw = store()?.getItem(key(slug, anon))
+    const raw = storage?.getItem(key(slug, anon))
     if (!raw) return null
     const r = JSON.parse(raw)
     if (!r || r.v !== 1) return null
@@ -141,4 +142,25 @@ export const markSaved = (rec, userId, name, { version, sent, saved, value }, cu
     [`${name}Version`]: version,
     [`${name}Base`]: saved,
   }
+}
+
+// The problems this device holds unsynced work for (a record whose canvas or answer was edited and not yet confirmed by the
+// server): the dashboard's "Continue" and the list's "started" mark. One scan of the keys, never one read per problem row.
+// An account's record only counts for that account (a shared device), a signed-out draft counts for whoever is here.
+export const startedSlugs = (userId, storage = store()) => {
+  const out = new Set()
+  if (!storage) return out
+  try {
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i)
+      if (!k || !k.startsWith(PREFIX)) continue
+      const anon = k.endsWith(':anon')
+      const slug = k.slice(PREFIX.length, anon ? -':anon'.length : undefined)
+      const rec = readLocal(slug, anon, storage)
+      if (rec && (anon || rec.user === userId) && (rec.edited.canvas || rec.edited.answer)) out.add(slug)
+    }
+  } catch {
+    // blocked storage: nothing is known to be started
+  }
+  return out
 }

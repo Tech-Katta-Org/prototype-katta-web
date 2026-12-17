@@ -22,16 +22,23 @@ const Figure = ({ b }) => {
   )
 }
 
+// Why: article text marks code with backticks (`like this`); without this the reader sees the backticks themselves.
+// Splitting on the backtick pairs keeps it plain React text, so no HTML from the content is ever injected.
+const inline = (t) =>
+  typeof t === 'string' && t.includes('`')
+    ? t.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
+    : t
+
 // each block type is a small function of its fields, kept in one table so the list of types is easy to compare with the API's
 const RENDERERS = {
-  p: (b) => <p>{b.x}</p>,
-  h3: (b) => <h3>{b.x}</h3>,
+  p: (b) => <p>{inline(b.x)}</p>,
+  h3: (b) => <h3>{inline(b.x)}</h3>,
   list: (b) => {
     const Tag = b.ordered ? 'ol' : 'ul'
     return (
       <Tag>
         {b.items.map((item, i) => (
-          <li key={i}>{item}</li>
+          <li key={i}>{inline(item)}</li>
         ))}
       </Tag>
     )
@@ -59,7 +66,7 @@ const RENDERERS = {
           {b.rows.map((row, i) => (
             <tr key={i}>
               {row.map((cell, j) => (
-                <td key={j}>{cell}</td>
+                <td key={j}>{inline(cell)}</td>
               ))}
             </tr>
           ))}
@@ -83,7 +90,7 @@ const RENDERERS = {
   pitfall: (b) => (
     <aside className="pitfall">
       <strong>{b.title}</strong>
-      <p>{b.x}</p>
+      <p>{inline(b.x)}</p>
     </aside>
   ),
   options: (b) => (
@@ -120,7 +127,7 @@ const RENDERERS = {
   // a lab sends the reader to the problem that practises the idea; the link keeps the hosting prefix through <Link>
   lab: (b) => (
     <aside className="lab">
-      <p>{b.x}</p>
+      <p>{inline(b.x)}</p>
       <Link to={`/problems/${encodeURIComponent(b.problem)}`}>Try it: open the problem</Link>
     </aside>
   ),

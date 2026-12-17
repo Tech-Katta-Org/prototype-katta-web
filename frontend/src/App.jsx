@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { AuthProvider } from './auth.jsx'
 import { ProgressProvider } from './progress.jsx'
 import { SiteContext } from './site.js'
@@ -17,7 +18,11 @@ import { Article } from './pages/Article.jsx'
 import { Account } from './pages/Account.jsx'
 import { NotFound } from './pages/NotFound.jsx'
 import { Redirect, LegacyArticle } from './pages/Redirect.jsx'
-import { ProblemPage } from './problem/ProblemPage.jsx'
+import { loadProblemPage } from './problem/lazy.js'
+import { Loading } from './ui.jsx'
+
+// the problem page (editor, canvas) is its own chunk, so the shell and the lists load without it
+const ProblemPage = lazy(() => loadProblemPage().then((m) => ({ default: m.ProblemPage })))
 
 // picks the page for the current path; the key on slug pages makes a different slug start from a clean state
 const Page = ({ route }) => {
@@ -25,10 +30,12 @@ const Page = ({ route }) => {
   switch (name) {
     case 'landing': return <Home />
     case 'dashboard': return <Dashboard />
-    case 'learn': return <Articles section={params.section} />
+    case 'learn':
+      // an old /learn?type=design style link names its section in the query
+      return new URLSearchParams(search).get('type') ? <Redirect to={legacyListTarget(search)} /> : <Articles section={params.section} />
     case 'lesson': return <Article key={params.slug} section={params.section} slug={params.slug} />
     case 'problems': return <Problems />
-    case 'problem': return <ProblemPage key={params.slug} slug={params.slug} />
+    case 'problem': return <Suspense fallback={<div className="page narrow"><Loading /></div>}><ProblemPage key={params.slug} slug={params.slug} /></Suspense>
     case 'legacyArticles': return <Redirect to={legacyListTarget(search)} />
     case 'legacyArticle': return <LegacyArticle slug={params.slug} />
     case 'account': return <Account />

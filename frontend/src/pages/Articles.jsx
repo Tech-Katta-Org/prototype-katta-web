@@ -1,45 +1,83 @@
-import { useMemo } from 'react'
 import { Link } from '../router.js'
 import { useContent } from '../content.jsx'
 import { useProgress } from '../progress.jsx'
 import { SECTIONS, lessonPath, sectionById, sectionPath } from '../learn/sections.js'
-import { Loading, ErrorBox, Tick } from '../ui.jsx'
+import { isNew, splitTitle } from '../learn/order.js'
+import { Loading, ErrorBox } from '../ui.jsx'
 
-// /learn and /learn/:section. S1 is a plain list of the section's articles inside the shell; the real index (groups, numbered
-// lessons, "New" tags) is S2 (FRONTEND.md 3.5). One shared list, filtered here, so changing section makes no request.
+// The two-line headline and the lead of each section (copy from tech.katta.cc's learn page, worded for what this API holds)
+const HEAD = {
+  concepts: ['The ideas every design is built from', 'Each is a full article to read, with the problems that use it beside it.'],
+  components: ['The tools interviewers name', 'What each is for, where it stops, and when to pick it.'],
+  'interview-questions': ['How to answer, and the answers', 'How to answer a design question, and the written answer to each problem. Solve it first, then read how it is done.'],
+  'real-systems': ['How apps you use are built', 'Real products, part by part.'],
+}
+
+// One numbered lesson row: done tick, number (group.item), the title split into a bold and a muted part, the dek, minutes, "New".
+// Reading `read` from the shared progress means no row makes a request.
+const LessonRow = ({ info, read, now }) => {
+  const a = info.article
+  const [head, rest] = splitTitle(a.title)
+  return (
+    <li>
+      <Link className={`lesson${read ? ' done' : ''}`} to={lessonPath(a)}>
+        <span className="st" role="img" aria-label={read ? 'Done' : 'Not started'}>{read ? '✓' : ''}</span>
+        <span className="l-n mono">{info.no}</span>
+        <span className="l-main">
+          <b>{head}{rest && <span className="muted"> {rest}</span>}</b>
+          <span className="l-dek">{a.dek}</span>
+        </span>
+        <span className="l-meta mono">
+          {isNew(a.updated, now) && <span className="new">New</span>}
+          {a.readingMinutes} min
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+// /learn and /learn/:section (FRONTEND.md 3.5): breadcrumb, two-line headline, lead, section tabs with counts, a jump nav when the
+// section has more than one group, and the numbered lessons by group. One shared list, so changing section makes no request.
 export const Articles = ({ section }) => {
-  const { articles } = useContent()
+  const { articles, learn } = useContent()
   const { progress } = useProgress()
   const meta = sectionById(section)
-  const list = useMemo(() => (articles.data || []).filter((a) => a.type === meta.type), [articles.data, meta])
+  const groups = learn.sections.get(section) || []
+  // "now" once per render: every row's New tag is judged against the same instant
+  const now = Date.now()
+  const [headline, lead] = HEAD[section]
 
   return (
-    <div className="page">
-      <p className="crumbs mono"><Link to="/learn">Learn</Link> <span aria-hidden="true">/</span> {meta.name}</p>
-      <h1 className="headline"><span className="thin">Learn</span> <span className="heavy">{meta.name}</span></h1>
-      <div className="filters" role="group" aria-label="Section">
+    <div className="page" style={{ '--acc': `var(--${meta.colour})` }}>
+      <nav className="crumbs mono" aria-label="Breadcrumb">
+        <Link to="/home">Home</Link><span aria-hidden="true">/</span><Link to="/learn">Learn</Link><span aria-hidden="true">/</span><span aria-current="page">{meta.name}</span>
+      </nav>
+      <h1 className="headline"><span className="thin">{meta.name}</span><br /><span className="heavy">{headline}</span></h1>
+      <p className="lead">{lead}</p>
+      {/* a link row, not tabs: each section is its own address, and on phones it scrolls sideways */}
+      <nav className="tabs-row" aria-label="Sections">
         {SECTIONS.map((s) => (
-          <Link key={s.id} to={sectionPath(s.id)} className={`pill ${s.id === section ? 'on' : ''}`} aria-current={s.id === section ? 'page' : undefined}>
-            {s.name}
+          <Link key={s.id} to={sectionPath(s.id)} aria-current={s.id === section ? 'page' : undefined}>
+            {s.name}<span className="mono">{[...(learn.sections.get(s.id) || [])].reduce((n, g) => n + g.items.length, 0)}</span>
           </Link>
         ))}
-      </div>
+      </nav>
+      {groups.length > 1 && (
+        <nav className="jump" aria-label="Groups">
+          {groups.map((g) => <a key={g.key} href={`#g-${g.key}`} onClick={(e) => { e.preventDefault(); document.getElementById(`g-${g.key}`)?.scrollIntoView({ block: 'start' }) }}>{g.label}</a>)}
+        </nav>
+      )}
       {articles.loading && !articles.data && <Loading />}
       {articles.error && <ErrorBox error={articles.error} />}
-      {articles.data && list.length === 0 && <p className="muted">Nothing here yet.</p>}
-      <ul className="rows">
-        {list.map((a) => (
-          <li key={a.slug}>
-            <Tick status={progress.articles[a.slug] ? 'read' : null} />
-            <span className="series">{a.series}</span>
-            <span className="grow">
-              <Link to={lessonPath(a)}>{a.title}</Link>
-              <span className="muted small block-line">{a.dek}</span>
-            </span>
-            <span className="row-meta"><span className="muted small">{a.readingMinutes} min</span></span>
-          </li>
-        ))}
-      </ul>
+      {articles.data && groups.length === 0 && <p className="muted">Nothing here yet.</p>}
+      {groups.map((g) => (
+        <section className="track-block" id={`g-${g.key}`} key={g.key} aria-label={g.label}>
+          {groups.length > 1 && <div className="track-head"><h2>{g.label}</h2></div>}
+          <ol className="lessons">
+            {g.items.map((info) => <LessonRow key={info.article.slug} info={info} read={Boolean(progress.articles[info.article.slug])} now={now} />)}
+          </ol>
+        </section>
+      ))}
     </div>
   )
 }
