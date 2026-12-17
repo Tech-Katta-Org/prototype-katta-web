@@ -10,6 +10,9 @@ const base = process.env.VITE_BASE || '/'
 export default defineConfig({
   base,
   plugins: [react()],
+  // The 3D engine (three.js, about 140 KB gzip) is its own lazily loaded chunk by design (FRONTEND.md 5, 10): it is never in the first view, so the
+  // default 500 KB warning would only repeat what the design already decided.
+  build: { chunkSizeWarningLimit: 600 },
   server: {
     port: 5173,
     // strictPort: the API only accepts writes whose Origin is exactly http://localhost:5173, so a silent move to
