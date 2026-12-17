@@ -20,8 +20,8 @@ export const Home = () => {
             {Object.entries(counts.problems.byDifficulty).map(([d, n]) => `${n} ${d}`).join(' · ')}
           </span>
         </Link>
-        <Link className="card" to="/articles">
-          <strong>Articles</strong>
+        <Link className="card" to="/learn">
+          <strong>Learn</strong>
           <span>{counts.articles.total} to read</span>
           <span className="muted small">
             {Object.entries(counts.articles.byType).map(([t, n]) => `${n} ${t}`).join(' · ')}

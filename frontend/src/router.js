@@ -2,36 +2,50 @@
 // current location in React through useSyncExternalStore, and prefixes every URL with the hosting base.
 import { createElement, useSyncExternalStore, useCallback } from 'react'
 import { withBase, stripBase } from './paths.js'
+import { DEFAULT_SECTION, isSection } from './learn/sections.js'
 
-// one list of the app's pages; the first match wins, so a new page is one line here
+// One list of the app's pages; the first match wins, so a new page is one line here. `keys` names the capture groups, and a
+// `check` refuses a match whose params make no sense (an unknown learn section is a 404, not an empty page).
 const ROUTES = [
-  ['home', /^\/$/],
-  ['problems', /^\/problems$/],
-  ['problem', /^\/problems\/([^/]+)$/],
-  ['articles', /^\/articles$/],
-  ['article', /^\/articles\/([^/]+)$/],
-  ['account', /^\/account$/],
+  { name: 'landing', re: /^\/$/, keys: [] },
+  { name: 'dashboard', re: /^\/home$/, keys: [] },
+  // /learn is Concepts; the section param is always filled so pages never branch on a missing one
+  { name: 'learn', re: /^\/learn$/, keys: [], fill: { section: DEFAULT_SECTION } },
+  { name: 'learn', re: /^\/learn\/([^/]+)$/, keys: ['section'], check: (p) => isSection(p.section) },
+  { name: 'lesson', re: /^\/learn\/([^/]+)\/([^/]+)$/, keys: ['section', 'slug'], check: (p) => isSection(p.section) },
+  { name: 'problems', re: /^\/problems$/, keys: [] },
+  { name: 'problem', re: /^\/problems\/([^/]+)$/, keys: ['slug'] },
+  // the pre-/learn addresses: they only redirect (FRONTEND.md 3.1), so links already shared keep working
+  { name: 'legacyArticles', re: /^\/articles$/, keys: [] },
+  { name: 'legacyArticle', re: /^\/articles\/([^/]+)$/, keys: ['slug'] },
+  { name: 'account', re: /^\/account$/, keys: [] },
 ]
+
+const NOT_FOUND = Object.freeze({ name: 'notfound', params: Object.freeze({}) })
 
 // path -> { name, params }; anything unknown (or outside the base) is the 404 page, so a bad URL never renders blank
 export const matchRoute = (path) => {
-  if (path === null) return { name: 'notfound', params: {} }
+  if (path === null) return NOT_FOUND
   // a trailing slash is the same page, but "/" alone stays "/"
   const clean = path.length > 1 ? path.replace(/\/+$/, '') : path
-  for (const [name, re] of ROUTES) {
+  for (const { name, re, keys, check, fill } of ROUTES) {
     const m = re.exec(clean)
-    if (m) {
-      if (m[1] === undefined) return { name, params: {} }
-      // decodeURIComponent throws on a malformed escape such as %E0; letting that escape would blank the whole app during
-      // render, so a path nobody can decode is simply an unknown page
-      try {
-        return { name, params: { slug: decodeURIComponent(m[1]) } }
-      } catch {
-        return { name: 'notfound', params: {} }
-      }
+    if (!m) continue
+    const params = { ...fill }
+    // decodeURIComponent throws on a malformed escape such as %E0; letting that escape would blank the whole app during
+    // render, so a path nobody can decode is simply an unknown page
+    try {
+      keys.forEach((key, i) => {
+        params[key] = decodeURIComponent(m[i + 1])
+      })
+    } catch {
+      return NOT_FOUND
     }
+    // a failed check means "this shape of address is not a page", so later routes (there are none that would match) are not tried
+    if (check && !check(params)) return NOT_FOUND
+    return { name, params }
   }
-  return { name: 'notfound', params: {} }
+  return NOT_FOUND
 }
 
 // the location as a store: React re-renders on change and no component reads window.location itself

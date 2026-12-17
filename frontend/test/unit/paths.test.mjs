@@ -20,10 +20,11 @@ test('stripBase reads a browser path back, and null means outside the base', () 
 })
 
 test('routes: every page, slugs decoded, trailing slash tolerated, unknown is notfound', () => {
-  assert.deepEqual(matchRoute('/'), { name: 'home', params: {} })
+  assert.deepEqual(matchRoute('/'), { name: 'landing', params: {} })
   assert.deepEqual(matchRoute('/problems/'), { name: 'problems', params: {} })
   assert.deepEqual(matchRoute('/problems/restaurant-search'), { name: 'problem', params: { slug: 'restaurant-search' } })
-  assert.deepEqual(matchRoute('/articles/a%20b'), { name: 'article', params: { slug: 'a b' } })
+  // the old address still matches, only to redirect (see router.test.mjs)
+  assert.deepEqual(matchRoute('/articles/a%20b'), { name: 'legacyArticle', params: { slug: 'a b' } })
   assert.equal(matchRoute('/account').name, 'account')
   assert.equal(matchRoute('/problems/a/b').name, 'notfound')
   assert.equal(matchRoute('/nope').name, 'notfound')

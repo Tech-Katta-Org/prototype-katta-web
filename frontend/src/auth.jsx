@@ -104,7 +104,9 @@ export const GoogleButton = () => {
       .then(([config, google]) => {
         if (!current || !holder.current) return
         google.accounts.id.initialize({ client_id: config.clientId, callback: (resp) => signInWith(resp.credential) })
-        google.accounts.id.renderButton(holder.current, { theme: 'filled_black', size: 'medium', text: 'signin_with' })
+        // Google draws the button itself, so its theme is chosen here: a black button on a dark page, an outlined one on a light page
+        const dark = document.documentElement.getAttribute('data-theme') !== 'light'
+        google.accounts.id.renderButton(holder.current, { theme: dark ? 'filled_black' : 'outline', size: 'medium', text: 'signin_with' })
       })
       .catch((err) => current && setProblem(errorText(err)))
     return () => {
