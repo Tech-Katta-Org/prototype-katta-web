@@ -180,7 +180,7 @@ th { background: var(--card); }
 .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
 /* links inside content are accent-coloured (the base `a` inherits so buttons, pills and tiles keep their own colours) */
-.page a:not([class]), .panel.left a:not([class]), .article a:not([class]) { color: var(--accent-ink); }
+:where(.page, .panel.left) a:not([class]) { color: var(--accent-ink); }
 
 /* placeholder pages (S1): a breadcrumb and the dashboard's section tiles, replaced by S2 / S3 */
 .crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; font-size: 12px; color: var(--ink-3); }

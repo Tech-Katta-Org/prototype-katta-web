@@ -8,6 +8,7 @@ import '@fontsource-variable/geist-mono/wght.css'
 import './styles/tokens.css'
 import './styles/shell.css'
 import './styles/app.css'
+import './styles/pages.css'
 
 // VITE_API_BASE is the API's origin when it is not the page's own (the hosted build); empty means same origin, which the
 // dev proxy serves. Every call uses credentials: 'include' (api.js), which a cross-origin API must allow by CORS.

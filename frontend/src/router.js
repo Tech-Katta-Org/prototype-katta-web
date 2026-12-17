@@ -67,6 +67,16 @@ export const navigate = (to, { replace = false } = {}) => {
   listeners.forEach((fn) => fn())
 }
 
+// The #hash as a store, for pages whose tab lives in it (the dashboard). replaceState does not fire any event, so setHash
+// notifies the same listeners itself; a tab change replaces the entry instead of piling up history for every click.
+const hashSnapshot = () => window.location.hash
+export const useHash = () => useSyncExternalStore(subscribe, hashSnapshot)
+export const setHash = (hash) => {
+  const url = withBase(stripBase(window.location.pathname) || '/') + window.location.search + (hash ? `#${hash}` : '')
+  window.history.replaceState(null, '', url)
+  listeners.forEach((fn) => fn())
+}
+
 // { name, params, search } for the current URL
 export const useRoute = () => {
   const loc = useSyncExternalStore(subscribe, snapshot)

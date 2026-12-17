@@ -33,6 +33,11 @@ const useDismiss = (open, setOpen, buttonRef) => {
   return panelRef
 }
 
+// Any page can ask for the sign-in panel to open (the article's "Mark complete" does when signed out) without owning the panel:
+// the panel listens for this event. A custom event keeps the pages and the header decoupled.
+const OPEN_SIGNIN = 'tk-open-signin'
+export const requestSignIn = () => window.dispatchEvent(new Event(OPEN_SIGNIN))
+
 const UserMenu = ({ user, signOut }) => {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
@@ -60,6 +65,14 @@ const SignIn = ({ onOpen }) => {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
   const panelRef = useDismiss(open, setOpen, buttonRef)
+  useEffect(() => {
+    const show = () => {
+      if (onOpen) onOpen()
+      setOpen(true)
+    }
+    window.addEventListener(OPEN_SIGNIN, show)
+    return () => window.removeEventListener(OPEN_SIGNIN, show)
+  }, [onOpen])
   return (
     <div className="menu-wrap">
       <button
