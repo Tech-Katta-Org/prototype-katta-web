@@ -486,6 +486,16 @@ script from the API checkout at `.api-ref`; `npm run dev`, `build` and `build:re
 - **Scale** (judge step 3): Run shows exact figures (how busy each part is, each function's latency against its
   target, the stress score), labelled "Estimate: Submit also measures your code on hidden inputs". Submit shows the
   same figures in bands (§7.3).
+- **Groups** (JUDGE.md 8.9): when a result has generic tests, the tests and scale figures sit under "Problem tests" and
+  "Generic tests", read from `test.group` (no group means Problem). The same in the Result tab.
+- **Sub-tabs** (shown only when they have something): **Metrics** draws, for each visible chaos test, busy per part,
+  latency per function against its target, queue depth and error rate over 60 s as hand-written SVG small multiples,
+  with the events shaded and named, a hover and arrow-key readout, legend chips in the parts' canvas colours and a
+  table of the values. A Run draws exact lines (an estimate); a Submit draws banded bars only; a hidden test is a
+  title. **Trace** shows, for each visible correctness test, every step with the requests it caused, the route through
+  the parts and each operation (call, read by key, index or scan, write, cache hit or miss, publish, outside call). The
+  core does not return traces, so the Run worker records them (`src/judge/traces.js`) and adds `result.traces`; a Submit
+  never has them.
 - **Hints** (judge step 3) under the verdict, folded.
 
 ### 7.3 Submit (on the server)

@@ -21,7 +21,7 @@ const Celebration = () => (
   </div>
 )
 
-export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile }) => {
+export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile, catalog = null }) => {
   if (!signedIn) return <p className="muted">Sign in to submit. Run works without an account.</p>
   if (state.phase === 'idle') return <p className="muted">Submit your design to see the judge's verdict here.</p>
   if (state.phase === 'saving' || state.phase === 'waiting') return <Waiting phase={state.phase} status={state.status} />
@@ -29,7 +29,7 @@ export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile })
   return (
     <>
       {state.first && <Celebration />}
-      <TestResult run={{ phase: 'done', result: state.submission }} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted />
+      <TestResult run={{ phase: 'done', result: state.submission }} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted catalog={catalog} />
     </>
   )
 }

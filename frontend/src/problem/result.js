@@ -83,14 +83,29 @@ export const lastPlace = (traceback) => (traceback && traceback.length ? placeOf
 const LOG_LIMIT = 64 * 1024
 export const clipLog = (log) => (typeof log === 'string' && log.length > LOG_LIMIT ? `${log.slice(0, LOG_LIMIT)}\n… (cut at 64 KB)` : log || '')
 
+// ---- the two groups of tests (JUDGE.md 8.9) ----
+
+// Why a table: the page shows the problem's own tests and the generic ones (restart, cache flush, retry, duplicate delivery, the scale defaults, chaos) apart, in this order
+export const GROUPS = [
+  { id: 'problem', title: 'Problem' },
+  { id: 'generic', title: 'Generic' },
+]
+// Why anything that is not "generic" is the problem's: a result stored before the judge sent `group` has none, and its tests are the problem's own
+export const groupOf = (test) => (test && test.group === 'generic' ? 'generic' : 'problem')
+// true when any test of the result, a correctness row or a scale test, is generic: the groups are only worth headings then
+export const hasGenericTests = (result) => [...((result && result.results) || []), ...((result && result.scale && result.scale.tests) || [])].some((t) => groupOf(t) === 'generic')
+// the rows split by group, each kept in the judge's order
+export const groupedRows = (rows) => Object.fromEntries(GROUPS.map((g) => [g.id, rows.filter((r) => groupOf(r) === g.id)]))
+
 // ---- the scale figures ----
 
 export const percent = (busy) => `${Math.round(busy * 100)} %`
 
 // The scale tests of a result, by kind, so the console shows the peak load, the stress score and the failure tests in their own blocks
-export const scaleBlocks = (result) => {
-  const tests = (result && result.scale && result.scale.tests) || []
-  return { load: tests.filter((t) => t.kind === 'load'), stress: tests.filter((t) => t.kind === 'stress'), failure: tests.filter((t) => t.kind === 'failure') }
+export const scaleBlocks = (result, group = null) => {
+  const tests = ((result && result.scale && result.scale.tests) || []).filter((t) => group === null || groupOf(t) === group)
+  // Why chaos with failure: both end as Not Fault Tolerant and both are told by a title, a status and the judge's sentence; the series of a chaos test is drawn by the Metrics tab
+  return { load: tests.filter((t) => t.kind === 'load'), stress: tests.filter((t) => t.kind === 'stress'), failure: tests.filter((t) => t.kind === 'failure' || t.kind === 'chaos') }
 }
 
 // ---- the canvas overlay (FRONTEND.md 5.5) ----

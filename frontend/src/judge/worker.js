@@ -6,10 +6,14 @@
 //               { t: 'started', id } (judging began: the page's backstop clock starts here, so the download never counts),
 //               { t: 'result', id, result } and { t: 'error', id, message }
 // Messages in:  { t: 'run', id, judge, canvas, files }
-import { judgeDesign, createInProcessHost, PYODIDE_OPTIONS } from './vendor/judge-core.js'
+import { judgeDesign, createInProcessHost, PYODIDE_OPTIONS, ScenarioRunner } from './vendor/judge-core.js'
+import { watchTraces } from './traces.js'
 import components from './vendor/components.json'
 import { buildLookup } from './lookup.js'
 import { prefetchPyodide } from './pyodide.js'
+
+// Why watched once at load: Run is the only caller of this worker, so every test it judges is recorded for the Trace tab; the server's judge never loads this file, so a Submit has no traces
+const traces = watchTraces(ScenarioRunner)
 
 // Why BASE_URL: the hosted build lives under /p/renovate/, and Pyodide is copied next to the site's own files (public/pyodide)
 const BASE = new URL(`${import.meta.env.BASE_URL}pyodide/`, self.location.origin)
@@ -41,6 +45,9 @@ self.onmessage = async (e) => {
     const { host, lookup } = await booted
     postMessage({ t: 'started', id: m.id })
     const result = await judgeDesign(host, { judge: m.judge, canvas: m.canvas, files: m.files, mode: 'run', lookup })
+    // Why only when there is one: a result that stopped before any test ran (compile, wiring, canvas-only) has no requests to show
+    const seen = traces.take()
+    if (Object.keys(seen).length) result.traces = seen
     postMessage({ t: 'result', id: m.id, result })
   } catch (err) {
     postMessage({ t: 'error', id: m.id, message: String((err && err.message) || err) })
