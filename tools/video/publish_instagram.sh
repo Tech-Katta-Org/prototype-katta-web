@@ -285,6 +285,12 @@ main() {
   COVER_PNG="$REEL_DIR/out/cover.png"
   POST_MD="$REEL_DIR/POST.md"
 
+  # Refuse a reel already in the publish log: two sessions once posted the same reel 4 hours
+  # apart (2026-12-17), and Instagram's API can't delete the duplicate, so stop it before upload.
+  if [ "$PUBLISH" = 1 ] && grep -q "| $SLUG |" "$PUBLISHED_LOG" 2>/dev/null; then
+    die "$SLUG is already in PUBLISHED.md; refusing to post it twice"
+  fi
+
   # Validate every input up front so we fail before any upload.
   [ -f "$POST_MD" ] || die "missing $POST_MD"
   if [ "$FROM_BUCKET" = 0 ]; then
