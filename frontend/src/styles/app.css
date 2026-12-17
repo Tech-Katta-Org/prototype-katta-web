@@ -91,32 +91,6 @@ th { background: var(--card); }
 .pros li, .cons li { color: var(--ink); }
 .lab { border: 1px dashed var(--accent); border-radius: 8px; padding: 6px 12px; }
 
-/* the problem page: full height, two panels, a draggable divider */
-.problem-page { height: 100%; display: flex; flex-direction: column; position: relative; }
-.topbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
-/* phones: the problem page's own bar keeps its buttons and drops the words around them until F1 lays the page out for narrow screens */
-@media (max-width: 760px) { .topbar { gap: 6px; flex-wrap: wrap; } .topbar .logo-word, .topbar .user-name { display: none; } .topbar-title { display: none; } .topbar .badge { margin-left: auto; } }
-.topbar-title { flex: 1; font-weight: 600; margin-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.split { flex: 1; min-height: 0; display: flex; }
-.panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.panel.left { overflow: auto; padding: 14px 20px; flex: none; }
-.panel.right { flex: 1; }
-.divider { width: 6px; flex: none; cursor: col-resize; background: var(--line); touch-action: none; }
-.divider:hover { background: var(--accent); }
-.tabs { display: flex; align-items: center; gap: 4px; padding: 6px 10px 0; border-bottom: 1px solid var(--line); background: var(--card); }
-.tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 14px; cursor: pointer; }
-.tab.on { border-bottom-color: var(--accent); }
-.save { font-size: 0.82rem; margin-right: 10px; color: var(--ink-3); }
-.save-conflict, .save-error { color: var(--alert); }
-.save-offline, .save-saving { color: var(--warn); }
-.note { margin: 0; padding: 4px 12px; background: var(--sunken); color: var(--ink-3); }
-.tab-body { flex: 1; min-height: 0; }
-.tab-body[hidden] { display: none; }
-.tab-body.answer { display: flex; flex-direction: column; padding: 10px; }
-.tab-body.answer[hidden] { display: none; }
-.tab-body.answer textarea { flex: 1; resize: none; font-family: ui-monospace, monospace; }
-.counter { text-align: right; padding-top: 4px; }
-
 /* the canvas tab: components | drawing | settings */
 .canvas-tab { height: 100%; display: flex; min-height: 0; }
 .sidebar { width: 250px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--card); min-height: 0; }

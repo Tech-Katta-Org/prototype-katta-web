@@ -8,6 +8,7 @@ import '@fontsource-variable/geist-mono/wght.css'
 import './styles/tokens.css'
 import './styles/shell.css'
 import './styles/app.css'
+import './styles/problem.css'
 import './styles/pages.css'
 import './styles/landing.css'
 

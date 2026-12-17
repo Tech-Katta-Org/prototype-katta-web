@@ -40,6 +40,22 @@ const PATHS = {
     </>
   ),
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
+  // panel actions of the problem page (full size, leave full size, fold) and its top bar (list, previous, next, random, layout)
+  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  shrink: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />,
+  collapse: <path d="M5 12h14M12 5v0" />,
+  list: <path d="M5 7h14M5 12h14M5 17h14" />,
+  prev: <path d="m14.5 6-6 6 6 6" />,
+  next: <path d="m9.5 6 6 6-6 6" />,
+  random: <path d="M4 7h3.5c3 0 5 10 8.5 10H20M4 17h3.5c1.4 0 2.5-1.4 3.4-3M13 8.2c.8-.7 1.7-1.2 3-1.2H20m-2.5-2.5L20 7l-2.5 2.5m0 5L20 17l-2.5 2.5" />,
+  layout: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M10 4.5v15M10 12h10.5" />
+    </>
+  ),
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
+  upload: <path d="M12 16V5m-5 5 5-5 5 5M5 19h14" />,
   rail: (
     <>
       <rect x="3.5" y="4.5" width="17" height="15" rx="3" />

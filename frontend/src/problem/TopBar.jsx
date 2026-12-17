@@ -1,0 +1,93 @@
+// TopBar: the problem page's own top bar (FRONTEND.md 4.2): where to go on the left, the actions in the middle, the page's settings on the right. It also owns
+// the keyboard shortcuts, because they are the same actions as its buttons and must never differ from them.
+import { useEffect, useRef, useState } from 'react'
+import { loadProblemList } from '../hooks.js'
+import { navigate } from '../router.js'
+import { useProgress } from '../progress.jsx'
+import { Logo } from '../shell/Logo.jsx'
+import { Icon } from '../shell/icons.jsx'
+import { ThemeButton } from '../shell/ThemeButton.jsx'
+import { AccountControl, requestSignIn } from '../shell/AccountControl.jsx'
+import { SHORTCUTS, shortcutFor } from './shortcuts.js'
+import { listName, randomProblem } from './topbar.js'
+
+const goTo = (p) => p && navigate(`/problems/${encodeURIComponent(p.slug)}`)
+const keysOf = (action) => SHORTCUTS.find((s) => s.action === action).keys
+
+export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, onList, onResetLayout }) => {
+  const { progress } = useProgress()
+  const [shuffling, setShuffling] = useState(false)
+  // Submit before the judge exists (F5): signed out it is the way into sign-in (the work stays on this device and follows the reader), signed in it waits.
+  const submit = () => {
+    if (!signedIn) requestSignIn()
+  }
+
+  // ⤮: the list is the shared once-per-visit fetch, so the first press may wait for it and later ones do not
+  const random = async () => {
+    setShuffling(true)
+    try {
+      const list = await loadProblemList()
+      goTo(randomProblem(list, progress.problems, slug))
+    } catch {
+      /* the list could not load: nothing to jump to, and the drawer shows the error when it is opened */
+    } finally {
+      setShuffling(false)
+    }
+  }
+
+  // The shortcuts act on the newest handlers without re-registering the window listener on every render.
+  const act = useRef({})
+  act.current = { run: () => canRun && onRun(), submit, save: onSave }
+  useEffect(() => {
+    // Ctrl/Cmd+S is claimed even inside the answer box so the browser's "save page" dialog never opens over a design; the other two do nothing in a browser.
+    const onKey = (e) => {
+      const action = shortcutFor(e)
+      if (!action) return
+      e.preventDefault()
+      act.current[action]()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <header className="topbar">
+      <div className="topbar-group">
+        <Logo />
+        <button type="button" className="btn sm topbar-list" onClick={onList} aria-label={`Problem list: ${listName()}`} title="Problem list">
+          <Icon name="list" size={16} />
+          <span className="topbar-word">{listName()}</span>
+        </button>
+        <button type="button" className="icon-btn sm" aria-label="Previous problem" disabled={!nav.prev} title={nav.prev ? nav.prev.title : 'No previous problem'} onClick={() => goTo(nav.prev)}>
+          <Icon name="prev" size={16} />
+        </button>
+        <button type="button" className="icon-btn sm" aria-label="Next problem" disabled={!nav.next} title={nav.next ? nav.next.title : 'No next problem'} onClick={() => goTo(nav.next)}>
+          <Icon name="next" size={16} />
+        </button>
+        <button type="button" className="icon-btn sm" aria-label="A random unsolved problem" title="Random unsolved problem" disabled={shuffling} onClick={random}>
+          <Icon name="random" size={16} />
+        </button>
+      </div>
+
+      <div className="topbar-group topbar-mid">
+        <button type="button" className="btn sm" onClick={onRun} disabled={!canRun || running} title={`Run (${keysOf('run')})`}>
+          <Icon name="play" size={14} />
+          Run
+        </button>
+        <button type="button" className="btn sm submit" onClick={submit} disabled={signedIn} title={signedIn ? 'Submit arrives with the judge' : `Sign in to submit (${keysOf('submit')})`}>
+          <Icon name="upload" size={14} />
+          Submit
+        </button>
+      </div>
+
+      <div className="topbar-group topbar-end">
+        <button type="button" className="icon-btn sm topbar-layout" onClick={onResetLayout} aria-label="Reset the panel layout" title="Layout: reset panels">
+          <Icon name="layout" size={16} />
+        </button>
+        {/* the shell's header is not on this page, so the theme and the account live in this bar */}
+        <ThemeButton />
+        <AccountControl />
+      </div>
+    </header>
+  )
+}
