@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { STATUS_TEXT } from '../autosave.js'
 import { toSaveable } from '../canvas/doc.js'
+import * as hist from '../canvas/history.js'
+import { selectionExists } from '../canvas/scene3d.js'
 import { Blocks } from '../Blocks.jsx'
 import { useAuth } from '../auth.jsx'
 import { errorText, loadCatalog, problemLabel, useAsync } from '../hooks.js'
@@ -150,6 +152,32 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const [drawer, setDrawer] = useState(false)
   const [run, setRun] = useState({ phase: 'idle' })
   const [badgeKey, setBadgeKey] = useState(0)
+  // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
+  const history = useRef(hist.emptyHistory())
+  const [, bump] = useState(0)
+  const edit = useCallback(
+    (updater) =>
+      ws.setCanvas((d) => {
+        const next = typeof updater === 'function' ? updater(d) : updater
+        if (next !== d && hist.isEdit(d, next)) {
+          history.current = hist.record(history.current, d)
+          bump((n) => n + 1)
+        }
+        return next
+      }),
+    [ws.setCanvas], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  // the current document comes from setCanvas itself (not a render's copy), so two quick undos from a held key never act on the same one
+  const step = (fn) =>
+    ws.setCanvas((d) => {
+      const r = fn(history.current, d)
+      if (!r) return d
+      history.current = r.history
+      bump((n) => n + 1)
+      return r.doc
+    })
+  const undo = () => step(hist.undo)
+  const redo = () => step(hist.redo)
   const splitRef = useRef(null)
   const rightRef = useRef(null)
   const mark = progress.problems[slug] && progress.problems[slug].status
@@ -177,6 +205,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
       setRun({ phase: 'error', error: err })
     }
   }
+  // a step back can remove the part that is selected; the settings panel must not keep editing it
+  useEffect(() => {
+    if (!selectionExists(ws.canvas, selection)) setSelection(null)
+  }, [ws.canvas, selection])
   // the overlay describes one design, so any change to the parts, groups or arrows clears it (moving the camera does not)
   useEffect(() => {
     setRun((r) => (r.phase === 'idle' ? r : { phase: 'idle' }))
@@ -190,7 +222,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
   }, [ws.status.state])
 
   const confirmStartOver = () => {
-    if (window.confirm('Start over? This clears your canvas and your answer, here and on the server.')) void ws.startOver()
+    if (window.confirm('Start over? This clears your canvas and your answer, here and on the server.')) {
+      // the document is replaced wholesale, so nothing earlier can be stepped back to
+      history.current = hist.emptyHistory()
+      void ws.startOver()
+    }
   }
   const closeDrawer = useCallback(() => setDrawer(false), [])
 
@@ -220,6 +256,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
         running={run.phase === 'running'}
         onRun={doRun}
         onSave={() => void ws.saveNow()}
+        onUndo={undo}
+        onRedo={redo}
         onList={() => setDrawer(true)}
         onResetLayout={lay.reset}
       />
@@ -297,7 +335,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas">
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={ws.setCanvas} catalog={catalog} run={run} selection={selection} onSelect={setSelection} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} />}
             </div>
           </Panel>
 
@@ -315,7 +353,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
       </div>
 
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}
-      {ws.conflict && <ConflictDialog conflict={ws.conflict} onChoose={ws.resolveConflict} />}
+      {ws.conflict && <ConflictDialog conflict={ws.conflict} onChoose={(choice) => {
+        history.current = hist.emptyHistory()
+        ws.resolveConflict(choice)
+      }} />}
     </div>
   )
 }

@@ -91,7 +91,9 @@ const stepDown = () => { if (quality < 3) setQuality(quality + 1); };
 const stepUp = () => { if (quality > 0) setQuality(quality - 1); };
 
 // why: Makes one scene on `canvas` with its HTML labels in `overlay`. Returns null when WebGL is missing so the caller shows the 2D drawing.
-export function createWorld(canvas, overlay, { reduced = false, still = false, label = '' } = {}) {
+// F2 additions (the problem canvas, FRONTEND.md 5): `arrows` puts an arrowhead on each path, `manual` makes a world that never draws by itself (tick() draws one frame), used to render the
+// sidebar thumbnails once, from the same models, with no second animation loop.
+export function createWorld(canvas, overlay, { reduced = false, still = false, label = '', arrows = false, manual = false } = {}) {
   if (label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label); }
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return null; }
@@ -203,14 +205,17 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     glow.rotation.x = -Math.PI / 2; glow.scale.set(5, 5, 1); glow.position.y = 0.015; g.add(glow);
     const ring = new THREE.Mesh(geo('ring', () => new THREE.RingGeometry(1.15, 1.2, 64)), new THREE.MeshBasicMaterial({ color: 0xf07b3f, transparent: true, opacity: 0, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; g.add(ring);
+    // why: The selection ring (F2): a thicker accent ring than the alert pulse, so a selected part reads at once and never fights a failing part's coral ring.
+    const sel = new THREE.Mesh(geo('selring', () => new THREE.RingGeometry(1.02, 1.2, 64)), new THREE.MeshBasicMaterial({ color: 0x2F4BB3, transparent: true, opacity: 0, depthWrite: false }));
+    sel.rotation.x = -Math.PI / 2; sel.position.y = 0.012; sel.scale.setScalar(k === 'kafka' ? 1.9 : k === 'queue' ? 1.3 : 1); g.add(sel);
     scene.add(g);
     const pill = document.createElement('div'); pill.className = 'p3'; pill.style.opacity = '0'; overlay.appendChild(pill);
     hits.forEach((h) => { h.userData.part = id; });
-    return { id, def, g, mBlock, mEdge, mWhite, layers, hits, top, glow, ring, pill, layersBack, backMat, backLen, fill: 0, state: '', vis: 0, rise: -1.4, explode: 0, gone: false };
+    return { id, def, g, mBlock, mEdge, mWhite, layers, hits, top, glow, ring, sel, pill, layersBack, backMat, backLen, fill: 0, state: '', vis: 0, rise: -1.4, explode: 0, gone: false };
   }
   // why: Frees a part's GPU materials and its label when it sinks away, so a long visit does not leak memory.
   function disposePart(p) {
-    scene.remove(p.g); p.backMat?.dispose(); p.mBlock.dispose(); p.mEdge.dispose(); p.mWhite.dispose(); p.glow.material.dispose(); p.ring.material.dispose(); p.pill.remove();
+    scene.remove(p.g); p.backMat?.dispose(); p.mBlock.dispose(); p.mEdge.dispose(); p.mWhite.dispose(); p.glow.material.dispose(); p.ring.material.dispose(); p.sel.material.dispose(); p.pill.remove();
   }
 
   // ---- paths: L-shaped dashed lines on the floor, requests moving along them (instanced dots from one pool) ----
@@ -234,11 +239,19 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     const len = Math.max(0.5, curve.getLength()), n = Math.min(8, Math.max(2, Math.round(len / 1.6)));
     const ds = [];
     for (let k = 0; k < n && freeDots.length; k++) ds.push({ t: k / n, i: freeDots.pop() });
-    return { id, a, b, line, mat, curve, len, dots: ds, state: '', op: 0, gone: false };
+    // why: An arrowhead at the receiving end (F2): a path on the problem canvas is a call with a direction, and the run result says which call failed.
+    let arrow = null;
+    if (arrows) {
+      const dz = B.z - A.z, dx = B.x - A.x, dir = Math.abs(dz) > 1e-6 ? new THREE.Vector3(0, 0, Math.sign(dz)) : new THREE.Vector3(Math.sign(dx) || 1, 0, 0);
+      arrow = new THREE.Mesh(geo('cone', () => new THREE.ConeGeometry(0.11, 0.3, 10)), new THREE.MeshBasicMaterial({ color: pal.path, transparent: true, opacity: 0, depthWrite: false }));
+      arrow.position.set(B.x - dir.x * 0.95, 0.1, B.z - dir.z * 0.95); arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); scene.add(arrow);
+    }
+    return { id, a, b, line, mat, curve, len, arrow, sig: `${a}|${b}|${A.x}|${A.z}|${B.x}|${B.z}`, dots: ds, state: '', op: 0, gone: false };
   }
   // why: Gives the path's dots back to the pool and frees its line.
   function disposePath(p) {
     scene.remove(p.line); p.line.geometry.dispose(); p.mat.dispose();
+    if (p.arrow) { scene.remove(p.arrow); p.arrow.material.dispose(); }
     for (const d of p.dots) { dots.setMatrixAt(d.i, hiddenM); freeDots.push(d.i); }
   }
 
@@ -257,8 +270,15 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     }
     for (const [id, p] of parts) if (!(id in P)) p.gone = true;
     // paths are rebuilt when their ends move (cheap)
-    for (const [id, p] of paths) { disposePath(p); paths.delete(id); }
-    for (const [id, [a, b]] of Object.entries(L)) if (parts.has(a) && parts.has(b) && !parts.get(a).gone && !parts.get(b).gone) paths.set(id, buildPath(id, a, b));
+    // F2: a path whose two ends have not moved is kept, because a drag on the problem canvas calls this on every step and must not rebuild four hundred lines each time.
+    for (const [id, [a, b]] of Object.entries(L)) {
+      const A = parts.get(a), B = parts.get(b), old = paths.get(id);
+      const ok = A && B && !A.gone && !B.gone;
+      if (old && ok && old.sig === `${a}|${b}|${A.target[0]}|${A.target[1]}|${B.target[0]}|${B.target[1]}`) continue;
+      if (old) { disposePath(old); paths.delete(id); }
+      if (ok) paths.set(id, buildPath(id, a, b));
+    }
+    for (const [id, p] of paths) if (!(id in L)) { disposePath(p); paths.delete(id); }
     for (const p of parts.values()) if (!p.gone) p.g.position.x = p.target[0], p.g.position.z = p.target[1];
     if (instant || reduced) for (const p of paths.values()) p.op = 1;
   }
@@ -490,6 +510,8 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   // why: Linear blend, the one easing primitive of the loop.
   const lerp = (a, b, k) => a + (b - a) * k;
   let last = performance.now(), running = true, raf = 0, dead = false;
+  // why: A manual world schedules no frames of its own; every other world keeps drawing.
+  const next = () => (manual ? 0 : requestAnimationFrame(loop));
   // the watchdog: it times about 2 s of frames at a time. Slower than 22 ms a frame on average (about 45 fps) twice in a row steps down a level; faster than 17.5 ms
   // (about 57 fps) for three readings in a row (6 s), and not within 15 s of a change, steps back up. The first 4 s after the world is made and the first 2 s after the tab
   // comes back are not counted: the page is still loading, or the browser is waking up, and that says nothing about the device. Timed, not counted, so the slowest phones
@@ -508,7 +530,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   // why: One frame: the watchdog reading, camera and state easing, per-part and per-path updates, label layout, then draw.
   function loop(now) {
     if (!running) return;
-    if (quality >= 3 && now - lastDraw < 31) { raf = requestAnimationFrame(loop); return; }
+    if (quality >= 3 && now - lastDraw < 31) { raf = next(); return; }
     const gap = now - last;
     if (gap < 1000 && !document.hidden && now - born > 4000 && now - wokeAt > 2000) {
       if (++wFrames > 8) {
@@ -550,6 +572,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
       const alertNow = (mix >= 0.5 ? p.state : p.prev) === 'alert';
       if (alertNow && !reduced) { const ph = (now * 0.0006) % 1; p.ring.material.color.set(TONE.alert.glow); p.ring.scale.setScalar(0.8 + ph * 0.9); p.ring.material.opacity = 0.7 * (1 - ph) * Math.abs(mix - 0.5) * 2; }
       else { p.ring.material.opacity = lerp(p.ring.material.opacity, 0, s); p.ring.scale.setScalar(1); }
+      p.sel.material.color.set(pal.dot); p.sel.material.opacity = lerp(p.sel.material.opacity, selParts.has(id) ? 0.9 * p.vis : 0, reduced ? 1 : Math.max(s, 0.3));
       if (p.layersBack.length) {
         p.fill = lerp(p.fill, lerp(fillPrev[id] || 0, fillNow[id] || 0, mix), s);
         p.backMat.opacity = p.fill > 0.01 ? p.vis : 0;
@@ -581,10 +604,53 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
       }
     }
     dots.instanceMatrix.needsUpdate = true; if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
+    // F2: arrowheads take their path's colour and fade; a selected path is drawn in the accent so the one that is open in the settings is clear.
+    for (const p of paths.values()) {
+      if (selPaths.has(p.id)) { p.mat.color.set(pal.dot); p.mat.opacity = 0.95; }
+      if (p.arrow) { p.arrow.material.color.copy(p.mat.color); p.arrow.material.opacity = Math.min(1, p.mat.opacity + 0.15); }
+    }
+    // F2: group boxes follow the theme and the selection; each box's label is queued with the part labels so they never overlap.
+    for (const [id, gm] of groups) {
+      const on = selGroups.has(id);
+      gm.fill.material.color.set(pal.dot); gm.fill.material.opacity = on ? 0.16 : 0.07;
+      gm.edge.material.color.set(pal.dot); gm.edge.material.opacity = on ? 0.95 : 0.4;
+      place(gm.pill, gm.x, 0.05, gm.z - gm.d / 2, true);
+    }
     layoutLabels();
     renderer.render(scene, camera);
-    raf = requestAnimationFrame(loop);
+    raf = next();
   }
+  // ---- F2: selection and groups (the problem canvas) ----
+  // why: What is selected, by id, so the loop can draw the accent ring, line or box. A set per kind because ids of parts and groups share one space on the canvas but are drawn differently.
+  let selParts = new Set(), selPaths = new Set(), selGroups = new Set();
+  const setSelected = ({ parts: a = [], paths: b = [], groups: c = [] } = {}) => { selParts = new Set(a); selPaths = new Set(b); selGroups = new Set(c); };
+  // why: Region, zone and network boxes (spec 5.4): a flat translucent rectangle on the floor with a dashed-looking outline and a label pill. Built once per group, moved and resized in place.
+  const groups = new Map();
+  const unitBox = () => geo('gbox', () => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 0, -0.5), new THREE.Vector3(0.5, 0, 0.5), new THREE.Vector3(-0.5, 0, 0.5)]));
+  function setGroups(G = {}) {
+    for (const [id, gm] of groups) if (!(id in G)) { scene.remove(gm.fill, gm.edge); gm.fill.material.dispose(); gm.edge.material.dispose(); gm.pill.remove(); groups.delete(id); }
+    for (const [id, d] of Object.entries(G)) {
+      let gm = groups.get(id);
+      if (!gm) {
+        const fill = new THREE.Mesh(geo('plane', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ color: pal.dot, transparent: true, opacity: 0.07, depthWrite: false }));
+        fill.rotation.x = -Math.PI / 2;
+        const edge = new THREE.LineLoop(unitBox(), new THREE.LineBasicMaterial({ color: pal.dot, transparent: true, opacity: 0.4, depthWrite: false }));
+        const pill = document.createElement('div'); pill.className = 'p3 p3-group'; overlay.appendChild(pill);
+        scene.add(fill, edge);
+        gm = { fill, edge, pill, x: 0, z: 0, d: 1, text: '' }; groups.set(id, gm);
+      }
+      // nested boxes sit a hair higher than their parents so the inner one is never hidden by the outer one
+      const y = 0.012 + (d.depth || 0) * 0.006;
+      gm.x = d.x; gm.z = d.z; gm.d = d.d;
+      gm.fill.position.set(d.x, y, d.z); gm.fill.scale.set(d.w, d.d, 1);
+      gm.edge.position.set(d.x, y + 0.002, d.z); gm.edge.scale.set(d.w, 1, d.d);
+      // the label layout reads _h as 'what this pill shows' to know when to measure it again, so it is set to the text
+      if (gm.text !== d.label) { gm.text = d.label; gm.pill.innerHTML = '<b></b>'; gm.pill.firstChild.textContent = d.label; gm.pill._h = d.label; }
+    }
+  }
+  // why: One frame by hand, for a manual world (thumbnails): the caller reads the canvas right after, in the same task, while the drawing buffer is still valid.
+  const tick = () => { last = performance.now() - 16; loop(performance.now()); };
+
   // draw only while it can be seen: a hidden tab, modal-covered page, or canvas scrolled off screen, costs no GPU time or battery
   let onScreen = true;
   // why: Draws only while the scene can be seen: a hidden tab, a covered page or a canvas scrolled off screen costs no GPU time or battery.
@@ -593,7 +659,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     const modal = document.body.classList.contains('modal-open');
     if (!document.hidden && !modal) { wokeAt = performance.now(); wFrames = 0; wSum = 0; }
     const want = !document.hidden && onScreen && !modal;
-    if (!want) running = false; else if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
+    if (!want) running = false; else if (!running) { running = true; last = performance.now(); raf = next(); }
   };
   // why: A phone short of graphics memory takes the context away; stop drawing and let the page switch to the 2D drawing (world-lazy.js listens too).
   const onContextLost = (e) => {
@@ -602,13 +668,14 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     running = false; cancelAnimationFrame(raf);
     canvas.closest('.stage')?.setAttribute('data-three', 'none');
   };
-  const seen = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onVis(); }, { rootMargin: '120px' }) : null;
+  // why: A manual world sits off screen on purpose, so the visibility rules that pause a normal world must not pause it.
+  const seen = !manual && typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onVis(); }, { rootMargin: '120px' }) : null;
   const bodyObs = typeof MutationObserver !== 'undefined' ? new MutationObserver(onVis) : null;
-  bodyObs?.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (!manual) bodyObs?.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   seen?.observe(canvas);
   canvas.addEventListener('webglcontextlost', onContextLost);
   document.addEventListener('visibilitychange', onVis);
-  raf = requestAnimationFrame(loop);
+  raf = next();
 
   // why: Releases everything (listeners, observers, GPU objects, the WebGL context) so leaving a page or switching to 2D gives the memory back.
   function destroy() {
@@ -619,10 +686,11 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     canvas.removeEventListener('click', onClick); canvas.removeEventListener('pointermove', onMove);
     for (const p of parts.values()) disposePart(p);
     for (const p of paths.values()) disposePath(p);
+    setGroups({});
     dots.material.dispose(); scene.environment?.dispose(); ground.geometry.dispose(); ground.material.dispose(); grid.geometry.dispose(); grid.material.dispose();
     renderer.dispose(); renderer.forceContextLoss(); overlay.replaceChildren();
   }
-  return { setSystem, setState, setCamera, frame, setLabelBand: (y) => { labelMaxY = y; }, setLabelTop: (px) => { labelMinY = px; }, setLabelMinX: (px) => { labelMinX = Math.max(8, px); }, setLabelMode: (m) => { labelMode = m; },
+  return { setSystem, setState, setCamera, frame, setSelected, setGroups, tick, setLabelBand: (y) => { labelMaxY = y; }, setLabelTop: (px) => { labelMinY = px; }, setLabelMinX: (px) => { labelMinX = Math.max(8, px); }, setLabelMode: (m) => { labelMode = m; },
     /** a part's position on the canvas in px (for a card beside it), or null */
     pickAt, groundAt, getCamera: () => ({ ...camGoal, t: [...camGoal.t] }),
     screenOf: (id) => { const p = parts.get(id); if (!p || p.gone) return null; const [x, y] = project(p.g.position.x, p.top + p.rise, p.g.position.z); return [x, y]; }, onPick: (cb) => { pickCb = cb; }, destroy };
