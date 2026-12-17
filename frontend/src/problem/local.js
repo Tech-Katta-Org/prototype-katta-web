@@ -1,5 +1,5 @@
 // local: the browser copy of a problem's workspace (API-DESIGN 3.3: every edit goes to localStorage first, so nothing
-// typed is lost to a closed tab, a dead connection or a keepalive that did not fit). One record holds both halves and the
+// typed is lost to a closed tab, a dead connection or a keepalive that did not fit). One record holds all three halves (canvas, answer, files) and the
 // server versions they were last known at.
 //
 // Two keys per problem, so neither kind of draft can overwrite the other:
@@ -31,12 +31,16 @@ export const readLocal = (slug, anon = false, storage = store()) => {
       user: typeof r.user === 'string' ? r.user : null,
       canvas: r.canvas && typeof r.canvas === 'object' ? r.canvas : null,
       answer: typeof r.answer === 'string' ? r.answer : null,
+      // the files half is { language, files, notes }; a record from before this half existed simply has none (null)
+      files: r.files && typeof r.files === 'object' && !Array.isArray(r.files) ? r.files : null,
       canvasVersion: Number.isInteger(r.canvasVersion) ? r.canvasVersion : 0,
       answerVersion: Number.isInteger(r.answerVersion) ? r.answerVersion : 0,
+      filesVersion: Number.isInteger(r.filesVersion) ? r.filesVersion : 0,
       // which halves this device changed and the server has not confirmed: only those count as a local copy on load
-      edited: { canvas: Boolean(r.edited && r.edited.canvas), answer: Boolean(r.edited && r.edited.answer) },
+      edited: { canvas: Boolean(r.edited && r.edited.canvas), answer: Boolean(r.edited && r.edited.answer), files: Boolean(r.edited && r.edited.files) },
       canvasBase: typeof r.canvasBase === 'string' ? r.canvasBase : '',
       answerBase: typeof r.answerBase === 'string' ? r.answerBase : '',
+      filesBase: typeof r.filesBase === 'string' ? r.filesBase : '',
     }
   } catch {
     return null
@@ -93,6 +97,9 @@ export const purgeUserRecords = (userId, storage = store()) => {
   return removed
 }
 
+// the three independently versioned halves of a workspace; one list so a new half is a one-line change
+export const HALVES = ['canvas', 'answer', 'files']
+
 // The account's record with the signed-out draft laid over it, half by half. A half the account itself edited keeps the account's
 // copy (older, unsynced work must not be replaced by a draft made later while signed out); only halves the account did not
 // edit take the draft. Signed out, the draft is simply what there is. `account` may be null. Pure, so the rule is a test.
@@ -100,17 +107,18 @@ export const mergeDrafts = (account, anon, signedIn) => {
   const out = {
     canvas: account ? account.canvas : null,
     answer: account && account.answer !== null ? account.answer : '',
-    edited: account ? { ...account.edited } : { canvas: false, answer: false },
-    versions: account ? { canvas: account.canvasVersion, answer: account.answerVersion } : { canvas: 0, answer: 0 },
-    bases: account ? { canvas: account.canvasBase, answer: account.answerBase } : { canvas: '', answer: '' },
+    files: account ? account.files : null,
+    edited: account ? { canvas: false, answer: false, files: false, ...account.edited } : { canvas: false, answer: false, files: false },
+    versions: account ? { canvas: account.canvasVersion, answer: account.answerVersion, files: account.filesVersion || 0 } : { canvas: 0, answer: 0, files: 0 },
+    bases: account ? { canvas: account.canvasBase, answer: account.answerBase, files: account.filesBase || '' } : { canvas: '', answer: '', files: '' },
     // the halves of the signed-out draft that were taken into the result, so the caller keeps the draft if one was left out
-    took: { canvas: false, answer: false },
+    took: { canvas: false, answer: false, files: false },
   }
   if (!anon) return out
-  for (const name of ['canvas', 'answer']) {
+  for (const name of HALVES) {
     if (signedIn && !(anon.edited[name] && !out.edited[name])) continue
-    out[name] = name === 'answer' ? anon.answer ?? '' : anon.canvas
-    out.edited[name] = anon.edited[name]
+    out[name] = name === 'answer' ? anon.answer ?? '' : anon[name]
+    out.edited[name] = Boolean(anon.edited[name])
     // a draft made signed out has no server versions: it is reconciled against the server like any unsynced edit
     out.versions[name] = 0
     out.bases[name] = ''
@@ -124,8 +132,8 @@ export const mergeDrafts = (account, anon, signedIn) => {
 // load and raise a conflict for work the account already holds; only the halves mergeDrafts skipped (an edited half the account
 // also had unsynced edits for) remain edited, to be merged once the account's half is synced. Pure, so the rule is a test.
 export const remainingDraft = (anon, took) => {
-  if (!anon || !['canvas', 'answer'].some((n) => anon.edited[n] && !took[n])) return null
-  return { ...anon, edited: { canvas: anon.edited.canvas && !took.canvas, answer: anon.edited.answer && !took.answer } }
+  if (!anon || !HALVES.some((n) => anon.edited[n] && !took[n])) return null
+  return { ...anon, edited: Object.fromEntries(HALVES.map((n) => [n, Boolean(anon.edited[n]) && !took[n]])) }
 }
 
 // A save that finished after its page was left: record its version and saved marker in the stored record WITHOUT trusting a
@@ -144,7 +152,7 @@ export const markSaved = (rec, userId, name, { version, sent, saved, value }, cu
   }
 }
 
-// The problems this device holds unsynced work for (a record whose canvas or answer was edited and not yet confirmed by the
+// The problems this device holds unsynced work for (a record whose canvas, answer or files were edited and not yet confirmed by the
 // server): the dashboard's "Continue" and the list's "started" mark. One scan of the keys, never one read per problem row.
 // An account's record only counts for that account (a shared device), a signed-out draft counts for whoever is here.
 export const startedSlugs = (userId, storage = store()) => {
@@ -157,7 +165,7 @@ export const startedSlugs = (userId, storage = store()) => {
       const anon = k.endsWith(':anon')
       const slug = k.slice(PREFIX.length, anon ? -':anon'.length : undefined)
       const rec = readLocal(slug, anon, storage)
-      if (rec && (anon || rec.user === userId) && (rec.edited.canvas || rec.edited.answer)) out.add(slug)
+      if (rec && (anon || rec.user === userId) && HALVES.some((n) => rec.edited[n])) out.add(slug)
     }
   } catch {
     // blocked storage: nothing is known to be started

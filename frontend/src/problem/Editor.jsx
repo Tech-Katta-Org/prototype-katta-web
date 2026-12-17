@@ -1,0 +1,146 @@
+// Editor: the CodeMirror 6 editor of one part file (FRONTEND.md 6.3). It is its own lazy chunk (loaded the first time a file opens),
+// so the canvas page never pays for it. It knows nothing about parts or the judge: the page hands it the text, the diagnostics and
+// a completion source, and takes back the text and the cursor. The text is the page's (React) state; the editor shows it.
+import { useEffect, useRef } from 'react'
+import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { python } from '@codemirror/lang-python'
+import { bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { lintGutter, lintKeymap, setDiagnostics } from '@codemirror/lint'
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state'
+import { Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
+import { classHighlighter } from '@lezer/highlight'
+
+// the line a click in the console or a "jump to" lands on is lit for a moment so the eye finds it
+const flash = StateEffect.define()
+const flashField = StateField.define({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    deco = deco.map(tr.changes)
+    for (const e of tr.effects) {
+      if (e.is(flash)) deco = e.value === null ? Decoration.none : Decoration.set([Decoration.line({ class: 'cm-flash' }).range(e.value)])
+    }
+    return deco
+  },
+  provide: (f) => EditorView.decorations.from(f),
+})
+
+// The colours come from CSS (the .tok-* classes and the --* tokens), so the light and dark themes need no second editor theme.
+const theme = EditorView.theme({
+  '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--card)', color: 'var(--ink)' },
+  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.55', overflow: 'auto' },
+  '.cm-content': { caretColor: 'var(--ink)', padding: '8px 0' },
+  '.cm-gutters': { backgroundColor: 'var(--sunken)', color: 'var(--ink-3)', border: 'none', borderRight: '1px solid var(--line)' },
+  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--accent) 7%, transparent)' },
+  '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--accent) 12%, transparent)', color: 'var(--ink)' },
+  '&.cm-focused': { outline: '2px solid var(--accent)', outlineOffset: '-2px' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--accent) 28%, transparent)' },
+  '.cm-tooltip': { backgroundColor: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line-2)', borderRadius: '8px' },
+  '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--accent-soft)', color: 'var(--ink)' },
+  '.cm-panels': { backgroundColor: 'var(--sunken)', color: 'var(--ink)' },
+  '.cm-flash': { backgroundColor: 'color-mix(in srgb, var(--warn-fill) 35%, transparent)' },
+})
+
+// Where a diagnostic of the page ({ line, col, end, message, severity }) sits in the document; clamped so a stale one (the text
+// changed since it was computed) can never throw out of setDiagnostics.
+const toLint = (doc, d) => {
+  if (d.line < 1 || d.line > doc.lines) return null
+  const line = doc.line(d.line)
+  const from = Math.min(line.from + d.col, line.to)
+  const to = Math.max(from, Math.min(line.from + d.end, line.to))
+  return { from, to: to === from ? Math.min(from + 1, doc.length) : to, severity: d.severity, message: d.message }
+}
+
+// props:
+//   value, onChange(text)       the text and its edits
+//   onCursor({ line, col })     1-based, for the "Ln 1, Col 1" status line
+//   diagnostics                 [{ line, col, end, message, severity }]
+//   completionRef               { current: (context) => CompletionResult | null }, read on each keystroke so the lists stay current
+//   jump                        { line, n }: moves the cursor to a line when `n` changes
+export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label }) {
+  const host = useRef(null)
+  const viewRef = useRef(null)
+  const callbacks = useRef({ onChange, onCursor })
+  callbacks.current = { onChange, onCursor }
+  // the last text this editor itself produced: a `value` equal to it is our own echo and must not be written back
+  const own = useRef(value)
+
+  useEffect(() => {
+    const language = new Compartment()
+    const state = EditorState.create({
+      doc: value,
+      extensions: [
+        lineNumbers(),
+        highlightActiveLineGutter(),
+        history(),
+        drawSelection(),
+        // four spaces, as PEP 8 and the template files use
+        indentUnit.of('    '),
+        EditorState.tabSize.of(4),
+        bracketMatching(),
+        closeBrackets(),
+        highlightActiveLine(),
+        highlightSelectionMatches(),
+        language.of(python()),
+        syntaxHighlighting(classHighlighter),
+        lintGutter(),
+        autocompletion({ override: [(ctx) => (completionRef.current ? completionRef.current(ctx) : null)], activateOnTyping: true }),
+        keymap.of([...closeBracketsKeymap, ...searchKeymap, ...historyKeymap, ...completionKeymap, ...lintKeymap, indentWithTab, ...defaultKeymap]),
+        EditorView.contentAttributes.of({ 'aria-label': label || 'Code editor' }),
+        flashField,
+        theme,
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged) {
+            const text = u.state.doc.toString()
+            own.current = text
+            callbacks.current.onChange(text)
+          }
+          if (u.docChanged || u.selectionSet) {
+            const head = u.state.selection.main.head
+            const line = u.state.doc.lineAt(head)
+            callbacks.current.onCursor({ line: line.number, col: head - line.from + 1 })
+          }
+        }),
+      ],
+    })
+    const view = new EditorView({ state, parent: host.current })
+    viewRef.current = view
+    callbacks.current.onCursor({ line: 1, col: 1 })
+    return () => {
+      view.destroy()
+      viewRef.current = null
+    }
+    // one view per mount: the page keys this component by file, so a different file is a new editor with its own undo history
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // text changed from outside (Format, Reset to template, a pasted control character removed): replace the document
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view || value === own.current || value === view.state.doc.toString()) return
+    own.current = value
+    const head = Math.min(view.state.selection.main.head, value.length)
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value }, selection: { anchor: head } })
+  }, [value])
+
+  // diagnostics are the page's (parse errors, wiring warnings); the editor only draws them
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view) return
+    const list = diagnostics.map((d) => toLint(view.state.doc, d)).filter(Boolean)
+    view.dispatch(setDiagnostics(view.state, list))
+  }, [diagnostics, value])
+
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view || !jump || !jump.line) return undefined
+    const line = view.state.doc.line(Math.min(Math.max(1, jump.line), view.state.doc.lines))
+    view.dispatch({ selection: { anchor: line.from }, effects: [EditorView.scrollIntoView(line.from, { y: 'center' }), flash.of(line.from)] })
+    view.focus()
+    const t = setTimeout(() => viewRef.current && viewRef.current.dispatch({ effects: flash.of(null) }), 1600)
+    return () => clearTimeout(t)
+  }, [jump])
+
+  return <div className="code-host" ref={host} data-testid="code-editor" />
+}

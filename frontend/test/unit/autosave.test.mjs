@@ -456,3 +456,65 @@ test('onSaved is given what was sent as well as the server\'s saved text', async
   assert.equal(events.sent.at(-1), 'abc')
   assert.equal(events.savedText.at(-1), 'ABC') // the server rewrote it, so the two differ
 })
+
+// ---- the third half: files ----
+
+// a saver with all three halves, to pin how the closing page's single request chooses among them
+const threeHalves = () => {
+  const sent = []
+  const half = (name) => ({
+    serialize: (v) => v,
+    send: async (value, version, opts) => { sent.push({ name, keepalive: Boolean(opts && opts.keepalive) }); return { value, version: version + 1 } },
+    body: (value, version) => JSON.stringify({ [name]: value, version }),
+  })
+  const saver = createSaver({ halves: { canvas: half('canvas'), answer: half('answer'), files: half('files') } })
+  for (const n of ['canvas', 'answer', 'files']) saver.init(n, { value: '', version: 0 })
+  return { saver, sent }
+}
+
+test('leaving sends the files only when the canvas and the answer are unchanged and the body fits 63 KB', async () => {
+  const a = threeHalves()
+  a.saver.edit('files', 'code')
+  assert.equal(a.saver.leave(), 'files')
+  assert.equal(a.sent[0].keepalive, true)
+
+  // the canvas goes first, then the answer, then the code: one request only
+  const b = threeHalves()
+  b.saver.edit('files', 'code')
+  b.saver.edit('answer', 'words')
+  assert.equal(b.saver.leave(), 'answer')
+
+  // code too big for the closing request waits for the next visit (it is in localStorage) instead of failing the whole request
+  const c = threeHalves()
+  c.saver.edit('files', 'x'.repeat(KEEPALIVE_BODY_LIMIT))
+  assert.equal(c.saver.leave(), null)
+})
+
+test('load: every half the page keeps is planned, so the files half reconciles like the others', () => {
+  const ser = { canvas: (v) => v, answer: (v) => v, files: (v) => v }
+  const plan = planLoad({
+    local: { value: { canvas: 'c', answer: 'a', files: 'mine' }, edited: { canvas: false, answer: false, files: true }, versions: { canvas: 1, answer: 1, files: 0 }, bases: { canvas: '', answer: '', files: '' } },
+    // the server holds different code at v2 and this device never synced: the person is asked
+    server: { canvas: { value: 'c', version: 1, empty: false }, answer: { value: 'a', version: 1, empty: false }, files: { value: 'theirs', version: 2, empty: false } },
+    serializers: ser,
+  })
+  assert.deepEqual(Object.keys(plan), ['canvas', 'answer', 'files'])
+  assert.equal(plan.files.action, 'conflict')
+  assert.equal(plan.files.hold, true)
+  // an empty server half takes this device's code (the sign-in upload)
+  const up = planLoad({
+    local: { value: { files: 'mine' }, edited: { files: true }, versions: { files: 0 }, bases: { files: '' } },
+    server: { files: { value: '', version: 0, empty: true } },
+    serializers: { files: (v) => v },
+  })
+  assert.equal(up.files.action, 'save-local')
+  assert.equal(up.files.edited, true)
+  // identical code sends nothing
+  const same = planLoad({
+    local: { value: { files: 'x' }, edited: { files: true }, versions: { files: 0 }, bases: { files: '' } },
+    server: { files: { value: 'x', version: 4, empty: false } },
+    serializers: { files: (v) => v },
+  })
+  assert.equal(same.files.action, 'in-sync')
+  assert.equal(same.files.edited, false)
+})

@@ -1,4 +1,4 @@
-// autosave: when and how the two halves of a workspace (canvas, answer) go to the server, following API-DESIGN 3.3.
+// autosave: when and how the halves of a workspace (canvas, answer, files) go to the server, following API-DESIGN 3.3.
 // No React and no globals: the clock, timers and the send functions are injected, so the rules (2 s after edits stop,
 // at most 10 s of unsaved work, unchanged content never sent, 409 stops and asks, one request while the page closes)
 // are unit-tested with a fake clock.
@@ -40,16 +40,17 @@ export const reconcileHalf = ({ localFp, hasLocal, localBase, localVersion, serv
 // succeeds nothing is sent (the saver does not exist yet), so a failure can never turn into a save with version 0.
 export const loadRetryDelay = (attempt) => [2000, 5000, 10000][attempt] ?? 30000
 
-// The page-load decision for BOTH halves, each judged on its own: a half this person never edited on this device has no local
+// The page-load decision for EVERY half, each judged on its own: a half this person never edited on this device has no local
 // copy at all, however the record was written, so it can never conflict with the server or be uploaded over it.
-//   local:  { value: {canvas, answer}, edited: {canvas, answer}, versions: {...}, bases: {...} }
-//   server: { canvas: {value, version, empty}, answer: {value, version, empty} }  (value is the blank when the server has none)
-//   serializers: { canvas, answer } turn a copy into its comparable text
+//   local:  { value: {canvas, answer, files}, edited: {...}, versions: {...}, bases: {...} }
+//   server: { canvas: {value, version, empty}, answer: {...}, files: {...} }  (value is the blank when the server has none)
+//   serializers: { canvas, answer, files } turn a copy into its comparable text
 // Returns, per half: action, init (what to hand the saver), base (what the server is known to hold), and for a conflict the
 // server's copy to offer. The page applies it; the saver then sends nothing unless init made the half dirty.
 export const planLoad = ({ local, server, serializers }) => {
   const plan = {}
-  for (const name of ['canvas', 'answer']) {
+  // every half the page keeps (canvas, answer, files), so adding a half needs no change here
+  for (const name of Object.keys(serializers)) {
     const ser = serializers[name]
     const srv = server[name]
     const serverFp = ser(srv.value)
@@ -89,7 +90,7 @@ export const STATUS_TEXT = {
   local: 'Saved on this device',
 }
 
-// halves: { canvas: half, answer: half } where a half is
+// halves: { canvas, answer, files } each being a half is
 //   { serialize(value) -> string, send(value, version, { keepalive }) -> Promise<{ value, version }>, body(value, version) -> string }
 // callbacks: onStatus({ state, message }), onSaved(name, value, version, replaced, savedSerialized, sentSerialized), onConflict(name, error), onUnauthorized()
 export const createSaver = ({
@@ -332,15 +333,19 @@ export const createSaver = ({
       for (const [name, init] of Object.entries(fresh)) this.init(name, init)
     },
 
-    // The page is closing: ONE keepalive request, the canvas if it changed, otherwise the answer if it changed and fits.
+    // The page is closing: ONE keepalive request, the canvas if it changed, otherwise the answer, otherwise the files, if one changed and fits.
     // The rest is already in localStorage and the next visit saves it. Returns the name sent, or null.
     leave() {
       if (disposed || paused || leaveSent) return null
       // a half whose request is already out, or that the server already refused (a conflict, a rejected copy, a lost session), is not the one to send: the closing page's single request goes to the other dirty half
       const wanted = (name) => isDirty(s[name]) && !s[name].blocked && !s[name].inFlight
+      // order of value to the person: the drawing, then the written answer, then the code; a half that does not fit the
+      // 63 KB budget is skipped (the next visit saves it from localStorage) instead of making the whole request fail
+      const fits = (n) => wanted(n) && byteLength(halves[n].body(s[n].value, s[n].version)) < KEEPALIVE_BODY_LIMIT
       let name = null
       if (wanted('canvas')) name = 'canvas'
-      else if (wanted('answer') && byteLength(halves.answer.body(s.answer.value, s.answer.version)) < KEEPALIVE_BODY_LIMIT) name = 'answer'
+      else if (halves.answer && fits('answer')) name = 'answer'
+      else if (halves.files && fits('files')) name = 'files'
       if (!name) return null
       leaveSent = true
       // a pending timer for this half would send a second request while the first is out

@@ -57,6 +57,10 @@ const PATHS = {
   connect: <path d="M5 17 17 5M9 5h8v8" />,
   undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   redo: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
+  // the file toolbar (FRONTEND.md 4.4): a note card, braces for Format, a turning arrow for Reset
+  note: <path d="M6 4h12a1 1 0 0 1 1 1v10l-5 5H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM14 20v-4a1 1 0 0 1 1-1h4M8.5 9h7M8.5 12.5h4" />,
+  braces: <path d="M9 4.5C7 4.5 6.5 5.5 6.5 7v2.5c0 1.2-.8 2.5-2.5 2.5 1.7 0 2.5 1.3 2.5 2.5V17c0 1.5.5 2.5 2.5 2.5M15 4.5c2 0 2.5 1 2.5 2.5v2.5c0 1.2.8 2.5 2.5 2.5-1.7 0-2.5 1.3-2.5 2.5V17c0 1.5-.5 2.5-2.5 2.5" />,
+  reset: <path d="M5 5v5h5M5.6 10A7.5 7.5 0 1 1 5 13" />,
   fit: <path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15M9 9h6v6H9z" />,
   play: <path d="M8 5.5v13l10.5-6.5z" />,
   upload: <path d="M12 16V5m-5 5 5-5 5 5M5 19h14" />,

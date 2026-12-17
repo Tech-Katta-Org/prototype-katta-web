@@ -18,11 +18,25 @@ export const Panel = ({ id, title, tabs, active, onTab, actions, folded, isFull,
       </button>
       <div className="panel-inner" hidden={folded}>
         <div className="panel-tabs" role="tablist" aria-label={`${title} tabs`} onDoubleClick={onDouble}>
-          {tabs.map((t) => (
-            <button key={t.id} type="button" role="tab" id={`tab-${id}-${t.id}`} aria-selected={active === t.id} aria-controls={`pane-${id}-${t.id}`} className={`tab ${active === t.id ? 'on' : ''}`} onClick={() => onTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
+          {tabs.map((t) => {
+            const button = (
+              <button key={t.id} type="button" role="tab" id={`tab-${id}-${t.id}`} aria-selected={active === t.id} aria-controls={`pane-${id}-${t.id}`} className={`tab ${active === t.id ? 'on' : ''}`} onClick={() => onTab(t.id)} title={t.title}>
+                {t.label}
+                {/* the state marks of a file tab (FRONTEND.md 4.4): a dot while it has unsaved changes, a red one while it has a compile error */}
+                {t.dirty && <span className="tab-dot dirty" role="img" aria-label="Unsaved changes" />}
+                {t.error && <span className="tab-dot error" role="img" aria-label="Has an error" />}
+              </button>
+            )
+            // a closable tab is a pair of buttons (a button may not hold a button), joined by one frame so they look like one tab
+            return t.onClose ? (
+              <span key={t.id} className={`tab-pair ${active === t.id ? 'on' : ''}`}>
+                {button}
+                <button type="button" className="tab-close" onClick={t.onClose} aria-label={`Close ${t.label}`} title="Close">×</button>
+              </span>
+            ) : (
+              button
+            )
+          })}
           <span className="grow" />
           {actions}
           <button type="button" className="icon-btn sm panel-full" onClick={() => onFull(id)} aria-pressed={isFull} aria-label={isFull ? `Leave full size (${title})` : `Full size: ${title}`} title={isFull ? 'Leave full size (Esc)' : 'Full size'}>

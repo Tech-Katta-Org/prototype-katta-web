@@ -1,0 +1,179 @@
+// PartCard: what opens at the canvas's top right when a part is selected (FRONTEND.md 6.1): the title (label, then file name),
+// and three tabs: Description (free text, never judged), Settings (the block's own settings, as built) and Code (opens the part's
+// file as a tab of the design panel). A part that never has code shows the first two only; an outside service shows the
+// documentation of the mocks it stands for instead of Code. The rules (names, sharing, renames) are pure code in files.js.
+import { useState } from 'react'
+import { DescriptionBox } from './DescriptionBox.jsx'
+import { NodeFields, makeApply } from './Settings.jsx'
+import { attachFile, cardTitle, detachFile, renameFile, shareableServiceFiles, suggestName, templateFor } from './files.js'
+
+// The Code tab of a part that has a file kind: make the file, share a service file, rename it, open it, or let it go.
+const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, onNotice, openFile, onRenamed }) => {
+  const path = typeof node.file === 'string' ? node.file : null
+  const comp = catalog.byId.get(node.component)
+  // every name in use, by a file or by a part, so a suggestion never collides with a file the person already has
+  const taken = new Set([...Object.keys(files.files), ...doc.nodes.map((n) => n.file).filter(Boolean)])
+  const [name, setName] = useState(() => suggestName(node.label || (comp && comp.title), taken, kind))
+  const [renameDraft, setRenameDraft] = useState(path || '')
+  const shareable = kind === 'service' ? shareableServiceFiles(doc, catalog, node.id) : []
+
+  // makes the file (from its template unless it exists) and names it on the part; both halves change together
+  const attach = (target) => {
+    const r = attachFile(doc, catalog, files, node.id, target, templateFor(kind, judge))
+    if (r.error) return onNotice(r.error)
+    onNotice(null)
+    onChange(() => r.doc)
+    setFiles(() => r.files)
+    openFile(target)
+    return undefined
+  }
+  const rename = () => {
+    if (!path || renameDraft === path) return
+    const r = renameFile(doc, files, path, renameDraft)
+    if (r.error) {
+      onNotice(r.error)
+      setRenameDraft(path)
+      return
+    }
+    onNotice(null)
+    onChange(() => r.doc)
+    setFiles(() => r.files)
+    onRenamed(path, renameDraft)
+  }
+  const detach = () => {
+    const others = doc.nodes.some((n) => n.id !== node.id && n.file === path)
+    const text = files.files[path] || ''
+    // code the person wrote is not thrown away without asking; an untouched template is
+    if (!others && text.trim() !== '' && text !== templateFor(kind, judge) && !window.confirm(`Remove ${path}? The code in it is deleted.`)) return
+    const r = detachFile(doc, files, node.id)
+    onChange(() => r.doc)
+    setFiles(() => r.files)
+  }
+
+  // Moves this part to another service file. The file it leaves is dropped only if nothing was written in it (or another part
+  // still runs it); written code stays in the files, so a slip of the select cannot delete work.
+  const switchTo = (target) => {
+    const d = detachFile(doc, files, node.id)
+    const text = files.files[path] || ''
+    const written = text.trim() !== '' && text !== templateFor(kind, judge)
+    const a = attachFile(d.doc, catalog, written ? files : d.files, node.id, target, templateFor(kind, judge))
+    if (a.error) return onNotice(a.error)
+    onNotice(null)
+    onChange(() => a.doc)
+    setFiles(() => a.files)
+    openFile(target)
+    return undefined
+  }
+
+  if (!path) {
+    return (
+      <div className="card-code">
+        <p className="muted small">This part has no code yet. Its file starts from the problem's template.</p>
+        <label className="field">
+          File name
+          <input aria-label="File name" value={name} maxLength={44} spellCheck={false} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <button type="button" className="btn primary" onClick={() => attach(name)}>Create file</button>
+        {shareable.length > 0 && (
+          <label className="field">
+            Or run an existing service file
+            <select aria-label="Use an existing file" value="" onChange={(e) => e.target.value && attach(e.target.value)}>
+              <option value="">Choose a file</option>
+              {shareable.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+    )
+  }
+  const copies = doc.nodes.filter((n) => n.file === path).length
+  return (
+    <div className="card-code">
+      <label className="field">
+        File
+        <input
+          aria-label="File name"
+          value={renameDraft}
+          maxLength={44}
+          spellCheck={false}
+          onChange={(e) => setRenameDraft(e.target.value)}
+          onBlur={rename}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+      </label>
+      {copies > 1 && <p className="muted small">{copies} parts run this file, as copies of one service.</p>}
+      <div className="row">
+        <button type="button" className="btn primary" onClick={() => openFile(path)}>Open code</button>
+        <button type="button" className="btn ghost" onClick={detach}>Remove file</button>
+      </div>
+      {shareable.filter((p) => p !== path).length > 0 && (
+        <label className="field">
+          Switch to another service file
+          <select
+            aria-label="Use an existing file"
+            value=""
+            onChange={(e) => e.target.value && switchTo(e.target.value)}
+          >
+            <option value="">Choose a file</option>
+            {shareable.filter((p) => p !== path).map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
+      )}
+    </div>
+  )
+}
+
+// An outside service has no code of its own: the judge plays it with mocks, so this shows what each mock offers (read-only)
+const MockDocs = ({ judge }) => {
+  const list = judge && Array.isArray(judge.externals) ? judge.externals : []
+  if (list.length === 0) return <p className="muted small">This problem has no outside services to call.</p>
+  return (
+    <div className="card-docs">
+      <p className="muted small">The judge plays outside services with these mocks. Call one from a service with external("name").</p>
+      {list.map((e) => (
+        <p key={e.name}>
+          <code>external("{e.name}")</code>
+          <br />
+          <span className="small">{e.doc}</span>
+        </p>
+      ))}
+    </div>
+  )
+}
+
+export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, files, setFiles, judge, openFile, onRenamed }) => {
+  const [tab, setTab] = useState('description')
+  const node = doc.nodes.find((n) => n.id === nodeId)
+  if (!node) return null
+  const comp = catalog.byId.get(node.component)
+  const kind = catalog.fileKind(node.component)
+  const isSink = catalog.roleOf(node.component) === 'sink'
+  const path = typeof node.file === 'string' ? node.file : null
+  const copies = path ? doc.nodes.filter((n) => n.file === path).length : 0
+  const tabs = [
+    { id: 'description', label: 'Description' },
+    { id: 'settings', label: 'Settings' },
+    ...(kind ? [{ id: 'code', label: 'Code' }] : isSink ? [{ id: 'mocks', label: 'Mock docs' }] : []),
+  ]
+  const apply = makeApply(onChange, onNotice)
+  const clients = judge && Array.isArray(judge.clients) ? judge.clients : []
+  return (
+    <div className="settings part-panel" data-testid="part-card">
+      <h4 title={cardTitle(node, comp ? comp.title : node.component, copies, path)}>{cardTitle(node, comp ? comp.title : node.component, copies, path)}</h4>
+      <div className="card-tabs" role="tablist" aria-label="Part card">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`card-tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="card-body" role="tabpanel">
+        {tab === 'description' && <DescriptionBox nodeId={node.id} files={files} setFiles={setFiles} />}
+        {tab === 'settings' && <NodeFields doc={doc} node={node} catalog={catalog} apply={apply} onRemove={onRemove} clients={clients} />}
+        {tab === 'code' && kind && <CodeTab doc={doc} node={node} catalog={catalog} kind={kind} files={files} setFiles={setFiles} judge={judge} onChange={onChange} onNotice={onNotice} openFile={openFile} onRenamed={onRenamed} />}
+        {tab === 'mocks' && <MockDocs judge={judge} />}
+      </div>
+    </div>
+  )
+}
+
