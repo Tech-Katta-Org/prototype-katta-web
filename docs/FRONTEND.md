@@ -95,7 +95,12 @@ The pages and routes of the basic frontend stay: Home, Problems, Articles, Artic
 
 | Left | Middle | Right |
 |---|---|---|
-| Logo (home), **☰ Problem List** (opens the drawer of every problem with ticks and difficulty, as built), **‹ ›** (previous / next from `nav`), **⤮** (a random unsolved problem) | **▶ Run**, **⇪ Submit** (Submit needs sign-in; signed out, it opens sign-in and keeps the work) | **Layout** (reset the panels), **Settings** (§8), **Timer** (off by default; a stopwatch when on), **Streak** (from `/me/stats`), account |
+| Logo (home), **☰ list name** (the button shows the name of the list the reader came from, "All problems" by default, and opens the drawer of every problem with ticks and difficulty, as built), **‹ ›** (previous / next from `nav`), **⤮** (a random unsolved problem) | **▶ Run**, **⇪ Submit** in green (Submit needs sign-in; signed out, it opens sign-in and keeps the work), **Notes** (the reader's own notes on this problem, open question 7) | **Layout** (reset the panels), **Settings** (§8), **Timer** (off by default; a stopwatch when on), **Streak** (from `/me/stats`), account, or **Log in** when signed out |
+
+LeetCode's middle group, checked on 2026-12-17 against the owner's screenshot of the desktop page, is Debug, Run,
+Submit, Notes and AI. We leave out **Debug**, because our Run already shows each request's path through the parts
+(§7.2), and **AI**, because a helper that writes the design would give the answer away (owner, 13 Dec: no solutions
+or hints). LeetCode's Premium button has no counterpart.
 
 Shortcuts: **Ctrl/Cmd + '** runs, **Ctrl/Cmd + Enter** submits, **Ctrl/Cmd + S** saves now (and shows "Saved").
 They are listed in Settings.
@@ -104,6 +109,8 @@ They are listed in Settings.
 
 - **Tabs:** Description | Answer | Submissions, and after a Submit a **Result** tab (§7.3). LeetCode's Editorial and
   Solutions are left out (owner, 13 Dec: no solutions or hints). Answer is the written answer, which already exists.
+  At the right end of the tab bar, as on LeetCode, are **full size** (the panel fills the page until pressed again)
+  and **collapse** (the panel folds to a thin strip at the edge; §4.1).
 - **Description**, top to bottom:
   - the title with its number, and on the right **Accepted** (from the submissions, `JUDGE.md` §9.2) or the
     reader's own Solved / Attempted mark;
@@ -112,7 +119,9 @@ They are listed in Settings.
   - the **contract table** from `GET /problems/:slug/judge`: each function with its caller, traffic share and
     latency target. A function no service file defines yet is red, and it turns black as soon as one does (checked in
     the browser from the files, without a run);
-  - folding sections for "Read first" articles and similar problems (`links`).
+  - at the bottom, one folding row each, closed by default and opened with ⌄ as on LeetCode: **Topics**, **Read
+    first** (the articles) and **Similar problems** (`links`). LeetCode's Companies, Hints and Discussion rows have
+    no counterpart (no hints, and comments are not planned).
 - **Under the description:** the solve rate, the same way LeetCode shows "Accepted 25,258 / 74.9K, Acceptance Rate
   33.7%". This is open question 5.
 - **Footer:** the Solved tick (the existing menu: Attempted / Solved / clear), Share (copies the link), and the save
@@ -323,7 +332,8 @@ Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling o
 - **The look is tech.katta.cc's:**
   - its type (Instrument Sans, Source Serif 4 for long text, Geist Mono for code) and its page colours;
   - the six part colours;
-  - light and dark themes, following the system until the reader picks one.
+  - light and dark themes, following the system until the reader picks one. (LeetCode's default is dark; we follow
+    the system, as tech.katta.cc does.)
 - **Settings:**
   - theme;
   - editor font size;
@@ -414,6 +424,9 @@ New for files:
    now.
 6. **Later: your own test cases**, as LeetCode's Testcase tab allows (up to 8). For us that would mean writing a
    scenario's steps and expected results. That fits after Submit works.
+7. **Notes.** LeetCode keeps a private note per problem behind its Notes button. Ours would be plain text saved with
+   the workspace (§9), which needs one more field in the API. Recommended: take it in F6, kept in the browser at first,
+   and add the field when it's wanted on a second device. The other choice is to leave it out.
 
 ## 13. Order of work
 
