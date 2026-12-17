@@ -12,3 +12,4 @@
 | 2026-12-16 | outage-02-facebook-reel | https://www.instagram.com/reel/DhACWjNCtCd/ | 18092495006297843 |
 | 2026-12-16 | outage-03-aws-s3-reel | https://www.instagram.com/reel/DhAriqLh80w/ | 18081890744762549 |
 | 2026-12-17 | outage-04-knight-capital-reel | https://www.instagram.com/reel/DhCPCokshP-/ | 18129097906982766 |
+| 2026-12-17 | outage-04-knight-capital-reel | https://www.instagram.com/reel/DhCnJ6sy_GT/ | 18136591069691950 |
