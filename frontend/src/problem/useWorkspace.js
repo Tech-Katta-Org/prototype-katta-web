@@ -1,4 +1,4 @@
-// useWorkspace: one problem's canvas and answer, kept in React state, in localStorage and (signed in) on the server.
+// useWorkspace: one problem's canvas, answer and files, kept in React state, in localStorage and (signed in) on the server.
 // It is the glue between the pure rules (autosave.js, canvas/doc.js) and the page; it holds no rules of its own except
 // the order of things on load.
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -6,6 +6,7 @@ import * as api from '../api.js'
 import { onBeforeSignOut } from '../auth.jsx'
 import { createSaver, loadRetryDelay, planLoad } from '../autosave.js'
 import { emptyDoc, fingerprint, normalise, saveableBytes, toSaveable, LIMITS } from '../canvas/doc.js'
+import { emptyFiles, filesFingerprint, forSave, checkFiles, normaliseFiles } from './files.js'
 import { clearLocal, markSaved, mergeDrafts, readLocal, remainingDraft, usableRecord, writeLocal } from './local.js'
 
 // slug -> the flush of the page just left (see cleanup); a page for the same slug waits for it before reading storage
@@ -16,6 +17,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
   const [phase, setPhase] = useState('loading')
   const [canvas, setCanvasState] = useState(emptyDoc)
   const [answer, setAnswerState] = useState('')
+  const [files, setFilesState] = useState(emptyFiles)
   const [status, setStatus] = useState({ state: 'saved', message: '' })
   const [conflict, setConflict] = useState(null)
   // everything the callbacks need lives in one mutable object per (slug, user), so a late answer from an earlier page
@@ -29,10 +31,11 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       saver: null, // created only after the server's copy has been read (see loadServer)
       canvas: emptyDoc(),
       answer: '',
+      files: emptyFiles(),
       // a half counts as a local copy only when this device changed it and the server has not confirmed it yet
-      edited: { canvas: false, answer: false },
-      versions: { canvas: 0, answer: 0 },
-      bases: { canvas: '', answer: '' },
+      edited: { canvas: false, answer: false, files: false },
+      versions: { canvas: 0, answer: 0, files: 0 },
+      bases: { canvas: '', answer: '', files: '' },
       retry: null,
       attempts: 0,
       dead: false,
@@ -56,11 +59,13 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       const merged = mergeDrafts(account, anon, Boolean(userId))
       ctx.canvas = merged.canvas ? normalise(merged.canvas) : emptyDoc()
       ctx.answer = merged.answer
+      ctx.files = merged.files ? normaliseFiles(merged.files) : emptyFiles()
       ctx.edited = merged.edited
       ctx.versions = merged.versions
       ctx.bases = merged.bases
 
-      const serializers = { canvas: (doc) => fingerprint(doc, catalog), answer: (t) => t }
+      const serializers = { canvas: (doc) => fingerprint(doc, catalog), answer: (t) => t, files: filesFingerprint }
+      ctx.serializers = serializers
 
       // every edit and every confirmed save lands here first (localStorage before the server, API-DESIGN 3.3)
       const persist = () => {
@@ -69,11 +74,14 @@ export const useWorkspace = ({ slug, user, catalog }) => {
           user: userId,
           canvas: toSaveable(ctx.canvas, catalog),
           answer: ctx.answer,
+          files: ctx.files,
           edited: ctx.edited,
           canvasVersion: ctx.versions.canvas,
           answerVersion: ctx.versions.answer,
+          filesVersion: ctx.versions.files,
           canvasBase: ctx.bases.canvas,
           answerBase: ctx.bases.answer,
+          filesBase: ctx.bases.files,
         }, !userId)
       }
       ctx.persist = persist
@@ -82,6 +90,9 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         if (name === 'canvas') {
           ctx.canvas = value
           setCanvasState(value)
+        } else if (name === 'files') {
+          ctx.files = value
+          setFilesState(value)
         } else {
           ctx.answer = value
           setAnswerState(value)
@@ -91,6 +102,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
 
       setCanvasState(ctx.canvas)
       setAnswerState(ctx.answer)
+      setFilesState(ctx.files)
 
       if (!userId) {
         // Signed out: localStorage only, no requests; signing in later brings the draft through the same load rules.
@@ -122,6 +134,19 @@ export const useWorkspace = ({ slug, user, catalog }) => {
               },
               body: (text, version) => JSON.stringify({ answer: text, version }),
             },
+            files: {
+              serialize: serializers.files,
+              send: async (doc, version, opts) => {
+                // only notes of parts still on the canvas go up (JUDGE.md 9.1), and a copy over the limits is explained here
+                // in the server's words instead of becoming a 413 that retries nothing
+                const toSend = forSave(doc, ctx.canvas)
+                const tooBig = checkFiles(toSend)
+                if (tooBig) throw new api.ApiError(413, tooBig)
+                const res = await api.putFiles(slug, toSend, version, opts)
+                return { value: normaliseFiles(res.files.doc), version: res.files.version }
+              },
+              body: (doc, version) => JSON.stringify({ files: forSave(doc, ctx.canvas), version }),
+            },
           },
           onStatus: (s) => !ctx.dead && setStatus(s),
           onSaved: (name, value, version, replaced, savedSerialized, sentSerialized) => {
@@ -132,7 +157,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
               // the record takes the server's copy as the live page does, and when they do not a remounted page has moved on and
               // the record is left alone.
               const rec = readLocal(slug)
-              const current = rec ? (name === 'canvas' ? (rec.canvas ? serializers.canvas(normalise(rec.canvas)) : '') : rec.answer) : null
+              const current = rec ? (name === 'canvas' ? (rec.canvas ? serializers.canvas(normalise(rec.canvas)) : '') : name === 'files' ? filesFingerprint(rec.files) : rec.answer) : null
               const stored = name === 'canvas' ? toSaveable(value, catalog) : value
               const next = markSaved(rec, userId, name, { version, sent: sentSerialized, saved: savedSerialized, value: stored }, current)
               if (next) writeLocal(slug, next)
@@ -150,10 +175,13 @@ export const useWorkspace = ({ slug, user, catalog }) => {
             // the 409 carries the server's current copy of both halves (null if it was deleted); only the half that
             // conflicted is recorded, so the choice never touches the other one
             const ws = err.body && err.body.workspace
+            // updatedAt is when that copy was saved, shown in the question so the person can tell which is newer (spec 9)
             const entry =
               name === 'canvas'
-                ? { value: ws && ws.canvas.doc ? normalise(ws.canvas.doc) : emptyDoc(), version: ws ? ws.canvas.version : 0 }
-                : { value: ws ? ws.answer.text : '', version: ws ? ws.answer.version : 0 }
+                ? { value: ws && ws.canvas.doc ? normalise(ws.canvas.doc) : emptyDoc(), version: ws ? ws.canvas.version : 0, updatedAt: ws ? ws.canvas.updatedAt : null }
+                : name === 'files'
+                  ? { value: ws && ws.files && ws.files.doc ? normaliseFiles(ws.files.doc) : emptyFiles(), version: ws && ws.files ? ws.files.version : 0, updatedAt: ws && ws.files ? ws.files.updatedAt : null }
+                  : { value: ws ? ws.answer.text : '', version: ws ? ws.answer.version : 0, updatedAt: ws ? ws.answer.updatedAt : null }
             setConflict((c) => ({ ...(c || {}), [name]: entry }))
           },
           // the api module has already told the header; the page re-initialises as signed out
@@ -191,16 +219,25 @@ export const useWorkspace = ({ slug, user, catalog }) => {
             value: workspace ? workspace.answer.text : '',
             version: workspace ? workspace.answer.version : 0,
             empty: !workspace || workspace.answer.text === '',
+            updatedAt: workspace ? workspace.answer.updatedAt : null,
+          },
+          // a row saved before the files half existed has none; it reads as an untouched half, never as an error
+          files: {
+            value: workspace && workspace.files && workspace.files.doc ? normaliseFiles(workspace.files.doc) : emptyFiles(),
+            version: workspace && workspace.files ? workspace.files.version : 0,
+            empty: !(workspace && workspace.files && workspace.files.doc),
+            updatedAt: workspace && workspace.files ? workspace.files.updatedAt : null,
           },
         }
+        server.canvas.updatedAt = workspace ? workspace.canvas.updatedAt : null
         const plan = planLoad({
-          local: { value: { canvas: ctx.canvas, answer: ctx.answer }, edited: ctx.edited, versions: ctx.versions, bases: ctx.bases },
+          local: { value: { canvas: ctx.canvas, answer: ctx.answer, files: ctx.files }, edited: ctx.edited, versions: ctx.versions, bases: ctx.bases },
           server,
           serializers,
         })
         ctx.saver = makeSaver()
         const pending = {}
-        for (const name of ['canvas', 'answer']) {
+        for (const name of Object.keys(serializers)) {
           const p = plan[name]
           ctx.versions[name] = p.version
           ctx.bases[name] = p.base
@@ -209,7 +246,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
           ctx.saver.init(name, p.init)
           if (p.hold) {
             ctx.saver.holdForConflict(name)
-            pending[name] = p.conflict
+            pending[name] = { ...p.conflict, updatedAt: server[name].updatedAt }
           }
         }
         persist()
@@ -221,6 +258,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         else clearLocal(slug, true)
         setCanvasState(ctx.canvas)
         setAnswerState(ctx.answer)
+        setFilesState(ctx.files)
         if (Object.keys(pending).length > 0) setConflict(pending)
         setPhase('ready')
       }
@@ -263,7 +301,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     // signing out ends the session, so what is waiting must be saved first
     const offBeforeSignOut = onBeforeSignOut(() =>
       // without a saver (the first load failed) nothing could have been sent, so any edit made here is unsaved
-      ctx.saver ? ctx.saver.flush() : { unsaved: ctx.edited.canvas || ctx.edited.answer },
+      ctx.saver ? ctx.saver.flush() : { unsaved: ctx.edited.canvas || ctx.edited.answer || ctx.edited.files },
     )
 
     return () => {
@@ -312,6 +350,19 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     if (ctx.saver) ctx.saver.edit('answer', text)
   }, [])
 
+  // the files half: one document of every file and every part's description, saved as a whole with its own version
+  const setFiles = useCallback((updater) => {
+    const ctx = ctxRef.current
+    if (!ctx || ctx.dead || !ctx.persist) return
+    const next = typeof updater === 'function' ? updater(ctx.files) : updater
+    if (next === ctx.files) return
+    ctx.files = next
+    ctx.edited.files = true
+    setFilesState(next)
+    ctx.persist()
+    if (ctx.saver) ctx.saver.edit('files', next)
+  }, [])
+
   // ---- the person's choice after a conflict: it applies only to the halves that are in conflict ----
   const resolveConflict = useCallback(
     (choice) => {
@@ -326,7 +377,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         } else {
           ctx.adopt(name, server.value)
           ctx.versions[name] = server.version
-          ctx.bases[name] = name === 'canvas' ? fingerprint(server.value, catalog) : server.value
+          ctx.bases[name] = ctx.serializers[name](server.value)
           ctx.edited[name] = false
           ctx.saver.useServer(name, { value: server.value, version: server.version })
         }
@@ -355,16 +406,18 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       }
     }
     clearLocal(ctx.slug, !ctx.userId)
-    ctx.edited = { canvas: false, answer: false }
-    ctx.versions = { canvas: 0, answer: 0 }
-    ctx.bases = { canvas: '', answer: '' }
+    ctx.edited = { canvas: false, answer: false, files: false }
+    ctx.versions = { canvas: 0, answer: 0, files: 0 }
+    ctx.bases = { canvas: '', answer: '', files: '' }
     const blank = emptyDoc()
     ctx.canvas = blank
     ctx.answer = ''
+    ctx.files = emptyFiles()
     setCanvasState(blank)
     setAnswerState('')
+    setFilesState(ctx.files)
     setConflict(null)
-    if (ctx.saver) ctx.saver.reset({ canvas: { value: blank, version: 0 }, answer: { value: '', version: 0 } })
+    if (ctx.saver) ctx.saver.reset({ canvas: { value: blank, version: 0 }, answer: { value: '', version: 0 }, files: { value: ctx.files, version: 0 } })
   }, [])
 
   // Ctrl/Cmd + S (FRONTEND.md 4.2): send what is waiting now instead of after the 2 s pause; signed out there is no server, so it only reports the local copy
@@ -373,5 +426,5 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     return ctx && ctx.saver ? ctx.saver.flush() : Promise.resolve()
   }, [])
 
-  return { phase, canvas, answer, setCanvas, setAnswer, status, conflict, resolveConflict, startOver, saveNow, signedIn: Boolean(userId) }
+  return { phase, canvas, answer, files, setCanvas, setAnswer, setFiles, status, conflict, resolveConflict, startOver, saveNow, signedIn: Boolean(userId) }
 }

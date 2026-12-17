@@ -1,7 +1,7 @@
 // ProblemPage: the LeetCode-style page (FRONTEND.md 4): a top bar and three panels, the problem on the left, the design top right and the console
 // bottom right. It owns the page-level state (run result, selection, drawer, tabs); useLayout owns where the panels are, the workspace hook owns the
 // drawing and the answer, and the canvas components own their gestures.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { STATUS_TEXT } from '../autosave.js'
 import { toSaveable } from '../canvas/doc.js'
@@ -16,6 +16,11 @@ import { useProgress } from '../progress.jsx'
 import { DifficultyChip, ErrorBox, Loading, Tick, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
+import { Contract } from './Contract.jsx'
+import { FilePane } from './FilePane.jsx'
+import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
+import { filesDiffer, partsWithFiles } from './files.js'
+import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
 import { Panel } from './Panel.jsx'
@@ -85,14 +90,32 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   )
 }
 
-// The choice after a conflict (a 409, or a different copy found on load): which half differs is named, so it is clear what is at stake.
-const ConflictDialog = ({ conflict, onChoose }) => (
+// "12 Dec, 14:05" for the moment a server copy was saved, so the person can tell which copy is newer; empty when the server did not say
+const savedAt = (iso) => {
+  const d = iso ? new Date(iso) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+}
+const HALF_NAME = { canvas: 'drawing', answer: 'written answer', files: 'code' }
+
+// The choice after a conflict (a 409, or a different copy found on load): each half that differs is named with when the saved copy
+// was saved, and for the code which files differ, so it is clear what is at stake. Code is never overwritten without this question.
+const ConflictDialog = ({ conflict, localFiles, onChoose }) => (
   <div className="modal-wrap" role="dialog" aria-modal="true" aria-label="Conflict">
     <div className="modal">
       <h3>This problem was changed somewhere else</h3>
-      <p>
-        The saved copy of your {Object.keys(conflict).join(' and ')} is different from the one on this device. Which one do you want to keep?
-      </p>
+      <p>The saved copy is different from the one on this device. Which one do you want to keep?</p>
+      <ul className="conflict-list">
+        {Object.entries(conflict).map(([name, c]) => {
+          const when = savedAt(c.updatedAt)
+          const differ = name === 'files' ? filesDiffer(localFiles, c.value) : []
+          return (
+            <li key={name}>
+              Your {HALF_NAME[name]}{when ? `: the saved copy is from ${when}` : ''}
+              {differ.length > 0 && <> (differs in <strong>{differ.join(', ')}</strong>)</>}
+            </li>
+          )
+        })}
+      </ul>
       <div className="modal-actions">
         <button className="btn primary" onClick={() => onChoose('mine')}>Keep this device's copy</button>
         <button className="btn" onClick={() => onChoose('saved')}>Use the saved copy</button>
@@ -134,7 +157,6 @@ const LEFT_TABS = [
   { id: 'answer', label: 'Answer' },
   { id: 'submissions', label: 'Submissions' },
 ]
-const DESIGN_TABS = [{ id: 'canvas', label: 'Canvas' }]
 const CONSOLE_TABS = [
   { id: 'testcase', label: 'Testcase' },
   { id: 'result', label: 'Test Result' },
@@ -152,6 +174,45 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const [drawer, setDrawer] = useState(false)
   const [run, setRun] = useState({ phase: 'idle' })
   const [badgeKey, setBadgeKey] = useState(0)
+  // ---- files (FRONTEND.md 6): the judge file (contract, templates), the open file tabs and which files were edited since the last save ----
+  // a problem with no judge file yet answers 404; the page then simply has no contract table and empty templates
+  const judgeQ = useAsync(() => api.getJudge(slug).then((r) => r.judge, () => null), [slug])
+  const judge = judgeQ.data || null
+  const [tabs, setTabs] = useState(initialTabs)
+  const [jump, setJump] = useState(null)
+  const [touched, setTouched] = useState(() => new Set())
+  const openFile = useCallback((path, line) => {
+    setTabs((s) => openTab(s, path))
+    // a line asks for the cursor and a flash there; opening from the card does not
+    setJump(line ? { path, line, n: Date.now() } : null)
+  }, [])
+  const onRenamed = useCallback((from, to) => setTabs((s) => renameTab(s, from, to)), [])
+  const onEdited = useCallback((path) => setTouched((s) => (s.has(path) ? s : new Set(s).add(path))), [])
+  // a file that is gone (Start over, the server's copy, a removed file) must not leave a tab on nothing
+  useEffect(() => {
+    setTabs((s) => pruneTabs(s, (p) => Object.hasOwn(ws.files.files, p)))
+  }, [ws.files.files])
+  // the dots mean "edited and not yet saved": they clear when the save lands (signed out there is no server, so no dot ever shows)
+  useEffect(() => {
+    if (ws.status.state === 'saved') setTouched((s) => (s.size === 0 ? s : new Set()))
+  }, [ws.status.state])
+  const fileErrors = useMemo(() => Object.fromEntries(tabs.open.map((p) => [p, scan(ws.files.files[p] || '').errors.length > 0])), [tabs.open, ws.files.files])
+  const designTabs = useMemo(
+    () => [
+      { id: CANVAS, label: 'Canvas' },
+      ...tabs.open.map((p) => ({
+        id: p,
+        label: p,
+        title: p,
+        error: fileErrors[p],
+        dirty: touched.has(p) && ws.status.state !== 'saved' && ws.status.state !== 'local',
+        onClose: () => setTabs((s) => closeTab(s, p)),
+      })),
+    ],
+    [tabs.open, fileErrors, touched, ws.status.state],
+  )
+  // the files held by compute parts: what the contract table looks in
+  const servicePaths = useMemo(() => partsWithFiles(ws.canvas, catalog).filter((p) => p.kind === 'service' && p.path).map((p) => p.path), [ws.canvas, catalog])
   // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
   const history = useRef(hist.emptyHistory())
   const [, bump] = useState(0)
@@ -222,7 +283,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
   }, [ws.status.state])
 
   const confirmStartOver = () => {
-    if (window.confirm('Start over? This clears your canvas and your answer, here and on the server.')) {
+    if (window.confirm('Start over? This clears your canvas, your answer and your code, here and on the server.')) {
       // the document is replaced wholesale, so nothing earlier can be stepped back to
       history.current = hist.emptyHistory()
       void ws.startOver()
@@ -277,6 +338,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
                 <Blocks blocks={s.blocks} />
               </section>
             ))}
+            <Contract judge={judge} files={ws.files} servicePaths={servicePaths} />
             {problem.topics.length > 0 && (
               <Fold title="Topics">
                 <TopicChips topics={problem.topics} />
@@ -328,15 +390,20 @@ const ProblemBody = ({ slug, data, catalog }) => {
           <Panel
             {...panelProps('design')}
             title="Design"
-            tabs={DESIGN_TABS}
-            active="canvas"
-            onTab={() => {}}
+            tabs={designTabs}
+            active={tabs.active}
+            onTab={(id) => setTabs((s) => selectTab(s, id))}
             actions={<button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>}
           >
-            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas">
+            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, openFile, onRenamed }} />}
             </div>
+            {tabs.active !== CANVAS && (
+              <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
+                <FilePane key={tabs.active} path={tabs.active} files={ws.files} setFiles={ws.setFiles} doc={ws.canvas} catalog={catalog} judge={judge} status={ws.status} jump={jump} onEdited={onEdited} />
+              </div>
+            )}
           </Panel>
 
           <Divider axis="v" boxRef={rightRef} value={layout.v} onChange={lay.setV} label="Resize the console" disabled={narrow || !canDragV(layout, full)} hidden={Boolean(full)} />
@@ -353,7 +420,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
       </div>
 
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}
-      {ws.conflict && <ConflictDialog conflict={ws.conflict} onChoose={(choice) => {
+      {ws.conflict && <ConflictDialog conflict={ws.conflict} localFiles={ws.files} onChoose={(choice) => {
         history.current = hist.emptyHistory()
         ws.resolveConflict(choice)
       }} />}

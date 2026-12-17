@@ -116,10 +116,15 @@ export const putArticleRead = (slug) => request('PUT', `/v1/me/progress/articles
 export const putProblemStatus = (slug, status) => request('PUT', `/v1/me/progress/problems/${slugPath(slug)}`, { body: { status } })
 export const deleteProgress = (kind, slug) => request('DELETE', `/v1/me/progress/${kind}/${slugPath(slug)}`)
 
-// ---- the problem workspace (two halves with their own versions) ----
+// ---- the problem workspace (three halves with their own versions) ----
 export const getWorkspace = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/workspace`)
 export const putCanvas = (slug, canvas, version, opts) =>
   request('PUT', `/v1/me/problems/${slugPath(slug)}/workspace/canvas`, { body: { canvas, version }, ...opts })
 export const putAnswer = (slug, answer, version, opts) =>
   request('PUT', `/v1/me/problems/${slugPath(slug)}/workspace/answer`, { body: { answer, version }, ...opts })
+// the files half: { language, files: {path: text}, notes: {nodeId: text} } with its own version (JUDGE.md 9.1)
+export const putFiles = (slug, files, version, opts) =>
+  request('PUT', `/v1/me/problems/${slugPath(slug)}/workspace/files`, { body: { files, version }, ...opts })
+// the problem's judge file: contract functions, clients, externals and the file templates (public, cached by the browser)
+export const getJudge = (slug) => request('GET', `/v1/problems/${slugPath(slug)}/judge`)
 export const deleteWorkspace = (slug) => request('DELETE', `/v1/me/problems/${slugPath(slug)}/workspace`)

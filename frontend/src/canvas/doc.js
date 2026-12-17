@@ -19,6 +19,10 @@ export const LIMITS = {
   // 63 KB: the server's cap on the saved canvas, chosen so the whole request fits a keepalive fetch (64 KB)
   bytes: 64 * 1024 - 1024,
 }
+// the judge's file path (JUDGE.md 9.1) and client id; repeated here because the browser cannot load the API's models, and a test
+// runs toSaveable output through the same patterns
+export const FILE_PATH_REGEX = /^[a-z][a-z0-9_]{0,40}\.py$/
+export const APP_REGEX = /^[a-z][a-z0-9_]{0,31}$/
 export const GROUP_KINDS = ['region', 'zone', 'network', 'subnet', 'group']
 export const ID_REGEX = /^[A-Za-z0-9_-]{1,32}$/
 
@@ -153,6 +157,14 @@ export const removeEdge = (doc, from, to) => {
 
 // ---- editing details ----
 
+// sets a key, or removes it for null, so an unset field is absent (the saved form has no nulls)
+const withoutKey = (item, key, value) => {
+  const next = { ...item }
+  if (value === null) delete next[key]
+  else next[key] = value
+  return next
+}
+
 // text fields: cut to the server's length, and an empty string means "no label" (the key is left out, like the server's copy)
 const withLabel = (item, label, max) => {
   const { label: _old, ...rest } = item
@@ -167,6 +179,19 @@ const withParent = (item, parent) => {
 export const setNodeLabel = (doc, id, label) => ({
   doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? withLabel(n, label, LIMITS.nodeLabel) : n)) },
 })
+
+// Names the file that holds a part's code (null clears it). Only a pattern check here: which parts may have a file, and which
+// may share one, is the card's rule (files.js) and the server's compile check, and toSaveable drops a file on a part without one.
+export const setNodeFile = (doc, id, path) => {
+  if (path !== null && !FILE_PATH_REGEX.test(path)) return fail(doc, 'A file name is lower case letters, digits and _, starts with a letter and ends in .py.')
+  return { doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? withoutKey(n, 'file', path) : n)) } }
+}
+
+// Names which of the problem's clients a client part is (null clears it); the judge file lists the client ids
+export const setNodeApp = (doc, id, app) => {
+  if (app !== null && !APP_REGEX.test(app)) return fail(doc, 'That is not a client of this problem.')
+  return { doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? withoutKey(n, 'app', app) : n)) } }
+}
 
 export const setNodeParent = (doc, id, parent) => {
   if (parent && !groupById(doc, parent)) return fail(doc, 'That group does not exist.')
@@ -317,6 +342,10 @@ export const toSaveable = (doc, catalog) => {
     if (n.parent !== undefined) out.parent = n.parent
     const props = cleanProps(n.props, catalog.propsOf(n.component))
     if (props) out.props = props
+    // the judge's two fields, in the server's order after props; kept only where the server accepts them (a file on a part
+    // that has none, or an app on a non-client, would make the whole canvas a 400)
+    if (typeof n.file === 'string' && FILE_PATH_REGEX.test(n.file) && catalog.fileKind && catalog.fileKind(n.component)) out.file = n.file
+    if (typeof n.app === 'string' && APP_REGEX.test(n.app) && catalog.blockOf && catalog.blockOf(n.component) === 'client') out.app = n.app
     nodes.push(out)
   }
 

@@ -8,6 +8,7 @@ import { Icon } from '../shell/icons.jsx'
 import { Canvas3D } from './Canvas3D.jsx'
 import { CanvasEditor } from './CanvasEditor.jsx'
 import { ViewToggle } from './ViewToggle.jsx'
+import { PartCard } from './PartCard.jsx'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
 
@@ -31,7 +32,8 @@ const AddGroup = ({ onAdd }) => {
   )
 }
 
-export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history }) => {
+// `fileApi` is the files half and what the part card needs from it: { files, setFiles, judge, openFile, onRenamed }
+export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi }) => {
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
   const hostRef = useRef(null)
   const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
@@ -136,8 +138,10 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
           {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.result : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
-          {/* the settings stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
-          {selection && tool !== 'connect' && <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} />}
+          {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
+          {selection && tool !== 'connect' && (selection.type === 'node'
+            ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} {...fileApi} />
+            : <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} />)}
         </div>
       </div>
     </div>

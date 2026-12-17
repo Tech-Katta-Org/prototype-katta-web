@@ -166,3 +166,59 @@
 .node.status-hot .node-box { stroke: var(--warn-fill); stroke-width: 0.35; }
 .node.status-overloaded .node-box { stroke: var(--alert-fill); stroke-width: 0.4; }
 .node.selected .node-box { stroke: var(--accent); stroke-width: 0.35; }
+
+/* ---------- file tabs, the part card and the editor (FRONTEND.md 4.4, 6.1, 6.3) ---------- */
+/* a closable tab: the tab and its × share one frame, so they read as one tab; the dots say unsaved (accent) or a compile error (red) */
+.tab-pair { flex: none; display: inline-flex; align-items: center; border-radius: 6px; }
+.tab-pair.on { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.tab-pair .tab { padding-right: 4px; box-shadow: none; background: transparent; display: inline-flex; align-items: center; gap: 6px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-close { width: 22px; height: 22px; margin-right: 3px; border: 0; border-radius: 4px; background: transparent; color: var(--ink-3); font-size: 16px; line-height: 1; cursor: pointer; }
+.tab-close:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
+.tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.tab-dot.dirty { background: var(--accent); }
+.tab-dot.error { background: var(--alert-fill); }
+
+/* the part card floats where the settings did, a little wider for its tabs; the title is the label, then the file name */
+.part-panel { width: 300px; max-width: 88%; padding: 8px 0 0; display: flex; flex-direction: column; }
+.part-panel h4 { margin: 4px 14px 6px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.card-tab { flex: none; padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-3); font-size: 13px; font-weight: 600; cursor: pointer; }
+.card-tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+.card-body { padding: 10px 14px 14px; overflow: auto; }
+.card-body textarea { width: 100%; resize: vertical; font: inherit; }
+.card-code .row { display: flex; gap: 8px; margin: 8px 0; }
+.card-docs code { font-family: var(--mono); font-size: 12px; }
+
+/* a file tab: toolbar, the editor filling the rest, the status line under it */
+.file-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.file-toolbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
+.file-toolbar .lang { height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 13px; }
+.file-toolbar .file-name { font-family: var(--mono); }
+.file-toolbar .icon-btn.on { background: var(--accent-soft); }
+.file-note { flex: none; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--sunken); max-height: 40%; overflow: auto; }
+.file-note textarea { width: 100%; resize: vertical; font: inherit; }
+.file-editor { flex: 1; min-height: 0; position: relative; }
+.file-editor .code-host, .file-editor .cm-editor { height: 100%; }
+.file-loading { padding: 12px; }
+.file-status { flex: none; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 4px 12px; border-top: 1px solid var(--line); background: var(--sunken); color: var(--ink-3); }
+.file-status .error { color: var(--alert); }
+.file-status .warn { color: var(--warn); }
+
+/* the colours of the syntax classes (@lezer/highlight's classHighlighter) follow the theme through the tokens, so dark needs no second set */
+.tok-keyword, .tok-bool, .tok-null, .tok-operatorKeyword { color: var(--accent-ink); font-weight: 600; }
+.tok-string, .tok-string2 { color: var(--ok); }
+.tok-number { color: var(--warn); }
+.tok-comment { color: var(--ink-3); font-style: italic; }
+.tok-meta, .tok-definition.tok-variableName { color: var(--lilac-edge); }
+.tok-function.tok-variableName, .tok-function.tok-propertyName { color: var(--accent-ink); }
+.tok-propertyName { color: var(--ink-2); }
+
+/* the contract table in the description: a function no service file defines yet is red, and turns normal as soon as one does */
+.contract { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 16px; }
+.contract th { text-align: left; color: var(--ink-3); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line-2); }
+.contract td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.contract code { font-family: var(--mono); font-size: 12px; }
+.contract .missing { color: var(--alert); }
+.contract .missing code { color: var(--alert); }
+.conflict-list { margin: 8px 0; padding-left: 18px; }
+.conflict-list li { margin: 4px 0; }

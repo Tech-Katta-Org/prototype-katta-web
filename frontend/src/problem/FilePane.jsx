@@ -1,0 +1,105 @@
+// FilePane: the body of a file tab (FRONTEND.md 4.4, 6.3): the toolbar (language, Note, Format, Reset to template), the editor and
+// the status line. Parse errors and wiring warnings are computed here from the text and the canvas, so they update as the person
+// types and as arrows are drawn, with no run. The editor itself is a lazy chunk.
+import { Suspense, lazy, useMemo, useRef, useState } from 'react'
+import { STATUS_TEXT } from '../autosave.js'
+import { Icon } from '../shell/icons.jsx'
+import { completionInfo, completionSource } from './completions.js'
+import { DescriptionBox } from './DescriptionBox.jsx'
+import { FILE_LIMITS, byteSize, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
+import { formatWhitespace, scan, definedFunctions } from './python-check.js'
+import { buildLayout, wiringProblems } from './wiring.js'
+
+const Editor = lazy(() => import('./Editor.jsx'))
+
+export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited }) => {
+  const text = Object.hasOwn(files.files, path) ? files.files[path] : ''
+  const [cursor, setCursor] = useState({ line: 1, col: 1 })
+  const [notice, setNotice] = useState(null)
+  const [showNote, setShowNote] = useState(false)
+  const parts = partsOfPath(doc, catalog, path)
+  const kind = kindOfPath(doc, catalog, path)
+
+  // the tokenizer runs on the text once per change, shared by the diagnostics and the SDK-call checks
+  const scanned = useMemo(() => scan(text), [text])
+  const layout = useMemo(() => buildLayout(doc, catalog), [doc, catalog])
+  const externals = useMemo(() => new Set(judge && judge.externals ? judge.externals.map((e) => e.name) : []), [judge])
+  const diagnostics = useMemo(() => {
+    const errors = scanned.errors.map((e) => ({ ...e, severity: 'error' }))
+    const wiring = wiringProblems({ path, calls: scanned.calls, layout, externals }).map((w) => ({ ...w, severity: 'warning' }))
+    return [...errors, ...wiring]
+  }, [scanned, layout, externals, path])
+
+  // read on each keystroke through a ref, so the editor is built once and still sees the newest parts and files
+  const completionRef = useRef(null)
+  completionRef.current = (context) => completionSource(completionInfo({ judge, parts: partsWithFiles(doc, catalog), defined: definedFunctions(text) }), context)
+
+  const change = (raw) => {
+    const { text: clean, removed } = stripControl(raw)
+    setNotice(removed > 0 ? `Removed ${removed} hidden control character${removed === 1 ? '' : 's'}; the judge does not accept them.` : null)
+    onEdited(path)
+    setFiles((f) => ({ ...f, files: { ...f.files, [path]: clean } }))
+  }
+  const format = () => {
+    const next = formatWhitespace(text)
+    if (next === text) return setNotice('Nothing to tidy.')
+    setNotice(null)
+    onEdited(path)
+    setFiles((f) => ({ ...f, files: { ...f.files, [path]: next } }))
+  }
+  const reset = () => {
+    const template = templateFor(kind, judge)
+    if (text !== template && !window.confirm('Reset this file to its template? Your code in it is replaced.')) return
+    setNotice(null)
+    onEdited(path)
+    setFiles((f) => ({ ...f, files: { ...f.files, [path]: template } }))
+  }
+
+  const bytes = byteSize(text)
+  const over = bytes > FILE_LIMITS.fileBytes
+  const errors = diagnostics.filter((d) => d.severity === 'error').length
+  const warnings = diagnostics.length - errors
+  return (
+    <div className="file-pane">
+      <div className="file-toolbar">
+        {/* one language for now (the judge reads Python only, JUDGE.md 12); a select so the second language is a new option, not a new control */}
+        <select className="lang" aria-label="Language" value="python" onChange={() => {}} disabled title="Python is the only language for now">
+          <option value="python">Python</option>
+        </select>
+        <span className="muted small file-name">{path}</span>
+        <span className="grow" />
+        <button type="button" className={`icon-btn sm ${showNote ? 'on' : ''}`} onClick={() => setShowNote(!showNote)} aria-pressed={showNote} aria-label="Note" title="Note: describe this part">
+          <Icon name="note" size={16} />
+        </button>
+        <button type="button" className="icon-btn sm" onClick={format} aria-label="Format" title="Format: tidy the spaces (never moves your code)">
+          <Icon name="braces" size={16} />
+        </button>
+        <button type="button" className="icon-btn sm" onClick={reset} aria-label="Reset to template" title="Reset to template">
+          <Icon name="reset" size={16} />
+        </button>
+      </div>
+      {showNote && (
+        <div className="file-note">
+          {parts.length === 0 && <p className="muted small">No part on the canvas runs this file, so there is nothing to describe.</p>}
+          {parts.map((p) => (
+            <DescriptionBox key={p.node.id} nodeId={p.node.id} files={files} setFiles={(u) => { onEdited(path); setFiles(u) }} label={`Description of ${p.node.label || p.node.id}`} />
+          ))}
+        </div>
+      )}
+      <div className="file-editor">
+        <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
+          <Editor value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
+        </Suspense>
+      </div>
+      <div className="file-status small" data-testid="file-status">
+        <span>Ln {cursor.line}, Col {cursor.col}</span>
+        <span>·</span>
+        <span className={`save save-${status.state}`}>{STATUS_TEXT[status.state]}</span>
+        {errors > 0 && <span className="error">{errors} {errors === 1 ? 'error' : 'errors'}</span>}
+        {warnings > 0 && <span className="warn">{warnings} {warnings === 1 ? 'warning' : 'warnings'}</span>}
+        {over && <span className="error">Over {FILE_LIMITS.fileBytes / 1024} KB: this file will not save</span>}
+        {notice && <span className="muted" role="status">{notice}</span>}
+      </div>
+    </div>
+  )
+}
