@@ -367,5 +367,11 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     if (ctx.saver) ctx.saver.reset({ canvas: { value: blank, version: 0 }, answer: { value: '', version: 0 } })
   }, [])
 
-  return { phase, canvas, answer, setCanvas, setAnswer, status, conflict, resolveConflict, startOver, signedIn: Boolean(userId) }
+  // Ctrl/Cmd + S (FRONTEND.md 4.2): send what is waiting now instead of after the 2 s pause; signed out there is no server, so it only reports the local copy
+  const saveNow = useCallback(() => {
+    const ctx = ctxRef.current
+    return ctx && ctx.saver ? ctx.saver.flush() : Promise.resolve()
+  }, [])
+
+  return { phase, canvas, answer, setCanvas, setAnswer, status, conflict, resolveConflict, startOver, saveNow, signedIn: Boolean(userId) }
 }

@@ -1,8 +1,8 @@
-// CanvasTab: the Canvas tab's layout and the small amount of state around the editor (selection, notices, the add-group form).
+// CanvasTab: the Canvas tab's layout and the small amount of state around the editor (notices, the add-group form). The selection is owned by the page,
+// because the run results now live in the console panel and a click on an issue there must select a part here.
 import { useCallback, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { CanvasEditor } from './CanvasEditor.jsx'
-import { RunPanel } from './RunPanel.jsx'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
 
@@ -26,8 +26,7 @@ const AddGroup = ({ onAdd }) => {
   )
 }
 
-export const CanvasTab = ({ doc, onChange, catalog, run }) => {
-  const [selection, setSelection] = useState(null)
+export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection }) => {
   const [notice, setNotice] = useState(null)
 
   // Delete and Backspace remove the selection, except while typing in a field (Backspace edits text there)
@@ -87,7 +86,6 @@ export const CanvasTab = ({ doc, onChange, catalog, run }) => {
           <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.result : null} onNotice={setNotice} />
           {selection && <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} />}
         </div>
-        <RunPanel run={run} doc={doc} onSelect={setSelection} />
       </div>
     </div>
   )
