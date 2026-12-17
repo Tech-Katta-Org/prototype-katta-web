@@ -28,8 +28,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   }, [world, system])
   // status colours and labels follow the run result and the names; the speed is 0 because moving dots are the Traffic view (spec 5.5), which arrives with the judge
   useEffect(() => {
-    const states = toStates(doc, run && run.phase === 'done' ? run.result : null)
-    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, run && run.phase === 'done' ? run.result : null), speed: 0 })
+    const states = toStates(doc, run && run.phase === 'done' ? run.overlay : null)
+    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, run && run.phase === 'done' ? run.overlay : null), speed: 0 })
   }, [world, doc.nodes, catalog, run]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     world.setSelected(toSelected(selection))

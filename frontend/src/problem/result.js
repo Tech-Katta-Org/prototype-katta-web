@@ -1,0 +1,137 @@
+// How a judge result becomes what the console and the canvas show (FRONTEND.md 7.2 and 5.5). Pure functions of the result, so the colours, the stage row, the
+// differing fields and the "nothing of a hidden test is shown" rule are unit-tested without a browser.
+
+// Why a table of tones and not a switch in the component: FRONTEND.md 7.2 fixes which verdict is which colour, and a test pins the table.
+const TONES = {
+  Accepted: 'ok',
+  'Wrong Answer': 'bad',
+  'Runtime Error': 'bad',
+  'Time Limit Exceeded': 'bad',
+  'Memory Limit Exceeded': 'bad',
+  'Compile Error': 'bad',
+  'Wiring Error': 'bad',
+  "Doesn't Scale": 'warn',
+  'Not Fault Tolerant': 'warn',
+  'Judge Timeout': 'muted',
+  'Judge Error': 'muted',
+  'Design Checked': 'info',
+}
+// a verdict this build does not know is grey, never green: an unknown word must not look like success
+export const toneOf = (verdict) => TONES[verdict] || 'muted'
+
+export const STAGES = ['Compile', 'Wiring', 'Correctness', 'Scale']
+
+// The stage row: for each stage, 'pass', 'fail' or 'none' (not reached, or not judged). Read from the verdict and the stage the judge stopped at (JUDGE.md 7.1).
+export const stagesOf = (result) => {
+  const none = ['none', 'none', 'none', 'none']
+  if (!result || result.stage === 'canvas') return none
+  const wrongCode = ['Wrong Answer', 'Runtime Error', 'Time Limit Exceeded', 'Memory Limit Exceeded'].includes(result.verdict)
+  let states
+  if (result.verdict === 'Compile Error') states = ['fail', 'none', 'none', 'none']
+  else if (result.verdict === 'Wiring Error') states = ['pass', 'fail', 'none', 'none']
+  else if (wrongCode) states = ['pass', 'pass', 'fail', 'none']
+  else if (result.stage === 'scale') states = ['pass', 'pass', 'pass', 'fail']
+  else if (result.verdict === 'Accepted') states = ['pass', 'pass', 'pass', result.scale && result.scale.tests && result.scale.tests.length ? 'pass' : 'none']
+  else return none
+  return states
+}
+
+// Why this rebuilds every row: a result must never show anything of a hidden test but its title and status (JUDGE.md 7.2). Run never runs one, but this is the
+// one place the console reads results through, so a hidden row can never leak its message, diff or log whatever sent it.
+export const visibleRows = (result) =>
+  ((result && result.results) || []).map((r) => (r.hidden ? { id: r.id, title: r.title, status: r.status, hidden: true } : r))
+
+export const failedRow = (result) => visibleRows(result).find((r) => r.status === 'failed' && !r.hidden) || null
+
+// ---- output against expected, with the differing fields highlighted ----
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+// Why not ===: values are JSON, so objects and lists compare by content
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// the judge's matchers in an expected value ("$str", "$any"): the diff cannot tell whether they matched, so they are never highlighted as different on their own
+const isMatcher = (v) => typeof v === 'string' && v.startsWith('$')
+
+// Lines for one side: one per field when the value is an object, else a single line. `other` is the other side, to mark the fields that differ.
+export const fieldLines = (value, other) => {
+  if (!isObj(value)) return [{ key: null, text: JSON.stringify(value), differs: !isMatcher(value) && !same(value, other) }]
+  return Object.keys(value).map((key) => {
+    const mine = value[key]
+    const theirs = isObj(other) ? other[key] : undefined
+    const differs = !isObj(other) || !(key in other) || (!isMatcher(mine) && !isMatcher(theirs) && !same(mine, theirs))
+    return { key, text: JSON.stringify(mine), differs }
+  })
+}
+
+// Why: a call that ended in a UserError the test did not expect has its own wording from the judge; a field-by-field diff of {"error": ...} against the
+// expected record would hide that sentence (FRONTEND.md 7.2)
+export const isUnexpectedUserError = (failure) =>
+  !!failure && isObj(failure.got) && 'error' in failure.got && !(isObj(failure.expected) && 'error' in failure.expected)
+
+// ---- the reader's files and lines ----
+
+// A place in a file as the judge reports it: { file, line }, or [file, line] on a wrong answer's `at`
+export const placeOf = (at) => {
+  if (Array.isArray(at) && typeof at[0] === 'string' && Number.isInteger(at[1])) return { file: at[0], line: at[1] }
+  if (at && typeof at.file === 'string' && Number.isInteger(at.line)) return { file: at.file, line: at.line }
+  return null
+}
+
+// The last frame of a traceback is where the reader's code stopped
+export const lastPlace = (traceback) => (traceback && traceback.length ? placeOf(traceback[traceback.length - 1]) : null)
+
+// Why 64 KB: the server cuts a log there (JUDGE.md 7.2), so the console shows the same text; the cut is said, not silent
+const LOG_LIMIT = 64 * 1024
+export const clipLog = (log) => (typeof log === 'string' && log.length > LOG_LIMIT ? `${log.slice(0, LOG_LIMIT)}\n… (cut at 64 KB)` : log || '')
+
+// ---- the scale figures ----
+
+export const percent = (busy) => `${Math.round(busy * 100)} %`
+
+// The scale tests of a result, by kind, so the console shows the peak load, the stress score and the failure tests in their own blocks
+export const scaleBlocks = (result) => {
+  const tests = (result && result.scale && result.scale.tests) || []
+  return { load: tests.filter((t) => t.kind === 'load'), stress: tests.filter((t) => t.kind === 'stress'), failure: tests.filter((t) => t.kind === 'failure') }
+}
+
+// ---- the canvas overlay (FRONTEND.md 5.5) ----
+
+// Why 0.7: the judge's own "under 70 %" band (JUDGE.md 8.3.1) is where a part stops being comfortable, so that is where it turns amber
+const HOT = 0.7
+const statusOfBusy = (busy) => (busy >= 1 ? 'overloaded' : busy >= HOT ? 'hot' : 'ok')
+
+// What the canvas draws after a Run, in the shape the editors already read (nodes by id with a status and a utilisation, arrows, clients), plus `missing`: the
+// arrows a Wiring Error says are not there, as [from, to] pairs. A failed part is coral ('overloaded' is the engine's word for the coral look), a part that is
+// busy at the peak amber, a healthy one green.
+export const overlayOf = (result, doc) => {
+  const ids = new Set(doc.nodes.map((n) => n.id))
+  const nodes = {}
+  const missing = []
+  const flag = (id) => {
+    if (ids.has(id)) nodes[id] = { ...(nodes[id] || {}), status: 'overloaded' }
+  }
+  if (!result || result.stage === 'canvas') return { nodes, edges: [], clients: {}, missing }
+
+  // the figures of the peak, when the design got as far as the scale stage
+  const peak = scaleBlocks(result).load[0]
+  if (peak && Array.isArray(peak.parts) && !(result.scale && result.scale.bands)) {
+    for (const p of peak.parts) if (ids.has(p.part) && Number.isFinite(p.busy)) nodes[p.part] = { status: statusOfBusy(p.busy), utilisation: p.busy }
+  }
+  // the parts the judge names: a scale failure's parts, a wiring error's two parts and its missing arrow
+  for (const id of result.parts || []) flag(id)
+  for (const e of result.errors || []) {
+    // Why the message is read too: a wiring error found while a test ran (wiring_runtime) names the parts the same way but is only a missing arrow when it says so
+    const noArrow = e.code === 'wiring_arrow' || (e.code === 'wiring_runtime' && /there is no arrow/.test(e.message || ''))
+    // one pair is listed once however many lines of code make the call: the arrow is drawn once
+    if (noArrow && Array.isArray(e.parts) && ids.has(e.parts[0]) && ids.has(e.parts[1]) && !missing.some(([a, b]) => a === e.parts[0] && b === e.parts[1])) missing.push([e.parts[0], e.parts[1]])
+    if (result.verdict === 'Wiring Error') for (const id of e.parts || []) flag(id)
+    // a compile error is in one file, and the parts that run that file are where it shows
+    if (result.verdict === 'Compile Error' && e.file) for (const n of doc.nodes) if (n.file === e.file) flag(n.id)
+  }
+  // a failed test: the parts that run the file where the code stopped
+  const failed = failedRow(result)
+  if (failed && failed.failure) {
+    const place = lastPlace(failed.failure.error && failed.failure.error.traceback) || placeOf(failed.failure.at)
+    if (place) for (const n of doc.nodes) if (n.file === place.file) flag(n.id)
+  }
+  return { nodes, edges: [], clients: {}, missing }
+}

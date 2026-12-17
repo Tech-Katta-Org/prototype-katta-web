@@ -82,7 +82,41 @@
 .note { margin: 0; padding: 4px 12px; background: var(--sunken); color: var(--ink-3); }
 .canvas-pane { display: flex; flex-direction: column; }
 .canvas-pane .canvas-tab { flex: 1; min-height: 0; }
-.panel-console .run-panel { max-height: none; border: 0; padding: 0; background: none; }
+
+/* ---------- Test Result (FRONTEND.md 7.2) ---------- */
+/* the verdict's colour is its tone: green accepted, red broken, amber a design that works but does not scale, grey the judge's own trouble, blue "design checked" */
+.result { display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.result h3 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+.result h4 { margin: 4px 0; font-size: 0.95rem; }
+.result h5 { margin: 4px 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.result .verdict { display: flex; align-items: baseline; gap: 12px; }
+.result .verdict .count { color: var(--ink-3); font-size: 0.85rem; }
+.result .tone-ok h3 { color: var(--ok); }
+.result .tone-bad h3 { color: var(--alert); }
+.result .tone-warn h3 { color: var(--warn); }
+.result .tone-muted h3 { color: var(--ink-3); }
+.result .tone-info h3 { color: var(--accent); }
+.result .msg { margin: 0; }
+.result .stages { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0; padding: 0; color: var(--ink-3); }
+.result .st-pass { color: var(--ok); }
+.result .st-fail { color: var(--alert); }
+.result .loc { font: inherit; font-family: var(--mono); font-size: 0.82rem; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.result .errlist, .result .tests, .result .trace, .result .fns { margin: 0; padding-left: 18px; }
+.result .tests { list-style: none; padding-left: 0; }
+.result .t-failed { color: var(--alert); }
+.result .failed { border-left: 3px solid var(--alert-fill); padding-left: 10px; }
+.result .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.result .out { margin: 0; padding: 6px 8px; background: var(--sunken); border-radius: 6px; font-family: var(--mono); font-size: 0.8rem; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.result .fl.differs { background: var(--alert-soft); color: var(--alert); display: block; }
+.result .fl.differs::before { content: '≠ '; }
+.result .k { color: var(--ink-3); }
+.result .log { max-height: 200px; }
+.result .figs { border-collapse: collapse; }
+.result .figs td { padding: 1px 12px 1px 0; }
+.result .figs .hot td { color: var(--alert); }
+.result .bad-text { color: var(--alert); }
+.result .hints summary { cursor: pointer; }
+@media (max-width: 599px) { .result .sides { grid-template-columns: 1fr; } }
 
 /* ---------- narrow screens: one scrolling column, problem then design then console (4.1) ---------- */
 @media (max-width: 899px) {
@@ -222,3 +256,6 @@
 .contract .missing code { color: var(--alert); }
 .conflict-list { margin: 8px 0; padding-left: 18px; }
 .conflict-list li { margin: 4px 0; }
+
+/* the missing arrow of a Wiring Error: dashed so it reads as 'not there yet' and coral like the parts it joins */
+.edge-missing { stroke: var(--alert-fill); stroke-width: 0.22; stroke-dasharray: 0.6 0.5; fill: none; }

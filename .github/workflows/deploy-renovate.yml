@@ -29,6 +29,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned prototype-katta-api commit
+        # Run's judge core is bundled from that commit (FRONTEND.md 2), so the hosted build and the tested one judge the same way
+        id: api
+        working-directory: .
+        run: |
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out prototype-katta-api at that commit
+        # persist-credentials false: nothing later in the job needs to push
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: yashbhoomkar/prototype-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          path: _api
+          persist-credentials: false
       - name: Check the Cloudflare token exists
         # fail first, with a clear message, instead of after the build with wrangler's less helpful authentication error
         env:
@@ -46,10 +60,14 @@ jobs:
         # npm ci installs exactly the lockfile, so the deployed build is the one that was tested
         run: npm ci
       - name: Unit tests
-        # a broken rule (autosave, canvas document, paths) stops the deploy before anything is uploaded
+        # a broken rule (autosave, canvas document, paths, the judge's verdicts in the browser bundle) stops the deploy before anything is uploaded
+        env:
+          API_DIR: ${{ github.workspace }}/_api
         run: npm test
       - name: Build for /p/renovate/
-        # sets the path prefix and the API address (https://renovate-api.katta.cc), leaves out the dev sign-in, writes dist/
+        # sets the path prefix and the API address (https://renovate-api.katta.cc), leaves out the dev sign-in, bundles the judge core and Pyodide, writes dist/
+        env:
+          API_DIR: ${{ github.workspace }}/_api
         run: npm run build:renovate
       - name: Deploy
         # uploads dist/ as the prototype-renovate Worker; the route to it already exists

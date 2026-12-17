@@ -3,6 +3,7 @@
 import { cpSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { bundleJudge } from './judge-bundle.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -12,6 +13,9 @@ process.env.VITE_BASE = '/p/renovate/'
 process.env.VITE_API_BASE = process.env.VITE_API_BASE ?? 'https://renovate-api.katta.cc'
 // The dev sign-in must not exist in a hosted build, even if a local .env switches it on.
 process.env.VITE_DEV_SIGNIN = ''
+
+// Run's judge core, component data and Pyodide, from the API commit in .api-ref (fails the build when the API checkout is missing, FRONTEND.md 2)
+await bundleJudge()
 
 // start clean so a file removed from the app cannot linger in what gets uploaded
 rmSync(`${root}/dist`, { recursive: true, force: true })

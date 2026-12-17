@@ -60,5 +60,8 @@ jobs:
           API_DIR: ${{ github.workspace }}/_api
         run: npm run test:contract
       - name: Production build
+        # bundles the judge core from the pinned API checkout (npm run build runs dev/judge-bundle.mjs first) and fails when it is missing
         working-directory: frontend
+        env:
+          API_DIR: ${{ github.workspace }}/_api
         run: npm run build
