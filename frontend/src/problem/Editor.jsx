@@ -8,7 +8,7 @@ import { python } from '@codemirror/lang-python'
 import { bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { lintGutter, lintKeymap, setDiagnostics } from '@codemirror/lint'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
-import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state'
+import { Compartment, EditorState, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { classHighlighter } from '@lezer/highlight'
 
@@ -28,7 +28,8 @@ const flashField = StateField.define({
 
 // The colours come from CSS (the .tok-* classes and the --* tokens), so the light and dark themes need no second editor theme.
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--card)', color: 'var(--ink)' },
+  // the size is the reader's setting (Settings, F6), passed to the host as a CSS variable, so a change needs no editor rebuild and no reconfigure
+  '&': { height: '100%', fontSize: 'var(--code-size, 13px)', backgroundColor: 'var(--card)', color: 'var(--ink)' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.55', overflow: 'auto' },
   '.cm-content': { caretColor: 'var(--ink)', padding: '8px 0' },
   '.cm-gutters': { backgroundColor: 'var(--sunken)', color: 'var(--ink-3)', border: 'none', borderRight: '1px solid var(--line)' },
@@ -58,19 +59,25 @@ const toLint = (doc, d) => {
 //   diagnostics                 [{ line, col, end, message, severity }]
 //   completionRef               { current: (context) => CompletionResult | null }, read on each keystroke so the lists stay current
 //   jump                        { line, n }: moves the cursor to a line when `n` changes
-export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label }) {
+//   fontSize                    the reader's editor font size in px (Settings)
+//   vim                         true for Vim keys (Settings); its code is a separate chunk, fetched only when this is first true
+export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, fontSize = 13, vim = false }) {
   const host = useRef(null)
   const viewRef = useRef(null)
   const callbacks = useRef({ onChange, onCursor })
   callbacks.current = { onChange, onCursor }
   // the last text this editor itself produced: a `value` equal to it is our own echo and must not be written back
   const own = useRef(value)
+  // Why a compartment: the Vim keys can be switched on and off in Settings while the file is open, without losing the text, the cursor or the undo history
+  const vimSlot = useRef(new Compartment())
 
   useEffect(() => {
     const language = new Compartment()
     const state = EditorState.create({
       doc: value,
       extensions: [
+        // highest precedence, as the Vim package asks: its keys must see a key before the default keymap does
+        Prec.high(vimSlot.current.of([])),
         lineNumbers(),
         highlightActiveLineGutter(),
         history(),
@@ -115,6 +122,23 @@ export default function Editor({ value, onChange, onCursor, diagnostics, complet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Vim keys on or off. The package is imported only when asked for, so a reader who never turns Vim on never downloads it.
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view) return undefined
+    let live = true
+    if (!vim) {
+      view.dispatch({ effects: vimSlot.current.reconfigure([]) })
+      return undefined
+    }
+    import('@replit/codemirror-vim').then((m) => {
+      if (live && viewRef.current) viewRef.current.dispatch({ effects: vimSlot.current.reconfigure(m.vim()) })
+    }, () => {})
+    return () => {
+      live = false
+    }
+  }, [vim])
+
   // text changed from outside (Format, Reset to template, a pasted control character removed): replace the document
   useEffect(() => {
     const view = viewRef.current
@@ -142,5 +166,5 @@ export default function Editor({ value, onChange, onCursor, diagnostics, complet
     return () => clearTimeout(t)
   }, [jump])
 
-  return <div className="code-host" ref={host} data-testid="code-editor" />
+  return <div className="code-host" ref={host} data-testid="code-editor" style={{ '--code-size': `${fontSize}px` }} />
 }

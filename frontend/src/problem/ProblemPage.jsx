@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { STATUS_TEXT } from '../autosave.js'
-import { toSaveable } from '../canvas/doc.js'
+import { normalise, toSaveable } from '../canvas/doc.js'
 import * as hist from '../canvas/history.js'
 import { selectionExists } from '../canvas/scene3d.js'
 import { Blocks } from '../Blocks.jsx'
@@ -21,12 +21,15 @@ import { CanvasTab } from './CanvasTab.jsx'
 import { Contract } from './Contract.jsx'
 import { FilePane } from './FilePane.jsx'
 import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
-import { filesDiffer, partsWithFiles } from './files.js'
+import { filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js'
 import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
 import { Panel } from './Panel.jsx'
+import { ResultTab } from './ResultTab.jsx'
+import { SubmissionsTab } from './SubmissionsTab.jsx'
 import { TestResult } from './TestResult.jsx'
+import { useSubmit } from './useSubmit.js'
 import { overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
@@ -35,12 +38,13 @@ import { useWorkspace } from './useWorkspace.js'
 
 const MAX_ANSWER = 50000
 const STATUS_LABEL = { attempted: 'Attempted', solved: 'Solved' }
+// the judge's Accepted wins over the hand tick in the badge's word (FRONTEND.md 7.3: "Accepted shown everywhere")
 
 // The badge with its menu (Attempted / Solved / clear). The status comes from the one-problem progress route, and the
 // shared progress copy is updated too so the lists tick without a refetch.
 const ProgressBadge = ({ slug, refreshKey }) => {
   const { user } = useAuth()
-  const { setLocal } = useProgress()
+  const { progress, setLocal } = useProgress()
   const [status, setStatus] = useState(null)
   const [open, setOpen] = useState(false)
   const [problem, setProblem] = useState('')
@@ -59,6 +63,7 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   }, [slug, user, refreshKey])
 
   if (!user) return <span className="badge muted" title="Sign in to track progress">Not tracked</span>
+  const accepted = Boolean(progress.accepted[slug])
 
   const choose = async (next) => {
     setOpen(false)
@@ -78,8 +83,8 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   }
   return (
     <span className="menu-wrap">
-      <button className={`badge ${status ? `badge-${status}` : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-        {STATUS_LABEL[status] || 'Not started'} ▾
+      <button className={`badge ${accepted ? 'badge-solved' : status ? `badge-${status}` : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
+        {accepted ? 'Accepted' : STATUS_LABEL[status] || 'Not started'} ▾
       </button>
       {open && (
         <div className="menu" role="menu">
@@ -155,9 +160,11 @@ const Fold = ({ title, children }) => (
   </details>
 )
 
+// Result is where Submit shows its progress and verdict (FRONTEND.md 7.3); Submissions is the history of them (7.4)
 const LEFT_TABS = [
   { id: 'description', label: 'Description' },
   { id: 'answer', label: 'Answer' },
+  { id: 'result', label: 'Result' },
   { id: 'submissions', label: 'Submissions' },
 ]
 const CONSOLE_TABS = [
@@ -168,7 +175,7 @@ const CONSOLE_TABS = [
 const ProblemBody = ({ slug, data, catalog }) => {
   const { problem, nav, links } = data
   const { user } = useAuth()
-  const { progress } = useProgress()
+  const { progress, setAccepted } = useProgress()
   const ws = useWorkspace({ slug, user, catalog })
   const lay = useLayout()
   const [leftTab, setLeftTab] = useState('description')
@@ -284,6 +291,44 @@ const ProblemBody = ({ slug, data, catalog }) => {
       if (current()) setRun({ phase: 'error', error: err })
     }
   }
+  // ---- Submit (FRONTEND.md 7.3): the server judges what is saved, so the page saves first, sends, and follows the submission in the Result tab ----
+  // Why refs: the hook reads the newest design and Accepted marks after its awaits (the save, the polls), when a render's own copies would be stale.
+  const filesRef = useRef(ws.files)
+  filesRef.current = ws.files
+  const acceptedRef = useRef(progress.accepted)
+  acceptedRef.current = progress.accepted
+  const submission = useSubmit({
+    slug,
+    signedIn: ws.signedIn,
+    saveNow: ws.saveNow,
+    read: () => ({ canvas: toSaveable(canvasRef.current, catalog), files: forSave(filesRef.current, canvasRef.current) }),
+    known: () => acceptedRef.current,
+    // the server also ticks the problem solved on its first Accepted, so the badge is read again
+    onAccepted: (s) => {
+      setAccepted(slug, s.finishedAt)
+      setBadgeKey((k) => k + 1)
+    },
+  })
+  // Showing a submission's progress means the left panel must be on screen, as revealConsole does for a Run
+  const revealResult = () => {
+    setLeftTab('result')
+    if (!lay.narrow && lay.layout.folded.problem) lay.fold('problem')
+    if (lay.full && lay.full !== 'problem') lay.toggleFullSize(lay.full)
+  }
+  const doSubmit = () => {
+    if (submission.pending) return
+    revealResult()
+    void submission.submit()
+  }
+  // Restore this version (FRONTEND.md 7.4): after asking, the stored canvas and files become the current work and are saved. It goes through `edit`, so the canvas can be stepped back.
+  const restoreVersion = (s) => {
+    if (!window.confirm('Restore this version? It replaces your current canvas and code. Undo brings the canvas back; your current code is replaced.')) return
+    edit(() => normalise(s.canvas))
+    ws.setFiles(normaliseFiles(s.files))
+    setSelection(null)
+    setTabs((t) => selectTab(t, CANVAS))
+    void ws.saveNow()
+  }
   // a step back can remove the part that is selected; the settings panel must not keep editing it
   useEffect(() => {
     if (!selectionExists(ws.canvas, selection)) setSelection(null)
@@ -333,7 +378,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
         signedIn={ws.signedIn}
         canRun={ws.phase === 'ready'}
         running={run.phase === 'loading' || run.phase === 'running'}
+        submitting={submission.pending}
         onRun={doRun}
+        onSubmit={doSubmit}
         onSave={() => void ws.saveNow()}
         onUndo={undo}
         onRedo={redo}
@@ -387,8 +434,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
             <textarea aria-label="Your answer" placeholder="Write your design here" value={ws.answer} maxLength={MAX_ANSWER} onChange={(e) => ws.setAnswer(e.target.value)} />
             <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
           </div>
+          <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
+            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} />
+          </div>
           <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
-            <p className="muted">{ws.signedIn ? 'Your submissions will be listed here once the judge is in.' : 'Sign in to see your submissions here.'}</p>
+            <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
           </div>
           {/* the footer stays in view under every tab: progress, share and whether the work is safe */}
           <div className="panel-foot">

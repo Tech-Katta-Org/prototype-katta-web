@@ -1,6 +1,7 @@
 // TestResult: what the console shows after a Run (FRONTEND.md 7.2): the verdict, the stage row, the failed visible test with its output against what was
 // expected, compile and wiring errors with links to the line, the scale figures, and the hints folded. The same result also draws on the canvas (result.js overlayOf).
 import { Loading } from '../ui.jsx'
+import { hiddenSummary } from './submit.js'
 import { STAGES, clipLog, failedRow, fieldLines, isUnexpectedUserError, percent, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from './result.js'
 
 const MARK = { pass: '✓', fail: '✗', none: '·' }
@@ -106,9 +107,10 @@ const ErrorList = ({ errors, nodeIds, nameOf, onOpenFile, onSelect, files }) => 
   </ul>
 )
 
-const FnLine = ({ f }) => (
+// Why two shapes: a Run knows the latency in ms; a Submit has only the band (the figure would leak what the hidden inputs do, JUDGE.md 5.5), so it says within or over the target
+const FnLine = ({ f, bands }) => (
   <li>
-    <code>{f.name}</code>: {f.latencyMs === null || f.latencyMs === undefined ? 'overloaded' : `${f.latencyMs} ms`} against {f.targetMs} ms{' '}
+    <code>{f.name}</code>: {bands ? (f.within ? 'within' : 'over') : f.latencyMs === null || f.latencyMs === undefined ? 'overloaded' : `${f.latencyMs} ms`} {bands ? 'the target of' : 'against'} {f.targetMs} ms{' '}
     <span className={f.within ? 'ok-text' : 'bad-text'}>{f.within ? '✓' : '✗ over'}</span>
   </li>
 )
@@ -116,8 +118,15 @@ const FnLine = ({ f }) => (
 // the figures of the scale stage. Run shows them exactly and says they are an estimate (Submit shows bands); a result in bands shows the bands only.
 const Scale = ({ result, nameOf }) => {
   const { scale } = result
-  const { load, stress, failure } = scaleBlocks(result)
-  if (!scale || (!load.length && !stress.length && !failure.length)) return null
+  const all = scaleBlocks(result)
+  // Why hidden scale tests are set apart: a Submit shows only their title, status and band message (JUDGE.md 8.6), so they have no parts, no headroom and no first part to break
+  const load = all.load.filter((t) => !t.hidden)
+  const stress = all.stress.filter((t) => !t.hidden)
+  const failure = all.failure.filter((t) => !t.hidden)
+  const hiddenTests = [...all.load, ...all.stress, ...all.failure].filter((t) => t.hidden)
+  if (!scale || (!load.length && !stress.length && !failure.length && !hiddenTests.length)) return null
+  // the part that breaks first: the stress test's own, else the name the stored score keeps for it
+  const firstBreak = (t) => (t.firstToBreak ? `${t.firstToBreak.name || t.firstToBreak.part}${t.firstToBreak.side ? ` (${t.firstToBreak.side})` : ''}` : (scale.score && scale.score.bottleneck) || '')
   return (
     <section className="scale" data-testid="scale">
       <h4>Scale</h4>
@@ -135,13 +144,13 @@ const Scale = ({ result, nameOf }) => {
               ))}
             </tbody>
           </table>
-          {t.functions && t.functions.length > 0 && <ul className="fns">{t.functions.map((f) => <FnLine key={f.name} f={f} />)}</ul>}
+          {t.functions && t.functions.length > 0 && <ul className="fns">{t.functions.map((f) => <FnLine key={f.name} f={f} bands={scale.bands} />)}</ul>}
         </div>
       ))}
       {stress.map((t) => (
         <p key={t.id} className="small">
-          Stress: holds {t.atLeastMax ? 'at least ' : ''}
-          {t.headroom} × the peak ({Number(t.maxRps).toLocaleString()} requests a second){t.firstToBreak ? `; ${t.firstToBreak.name || t.firstToBreak.part} breaks first (${t.firstToBreak.side})` : ''}
+          Stress: {t.headroom > 0 ? <>holds {t.atLeastMax ? 'at least ' : ''}{t.headroom} × the peak ({Number(t.maxRps).toLocaleString()} requests a second)</> : 'holds less than the peak'}
+          {firstBreak(t) ? `; ${firstBreak(t)} breaks first` : ''}
           {t.status === 'failed' ? ' (failed)' : ''}
         </p>
       ))}
@@ -151,11 +160,19 @@ const Scale = ({ result, nameOf }) => {
           {t.status === 'failed' && t.message ? ` (${t.message})` : ''}
         </p>
       ))}
+      {hiddenTests.map((t) => (
+        <p key={t.id} className="small" data-testid="hidden-scale">
+          Hidden test {t.title}: <span className={t.status === 'passed' ? 'ok-text' : 'bad-text'}>{t.status}</span>
+          {t.status === 'failed' && t.message ? ` (${t.message})` : ''}
+        </p>
+      ))}
     </section>
   )
 }
 
-export const TestResult = ({ run, doc, files, onSelect, onOpenFile }) => {
+// `submitted` is the Result tab's reading of a stored submission (FRONTEND.md 7.3): the same layout as a Run, but the hidden tests are one line (all passed, the first failed
+// title, or not run) instead of rows, the count says "visible", and the figures are bands. Nothing here reads a hidden test's message: the server sends none (JUDGE.md 7.2).
+export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false }) => {
   if (run.phase === 'idle') return null
   if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}%</p></div>
   if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
@@ -164,7 +181,8 @@ export const TestResult = ({ run, doc, files, onSelect, onOpenFile }) => {
   const { result } = run
   const tone = toneOf(result.verdict)
   const stages = stagesOf(result)
-  const rows = visibleRows(result)
+  const rows = visibleRows(result).filter((r) => !(submitted && r.hidden))
+  const hidden = submitted ? hiddenSummary(result) : null
   const failed = failedRow(result)
   const nodeIds = new Set(doc.nodes.map((n) => n.id))
   const nameOf = (id) => {
@@ -179,8 +197,13 @@ export const TestResult = ({ run, doc, files, onSelect, onOpenFile }) => {
     <div className="result" data-testid="run-panel">
       <header className={`verdict tone-${tone}`}>
         <h3 data-testid="verdict">{result.verdict}</h3>
-        {result.total > 0 && <span className="count">{result.passed} / {result.total} tests</span>}
+        {result.total > 0 && <span className="count">{result.passed} / {result.total} {submitted ? 'visible tests' : 'tests'}</span>}
       </header>
+      {hidden && hidden.kind !== 'none' && (
+        <p className={`hidden-line hidden-${hidden.kind}`} data-testid="hidden-summary">
+          <span aria-hidden="true">{hidden.kind === 'passed' ? '✓' : hidden.kind === 'failed' ? '✗' : '·'}</span> {hidden.text}
+        </p>
+      )}
       {result.message && <p className="msg" data-testid="verdict-message">{result.message}</p>}
       <ol className="stages" aria-label="Stages">
         {STAGES.map((name, i) => (

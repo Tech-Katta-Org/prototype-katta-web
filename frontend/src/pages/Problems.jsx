@@ -13,8 +13,9 @@ const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]
 
 // ✓ solved, ◐ attempted, ○ nothing; "started" is work held on this device that the server has not been told about
 const MARKS = { solved: ['✓', 'Solved'], attempted: ['◐', 'Attempted'] }
-const StatusMark = ({ status, started }) => {
-  const [glyph, label] = MARKS[status] || ['○', started ? 'Started on this device' : 'Not started']
+// Why `accepted` changes the word and not the glyph: the judge's Accepted is a solved problem (the same tick), and the list says which kind of solved it is
+const StatusMark = ({ status, started, accepted }) => {
+  const [glyph, label] = accepted ? ['✓', 'Accepted'] : MARKS[status] || ['○', started ? 'Started on this device' : 'Not started']
   return <span className={`pmark pmark-${status || 'none'}`} role="img" aria-label={label} title={label}>{glyph}</span>
 }
 
@@ -62,7 +63,7 @@ export const Problems = () => {
               <li key={p.slug}>
                 {/* hover and focus start loading the problem page's code, so the click lands on a page that is mostly there */}
                 <Link className="lesson prow" to={`/problems/${encodeURIComponent(p.slug)}`} onPointerEnter={prefetchProblemPage} onFocus={prefetchProblemPage}>
-                  <StatusMark status={progress.problems[p.slug] && progress.problems[p.slug].status} started={started.has(p.slug)} />
+                  <StatusMark status={progress.problems[p.slug] && progress.problems[p.slug].status} accepted={Boolean(progress.accepted[p.slug])} started={started.has(p.slug)} />
                   <span className="l-n mono">{String(p.number).padStart(2, '0')}</span>
                   <span className="l-main"><b>{p.title}</b></span>
                   <span className="l-topics">{(p.topics || []).map((t) => <span className="chip" key={t}>{t}</span>)}</span>

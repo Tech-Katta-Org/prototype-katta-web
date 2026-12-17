@@ -30,7 +30,7 @@ export const Drawer = ({ current, onClose }) => {
         <ul className="rows compact">
           {(data || []).map((p) => (
             <li key={p.slug} className={p.slug === current ? 'current' : ''}>
-              <Tick status={progress.problems[p.slug]?.status} />
+              <Tick status={progress.problems[p.slug]?.status} accepted={Boolean(progress.accepted[p.slug])} />
               <Link to={`/problems/${encodeURIComponent(p.slug)}`} onClick={onClose} aria-current={p.slug === current ? 'page' : undefined}>
                 {problemLabel(p.number)} · {p.title}
               </Link>

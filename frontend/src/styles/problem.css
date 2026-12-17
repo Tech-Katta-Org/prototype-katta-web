@@ -259,3 +259,51 @@
 
 /* the missing arrow of a Wiring Error: dashed so it reads as 'not there yet' and coral like the parts it joins */
 .edge-missing { stroke: var(--alert-fill); stroke-width: 0.22; stroke-dasharray: 0.6 0.5; fill: none; }
+
+/* ---- F5: Submit, the Result tab and the Submissions tab ---- */
+/* the line about the hidden tests: a mark and words, never colour alone (FRONTEND.md 8) */
+.result .hidden-line { margin: 0; font-weight: 600; }
+.result .hidden-passed { color: var(--ok); }
+.result .hidden-failed { color: var(--alert); }
+.result .hidden-notrun { color: var(--ink-3); font-weight: 400; }
+.result-wait .state { font-size: 1.1rem; }
+/* the first Accepted: a card that settles in; the motion is dropped under reduced motion */
+.celebrate { border: 1px solid var(--ok); background: var(--ok-soft, color-mix(in srgb, var(--ok) 12%, transparent)); color: var(--ok); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.celebrate .muted { color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate { animation: celebrate-in 0.6s ease-out; }
+  @keyframes celebrate-in { from { transform: scale(0.96); opacity: 0; box-shadow: 0 0 0 0 var(--ok); } 60% { box-shadow: 0 0 0 10px transparent; } to { transform: none; opacity: 1; } }
+}
+.sub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sub-row { width: 100%; display: grid; grid-template-columns: minmax(7rem, 1.4fr) 1fr 1fr 1.2fr auto; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.sub-row:hover { border-color: var(--line-2); }
+.sub-verdict { font-weight: 700; }
+.sub-verdict.tone-ok { color: var(--ok); }
+.sub-verdict.tone-bad { color: var(--alert); }
+.sub-verdict.tone-warn { color: var(--warn); }
+.sub-verdict.tone-muted, .sub-verdict.tone-info { color: var(--ink-3); }
+.sub-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+.sub-canvas { margin: 0; padding-left: 18px; }
+.sub-file pre { margin: 4px 0 8px; padding: 8px; background: var(--sunken); border-radius: 6px; font-family: var(--mono); font-size: 0.8rem; overflow: auto; max-height: 280px; }
+
+/* ---- F6: settings, the timer, My notes and the canvas keyboard mode ---- */
+.modal.wide { width: min(640px, 92vw); max-width: none; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.modal-head h3 { margin: 0; }
+.settings-grid { display: grid; gap: 12px; margin-top: 10px; }
+.shortcut-list { margin: 0; display: grid; gap: 4px; }
+.shortcut-list > div { display: flex; justify-content: space-between; gap: 16px; }
+.shortcut-list dt { color: var(--ink-2); }
+.shortcut-list dd { margin: 0; }
+.shortcut-list kbd { font-family: var(--mono); font-size: 0.8rem; padding: 1px 6px; border: 1px solid var(--line-2); border-radius: 5px; background: var(--sunken); }
+.notes-box { width: 100%; min-height: 220px; resize: vertical; font: inherit; padding: 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--card); color: var(--ink); }
+.icon-btn.has-note { position: relative; }
+.icon-btn.has-note::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.timer { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; }
+.timer-face { min-width: 4ch; text-align: right; color: var(--ink-2); font-size: 0.85rem; }
+/* the keyboard list is only seen while a part in it has focus; it is always there for a screen reader */
+.kb-parts { position: absolute; left: 8px; top: 8px; z-index: 6; }
+.kb-parts ul { list-style: none; margin: 0; padding: 0; }
+.kb-parts li:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.kb-part { font: inherit; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--accent); background: var(--card); color: var(--ink); }
+.kb-parts .sr-only { position: absolute; }
