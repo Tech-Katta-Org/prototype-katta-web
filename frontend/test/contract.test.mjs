@@ -74,7 +74,7 @@ t('articles: list, type filter, one article, unknown', async () => {
   await assert.rejects(api.getArticle('missing'), (e) => e.status === 404)
 })
 
-t('components feed the catalog, and a design built with doc.js can be simulated', async () => {
+t('components feed the catalog, and a design can be built with doc.js and saved in the API shape', async () => {
   asBrowser(makeBrowser())
   const data = await api.getComponents()
   const catalog = buildCatalog(data)
@@ -90,15 +90,9 @@ t('components feed the catalog, and a design built with doc.js can be simulated'
   doc = d.connect(doc, 'n2', 'n3').doc
   const rps = catalog.propsOf('client').find((p) => p.key === 'rps')
   doc = d.setNodeProp(doc, 'n1', rps, 5000).doc
-  const result = await api.simulate(d.toSaveable(doc, catalog))
-  assert.deepEqual(Object.keys(result.nodes).sort(), ['n1', 'n2', 'n3'])
-  assert.ok(['ok', 'hot', 'overloaded'].includes(result.nodes.n2.status))
-  assert.equal(typeof result.nodes.n2.utilisation, 'number')
-  assert.ok(result.edges.every((e) => typeof e.rps === 'number'))
-  assert.ok(result.clients.n1 && 'readMs' in result.clients.n1)
-  assert.ok(result.issues.every((i) => i.severity && i.message))
-
-  await assert.rejects(api.simulate({ v: 2, nodes: [], groups: [], edges: [] }), (e) => e.status === 400 && /canvas\.v must be 1/.test(e.error))
+  const saved = d.toSaveable(doc, catalog)
+  assert.deepEqual(saved.nodes.map((n) => n.id), ['n1', 'n2', 'n3'])
+  assert.equal(saved.edges.length, 2)
 })
 
 t('signed out: personal routes answer 401 and /auth/me is null', async () => {

@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
 import { kindOfComponent } from '../canvas/scene3d.js'
+import { reducedMotion } from '../world/view-pref.js'
+import { drawnOverlay } from './result.js'
 import { DRAG_TYPE } from './Sidebar.jsx'
 
 // the saved camera back into a view; a canvas without one gets undefined (the editor then fits the drawing)
@@ -12,11 +14,33 @@ const viewFromDoc = (v) => (v ? { target: v.target, dist: v.dist, yaw: v.yaw, pi
 // how long the camera must rest before it is written to the document, so panning is one edit and not a hundred
 const VIEW_COMMIT_MS = 500
 
+// Traffic view dots (FRONTEND.md 5.5): how fast they travel in document units a second, and how many units apart they sit, so a long arrow carries more dots than a short one
+const DOT_SPEED = 4
+const DOT_GAP = 6
+
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 const pct = (u) => (u === null || u === undefined ? '' : `${Math.round(u * 100)}%`)
 const ms = (v) => (v === null || v === undefined ? '—' : `${Math.round(v * 10) / 10} ms`)
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken }) => {
+// Requests moving along one arrow (the 2D twin of world.js's dots): SVG's own motion along the arrow's line, so no script runs per frame. They are staggered with
+// negative begins so the arrow is full the moment it appears, and they wear the load colour of the part they travel to.
+const TrafficDots = ({ line, tone }) => {
+  const len = Math.hypot(line.x2 - line.x1, line.z2 - line.z1)
+  const n = Math.min(6, Math.max(1, Math.round(len / DOT_GAP)))
+  const dur = Math.max(0.8, len / DOT_SPEED)
+  const path = `M ${line.x1} ${line.z1} L ${line.x2} ${line.z2}`
+  return Array.from({ length: n }, (_, k) => (
+    <circle key={k} className={`traffic-dot ${tone ? `status-${tone}` : ''}`} r="0.22" pointerEvents="none">
+      <animateMotion dur={`${dur}s`} begin={`${-(k / n) * dur}s`} repeatCount="indefinite" path={path} />
+    </circle>
+  ))
+}
+
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic }) => {
+  // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
+  run = drawnOverlay(run, traffic)
+  // under reduced motion the load colours stay and the dots do not move, so none are drawn
+  const dots = !!traffic && !reducedMotion()
   const svgRef = useRef(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setViewState] = useState(null)
@@ -267,6 +291,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
                 <line className="edge-line" x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} markerEnd="url(#arrow)" />
                 <line className="edge-hit" data-kind="edge" data-from={e.from} data-to={e.to} x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} />
                 {e.label && <text className="edge-label" x={mx} y={mz - 0.3} textAnchor="middle" pointerEvents="none">{clip(e.label, 24)}</text>}
+                {dots && <TrafficDots line={l} tone={run && run.nodes[e.to] ? run.nodes[e.to].status : ''} />}
                 {rps !== undefined && <text className="edge-rps" x={mx} y={mz + 0.9} textAnchor="middle" pointerEvents="none">{Math.round(rps).toLocaleString()} rps</text>}
               </g>
             )

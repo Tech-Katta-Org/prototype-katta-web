@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clipLog, failedRow, fieldLines, isUnexpectedUserError, lastPlace, overlayOf, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from '../../src/problem/result.js'
+import { clipLog, failedRow, fieldLines, isUnexpectedUserError, lastPlace, drawnOverlay, overlayOf, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from '../../src/problem/result.js'
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/judge-order-status.json', import.meta.url), 'utf8'))
 const caseOf = (id) => fixture.cases.find((c) => c.id === id)
@@ -119,4 +119,29 @@ test('a compile error flags the parts that run its file', () => {
   const o = overlayOf(c.expected, docOf(c))
   assert.equal(o.nodes.api1.status, 'overloaded')
   assert.equal(o.nodes.cs1, undefined)
+})
+
+// Intent: FRONTEND.md 5.5, the Traffic view needs the peak load of every part from a Run that reached the scale step, and nothing earlier may offer it (the button stays disabled)
+test('traffic figures exist only for a Run that has scale results', () => {
+  const ok = caseOf('reference')
+  const o = overlayOf(ok.expected, docOf(ok))
+  assert.ok(Math.abs(o.traffic.nodes.db.utilisation - 0.202) < 1e-9)
+  assert.equal(o.traffic.nodes.db.status, 'ok')
+  for (const id of ['missing-arrow', 'state-on-an-imported-class', 'starting']) {
+    const c = caseOf(id)
+    assert.equal(overlayOf(c.expected, docOf(c)).traffic, null, id)
+  }
+  assert.equal(overlayOf(null, { nodes: [] }).traffic, null)
+})
+
+// Intent: the three load colours of the Traffic view (under 70 % green, 70-100 % amber, over coral), and a failed verdict must not hide a part's real load
+test('traffic colours follow the load bands and ignore the verdict flags', () => {
+  const result = { verdict: "Doesn't Scale", stage: 'scale', parts: ['b'], errors: [], scale: { tests: [{ kind: 'load', parts: [{ part: 'a', busy: 0.5 }, { part: 'b', busy: 0.85 }, { part: 'c', busy: 1.4 }] }] } }
+  const o = overlayOf(result, { nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })
+  assert.deepEqual(['a', 'b', 'c'].map((id) => o.traffic.nodes[id].status), ['ok', 'hot', 'overloaded'])
+  assert.equal(o.nodes.b.status, 'overloaded', 'the verdict still flags the part it names')
+  assert.equal(drawnOverlay(o, true).nodes.b.status, 'hot', 'Traffic swaps in the measured load')
+  assert.equal(drawnOverlay(o, false), o)
+  assert.equal(drawnOverlay(null, true), null)
+  assert.equal(drawnOverlay({ nodes: {}, traffic: null }, true).traffic, null)
 })

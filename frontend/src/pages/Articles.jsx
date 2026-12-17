@@ -1,7 +1,9 @@
-import { Link } from '../router.js'
+import { useEffect, useRef } from 'react'
+import { Link, navigate } from '../router.js'
+import { reducedMotion } from '../world/view-pref.js'
 import { useContent } from '../content.jsx'
 import { useProgress } from '../progress.jsx'
-import { SECTIONS, lessonPath, sectionById, sectionPath } from '../learn/sections.js'
+import { SECTIONS, lessonPath, sectionById, sectionPath, swipeTarget } from '../learn/sections.js'
 import { isNew, splitTitle } from '../learn/order.js'
 import { Loading, ErrorBox } from '../ui.jsx'
 
@@ -47,6 +49,28 @@ export const Articles = ({ section }) => {
   const now = Date.now()
   const [headline, lead] = HEAD[section]
 
+  // Swipe sideways on the list to change section (phones; FRONTEND.md 3.5). Pointer events, and only for touch and pen: a mouse drag there is text selection.
+  // The decision (threshold, vertical scrolls ignored) is swipeTarget's; this only remembers where the finger went down.
+  const start = useRef(null)
+  const onPointerDown = (e) => {
+    start.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }
+  }
+  const onPointerUp = (e) => {
+    const s = start.current
+    start.current = null
+    const to = s && swipeTarget(section, e.clientX - s.x, e.clientY - s.y, e.timeStamp - s.t)
+    if (to) navigate(sectionPath(to))
+  }
+  // a cancelled gesture is the browser taking over for a vertical scroll, so it must not count as a swipe
+  const onPointerCancel = () => { start.current = null }
+
+  // the tab of the section now shown is brought into view in the sideways row (a swipe can land on a tab that was off screen); nearest keeps the page where it is
+  const tabs = useRef(null)
+  useEffect(() => {
+    const tab = tabs.current && tabs.current.querySelector('[aria-current]')
+    if (tab && tab.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }, [section])
+
   return (
     <div className="page" style={{ '--acc': `var(--${meta.colour})` }}>
       <nav className="crumbs mono" aria-label="Breadcrumb">
@@ -55,7 +79,7 @@ export const Articles = ({ section }) => {
       <h1 className="headline"><span className="thin">{meta.name}</span><br /><span className="heavy">{headline}</span></h1>
       <p className="lead">{lead}</p>
       {/* a link row, not tabs: each section is its own address, and on phones it scrolls sideways */}
-      <nav className="tabs-row" aria-label="Sections">
+      <nav className="tabs-row" aria-label="Sections" ref={tabs}>
         {SECTIONS.map((s) => (
           <Link key={s.id} to={sectionPath(s.id)} aria-current={s.id === section ? 'page' : undefined}>
             {s.name}<span className="mono">{[...(learn.sections.get(s.id) || [])].reduce((n, g) => n + g.items.length, 0)}</span>
@@ -67,6 +91,8 @@ export const Articles = ({ section }) => {
           {groups.map((g) => <a key={g.key} href={`#g-${g.key}`} onClick={(e) => { e.preventDefault(); document.getElementById(`g-${g.key}`)?.scrollIntoView({ block: 'start' }) }}>{g.label}</a>)}
         </nav>
       )}
+      {/* the swipe area: the lists and what stands in for them; touch-action keeps the vertical scroll the browser's own */}
+      <div className="swipe-area" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
       {articles.loading && !articles.data && <Loading />}
       {articles.error && <ErrorBox error={articles.error} />}
       {articles.data && groups.length === 0 && <p className="muted">Nothing here yet.</p>}
@@ -78,6 +104,7 @@ export const Articles = ({ section }) => {
           </ol>
         </section>
       ))}
+      </div>
     </div>
   )
 }

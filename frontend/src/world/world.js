@@ -269,6 +269,32 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     for (const d of p.dots) { dots.setMatrixAt(d.i, hiddenM); freeDots.push(d.i); }
   }
 
+  // ---- F3: the temporary overlay (FRONTEND.md 5.5): arrows that are not part of the system ----
+  // why: A Wiring Error says an arrow is missing, so the picture must show it where it should go. It lives apart from `paths` so it never takes dots, a state or a selection, and
+  // setOverlay({ missing: [] }) removes it without touching the design's own arrows.
+  let overlayObjs = [];
+  // why: Frees the overlay's lines and arrowheads (the cone geometry is shared and stays).
+  function clearOverlay() {
+    for (const o of overlayObjs) { scene.remove(o); if (o.isLine) o.geometry.dispose(); o.material.dispose(); }
+    overlayObjs = [];
+  }
+  // why: Draws each missing arrow as a dashed coral L (the same route a real arrow takes) with a coral head, a little above the real paths so it is never hidden by one. A pair whose part is gone is skipped.
+  function setOverlay({ missing = [] } = {}) {
+    clearOverlay();
+    const coral = new THREE.Color(TONE.alert.dot);
+    for (const [a, b] of missing) {
+      const PA = parts.get(a), PB = parts.get(b);
+      if (!PA || !PB || PA.gone || PB.gone) continue;
+      const A = { x: PA.target[0], z: PA.target[1] }, B = { x: PB.target[0], z: PB.target[1] };
+      const pts = [new THREE.Vector3(A.x, 0.05, A.z), new THREE.Vector3(B.x, 0.05, A.z), new THREE.Vector3(B.x, 0.05, B.z)];
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: coral, dashSize: 0.22, gapSize: 0.14, transparent: true, opacity: 0.95 }));
+      line.computeLineDistances(); scene.add(line); overlayObjs.push(line);
+      const dz = B.z - A.z, dx = B.x - A.x, dir = Math.abs(dz) > 1e-6 ? new THREE.Vector3(0, 0, Math.sign(dz)) : new THREE.Vector3(Math.sign(dx) || 1, 0, 0);
+      const head = new THREE.Mesh(geo('cone', () => new THREE.ConeGeometry(0.11, 0.3, 10)), new THREE.MeshBasicMaterial({ color: coral, transparent: true, opacity: 0.95, depthWrite: false }));
+      head.position.set(B.x - dir.x * 0.95, 0.12, B.z - dir.z * 0.95); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); scene.add(head); overlayObjs.push(head);
+    }
+  }
+
   // why: Makes the scene match a system: new parts rise, removed parts sink, kept parts glide to their place; paths are rebuilt because they are cheap.
   function setSystem({ parts: P = {}, paths: L = {} }, { instant = false } = {}) {
     for (const [id, def] of Object.entries(P)) {
@@ -700,11 +726,12 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     canvas.removeEventListener('click', onClick); canvas.removeEventListener('pointermove', onMove);
     for (const p of parts.values()) disposePart(p);
     for (const p of paths.values()) disposePath(p);
+    clearOverlay();
     setGroups({});
     dots.material.dispose(); scene.environment?.dispose(); ground.geometry.dispose(); ground.material.dispose(); grid.geometry.dispose(); grid.material.dispose();
     renderer.dispose(); renderer.forceContextLoss(); overlay.replaceChildren();
   }
-  return { setSystem, setState, setCamera, frame, setSelected, setGroups, tick, setLabelBand: (y) => { labelMaxY = y; }, setLabelTop: (px) => { labelMinY = px; }, setLabelMinX: (px) => { labelMinX = Math.max(8, px); }, setLabelMode: (m) => { labelMode = m; },
+  return { setSystem, setState, setOverlay, setCamera, frame, setSelected, setGroups, tick, setLabelBand: (y) => { labelMaxY = y; }, setLabelTop: (px) => { labelMinY = px; }, setLabelMinX: (px) => { labelMinX = Math.max(8, px); }, setLabelMode: (m) => { labelMode = m; },
     /** a part's position on the canvas in px (for a card beside it), or null */
     pickAt, groundAt, getCamera: () => ({ ...camGoal, t: [...camGoal.t] }),
     screenOf: (id) => { const p = parts.get(id); if (!p || p.gone) return null; const [x, y] = project(p.g.position.x, p.top + p.rise, p.g.position.z); return [x, y]; }, onPick: (cb) => { pickCb = cb; }, destroy };

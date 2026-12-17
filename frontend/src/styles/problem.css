@@ -260,6 +260,12 @@
 /* the missing arrow of a Wiring Error: dashed so it reads as 'not there yet' and coral like the parts it joins */
 .edge-missing { stroke: var(--alert-fill); stroke-width: 0.22; stroke-dasharray: 0.6 0.5; fill: none; }
 
+/* the Traffic view's moving requests in the flat view: the load colour of the part they travel to, the accent where that part has no figure */
+.traffic-dot { fill: var(--accent); }
+.traffic-dot.status-ok { fill: var(--ok-fill); }
+.traffic-dot.status-hot { fill: var(--warn-fill); }
+.traffic-dot.status-overloaded { fill: var(--alert-fill); }
+
 /* ---- F5: Submit, the Result tab and the Submissions tab ---- */
 /* the line about the hidden tests: a mark and words, never colour alone (FRONTEND.md 8) */
 .result .hidden-line { margin: 0; font-weight: 600; }

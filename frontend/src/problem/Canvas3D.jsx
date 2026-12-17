@@ -3,16 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
+import { reducedMotion } from '../world/view-pref.js'
+import { drawnOverlay } from './result.js'
 import { DRAG_TYPE } from './Sidebar.jsx'
 
 // how long the camera must rest before it is written to the document, so one orbit is one edit and not a hundred (the same as the 2D editor)
 const VIEW_COMMIT_MS = 500
 // a press that moves less than this many pixels is a click, not the start of a drag: a shaky finger must not move a part by a unit
 const CLICK_SLOP = 4
+// the speed of the request dots in the Traffic view (the engine's own default pace, in floor units a second)
+const TRAFFIC_SPEED = 0.6
 // how much of the engine's framing distance the canvas uses: the engine leaves room for the landing's words, which this canvas does not have, so parts can fill more of the panel
 const FRAME_PAD = 0.9
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -26,11 +30,16 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     world.setSystem({ parts: system.parts, paths: system.paths }, { instant: false })
     world.setGroups(system.groups)
   }, [world, system])
-  // status colours and labels follow the run result and the names; the speed is 0 because moving dots are the Traffic view (spec 5.5), which arrives with the judge
+  // status colours and labels follow the run result and the names. Dots move only in the Traffic view (spec 5.5) and never under reduced motion, which keeps the
+  // load colours but no movement; the missing arrow of a Wiring Error is a temporary overlay, rebuilt when the parts move and gone once an edit clears the run
+  const overlay = drawnOverlay(run && run.phase === 'done' ? run.overlay : null, traffic)
   useEffect(() => {
-    const states = toStates(doc, run && run.phase === 'done' ? run.overlay : null)
-    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, run && run.phase === 'done' ? run.overlay : null), speed: 0 })
-  }, [world, doc.nodes, catalog, run]) // eslint-disable-line react-hooks/exhaustive-deps
+    const states = toStates(doc, overlay)
+    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, overlay), speed: traffic && !reducedMotion() ? TRAFFIC_SPEED : 0 })
+  }, [world, doc.nodes, catalog, run, traffic]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    world.setOverlay({ missing: (overlay && overlay.missing) || [] })
+  }, [world, run, system]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     world.setSelected(toSelected(selection))
   }, [world, selection])

@@ -99,8 +99,13 @@ export const scaleBlocks = (result) => {
 const HOT = 0.7
 const statusOfBusy = (busy) => (busy >= 1 ? 'overloaded' : busy >= HOT ? 'hot' : 'ok')
 
+// Why a helper: both canvases draw one overlay, and with Traffic on they must swap the same thing (the parts' load colours for the verdict's failure colours), so the
+// choice lives here once. Traffic is only possible when the overlay carries load figures; without them the overlay is returned as it is.
+export const drawnOverlay = (overlay, traffic) => (traffic && overlay && overlay.traffic ? { ...overlay, nodes: overlay.traffic.nodes } : overlay)
+
 // What the canvas draws after a Run, in the shape the editors already read (nodes by id with a status and a utilisation, arrows, clients), plus `missing`: the
-// arrows a Wiring Error says are not there, as [from, to] pairs. A failed part is coral ('overloaded' is the engine's word for the coral look), a part that is
+// arrows a Wiring Error says are not there, as [from, to] pairs, and `traffic`: every part's measured peak load in the shape of `nodes` (null when the Run had no scale figures, so
+// the Traffic button stays disabled). A failed part is coral ('overloaded' is the engine's word for the coral look), a part that is
 // busy at the peak amber, a healthy one green.
 export const overlayOf = (result, doc) => {
   const ids = new Set(doc.nodes.map((n) => n.id))
@@ -109,12 +114,15 @@ export const overlayOf = (result, doc) => {
   const flag = (id) => {
     if (ids.has(id)) nodes[id] = { ...(nodes[id] || {}), status: 'overloaded' }
   }
-  if (!result || result.stage === 'canvas') return { nodes, edges: [], clients: {}, missing }
+  if (!result || result.stage === 'canvas') return { nodes, edges: [], clients: {}, missing, traffic: null }
 
   // the figures of the peak, when the design got as far as the scale stage
+  // Why `load` is kept apart from `nodes`: a verdict's failure flags below overwrite `nodes`, but the Traffic view wants every part's load as measured
   const peak = scaleBlocks(result).load[0]
+  const load = {}
   if (peak && Array.isArray(peak.parts) && !(result.scale && result.scale.bands)) {
-    for (const p of peak.parts) if (ids.has(p.part) && Number.isFinite(p.busy)) nodes[p.part] = { status: statusOfBusy(p.busy), utilisation: p.busy }
+    for (const p of peak.parts) if (ids.has(p.part) && Number.isFinite(p.busy)) load[p.part] = { status: statusOfBusy(p.busy), utilisation: p.busy }
+    Object.assign(nodes, load)
   }
   // the parts the judge names: a scale failure's parts, a wiring error's two parts and its missing arrow
   for (const id of result.parts || []) flag(id)
@@ -133,5 +141,5 @@ export const overlayOf = (result, doc) => {
     const place = lastPlace(failed.failure.error && failed.failure.error.traceback) || placeOf(failed.failure.at)
     if (place) for (const n of doc.nodes) if (n.file === place.file) flag(n.id)
   }
-  return { nodes, edges: [], clients: {}, missing }
+  return { nodes, edges: [], clients: {}, missing, traffic: Object.keys(load).length ? { nodes: load } : null }
 }

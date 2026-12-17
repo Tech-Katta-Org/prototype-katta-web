@@ -40,6 +40,11 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
   const flat = view.status === 'flat'
   const [tool, setTool] = useState('select')
+  // The Traffic view (FRONTEND.md 5.5) needs the load figures of the last Run's scale step, and they go when an edit clears the run, so the button is only live while they are there.
+  // The choice itself is kept, so Traffic comes back by itself after the next Run that has figures.
+  const [trafficChoice, setTrafficChoice] = useState(false)
+  const canTraffic = run.phase === 'done' && !!(run.overlay && run.overlay.traffic)
+  const traffic = trafficChoice && canTraffic
   const [fitToken, setFitToken] = useState(0)
   const conn = useRef(connectTool.idle())
   const [notice, setNotice] = useState(null)
@@ -133,6 +138,12 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
             <Icon name="connect" size={14} />
             Connect
           </button>
+          {/* disabled with a reason until a Run has load figures; a disabled button does not show a tooltip in every browser, so the title sits on a wrapper that does */}
+          <span title={canTraffic ? 'Traffic: requests moving along the arrows, parts coloured by load' : 'Run first'}>
+            <button type="button" className={`btn sm ${traffic ? 'primary' : ''}`} aria-pressed={traffic} disabled={!canTraffic} onClick={() => setTrafficChoice((v) => !v)}>
+              Traffic
+            </button>
+          </span>
           <AddGroup onAdd={addGroup} />
           <span className="grow" />
           <button type="button" className="icon-btn sm" onClick={history.undo} disabled={!history.canUndo} aria-label="Undo" title="Undo (Ctrl/Cmd + Z)"><Icon name="undo" size={16} /></button>
@@ -150,9 +161,9 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
-          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
+          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
             ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} {...fileApi} />

@@ -79,7 +79,7 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
   let chose2d = false // a start still waiting (idle time) must not bring 3D back over the reader's choice
   const cleanups = []
   const readyCbs = []
-  const kept = { system: null, state: null, camera: null, band: null, top: null, minX: null, mode: null, pick: null, groups: null, selected: null }
+  const kept = { system: null, state: null, camera: null, band: null, top: null, minX: null, mode: null, pick: null, groups: null, selected: null, overlay: null }
 
   const emit = (status, why = '') => onMode({ status, mode: status === 'flat' ? '2d' : '3d', why })
 
@@ -154,6 +154,7 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     if (kept.groups) real.setGroups(kept.groups.a)
     if (kept.selected) real.setSelected(kept.selected.a)
     if (kept.state) real.setState(kept.state.a, kept.state.o)
+    if (kept.overlay) real.setOverlay(kept.overlay.a)
     if (kept.band !== null) real.setLabelBand(kept.band)
     if (kept.top !== null) real.setLabelTop(kept.top)
     if (kept.minX !== null) real.setLabelMinX(kept.minX)
@@ -257,6 +258,8 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     // the problem canvas's additions: group boxes and the selection (world.js)
     setGroups: keep('groups', 'setGroups'),
     setSelected: keep('selected', 'setSelected'),
+    // temporary arrows that are not part of the design (a Wiring Error's missing arrow), replayed like the rest once the engine arrives
+    setOverlay: keep('overlay', 'setOverlay'),
     setCamera: keep('camera', 'setCamera'),
     frame,
     setLabelBand: setter('band', 'setLabelBand'),

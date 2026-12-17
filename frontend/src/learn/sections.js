@@ -24,6 +24,18 @@ export const sectionForType = (type) => (BY_TYPE.get(type) || {}).id || null
 
 export const sectionPath = (id) => `/learn/${id}`
 
+// Phone swipe on the lists (FRONTEND.md 3.5). A swipe left (finger moves left) goes to the next section, right to the previous one, and the ends do not wrap, so the
+// motion always matches the tab row. Pure so the thresholds are tested without a browser.
+// Why these numbers: 60 px is more than a thumb's accidental drift but under a quarter of the narrowest phone; the horizontal move must beat the vertical by 1.5 times so
+// a slanted vertical scroll never changes section; 800 ms keeps a slow drag (the reader looking, not flicking) from counting.
+export const SWIPE = Object.freeze({ minX: 60, ratio: 1.5, maxMs: 800 })
+export const swipeTarget = (section, dx, dy, ms) => {
+  if (ms > SWIPE.maxMs || Math.abs(dx) < SWIPE.minX || Math.abs(dx) < Math.abs(dy) * SWIPE.ratio) return null
+  const i = SECTIONS.findIndex((s) => s.id === section)
+  const to = SECTIONS[i + (dx < 0 ? 1 : -1)]
+  return i < 0 || !to ? null : to.id
+}
+
 // An article's address. An unknown type falls back to the default section so a link is never undefined; the article page
 // itself corrects the address once it has loaded the article (section mismatch -> replace).
 export const lessonPath = (article) => `${sectionPath(sectionForType(article.type) || DEFAULT_SECTION)}/${encodeURIComponent(article.slug)}`
