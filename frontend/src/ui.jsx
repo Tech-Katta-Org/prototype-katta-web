@@ -15,5 +15,10 @@ export const TopicChips = ({ topics }) => topics.map((t) => (
 ))
 // the tick used in lists and the drawer: a check for solved or read, a dot for attempted, blank space when there is none
 const TICK_MARK = { solved: '✓', read: '✓', attempted: '●' }
-export const Tick = ({ status }) =>
-  status ? <span className={`tick tick-${status}`} title={status}>{TICK_MARK[status] || '✓'}</span> : <span className="tick" />
+// `accepted` only changes the hover word and the spoken one: an Accepted problem is a solved one, and the lists say which kind
+export const Tick = ({ status, accepted = false }) =>
+  status ? (
+    <span className={`tick tick-${status}`} title={accepted ? 'accepted' : status} aria-label={accepted ? 'Accepted' : undefined}>{TICK_MARK[status] || '✓'}</span>
+  ) : (
+    <span className="tick" />
+  )

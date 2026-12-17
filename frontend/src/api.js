@@ -128,3 +128,11 @@ export const putFiles = (slug, files, version, opts) =>
 // the problem's judge file: contract functions, clients, externals and the file templates (public, cached by the browser)
 export const getJudge = (slug) => request('GET', `/v1/problems/${slugPath(slug)}/judge`)
 export const deleteWorkspace = (slug) => request('DELETE', `/v1/me/problems/${slugPath(slug)}/workspace`)
+
+// ---- submissions (judge step 4: the server judges the saved work, in the background) ----
+// POST answers 202 { submission: { id, status } }; the page then polls getSubmission once a second until status is "done".
+export const postSubmission = (slug, body) => request('POST', `/v1/me/problems/${slugPath(slug)}/submissions`, { body })
+// the reader's last 50 on one problem, newest first, rows without canvas or files
+export const getSubmissions = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/submissions`)
+// one submission: { id, status, createdAt } while queued or running; when done also the verdict, the stored result, canvas and files
+export const getSubmission = (slug, id) => request('GET', `/v1/me/problems/${slugPath(slug)}/submissions/${encodeURIComponent(id)}`)

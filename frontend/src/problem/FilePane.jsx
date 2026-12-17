@@ -8,11 +8,14 @@ import { completionInfo, completionSource } from './completions.js'
 import { DescriptionBox } from './DescriptionBox.jsx'
 import { FILE_LIMITS, byteSize, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
 import { formatWhitespace, scan, definedFunctions } from './python-check.js'
+import { useSettings } from './useSettings.js'
 import { buildLayout, wiringProblems } from './wiring.js'
 
 const Editor = lazy(() => import('./Editor.jsx'))
 
 export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited }) => {
+  // the reader's editor font size and keys (Settings, F6)
+  const { settings } = useSettings()
   const text = Object.hasOwn(files.files, path) ? files.files[path] : ''
   const [cursor, setCursor] = useState({ line: 1, col: 1 })
   const [notice, setNotice] = useState(null)
@@ -88,7 +91,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
       )}
       <div className="file-editor">
         <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
-          <Editor value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
+          <Editor fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
         </Suspense>
       </div>
       <div className="file-status small" data-testid="file-status">

@@ -8,18 +8,30 @@ import { Logo } from '../shell/Logo.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { ThemeButton } from '../shell/ThemeButton.jsx'
 import { AccountControl, requestSignIn } from '../shell/AccountControl.jsx'
+import { NotesDialog } from './NotesDialog.jsx'
+import { SettingsPanel } from './SettingsPanel.jsx'
+import { Timer } from './Timer.jsx'
+import { hasNote } from './notes.js'
 import { SHORTCUTS, shortcutFor } from './shortcuts.js'
 import { listName, randomProblem } from './topbar.js'
+import { useSettings } from './useSettings.js'
 
 const goTo = (p) => p && navigate(`/problems/${encodeURIComponent(p.slug)}`)
 const keysOf = (action) => SHORTCUTS.find((s) => s.action === action).keys
 
-export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, onUndo, onRedo, onList, onResetLayout }) => {
+export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun, onSubmit, onSave, onUndo, onRedo, onList, onResetLayout }) => {
   const { progress } = useProgress()
   const [shuffling, setShuffling] = useState(false)
-  // Submit before the judge exists (F5): signed out it is the way into sign-in (the work stays on this device and follows the reader), signed in it waits.
+  const { settings } = useSettings()
+  const [panel, setPanel] = useState(null)
+  // the dot on My notes says a note exists; it is read once per problem and then follows the dialog
+  const [noted, setNoted] = useState(() => hasNote(window.localStorage, slug))
+  useEffect(() => setNoted(hasNote(window.localStorage, slug)), [slug])
+  // Signed out, Submit is the way into sign-in (the work stays on this device and follows the reader after sign-in); signed in it judges. Never while one is pending: the button is
+  // disabled then, and this guard stops the Ctrl/Cmd + Enter shortcut, which would otherwise bypass the disabled button.
   const submit = () => {
     if (!signedIn) requestSignIn()
+    else if (!submitting) onSubmit()
   }
 
   // ⤮: the list is the shared once-per-visit fetch, so the first press may wait for it and later ones do not
@@ -54,6 +66,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, on
   }, [])
 
   return (
+    <>
     <header className="topbar">
       <div className="topbar-group">
         <Logo />
@@ -77,13 +90,20 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, on
           <Icon name="play" size={14} />
           Run
         </button>
-        <button type="button" className="btn sm submit" onClick={submit} disabled={signedIn} title={signedIn ? 'Submit arrives with the judge' : `Sign in to submit (${keysOf('submit')})`}>
+        <button type="button" className="btn sm submit" onClick={submit} disabled={signedIn && (submitting || !canRun)} title={signedIn ? `Submit to the judge (${keysOf('submit')})` : `Sign in to submit (${keysOf('submit')})`}>
           <Icon name="upload" size={14} />
-          Submit
+          {submitting ? 'Judging' : 'Submit'}
         </button>
+        {settings.timer && <Timer />}
       </div>
 
       <div className="topbar-group topbar-end">
+        <button type="button" className={`icon-btn sm ${noted ? 'has-note' : ''}`} onClick={() => setPanel('notes')} aria-label={noted ? 'My notes (a note is saved)' : 'My notes'} title="My notes: private, kept in this browser">
+          <Icon name="note" size={16} />
+        </button>
+        <button type="button" className="icon-btn sm" onClick={() => setPanel('settings')} aria-label="Settings" title="Settings">
+          <Icon name="settings" size={16} />
+        </button>
         <button type="button" className="icon-btn sm topbar-layout" onClick={onResetLayout} aria-label="Reset the panel layout" title="Layout: reset panels">
           <Icon name="layout" size={16} />
         </button>
@@ -92,5 +112,9 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, onRun, onSave, on
         <AccountControl />
       </div>
     </header>
+    {/* outside the header, so a dialog is never inside a bar that could clip it or trap its fixed position */}
+    {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}
+    {panel === 'notes' && <NotesDialog slug={slug} onClose={() => setPanel(null)} onChange={setNoted} />}
+    </>
   )
 }

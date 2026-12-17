@@ -8,6 +8,7 @@ import { Icon } from '../shell/icons.jsx'
 import { Canvas3D } from './Canvas3D.jsx'
 import { CanvasEditor } from './CanvasEditor.jsx'
 import { ViewToggle } from './ViewToggle.jsx'
+import { KeyboardParts } from './KeyboardParts.jsx'
 import { PartCard } from './PartCard.jsx'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
@@ -42,6 +43,19 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   const [fitToken, setFitToken] = useState(0)
   const conn = useRef(connectTool.idle())
   const [notice, setNotice] = useState(null)
+  // The part the keyboard is on (FRONTEND.md 8). It is drawn as selected but is not the selection, so Tab through the parts never opens a card on every stop.
+  const [kbPart, setKbPart] = useState(null)
+  const stageRef = useRef(null)
+  const shown = kbPart ? { type: 'node', id: kbPart } : selection
+  // Enter on a part: select it for real (which opens its card) and move focus into the card, so the keyboard continues where the card is
+  const openFromKeyboard = (id) => {
+    setSelection({ type: 'node', id })
+    setNotice(null)
+    window.setTimeout(() => {
+      const first = stageRef.current && stageRef.current.querySelector('[data-testid="part-card"] input, [data-testid="part-card"] button')
+      if (first) first.focus()
+    }, 0)
+  }
 
   // Delete and Backspace remove the selection, except while typing in a field (Backspace edits text there)
   const removeSelection = useCallback(() => {
@@ -132,12 +146,13 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <span className="hint">{flat ? "Drag a component in · drag from a part's right dot to connect · Delete removes" : 'Drag a component in · right-drag to orbit · Delete removes'}</span>
         </div>
         {/* the settings float over the drawing only (not the run results below it), so a long issue is never covered */}
-        <div className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onStagePointerDown} onDrop={(e) => e.currentTarget.focus({ preventScroll: true })} aria-label="Canvas">
+        <div className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onStagePointerDown} onDrop={(e) => e.currentTarget.focus({ preventScroll: true })} aria-label="Canvas" ref={stageRef}>
+          <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
-          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={selection} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
+          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
             ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} {...fileApi} />

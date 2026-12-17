@@ -11,6 +11,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { kindColours } from './palette.js'
 import { parseQuality, newWatch, judge, startQuality } from './quality.js'
+import { SETTINGS_EVENT, SETTINGS_KEY, qualityLevel, readSettings } from '../settings.js'
 
 // Tech Katta's own look: soft matte models, one pastel per kind of part, taken from the app's six section colours
 // (sky, lilac, peach, mint, lemon, rose), with marigold indicator lights. Status: a coral-red glow when a part fails,
@@ -84,7 +85,20 @@ markLite();
 // why: When the level last changed, so the watchdog does not step up within 15 s of a step down.
 let lastChange = 0;
 // why: The one place the level changes, so remembering it, the CSS class and every world's re-apply always happen together.
-function setQuality(q) { quality = q; lastChange = performance.now(); markLite(); saveQuality(q); worlds.forEach((f) => f()); }
+function setQuality(q) { quality = q; lastChange = performance.now(); markLite(); if (!pinned) saveQuality(q); worlds.forEach((f) => f()); }
+// why: Settings (F6) can pin one of the four levels; a pinned level is the reader's choice, so the watchdog stops changing it and nothing pinned is remembered as "the device's level".
+let pinned = false;
+// why: Reads the reader's 3D quality setting and applies it: a pinned level is set now, "auto" just hands the level back to the watchdog (it keeps the level it has until it judges otherwise).
+function applyQualityPref() {
+  let level = null;
+  try { level = qualityLevel(readSettings(localStorage).quality); } catch { /* storage blocked: automatic */ }
+  pinned = level !== null;
+  if (pinned && level !== quality) { quality = level; lastChange = performance.now(); markLite(); worlds.forEach((f) => f()); }
+}
+applyQualityPref();
+// why: The settings panel and other tabs change the setting while a scene is running; the same event keeps every scene in step.
+window.addEventListener(SETTINGS_EVENT, applyQualityPref);
+window.addEventListener('storage', (e) => { if (e.key === null || e.key === SETTINGS_KEY) applyQualityPref(); });
 // why: Steps one level lighter; level 3 is the floor.
 const stepDown = () => { if (quality < 3) setQuality(quality + 1); };
 // why: Steps one level heavier; level 0 is the ceiling.
@@ -532,7 +546,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     if (!running) return;
     if (quality >= 3 && now - lastDraw < 31) { raf = next(); return; }
     const gap = now - last;
-    if (gap < 1000 && !document.hidden && now - born > 4000 && now - wokeAt > 2000) {
+    if (!pinned && gap < 1000 && !document.hidden && now - born > 4000 && now - wokeAt > 2000) {
       if (++wFrames > 8) {
         wSum += gap;
         if (wSum > 2000) {

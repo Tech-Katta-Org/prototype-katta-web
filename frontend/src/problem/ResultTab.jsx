@@ -1,0 +1,35 @@
+// ResultTab: what the left panel's Result tab shows after Submit (FRONTEND.md 7.3): the save, then "Queued" and "Running", then the verdict, the visible tests, the one line
+// about the hidden tests, the scale bands and the hints, and a short celebration the first time the problem is Accepted. The stored result is drawn by the same TestResult as
+// a Run, in its `submitted` form, so a verdict looks the same wherever it is read.
+import { Loading } from '../ui.jsx'
+import { TestResult } from './TestResult.jsx'
+import { waitingText } from './submit.js'
+
+// Why a status line with the words and not only a spinner: "Queued" and "Running" are what the reader waits on, and a screen reader announces them (role=status)
+const Waiting = ({ phase, status }) => (
+  <div className="result-wait" role="status" data-testid="submit-wait">
+    <Loading what={phase === 'saving' ? 'Saving your work' : waitingText(status)} />
+    {phase === 'waiting' && <p className="muted small">Your saved design is being judged on the server. This page checks once a second.</p>}
+  </div>
+)
+
+// The first Accepted: a green card with the words (never colour alone). The motion is CSS and stops under reduced motion (problem.css).
+const Celebration = () => (
+  <div className="celebrate" role="status" data-testid="celebration">
+    <strong>Accepted. You solved this problem.</strong>
+    <span className="muted small"> The problem now shows Accepted in the lists, the dashboard and the sidebar.</span>
+  </div>
+)
+
+export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile }) => {
+  if (!signedIn) return <p className="muted">Sign in to submit. Run works without an account.</p>
+  if (state.phase === 'idle') return <p className="muted">Submit your design to see the judge's verdict here.</p>
+  if (state.phase === 'saving' || state.phase === 'waiting') return <Waiting phase={state.phase} status={state.status} />
+  if (state.phase === 'error') return <p className="error" role="alert" data-testid="submit-error">{state.message}</p>
+  return (
+    <>
+      {state.first && <Celebration />}
+      <TestResult run={{ phase: 'done', result: state.submission }} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted />
+    </>
+  )
+}

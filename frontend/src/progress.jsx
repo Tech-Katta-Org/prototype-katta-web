@@ -3,11 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as api from './api.js'
 import { useAuth } from './auth.jsx'
+import { acceptedMap, mergeAccepted } from './problem/submit.js'
 
 const ProgressContext = createContext(null)
 export const useProgress = () => useContext(ProgressContext)
 
-const EMPTY = { articles: {}, problems: {} }
+// `accepted` is the judge's own record ({ slug: time }, JUDGE.md 9.2), kept apart from the ticks so that unticking Solved never removes it
+const EMPTY = { articles: {}, problems: {}, accepted: {} }
 
 export const ProgressProvider = ({ children }) => {
   const { user } = useAuth()
@@ -21,7 +23,7 @@ export const ProgressProvider = ({ children }) => {
     }
     let current = true
     api.getProgress().then(
-      (p) => current && setProgress({ articles: p.articles || {}, problems: p.problems || {} }),
+      (p) => current && setProgress({ articles: p.articles || {}, problems: p.problems || {}, accepted: acceptedMap(p.accepted) }),
       () => {}, // ticks are a convenience: a failure leaves the lists without ticks rather than blocking them
     )
     return () => {
@@ -39,6 +41,16 @@ export const ProgressProvider = ({ children }) => {
     })
   }, [])
 
-  const value = useMemo(() => ({ progress, setLocal }), [progress, setLocal])
+  // an Accepted submission marks the problem everywhere at once (the earliest time is kept, as the server keeps the earliest Accepted): the lists, the drawer, the dashboard and the sidebar all read this shared copy
+  const setAccepted = useCallback((slug, at) => {
+    setProgress((p) => ({ ...p, accepted: { ...p.accepted, [slug]: p.accepted[slug] || at || new Date().toISOString() } }))
+  }, [])
+
+  // Why a merged `problems`: every consumer already reads problems[slug].status, and an Accepted problem is solved there (the server ticks it too); the raw
+  // ticks stay in `ticks` for the one place that edits them. Memoised so the lists do not redraw on a change they do not read.
+  const value = useMemo(
+    () => ({ progress: { articles: progress.articles, problems: mergeAccepted(progress.problems, progress.accepted), accepted: progress.accepted }, setLocal, setAccepted }),
+    [progress, setLocal, setAccepted],
+  )
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>
 }
