@@ -272,6 +272,15 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             )
           })}
 
+          {/* an arrow a Wiring Error says is missing: dashed, coral and pointing the way the call goes, so the reader sees what to draw (FRONTEND.md 5.5) */}
+          {run && run.missing && run.missing.map(([from, to]) => {
+            const a = nodeMap.get(from)
+            const b = nodeMap.get(to)
+            if (!a || !b) return null
+            const l = edgeLine(a, b)
+            return <line key={`missing-${from}>${to}`} className="edge-missing" x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} markerEnd="url(#arrow)" pointerEvents="none" />
+          })}
+
           {shown.nodes.map((n) => {
             const comp = catalog.byId.get(n.component)
             const sim = run && run.nodes[n.id]

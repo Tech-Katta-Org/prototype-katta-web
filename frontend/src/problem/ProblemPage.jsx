@@ -11,6 +11,8 @@ import { Blocks } from '../Blocks.jsx'
 import { useAuth } from '../auth.jsx'
 import { errorText, loadCatalog, problemLabel, useAsync } from '../hooks.js'
 import { Link, navigate } from '../router.js'
+import { createRunner } from '../judge/client.js'
+import { makeBrowserWorker } from '../judge/browser.js'
 import { lessonPath } from '../learn/sections.js'
 import { useProgress } from '../progress.jsx'
 import { DifficultyChip, ErrorBox, Loading, Tick, TopicChips } from '../ui.jsx'
@@ -24,7 +26,8 @@ import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
 import { Panel } from './Panel.jsx'
-import { RunPanel } from './RunPanel.jsx'
+import { TestResult } from './TestResult.jsx'
+import { overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
 import { useLayout } from './useLayout.js'
@@ -243,7 +246,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const rightRef = useRef(null)
   const mark = progress.problems[slug] && progress.problems[slug].status
 
-  // ---- the run: the canvas as the server would store it, sent to the public simulate route ----
+  // ---- the run (FRONTEND.md 7.1): the canvas as the server would store it and the files, judged in the browser on the visible tests ----
+  // Why a ref: the runner owns Web Workers, which must outlive renders and be ended when the page closes. It is made on the first Run, so a reader who never runs never loads it.
+  const runner = useRef(null)
+  const runSeq = useRef(0)
+  useEffect(() => () => runner.current && runner.current.dispose(), [])
   const canvasRef = useRef(ws.canvas)
   canvasRef.current = ws.canvas
   // Showing a run's result means the console must be on screen: it is opened if folded, and full size on another panel is left (spec 4.5).
@@ -255,15 +262,26 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const doRun = async () => {
     revealConsole()
     const sent = ws.canvas
-    setRun({ phase: 'running' })
+    const seq = ++runSeq.current
+    // Why a stale Run is dropped: an edit resets the console to idle, and a Run started after it must not be overwritten by the one that was still out
+    const current = () => seq === runSeq.current
+    if (!judge) {
+      setRun({ phase: 'error', error: new Error('this problem has no judge yet') })
+      return
+    }
+    if (!runner.current) runner.current = createRunner({ makeWorker: makeBrowserWorker })
+    setRun({ phase: 'loading', progress: 0 })
     try {
-      const result = await api.simulate(toSaveable(sent, catalog))
+      const result = await runner.current.run({ judge, canvas: toSaveable(sent, catalog), files: ws.files }, (pct) => {
+        // loading shows the figure; at 100 the Python side is ready and the judge is working
+        if (current()) setRun((r) => (r.phase === 'loading' || r.phase === 'running' ? (pct >= 100 ? { phase: 'running' } : { phase: 'loading', progress: pct }) : r))
+      })
       // the design was edited while the run was out: its picture would be wrong, so it is dropped (the overlay clears on edit)
       const now = canvasRef.current
-      if (now.nodes !== sent.nodes || now.groups !== sent.groups || now.edges !== sent.edges) return
-      setRun({ phase: 'done', result })
+      if (!current() || now.nodes !== sent.nodes || now.groups !== sent.groups || now.edges !== sent.edges) return
+      setRun({ phase: 'done', result, overlay: overlayOf(result, sent) })
     } catch (err) {
-      setRun({ phase: 'error', error: err })
+      if (current()) setRun({ phase: 'error', error: err })
     }
   }
   // a step back can remove the part that is selected; the settings panel must not keep editing it
@@ -314,7 +332,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         nav={nav}
         signedIn={ws.signedIn}
         canRun={ws.phase === 'ready'}
-        running={run.phase === 'running'}
+        running={run.phase === 'loading' || run.phase === 'running'}
         onRun={doRun}
         onSave={() => void ws.saveNow()}
         onUndo={undo}
@@ -410,10 +428,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
 
           <Panel {...panelProps('console')} title="Console" tabs={CONSOLE_TABS} active={consoleTab} onTab={setConsoleTab}>
             <div className="pane scroll" role="tabpanel" id="pane-console-testcase" aria-labelledby="tab-console-testcase" hidden={consoleTab !== 'testcase'}>
-              <p className="muted small">Run sends the design on the canvas as it is. Your own test cases arrive with the judge.</p>
+              <p className="muted small">Run judges the design on the canvas and your code against the problem's visible tests, here in your browser. Your own test cases come later.</p>
             </div>
             <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
-              {run.phase === 'idle' ? <p className="muted small">Run your design to see results here.</p> : <RunPanel run={run} doc={ws.canvas} onSelect={setSelection} />}
+              {run.phase === 'idle' ? <p className="muted small">Run your design to see results here.</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} />}
             </div>
           </Panel>
         </div>

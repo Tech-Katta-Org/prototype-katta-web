@@ -453,10 +453,13 @@ CodeMirror 6, with:
 **Limits:** the same counted limits as the server, so the same verdict. The 30 s backstop ends the worker:
 "cut off by the time limit".
 
-The worker needs `SharedArrayBuffer` for the judge's synchronous calls (`JUDGE.md` §6.1). That needs the page to be
-cross-origin isolated: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`,
-set in the static host's `_headers` file. Google's sign-in popup must still work under these headers. If it doesn't,
-see open question 1 (§12).
+**Built (F4):** the judge core and Pyodide run in the same Web Worker, so the harness's calls into Python are plain function
+calls (`core/pyinit.js` `createInProcessHost`, `JUDGE.md` §6.2). The page therefore needs no `SharedArrayBuffer`, no
+`Cross-Origin-Opener-Policy` and no `Cross-Origin-Embedder-Policy`, and Google's sign-in popup is untouched. Each Run gets a
+fresh worker, which the page ends afterwards; one loaded spare is started after a Run so the next one doesn't wait.
+Pyodide is served from our own origin (`public/pyodide/`, copied from the pinned npm package by `dev/judge-bundle.mjs`).
+The judge core and the components lookup (`GET /components` doesn't carry the capacity model) are bundled by the same
+script from the API checkout at `.api-ref`; `npm run dev`, `build` and `build:renovate` fail when it is missing.
 
 ### 7.2 What Test Result shows
 
@@ -598,11 +601,12 @@ New for files:
 
 ## 12. Open questions for the owner
 
-1. **Cross-origin isolation and Google sign-in.** Run needs the page isolated (§7.1). If Google's popup sign-in
+1. **Cross-origin isolation and Google sign-in.** *Settled by F4: not needed (§7.1), so nothing to choose.* The text below
+   is the question as it was asked, for the record. Run needs the page isolated (§7.1). If Google's popup sign-in
    breaks under it, there are two choices:
    - **Recommended:** sign in on a small separate page without the headers, which then returns to the problem.
    - Run Python without `SharedArrayBuffer`, which is slower and needs a second judge path.
-2. **Where Pyodide is served from.** Recommended: from our own origin (about 10 MB of static files on the same
+2. **Where Pyodide is served from.** *Done in F4: our own origin.* Recommended: from our own origin (about 10 MB of static files on the same
    Worker), so the site works without a third-party CDN and the version always matches the server's. The other
    choice is jsDelivr, which is simpler to set up.
 3. **The timer:** off by default, as written? LeetCode shows it.

@@ -10,6 +10,8 @@ const base = process.env.VITE_BASE || '/'
 export default defineConfig({
   base,
   plugins: [react()],
+  // The judge worker imports the judge core and a JSON file and loads Pyodide with a runtime import(), which the default worker format (a single classic script) cannot hold.
+  worker: { format: 'es' },
   // The 3D engine chunk (three.js, about 140 KB gzipped) is over the default 500 KB warning on purpose: it loads only when a scene needs it
   // (FRONTEND.md 10), so the warning would be noise on every build. The first-view budget (150 KB gzipped) is what matters and is checked by the size line.
   build: { chunkSizeWarningLimit: 600 },

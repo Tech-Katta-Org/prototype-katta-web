@@ -1,0 +1,237 @@
+// TestResult: what the console shows after a Run (FRONTEND.md 7.2): the verdict, the stage row, the failed visible test with its output against what was
+// expected, compile and wiring errors with links to the line, the scale figures, and the hints folded. The same result also draws on the canvas (result.js overlayOf).
+import { Loading } from '../ui.jsx'
+import { STAGES, clipLog, failedRow, fieldLines, isUnexpectedUserError, percent, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from './result.js'
+
+const MARK = { pass: '✓', fail: '✗', none: '·' }
+const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
+
+// the text for a Run that could not finish: Python failed to load or the worker died (never a verdict)
+export const runErrorText = (err) => `Run could not finish: ${(err && err.message) || 'the Python worker stopped'}. Try again.`
+
+// A link to a line of the reader's code: opens the file at that line (the editor flashes it). A file the workspace no longer has still shows its text, unlinked.
+const Where = ({ file, line, onOpenFile, files }) => {
+  const text = line ? `${file}:${line}` : file
+  if (!file || !files.includes(file)) return <span className="loc muted">{text}</span>
+  return (
+    <button type="button" className="loc" onClick={() => onOpenFile(file, line || undefined)}>
+      {text}
+    </button>
+  )
+}
+
+// A part named by the judge, as a button that selects it on the canvas; a part that was deleted since the Run is plain text
+const PartLink = ({ id, label, nodeIds, onSelect }) =>
+  nodeIds.has(id) ? (
+    <button type="button" className="loc" onClick={() => onSelect({ type: 'node', id })}>{label || id}</button>
+  ) : (
+    <span className="muted">{label || id}</span>
+  )
+
+// the two sides of a failed test: each field on its own line, the ones that differ highlighted (a colour and a mark, never colour alone)
+const Side = ({ title, value, other }) => (
+  <div className="side">
+    <h5>{title}</h5>
+    <pre className="out" data-testid={`side-${title.toLowerCase()}`}>
+      {fieldLines(value, other).map((l, i) => (
+        <span key={i} className={`fl ${l.differs ? 'differs' : ''}`}>
+          {l.key !== null && <span className="k">{l.key}: </span>}
+          {l.text}
+          {'\n'}
+        </span>
+      ))}
+    </pre>
+  </div>
+)
+
+const Call = ({ input }) => {
+  if (!input) return null
+  if (input.call !== undefined) return <code>{`${input.call}(${(input.args || []).map((a) => JSON.stringify(a)).join(', ')})`}</code>
+  return <code>{JSON.stringify(input)}</code>
+}
+
+// the failed visible test: the step and its call, then the judge's wording or the two sides, the log and the traceback
+const FailedTest = ({ row, onOpenFile, files }) => {
+  const f = row.failure
+  const trace = (f && f.error && f.error.traceback) || []
+  const at = f ? placeOf(f.at) : null
+  const userError = isUnexpectedUserError(f)
+  return (
+    <section className="failed" data-testid="failed-test">
+      <h4>{row.title}</h4>
+      {f && (
+        <p className="small">
+          Step {f.step}: <Call input={f.input} />
+        </p>
+      )}
+      {row.message && <p className="msg">{row.message}</p>}
+      {f && !userError && f.got !== undefined && f.expected !== undefined && (
+        <div className="sides">
+          <Side title="Output" value={f.got} other={f.expected} />
+          <Side title="Expected" value={f.expected} other={f.got} />
+        </div>
+      )}
+      {at && <p className="small">At <Where file={at.file} line={at.line} onOpenFile={onOpenFile} files={files} /></p>}
+      {trace.length > 0 && (
+        <ol className="trace" aria-label="Traceback, your code only">
+          {trace.map((fr, i) => (
+            <li key={i}>
+              <Where file={fr.file} line={fr.line} onOpenFile={onOpenFile} files={files} /> <span className="muted">in {fr.name}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {row.log && (
+        <details open>
+          <summary>Log</summary>
+          <pre className="out log">{clipLog(row.log)}</pre>
+        </details>
+      )}
+    </section>
+  )
+}
+
+// every error of a Compile or Wiring Error, each with its file and line and the parts it is about
+const ErrorList = ({ errors, nodeIds, nameOf, onOpenFile, onSelect, files }) => (
+  <ul className="errlist" data-testid="error-list">
+    {errors.map((e, i) => (
+      <li key={i}>
+        <span className="msg">{e.message}</span>{' '}
+        {e.file && <Where file={e.file} line={e.line} onOpenFile={onOpenFile} files={files} />}{' '}
+        {(e.parts || []).filter(Boolean).map((id) => (
+          <PartLink key={id} id={id} label={nameOf(id)} nodeIds={nodeIds} onSelect={onSelect} />
+        ))}
+      </li>
+    ))}
+  </ul>
+)
+
+const FnLine = ({ f }) => (
+  <li>
+    <code>{f.name}</code>: {f.latencyMs === null || f.latencyMs === undefined ? 'overloaded' : `${f.latencyMs} ms`} against {f.targetMs} ms{' '}
+    <span className={f.within ? 'ok-text' : 'bad-text'}>{f.within ? '✓' : '✗ over'}</span>
+  </li>
+)
+
+// the figures of the scale stage. Run shows them exactly and says they are an estimate (Submit shows bands); a result in bands shows the bands only.
+const Scale = ({ result, nameOf }) => {
+  const { scale } = result
+  const { load, stress, failure } = scaleBlocks(result)
+  if (!scale || (!load.length && !stress.length && !failure.length)) return null
+  return (
+    <section className="scale" data-testid="scale">
+      <h4>Scale</h4>
+      {scale.estimate && <p className="small muted">Estimate: Submit also measures your code on hidden inputs.</p>}
+      {load.map((t) => (
+        <div key={t.id}>
+          <h5>{t.title} load{t.status === 'failed' ? ' (failed)' : ''}</h5>
+          <table className="figs">
+            <tbody>
+              {(t.parts || []).map((p) => (
+                <tr key={p.part} className={p.busy >= 1 ? 'hot' : ''}>
+                  <td>{nameOf(p.part) || p.name}</td>
+                  <td>{scale.bands ? p.band : percent(p.busy)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {t.functions && t.functions.length > 0 && <ul className="fns">{t.functions.map((f) => <FnLine key={f.name} f={f} />)}</ul>}
+        </div>
+      ))}
+      {stress.map((t) => (
+        <p key={t.id} className="small">
+          Stress: holds {t.atLeastMax ? 'at least ' : ''}
+          {t.headroom} × the peak ({Number(t.maxRps).toLocaleString()} requests a second){t.firstToBreak ? `; ${t.firstToBreak.name || t.firstToBreak.part} breaks first (${t.firstToBreak.side})` : ''}
+          {t.status === 'failed' ? ' (failed)' : ''}
+        </p>
+      ))}
+      {failure.map((t) => (
+        <p key={t.id} className="small">
+          {t.title}: <span className={t.status === 'passed' ? 'ok-text' : 'bad-text'}>{t.status}</span>
+          {t.status === 'failed' && t.message ? ` (${t.message})` : ''}
+        </p>
+      ))}
+    </section>
+  )
+}
+
+export const TestResult = ({ run, doc, files, onSelect, onOpenFile }) => {
+  if (run.phase === 'idle') return null
+  if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}%</p></div>
+  if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
+  if (run.phase === 'error') return <div className="result"><p className="error" role="alert">{runErrorText(run.error)}</p></div>
+
+  const { result } = run
+  const tone = toneOf(result.verdict)
+  const stages = stagesOf(result)
+  const rows = visibleRows(result)
+  const failed = failedRow(result)
+  const nodeIds = new Set(doc.nodes.map((n) => n.id))
+  const nameOf = (id) => {
+    const n = doc.nodes.find((x) => x.id === id)
+    return n ? n.label || n.id : id
+  }
+  const filePaths = Object.keys(files.files || {})
+  const shownErrors = result.verdict === 'Compile Error' || result.verdict === 'Wiring Error' ? result.errors || [] : []
+  const hints = result.hints || []
+
+  return (
+    <div className="result" data-testid="run-panel">
+      <header className={`verdict tone-${tone}`}>
+        <h3 data-testid="verdict">{result.verdict}</h3>
+        {result.total > 0 && <span className="count">{result.passed} / {result.total} tests</span>}
+      </header>
+      {result.message && <p className="msg" data-testid="verdict-message">{result.message}</p>}
+      <ol className="stages" aria-label="Stages">
+        {STAGES.map((name, i) => (
+          <li key={name} className={`st-${stages[i]}`}>
+            {name} <span aria-hidden="true">{MARK[stages[i]]}</span>
+            <span className="sr-only"> {STAGE_WORD[stages[i]]}</span>
+          </li>
+        ))}
+      </ol>
+
+      {result.verdict === 'Design Checked' && (
+        <section data-testid="described">
+          <p className="small">Parts still to code:</p>
+          <ul className="errlist">
+            {(result.described || []).map((d) => (
+              <li key={d.part}><PartLink id={d.part} label={d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {shownErrors.length > 0 && <ErrorList errors={shownErrors} nodeIds={nodeIds} nameOf={nameOf} onOpenFile={onOpenFile} onSelect={onSelect} files={filePaths} />}
+
+      {failed && <FailedTest row={failed} onOpenFile={onOpenFile} files={filePaths} />}
+
+      {rows.length > 0 && (
+        <ul className="tests" aria-label="Visible tests">
+          {rows.map((r) => (
+            <li key={r.id} className={`t-${r.status}`}>
+              <span aria-hidden="true">{r.status === 'passed' ? '✓' : r.status === 'failed' ? '✗' : '·'}</span> {r.title}
+              <span className="sr-only"> {r.status}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Scale result={result} nameOf={nameOf} />
+
+      {hints.length > 0 && (
+        <details className="hints" data-testid="hints">
+          <summary>Hints ({hints.length})</summary>
+          <ul className="errlist">
+            {hints.map((h, i) => (
+              <li key={i}>
+                {h.message}{' '}
+                {h.file && <Where file={h.file} line={h.line} onOpenFile={onOpenFile} files={filePaths} />}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
