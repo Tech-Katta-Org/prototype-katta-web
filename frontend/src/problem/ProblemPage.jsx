@@ -9,6 +9,10 @@ import { Blocks } from '../Blocks.jsx'
 import { useAuth } from '../auth.jsx'
 import { errorText, loadCatalog, problemLabel, useAsync } from '../hooks.js'
 import { Link, navigate } from '../router.js'
+import { lessonPath } from '../learn/sections.js'
+import { Logo } from '../shell/Logo.jsx'
+import { ThemeButton } from '../shell/ThemeButton.jsx'
+import { AccountControl } from '../shell/AccountControl.jsx'
 import { useProgress } from '../progress.jsx'
 import { DifficultyChip, ErrorBox, Loading, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
@@ -158,12 +162,16 @@ const ProblemBody = ({ slug, data, catalog }) => {
   return (
     <div className="problem-page">
       <div className="topbar">
+        <Logo />
         <button className="btn" onClick={() => setDrawer(true)}>Problem list</button>
         <button className="btn" aria-label="Previous problem" disabled={!nav.prev} title={nav.prev ? nav.prev.title : ''} onClick={() => go(nav.prev)}>‹</button>
         <button className="btn" aria-label="Next problem" disabled={!nav.next} title={nav.next ? nav.next.title : ''} onClick={() => go(nav.next)}>›</button>
         <span className="topbar-title">{problemLabel(problem.number)} · {problem.title}</span>
         <ProgressBadge slug={slug} refreshKey={badgeKey} />
         <button className="btn primary" onClick={doRun} disabled={ws.phase !== 'ready' || run.phase === 'running'}>▶ Run</button>
+        {/* the shell's header is not on this page, so the theme and the account live in its own bar */}
+        <ThemeButton />
+        <AccountControl />
       </div>
 
       <div className="split" ref={bodyRef}>
@@ -184,7 +192,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
               <h2>Read first</h2>
               <ul>
                 {links.articles.map((a) => (
-                  <li key={a.slug}><Link to={`/articles/${encodeURIComponent(a.slug)}`}>{a.title}</Link> <span className="muted small">{a.type}</span></li>
+                  <li key={a.slug}><Link to={lessonPath(a)}>{a.title}</Link> <span className="muted small">{a.type}</span></li>
                 ))}
               </ul>
             </section>

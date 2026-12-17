@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { useAsync, loadArticleList, errorText } from '../hooks.js'
+import { useEffect, useMemo, useState } from 'react'
+import { useAsync, errorText } from '../hooks.js'
 import * as api from '../api.js'
-import { Link } from '../router.js'
+import { Link, navigate } from '../router.js'
+import { useContent } from '../content.jsx'
+import { lessonPath, sectionForType } from '../learn/sections.js'
 import { useAuth } from '../auth.jsx'
 import { useProgress } from '../progress.jsx'
 import { Blocks } from '../Blocks.jsx'
@@ -42,28 +44,36 @@ const ReadButton = ({ slug }) => {
   )
 }
 
-// related links only carry slugs, so titles come from the (once-fetched) article list; a failed fetch falls back to the slug
-const RelatedLinks = ({ label, slugs, titles }) =>
+// Related links only carry slugs, so titles and sections come from the shared article list. A slug the list does not know (it
+// failed to load) links through the old /articles address, which redirects once the list is there, so the link is never dead.
+const RelatedLinks = ({ label, slugs, bySlug }) =>
   slugs.length === 0 ? null : (
     <p>
       <strong>{label}: </strong>
       {slugs.map((s, i) => (
         <span key={s}>
           {i > 0 && ', '}
-          <Link to={`/articles/${encodeURIComponent(s)}`}>{titles[s] || s}</Link>
+          <Link to={bySlug.has(s) ? lessonPath(bySlug.get(s)) : `/articles/${encodeURIComponent(s)}`}>{bySlug.has(s) ? bySlug.get(s).title : s}</Link>
         </span>
       ))}
     </p>
   )
 
-export const Article = ({ slug }) => {
+export const Article = ({ section, slug }) => {
   const { data, error, loading } = useAsync(() => api.getArticle(slug), [slug])
-  const { data: list } = useAsync(() => loadArticleList(), [])
+  const { articles } = useContent()
+  const bySlug = useMemo(() => new Map((articles.data || []).map((x) => [x.slug, x])), [articles.data])
+
+  // an article opened under the wrong section (a hand-typed address) moves to its own, so the sidebar and the address agree
+  const home = data ? sectionForType(data.article.type) : null
+  useEffect(() => {
+    if (data && home && home !== section) navigate(lessonPath(data.article), { replace: true })
+  }, [data, home, section])
+
   if (loading && !data) return <div className="page narrow"><Loading /></div>
   if (error && error.status === 404) return <NotFound what="article" />
   if (error) return <div className="page narrow"><ErrorBox error={error} /></div>
   const a = data.article
-  const titles = Object.fromEntries((list || []).map((x) => [x.slug, x.title]))
 
   return (
     <article className="page narrow article">
@@ -120,8 +130,8 @@ export const Article = ({ slug }) => {
         </section>
       )}
       <section>
-        <RelatedLinks label="Read before" slugs={a.related.before} titles={titles} />
-        <RelatedLinks label="Read next" slugs={a.related.next} titles={titles} />
+        <RelatedLinks label="Read before" slugs={a.related.before} bySlug={bySlug} />
+        <RelatedLinks label="Read next" slugs={a.related.next} bySlug={bySlug} />
       </section>
       {a.sources.length > 0 && (
         <section>

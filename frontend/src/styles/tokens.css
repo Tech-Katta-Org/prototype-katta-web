@@ -1,0 +1,94 @@
+/* tokens: tech.katta.cc's design tokens (site3d/styles/app.css), so both sites look like one product (FRONTEND.md 3.9).
+   Every colour in the app is one of these names; a theme is one block. Light is the :root set, dark is [data-theme="dark"]
+   on <html>, set before first paint by the script in index.html. Text pairs are at least 4.5:1 in both themes. */
+:root {
+  --wrap: 1200px; /* the one content width of the site */
+  --gut: max(24px, calc((100vw - var(--wrap)) / 2)); /* side padding that keeps content at --wrap on wide screens */
+  --out: cubic-bezier(.2, .8, .2, 1);
+  --head-h: 56px; /* the fixed header; the shell and the sidebar both offset by it */
+  --side-w: 232px; /* the sidebar, 56px when folded to the rail */
+  color-scheme: light;
+
+  --page: #FAF8F5; --page-fade: rgba(250, 248, 245, .88); --grid: rgba(58, 53, 80, .13);
+  --ink: #000000; --ink-2: #3A3846; --ink-3: #5C5869; --line: rgba(27, 26, 34, .1); --line-2: rgba(27, 26, 34, .2);
+  --card: #FFFFFF; --glass: rgba(255, 255, 255, .9); --sunken: #F1EEF4;
+  --accent: #2F4BB3; --accent-ink: #263F99; --accent-soft: #E3E9FB; --on-accent: #FFFFFF;
+  --alert: #B42323; --alert-fill: #EF4E4E; --alert-soft: #FDE3E2;
+  --warn: #9C4A00; --warn-fill: #F5A524; --warn-soft: #FFF0D6;
+  --ok: #17794A; --ok-fill: #2FA36B; --ok-soft: #E2F5EA;
+  --shadow: 0 1px 0 rgba(23, 22, 26, .04), 0 10px 26px -18px rgba(23, 22, 26, .35);
+  --shadow-lg: 0 24px 50px -26px rgba(23, 22, 26, .45);
+  --scrim: rgba(23, 22, 26, .45);
+
+  /* the eight pastels: fill, and the darker (light) or lighter (dark) edge that keeps text and outlines readable on it */
+  --sky: #3DB5FF; --sky-edge: #0B6FB8;
+  --lilac: #C98BFF; --lilac-edge: #7E3FC2;
+  --peach: #FFA24D; --peach-edge: #C2620F;
+  --mint: #3DDC97; --mint-edge: #12895A;
+  --lemon: #FFD43B; --lemon-edge: #B08A00;
+  --rose: #FF7AC6; --rose-edge: #C2338A;
+  --lime: #A3E635; --lime-edge: #4D7C0F;
+  --mist: #D9D6E4; --mist-edge: #6F6A80;
+
+  /* which pastel each kind of part wears (FRONTEND.md 5.2); the 3D models and the 2D cards read these, so a kind has one colour everywhere */
+  --k-server: var(--sky); --k-lb: var(--lilac); --k-cache: var(--peach); --k-db: var(--mint); --k-queue: var(--lemon);
+  --k-kafka: var(--lemon); --k-consumer: var(--lime); --k-globe: var(--rose); --k-laptop: var(--mist); --k-small: var(--lilac);
+
+  --sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+  --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, Menlo, monospace;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #121218; --page-fade: rgba(18, 18, 24, .88); --grid: rgba(237, 234, 245, .09);
+  --ink: #FFFFFF; --ink-2: #D9D5E6; --ink-3: #ABA6BC; --line: rgba(237, 234, 245, .1); --line-2: rgba(237, 234, 245, .22);
+  --card: #1C1B24; --glass: rgba(28, 27, 36, .92); --sunken: #26242F;
+  --accent: #A9BCFF; --accent-ink: #C2D0FF; --accent-soft: #232A45; --on-accent: #121218;
+  --alert: #FF8A8A; --alert-soft: #3A1B1E;
+  --warn: #FFAA5C; --warn-soft: #36270F;
+  --ok: #75D079; --ok-soft: #17301F;
+  --shadow: 0 0 0 1px rgba(242, 240, 235, .07), 0 18px 40px -22px rgba(0, 0, 0, .8);
+  --shadow-lg: 0 0 0 1px rgba(242, 240, 235, .08), 0 26px 60px -22px rgba(0, 0, 0, .85);
+  --scrim: rgba(0, 0, 0, .6);
+
+  --sky-edge: #BDE6FF; --lilac-edge: #E8D2FF; --peach-edge: #FFD7B0; --mint-edge: #B4F3D6;
+  --lemon-edge: #FFF0A8; --rose-edge: #FFC6E6; --lime-edge: #E2F9B8;
+  --mist: #5E5B68; --mist-edge: #CFCADB;
+}
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--page); }
+body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--page); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+/* soft light from three pastels at the top of the page, over a faint dot grid; on a fixed layer instead of background-attachment,
+   which repaints the whole page on every scroll frame on phones */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
+  radial-gradient(700px 380px at 12% -6%, color-mix(in srgb, var(--sky) 30%, transparent), transparent 70%),
+  radial-gradient(640px 360px at 52% -10%, color-mix(in srgb, var(--lilac) 26%, transparent), transparent 70%),
+  radial-gradient(700px 400px at 92% -4%, color-mix(in srgb, var(--peach) 28%, transparent), transparent 70%),
+  radial-gradient(var(--grid) 1px, transparent 1.3px) 0 0 / 22px 22px; }
+#root { min-height: 100vh; }
+a { color: inherit; }
+h1, h2, h3, h4 { margin: 0; letter-spacing: -.03em; line-height: 1.12; font-weight: 600; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.mono { font-family: var(--mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- type: mono kickers and the two-weight headline ---------- */
+.kicker { display: inline-flex; width: fit-content; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--card); font: 400 12px/1 var(--mono); color: var(--ink-2); }
+/* the first line is thin and quiet, the second heavy: the site's one headline voice */
+.headline { margin: 0 0 18px; font-size: clamp(34px, 4vw, 56px); line-height: 1.06; letter-spacing: -.035em; font-weight: 600; }
+.headline .thin { font-weight: 400; color: var(--ink-2); }
+.headline .heavy { font-weight: 700; }
+.headline.sm { font-size: clamp(28px, 3vw, 42px); }
+.lead { font-size: 1.15rem; color: var(--ink-2); max-width: 62ch; }
+.muted { color: var(--ink-3); }
+.small { font-size: .82rem; }
+.error { color: var(--alert); }
+.ok-text { color: var(--ok); }
