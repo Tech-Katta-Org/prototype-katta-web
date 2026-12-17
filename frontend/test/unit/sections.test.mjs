@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SECTIONS, DEFAULT_SECTION, sectionForType, sectionById, isSection, lessonPath, sectionPath, legacyListTarget } from '../../src/learn/sections.js'
+import { SECTIONS, DEFAULT_SECTION, sectionForType, sectionById, isSection, lessonPath, sectionPath, legacyListTarget, swipeTarget } from '../../src/learn/sections.js'
 
 // why: this mapping is the whole bridge between the prototype API's types and tech.katta.cc's sections (FRONTEND.md 3.8)
 test('each API type maps to its section, and back', () => {
@@ -38,4 +38,16 @@ test('the old ?type= filter picks the section, anything else goes to /learn', ()
   assert.equal(legacyListTarget('?type=nope'), '/learn')
   assert.equal(legacyListTarget(''), '/learn')
   assert.equal(legacyListTarget(undefined), '/learn')
+})
+
+// why: a swipe left goes to the next section and right to the previous, the ends do not wrap, and a vertical scroll, a short move or a slow drag is never a swipe
+test('a swipe picks the neighbouring section only for a clear, quick, sideways move', () => {
+  assert.equal(swipeTarget('concepts', -120, 10, 200), 'components')
+  assert.equal(swipeTarget('components', 120, -10, 200), 'concepts')
+  assert.equal(swipeTarget('concepts', 120, 0, 200), null, 'no section before the first')
+  assert.equal(swipeTarget('real-systems', -120, 0, 200), null, 'no section after the last')
+  assert.equal(swipeTarget('components', -40, 0, 200), null, 'too short')
+  assert.equal(swipeTarget('components', -100, 90, 200), null, 'mostly vertical')
+  assert.equal(swipeTarget('components', -100, 0, 1500), null, 'too slow')
+  assert.equal(swipeTarget('nowhere', -100, 0, 200), null)
 })

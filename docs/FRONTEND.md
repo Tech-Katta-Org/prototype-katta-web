@@ -394,9 +394,12 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
 
 - **Run results on the canvas:** after a Run, the part that failed glows coral and its arrows show the call that
   failed. The overlay clears on the next edit, as the simulator overlay does today.
-- **Traffic view** (step 3 of the judge): requests flow along the arrows as moving dots, and each part shows its load
-  colour, using `world.js`'s path and dot drawing. Until step 3, the existing simulator overlay (`POST /simulate`)
-  stays, behind a "Traffic" button in the toolbar.
+- **Missing arrow:** after a Run with a Wiring Error, the arrow that is not there is drawn as a dashed coral line, in 2D and in 3D (`world.js`'s overlay, apart
+  from the design's own arrows). It clears on the next edit.
+- **Traffic view** (step 3 of the judge): a "Traffic" toggle in the canvas toolbar. Requests flow along the arrows as moving dots (`world.js`'s path and dot
+  drawing in 3D, SVG motion in 2D), and each part shows its load colour: under 70 % green, 70 to 100 % amber, over 100 % coral. The button is disabled with the
+  tooltip "Run first" until the last Run has scale results, and again after an edit clears them. Under reduced motion the load colours stay and the dots are not drawn.
+  The old `POST /simulate` overlay and its client call are gone.
 
 ## 6. Parts, files and descriptions
 

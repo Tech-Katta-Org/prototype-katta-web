@@ -3,6 +3,8 @@
 /* section tabs / dashboard tabs: one row of 40 px pills that scrolls sideways on phones instead of wrapping */
 .tabs-row { display: flex; gap: 8px; margin: 20px 0 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .tabs-row::-webkit-scrollbar { display: none; }
+/* the lists take sideways swipes to change section (Articles.jsx); pan-y keeps vertical scrolling native, so a scroll is never mistaken for a swipe */
+.swipe-area { touch-action: pan-y; min-height: 40vh; }
 .tabs-row > a, .tabbtn { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 600; text-decoration: none; }
 .tabs-row > a:hover, .tabbtn:hover { color: var(--ink); text-decoration: none; border-color: var(--ink-3); }
 .tabs-row > a[aria-current], .tabbtn[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }

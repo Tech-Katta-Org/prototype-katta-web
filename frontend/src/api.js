@@ -90,7 +90,6 @@ export const getArticle = (slug) => request('GET', `/v1/articles/${slugPath(slug
 export const getProblems = ({ difficulty } = {}) => request('GET', '/v1/problems', { query: { difficulty } })
 export const getProblem = (slug) => request('GET', `/v1/problems/${slugPath(slug)}`)
 export const getComponents = () => request('GET', '/v1/components')
-export const simulate = (canvas) => request('POST', '/v1/simulate', { body: { canvas } })
 
 // ---- sign-in ----
 export const getAuthConfig = () => request('GET', '/v1/auth/config')

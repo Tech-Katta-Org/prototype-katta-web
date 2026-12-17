@@ -63,7 +63,7 @@ test('204 is null and a base with a trailing slash is tidied', async () => {
 test('an error answer becomes an ApiError with status, the API text, the body and Retry-After', async () => {
   const s = stub(429, { error: 'too_many_requests' }, { 'Retry-After': '7' })
   use(s)
-  await assert.rejects(api.simulate({ v: 1 }), (e) => {
+  await assert.rejects(api.getSite(), (e) => {
     assert.ok(e instanceof api.ApiError)
     assert.equal(e.status, 429)
     assert.equal(e.error, 'too_many_requests')
@@ -81,7 +81,7 @@ test('a 409 keeps the body so the page can show the saved copy', async () => {
 
 test('a 400 text from the validator is kept word for word', async () => {
   use(stub(400, { error: 'canvas.nodes[3].pos must be 3 whole numbers' }))
-  await assert.rejects(api.simulate({}), (e) => e.status === 400 && /nodes\[3\]/.test(e.error))
+  await assert.rejects(api.putCanvas('p', {}, 1), (e) => e.status === 400 && /nodes\[3\]/.test(e.error))
 })
 
 test('a non-JSON error falls back to the status text; a bad Retry-After is null', async () => {
