@@ -10,8 +10,11 @@
 // has painted, so a tap on a link in the first moments is answered.
 import { chooseView, reducedMotion, setView2d, view2d } from './view-pref.js'
 
-// Earliest moment the engine starts by itself: the first view is painted and a tap in the first seconds is answered. The spec says 4 s.
-export const IDLE_AT = 4000
+// Earliest moment the engine starts by itself. It was 4 s, and the owner saw the landing "frozen" on its poster for those seconds
+// (2026-12-18), so now it is right after the first paint: the load event plus two frames already guarantee the first view is on screen.
+export const IDLE_AT = 0
+// The longest the start waits for an idle moment after the first paint, so a busy main thread can delay 3D by a beat but never by seconds.
+const IDLE_TIMEOUT = 300
 // sessionStorage, not localStorage: "Try it in 3D" under reduced motion is a choice for this visit; a later visit asks again.
 const PLAY_KEY = 'tk-3d-played'
 
@@ -56,13 +59,19 @@ const playedThisVisit = () => {
   }
 }
 
-// Runs `fn` once the page has loaded, IDLE_AT ms after navigation start, and the browser is idle: 3D never competes with the first view.
+// Runs `fn` once the page has loaded and painted (two frames after load) and the browser is briefly idle: 3D never competes with the first
+// view, and it no longer sits behind a fixed multi-second wait.
 const afterFirstView = (fn) => {
+  const idle = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: IDLE_TIMEOUT })
+    else setTimeout(fn, 50)
+  }
+  // two frames: the first rAF runs before the paint, the second after it, so the poster is already on screen when the engine starts
+  const painted = () => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => requestAnimationFrame(idle)) : idle())
   const go = () => {
     const left = IDLE_AT - performance.now()
     if (left > 0) setTimeout(go, left)
-    else if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 4000 })
-    else setTimeout(fn, 200)
+    else painted()
   }
   if (document.readyState === 'complete') go()
   else window.addEventListener('load', go, { once: true })

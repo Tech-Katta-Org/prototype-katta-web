@@ -136,7 +136,7 @@ disclaimer shown in the footer line).
 5. **Footer.**
 
 **3D on the landing:** a poster image (`public/posters/landing-{dark,light}-{wide,phone}.webp`, rendered from the
-scene by a script in `dev/`) shows first; the engine loads after the first scroll, a tap, or 4 s of idle
+scene by a script in `dev/`) shows first; the engine loads right after the first paint (or at once on the first scroll or a tap)
 (`world-lazy.js`'s rule). With no WebGL, `tk-view-2d=1` or reduced motion, the story uses the 2D drawing of the same
 system (`figure2d.js`'s top-down SVG) and steps change on scroll without camera moves. A "Try it in 2D / 3D" button
 sits on the scene and writes the same keys as the canvas (§5.3).
