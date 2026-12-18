@@ -62,8 +62,22 @@ const bundleCore = async (dir) => {
 
 // Pyodide from the npm package pinned in package.json (the version the API pins, JUDGE.md 6). A manifest of the decoded byte sizes lets the worker show an exact progress line
 // (the host may compress the files, so the response's Content-Length is not their real size).
+// Why a "current?" check before copying: three test files each call bundleJudge in parallel (node --test runs files side by side), and the copy below deletes the
+// folder first, so one file could be mid-copy while another's build read public/pyodide (ENOENT on python_stdlib.zip). When every file is already there at its
+// package size, nothing is deleted or rewritten, so a parallel reader never sees a half-copied folder; only the very first run (or a Pyodide upgrade) copies.
+const pyodideIsCurrent = (from) => {
+  try {
+    const wanted = PYODIDE_FILES.map((name) => ({ name, bytes: statSync(path.join(from, name)).size }))
+    const made = JSON.parse(readFileSync(path.join(pyodideOut, 'manifest.json'), 'utf8'))
+    return wanted.every((w) => statSync(path.join(pyodideOut, w.name)).size === w.bytes) && JSON.stringify(made.files) === JSON.stringify(wanted)
+  } catch {
+    return false
+  }
+}
+
 const copyPyodide = () => {
   const from = path.join(root, 'node_modules/pyodide')
+  if (pyodideIsCurrent(from)) return
   rmSync(pyodideOut, { recursive: true, force: true })
   mkdirSync(pyodideOut, { recursive: true })
   const files = PYODIDE_FILES.map((name) => {

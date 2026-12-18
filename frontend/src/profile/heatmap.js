@@ -127,4 +127,19 @@ export const moveActive = (index, key, count) => {
 }
 
 // where the tooltip's arrow points, in pixels from the left of the map area (axis excluded) and from the top of the grid
-export const cellCenter = (cell) => ({ x: cell.col * (CELL + GAP) + CELL / 2, y: cell.row * (CELL + GAP) })
+// `size` and `gap` default to the profile map's; the mini map of the lists and the dashboard passes its own smaller ones, so the tip still points at the right square
+export const cellCenter = (cell, size = CELL, gap = GAP) => ({ x: cell.col * (size + gap) + size / 2, y: cell.row * (size + gap) })
+
+// The mini map's squares: smaller than the profile's so about four months fit in the narrow right column of the lists and the dashboard without scrolling
+export const MINI_CELL = 11
+export const MINI_GAP = 3
+// Why 16 weeks: about four months, the span the mini map shows (owner, 2026-12-18); enough to see a habit, narrow enough for a side card
+export const MINI_WEEKS = 16
+
+// The last `weeks` weeks of an activity answer, as a window for buildGrid / Heatmap: ends where the answer ends and never starts before it does (a short
+// window such as a part-year stays whole). The days outside it are simply not drawn, so no second request is needed.
+export const recentWindow = (activity, weeks = MINI_WEEKS) => {
+  const last = dayNumber(activity.to)
+  const from = Math.max(dayNumber(activity.from), last - weeks * 7 + 1)
+  return { from: fromDayNumber(from), to: activity.to }
+}

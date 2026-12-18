@@ -1,21 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildLearnIndex } from '../../src/learn/order.js'
-import { TABS, hasAnyProgress, nextToRead, nextToSolve, progressLine, relativeTime, startHere, tabFromHash } from '../../src/dashboard.js'
+import { continueItem, dailyProblem, hasAnyProgress, nextToRead, nextToSolve, progressLine, relativeTime, startHere } from '../../src/dashboard.js'
 import { startedSlugs } from '../../src/problem/local.js'
 
 const art = (slug, type, series) => ({ slug, type, series, title: slug, dek: '', updated: '2026-12-01', readingMinutes: 1 })
 const learn = buildLearnIndex([art('c1', 'concept', '01.01'), art('c2', 'concept', '01.02'), art('k1', 'component', '01.01'), art('g1', 'design', '01.01'), art('r1', 'real-system', '01.01')])
 const problems = [{ slug: 'p1', number: 1 }, { slug: 'p2', number: 2 }, { slug: 'p3', number: 3 }, { slug: 'p4', number: 4 }]
-
-// why: the hash is user-editable, so anything unknown must fall back to the first tab, not render nothing
-test('tabFromHash accepts the five tabs and falls back to Concepts', () => {
-  assert.deepEqual(TABS.map((t) => t.id), ['concepts', 'components', 'interview-questions', 'real-systems', 'problems'])
-  assert.equal(tabFromHash('#problems'), 'problems')
-  assert.equal(tabFromHash('real-systems'), 'real-systems')
-  assert.equal(tabFromHash('#nope'), 'concepts')
-  assert.equal(tabFromHash(''), 'concepts')
-})
 
 // why: "Weakest" tells the reader where to read next; the lowest share wins, not the lowest count
 test('progressLine counts per section and names the weakest by share', () => {
@@ -79,4 +70,39 @@ test('startedSlugs: edited records of this account and signed-out drafts only', 
   assert.deepEqual([...startedSlugs('u1', storage)].sort(), ['drafted', 'mine'])
   assert.deepEqual([...startedSlugs(null, storage)], ['drafted'])
   assert.equal(startedSlugs('u1', null).size, 0)
+})
+
+// why: every reader must see the same pick all day (it is "today's" problem), and it must change with the date and stay inside the list
+test('dailyProblem is the same all day, changes with the date and always lands in the list', () => {
+  const morning = new Date(2026, 11, 18, 6, 0, 0)
+  const night = new Date(2026, 11, 18, 23, 59, 0)
+  assert.equal(dailyProblem(problems, morning).slug, dailyProblem(problems, night).slug)
+  const picks = new Set()
+  for (let d = 1; d <= 28; d += 1) {
+    const p = dailyProblem(problems, new Date(2026, 11, d, 12))
+    assert.ok(problems.includes(p))
+    picks.add(p.slug)
+  }
+  assert.ok(picks.size > 1, 'a month of days does not always give the same problem')
+  assert.equal(dailyProblem([], morning), null)
+  assert.equal(dailyProblem(undefined, morning), null)
+})
+
+// why: Continue is "where I was": the newer of the unfinished problem and the next article; a new reader gets Start here; a finished reader gets nothing
+test('continueItem prefers the newer of the problem and the article, starts new readers, and is null when all is done', () => {
+  const read = { c1: { status: 'read', at: '2026-12-05T00:00:00Z' } }
+  const attempted = { p2: { status: 'attempted', at: '2026-12-06T00:00:00Z' } }
+  const a = continueItem(learn, read, problems, attempted, new Set())
+  assert.deepEqual([a.kind, a.problem.slug], ['problem', 'p2'])
+  const b = continueItem(learn, { c1: { status: 'read', at: '2026-12-07T00:00:00Z' } }, problems, attempted, new Set())
+  assert.deepEqual([b.kind, b.info.article.slug], ['article', 'c2'])
+  // work held only on this device has no time, so it wins over an article
+  const c = continueItem(learn, read, problems, {}, new Set(['p3']))
+  assert.deepEqual([c.kind, c.problem.slug], ['problem', 'p3'])
+  const d = continueItem(learn, {}, problems, {}, new Set())
+  assert.deepEqual([d.kind, d.info.article.slug], ['start', 'c1'])
+  // nothing unfinished: everything read and solved
+  const allRead = Object.fromEntries(learn.order.map((i) => [i.article.slug, { status: 'read', at: '2026-12-01T00:00:00Z' }]))
+  const allSolved = Object.fromEntries(problems.map((p) => [p.slug, { status: 'solved' }]))
+  assert.equal(continueItem(learn, allRead, problems, allSolved, new Set()), null)
 })
