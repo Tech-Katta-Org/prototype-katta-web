@@ -29,8 +29,8 @@
 .lesson b .muted { font-weight: 400; }
 .lesson .l-dek { font-size: 14px; color: var(--ink-3); }
 .lesson .l-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
-.new { padding: 2px 8px; border-radius: 5px; background: color-mix(in srgb, var(--mint) 70%, transparent); color: var(--ink); font-weight: 600; }
-[data-theme="dark"] .new { color: #07140E; }
+/* why: the pastel's own dark ink in both themes: --ink flips to white in dark, which on a mint fill is under 4.5:1 (the old rule patched that with a hard-coded colour in dark only) */
+.new { padding: 2px 8px; border-radius: 5px; background: color-mix(in srgb, var(--mint) 70%, transparent); color: var(--on-pastel); font-weight: 600; }
 @media (max-width: 760px) {
   .lesson { grid-template-columns: 18px minmax(0, 1fr); gap: 4px 10px; padding: 14px 10px; margin: 0 -10px; }
   .lesson .l-n { display: none; }
@@ -90,7 +90,8 @@
 .toc { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line-2); }
 .toc a { display: block; padding: 5px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--ink-3); font-size: 14px; line-height: 1.35; text-decoration: none; }
 .toc a:hover { color: var(--ink); }
-.toc a[aria-current] { color: var(--ink); border-left-color: var(--accent); font-weight: 600; }
+/* why: production marks the open heading with its section's pastel (set as --acc on the page), falling back to ink */
+.toc a[aria-current] { color: var(--ink); border-left-color: var(--acc, var(--ink)); font-weight: 600; }
 .toc-fold { margin: 0 0 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .toc-fold summary { cursor: pointer; font-weight: 600; }
 .toc-fold .toc { margin-top: 8px; }

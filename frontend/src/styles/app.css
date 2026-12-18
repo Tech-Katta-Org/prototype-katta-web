@@ -44,20 +44,23 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* controls */
 .btn, .pill, .tab, .badge, .menu button, .issue { font: inherit; color: var(--ink); }
-/* pill buttons (FRONTEND.md 3.9): the accent fill reads on both themes because --on-accent flips with it */
+/* pill buttons (FRONTEND.md 3.9) */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; background: var(--card); border: 1px solid var(--line-2); border-radius: 999px; padding: 0 16px; font-weight: 600; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .btn:hover:not(:disabled) { border-color: var(--accent); text-decoration: none; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn.sm { min-height: 32px; padding: 0 14px; font-size: 14px; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.primary:hover:not(:disabled) { background: var(--accent-ink); border-color: var(--accent-ink); }
+/* why: production's primary button is ink with page-coloured text in both themes (white-on-near-black in dark, black-on-paper in light) and says "hover" by fading to 88%,
+   not by changing colour. It names --ink/--page, not --accent, because the problem page remaps --accent to sky for its selection and focus colours. */
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.btn.primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); opacity: .88; }
 /* --alert, not --alert-fill: white on the lighter fill is under 4.5:1 (see --on-alert in tokens.css) */
 .btn.danger { background: var(--alert); border-color: var(--alert); color: var(--on-alert); }
 .btn.ghost { background: transparent; border-color: transparent; }
 .btn.ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); border-color: transparent; }
 .pill { display: inline-block; background: transparent; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .pill:hover { text-decoration: none; border-color: var(--accent); }
-.pill.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+/* why: the selected pill is the same ink-on-page as the primary button, not the (scoped) accent */
+.pill.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .filters { display: flex; gap: 8px; margin: 10px 0 16px; flex-wrap: wrap; }
 input, select, textarea { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 /* a 2px ring like every other control (tokens.css :focus-visible), so the field a keyboard reader is in is as easy to find as a button */
@@ -93,10 +96,12 @@ input.invalid { border-color: var(--alert); }
 /* article and block content */
 .block { margin: 0.8em 0; }
 .block p { margin: 0.4em 0; }
-.scenario { border-left: 3px solid var(--accent); padding: 4px 12px; color: var(--ink-3); }
+/* why: production's quoted "say it" bar is neutral (ink at 40%), the last blue accent was removed from it on purpose */
+.scenario { border-left: 3px solid color-mix(in srgb, var(--ink) 40%, transparent); padding: 4px 12px; color: var(--ink-3); }
 .code { margin: 0; }
 .code figcaption { font-size: 0.75rem; color: var(--ink-3); }
-pre { background: var(--sunken); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; margin: 2px 0; }
+/* why: production's code block is dark in both themes (.code pre: #16151C ground, #ECE9F5 text), the same surface the editor uses */
+pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; margin: 2px 0; }
 .figure img { max-width: 100%; }
 .figure-missing { border: 1px dashed var(--line); border-radius: 6px; padding: 18px 14px; color: var(--ink-3); background: var(--card); text-align: center; }
 .table-wrap { overflow-x: auto; }
