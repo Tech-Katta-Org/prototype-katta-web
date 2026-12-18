@@ -85,7 +85,7 @@ const slugPath = (slug) => encodeURIComponent(slug)
 
 // ---- public content ----
 export const getSite = () => request('GET', '/v1/site')
-export const getArticles = ({ type } = {}) => request('GET', '/v1/articles', { query: { type } })
+export const getArticles = ({ section } = {}) => request('GET', '/v1/articles', { query: { section } })
 export const getArticle = (slug) => request('GET', `/v1/articles/${slugPath(slug)}`)
 export const getProblems = ({ difficulty } = {}) => request('GET', '/v1/problems', { query: { difficulty } })
 export const getProblem = (slug) => request('GET', `/v1/problems/${slugPath(slug)}`)

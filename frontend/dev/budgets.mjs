@@ -5,7 +5,7 @@
 // Why 150: the spec's first-view budget (FRONTEND.md 10): the page frame, the problem text and the 2D canvas
 export const FIRST_VIEW_BUDGET_KB = 150
 
-// Why these seven: the first four are the chunks FRONTEND.md 10 says load later, each on its own trigger (opening a problem, opening a file, showing 3D, turning Vim on);
+// Why these (the first four, then pages and figures): the first four are the chunks FRONTEND.md 10 says load later, each on its own trigger (opening a problem, opening a file, showing 3D, turning Vim on);
 // the three pages are lazy so the landing page, the usual first view, does not pay for the article renderer, the dashboard or the account forms.
 // Pyodide and the judge worker are not listed because they are not manifest chunks (a worker asset, and Pyodide's files are fetched at runtime).
 export const MUST_STAY_LAZY = Object.freeze([
@@ -14,6 +14,12 @@ export const MUST_STAY_LAZY = Object.freeze([
   'src/world/world.js',
   'node_modules/@replit/codemirror-vim/dist/index.js',
   'src/pages/Article.jsx',
+  // the article figures: an article loads only the module its own figures are in, and the portrait drawings only on a phone (src/figs/index.js)
+  'src/figs/concepts/networking-essentials.jsx',
+  'src/figs/components/redis.jsx',
+  'src/figs/real-systems/discord-messages.jsx',
+  'src/figs/interview-questions/how-to-answer.jsx',
+  'src/figs/phone.jsx',
   'src/pages/Dashboard.jsx',
   'src/pages/Account.jsx',
 ])

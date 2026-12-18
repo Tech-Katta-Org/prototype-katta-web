@@ -59,21 +59,28 @@ t('site, problems, one problem with nav and links', async () => {
   assert.ok(Number.isInteger(first.submissions) && (first.acceptance === null || typeof first.acceptance === 'number'))
   assert.equal(first.nav.prev, null)
   assert.ok(first.nav.next && first.nav.next.slug)
-  assert.ok(first.links.articles.every((a) => a.slug && a.title && a.type))
+  assert.ok(first.links.articles.every((a) => a.slug && a.title && a.section))
   assert.ok(first.links.problems.every((p) => p.slug && typeof p.number === 'number'))
   assert.ok(first.problem.sections.every((s) => s.id && s.title && Array.isArray(s.blocks)))
   await assert.rejects(api.getProblem('missing'), (e) => e.status === 404 && e.error === 'Problem not found')
 })
 
-t('articles: list, type filter, one article, unknown', async () => {
+t('articles: list (grouped by section), section filter, one article in tech.katta.cc\'s format, unknown', async () => {
   asBrowser(makeBrowser())
-  const list = (await api.getArticles()).articles
-  assert.ok(list.length >= 1)
-  const concepts = (await api.getArticles({ type: 'concept' })).articles
-  assert.ok(concepts.every((a) => a.type === 'concept'))
-  const { article } = await api.getArticle(list[0].slug)
-  assert.ok(article.sections.every((s) => s.heading && Array.isArray(s.blocks)))
-  assert.ok(Array.isArray(article.related.before) && Array.isArray(article.onTheCloud) && Array.isArray(article.sources))
+  const res = await api.getArticles()
+  const list = res.articles
+  assert.ok(list.length >= 69, 'all of tech.katta.cc\'s articles')
+  // the list is the header of each article, never the body, the answers or the practice data
+  assert.ok(list.every((a) => a.section && a.slug && a.group && a.title && a.dek && !('body' in a) && !('practice' in a)))
+  assert.equal(typeof res.problemLinks, 'object', 'the lab cards\' targets map to this site\'s problems')
+  const concepts = (await api.getArticles({ section: 'concepts' })).articles
+  assert.ok(concepts.length > 0 && concepts.every((a) => a.section === 'concepts'))
+  await assert.rejects(api.getArticles({ section: 'nope' }), (e) => e.status === 400)
+  // a free article is whole for everyone; a block is one of the types the renderer draws
+  const { article } = await api.getArticle('networking-essentials')
+  assert.ok(Array.isArray(article.body) && article.body.length > 0 && article.body.every((b) => b.t))
+  assert.ok(article.body.some((b) => b.t === 'fig' && b.id && b.cap))
+  assert.ok(!('practice' in article))
   await assert.rejects(api.getArticle('missing'), (e) => e.status === 404)
 })
 

@@ -44,8 +44,8 @@ const once = (load) => {
 export const loadCatalog = once(() => api.getComponents().then(buildCatalog))
 // the full problem list feeds the drawer; one request however many problem pages are opened
 export const loadProblemList = once(() => api.getProblems().then((r) => r.problems))
-// article titles for the related links; one request however many article pages are opened
-export const loadArticleList = once(() => api.getArticles().then((r) => r.articles))
+// the article list with its group names and problem links (one answer: { articles, groups, problemLinks }); one request however many article pages are opened
+export const loadArticleList = once(() => api.getArticles())
 
 // "Problem 01": two digits, as the list shows it
 export const problemLabel = (number) => `Problem ${String(number).padStart(2, '0')}`

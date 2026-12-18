@@ -7,19 +7,19 @@ import { SECTIONS, lessonPath, sectionById, sectionPath, swipeTarget } from '../
 import { isNew, splitTitle } from '../learn/order.js'
 import { Loading, ErrorBox, EmptyState } from '../ui.jsx'
 
-// The two-line headline and the lead of each section (copy from tech.katta.cc's learn page, worded for what this API holds)
+// The two-line headline and the lead of each section (copy from tech.katta.cc's learn page)
 const HEAD = {
   concepts: ['The ideas every design is built from', 'Each is a full article to read, with the problems that use it beside it.'],
   components: ['The tools interviewers name', 'What each is for, where it stops, and when to pick it.'],
-  'interview-questions': ['How to answer, and the answers', 'How to answer a design question, and the written answer to each problem. Solve it first, then read how it is done.'],
-  'real-systems': ['How apps you use are built', 'Real products, part by part.'],
+  'interview-questions': ['How to answer, and the answers', 'Seven guides on how to answer, then the written answer to every problem. Solve it first, then read how it is done.'],
+  'real-systems': ['How apps you use are built', 'Real products at Indian scale, part by part.'],
 }
 
 // One numbered lesson row: done tick, number (group.item), the title split into a bold and a muted part, the dek, minutes, "New".
 // Reading `read` from the shared progress means no row makes a request.
 const LessonRow = ({ info, read, now }) => {
   const a = info.article
-  const [head, rest] = splitTitle(a.title)
+  const [head, rest] = splitTitle(a.title, a.slug)
   return (
     <li>
       <Link className={`lesson${read ? ' done' : ''}`} to={lessonPath(a)}>

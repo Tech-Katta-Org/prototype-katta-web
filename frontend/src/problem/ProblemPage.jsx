@@ -13,7 +13,7 @@ import { errorText, loadCatalog, problemLabel, useAsync } from '../hooks.js'
 import { Link, navigate } from '../router.js'
 import { createRunner } from '../judge/client.js'
 import { makeBrowserWorker } from '../judge/browser.js'
-import { lessonPath } from '../learn/sections.js'
+import { lessonPath, sectionById } from '../learn/sections.js'
 import { useProgress } from '../progress.jsx'
 import { DifficultyChip, ErrorBox, Loading, Tick, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
@@ -413,7 +413,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
               <Fold title="Read first">
                 <ul>
                   {links.articles.map((a) => (
-                    <li key={a.slug}><Link to={lessonPath(a)}>{a.title}</Link> <span className="muted small">{a.type}</span></li>
+                    <li key={a.slug}><Link to={lessonPath(a)}>{a.title}</Link> <span className="muted small">{(sectionById(a.section) || {}).kind || ''}</span></li>
                   ))}
                 </ul>
               </Fold>

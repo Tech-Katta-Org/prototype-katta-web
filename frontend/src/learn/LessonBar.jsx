@@ -1,6 +1,8 @@
-// LessonBar: the fixed bar at the bottom of an article (FRONTEND.md 3.6): the section, "3 / 8 in <group>" with the group's lessons,
-// previous / next in site order, Share and "Mark complete & next". It sits above the phone tab bar and beside the sidebar (CSS).
-import { useRef, useState } from 'react'
+// LessonBar: the bar fixed to the bottom of an article, as tech.katta.cc's lesson bar (FRONTEND.md 3.6): the section, the previous /
+// next arrows around "<group> 3/8" (which opens the group's lessons above the bar), Video, Share, the done tick and Next. Beside the
+// sidebar on wide screens; on phones it takes the tab bar's place (CSS, body.has-lesson-bar). The actions it and the page's own
+// "Mark complete" button share live in useLessonActions, so there is one place that decides what a tick does.
+import { useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { errorText } from '../hooks.js'
@@ -10,77 +12,137 @@ import { requestSignIn } from '../shell/AccountControl.jsx'
 import { lessonPath, sectionById, sectionPath } from './sections.js'
 import { splitTitle } from './order.js'
 
-export const LessonBar = ({ info, groupItems }) => {
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// what a tick does: signed out it opens sign-in (nothing typed is lost, so nothing is blocked); signed in it saves the read mark.
+// complete = tick, then on to the next lesson after the burst (at once with reduced motion); share = the share sheet or the link copied.
+// `next` is the next lesson of this section (the pager's), null on the last one.
+export const useLessonActions = (slug, next) => {
   const { user } = useAuth()
   const { progress, setLocal } = useProgress()
-  const [listOpen, setListOpen] = useState(false)
   const [note, setNote] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [burst, setBurst] = useState(0)
   const timer = useRef(0)
-  const slug = info.article.slug
   const read = Boolean(progress.articles[slug])
-  const section = sectionById(info.section)
+  // a timer left running would set state on a page that has gone
+  useEffect(() => () => clearTimeout(timer.current), [])
 
-  // short feedback that clears itself; polite live region so a screen reader hears "Link copied"
-  const say = (text, ms = 2500) => {
+  const say = (text, ms = 2300) => {
     setNote(text)
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setNote(''), ms)
   }
-
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      say('Link copied')
-    } catch {
-      // no clipboard (an insecure page, a blocked permission): say so instead of pretending
-      say('Could not copy the link')
-    }
-  }
-
-  // signed out the tick has nowhere to go, so the click opens sign-in (the work of reading is not lost: nothing was typed)
-  const complete = async () => {
+  const markDone = async () => {
     if (!user) {
       requestSignIn()
-      return
+      return false
     }
-    setBusy(true)
+    if (read) return true
     try {
-      if (!read) setLocal('articles', slug, await api.putArticleRead(slug))
-      if (info.next) navigate(lessonPath(info.next.article))
-      else say('Done. That was the last lesson.')
+      setLocal('articles', slug, await api.putArticleRead(slug))
+      say('Marked complete')
+      return true
     } catch (err) {
       say(errorText(err), 5000)
+      return false
     }
-    setBusy(false)
+  }
+  const complete = async (to) => {
+    const was = read
+    if (!(await markDone())) return
+    if (!was && !reduced()) setBurst((n) => n + 1)
+    // the burst needs its 0.7 s before the page goes; a lesson that was already done leaves at once
+    setTimeout(() => navigate(next ? lessonPath(next.article) : to), was || reduced() ? 0 : 700)
+  }
+  const share = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        say('Copied the link')
+      }
+    } catch {
+      // the sheet was closed, or there is no clipboard (a blocked permission): nothing to report
+    }
+  }
+  return { read, note, burst, markDone, complete, share }
+}
+
+const Arrow = ({ d }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
+const PLAY = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="currentColor" /></svg>
+
+export const LessonBar = ({ info, prev, next, groupItems, actions, colour }) => {
+  const { progress } = useProgress()
+  const [open, setOpen] = useState(false)
+  const barRef = useRef(null)
+  const slug = info.article.slug
+  const section = sectionById(info.section)
+  const to = sectionPath(info.section)
+
+  // Escape and a click outside close the list, as on tech.katta.cc; focus returns to the button on Escape
+  useEffect(() => {
+    if (!open) return undefined
+    const away = (e) => { if (barRef.current && !barRef.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('click', away)
+    return () => document.removeEventListener('click', away)
+  }, [open])
+  const onKey = (e) => {
+    if (e.key === 'Escape' && open) {
+      e.stopPropagation()
+      setOpen(false)
+      barRef.current?.querySelector('.lb-list')?.focus()
+    }
+  }
+  const goVideo = (e) => {
+    e.preventDefault()
+    const v = document.getElementById('video')
+    if (v) window.scrollTo({ top: v.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' })
   }
 
   return (
-    <div className="lesson-bar" role="region" aria-label="Lesson controls">
-      <Link to={sectionPath(info.section)} className="lb-sec">{section.name}</Link>
-      <div className="lb-group">
-        <button type="button" className="btn ghost sm" aria-expanded={listOpen} aria-controls="lb-list" onClick={() => setListOpen(!listOpen)}>
-          {info.pos} / {info.groupCount}<span className="lb-in"> in {info.groupLabel}</span>
+    <nav className="lesson-bar" aria-label="Lesson" ref={barRef} onKeyDown={onKey}>
+      <Link to={to} className="lb-sec"><i className="sq" style={{ '--c': `var(--${colour})` }} aria-hidden="true" />{section.name}</Link>
+      <div className="lb-mid">
+        {prev
+          ? <Link className="lb-arrow" to={lessonPath(prev.article)} aria-label={`Previous: ${prev.article.title}`} title="Previous"><Arrow d="M15 6l-6 6 6 6" /></Link>
+          : <span className="lb-arrow" aria-hidden="true"><Arrow d="M15 6l-6 6 6 6" /></span>}
+        <button type="button" className="lb-list" aria-expanded={open} aria-controls="lb-pop" aria-label={`${info.groupLabel}: lesson ${info.pos} of ${info.groupCount}. Show the lessons`} onClick={() => setOpen(!open)}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          <span className="lb-g">{info.groupLabel}</span><small className="mono">{info.pos}/{info.groupCount}</small>
         </button>
-        {listOpen && (
-          <ol id="lb-list" className="lb-list" aria-label={`${info.groupLabel}: lessons`}>
-            {groupItems.map((g) => (
-              <li key={g.article.slug}>
-                <Link to={lessonPath(g.article)} aria-current={g.article.slug === slug ? 'page' : undefined} onClick={() => setListOpen(false)}>
-                  <span className="mono">{g.no}</span> {splitTitle(g.article.title)[0]}
-                  {progress.articles[g.article.slug] && <span className="tk" role="img" aria-label="Done">✓</span>}
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
+        {next
+          ? <Link className="lb-arrow" to={lessonPath(next.article)} aria-label={`Next: ${next.article.title}`} title="Next"><Arrow d="M9 6l6 6-6 6" /></Link>
+          : <span className="lb-arrow" aria-hidden="true"><Arrow d="M9 6l6 6-6 6" /></span>}
       </div>
-      <span className="grow" />
-      <span className="lb-note small" role="status">{note}</span>
-      <button type="button" className="btn ghost sm" disabled={!info.prev} aria-label={info.prev ? `Previous: ${info.prev.article.title}` : 'Previous lesson'} onClick={() => info.prev && navigate(lessonPath(info.prev.article))}>‹</button>
-      <button type="button" className="btn ghost sm" disabled={!info.next} aria-label={info.next ? `Next: ${info.next.article.title}` : 'Next lesson'} onClick={() => info.next && navigate(lessonPath(info.next.article))}>›</button>
-      <button type="button" className="btn ghost sm" onClick={share}>Share</button>
-      <button type="button" className="btn primary sm" onClick={complete} disabled={busy}>{read ? 'Next lesson' : 'Mark complete & next'}</button>
-    </div>
+      <div className="lb-end">
+        <a className="lb-video" href="#video" onClick={goVideo}>{PLAY}Video</a>
+        <button type="button" className="lb-icon" onClick={actions.share} aria-label="Share this lesson" title="Share">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        </button>
+        <button type="button" className={`lb-icon lb-done${actions.read ? ' on' : ''}`} onClick={actions.markDone} aria-label={actions.read ? 'Done' : 'Mark done'} title={actions.read ? 'Done' : 'Mark done'} aria-disabled={actions.read ? 'true' : undefined}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+        {next
+          ? <Link className="btn primary sm lb-next" to={lessonPath(next.article)}>Next <span aria-hidden="true">→</span></Link>
+          : <Link className="btn primary sm lb-next" to={to}>All {section.name.toLowerCase()}</Link>}
+      </div>
+      <div className="lb-pop" id="lb-pop" hidden={!open}>
+        <p className="mono">{info.groupLabel} · {info.groupCount} lessons</p>
+        <ol>
+          {groupItems.map((g) => (
+            <li key={g.article.slug}>
+              <Link to={lessonPath(g.article)} aria-current={g.article.slug === slug ? 'page' : undefined} onClick={() => setOpen(false)}>
+                <span className="mono">{g.no}</span><span>{splitTitle(g.article.title, g.article.slug)[0]}</span>
+                {progress.articles[g.article.slug] && <span className="tk" role="img" aria-label="Done">✓</span>}
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <Link className="lb-all" to={to}>All {section.name.toLowerCase()}<span aria-hidden="true">→</span></Link>
+      </div>
+    </nav>
   )
 }

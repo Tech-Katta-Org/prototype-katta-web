@@ -18,7 +18,7 @@ const Inside = ({ counts }) => (
         <Link to="/learn" className="inside-card" style={{ '--acc': 'var(--lilac)' }}>
           <span className="mono">Learn</span>
           <b>{counts ? `${counts.articles.total} articles` : 'Articles'}</b>
-          <small className="muted">{counts ? articleLine(counts.articles.byType) : 'Concepts, components, guides'}</small>
+          <small className="muted">{counts ? articleLine(counts.articles.bySection) : 'Concepts, components, guides'}</small>
         </Link>
       </li>
       <li>

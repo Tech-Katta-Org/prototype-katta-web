@@ -4,8 +4,8 @@ import { buildLearnIndex } from '../../src/learn/order.js'
 import { continueItem, dailyProblem, hasAnyProgress, nextToRead, nextToSolve, progressLine, relativeTime, startHere } from '../../src/dashboard.js'
 import { startedSlugs } from '../../src/problem/local.js'
 
-const art = (slug, type, series) => ({ slug, type, series, title: slug, dek: '', updated: '2026-12-01', readingMinutes: 1 })
-const learn = buildLearnIndex([art('c1', 'concept', '01.01'), art('c2', 'concept', '01.02'), art('k1', 'component', '01.01'), art('g1', 'design', '01.01'), art('r1', 'real-system', '01.01')])
+const art = (slug, section, group) => ({ slug, section, group, title: slug, dek: '', updated: '2026-12-01', readingMinutes: 1 })
+const learn = buildLearnIndex([art('c1', 'concepts', 'core'), art('c2', 'concepts', 'core'), art('k1', 'components', 'data'), art('g1', 'interview-questions', 'start'), art('r1', 'real-systems', 'case-studies')])
 const problems = [{ slug: 'p1', number: 1 }, { slug: 'p2', number: 2 }, { slug: 'p3', number: 3 }, { slug: 'p4', number: 4 }]
 
 // why: "Weakest" tells the reader where to read next; the lowest share wins, not the lowest count

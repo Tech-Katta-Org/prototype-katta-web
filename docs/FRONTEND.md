@@ -183,7 +183,9 @@ Follows `learn.js`.
 - **Header:** a breadcrumb (Learn / Concepts), a two-line headline per section (thin first line, heavy second line),
   a lead, and tabs **Concepts · Components · Interview guides · Real systems** with counts. On phones the tabs scroll
   sideways and swipe.
-- **Groups:** articles grouped by `series` (in first-seen order); a "Groups" jump nav when a section has more than one.
+- **Groups:** the article's `group`, in the section's own order (`GROUPS` in `src/learn/sections.js`, as the live 3D
+  site lists them: components regrouped by kind, an interview guide's answers as one group); a "Groups" jump nav when a
+  section has more than one. A group the site doesn't know is listed last under "More", never dropped.
 - **Rows** (numbered lessons, `01.03` = group 1, item 3): a done tick (signed in), the title (split at ": " into a bold
   part and a muted part), the dek on a second line, "N min", and a "New" tag for articles updated in the last 14 days.
 - No search box on the page (search is ⌘K), no 3D.
@@ -191,24 +193,29 @@ Follows `learn.js`.
 
 ### 3.6 Article (`/learn/:section/:slug`)
 
-Follows `article.js`.
-- **Reading line:** a 2 px accent line at the very top showing how far down the article the reader is.
-- **Title card:** breadcrumb, the lesson number (`01.03`), the title in two lines (thin, heavy), the dek as the lead,
-  "N min read · Updated <date>" and a done tick. For a design article whose problem exists, a **Solve it on the canvas
-  →** button.
-- **Video slot:** a 16:9 frame. If the article has a video on `video.katta.cc` (a small map in `src/learn/videos.js`,
-  as tech.katta.cc's `videos.js`), it embeds `https://video.katta.cc/watch/<slug>`; otherwise the slot is left out
-  (no "on its way" placeholder in the prototype).
-- **Body:** the prototype's `scenario`, then `sections[]` (each heading an `h2` with an id), rendered by the existing
-  `Blocks.jsx` (p, h3, list, code, figure, table, numbers, pitfall, options, lab). Then Takeaways, "On the cloud", and
-  Sources in a muted aside.
-- **Right rail** (from 1100 px): **On this page** (the h2s, sticky, the current one marked as the reader scrolls) and
-  **Read next** (the article's `related.next`; no extra request per problem). Below 1100 px the contents fold into an "On this page" `<details>` above
-  the body when there are more than two h2s.
-- **Lesson bar** (fixed at the bottom, as on tech.katta.cc): the section link, "3 / 8 in <series>" opening the group's
-  lesson list, ‹ › to the previous and next article in the site order, Share (copies the link), and **Mark complete &
-  next** (signed in: `PUT /v1/me/progress/articles/:slug`, then opens the next article; signed out: opens sign-in).
-- **Footer of the article:** Read before / Read next (`related`), and previous / next cards.
+The article page is tech.katta.cc's lesson page (`site3d/scripts/pages/article.js`), ported: same structure, same CSS
+(`src/styles/lesson.css` for the page, `article-body.css` for the text and its blocks), the site's own tokens.
+- **Reading line:** a 3 px line in the section's pastel under the header showing how far down the article the reader is.
+- **Title card:** back link to the section / group, the lesson number (`01.03`), the title in two lines (bold, then muted),
+  the dek, "N min read · Updated <date>" and "done". For an interview guide whose problem exists, **Solve it on the canvas →**.
+- **Video:** a card with a 16:9 frame under the title card; with a video on `video.katta.cc` (`src/learn/videos.js`) it embeds
+  it, otherwise the frame says the video is on its way.
+- **Body:** the article's `body[]` in a panel, drawn by `src/learn/ArticleBlocks.jsx` (h2, h3, p, list, example, type,
+  analogy, code, fig, table, more, lab). Figures are numbered ("FIG. 03 - ...") in reading order. **Figures:** a figure
+  with a module in `src/figs/<section>/<article>.jsx` is drawn (lazy-loaded, in the page's colour variables, a portrait
+  version on phones); one without shows its caption alone. The drawn modules are exactly the four tech.katta.cc draws
+  (networking-essentials, redis, discord-messages, how-to-answer); adding an article's figures is dropping its module in.
+  Sources (https only) follow the body.
+- **Right rail** (from 1100 px): **Used in** (for a concept or component, the guides that use it, linking to the problem
+  when this site has one; for a guide, what it uses; `src/learn/usedIn.js`) and **On this page** (the h2s, sticky, the
+  current one marked). Below 1100 px "Used in" sits after the body and the contents fold into an `<details>` above it.
+- **End of the lesson:** **Mark complete & next**, then Previous / Next cards. They walk the section only; the last
+  lesson says "Done, back to <section>".
+- **Lesson bar** (fixed at the bottom; on phones it takes the tab bar's place): the section, ‹ "Group 3/8" › (the middle
+  button lists the group's lessons above the bar), Video, Share (the share sheet or copies the link), the done tick, and
+  Next. The tick and **Mark complete** save with `PUT /v1/me/progress/articles/:slug` (signed out: opens sign-in).
+- **Signed out on a paid article** (when sign-in is on): the API sends only the public part, so the page shows the first
+  paragraphs fading out, the section names with a lock, and a sign-in card. A `free` article is whole for everyone.
 
 ### 3.7 Problems list (`/problems`)
 
@@ -248,20 +255,23 @@ bottom sheet; the search box takes a full row.
 **Data:** the shared `GET /v1/problems` and `GET /v1/articles` lists and `GET /v1/me/progress`, all fetched once per
 visit by the shell; filtering, sorting and paging are done in the browser (`problemList.js`), so typing makes no request.
 
-### 3.8 Content model: why the pages map and don't copy
+### 3.8 Content model: the articles are tech.katta.cc's own
 
-tech.katta.cc's API (`tech-katta-api`) has articles in sections and groups with a flat `body[]`; the prototype API has
-`type`, `series` and `sections[]`. The pages map the prototype's fields and **the API doesn't change for §3**:
+Since 2026-12-18 (owner) the prototype's articles are tech.katta.cc's: the API serves the same JSON files
+(`{section, slug, group, no, tag, access, date, title, dek, body[]}`, plus `example`, `sources`) and the pages draw them
+as the live site does. There is no mapping layer for articles any more.
 
-| tech.katta.cc | prototype |
+| field | meaning |
 |---|---|
-| section `concepts` / `components` / `interview-questions` / `real-systems` | `type` `concept` / `component` / `design` / `real-system` |
-| group | `series` |
-| lesson number `no` | position in the section's list (group index . item index) |
-| `body[]` blocks | `scenario` + `sections[].blocks` via `Blocks.jsx` |
-| `fig` (theme-aware SVG from the figure build) | `figure` (`src`, an image) for now |
+| `section` | `concepts` / `components` / `interview-questions` / `real-systems` (the old `type`, kept only to forward old `?type=` links) |
+| `group` | the lesson's group; `src/learn/sections.js` says how each section lists them (presentation only, as on the live site) |
+| lesson number | the position in the section's list (group index . item index) |
+| `body[]` | blocks `h2 h3 p list example type analogy code fig table more lab`, drawn by `ArticleBlocks.jsx` |
+| `fig` | `{id, cap}`; drawn from `src/figs/` when its article has a module, else the caption alone |
+| `lab` | `to` is a tech.katta.cc problem or challenge; the API's `problem-links.json` maps it to a problem here (or none, and the card is left out) |
 
-Mapping lives in one module, `src/learn/sections.js`, so a later content move changes one file.
+The API strips `practice` (the answers) and never serves it. Lesson order, groups, `SECOND` second-line titles and
+reading minutes are presentation kept in the web (`sections.js`, `titles.js`), so the article files stay verbatim.
 
 ### 3.9 Look: tech.katta.cc's tokens
 

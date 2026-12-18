@@ -6,33 +6,25 @@ import { useAuth } from '../auth.jsx'
 import { useContent } from '../content.jsx'
 import { useProgress } from '../progress.jsx'
 import { sectionById } from '../learn/sections.js'
+import { splitTitle } from '../learn/order.js'
 import { Icon } from './icons.jsx'
 import { PLACES, activePlace, problemTally, sectionTallies } from './places.js'
 
-// The current section's lessons, in their series, under its row, with the open one marked (FRONTEND.md 3.2). Grouped once per
-// list / section change, not per render.
-const SectionLessons = ({ section, slug, articles, read }) => {
-  const groups = useMemo(() => {
-    const meta = sectionById(section)
-    const bySeries = new Map()
-    for (const a of articles || []) {
-      if (!meta || a.type !== meta.type) continue
-      if (!bySeries.has(a.series)) bySeries.set(a.series, [])
-      bySeries.get(a.series).push(a)
-    }
-    return [...bySeries.entries()]
-  }, [articles, section])
+// The current section's lessons, in their groups, under its row, with the open one marked (FRONTEND.md 3.2). The groups come from the
+// shared learn index, which is built once per list, so this does no grouping of its own.
+const SectionLessons = ({ section, slug, learn, read }) => {
+  const groups = learn.sections.get(section) || []
   if (groups.length === 0) return null
   return (
     <div className="side-sub lbl" role="group" aria-label={`${sectionById(section).name}: every lesson`}>
-      {groups.map(([series, list]) => (
-        <div key={series}>
-          {groups.length > 1 && <p className="side-sub-h">{series}</p>}
+      {groups.map((g) => (
+        <div key={g.key}>
+          {groups.length > 1 && <p className="side-sub-h">{g.label}</p>}
           <ol>
-            {list.map((a) => (
+            {g.items.map(({ article: a }) => (
               <li key={a.slug}>
                 <Link to={`/learn/${section}/${encodeURIComponent(a.slug)}`} aria-current={a.slug === slug ? 'page' : undefined}>
-                  <span>{a.title}</span>
+                  <span title={a.title}>{splitTitle(a.title, a.slug)[0]}</span>
                   {read[a.slug] && <i className="tk" role="img" aria-label="Done">✓</i>}
                 </Link>
               </li>
@@ -56,7 +48,7 @@ const Row = ({ place, on, count }) => (
 // redraws when the page, its section or lesson, the fold, the lists or the progress change
 export const Sidebar = memo(({ name, section, slug, folded, onToggle }) => {
   const { user } = useAuth()
-  const { articles, problems } = useContent()
+  const { articles, problems, learn } = useContent()
   const { progress } = useProgress()
   const active = activePlace({ name, params: { section } })
 
@@ -81,7 +73,7 @@ export const Sidebar = memo(({ name, section, slug, folded, onToggle }) => {
             )}
             <Row place={place} on={place.id === active} count={countFor(place)} />
             {name === 'lesson' && place.id === section && (
-              <SectionLessons section={place.id} slug={slug} articles={articles.data} read={progress.articles} />
+              <SectionLessons section={place.id} slug={slug} learn={learn} read={progress.articles} />
             )}
           </div>
         ))}
