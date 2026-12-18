@@ -10,7 +10,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { kindColours } from './palette.js'
-import { parseQuality, newWatch, judge, startQuality } from './quality.js'
+import { parseQuality, newWatch, judge, startQuality, pixelRatioFor } from './quality.js'
 import { SETTINGS_EVENT, SETTINGS_KEY, qualityLevel, readSettings } from '../settings.js'
 
 // Tech Katta's own look: soft matte models, one pastel per kind of part, taken from the app's six section colours
@@ -107,7 +107,7 @@ const stepUp = () => { if (quality > 0) setQuality(quality - 1); };
 // why: Makes one scene on `canvas` with its HTML labels in `overlay`. Returns null when WebGL is missing so the caller shows the 2D drawing.
 // F2 additions (the problem canvas, FRONTEND.md 5): `arrows` puts an arrowhead on each path, `manual` makes a world that never draws by itself (tick() draws one frame), used to render the
 // sidebar thumbnails once, from the same models, with no second animation loop.
-export function createWorld(canvas, overlay, { reduced = false, still = false, label = '', arrows = false, manual = false } = {}) {
+export function createWorld(canvas, overlay, { reduced = false, still = false, label = '', arrows = false, manual = false, maxDpr = Infinity } = {}) {
   if (label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label); }
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return null; }
@@ -365,10 +365,16 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
 
   let W = 1, H = 1;
   // why: Keeps the drawing buffer matched to the canvas, with a pixel ratio the quality level caps (2x pixels is the costliest part of a frame on a phone).
+  // why: setSize reallocates the drawing buffer (and clears it) even for the same size, so a resize that changes nothing (a ResizeObserver echo, a quality step that keeps the pixel ratio) must not touch it: that was a visible hitch in the middle of a scroll.
+  let sizedW = 0, sizedH = 0, sizedPr = 0;
   function resize() {
     W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality >= 3 ? 1 : quality === 2 ? 1.25 : W <= 760 || quality === 1 ? 1.5 : 2));
-    renderer.setSize(W, H, false); camera.aspect = W / H;
+    const pr = pixelRatioFor(window.devicePixelRatio, quality, W, maxDpr);
+    camera.aspect = W / H;
+    if (W === sizedW && H === sizedH && pr === sizedPr) return;
+    sizedW = W; sizedH = H; sizedPr = pr;
+    renderer.setPixelRatio(pr);
+    renderer.setSize(W, H, false);
   }
   addEventListener('resize', resize);
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null; ro?.observe(canvas);
@@ -550,6 +556,8 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   // why: Linear blend, the one easing primitive of the loop.
   const lerp = (a, b, k) => a + (b - a) * k;
   let last = performance.now(), running = true, raf = 0, dead = false;
+  // why: Callbacks that want to run once per drawn frame, after the draw; a Set so removing one during a frame is safe.
+  const frameCbs = new Set();
   // why: A manual world schedules no frames of its own; every other world keeps drawing.
   const next = () => (manual ? 0 : requestAnimationFrame(loop));
   // the watchdog: it times about 2 s of frames at a time. Slower than 22 ms a frame on average (about 45 fps) twice in a row steps down a level; faster than 17.5 ms
@@ -559,11 +567,14 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   let wFrames = 0, wSum = 0, lastDraw = 0; const watch = newWatch(); const born = performance.now(); let wokeAt = born;
   // why: Applies the current level to this world: shadows, map size and pixel ratio. It rebuilds shadow state because three.js caches it.
   const applyQuality = () => {
-    renderer.shadowMap.type = quality === 0 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    renderer.shadowMap.enabled = sun.castShadow = quality < 2;
-    sun.shadow.mapSize.set(quality === 0 ? 2048 : 1024, quality === 0 ? 2048 : 1024);
-    sun.shadow.map?.dispose(); sun.shadow.map = null;
-    scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+    // why: only a change of the shadow kind changes the shaders, and recompiling every material is the long task a quality step used to cost mid-scroll (about 200 ms); a step that only changes the pixel ratio or the map size needs none of it.
+    const type = quality === 0 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap, on = quality < 2;
+    const shaders = renderer.shadowMap.type !== type || renderer.shadowMap.enabled !== on;
+    renderer.shadowMap.type = type;
+    renderer.shadowMap.enabled = sun.castShadow = on;
+    const size = quality === 0 ? 2048 : 1024;
+    if (shaders || sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (shaders) scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
     resize(); wFrames = 0; wSum = 0;
   };
   worlds.add(applyQuality);
@@ -658,6 +669,8 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     }
     layoutLabels();
     renderer.render(scene, camera);
+    // why: things that follow the scene (the tap ring) ride on this one loop instead of running a second requestAnimationFrame loop of their own.
+    for (const cb of frameCbs) cb(now);
     raf = next();
   }
   // ---- F2: selection and groups (the problem canvas) ----
@@ -734,5 +747,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   return { setSystem, setState, setOverlay, setCamera, frame, setSelected, setGroups, tick, setLabelBand: (y) => { labelMaxY = y; }, setLabelTop: (px) => { labelMinY = px; }, setLabelMinX: (px) => { labelMinX = Math.max(8, px); }, setLabelMode: (m) => { labelMode = m; },
     /** a part's position on the canvas in px (for a card beside it), or null */
     pickAt, groundAt, getCamera: () => ({ ...camGoal, t: [...camGoal.t] }),
-    screenOf: (id) => { const p = parts.get(id); if (!p || p.gone) return null; const [x, y] = project(p.g.position.x, p.top + p.rise, p.g.position.z); return [x, y]; }, onPick: (cb) => { pickCb = cb; }, destroy };
+    screenOf: (id) => { const p = parts.get(id); if (!p || p.gone) return null; const [x, y] = project(p.g.position.x, p.top + p.rise, p.g.position.z); return [x, y]; }, onPick: (cb) => { pickCb = cb; },
+    // why: Subscribes to every drawn frame and returns the unsubscribe; the engine's loop is the page's only per-frame loop.
+    onFrame: (cb) => { frameCbs.add(cb); return () => frameCbs.delete(cb); }, destroy };
 }

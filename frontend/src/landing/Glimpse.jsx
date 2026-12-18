@@ -27,6 +27,7 @@ export const Glimpse = () => {
   const hostRef = useRef(null)
   const { world, view } = useLazyWorld(hostRef, {
     start: 'visible',
+    maxDpr: 1.5, // why: a small card needs no more pixels than the story's full screen scene gets
     label: 'The starting design of the Order status updates problem in 3D: phones, a load balancer and an order server, and the database it still needs.',
   })
   // The world remembers what it is told and replays it when the engine arrives, so this runs once; instant so the card opens already built.
@@ -69,7 +70,8 @@ export const Glimpse = () => {
           </div>
         </div>
       </Link>
-      <ViewSwitch world={world} view={view} className="inline" />
+      {/* why: the switch appears only once the engine has arrived; its room is kept from the first paint so the sections below do not jump down when it does (this was the page's one layout shift) */}
+      <div className="gl-switch"><ViewSwitch world={world} view={view} className="inline" /></div>
     </div>
   )
 }

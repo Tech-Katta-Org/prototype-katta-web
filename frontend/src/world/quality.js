@@ -42,3 +42,9 @@ export const startQuality = (nav) => {
   return (nav.deviceMemory || 8) <= 4 || (nav.connection && nav.connection.saveData) ? 1 : 0
 }
 
+
+// The pixel ratio a canvas draws at: the device's, capped by the quality level, and by the page's own cap (`maxDpr`) when it has one. Pulled out of
+// world.js so a test can pin the rule: the landing caps at 1.5 because a 2880x1800 canvas with antialiasing is the costliest thing on a retina laptop,
+// and the cap must hold at every level (a lower level may only lower it further).
+export const pixelRatioFor = (dpr, quality, width, maxDpr = Infinity) =>
+  Math.min(dpr || 1, maxDpr, quality >= 3 ? 1 : quality === 2 ? 1.25 : width <= 760 || quality === 1 ? 1.5 : 2)

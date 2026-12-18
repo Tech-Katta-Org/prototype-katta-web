@@ -68,12 +68,36 @@ const afterFirstView = (fn) => {
   else window.addEventListener('load', go, { once: true })
 }
 
+// When the reader last scrolled. One passive listener for the page (added the first time a scene asks), so every scene can ask "is the page still moving?".
+// Building a 3D engine is 200 to 700 ms of work on the main thread (a WebGL context, the light probe, every shader); started in the middle of a scroll it is the
+// glitch the owner saw just above "What's inside", so a scene that is not needed this instant waits until the scrolling has stopped.
+let lastScrollAt = 0
+let watching = false
+const watchScroll = () => {
+  if (watching) return
+  watching = true
+  window.addEventListener('scroll', () => { lastScrollAt = performance.now() }, { passive: true })
+}
+export const SCROLL_QUIET = 180
+// Calls `fn` once the page has not scrolled for SCROLL_QUIET ms and the browser is idle. Checks again later while the page keeps moving; `isDead` stops the wait.
+export const whenScrollQuiet = (fn, isDead = () => false) => {
+  watchScroll()
+  const check = () => {
+    if (isDead()) return
+    const wait = SCROLL_QUIET - (performance.now() - lastScrollAt)
+    if (wait > 0) setTimeout(check, wait)
+    else if ('requestIdleCallback' in window) window.requestIdleCallback(() => (performance.now() - lastScrollAt >= SCROLL_QUIET ? fn() : check()), { timeout: 1500 })
+    else setTimeout(fn, 0)
+  }
+  check()
+}
+
 // host: an empty element the world draws in (it owns the canvas and the labels inside it, because a canvas whose context was released cannot
 // draw again, so going 2D and back needs a fresh one and React must not own it).
 // opts: start 'idle' | 'visible' (a card: when it scrolls into view) | 'scroll' (a scroll story: also on the first scroll) | 'now' (the problem canvas: the reader came to draw, so
 //       3D starts as soon as the page has mounted, not after the landing's 4 s wait); arrows puts arrowheads on the paths (the problem canvas);
 //       onMode({ status, mode, why }) is called on every change; status is 'poster' | 'loading' | 'on' | 'flat'.
-export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(), still = false, label = '', arrows = false, onMode = () => {} } = {}) => {
+export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(), still = false, label = '', arrows = false, maxDpr = Infinity, onMode = () => {} } = {}) => {
   let real = null
   let canvas = null
   let dead = false
@@ -81,6 +105,7 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
   let chose2d = false // a start still waiting (idle time) must not bring 3D back over the reader's choice
   const cleanups = []
   const readyCbs = []
+  const frameCbs = new Set() // onFrame subscribers, replayed on the real engine when it arrives
   const kept = { system: null, state: null, camera: null, band: null, top: null, minX: null, mode: null, pick: null, groups: null, selected: null, overlay: null }
 
   const emit = (status, why = '') => onMode({ status, mode: status === 'flat' ? '2d' : '3d', why })
@@ -137,7 +162,7 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
       // the reader pressed 2D while the engine was still arriving: the choice stands, and nothing is mounted
       if (dead || chose2d) return
       const overlay = mountCanvas()
-      real = m.createWorld(canvas, overlay, { reduced, still, label, arrows }) || null
+      real = m.createWorld(canvas, overlay, { reduced, still, label, arrows, maxDpr }) || null
       if (!real) {
         started = false
         chose2d = true
@@ -163,6 +188,7 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     if (kept.mode !== null) real.setLabelMode(kept.mode)
     if (kept.pick) real.onPick(kept.pick)
     if (kept.camera) real.setCamera(kept.camera.a, { ...(kept.camera.o || {}), instant: true })
+    for (const cb of frameCbs) real.onFrame(cb)
     emit('on')
     readyCbs.splice(0).forEach((f) => f(real))
   }
@@ -193,12 +219,14 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     else if (start === 'visible') {
       if (typeof IntersectionObserver === 'undefined') afterFirstView(autoRun)
       else {
+        // A card is built before it is seen, one and a half screens ahead and in a pause of the scroll, so the engine's start never lands on the frames the
+        // reader is looking at. If they scroll faster than that, the flat drawing under the canvas is what they see until the pause (see Glimpse).
         const io = new IntersectionObserver((entries) => {
           if (entries.some((e) => e.isIntersecting)) {
             io.disconnect()
-            afterFirstView(autoRun)
+            afterFirstView(() => whenScrollQuiet(autoRun, () => dead))
           }
-        }, { rootMargin: '200px' })
+        }, { rootMargin: `${Math.round((window.innerHeight || 800) * 1.5)}px 0px` })
         io.observe(host)
         cleanups.push(() => io.disconnect())
       }
@@ -268,6 +296,15 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     setLabelTop: setter('top', 'setLabelTop'),
     setLabelMinX: setter('minX', 'setLabelMinX'),
     setLabelMode: setter('mode', 'setLabelMode'),
+    // Per-frame callback on the engine's own loop (see world.js); returns the unsubscribe. Subscribed before the engine arrives, it starts when it does.
+    onFrame: (cb) => {
+      frameCbs.add(cb)
+      const off = real ? real.onFrame(cb) : null
+      return () => {
+        frameCbs.delete(cb)
+        if (off) off()
+      }
+    },
     onPick: (cb) => {
       kept.pick = cb
       if (real) real.onPick(cb)
