@@ -2,6 +2,7 @@
 // operations in canvas/doc.js through onChange, so every rule (limits, ranges, loops) lives there.
 import { useEffect, useState } from 'react'
 import * as ops from '../canvas/doc.js'
+import { CardClose } from './CardClose.jsx'
 
 // A number box that lets the person type freely: the draft text is kept while typing and only a valid value inside the
 // range is committed, so typing "5" on the way to "50" with min 10 does not snap to 10 mid-word. Blur restores the stored value.
@@ -107,7 +108,7 @@ export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients }) => 
 }
 
 // The panel for an arrow or a group. A part has the richer part card (PartCard.jsx), so this returns nothing for one.
-export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice }) => {
+export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice, onClose }) => {
   if (!selection || selection.type === 'node') return null
   const apply = makeApply(onChange, onNotice)
 
@@ -116,6 +117,7 @@ export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice
     if (!edge) return null
     return (
       <div className="settings" data-testid="settings">
+        {onClose && <CardClose onClose={onClose} />}
         <h4>Arrow {edge.from} → {edge.to}</h4>
         <label className="field">
           Label
@@ -131,6 +133,7 @@ export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice
   const below = ops.descendantGroups(doc, group.id)
   return (
     <div className="settings" data-testid="settings">
+      {onClose && <CardClose onClose={onClose} />}
       <h4>Group {group.id}</h4>
       <label className="field">
         Kind

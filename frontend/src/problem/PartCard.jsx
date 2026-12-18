@@ -3,6 +3,7 @@
 // file as a tab of the design panel). A part that never has code shows the first two only; an outside service shows the
 // documentation of the mocks it stands for instead of Code. The rules (names, sharing, renames) are pure code in files.js.
 import { useState } from 'react'
+import { CardClose } from './CardClose.jsx'
 import { DescriptionBox } from './DescriptionBox.jsx'
 import { NodeFields, makeApply } from './Settings.jsx'
 import { attachFile, cardTitle, detachFile, renameFile, shareableServiceFiles, suggestName, templateFor } from './files.js'
@@ -141,7 +142,7 @@ const MockDocs = ({ judge }) => {
   )
 }
 
-export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, files, setFiles, judge, openFile, onRenamed }) => {
+export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed }) => {
   const [tab, setTab] = useState('description')
   const node = doc.nodes.find((n) => n.id === nodeId)
   if (!node) return null
@@ -159,6 +160,7 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, f
   const clients = judge && Array.isArray(judge.clients) ? judge.clients : []
   return (
     <div className="settings part-panel" data-testid="part-card">
+      {onClose && <CardClose onClose={onClose} />}
       <h4 title={cardTitle(node, comp ? comp.title : node.component, copies, path)}>{cardTitle(node, comp ? comp.title : node.component, copies, path)}</h4>
       <div className="card-tabs" role="tablist" aria-label="Part card">
         {tabs.map((t) => (
