@@ -56,7 +56,7 @@ export const StatusMark = ({ status, accepted = false, started = false }) => {
   const label = status === 'solved' ? (accepted ? 'Accepted' : 'Solved') : status === 'attempted' ? (started ? 'Started on this device' : 'Attempted') : 'Not started'
   return (
     <span className={`pmark pmark-${status}`} role="img" aria-label={label} title={label}>
-      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 20 20" style={{ width: '1.125rem', height: '1.125rem' }} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="10" cy="10" r="7.5" />
         {status === 'solved' && <path d="M6.4 10.3l2.4 2.4 4.8-5" />}
         {status === 'attempted' && <path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none" />}

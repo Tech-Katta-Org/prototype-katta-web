@@ -1,53 +1,53 @@
 /* pages: the learn index, the article, the problems list and the dashboard (FRONTEND.md 3.4 to 3.7). Tokens only. */
 
 /* section tabs: one row of 40 px pills that scrolls sideways on phones instead of wrapping */
-.tabs-row { display: flex; gap: 8px; margin: 20px 0 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.tabs-row { display: flex; gap: 0.5rem; margin: 1.25rem 0 0.5rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .tabs-row::-webkit-scrollbar { display: none; }
 /* the lists take sideways swipes to change section (Articles.jsx); pan-y keeps vertical scrolling native, so a scroll is never mistaken for a swipe */
 .swipe-area { touch-action: pan-y; min-height: 40vh; }
-.tabs-row > a { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 600; text-decoration: none; }
+.tabs-row > a { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
 .tabs-row > a:hover { color: var(--ink); text-decoration: none; border-color: var(--ink-3); }
 .tabs-row > a[aria-current] { background: var(--ink); color: var(--page); border-color: var(--ink); }
-.tabs-row .mono { font-size: 12px; opacity: .75; }
-.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
-.jump a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); font-size: 13px; text-decoration: none; }
+.tabs-row .mono { font-size: 0.75rem; opacity: .75; }
+.jump { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 0; }
+.jump a { padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); font-size: 0.8125rem; text-decoration: none; }
 .jump a:hover { color: var(--ink); border-color: var(--line-2); }
 
 /* numbered lesson rows (learn index) */
-.track-block { margin-top: 36px; scroll-margin-top: calc(var(--head-h) + 16px); }
-.track-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 10px; }
-.track-head h2 { margin: 0; font-size: 22px; }
-.track-head .mono { font-size: 12px; color: var(--ink-3); }
+.track-block { margin-top: 2.25rem; scroll-margin-top: calc(var(--head-h) + 1rem); }
+.track-head { display: flex; gap: 0.75rem; align-items: baseline; margin-bottom: 0.625rem; }
+.track-head h2 { margin: 0; font-size: 1.375rem; }
+.track-head .mono { font-size: 0.75rem; color: var(--ink-3); }
 .lessons { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .lessons li { border-bottom: 1px solid var(--line); }
-.lesson { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 12px; margin: 0 -12px; border-radius: 12px; color: inherit; text-decoration: none; transition: background-color .15s; outline-offset: -2px; }
+.lesson { display: grid; grid-template-columns: 1.375rem 2.75rem minmax(0, 1fr) auto; gap: 0.875rem; align-items: center; padding: 1rem 0.75rem; margin: 0 -0.75rem; border-radius: 0.75rem; color: inherit; text-decoration: none; transition: background-color .15s; outline-offset: -2px; }
 .lesson:hover, .lesson:focus-visible { background: color-mix(in srgb, var(--acc, var(--sky)) 22%, transparent); text-decoration: none; }
 .lesson .st { color: var(--ok); font-weight: 700; text-align: center; }
-.lesson .l-n { font-size: 12px; color: var(--ink-3); }
-.lesson .l-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.lesson b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.lesson .l-n { font-size: 0.75rem; color: var(--ink-3); }
+.lesson .l-main { display: flex; flex-direction: column; gap: 0.1875rem; min-width: 0; }
+.lesson b { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; }
 .lesson b .muted { font-weight: 400; }
-.lesson .l-dek { font-size: 14px; color: var(--ink-3); }
-.lesson .l-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.lesson .l-dek { font-size: 0.875rem; color: var(--ink-3); }
+.lesson .l-meta { display: flex; align-items: center; gap: 0.625rem; font-size: 0.75rem; color: var(--ink-3); white-space: nowrap; }
 /* why: the pastel's own dark ink in both themes: --ink flips to white in dark, which on a mint fill is under 4.5:1 (the old rule patched that with a hard-coded colour in dark only) */
-.new { padding: 2px 8px; border-radius: 5px; background: color-mix(in srgb, var(--mint) 70%, transparent); color: var(--on-pastel); font-weight: 600; }
+.new { padding: 2px 0.5rem; border-radius: 0.3125rem; background: color-mix(in srgb, var(--mint) 70%, transparent); color: var(--on-pastel); font-weight: 600; }
 @media (max-width: 760px) {
-  .lesson { grid-template-columns: 18px minmax(0, 1fr); gap: 4px 10px; padding: 14px 10px; margin: 0 -10px; }
+  .lesson { grid-template-columns: 1.125rem minmax(0, 1fr); gap: 0.25rem 0.625rem; padding: 0.875rem 0.625rem; margin: 0 -0.625rem; }
   .lesson .l-n { display: none; }
   .lesson .l-meta { grid-column: 2; }
-  .lesson b { font-size: 16px; }
+  .lesson b { font-size: 1rem; }
 }
 
 /* dashboard */
-.sect-h { margin: 40px 0 12px; font: 400 12px var(--mono); letter-spacing: 0; color: var(--ink-3); text-transform: uppercase; }
-.un-row { margin-bottom: 20px; }
-.un-row h3 { margin: 0 0 10px; font-size: 18px; }
-.tiles3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.sect-h { margin: 2.5rem 0 0.75rem; font: 400 0.75rem var(--mono); letter-spacing: 0; color: var(--ink-3); text-transform: uppercase; }
+.un-row { margin-bottom: 1.25rem; }
+.un-row h3 { margin: 0 0 0.625rem; font-size: 1.125rem; }
+.tiles3 { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.875rem; }
 .tiles3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .tiles3 { grid-template-columns: 1fr; } }
-.tile { position: relative; height: 100%; padding-right: 44px; color: inherit; }
-.tile .tile-k { font-size: 12px; color: var(--ink-3); }
+.tile { position: relative; height: 100%; padding-right: 2.75rem; color: inherit; }
+.tile .tile-k { font-size: 0.75rem; color: var(--ink-3); }
 .tile small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tile-end { position: absolute; top: 16px; right: 18px; color: var(--ink-3); }
+.tile-end { position: absolute; top: 1rem; right: 1.125rem; color: var(--ink-3); }
 .tile:hover .tile-end { color: var(--accent-ink); }
 

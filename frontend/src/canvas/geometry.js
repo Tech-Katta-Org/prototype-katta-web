@@ -3,11 +3,13 @@
 //
 // World coordinates are the document's: x runs right, z runs down the screen, y (height) is ignored in 2D.
 
+import { uiScale } from '../scale.js'
+
 // a part is drawn as a 6 x 3 box centred on its pos: big enough to read a label, small enough that 200 fit on a screen
 export const NODE_W = 6
 export const NODE_H = 3
 
-// pixels per world unit at distance 1 chosen so the default distance of 30 gives 20 px per unit
+// pixels per world unit at distance 1 chosen so the default distance of 30 gives 20 px per unit (at the design size: see pxPerUnit)
 const PX_AT_DIST_1 = 600
 // the closest and farthest zoom; the server accepts dist in (0, 1000]
 export const MIN_DIST = 4
@@ -17,7 +19,9 @@ export const DEFAULT_VIEW = { target: [0, 0, 0], dist: 30, yaw: 0, pitch: 90 }
 
 export const clampDist = (d) => Math.min(MAX_DIST, Math.max(MIN_DIST, d))
 // zoom is the one number that changes with the wheel; distance is how the saved document stores it
-export const pxPerUnit = (dist) => PX_AT_DIST_1 / dist
+// why times uiScale(): on a wide screen the page, and so the drawing area, is drawn bigger; a part that stayed 20 px per unit would shrink to a speck in it. Scaling here keeps
+// every pixel computation of the 2D editor (zoom, pan, fit, picking, drag) in real pixels, so pointer positions need no converting. It is 1 on every screen up to 1440 px wide.
+export const pxPerUnit = (dist) => (PX_AT_DIST_1 * uiScale()) / dist
 
 // the point of the plane under a pixel of the canvas element (size = its width and height)
 export const toWorld = (view, size, px, py) => {

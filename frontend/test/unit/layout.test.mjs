@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BAR, DEFAULT_LAYOUT, GUTTER, MIN, canDragH, canDragV, clampH, clampV, dragH, dragV, limitsH, limitsV, nudge, openForFull, parseLayout, resetLayout, serializeLayout, toggleFold, toggleFull, tracks } from '../../src/problem/layout.js'
+import { rem } from '../../src/scale.js'
 import { SHORTCUTS, shortcutFor } from '../../src/problem/shortcuts.js'
 import { listName, randomProblem } from '../../src/problem/topbar.js'
 
@@ -125,22 +126,22 @@ test('a stored layout with every panel folded is dropped', () => {
 
 // ---------- the grid ----------
 
-// why: the tracks are what the CSS grid reads; the default must give the problem 38fr and the right side 62fr, and the console 30fr of the right side
+// why: the tracks are what the CSS grid reads (the gutter and bars as rem, so they grow with the page); the default must give the problem 38fr and the right side 62fr, and the console 30fr of the right side
 test('tracks: default columns and rows', () => {
   const t = tracks(DEFAULT_LAYOUT, null)
-  assert.equal(t.cols, `minmax(0, 38fr) ${GUTTER}px minmax(0, 62fr)`)
-  assert.equal(t.rows, `minmax(0, 70fr) ${GUTTER}px minmax(0, 30fr)`)
+  assert.equal(t.cols, `minmax(0, 38fr) ${rem(GUTTER)} minmax(0, 62fr)`)
+  assert.equal(t.rows, `minmax(0, 70fr) ${rem(GUTTER)} minmax(0, 30fr)`)
   assert.deepEqual(t.hide, {})
 })
 
 // why: a folded panel becomes a thin bar and its neighbour takes the room, so no space is left empty
 test('tracks: a folded panel is a bar and the others take the room', () => {
   const p = tracks(toggleFold(DEFAULT_LAYOUT, 'problem'), null)
-  assert.equal(p.cols, `${BAR}px ${GUTTER}px minmax(0, 1fr)`)
+  assert.equal(p.cols, `${rem(BAR)} ${rem(GUTTER)} minmax(0, 1fr)`)
   const c = tracks(toggleFold(DEFAULT_LAYOUT, 'console'), null)
-  assert.equal(c.rows, `minmax(0, 1fr) ${GUTTER}px ${BAR}px`)
+  assert.equal(c.rows, `minmax(0, 1fr) ${rem(GUTTER)} ${rem(BAR)}`)
   const d = tracks(toggleFold(DEFAULT_LAYOUT, 'design'), null)
-  assert.equal(d.rows, `${BAR}px ${GUTTER}px minmax(0, 1fr)`)
+  assert.equal(d.rows, `${rem(BAR)} ${rem(GUTTER)} minmax(0, 1fr)`)
 })
 
 // why: full size hides the other panels and their dividers; the full panel takes every track

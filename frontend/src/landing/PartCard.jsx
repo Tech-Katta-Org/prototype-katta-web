@@ -8,6 +8,7 @@ import { lessonPath } from '../learn/sections.js'
 import { pastelOf } from '../world/palette.js'
 import { FULL, PART_INFO, askOf, kindOf, nowOf } from './system.js'
 import { CLOSE_AFTER_SCROLL, articleFor, cardPosition } from './card.js'
+import { uiScale } from '../scale.js'
 
 export const PartCard = ({ id, step, anchor, articles, onClose }) => {
   const ref = useRef(null)
@@ -33,7 +34,7 @@ export const PartCard = ({ id, step, anchor, articles, onClose }) => {
   const now = nowOf(step, id)
   const ask = askOf(step, id)
   const article = articleFor(kind, articles)
-  const pos = cardPosition(anchor, window.innerWidth, window.innerHeight)
+  const pos = cardPosition(anchor, window.innerWidth, window.innerHeight, uiScale())
   return createPortal(
     <div ref={ref} tabIndex={-1} className={`part-card${pos ? '' : ' sheet'}`} style={pos || undefined} role="dialog" aria-label={`${part.name}: what it does`}>
       <button type="button" className="pc-x" aria-label="Close" onClick={onClose}>×</button>

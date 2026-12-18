@@ -5,50 +5,50 @@
 h1 { font-size: 1.6rem; margin: 0.2em 0 0.4em; }
 h2 { font-size: 1.15rem; margin: 1.4em 0 0.4em; }
 h3, h4 { margin: 1em 0 0.3em; }
-.pad { padding: 8px; }
+.pad { padding: 0.5rem; }
 a { text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.avatar { width: 22px; height: 22px; border-radius: 50%; vertical-align: middle; }
+a:hover { text-decoration: underline; text-underline-offset: 0.1875rem; }
+.avatar { width: 1.375rem; height: 1.375rem; border-radius: 50%; vertical-align: middle; }
 
 /* the problem page's frame: it fills the window and scrolls inside its panels, so the window itself never scrolls */
 .focus { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .focus-main { flex: 1; min-height: 0; overflow: auto; }
 
 /* width:100% because the page is a flex child of <main>, where auto side margins would otherwise shrink it to its content */
-.page { width: 100%; padding: 36px 24px 56px; max-width: var(--wrap); margin: 0 auto; }
-.page.narrow { max-width: 820px; }
-.state { padding: 12px 0; }
+.page { width: 100%; padding: 2.25rem 1.5rem 3.5rem; max-width: var(--wrap); margin: 0 auto; }
+.page.narrow { max-width: 51.25rem; }
+.state { padding: 0.75rem 0; }
 /* loading: bars that hold the space the content will fill, so the page does not jump when data arrives. min-height keeps even a 1-row
    skeleton from collapsing the page under the header */
-.state.loading { min-height: 160px; }
-.state.loading > p { margin: 0 0 12px; }
-.skel { display: flex; flex-direction: column; gap: 14px; }
-.skel-bar { display: block; height: 18px; width: var(--w, 100%); border-radius: 8px; background: linear-gradient(90deg, var(--sunken) 0%, color-mix(in srgb, var(--ink) 9%, var(--sunken)) 50%, var(--sunken) 100%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
+.state.loading { min-height: 10rem; }
+.state.loading > p { margin: 0 0 0.75rem; }
+.skel { display: flex; flex-direction: column; gap: 0.875rem; }
+.skel-bar { display: block; height: 1.125rem; width: var(--w, 100%); border-radius: 0.5rem; background: linear-gradient(90deg, var(--sunken) 0%, color-mix(in srgb, var(--ink) 9%, var(--sunken)) 50%, var(--sunken) 100%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
 @keyframes skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 /* a still bar is enough under reduced motion: the shimmer is decoration, not information */
 @media (prefers-reduced-motion: reduce) { .skel-bar { animation: none; } }
 /* error: the message, then the one thing the reader can do about it */
-.error-box { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; margin: 12px 0; border: 1px solid var(--alert); border-radius: 12px; background: var(--alert-soft); }
+.error-box { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 0.875rem 1rem; margin: 0.75rem 0; border: 1px solid var(--alert); border-radius: 0.75rem; background: var(--alert-soft); }
 .error-box p { margin: 0; }
 /* empty: a short line, quiet but not grey-on-grey */
-.empty { padding: 20px 0; }
-.empty p { margin: 0 0 4px; }
+.empty { padding: 1.25rem 0; }
+.empty p { margin: 0 0 0.25rem; }
 /* the buttons under an error page or a 404 */
-.boundary-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.boundary-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.125rem; }
 /* shown while the browser reports no connection; sticky so it is seen on a scrolled page, and above the fixed header's shadow */
-.offline-bar { position: sticky; top: var(--head-h); z-index: 20; margin: 0; padding: 8px 24px; background: var(--warn-soft); color: var(--warn); border-bottom: 1px solid var(--warn); font-size: .9rem; text-align: center; }
+.offline-bar { position: sticky; top: var(--head-h); z-index: 20; margin: 0; padding: 0.5rem 1.5rem; background: var(--warn-soft); color: var(--warn); border-bottom: 1px solid var(--warn); font-size: .9rem; text-align: center; }
 .focus > .offline-bar { top: 0; }
-.cards { display: flex; gap: 16px; flex-wrap: wrap; margin: 20px 0; }
-.card { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; min-width: 240px; color: var(--ink); box-shadow: var(--shadow); }
+.cards { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.25rem 0; }
+.card { display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.875rem; min-width: 15rem; color: var(--ink); box-shadow: var(--shadow); }
 .card:hover { border-color: var(--accent); text-decoration: none; }
 
 /* controls */
 .btn, .pill, .tab, .badge, .menu button, .issue { font: inherit; color: var(--ink); }
 /* pill buttons (FRONTEND.md 3.9) */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; background: var(--card); border: 1px solid var(--line-2); border-radius: 999px; padding: 0 16px; font-weight: 600; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.125rem; background: var(--card); border: 1px solid var(--line-2); border-radius: 999px; padding: 0 1rem; font-weight: 600; font-size: 0.875rem; line-height: 1; white-space: nowrap; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .btn:hover:not(:disabled) { border-color: var(--accent); text-decoration: none; }
 .btn:disabled { opacity: 0.45; cursor: default; }
-.btn.sm { min-height: 32px; padding: 0 14px; font-size: 14px; }
+.btn.sm { min-height: 2rem; padding: 0 0.875rem; font-size: 0.875rem; }
 /* why: production's primary button is ink with page-coloured text in both themes (white-on-near-black in dark, black-on-paper in light) and says "hover" by fading to 88%,
    not by changing colour. It names --ink/--page, not --accent, because the problem page remaps --accent to sky for its selection and focus colours. */
 .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--page); }
@@ -57,39 +57,39 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .btn.danger { background: var(--alert); border-color: var(--alert); color: var(--on-alert); }
 .btn.ghost { background: transparent; border-color: transparent; }
 .btn.ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); border-color: transparent; }
-.pill { display: inline-block; background: transparent; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.pill { display: inline-block; background: transparent; border: 1px solid var(--line-2); border-radius: 999px; padding: 0.1875rem 0.875rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; text-decoration: none; }
 .pill:hover { text-decoration: none; border-color: var(--accent); }
 /* why: the selected pill is the same ink-on-page as the primary button, not the (scoped) accent */
 .pill.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
-.filters { display: flex; gap: 8px; margin: 10px 0 16px; flex-wrap: wrap; }
-input, select, textarea { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.filters { display: flex; gap: 0.5rem; margin: 0.625rem 0 1rem; flex-wrap: wrap; }
+input, select, textarea { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.3125rem 0.5rem; }
 /* a 2px ring like every other control (tokens.css :focus-visible), so the field a keyboard reader is in is as easy to find as a button */
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input.invalid { border-color: var(--alert); }
-.field { display: flex; flex-direction: column; gap: 3px; margin: 10px 0; }
-.field.inline { flex-direction: row; align-items: center; gap: 8px; }
-.field .two { display: flex; gap: 6px; }
-.field .two input { width: 80px; }
-.chip { display: inline-block; padding: 0 9px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); font-size: 0.78rem; margin-right: 4px; }
+.field { display: flex; flex-direction: column; gap: 0.1875rem; margin: 0.625rem 0; }
+.field.inline { flex-direction: row; align-items: center; gap: 0.5rem; }
+.field .two { display: flex; gap: 0.375rem; }
+.field .two input { width: 5rem; }
+.chip { display: inline-block; padding: 0 0.5625rem; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); font-size: 0.78rem; margin-right: 0.25rem; }
 .diff-easy { color: var(--ok); } .diff-medium { color: var(--warn); } .diff-hard { color: var(--alert); }
 .tick { display: inline-block; width: 1.2em; text-align: center; color: var(--ok); }
 .tick-attempted { color: var(--warn); }
 
 /* lists */
 .rows { list-style: none; margin: 0; padding: 0; }
-.rows li { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.rows li { display: flex; align-items: center; gap: 0.625rem; padding: 0.5625rem 0.25rem; border-bottom: 1px solid var(--line); }
 .rows li.current { background: var(--sunken); }
-.rows .row-meta { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.rows .row-meta { margin-left: auto; display: flex; align-items: center; gap: 0.25rem; }
 .rows .series { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .block-line { display: block; }
-.rows.compact li { padding: 6px 8px; }
+.rows.compact li { padding: 0.375rem 0.5rem; }
 
 /* menus */
 .menu-wrap { position: relative; display: inline-block; }
-.menu { position: absolute; right: 0; top: calc(100% + 6px); background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow-lg); min-width: 170px; z-index: 30; display: flex; flex-direction: column; padding: 4px; }
-.menu a, .menu button { background: none; border: 0; text-align: left; padding: 6px 10px; border-radius: 4px; cursor: pointer; color: var(--ink); }
+.menu { position: absolute; right: 0; top: calc(100% + 0.375rem); background: var(--card); border: 1px solid var(--line-2); border-radius: 0.75rem; box-shadow: var(--shadow-lg); min-width: 10.625rem; z-index: 30; display: flex; flex-direction: column; padding: 0.25rem; }
+.menu a, .menu button { background: none; border: 0; text-align: left; padding: 0.375rem 0.625rem; border-radius: 0.25rem; cursor: pointer; color: var(--ink); }
 .menu a:hover, .menu button:hover { background: var(--line); text-decoration: none; }
-.badge { background: var(--sunken); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.badge { background: var(--sunken); border: 1px solid var(--line); border-radius: 999px; padding: 0.1875rem 0.75rem; cursor: pointer; }
 .badge-solved { border-color: var(--ok); color: var(--ok); }
 .badge-attempted { border-color: var(--warn); color: var(--warn); }
 
@@ -97,44 +97,44 @@ input.invalid { border-color: var(--alert); }
 .block { margin: 0.8em 0; }
 .block p { margin: 0.4em 0; }
 /* why: production's quoted "say it" bar is neutral (ink at 40%), the last blue accent was removed from it on purpose */
-.scenario { border-left: 3px solid color-mix(in srgb, var(--ink) 40%, transparent); padding: 4px 12px; color: var(--ink-3); }
+.scenario { border-left: 0.1875rem solid color-mix(in srgb, var(--ink) 40%, transparent); padding: 0.25rem 0.75rem; color: var(--ink-3); }
 .code { margin: 0; }
 .code figcaption { font-size: 0.75rem; color: var(--ink-3); }
 /* why: production's code block is dark in both themes (.code pre: #16151C ground, #ECE9F5 text), the same surface the editor uses */
-pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; margin: 2px 0; }
+pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-radius: 0.375rem; padding: 0.625rem; overflow: auto; margin: 2px 0; }
 .figure img { max-width: 100%; }
-.figure-missing { border: 1px dashed var(--line); border-radius: 6px; padding: 18px 14px; color: var(--ink-3); background: var(--card); text-align: center; }
+.figure-missing { border: 1px dashed var(--line); border-radius: 0.375rem; padding: 1.125rem 0.875rem; color: var(--ink-3); background: var(--card); text-align: center; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
-th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th, td { border: 1px solid var(--line); padding: 0.375rem 0.625rem; text-align: left; vertical-align: top; }
 th { background: var(--card); }
-.numbers { display: grid; gap: 6px; margin: 0; }
+.numbers { display: grid; gap: 0.375rem; margin: 0; }
 .numbers dt { color: var(--ink-3); font-size: 0.85rem; }
 .numbers dd { margin: 0; }
-.pitfall { border-left: 3px solid var(--warn); background: var(--card); padding: 4px 12px; }
-.option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-.option { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.pitfall { border-left: 0.1875rem solid var(--warn); background: var(--card); padding: 0.25rem 0.75rem; }
+.option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.125rem, 1fr)); gap: 0.625rem; }
+.option { background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
 .pros { color: var(--ok); } .cons { color: var(--alert); }
 .pros li, .cons li { color: var(--ink); }
-.lab { border: 1px dashed var(--accent); border-radius: 8px; padding: 6px 12px; }
+.lab { border: 1px dashed var(--accent); border-radius: 0.5rem; padding: 0.375rem 0.75rem; }
 
 /* the canvas tab: components | drawing | settings */
 .canvas-tab { height: 100%; display: flex; min-height: 0; }
-.sidebar { width: 250px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--card); min-height: 0; }
-.sidebar .search { margin: 8px; }
-.chips-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 8px; }
-.chips-row .pill { padding: 0 9px; font-size: 0.8rem; }
-.comp-list { overflow: auto; flex: 1; padding: 0 4px 8px; }
-.comp-list h4 { margin: 10px 6px 4px; color: var(--ink-3); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.sidebar { width: 15.625rem; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--card); min-height: 0; }
+.sidebar .search { margin: 0.5rem; }
+.chips-row { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0 0.5rem 0.5rem; }
+.chips-row .pill { padding: 0 0.5625rem; font-size: 0.8rem; }
+.comp-list { overflow: auto; flex: 1; padding: 0 0.25rem 0.5rem; }
+.comp-list h4 { margin: 0.625rem 0.375rem 0.25rem; color: var(--ink-3); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .comp-list ul { list-style: none; margin: 0; padding: 0; }
-.comp-row { padding: 5px 8px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; }
+.comp-row { padding: 0.3125rem 0.5rem; border-radius: 0.375rem; cursor: grab; display: flex; flex-direction: column; }
 .comp-row:hover { background: var(--sunken); }
 .comp-sub { line-height: 1.2; }
 .canvas-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.canvas-toolbar { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.add-group { display: inline-flex; gap: 6px; align-items: center; }
-.add-group input[type='number'] { width: 70px; }
-.add-group input[placeholder] { width: 120px; }
+.canvas-toolbar { display: flex; align-items: center; gap: 0.75rem; padding: 0.375rem 0.625rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.add-group { display: inline-flex; gap: 0.375rem; align-items: center; }
+.add-group input[type='number'] { width: 4.375rem; }
+.add-group input[placeholder] { width: 7.5rem; }
 .hint { margin-left: auto; }
 .canvas-stage:focus { outline: none; }
 /* the mouse click that focuses the stage shows nothing, but a keyboard reader tabbing in must see where they are: an inset ring, so the toolbar is not covered */
@@ -142,13 +142,13 @@ th { background: var(--card); }
 .canvas-stage { flex: 1; min-height: 0; position: relative; display: flex; }
 .canvas-svg { flex: 1; min-height: 0; width: 100%; background: var(--page); touch-action: none; user-select: none; cursor: grab; display: block; }
 /* floats over the right edge of the drawing: a side column would resize the canvas and shift the picture every time something is selected */
-.settings { position: absolute; top: 0; right: 0; bottom: 0; width: 260px; z-index: 5; border-left: 1px solid var(--line); background: var(--card); padding: 8px 14px; overflow: auto; box-shadow: var(--shadow-lg); }
-.settings h4 { margin-top: 4px; }
-.run-panel { max-height: 30%; overflow: auto; border-top: 1px solid var(--line); background: var(--card); padding: 6px 12px; }
+.settings { position: absolute; top: 0; right: 0; bottom: 0; width: 16.25rem; z-index: 5; border-left: 1px solid var(--line); background: var(--card); padding: 0.5rem 0.875rem; overflow: auto; box-shadow: var(--shadow-lg); }
+.settings h4 { margin-top: 0.25rem; }
+.run-panel { max-height: 30%; overflow: auto; border-top: 1px solid var(--line); background: var(--card); padding: 0.375rem 0.75rem; }
 .issues { list-style: none; margin: 0; padding: 0; }
-.issue { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.issue { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0.25rem 0; cursor: pointer; }
 .issue:hover { background: var(--sunken); }
-.sev { display: inline-block; min-width: 62px; margin-right: 8px; font-size: 0.72rem; text-transform: uppercase; font-weight: 700; }
+.sev { display: inline-block; min-width: 3.875rem; margin-right: 0.5rem; font-size: 0.72rem; text-transform: uppercase; font-weight: 700; }
 .sev-error { color: var(--alert); } .sev-warning { color: var(--warn); } .sev-info { color: var(--accent); }
 
 /* svg parts */
@@ -176,22 +176,32 @@ th { background: var(--card); }
 
 /* overlays */
 .backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 40; }
-.drawer { position: fixed; top: 0; bottom: 0; left: 0; width: 360px; max-width: 90vw; background: var(--card); border-right: 1px solid var(--line); z-index: 41; overflow: auto; }
-.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.drawer { position: fixed; top: 0; bottom: 0; left: 0; width: 22.5rem; max-width: 90vw; background: var(--card); border-right: 1px solid var(--line); z-index: 41; overflow: auto; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--line); }
 .modal-wrap { position: fixed; inset: 0; background: var(--scrim); z-index: 60; display: grid; place-items: center; }
-.modal { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; max-width: 460px; }
-.modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.modal { background: var(--card); border: 1px solid var(--line); border-radius: 0.625rem; padding: 1.125rem 1.375rem; max-width: 28.75rem; }
+.modal-actions { display: flex; gap: 0.625rem; flex-wrap: wrap; margin-top: 0.875rem; }
 
 /* links inside content are accent-coloured (the base `a` inherits so buttons, pills and tiles keep their own colours) */
 :where(.page, .panel-problem) a:not([class]) { color: var(--accent-ink); }
 
 /* placeholder pages (S1): a breadcrumb and the dashboard's section tiles, replaced by S2 / S3 */
-.crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; font-size: 12px; color: var(--ink-3); }
+.crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.875rem; font-size: 0.75rem; color: var(--ink-3); }
 .crumbs a { color: var(--ink-3); }
-.tiles { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.tile { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); text-decoration: none; transition: border-color .15s, transform .2s var(--out); }
+.tiles { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.75rem, 1fr)); gap: 0.875rem; }
+.tile { display: flex; flex-direction: column; gap: 0.375rem; padding: 1.125rem 1.25rem; border: 1px solid var(--line); border-radius: 0.875rem; background: var(--card); box-shadow: var(--shadow); text-decoration: none; transition: border-color .15s, transform .2s var(--out); }
 .tile:hover { border-color: var(--line-2); text-decoration: none; transform: translateY(-1px); }
-.tile b { font-size: 18px; letter-spacing: -.01em; }
+.tile b { font-size: 1.125rem; letter-spacing: -.01em; }
 
 /* long reading text is set in the serif (FRONTEND.md 3.9) */
 .article .block p, .article .block li, .article > section > ul li { font-family: var(--serif); font-size: 1.06rem; line-height: 1.7; }
+
+/* ---------- touch targets ---------- */
+/* why: on a touch screen a finger needs about 44 px (--touch is that, never under 44 real pixels even when the phone's root size is 15 px), but the compact controls of the desktop
+   design are 30 to 38 px. Only where the main pointer is a finger (coarse): a mouse keeps the compact sizes. !important because this is a floor that must win over each
+   component's own, more specific height (the problem page's tab bars say 28 px). Icon-only controls get the width too, so they are square targets and not slivers. */
+@media (pointer: coarse) {
+  .btn, .icon-btn, .search-btn, .tab, .seg, .pill, .topic-chip, .topic-more, .fb-search, .fb-btn, .fb-sel select, .pg, .lb-sec, .lb-list, .lb-arrow, .lb-icon, .legend button, .side-row, .logo, summary,
+  .tabs-row > a, .pf-year select, .menu a, .menu button, .panel-bar, .jump a, .lb-video, .pt-sort, .side-fold, .search { min-height: var(--touch) !important; }
+  .icon-btn, .search-btn, .lb-arrow, .lb-icon, .pg, .seg, .side-row { min-width: var(--touch) !important; }
+}

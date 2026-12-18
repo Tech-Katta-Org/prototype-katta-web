@@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { kindColours } from './palette.js'
 import { parseQuality, newWatch, judge, startQuality, pixelRatioFor } from './quality.js'
 import { SETTINGS_EVENT, SETTINGS_KEY, qualityLevel, readSettings } from '../settings.js'
+import { uiScale } from '../scale.js'
 
 // Tech Katta's own look: soft matte models, one pastel per kind of part, taken from the app's six section colours
 // (sky, lilac, peach, mint, lemon, rose), with marigold indicator lights. Status: a coral-red glow when a part fails,
@@ -364,11 +365,15 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   }
 
   let W = 1, H = 1;
+  // why: every label distance below (gaps, margins, the top clearance) is written for the 16 px root; on a wide screen the root grows (scale.js), and labels that grew with it
+  // but kept their old gaps would touch each other and sit under the taller header. Re-read on resize, which is the only moment the root size changes.
+  let ui = 1;
   // why: Keeps the drawing buffer matched to the canvas, with a pixel ratio the quality level caps (2x pixels is the costliest part of a frame on a phone).
   // why: setSize reallocates the drawing buffer (and clears it) even for the same size, so a resize that changes nothing (a ResizeObserver echo, a quality step that keeps the pixel ratio) must not touch it: that was a visible hitch in the middle of a scroll.
   let sizedW = 0, sizedH = 0, sizedPr = 0;
   function resize() {
     W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
+    ui = uiScale();
     const pr = pixelRatioFor(window.devicePixelRatio, quality, W, maxDpr);
     camera.aspect = W / H;
     if (W === sizedW && H === sizedH && pr === sizedPr) return;
@@ -458,7 +463,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   // why: Queues a label for layout, or hides it when its part is off screen, behind the camera or under the words.
   function place(el, x, y, z, show) {
     const [sx, sy, sz] = project(x, y, z);
-    const on = show && sz < 1 && sx > (W > 760 ? W * avoidLeft : -200) && sx < W - 30 && sy > Math.min(40, labelMinY + 24) && sy < (W > 760 ? H - 20 : H * labelMaxY);
+    const on = show && sz < 1 && sx > (W > 760 ? W * avoidLeft : -200) && sx < W - 30 * ui && sy > Math.min(40 * ui, (labelMinY + 24) * ui) && sy < (W > 760 ? H - 20 * ui : H * labelMaxY);
     if (on) queue.push({ el, ax: sx, ay: sy }); else { el.style.opacity = '0'; el._placed = false; }
   }
   /** move a label toward its spot (eased so labels glide, not jump) and draw its leader line from (cx, cy) to the part */
@@ -470,7 +475,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     el._placed = true;
     el.style.opacity = ''; el.style.translate = '0 0';
     el.style.transform = `translate(${el._x.toFixed(1)}px, ${el._y.toFixed(1)}px)`;
-    if (Math.hypot(cx - ax, cy - ay) <= 12) return used;
+    if (Math.hypot(cx - ax, cy - ay) <= 12 * ui) return used;
     let ln = lines[used];
     if (!ln) { ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); leaders.appendChild(ln); lines.push(ln); }
     ln.setAttribute('x1', ax.toFixed(1)); ln.setAttribute('y1', ay.toFixed(1)); ln.setAttribute('x2', cx.toFixed(1)); ln.setAttribute('y2', cy.toFixed(1));
@@ -484,17 +489,17 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     const size = (el) => { if (el._wh?.h0 !== el._h || el._wh.g !== fontGen) el._wh = { w: el.offsetWidth || 80, h: el.offsetHeight || 22, h0: el._h, g: fontGen }; return el._wh; };
     const byX = [...queue].sort((a, b) => a.ax - b.ax), half = Math.ceil(byX.length / 2);
     const cols = [[byX.slice(0, half), true], [byX.slice(half), false]];
-    const bottom = H * Math.min(labelMaxY, 1) - 8;
+    const gap = 8 * ui, top = labelMinY * ui, bottom = H * Math.min(labelMaxY, 1) - gap;
     let used = 0;
     for (const [col, left] of cols) {
       col.sort((a, b) => a.ay - b.ay);
-      const ys = []; let y = labelMinY;
-      for (const q of col) { const { h } = size(q.el); const want = Math.max(q.ay - h / 2, y); ys.push(want); y = want + h + 8; }
-      const over = y - 8 - bottom; // too tall: lift the column, but not above the top
-      if (over > 0) for (let k = 0; k < ys.length; k++) ys[k] = Math.max(labelMinY + k * 0, ys[k] - over);
-      for (let k = 1; k < ys.length; k++) ys[k] = Math.max(ys[k], ys[k - 1] + size(col[k - 1].el).h + 8);
+      const ys = []; let y = top;
+      for (const q of col) { const { h } = size(q.el); const want = Math.max(q.ay - h / 2, y); ys.push(want); y = want + h + gap; }
+      const over = y - gap - bottom; // too tall: lift the column, but not above the top
+      if (over > 0) for (let k = 0; k < ys.length; k++) ys[k] = Math.max(top + k * 0, ys[k] - over);
+      for (let k = 1; k < ys.length; k++) ys[k] = Math.max(ys[k], ys[k - 1] + size(col[k - 1].el).h + gap);
       col.forEach((q, k) => {
-        const { w, h } = size(q.el), x = left ? 8 : W - w - 8, best = { x, y: ys[k] };
+        const { w, h } = size(q.el), x = left ? gap : W - w - gap, best = { x, y: ys[k] };
         used = put(q.el, best, q.ax, q.ay, left ? x + w : x, ys[k] + h / 2, used);
       });
     }
@@ -505,25 +510,26 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   function layoutLabels() {
     if (labelMode === 'edge') return layoutEdge();
     const boxes = [];
-    const hit = (b) => boxes.some((o) => b.x < o.x + o.w + 6 && b.x + b.w + 6 > o.x && b.y < o.y + o.h + 4 && b.y + b.h + 4 > o.y);
+    const sx6 = 6 * ui, sy4 = 4 * ui, top = labelMinY * ui, left = labelMinX * ui;
+    const hit = (b) => boxes.some((o) => b.x < o.x + o.w + sx6 && b.x + b.w + sx6 > o.x && b.y < o.y + o.h + sy4 && b.y + b.h + sy4 > o.y);
     queue.sort((a, b) => a.ay - b.ay);
     let used = 0;
     for (const q of queue) {
       const { el, ax, ay } = q;
       if (el._wh?.h0 !== el._h || el._wh.g !== fontGen) el._wh = { w: el.offsetWidth || 80, h: el.offsetHeight || 22, h0: el._h, g: fontGen };
       const w = el._wh.w, h = el._wh.h;
-      const home = { x: ax - w / 2, y: ay - h - 6, w, h };
+      const home = { x: ax - w / 2, y: ay - h - sx6, w, h };
       let best = null;
       for (let k = 0; k < 7 && !best; k++) {
-        for (const dx of k === 0 ? [0] : [0, -(w / 2 + 14), w / 2 + 14]) {
-          const b = { x: Math.max(labelMinX, Math.min(W - w - 8, home.x + dx)), y: Math.max(labelMinY, home.y - k * (h + 6)), w, h };
+        for (const dx of k === 0 ? [0] : [0, -(w / 2 + 14 * ui), w / 2 + 14 * ui]) {
+          const b = { x: Math.max(left, Math.min(W - w - 8 * ui, home.x + dx)), y: Math.max(top, home.y - k * (h + sx6)), w, h };
           if (!hit(b)) { best = b; break; }
         }
       }
-      best = best || { ...home, x: Math.max(labelMinX, home.x) };
+      best = best || { ...home, x: Math.max(left, home.x) };
       boxes.push(best);
       // leader line when the label sits away from its part
-      const cx = Math.max(best.x + 6, Math.min(best.x + w - 6, ax)), cy = best.y + h;
+      const cx = Math.max(best.x + sx6, Math.min(best.x + w - sx6, ax)), cy = best.y + h;
       used = put(el, best, ax, ay, cx, cy, used);
     }
     for (let i = used; i < lines.length; i++) lines[i].style.display = 'none';

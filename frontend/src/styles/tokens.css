@@ -6,11 +6,17 @@
    Every colour in the app is one of these names; a theme is one block. Light is the :root set, dark is [data-theme="dark"]
    on <html>, set before first paint by the script in index.html. Text pairs are at least 4.5:1 in both themes. */
 :root {
-  --wrap: 1200px; /* the one content width of the site */
-  --gut: max(24px, calc((100vw - var(--wrap)) / 2)); /* side padding that keeps content at --wrap on wide screens */
+  /* why: lengths are rem (a multiple of the root size that grows on wide screens, see html below) so type, spacing and layout widths grow together and keep their proportions.
+     Only physical hairlines stay px (1px borders, 1-2px rules and outlines, 1px shadow edges) and the 999px pill radius, which is "fully round", not a size. */
+  --wrap: 75rem; /* the one content width of the site */
+  --gut: max(1.5rem, calc((100vw - var(--wrap)) / 2)); /* side padding that keeps content at --wrap on wide screens */
   --out: cubic-bezier(.2, .8, .2, 1);
-  --head-h: 56px; /* the fixed header; the shell and the sidebar both offset by it */
-  --side-w: 232px; /* the sidebar, 56px when folded to the rail */
+  --head-h: 3.5rem; /* the fixed header; the shell and the sidebar both offset by it */
+  --side-w: clamp(12.5rem, 16.2vw, 14.5rem); /* the sidebar follows the window between 12.5rem and 14.5rem (14.5rem is about 16% of 1440 px; above that the root size grows it), 3.5rem when folded to the rail */
+  /* why: the smallest text may be: labels written as 11 px or 10 px (0.6875rem, 0.625rem) are `max(that, 11px)` or `max(that, 10.5px)` in the stylesheets, so the 15 px root of a phone never takes them under
+     a size a reader can still read. A physical floor, so px stays there. */
+  /* why: the smallest a finger target may be: 2.75rem (44 px at the 16 px root), but never under 44 real pixels when the root is smaller on a phone. A physical size, so px stays. */
+  --touch: max(2.75rem, 44px);
   color-scheme: light;
 
   --page: #FAF8F5; --page-fade: rgba(250, 248, 245, .88); --grid: rgba(58, 53, 80, .13);
@@ -21,7 +27,7 @@
   --card: #FFFFFF; --glass: rgba(255, 255, 255, .9); --sunken: #F1EEF4;
   /* why: production's glass recipe (landing hint pill, 3D labels, the problem card): a translucent fill, a bright edge, a top highlight and a soft long shadow */
   --glass-bg: rgba(255, 255, 255, .62); --glass-edge: rgba(255, 255, 255, .75); --glass-line: rgba(27, 26, 34, .08);
-  --glass-hl: linear-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 40%); --glass-shadow: 0 20px 50px -24px rgba(30, 25, 60, .35); --glass-blur: saturate(1.6) blur(22px);
+  --glass-hl: linear-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 40%); --glass-shadow: 0 1.25rem 3.125rem -1.5rem rgba(30, 25, 60, .35); --glass-blur: saturate(1.6) blur(1.375rem);
   /* why: production has no blue accent: the accent IS the text colour (links, active markers, focus ring, primary button fill), and the
      primary button is ink with page-coloured text. --accent-soft is a solid 9%-ink tint over the page (production uses 9% alpha; a solid
      value keeps the contrast test able to read it and stops tints stacking). */
@@ -41,8 +47,8 @@
      read-only code use the same surface; the syntax colours are the site's own pastels, bright enough for that dark ground (checked in contrast.test). */
   --code-bg: #16151C; --code-ink: #ECE9F5; --code-mute: #ABA6BC; --code-gutter: #1C1B24; --code-line: rgba(237, 234, 245, .1);
   --code-kw: #C98BFF; --code-str: #3DDC97; --code-num: #FFA24D; --code-fn: #3DB5FF; --code-def: #FF7AC6;
-  --shadow: 0 1px 0 rgba(23, 22, 26, .04), 0 10px 26px -18px rgba(23, 22, 26, .35);
-  --shadow-lg: 0 24px 50px -26px rgba(23, 22, 26, .45);
+  --shadow: 0 1px 0 rgba(23, 22, 26, .04), 0 0.625rem 1.625rem -1.125rem rgba(23, 22, 26, .35);
+  --shadow-lg: 0 1.5rem 3.125rem -1.625rem rgba(23, 22, 26, .45);
   --scrim: rgba(23, 22, 26, .45);
 
   /* the eight pastels: fill, and the darker (light) or lighter (dark) edge that keeps text and outlines readable on it */
@@ -74,15 +80,15 @@
   --ink: #FFFFFF; --ink-2: #FFFFFF; --ink-3: #FFFFFF; --mute: #ABA6BC; --line: rgba(237, 234, 245, .1); --line-2: rgba(237, 234, 245, .22);
   --card: #1C1B24; --glass: rgba(28, 27, 36, .92); --sunken: #26242F;
   --glass-bg: rgba(22, 21, 30, .58); --glass-edge: rgba(255, 255, 255, .14); --glass-line: rgba(255, 255, 255, .06);
-  --glass-hl: linear-gradient(rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 40%); --glass-shadow: 0 24px 60px -20px rgba(0, 0, 0, .75);
+  --glass-hl: linear-gradient(rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 40%); --glass-shadow: 0 1.5rem 3.75rem -1.25rem rgba(0, 0, 0, .75);
   --accent: #FFFFFF; --accent-ink: #FFFFFF; --accent-soft: #27272D; --on-accent: #121218;
   --brand-soft: #3A2F12;
   --beacon-ink: #FF4A3D;
   --alert: #FF8A8A; --alert-soft: #3A1B1E;
   --warn: #FFAA5C; --warn-soft: #36270F;
   --ok: #75D079; --ok-soft: #17301F; --on-alert: #121218; --on-ok: #121218;
-  --shadow: 0 0 0 1px rgba(242, 240, 235, .07), 0 18px 40px -22px rgba(0, 0, 0, .8);
-  --shadow-lg: 0 0 0 1px rgba(242, 240, 235, .08), 0 26px 60px -22px rgba(0, 0, 0, .85);
+  --shadow: 0 0 0 1px rgba(242, 240, 235, .07), 0 1.125rem 2.5rem -1.375rem rgba(0, 0, 0, .8);
+  --shadow-lg: 0 0 0 1px rgba(242, 240, 235, .08), 0 1.625rem 3.75rem -1.375rem rgba(0, 0, 0, .85);
   --scrim: rgba(0, 0, 0, .6);
 
   --sky-edge: #BDE6FF; --lilac-edge: #E8D2FF; --peach-edge: #FFD7B0; --mint-edge: #B4F3D6;
@@ -92,8 +98,15 @@
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--page); }
-body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--page); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+/* why: every length in the stylesheets is rem, so one number here scales the whole site, and that number follows the device the page loads on. Three stretches, written as one
+   expression (max of a rising low line and a rising high line, each clamped): phones start at 93.75% (15 px) at 375 px wide and step up in a straight line to 100% (16 px) by
+   1280 px, so a phone gets a comfortable size and a tablet in between a smooth step; laptops (1280 to 1440) sit at 16 px; and from 1440 px the root grows in a straight line
+   to 160% at 2560 px and stays there, so a 1920 or 2560 px window shows the 1440 px design bigger instead of a small column in a sea of empty space. The slopes are 1 px over the 905 px
+   between 375 and 1280, and 0.6 x 16 px over the 1120 px between 1440 and 2560. scale.js holds the same curve and test/unit/scale.test.mjs fails if the two disagree. Done with
+   the root size, not CSS zoom, because zoom would also scale vh units and the pointer, canvas and getBoundingClientRect maths of the 3D and 2D canvases, and behaves differently
+   in each browser. The base is 100% (the reader's own default size, normally 16 px), so a reader who chose bigger text still gets it. */
+html { font-size: max(clamp(93.75%, calc(93.75% + (100vw - 375px) * 0.001105), 100%), min(160%, calc(100% + (100vw - 1440px) * 0.0085714))); -webkit-text-size-adjust: 100%; background: var(--page); }
+body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--page); font: 400 1rem/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 /* why: production's pages are a flat --page: no pastel glow and no dot grid on the page itself (the 3D scene draws its own floor grid).
    The earlier glow here made every page tinted where production is plain, so the layer is gone and the page colour does the work. */
 #root { min-height: 100vh; }
@@ -102,7 +115,7 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -.03em; line-height: 1.12; font-weig
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .mono { font-family: var(--mono); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 0.1875rem; border-radius: 0.375rem; }
 /* why: sky, not the accent: the accent is ink on production, and a 25% ink selection is nearly invisible; production selects in sky at 35% */
 ::selection { background: color-mix(in srgb, var(--sky) 35%, transparent); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -111,12 +124,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ---------- type: mono kickers and the two-weight headline ---------- */
-.kicker { display: inline-flex; width: fit-content; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--card); font: 400 12px/1 var(--mono); color: var(--ink-2); }
+.kicker { display: inline-flex; width: fit-content; align-items: center; gap: 0.5rem; margin: 0 0 0.875rem; padding: 0.375rem 0.625rem; border: 1px solid var(--line-2); border-radius: 0.375rem; background: var(--card); font: 400 0.75rem/1 var(--mono); color: var(--ink-2); }
 /* the first line is thin and quiet, the second heavy: the site's one headline voice */
-.headline { margin: 0 0 18px; font-size: clamp(34px, 4vw, 56px); line-height: 1.06; letter-spacing: -.035em; font-weight: 600; }
+.headline { margin: 0 0 1.125rem; font-size: clamp(2.125rem, 4vw, 3.5rem); line-height: 1.06; letter-spacing: -.035em; font-weight: 600; }
 .headline .thin { font-weight: 400; color: var(--ink-2); }
 .headline .heavy { font-weight: 700; }
-.headline.sm { font-size: clamp(28px, 3vw, 42px); }
+.headline.sm { font-size: clamp(1.75rem, 3vw, 2.625rem); }
 .lead { font-size: 1.15rem; color: var(--ink-2); max-width: 62ch; }
 .muted { color: var(--ink-3); }
 .small { font-size: .82rem; }

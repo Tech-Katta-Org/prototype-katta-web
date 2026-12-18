@@ -278,9 +278,30 @@ reading minutes are presentation kept in the web (`sections.js`, `titles.js`), s
 `src/styles/tokens.css` takes tech.katta.cc's values (`site3d/styles/app.css`): Instrument Sans, Source Serif 4,
 Geist Mono (self-hosted with `@fontsource-variable`, no Google Fonts request); light page `#FAF8F5`, ink `#000`, card
 `#FFF`, accent `#2F4BB3`; dark page `#121218`, card `#1C1B24`, accent `#A9BCFF`; the eight pastels with fill and edge
-(sky, lilac, peach, mint, lemon, rose, lime, mist) and the part-kind map (§5.2); wrap 1200 px; pill buttons; mono
+(sky, lilac, peach, mint, lemon, rose, lime, mist) and the part-kind map (§5.2); wrap 75rem (1200 px at the design size, see 3.9.1); pill buttons; mono
 kickers; the two-weight headline. The current dark-only `styles.css` is replaced by these tokens, and the problem page
 uses them too.
+
+### 3.9.1 Scale: the page follows the device
+
+Owner, 2026-12-19: on a 1440p monitor at 100% zoom the site looked "zoomed out": small text in a narrow column with empty space around it.
+Rule: **no hard pixels for sizing.** Type, spacing, radii and layout widths are `rem`; the one number that scales them is the root font-size
+in `tokens.css`, a fluid `clamp()` of the window width (CSS `zoom` is not used: it also scales `vh` and the pointer and canvas maths):
+
+| Window width | Root size | Why |
+| --- | --- | --- |
+| 375 and under | 15 px (93.75%) | a comfortable phone size |
+| 375 to 1280 | 15 up to 16 px, in a straight line | tablets step up smoothly |
+| 1280 to 1440 | 16 px | laptops, the design size |
+| 1440 to 2560 | 16 up to 25.6 px (1.0 to 1.6x), in a straight line | a wide window shows the 1440 design bigger, same proportions |
+| 2560 and over | 25.6 px | capped |
+
+Widths follow the window: `--wrap` is 75rem, `--side-w` is `clamp(12.5rem, 16.2vw, 14.5rem)`, the problem page's panels are percents with minimums
+in design px (`layout.js`, converted by the page's scale). Px stays only for physical things: 1 to 2 px lines and outlines, the 999px pill
+radius, SVG user units (the drawing's own viewBox scales them), the 44 px floor of `--touch` (every button, tab and field is at least that on a touch
+screen), a floor for small text (`max(0.6875rem, 11px)`) and the media-query widths. Script that works in pixels (3D label gaps, divider limits, the part
+card's clamps, the 2D canvas's pixels per unit) multiplies by `uiScale()` from `src/scale.js`, which reads the root size. `test/unit/scale.test.mjs` pins the
+CSS curve to the script's and fails on any new pixel size in a stylesheet. The landing opening starts 7.5rem under the header (not centred), so no empty band opens above it at any height.
 
 ### 3.10 Profile (`/profile`)
 

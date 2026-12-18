@@ -1,6 +1,7 @@
 // Editor: the CodeMirror 6 editor of one part file (FRONTEND.md 6.3). It is its own lazy chunk (loaded the first time a file opens),
 // so the canvas page never pays for it. It knows nothing about parts or the judge: the page hands it the text, the diagnostics and
 // a completion source, and takes back the text and the cursor. The text is the page's (React) state; the editor shows it.
+import { rem } from '../scale.js'
 import { useEffect, useRef } from 'react'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
@@ -27,19 +28,20 @@ const flashField = StateField.define({
 })
 
 // The colours come from CSS (the .tok-* classes and the --code-* tokens), so the light and dark themes need no second editor theme.
+// why rem for sizes: the editor's own padding and corner radius scale with the page like the rest of the CSS; the 1-2px lines stay px, they are hairlines.
 // why --code-*: tech.katta.cc draws every code block dark in both themes (#16151C ground, #ECE9F5 text), so the editor is the same dark surface in the
 // light theme too, instead of a card-coloured field that flips with the page.
 const theme = EditorView.theme({
   // the size is the reader's setting (Settings, F6), passed to the host as a CSS variable, so a change needs no editor rebuild and no reconfigure
-  '&': { height: '100%', fontSize: 'var(--code-size, 13px)', backgroundColor: 'var(--code-bg)', color: 'var(--code-ink)' },
+  '&': { height: '100%', fontSize: 'var(--code-size, 0.8125rem)', backgroundColor: 'var(--code-bg)', color: 'var(--code-ink)' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.55', overflow: 'auto' },
-  '.cm-content': { caretColor: 'var(--code-ink)', padding: '8px 0' },
+  '.cm-content': { caretColor: 'var(--code-ink)', padding: '0.5rem 0' },
   '.cm-gutters': { backgroundColor: 'var(--code-gutter)', color: 'var(--code-mute)', border: 'none', borderRight: '1px solid var(--code-line)' },
   '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--code-ink) 6%, transparent)' },
   '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--code-ink) 10%, transparent)', color: 'var(--code-ink)' },
   '&.cm-focused': { outline: '2px solid var(--accent)', outlineOffset: '-2px' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--sky) 35%, transparent)' },
-  '.cm-tooltip': { backgroundColor: 'var(--code-gutter)', color: 'var(--code-ink)', border: '1px solid var(--code-line)', borderRadius: '8px' },
+  '.cm-tooltip': { backgroundColor: 'var(--code-gutter)', color: 'var(--code-ink)', border: '1px solid var(--code-line)', borderRadius: '0.5rem' },
   '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'color-mix(in srgb, var(--sky) 22%, var(--code-gutter))', color: 'var(--code-ink)' },
   '.cm-panels': { backgroundColor: 'var(--code-gutter)', color: 'var(--code-ink)' },
   '.cm-flash': { backgroundColor: 'color-mix(in srgb, var(--warn-fill) 35%, transparent)' },
@@ -61,7 +63,7 @@ const toLint = (doc, d) => {
 //   diagnostics                 [{ line, col, end, message, severity }]
 //   completionRef               { current: (context) => CompletionResult | null }, read on each keystroke so the lists stay current
 //   jump                        { line, n }: moves the cursor to a line when `n` changes
-//   fontSize                    the reader's editor font size in px (Settings)
+//   fontSize                    the reader's editor font size in design px (Settings); drawn as rem, so it grows with the page on a wide screen
 //   vim                         true for Vim keys (Settings); its code is a separate chunk, fetched only when this is first true
 export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, fontSize = 13, vim = false }) {
   const host = useRef(null)
@@ -168,5 +170,5 @@ export default function Editor({ value, onChange, onCursor, diagnostics, complet
     return () => clearTimeout(t)
   }, [jump])
 
-  return <div className="code-host" ref={host} data-testid="code-editor" style={{ '--code-size': `${fontSize}px` }} />
+  return <div className="code-host" ref={host} data-testid="code-editor" style={{ '--code-size': rem(fontSize) }} />
 }

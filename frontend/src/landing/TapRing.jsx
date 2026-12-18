@@ -3,6 +3,7 @@
 // itself (Figure2D's pulseId), so this component is 3D only.
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { uiScale } from '../scale.js'
 
 // The part the ring marks and how far down the page the reader may scroll before it goes: a quarter of a screen is "started reading".
 const TARGET = 'topic'
@@ -39,7 +40,9 @@ export const TapRing = ({ world, hostRef, onGone }) => {
       const xy = world.screenOf(TARGET)
       if (!xy || !host) return
       const x = host.left + xy[0]
-      const y = host.top + xy[1] + 10
+      // why times the scale: the nudge below the part's point, and the ring's own size in the overlap test further down, are design px; the ring itself is drawn in rem
+      const ui = uiScale()
+      const y = host.top + xy[1] + 10 * ui
       // why: transform, not left and top, so moving the ring never changes layout (it was also what showed up as layout shift on the opening)
       if (Math.abs(x - lastX) > 0.05 || Math.abs(y - lastY) > 0.05) {
         lastX = x
@@ -48,7 +51,8 @@ export const TapRing = ({ world, hostRef, onGone }) => {
       }
       // never half under the hint text: where it would touch it, the ring is not drawn
       const dy = hintScroll - window.scrollY
-      const under = hint && x + 26 > hint.left && x - 26 < hint.right && y + 26 > hint.top + dy && y - 26 < hint.bottom + dy
+      const ring26 = 26 * ui
+      const under = hint && x + ring26 > hint.left && x - ring26 < hint.right && y + ring26 > hint.top + dy && y - ring26 < hint.bottom + dy
       const hidden = under ? '0' : ''
       if (hidden !== lastHidden) {
         lastHidden = hidden

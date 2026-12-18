@@ -5,13 +5,13 @@
 .accent { color: var(--accent-ink); }
 /* the headline's two voices each take a line: thin and quiet above, heavy below (FRONTEND.md 3.9) */
 .headline .thin, .headline .heavy { display: block; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-.btn.lg { min-height: 48px; padding: 0 22px; font-size: 16px; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.375rem; }
+.btn.lg { min-height: 3rem; padding: 0 1.375rem; font-size: 1rem; }
 .pdot { display: inline-block; width: .5em; height: .5em; margin: 0 .3em .08em .05em; border-radius: 50%; background: var(--c); vertical-align: middle; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
-.kicker i { width: 14px; height: 1px; background: currentColor; opacity: .5; }
+.kicker i { width: 0.875rem; height: 1px; background: currentColor; opacity: .5; }
 .kicker span { color: var(--ink); font-weight: 600; }
 /* the verdict chip: words and a colour, never colour alone (FRONTEND.md 8) */
-.verdict { display: inline-block; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--alert); background: var(--alert-soft); color: var(--alert); font: 600 14px/1 var(--sans); }
+.verdict { display: inline-block; padding: 0.375rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--alert); background: var(--alert-soft); color: var(--alert); font: 600 0.875rem/1 var(--sans); }
 
 /* ---------- the story ---------- */
 /* the story starts under the transparent header, so the main's top padding is pulled back out */
@@ -33,55 +33,58 @@
 /* why: contain layout and paint: the 3D labels are rewritten every frame, and this keeps those writes from making the browser re-check anything outside the stage */
 .overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: layout paint; }
 
-.step { position: relative; z-index: 1; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 120px var(--gut); }
-.step > * { max-width: 470px; }
+.step { position: relative; z-index: 1; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 7.5rem var(--gut); }
+.step > * { max-width: 29.375rem; }
 /* the steps cover the whole stage, so only their words take the pointer: everything else falls through to the scene beneath, which is what makes a part tappable */
 .step { pointer-events: none; }
 .step.hero > *, .step.scrub.live .card { pointer-events: auto; }
-.step.hero { align-items: flex-start; }
-.step.hero > * { max-width: 600px; }
-.step.hero .headline { font-size: clamp(38px, 5vw, 72px); letter-spacing: -.04em; }
+/* why: the opening used to be centred in the window, so on a tall or large window an empty band as high as the words opened above the headline. The words now start a fixed
+   distance under the header (7.5rem, as on a laptop, growing with the root size on wide screens), and 13vh takes over only on a very tall window, so the hero fills the first screen
+   at any height and the scene beneath it is what takes up the rest. The phone block further down sets its own padding and top alignment. */
+.step.hero { align-items: flex-start; justify-content: flex-start; padding-top: max(7.5rem, 13vh); }
+.step.hero > * { max-width: 37.5rem; }
+.step.hero .headline { font-size: clamp(2.375rem, 5vw, 4.5rem); letter-spacing: -.04em; }
 .step.hero .lead { color: var(--ink); max-width: 30em; }
 /* each chapter: a tall section whose sticky panel holds the words while the scene plays the change (story.js) */
 .step.scrub { display: block; min-height: 0; height: 140vh; height: 140svh; padding: 0; }
-.step.scrub > .pin { max-width: none; position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 110px var(--gut) 90px; }
+.step.scrub > .pin { max-width: none; position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 6.875rem var(--gut) 5.625rem; }
 .step.scrub:not(.live) .pin { pointer-events: none; }
 /* --t is the words coming in (0..1), --o going out; both follow the scroll, so scrolling back plays them backwards */
 /* why: will-change gives the card its own layer, so the opacity and transform the scroll changes every frame move that layer and do not repaint the words (they are only transform and opacity) */
-.step.scrub .card { max-width: 470px; opacity: calc(var(--t, 0) * (1 - var(--o, 0))); transform: translateY(calc((1 - var(--t, 0)) * 48px - var(--o, 0) * 48px)); will-change: transform, opacity; }
+.step.scrub .card { max-width: 29.375rem; opacity: calc(var(--t, 0) * (1 - var(--o, 0))); transform: translateY(calc((1 - var(--t, 0)) * 3rem - var(--o, 0) * 3rem)); will-change: transform, opacity; }
 .card .lead { color: var(--ink); }
 
-.progress { position: absolute; right: max(14px, calc(var(--gut) - 90px)); top: 50%; translate: 0 -50%; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 10px; color: var(--ink-2); font-size: 12px; }
+.progress { position: absolute; right: max(0.875rem, calc(var(--gut) - 5.625rem)); top: 50%; translate: 0 -50%; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 0.625rem; color: var(--ink-2); font-size: 0.75rem; }
 .progress .n { color: var(--ink); }
 .progress .name { display: none; }
-.segs { display: flex; flex-direction: column; gap: 6px; }
-.segs i { width: 2px; height: 16px; border-radius: 1px; background: var(--line-2); transition: background-color .4s, height .4s; }
-.segs i.on { height: 26px; background: var(--ink); }
+.segs { display: flex; flex-direction: column; gap: 0.375rem; }
+.segs i { width: 2px; height: 1rem; border-radius: 1px; background: var(--line-2); transition: background-color .4s, height .4s; }
+.segs i.on { height: 1.625rem; background: var(--ink); }
 
 /* why: production's hint pill is the glass recipe (translucent fill, bright edge, top highlight, long soft shadow), so it floats over the 3D scene instead of sitting on it like a card */
-.explore-hint { position: relative; z-index: 6; display: inline-flex; align-items: center; gap: 10px; margin: 26px 0 0; padding: 10px 16px; border-radius: 999px; width: fit-content; background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); font-size: 14px; }
+.explore-hint { position: relative; z-index: 6; display: inline-flex; align-items: center; gap: 0.625rem; margin: 1.625rem 0 0; padding: 0.625rem 1rem; border-radius: 999px; width: fit-content; background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); font-size: 0.875rem; }
 /* why: without this the <i> dot is an inline box, so its 10px width is ignored and the beacon colour never shows (production has the same flex row) */
-.eh-tap { display: inline-flex; align-items: center; gap: 10px; }
+.eh-tap { display: inline-flex; align-items: center; gap: 0.625rem; }
 /* why: the tap cue is the hot-coral beacon on production (a hue no 3D part uses, so the dot and the ring read as one call to action) */
-.eh-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--beacon); flex: none; }
-.eh-dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--beacon); animation: eh-pulse 1.6s var(--out) infinite; }
+.eh-dot { position: relative; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--beacon); flex: none; }
+.eh-dot::after { content: ""; position: absolute; inset: -0.3125rem; border-radius: 50%; border: 2px solid var(--beacon); animation: eh-pulse 1.6s var(--out) infinite; }
 @keyframes eh-pulse { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
 /* why: the ring is moved every frame by transform alone (TapRing.jsx): it sits at 0 0 with a layer of its own, so moving it never changes layout or repaints */
-.tap-ring { position: fixed; left: 0; top: 0; z-index: 4; width: 26px; height: 26px; margin: -13px 0 0 -13px; will-change: transform; border-radius: 50%; pointer-events: none; border: 2px solid #fff; background: var(--beacon); box-shadow: 0 0 0 4px color-mix(in srgb, var(--beacon) 35%, transparent), 0 0 18px color-mix(in srgb, var(--beacon) 60%, transparent), 0 4px 14px rgb(0 0 0 / .35); transition: opacity .2s; }
-.tap-ring::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid var(--beacon); animation: eh-pulse 1.8s var(--out) infinite; }
+.tap-ring { position: fixed; left: 0; top: 0; z-index: 4; width: 1.625rem; height: 1.625rem; margin: -0.8125rem 0 0 -0.8125rem; will-change: transform; border-radius: 50%; pointer-events: none; border: 2px solid #fff; background: var(--beacon); box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--beacon) 35%, transparent), 0 0 1.125rem color-mix(in srgb, var(--beacon) 60%, transparent), 0 0.25rem 0.875rem rgb(0 0 0 / .35); transition: opacity .2s; }
+.tap-ring::after { content: ""; position: absolute; inset: -0.75rem; border-radius: 50%; border: 2px solid var(--beacon); animation: eh-pulse 1.8s var(--out) infinite; }
 
-.legend { list-style: none; display: grid; grid-template-columns: repeat(3, auto); gap: 10px 18px; margin: 6px 0 0; padding: 0; width: fit-content; font-size: 14px; font-weight: 600; }
-.legend button { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 10px 0 6px; border: 1px solid transparent; border-radius: 10px; background: none; }
+.legend { list-style: none; display: grid; grid-template-columns: repeat(3, auto); gap: 0.625rem 1.125rem; margin: 0.375rem 0 0; padding: 0; width: fit-content; font-size: 0.875rem; font-weight: 600; }
+.legend button { display: flex; align-items: center; gap: 0.5625rem; min-height: 2.25rem; padding: 0 0.625rem 0 0.375rem; border: 1px solid transparent; border-radius: 0.625rem; background: none; }
 .legend button:hover { border-color: var(--line-2); }
 .legend button[aria-pressed="true"] { border-color: var(--ink); background: var(--card); }
-.legend i { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid; }
-.qs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; font-weight: 600; }
+.legend i { width: 1.125rem; height: 1.125rem; border-radius: 0.3125rem; border: 1.5px solid; }
+.qs { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; font-weight: 600; }
 
 /* ---------- 3D labels (world.js): small pills over the canvas ---------- */
 /* why: the 3D labels are glass on production too (the last rule in its stylesheet wins over the early flat card), so they read over any part colour */
-.p3 { position: absolute; left: 0; top: 0; translate: -50% -100%; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 6px; border: 1px solid var(--glass-edge); background: var(--glass-hl), var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 6%, transparent); font: 400 12px/1 var(--mono); color: var(--ink-3); pointer-events: none; transition: opacity .35s ease-out; }
-.p3 b { font: 600 12px/1 var(--sans); color: var(--ink); }
-.p3 .led { width: 6px; height: 6px; border-radius: 50%; background: var(--mute); }
+.p3 { position: absolute; left: 0; top: 0; translate: -50% -100%; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.625rem 0.3125rem 0.5rem; border-radius: 0.375rem; border: 1px solid var(--glass-edge); background: var(--glass-hl), var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 6%, transparent); font: 400 0.75rem/1 var(--mono); color: var(--ink-3); pointer-events: none; transition: opacity .35s ease-out; }
+.p3 b { font: 600 0.75rem/1 var(--sans); color: var(--ink); }
+.p3 .led { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--mute); }
 .p3 .led.ok { background: var(--ok-fill); } .p3 .v.ok { color: var(--ok); }
 .p3 .led.warn { background: var(--warn-fill); } .p3 .v.warn { color: var(--warn); }
 .p3 .led.alert { background: var(--alert-fill); } .p3 .v.alert { color: var(--alert); }
@@ -107,28 +110,29 @@
 .fig-part.pulse rect { animation: fig-pulse 1.6s ease-in-out infinite; }
 @keyframes fig-pulse { 50% { stroke-width: 6; stroke-opacity: .45; } }
 .fig-ask circle { fill: var(--accent); }
+/* why: the sizes in the .fig-* rules are SVG user units (the drawing's viewBox scales them with its width), not CSS lengths, so they stay as written: rem here would scale them twice */
 .fig-ask text { font: 700 13px var(--sans); fill: var(--on-accent); }
 .fig-name { font: 600 15px var(--sans); fill: var(--ink-2); }
 .fig-value { font: 400 12px var(--mono); fill: var(--ink-3); }
 
 /* ---------- "Try it in 2D / 3D" and the reason ---------- */
-.view-switch { display: flex; align-items: center; gap: 10px; }
-.view-switch.pin { position: fixed; right: 16px; bottom: 16px; z-index: 5; flex-direction: column; align-items: flex-end; max-width: 300px; }
-.view-switch.inline { justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
-.view-why { padding: 6px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--ink-2); }
+.view-switch { display: flex; align-items: center; gap: 0.625rem; }
+.view-switch.pin { position: fixed; right: 1rem; bottom: 1rem; z-index: 5; flex-direction: column; align-items: flex-end; max-width: 18.75rem; }
+.view-switch.inline { justify-content: flex-end; margin-top: 0.75rem; flex-wrap: wrap; }
+.view-why { padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: var(--card); border: 1px solid var(--line); color: var(--ink-2); }
 .landing-story.past .view-switch { display: none; }
 
 /* ---------- the part card ---------- */
-.part-card { position: fixed; z-index: 45; width: 300px; max-width: calc(100% - 24px); padding: 16px 18px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); outline: none; animation: pc-in .18s var(--out); }
-.part-card.sheet { left: 12px; right: 12px; width: auto; top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px); max-width: none; }
-@keyframes pc-in { from { opacity: 0; translate: 0 8px; } }
-.pc-x { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; font-size: 20px; line-height: 1; color: var(--ink-3); }
+.part-card { position: fixed; z-index: 45; width: 18.75rem; max-width: calc(100% - 1.5rem); padding: 1rem 1.125rem 0.875rem; border-radius: 0.875rem; background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); outline: none; animation: pc-in .18s var(--out); }
+.part-card.sheet { left: 0.75rem; right: 0.75rem; width: auto; top: auto; bottom: calc(max(0.875rem, env(safe-area-inset-bottom)) + 5.25rem); max-width: none; }
+@keyframes pc-in { from { opacity: 0; translate: 0 0.5rem; } }
+.pc-x { position: absolute; right: 0.5rem; top: 0.5rem; width: 2rem; height: 2rem; border: 0; border-radius: 999px; background: transparent; font-size: 1.25rem; line-height: 1; color: var(--ink-3); }
 .pc-x:hover { background: var(--sunken); color: var(--ink); }
-.pc-name { margin: 0 0 6px; font-weight: 700; font-size: 17px; }
-.pc-what { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
-.pc-now { margin: 0 0 8px; font-size: 14px; }
-.pc-now .mono { display: block; margin-bottom: 2px; font-size: 11px; color: var(--ink-3); text-transform: uppercase; }
-.pc-go { display: inline-block; margin-top: 4px; font-weight: 600; font-size: 14px; color: var(--accent-ink); }
+.pc-name { margin: 0 0 0.375rem; font-weight: 700; font-size: 1.0625rem; }
+.pc-what { margin: 0 0 0.625rem; font-size: 0.875rem; color: var(--ink-2); }
+.pc-now { margin: 0 0 0.5rem; font-size: 0.875rem; }
+.pc-now .mono { display: block; margin-bottom: 2px; font-size: max(0.6875rem, 11px); color: var(--ink-3); text-transform: uppercase; }
+.pc-go { display: inline-block; margin-top: 0.25rem; font-weight: 600; font-size: 0.875rem; color: var(--accent-ink); }
 
 /* why: the engine's own contract (world.js markLite): from quality level 1 the page drops its frosted glass, because a blur over a canvas that changes every frame is
    re-computed every frame. The class existed but nothing used it; the fill stays, only the blur goes */
@@ -136,75 +140,75 @@
 
 /* ---------- the sections below the story ---------- */
 .landing { display: block; }
-.land-sec { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 72px 24px 8px; }
-.land-sec .headline { margin-top: 4px; }
+.land-sec { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 4.5rem 1.5rem 0.5rem; }
+.land-sec .headline { margin-top: 0.25rem; }
 
 /* the canvas glimpse: a still, framed copy of the problem page */
-.glimpse-wrap { margin-top: 26px; }
+.glimpse-wrap { margin-top: 1.625rem; }
 /* why: the room of the 2D / 3D button (34px high plus its 12px margin), kept before the button exists so nothing below the card moves when it appears */
-.gl-switch { min-height: 46px; }
-.glimpse { display: block; border: 1px solid var(--line-2); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: var(--shadow-lg); color: inherit; text-decoration: none; }
+.gl-switch { min-height: 2.875rem; }
+.glimpse { display: block; border: 1px solid var(--line-2); border-radius: 1rem; background: var(--card); overflow: hidden; box-shadow: var(--shadow-lg); color: inherit; text-decoration: none; }
 .glimpse:hover { border-color: var(--accent); text-decoration: none; }
-.gl-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.gl-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
 .gl-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gl-nav { color: var(--ink-3); letter-spacing: .2em; }
-.gl-run { padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line-2); font-weight: 600; font-size: 13px; }
+.gl-run { padding: 0.25rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--line-2); font-weight: 600; font-size: 0.8125rem; }
 .gl-run.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.gl-body { display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; min-height: 340px; }
-.gl-left, .gl-right { padding: 14px 16px; font-size: 14px; }
+.gl-body { display: grid; grid-template-columns: 13.75rem minmax(0, 1fr) 16.25rem; min-height: 21.25rem; }
+.gl-left, .gl-right { padding: 0.875rem 1rem; font-size: 0.875rem; }
 .gl-left { border-right: 1px solid var(--line); }
 .gl-right { border-left: 1px solid var(--line); background: var(--sunken); }
-.gl-k { margin: 0 0 6px; font-size: 11px; color: var(--ink-3); text-transform: uppercase; }
-.gl-right pre { margin: 0 0 14px; font: 400 12px/1.5 var(--mono); white-space: pre-wrap; color: var(--code-ink); /* why: it is a code block, so it takes the code surface's own text colour */ }
-.gl-design { position: relative; min-height: 300px; display: grid; place-items: center; padding: 12px; }
+.gl-k { margin: 0 0 0.375rem; font-size: max(0.6875rem, 11px); color: var(--ink-3); text-transform: uppercase; }
+.gl-right pre { margin: 0 0 0.875rem; font: 400 0.75rem/1.5 var(--mono); white-space: pre-wrap; color: var(--code-ink); /* why: it is a code block, so it takes the code surface's own text colour */ }
+.gl-design { position: relative; min-height: 18.75rem; display: grid; place-items: center; padding: 0.75rem; }
 .gl-world { position: absolute; inset: 0; }
 .gl-world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.gl-flat { width: 100%; max-width: 520px; }
+.gl-flat { width: 100%; max-width: 32.5rem; }
 /* the flat drawing is the fallback beneath the live canvas: it goes away only once the canvas is drawing, so there is never an empty frame */
 .gl-design.live .gl-flat { visibility: hidden; }
-@media (max-width: 760px) { .gl-body { grid-template-columns: 1fr; } .gl-left { display: none; } .gl-right { border-left: 0; border-top: 1px solid var(--line); } .gl-design { min-height: 240px; } }
+@media (max-width: 760px) { .gl-body { grid-template-columns: 1fr; } .gl-left { display: none; } .gl-right { border-left: 0; border-top: 1px solid var(--line); } .gl-design { min-height: 15rem; } }
 
-.inside { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.inside-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 18px 20px; border-radius: 14px; border: 1px solid var(--line); border-top: 4px solid var(--acc); background: var(--card); color: inherit; text-decoration: none; box-shadow: var(--shadow); }
+.inside { list-style: none; margin: 1.375rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.875rem; }
+.inside-card { display: flex; flex-direction: column; gap: 0.375rem; height: 100%; padding: 1.125rem 1.25rem; border-radius: 0.875rem; border: 1px solid var(--line); border-top: 0.25rem solid var(--acc); background: var(--card); color: inherit; text-decoration: none; box-shadow: var(--shadow); }
 a.inside-card:hover { border-color: var(--acc); text-decoration: none; }
-.inside-card .mono { font-size: 12px; color: var(--ink-3); text-transform: uppercase; }
-.inside-card b { font-size: 20px; letter-spacing: -.02em; }
+.inside-card .mono { font-size: 0.75rem; color: var(--ink-3); text-transform: uppercase; }
+.inside-card b { font-size: 1.25rem; letter-spacing: -.02em; }
 @media (max-width: 900px) { .inside { grid-template-columns: 1fr; } }
 .free .lead { max-width: 52ch; }
-.example-note { max-width: var(--wrap); margin: 28px auto 0; padding: 0 24px; }
+.example-note { max-width: var(--wrap); margin: 1.75rem auto 0; padding: 0 1.5rem; }
 
 /* ---------- phones: the scene takes the screen, the words sit at the bottom in a glass panel ---------- */
 @media (max-width: 760px) {
-  .step { min-height: 0; padding: 96px 16px 64px; justify-content: flex-start; }
+  .step { min-height: 0; padding: 6rem 1rem 4rem; justify-content: flex-start; }
   .step > *, .step.hero > * { max-width: none; }
-  .step.hero { min-height: 100svh; padding-top: 80px; }
-  .step.hero .headline { font-size: clamp(28px, 8.2vw, 36px); margin-bottom: 12px; }
-  .step.hero .lead { font-size: 15px; margin: 0; }
+  .step.hero { min-height: 100svh; padding-top: 5rem; }
+  .step.hero .headline { font-size: clamp(1.75rem, 8.2vw, 2.25rem); margin-bottom: 0.75rem; }
+  .step.hero .lead { font-size: 0.9375rem; margin: 0; }
   /* both buttons stay on one row so the opening leaves the lower half of the screen to the scene */
-  .step.hero .actions { flex-wrap: nowrap; gap: 10px; margin-top: 16px; }
-  .step.hero .actions .btn { padding: 0 14px; min-height: 44px; font-size: 15px; }
-  .explore-hint { margin-top: 14px; padding: 8px 14px; font-size: 13px; }
+  .step.hero .actions { flex-wrap: nowrap; gap: 0.625rem; margin-top: 1rem; }
+  .step.hero .actions .btn { padding: 0 0.875rem; min-height: 2.75rem; font-size: 0.9375rem; }
+  .explore-hint { margin-top: 0.875rem; padding: 0.5rem 0.875rem; font-size: 0.8125rem; }
   .step.scrub { height: 120svh; padding: 0; }
-  .step.scrub > .pin { justify-content: flex-end; padding: 0 12px calc(max(16px, env(safe-area-inset-bottom)) + 88px); }
-  .step.scrub .card { max-width: none; padding: 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); /* why: no backdrop blur here: the fill is 90% opaque, so the blur was invisible, but it re-blurred the moving 3D scene behind every card on every scroll frame (the card fades and moves with the scroll) */ }
-  .step.scrub .card .headline { font-size: clamp(24px, 7vw, 32px); }
-  .step.scrub .card .lead { font-size: 15px; margin: 0 0 8px; }
+  .step.scrub > .pin { justify-content: flex-end; padding: 0 0.75rem calc(max(1rem, env(safe-area-inset-bottom)) + 5.5rem); }
+  .step.scrub .card { max-width: none; padding: 1rem; border-radius: 1rem; background: var(--glass); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); /* why: no backdrop blur here: the fill is 90% opaque, so the blur was invisible, but it re-blurred the moving 3D scene behind every card on every scroll frame (the card fades and moves with the scroll) */ }
+  .step.scrub .card .headline { font-size: clamp(1.5rem, 7vw, 2rem); }
+  .step.scrub .card .lead { font-size: 0.9375rem; margin: 0 0 0.5rem; }
   .progress { display: none; }
   .legend { grid-template-columns: repeat(2, auto); }
   /* the words must stay readable over the scene: the page colour fades in at the bottom, and at the top on the opening */
   .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 40%, color-mix(in srgb, var(--page) 88%, transparent) 64%, var(--page) 82%); opacity: var(--read); }
   .at-hero .stage::after { opacity: 1; background: linear-gradient(var(--page) 14%, color-mix(in srgb, var(--page) 85%, transparent) 36%, transparent 54%); }
   .world-host canvas, .poster-pic, .fig-stage { -webkit-mask-image: none; mask-image: none; opacity: calc(1 - var(--read) * .25); }
-  .fig-stage { place-items: start; align-content: start; padding: 72px 12px 0; }
-  .at-hero .fig-stage { align-content: end; padding: 0 12px 20svh; }
+  .fig-stage { place-items: start; align-content: start; padding: 4.5rem 0.75rem 0; }
+  .at-hero .fig-stage { align-content: end; padding: 0 0.75rem 20svh; }
   /* the chapters' cards fill the bottom, so the switch sits at the top (under the header); on the opening, which has the scene at the bottom, it sits there */
   /* why: the switch moves between the top (under the header) and the bottom (on the opening) by transform, from one fixed anchor at top 0: switching top / bottom on the class
      change is a layout change, which the browser counts as a layout shift (the page's last one); a transform is not, and 100% is the switch's own height, so it needs no measuring */
-  .view-switch.pin { top: 0; bottom: auto; right: 12px; transform: translateY(calc(var(--head-h) + env(safe-area-inset-top) + 8px)); }
-  .at-hero .view-switch.pin { transform: translateY(calc(100svh - 96px - 100%)); }
+  .view-switch.pin { top: 0; bottom: auto; right: 0.75rem; transform: translateY(calc(var(--head-h) + env(safe-area-inset-top) + 0.5rem)); }
+  .at-hero .view-switch.pin { transform: translateY(calc(100svh - 6rem - 100%)); }
   .part-card { width: auto; }
   .gl-bar .gl-run { display: none; }
-  .p3 { font-size: 12px; padding: 4px 8px 4px 6px; }
+  .p3 { font-size: 0.75rem; padding: 0.25rem 0.5rem 0.25rem 0.375rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .eh-dot::after, .tap-ring::after, .fig-part.pulse rect { animation: none; }
