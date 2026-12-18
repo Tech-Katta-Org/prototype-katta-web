@@ -2,15 +2,19 @@
 // keyboard, and a legend. It only draws what heatmap.js computed. It is plain DOM and CSS (no canvas, no library): about 370 small boxes.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CELL, GAP, MINI_CELL, MINI_GAP, buildGrid, cellCenter, moveActive, tooltipText } from './heatmap.js'
+import { rem, uiScale } from '../scale.js'
 
 const ROW_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', '']
 const LEVELS = [0, 1, 2, 3, 4]
+// half the widest tooltip, in design px: scaled by uiScale() where used, since the tip's text grows with the root size
 const TIP_HALF = 96
 
 // `mini` draws the small version (smaller squares, no weekday labels, no legend) for the narrow right column of the lists and the dashboard; the rules and the keyboard are the same.
 export const Heatmap = ({ window: range, days, mini = false }) => {
   const size = mini ? MINI_CELL : CELL
   const gap = mini ? MINI_GAP : GAP
+  // why: CELL and GAP are design px. The squares are drawn in rem (so they grow with the page), while the tooltip is placed by script in real px, so the same sizes times the scale
+  const u = uiScale()
   const grid = useMemo(() => buildGrid({ from: range.from, to: range.to, days }), [range.from, range.to, days])
   const [active, setActive] = useState(-1)
   const scrollRef = useRef(null)
@@ -50,23 +54,23 @@ export const Heatmap = ({ window: range, days, mini = false }) => {
     const el = scrollRef.current
     const target = grid.flat[next]
     if (el && target) {
-      const x = cellCenter(target, size, gap).x
-      if (x < el.scrollLeft || x > el.scrollLeft + el.clientWidth - 40) el.scrollLeft = Math.max(0, x - el.clientWidth / 2)
+      const x = cellCenter(target, size * u, gap * u).x
+      if (x < el.scrollLeft || x > el.scrollLeft + el.clientWidth - 40 * u) el.scrollLeft = Math.max(0, x - el.clientWidth / 2)
     }
   }
 
   // Why clamp to the part of the map in view and not to the whole map: on a phone the box is scrolled, and a tooltip centred on a square near the visible edge
   // would be cut off by the box. TIP_HALF is half the widest tooltip ("No submissions on 28 Sep 2026"), so a clamped tip is always whole.
   const tip = cell && (() => {
-    const { x, y } = cellCenter(cell, size, gap)
+    const { x, y } = cellCenter(cell, size * u, gap * u)
     const el = scrollRef.current
-    const lo = (el ? el.scrollLeft : 0) + TIP_HALF
-    const hi = (el ? el.scrollLeft + el.clientWidth : grid.cols * (size + gap)) - TIP_HALF
+    const lo = (el ? el.scrollLeft : 0) + TIP_HALF * u
+    const hi = (el ? el.scrollLeft + el.clientWidth : grid.cols * (size + gap) * u) - TIP_HALF * u
     return { left: Math.min(Math.max(x, lo), Math.max(lo, hi)), top: y }
   })()
 
   return (
-    <div className={`hm${mini ? ' mini' : ''}`} style={{ '--cell': `${size}px`, '--gap': `${gap}px`, '--cols': grid.cols }}>
+    <div className={`hm${mini ? ' mini' : ''}`} style={{ '--cell': rem(size), '--gap': rem(gap), '--cols': grid.cols }}>
       <div className="hm-body">
         <div className="hm-axis" aria-hidden="true">
           {ROW_LABELS.map((label, i) => <span key={i}>{label}</span>)}

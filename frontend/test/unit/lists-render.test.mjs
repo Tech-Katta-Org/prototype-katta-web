@@ -54,10 +54,11 @@ test('PathCards draw a card per section with counts, the next unread and an opti
 })
 
 // Intent: the mini map is the small version: no weekday labels, no legend, the smaller squares
+// why (rem): the squares are written as rem (11 design px = 0.6875rem) so they grow with the page; the test pins the same small size
 test('the mini Heatmap leaves out the legend and uses the small squares', () => {
   const html = renderToStaticMarkup(createElement(Heatmap, { window: { from: '2026-08-29', to: '2026-12-18' }, days: [{ date: '2026-12-18', submissions: 2, accepted: 1 }], mini: true }))
   assert.match(html, /class="hm mini"/)
-  assert.match(html, /--cell:11px/)
+  assert.match(html, /--cell:0\.6875rem/)
   assert.doesNotMatch(html, /Less|More/)
   assert.equal((html.match(/class="hm-cell l2"/g) || []).length, 1)
 })

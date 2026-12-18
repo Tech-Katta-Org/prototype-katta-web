@@ -15,13 +15,14 @@ import { LessonBar, useLessonActions } from '../learn/LessonBar.jsx'
 import { requestSignIn } from '../shell/AccountControl.jsx'
 import { usedIn } from '../learn/usedIn.js'
 import { NotFound } from './NotFound.jsx'
+import { uiScale } from '../scale.js'
 
 // "On this page": the h2s as links, in the sticky rail (wide) and the <details> (narrow); the current heading is marked "on".
-// The jump scrolls to just under the header (90px, as tech.katta.cc) and leaves the router alone, because the hash is not an address of ours.
+// The jump scrolls to just under the header (90 design px, so a little more than the header, scaled with the page) and leaves the router alone, because the hash is not an address of ours.
 const jump = (id) => (e) => {
   e.preventDefault()
   const el = document.getElementById(id)
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' })
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90 * uiScale(), behavior: 'smooth' })
 }
 const Contents = ({ ids, headings, active, rail }) => (
   <ol>

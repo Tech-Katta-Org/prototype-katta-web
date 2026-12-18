@@ -1,86 +1,86 @@
 /* profile: the /profile page (FRONTEND.md 3.10). Two columns on desktop (a card column and the panels), stacked on a phone; the heat map scrolls sideways
    inside its own box so the page itself never does. Colours are tokens only; the 3D touches are CSS transforms (a lift and a tilt), which the global
    reduced-motion rule already flattens. */
-.pf { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 20px; align-items: start; }
-.pf-left, .pf-right { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.pf { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.pf-left, .pf-right { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
 /* the card column stays on screen while the panels scroll, as the reader's identity card does on the sites this layout is modelled on */
-.pf-left { position: sticky; top: calc(var(--head-h) + 20px); }
-.pf-card { padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); min-width: 0; }
-.pf-card .sect-h { margin: 0 0 12px; }
+.pf-left { position: sticky; top: calc(var(--head-h) + 1.25rem); }
+.pf-card { padding: 1.125rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow); min-width: 0; }
+.pf-card .sect-h { margin: 0 0 0.75rem; }
 
-.pf-user { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.pf-user { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem; }
 /* why: the avatar floats on a soft shadow and tilts toward the pointer, a small depth cue where a flat circle would be dull */
-.pf-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; box-shadow: 0 14px 24px -12px rgba(30, 25, 60, .5), 0 0 0 4px var(--card), 0 0 0 5px var(--line-2); transition: transform .3s var(--out); }
-.pf-avatar.initial { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 40px; font-weight: 700; }
-.pf-user:hover .pf-avatar { transform: perspective(500px) rotateX(8deg) rotateY(-10deg) translateZ(6px); }
-.pf-name { font-size: 22px; word-break: break-word; }
+.pf-avatar { width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; box-shadow: 0 0.875rem 1.5rem -0.75rem rgba(30, 25, 60, .5), 0 0 0 0.25rem var(--card), 0 0 0 0.3125rem var(--line-2); transition: transform .3s var(--out); }
+.pf-avatar.initial { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 2.5rem; font-weight: 700; }
+.pf-user:hover .pf-avatar { transform: perspective(31.25rem) rotateX(8deg) rotateY(-10deg) translateZ(0.375rem); }
+.pf-name { font-size: 1.375rem; word-break: break-word; }
 .pf-user p { margin: 0; }
 
 .pf-list, .pf-recent { list-style: none; margin: 0; padding: 0; }
-.pf-row { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; text-decoration: none; color: var(--ink); transition: background-color .15s; }
+.pf-row { display: flex; align-items: center; gap: 0.625rem; padding: 0.5625rem 0.5rem; border-radius: 0.625rem; text-decoration: none; color: var(--ink); transition: background-color .15s; }
 .pf-row:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); text-decoration: none; }
 .pf-row > :nth-child(2) { flex: 1; min-width: 0; }
-.pf-row b { font-weight: 600; font-size: 14px; }
+.pf-row b { font-weight: 600; font-size: 0.875rem; }
 .pf-recent li + li { border-top: 1px solid var(--line); }
 .pf-recent-t { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-row .chip { margin: 0; flex: none; }
-.pf-row time { flex: none; min-width: 64px; text-align: right; }
+.pf-row time { flex: none; min-width: 4rem; text-align: right; }
 
 /* solved: the ring and the three bands side by side */
-.pf-solved { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 36px; }
-.pf-ring { position: relative; width: 128px; height: 128px; flex: none; transition: transform .35s var(--out); filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--ink) 18%, transparent)); }
-.pf-solved:hover .pf-ring { transform: perspective(600px) rotateX(14deg) rotateY(-10deg); }
+.pf-solved { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.25rem; }
+.pf-ring { position: relative; width: 8rem; height: 8rem; flex: none; transition: transform .35s var(--out); filter: drop-shadow(0 0.75rem 0.875rem color-mix(in srgb, var(--ink) 18%, transparent)); }
+.pf-solved:hover .pf-ring { transform: perspective(37.5rem) rotateX(14deg) rotateY(-10deg); }
 .pf-track { fill: none; stroke: var(--heat-0); stroke-width: 10; }
 .pf-ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
-.pf-ring-mid b { font-size: 30px; letter-spacing: -.03em; }
-.pf-bands { flex: 1; min-width: 200px; list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.pf-bands li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 12px; background: var(--sunken); }
-.pf-band-h { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.pf-band-h i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.pf-ring-mid b { font-size: 1.875rem; letter-spacing: -.03em; }
+.pf-bands { flex: 1; min-width: 12.5rem; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.pf-bands li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.875rem; border-radius: 0.75rem; background: var(--sunken); }
+.pf-band-h { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.pf-band-h i { width: 0.625rem; height: 0.625rem; border-radius: 0.1875rem; display: inline-block; }
 .pf-bands .pf-extra { background: transparent; border: 1px solid var(--line); }
 
 /* calendar */
-.pf-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.pf-cal-title { font-size: 18px; font-weight: 500; }
-.pf-year select { min-height: 34px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.pf-totals { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 12px; color: var(--ink-2); }
+.pf-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.pf-cal-title { font-size: 1.125rem; font-weight: 500; }
+.pf-year select { min-height: 2.125rem; padding: 0 0.75rem; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.pf-totals { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0 0 0.75rem; color: var(--ink-2); }
 .pf-dim { opacity: .55; transition: opacity .15s; }
-.pf-quiet { margin: 12px 0 0; }
+.pf-quiet { margin: 0.75rem 0 0; }
 
 .hm { display: block; }
-.hm-body { display: flex; gap: 8px; align-items: flex-start; }
+.hm-body { display: flex; gap: 0.5rem; align-items: flex-start; }
 /* the weekday labels line up with the seven rows; the month row above the grid is as tall as one label */
-.hm-axis { flex: none; display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap); margin-top: 22px; font: 400 10px/var(--cell) var(--mono); color: var(--mute); }
+.hm-axis { flex: none; display: grid; grid-template-rows: repeat(7, var(--cell)); gap: var(--gap); margin-top: 1.375rem; font: 400 max(0.625rem, 10.5px)/var(--cell) var(--mono); color: var(--mute); }
 /* the box that scrolls sideways when the map is wider than the room (a phone, or a narrow window); the page never scrolls sideways */
-.hm-scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; border-radius: 8px; -webkit-overflow-scrolling: touch; }
+.hm-scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 0.375rem; border-radius: 0.5rem; -webkit-overflow-scrolling: touch; }
 .hm-scroll:focus-visible { outline-offset: 2px; }
-.hm-inner { position: relative; width: max-content; padding-top: 22px; }
-.hm-months { position: absolute; top: 0; left: 0; height: 18px; font: 400 11px/18px var(--mono); color: var(--mute); }
+.hm-inner { position: relative; width: max-content; padding-top: 1.375rem; }
+.hm-months { position: absolute; top: 0; left: 0; height: 1.125rem; font: 400 max(0.6875rem, 11px)/1.125rem var(--mono); color: var(--mute); }
 .hm-months span { position: absolute; left: calc(var(--col) * (var(--cell) + var(--gap))); white-space: nowrap; }
 .hm-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell)); grid-auto-columns: var(--cell); gap: var(--gap); }
-.hm-cell, .hm-blank { display: block; width: var(--cell); height: var(--cell); border-radius: 3px; }
+.hm-cell, .hm-blank { display: block; width: var(--cell); height: var(--cell); border-radius: 0.1875rem; }
 .hm-cell { cursor: pointer; transition: transform .12s var(--out), box-shadow .12s; }
 .hm-cell.l0 { background: var(--heat-0); } .hm-cell.l1 { background: var(--heat-1); } .hm-cell.l2 { background: var(--heat-2); }
 .hm-cell.l3 { background: var(--heat-3); } .hm-cell.l4 { background: var(--heat-4); }
 /* why a light bevel on the lit squares: it makes them read as raised tiles, the depth cue the rest of the site's cards use */
 .hm-cell:not(.l0) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 2px color-mix(in srgb, var(--ink) 18%, transparent); }
-.hm-cell.on, .hm-grid .hm-cell:hover { transform: translateY(-2px) scale(1.25); box-shadow: 0 6px 10px -2px color-mix(in srgb, var(--ink) 35%, transparent); position: relative; z-index: 1; }
-.hm-tip { position: absolute; z-index: 5; transform: translate(-50%, calc(22px - 100% - 8px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--page); font-size: 12px; line-height: 1.3; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-lg); }
-.hm-tip.below { transform: translate(-50%, calc(22px + var(--cell) + 8px)); }
-.hm-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 6px; }
+.hm-cell.on, .hm-grid .hm-cell:hover { transform: translateY(-2px) scale(1.25); box-shadow: 0 0.375rem 0.625rem -2px color-mix(in srgb, var(--ink) 35%, transparent); position: relative; z-index: 1; }
+.hm-tip { position: absolute; z-index: 5; transform: translate(-50%, calc(1.375rem - 100% - 0.5rem)); padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: var(--ink); color: var(--page); font-size: 0.75rem; line-height: 1.3; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-lg); }
+.hm-tip.below { transform: translate(-50%, calc(1.375rem + var(--cell) + 0.5rem)); }
+.hm-legend { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; margin-top: 0.375rem; }
 .hm-legend .hm-cell { cursor: default; }
 
 /* phones: the columns stack, the card column stops sticking, and the panels use the full width */
 @media (max-width: 860px) {
   .pf { grid-template-columns: minmax(0, 1fr); }
   .pf-left { position: static; }
-  .pf-user { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left; align-items: center; column-gap: 16px; }
-  .pf-avatar { width: 64px; height: 64px; }
+  .pf-user { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left; align-items: center; column-gap: 1rem; }
+  .pf-avatar { width: 4rem; height: 4rem; }
   .pf-user .pf-name { flex: 1; min-width: 0; }
   .pf-user p, .pf-user .btn { flex-basis: 100%; }
   .pf-user .btn { width: fit-content; }
   .pf-solved { justify-content: center; }
-  .pf-card { padding: 16px; }
+  .pf-card { padding: 1rem; }
   .pf-row time { min-width: 0; }
   /* a phone has no room for a one-line title next to the chip and the time, so it wraps instead of being cut */
   .pf-recent-t { white-space: normal; }

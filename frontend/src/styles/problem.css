@@ -9,95 +9,95 @@
 .problem-page { --accent: var(--sky-edge); --accent-ink: var(--sky-edge); --accent-soft: color-mix(in srgb, var(--sky) 22%, var(--card)); --on-accent: var(--page); --ink-3: var(--mute); --glass-bg: rgba(255, 255, 255, .92); }
 [data-theme="dark"] .problem-page { --accent: var(--sky); --accent-ink: var(--sky); --glass-bg: rgba(22, 21, 30, .92); }
 /* the gutter is the page colour with the canvas's dot grid, as on production (it floats the glass cards over the grid) */
-.problem-page { height: 100%; display: flex; flex-direction: column; position: relative; background: var(--page) radial-gradient(var(--line-2) 1px, transparent 1px) 0 0 / 22px 22px; }
+.problem-page { height: 100%; display: flex; flex-direction: column; position: relative; background: var(--page) radial-gradient(var(--line-2) 1px, transparent 1px) 0 0 / 1.375rem 1.375rem; }
 .problem-page [hidden] { display: none !important; } /* the fold and tab switches use the attribute, and the flex rules below would otherwise override it */
 .is-hidden { display: none !important; }
 
 /* ---------- top bar ---------- */
-.topbar { display: flex; align-items: center; gap: 12px; margin: 8px; padding: 5px 10px; min-height: 46px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
-.topbar-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.topbar { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem; padding: 0.3125rem 0.625rem; min-height: 2.875rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; }
+.topbar-group { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
 .topbar-mid { position: absolute; left: 50%; transform: translateX(-50%); } /* centred on the page whatever the two sides weigh */
 .topbar-end { margin-left: auto; }
-.topbar-list { gap: 6px; }
-.icon-btn.sm { width: 32px; height: 32px; }
+.topbar-list { gap: 0.375rem; }
+.icon-btn.sm { width: 2rem; height: 2rem; }
 .icon-btn:disabled { opacity: .4; cursor: default; }
 /* why: production's Submit is the page's one ink-filled button (ink on page), not green: green is kept for results (passed tests, solved marks), so a pass means something */
 .btn.submit:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--page); }
 .btn.submit:not(:disabled):hover { background: var(--ink); border-color: var(--ink); opacity: .88; }
 
 /* ---------- the three panels ---------- */
-.split { flex: 1; min-height: 0; margin: 0 8px 8px; display: grid; grid-template-rows: minmax(0, 1fr); }
+.split { flex: 1; min-height: 0; margin: 0 0.5rem 0.5rem; display: grid; grid-template-rows: minmax(0, 1fr); }
 .right-col { grid-column: 3; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
 /* why: the cards are production's glass (translucent, bright edge, top highlight, soft long shadow) over the grid */
-.panel { background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.panel { background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); border-radius: 0.5rem; overflow: hidden; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .panel-problem { grid-column: 1; grid-row: 1; }
 .panel-design { grid-row: 1; }
 .panel-console { grid-row: 3; }
 .panel-inner { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pane { flex: 1; min-height: 0; }
-.pane.scroll { overflow: auto; padding: 12px 16px; }
+.pane.scroll { overflow: auto; padding: 0.75rem 1rem; }
 
 /* the tab bar: tabs left, the panel's own actions, then full size and collapse at the right end */
-.panel-tabs { flex: none; display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--sunken); border-bottom: 1px solid var(--line); user-select: none; overflow-x: auto; scrollbar-width: none; }
+.panel-tabs { flex: none; display: flex; align-items: center; gap: 2px; min-height: 2.25rem; padding: 0 0.375rem; background: var(--sunken); border-bottom: 1px solid var(--line); user-select: none; overflow-x: auto; scrollbar-width: none; }
 .panel-tabs::-webkit-scrollbar { display: none; }
-.tab { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.tab { flex: none; height: 1.75rem; padding: 0 0.75rem; border: 0; border-radius: 0.375rem; background: transparent; color: var(--ink-2); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
 .tab:hover { color: var(--ink); }
 .tab.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
-.panel-tabs .btn.sm { min-height: 28px; padding: 0 10px; font-size: 13px; }
-.panel-tabs .icon-btn.sm { width: 28px; height: 28px; border-color: transparent; }
+.panel-tabs .btn.sm { min-height: 1.75rem; padding: 0 0.625rem; font-size: 0.8125rem; }
+.panel-tabs .icon-btn.sm { width: 1.75rem; height: 1.75rem; border-color: transparent; }
 .panel-tabs .icon-btn.sm:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 
 /* a folded panel is a thin bar that opens on click; the label turns on its side when the bar is a column */
 .panel.is-folded { cursor: pointer; }
-.panel-bar { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; border: 0; background: var(--sunken); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.panel-bar { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0; border: 0; background: var(--sunken); color: var(--ink-2); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .panel-bar:hover { color: var(--ink); background: color-mix(in srgb, var(--accent) 10%, var(--sunken)); }
 .panel-problem .panel-bar { flex-direction: column; }
 .panel-problem .panel-bar-label { writing-mode: vertical-rl; }
 .right-col.all-folded .panel-bar-label { display: none; } /* the right side is one 36 px strip when both its panels are folded: the arrow and the tooltip name it */
 
 /* ---------- dividers: 8 px strips that look like gutter until they are reached ---------- */
-.divider { position: relative; border-radius: 4px; background: transparent; touch-action: none; outline: none; }
+.divider { position: relative; border-radius: 0.25rem; background: transparent; touch-action: none; outline: none; }
 .divider-h { grid-column: 2; grid-row: 1; cursor: col-resize; }
 .divider-v { grid-row: 2; cursor: row-resize; }
 .divider::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 2px; background: var(--line-2); transition: background-color .15s; }
-.divider-h::after { width: 2px; height: 36px; }
-.divider-v::after { width: 36px; height: 2px; }
+.divider-h::after { width: 2px; height: 2.25rem; }
+.divider-v::after { width: 2.25rem; height: 2px; }
 .divider:hover::after, .divider:focus-visible::after, .divider:active::after { background: var(--accent); }
 .divider:focus-visible { box-shadow: 0 0 0 2px var(--accent-soft); }
 .divider.is-fixed { cursor: default; pointer-events: none; }
 .divider.is-fixed::after { display: none; }
 
 /* ---------- the left panel ---------- */
-.problem-title { font-size: 1.3rem; margin: 0 0 8px; line-height: 1.25; }
+.problem-title { font-size: 1.3rem; margin: 0 0 0.5rem; line-height: 1.25; }
 .problem-no { color: var(--ink-3); font-weight: 500; font-size: .85em; }
-.chips { margin: 0 0 12px; }
-.fold-row { border-top: 1px solid var(--line); padding: 8px 0; }
+.chips { margin: 0 0 0.75rem; }
+.fold-row { border-top: 1px solid var(--line); padding: 0.5rem 0; }
 .fold-row summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
-.fold-body { padding-top: 8px; }
-.fold-body ul { margin: 0; padding-left: 18px; }
-.pane.answer { display: flex; flex-direction: column; padding: 10px; }
+.fold-body { padding-top: 0.5rem; }
+.fold-body ul { margin: 0; padding-left: 1.125rem; }
+.pane.answer { display: flex; flex-direction: column; padding: 0.625rem; }
 .pane.answer textarea { flex: 1; resize: none; font-family: var(--mono); }
-.counter { text-align: right; padding-top: 4px; }
+.counter { text-align: right; padding-top: 0.25rem; }
 /* the footer stays under every tab; its menu opens upward because there is no room below it */
-.panel-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--line); background: var(--card); }
-.panel-foot .menu { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; }
+.panel-foot { flex: none; display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.625rem; border-top: 1px solid var(--line); background: var(--card); }
+.panel-foot .menu { top: auto; bottom: calc(100% + 0.375rem); left: 0; right: auto; }
 .save { font-size: 0.82rem; color: var(--ink-3); }
 .save-conflict, .save-error { color: var(--alert); }
 .save-offline, .save-saving { color: var(--warn); }
 
 /* ---------- the design and console panels ---------- */
-.note { margin: 0; padding: 4px 12px; background: var(--sunken); color: var(--ink-3); }
+.note { margin: 0; padding: 0.25rem 0.75rem; background: var(--sunken); color: var(--ink-3); }
 .canvas-pane { display: flex; flex-direction: column; }
 .canvas-pane .canvas-tab { flex: 1; min-height: 0; }
 
 /* ---------- Test Result (FRONTEND.md 7.2) ---------- */
 /* the verdict's colour is its tone: green accepted, red broken, amber a design that works but does not scale, grey the judge's own trouble, blue "design checked" */
-.result { display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.result { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
 .result h3 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
-.result h4 { margin: 4px 0; font-size: 0.95rem; }
-.result h5 { margin: 4px 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
-.result .verdict { display: flex; align-items: baseline; gap: 12px; }
+.result h4 { margin: 0.25rem 0; font-size: 0.95rem; }
+.result h5 { margin: 0.25rem 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.result .verdict { display: flex; align-items: baseline; gap: 0.75rem; }
 .result .verdict .count { color: var(--ink-3); font-size: 0.85rem; }
 .result .tone-ok h3 { color: var(--ok); }
 .result .tone-bad h3 { color: var(--alert); }
@@ -105,22 +105,22 @@
 .result .tone-muted h3 { color: var(--ink-3); }
 .result .tone-info h3 { color: var(--accent); }
 .result .msg { margin: 0; }
-.result .stages { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0; padding: 0; color: var(--ink-3); }
+.result .stages { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; list-style: none; margin: 0; padding: 0; color: var(--ink-3); }
 .result .st-pass { color: var(--ok); }
 .result .st-fail { color: var(--alert); }
 .result .loc { font: inherit; font-family: var(--mono); font-size: 0.82rem; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-.result .errlist, .result .tests, .result .trace, .result .fns { margin: 0; padding-left: 18px; }
+.result .errlist, .result .tests, .result .trace, .result .fns { margin: 0; padding-left: 1.125rem; }
 .result .tests { list-style: none; padding-left: 0; }
 .result .t-failed { color: var(--alert); }
-.result .failed { border-left: 3px solid var(--alert-fill); padding-left: 10px; }
-.result .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.result .out { margin: 0; padding: 6px 8px; background: var(--sunken); color: var(--ink); /* why: the generic pre is code-coloured (light text), which would vanish on this light panel */ border-radius: 6px; font-family: var(--mono); font-size: 0.8rem; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.result .failed { border-left: 0.1875rem solid var(--alert-fill); padding-left: 0.625rem; }
+.result .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.result .out { margin: 0; padding: 0.375rem 0.5rem; background: var(--sunken); color: var(--ink); /* why: the generic pre is code-coloured (light text), which would vanish on this light panel */ border-radius: 0.375rem; font-family: var(--mono); font-size: 0.8rem; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .result .fl.differs { background: var(--alert-soft); color: var(--alert); display: block; }
 .result .fl.differs::before { content: '≠ '; }
 .result .k { color: var(--ink-3); }
-.result .log { max-height: 200px; }
+.result .log { max-height: 12.5rem; }
 .result .figs { border-collapse: collapse; }
-.result .figs td { padding: 1px 12px 1px 0; }
+.result .figs td { padding: 1px 0.75rem 1px 0; }
 .result .figs .hot td { color: var(--alert); }
 .result .bad-text { color: var(--alert); }
 .result .hints summary { cursor: pointer; }
@@ -128,22 +128,22 @@
 
 /* ---------- narrow screens: one scrolling column, problem then design then console (4.1) ---------- */
 @media (max-width: 899px) {
-  .split { display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+  .split { display: flex; flex-direction: column; gap: 0.5rem; overflow: auto; }
   .right-col { display: contents; }
   .divider { display: none; }
   .panel { flex: none; }
   .panel-problem { max-height: none; }
   /* the two working panels keep a height of their own that a corner handle changes, since the column scrolls and a divider has nothing to push against */
-  .panel-design { height: 85vh; min-height: 480px; resize: vertical; }
+  .panel-design { height: 85vh; min-height: 30rem; resize: vertical; }
   .canvas-toolbar .hint { display: none; }
-  .panel-console { height: 240px; min-height: 120px; resize: vertical; }
+  .panel-console { height: 15rem; min-height: 7.5rem; resize: vertical; }
   .panel-fold, .panel-full { display: none; }
   .canvas-tab { flex-direction: column; }
-  .canvas-tab .sidebar { width: auto; max-height: 130px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .canvas-tab .sidebar { width: auto; max-height: 8.125rem; border-right: 0; border-bottom: 1px solid var(--line); }
 }
 /* phones: Run and Submit drop to a second row of the bar, and the words around the icons go */
 @media (max-width: 759px) {
-  .topbar { flex-wrap: wrap; gap: 6px 8px; }
+  .topbar { flex-wrap: wrap; gap: 0.375rem 0.5rem; }
   .topbar-mid { position: static; transform: none; order: 3; flex-basis: 100%; justify-content: center; }
   .topbar .logo-word, .topbar .user-name, .topbar-word, .topbar-layout { display: none; }
 }
@@ -154,8 +154,8 @@
 @media (max-width: 768px) {
   /* the drawing takes most of the viewport height (70 %, never under 420 px; dvh where known, so a phone's moving address bar does not leave a gap). The panel is
      sized from it plus what sits above it (tab bar, toolbar and note line, about 140 px), so the drawing is the part that stretches */
-  .panel-design { --stage-h: max(70vh, 420px); height: calc(var(--stage-h) + 150px); min-height: 0; resize: none; }
-  @supports (height: 1dvh) { .panel-design { --stage-h: max(70dvh, 420px); } }
+  .panel-design { --stage-h: max(70vh, 26.25rem); height: calc(var(--stage-h) + 9.375rem); min-height: 0; resize: none; }
+  @supports (height: 1dvh) { .panel-design { --stage-h: max(70dvh, 26.25rem); } }
   .canvas-stage { min-height: var(--stage-h); }
   /* the note line above the drawing wraps to two lines on a phone and the toolbar's height varies, so the fixed overhead above can run short and clip the panel.
      Where :has is known, the canvas tab sizes the panel itself: the drawing is exactly --stage-h and the panel is as tall as what it holds. The file tabs keep the fixed height,
@@ -165,26 +165,26 @@
   .panel-design:has(#pane-design-canvas:not([hidden])) .canvas-tab { height: auto; }
 
   /* one toolbar row that scrolls sideways, as the buttons are too many for a phone's width; scrollbar hidden, it is a swipe. Children never shrink, or the labels would wrap */
-  .canvas-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 6px 8px; scrollbar-width: none; touch-action: pan-x; }
+  .canvas-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 0.375rem; padding: 0.375rem 0.5rem; scrollbar-width: none; touch-action: pan-x; }
   .canvas-toolbar::-webkit-scrollbar { display: none; }
   .canvas-toolbar > * { flex: none; white-space: nowrap; }
   .canvas-toolbar .grow { display: none; }
-  .canvas-meta { padding: 2px 8px; }
+  .canvas-meta { padding: 2px 0.5rem; }
 
   /* the parts list: a bottom sheet over the page, opened by the Parts button */
-  .sidebar.is-sheet { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: min(60vh, 520px); max-height: none; z-index: 41; border: 0; border-top: 1px solid var(--line-2); border-radius: 14px 14px 0 0; box-shadow: var(--shadow-lg); padding-bottom: env(safe-area-inset-bottom); }
-  .sidebar.is-sheet .search { margin: 4px 8px 8px; }
-  .sidebar .sheet-close { display: inline-flex; align-self: flex-end; margin: 8px 8px 0; }
+  .sidebar.is-sheet { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: min(60vh, 32.5rem); max-height: none; z-index: 41; border: 0; border-top: 1px solid var(--line-2); border-radius: 0.875rem 0.875rem 0 0; box-shadow: var(--shadow-lg); padding-bottom: env(safe-area-inset-bottom); }
+  .sidebar.is-sheet .search { margin: 0.25rem 0.5rem 0.5rem; }
+  .sidebar .sheet-close { display: inline-flex; align-self: flex-end; margin: 0.5rem 0.5rem 0; }
   /* a row is a touch target: a finger needs more than a mouse */
-  .sidebar.is-sheet .comp-row { padding: 8px; }
+  .sidebar.is-sheet .comp-row { padding: 0.5rem; }
 
   /* the part card (and the plain settings of an arrow or group): a bottom sheet inside the drawing, at most half the screen, its body scrolling. It does not cover the
      drawing's whole height, and CanvasTab pans the selected part up into the free strip above it */
-  .canvas-stage > .settings { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 50vh; border-left: 0; border-top: 1px solid var(--line-2); border-radius: 14px 14px 0 0; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .canvas-stage > .settings { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 50vh; border-left: 0; border-top: 1px solid var(--line-2); border-radius: 0.875rem 0.875rem 0 0; padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
   .canvas-stage > .part-panel { overflow: hidden; }
   .part-panel .card-body { flex: 1; min-height: 0; }
-  .part-panel h4 { margin-right: 44px; }
-  .canvas-stage .card-close { display: inline-flex; position: absolute; top: 6px; right: 8px; z-index: 1; }
+  .part-panel h4 { margin-right: 2.75rem; }
+  .canvas-stage .card-close { display: inline-flex; position: absolute; top: 0.375rem; right: 0.5rem; z-index: 1; }
 }
 
 /* ---------- the 3D | 2D canvas (FRONTEND.md 5) ---------- */
@@ -194,7 +194,7 @@
 .canvas3d[hidden] { display: none; }
 .canvas-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; }
 .p3-group { opacity: .9; }
-.p3-group b { font-weight: 600; font-size: 11px; color: var(--ink-2); }
+.p3-group b { font-weight: 600; font-size: max(0.6875rem, 11px); color: var(--ink-2); }
 /* touch-action none: a finger on the drawing must tap, drag a part or orbit, never scroll the page (a phone's page scrolls by the margins and the panels around it).
    The card inside the stage is its own scroll container, and a scroll container ends the "none" for touches inside it, so the card still scrolls. user-select and
    touch-callout off: a long press on a part must not start a text selection or the iOS callout */
@@ -202,36 +202,36 @@
 /* the card has fields to select text in and type into, so it takes the selection back */
 .canvas-stage .settings { -webkit-user-select: text; user-select: text; }
 .canvas-main { container-type: inline-size; }
-.canvas-meta { display: flex; align-items: center; gap: 12px; padding: 3px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.canvas-meta { display: flex; align-items: center; gap: 0.75rem; padding: 0.1875rem 0.625rem; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
 .canvas-meta .hint { margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-@container (max-width: 640px) { .canvas-meta .hint { display: none; } }
+@container (max-width: 40rem) { .canvas-meta .hint { display: none; } }
 .canvas-toolbar .grow { flex: 1; }
-.canvas-toolbar { gap: 8px; }
+.canvas-toolbar { gap: 0.5rem; }
 .canvas-toolbar .icon-btn.sm { border-color: transparent; }
 .canvas-toolbar .icon-btn.sm:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 
 /* the switch: two segments, the pressed one filled */
-.view-toggle { display: inline-flex; align-items: center; gap: 8px; }
-.view-toggle .seg { min-height: 28px; padding: 0 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.view-toggle .seg:first-of-type { border-radius: 999px 0 0 999px; margin-right: -8px; }
+.view-toggle { display: inline-flex; align-items: center; gap: 0.5rem; }
+.view-toggle .seg { min-height: 1.75rem; padding: 0 0.75rem; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.view-toggle .seg:first-of-type { border-radius: 999px 0 0 999px; margin-right: -0.5rem; }
 .view-toggle .seg:nth-of-type(2) { border-radius: 0 999px 999px 0; }
 .view-toggle .seg[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .view-toggle .seg:disabled { opacity: .45; cursor: default; }
-.view-why { max-width: 260px; }
+.view-why { max-width: 16.25rem; }
 
 /* ---------- the components sidebar: a 3D picture beside each name, and a strip of icons when folded ---------- */
 .sidebar { position: relative; }
-.sidebar-fold { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; z-index: 1; }
-.sidebar .search { margin-right: 36px; }
-.sidebar.is-folded { width: 56px; }
-.sidebar.is-folded .comp-list { padding-top: 34px; }
-.sidebar.is-folded .comp-row { align-items: center; padding: 4px 0; }
+.sidebar-fold { position: absolute; top: 0.375rem; right: 0.375rem; width: 1.5rem; height: 1.5rem; z-index: 1; }
+.sidebar .search { margin-right: 2.25rem; }
+.sidebar.is-folded { width: 3.5rem; }
+.sidebar.is-folded .comp-list { padding-top: 2.125rem; }
+.sidebar.is-folded .comp-row { align-items: center; padding: 0.25rem 0; }
 .sidebar.is-folded .comp-text { display: none; }
-.comp-row { flex-direction: row; align-items: center; gap: 8px; }
+.comp-row { flex-direction: row; align-items: center; gap: 0.5rem; }
 .comp-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 /* the + that adds a part without a drag: small and quiet until the row is hovered or focused, but always in the tab order and always there on a touch screen (no hover) */
 /* .75, not .55: at .55 the + fell under 3:1 against the light panel; it is quiet until hovered, not faint */
-.comp-add { flex: none; font-size: 18px; line-height: 1; opacity: .75; }
+.comp-add { flex: none; font-size: 1.125rem; line-height: 1; opacity: .75; }
 .comp-row:hover .comp-add, .comp-add:focus-visible { opacity: 1; }
 @media (hover: none) { .comp-add { opacity: 1; } }
 /* folded to icons there is no room for it; unfolding the list brings it back. The icon itself is the add button then (Sidebar.jsx), so it shows it is one */
@@ -242,9 +242,9 @@
 .sidebar[hidden] { display: none; }
 /* the two controls that only exist on a phone */
 .sheet-close, .card-close { display: none; }
-.thumb { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; }
+.thumb { flex: none; width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; object-fit: contain; }
 /* the flat swatch a reader without 3D sees: the kind's pastel in a rounded square with its edge colour */
-.thumb.flat { background: var(--fill); border: 1.5px solid var(--edge); width: 28px; height: 28px; margin: 4px; }
+.thumb.flat { background: var(--fill); border: 1.5px solid var(--edge); width: 1.75rem; height: 1.75rem; margin: 0.25rem; }
 
 /* ---------- the flat view: cards in the colour of their 3D model ---------- */
 .node.k-laptop, .thumb.k-laptop { --fill: var(--mist); --edge: var(--mist-edge); }
@@ -267,38 +267,38 @@
 
 /* ---------- file tabs, the part card and the editor (FRONTEND.md 4.4, 6.1, 6.3) ---------- */
 /* a closable tab: the tab and its × share one frame, so they read as one tab; the dots say unsaved (accent) or a compile error (red) */
-.tab-pair { flex: none; display: inline-flex; align-items: center; border-radius: 6px; }
+.tab-pair { flex: none; display: inline-flex; align-items: center; border-radius: 0.375rem; }
 .tab-pair.on { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
-.tab-pair .tab { padding-right: 4px; box-shadow: none; background: transparent; display: inline-flex; align-items: center; gap: 6px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-close { width: 22px; height: 22px; margin-right: 3px; border: 0; border-radius: 4px; background: transparent; color: var(--ink-3); font-size: 16px; line-height: 1; cursor: pointer; }
+.tab-pair .tab { padding-right: 0.25rem; box-shadow: none; background: transparent; display: inline-flex; align-items: center; gap: 0.375rem; max-width: 11.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-close { width: 1.375rem; height: 1.375rem; margin-right: 0.1875rem; border: 0; border-radius: 0.25rem; background: transparent; color: var(--ink-3); font-size: 1rem; line-height: 1; cursor: pointer; }
 .tab-close:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
-.tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.tab-dot { display: inline-block; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; flex: none; }
 .tab-dot.dirty { background: var(--accent); }
 .tab-dot.error { background: var(--alert-fill); }
 
 /* the part card floats where the settings did, a little wider for its tabs; the title is the label, then the file name */
-.part-panel { width: 300px; max-width: 88%; padding: 8px 0 0; display: flex; flex-direction: column; }
-.part-panel h4 { margin: 4px 14px 6px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); }
-.card-tab { flex: none; padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-3); font-size: 13px; font-weight: 600; cursor: pointer; }
+.part-panel { width: 18.75rem; max-width: 88%; padding: 0.5rem 0 0; display: flex; flex-direction: column; }
+.part-panel h4 { margin: 0.25rem 0.875rem 0.375rem; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-tabs { display: flex; gap: 2px; padding: 0 0.625rem; border-bottom: 1px solid var(--line); }
+.card-tab { flex: none; padding: 0.375rem 0.625rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-3); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .card-tab.on { color: var(--ink); border-bottom-color: var(--accent); }
-.card-body { padding: 10px 14px 14px; overflow: auto; }
+.card-body { padding: 0.625rem 0.875rem 0.875rem; overflow: auto; }
 .card-body textarea { width: 100%; resize: vertical; font: inherit; }
-.card-code .row { display: flex; gap: 8px; margin: 8px 0; }
-.card-docs code { font-family: var(--mono); font-size: 12px; }
+.card-code .row { display: flex; gap: 0.5rem; margin: 0.5rem 0; }
+.card-docs code { font-family: var(--mono); font-size: 0.75rem; }
 
 /* a file tab: toolbar, the editor filling the rest, the status line under it */
 .file-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.file-toolbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
-.file-toolbar .lang { height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 13px; }
+.file-toolbar { flex: none; display: flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line); background: var(--card); }
+.file-toolbar .lang { height: 1.75rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--card); color: var(--ink); font-size: 0.8125rem; }
 .file-toolbar .file-name { font-family: var(--mono); }
 .file-toolbar .icon-btn.on { background: var(--accent-soft); }
-.file-note { flex: none; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--sunken); max-height: 40%; overflow: auto; }
+.file-note { flex: none; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); background: var(--sunken); max-height: 40%; overflow: auto; }
 .file-note textarea { width: 100%; resize: vertical; font: inherit; }
 .file-editor { flex: 1; min-height: 0; position: relative; }
 .file-editor .code-host, .file-editor .cm-editor { height: 100%; }
-.file-loading { padding: 12px; }
-.file-status { flex: none; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 4px 12px; border-top: 1px solid var(--line); background: var(--sunken); color: var(--ink-3); }
+.file-loading { padding: 0.75rem; }
+.file-status { flex: none; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; padding: 0.25rem 0.75rem; border-top: 1px solid var(--line); background: var(--sunken); color: var(--ink-3); }
 .file-status .error { color: var(--alert); }
 .file-status .warn { color: var(--warn); }
 
@@ -314,14 +314,14 @@
 .tok-propertyName { color: var(--code-ink); }
 
 /* the contract table in the description: a function no service file defines yet is red, and turns normal as soon as one does */
-.contract { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 16px; }
-.contract th { text-align: left; color: var(--ink-3); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line-2); }
-.contract td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.contract code { font-family: var(--mono); font-size: 12px; }
+.contract { width: 100%; border-collapse: collapse; font-size: 0.8125rem; margin: 0.5rem 0 1rem; }
+.contract th { text-align: left; color: var(--ink-3); font-weight: 600; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--line-2); }
+.contract td { padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.contract code { font-family: var(--mono); font-size: 0.75rem; }
 .contract .missing { color: var(--alert); }
 .contract .missing code { color: var(--alert); }
-.conflict-list { margin: 8px 0; padding-left: 18px; }
-.conflict-list li { margin: 4px 0; }
+.conflict-list { margin: 0.5rem 0; padding-left: 1.125rem; }
+.conflict-list li { margin: 0.25rem 0; }
 
 /* the missing arrow of a Wiring Error: dashed so it reads as 'not there yet' and coral like the parts it joins */
 .edge-missing { stroke: var(--alert-fill); stroke-width: 0.22; stroke-dasharray: 0.6 0.5; fill: none; }
@@ -340,75 +340,76 @@
 .result .hidden-notrun { color: var(--ink-3); font-weight: 400; }
 .result-wait .state { font-size: 1.1rem; }
 /* the first Accepted: a card that settles in; the motion is dropped under reduced motion */
-.celebrate { border: 1px solid var(--ok); background: var(--ok-soft, color-mix(in srgb, var(--ok) 12%, transparent)); color: var(--ok); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.celebrate { border: 1px solid var(--ok); background: var(--ok-soft, color-mix(in srgb, var(--ok) 12%, transparent)); color: var(--ok); border-radius: 0.625rem; padding: 0.75rem 0.875rem; margin-bottom: 0.625rem; }
 .celebrate .muted { color: var(--ink-2); }
 @media (prefers-reduced-motion: no-preference) {
   .celebrate { animation: celebrate-in 0.6s ease-out; }
-  @keyframes celebrate-in { from { transform: scale(0.96); opacity: 0; box-shadow: 0 0 0 0 var(--ok); } 60% { box-shadow: 0 0 0 10px transparent; } to { transform: none; opacity: 1; } }
+  @keyframes celebrate-in { from { transform: scale(0.96); opacity: 0; box-shadow: 0 0 0 0 var(--ok); } 60% { box-shadow: 0 0 0 0.625rem transparent; } to { transform: none; opacity: 1; } }
 }
-.sub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.sub-row { width: 100%; display: grid; grid-template-columns: minmax(7rem, 1.4fr) 1fr 1fr 1.2fr auto; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.sub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.sub-row { width: 100%; display: grid; grid-template-columns: minmax(7rem, 1.4fr) 1fr 1fr 1.2fr auto; gap: 0.5rem; align-items: baseline; text-align: left; padding: 0.5rem 0.625rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
 .sub-row:hover { border-color: var(--line-2); }
 .sub-verdict { font-weight: 700; }
 .sub-verdict.tone-ok { color: var(--ok); }
 .sub-verdict.tone-bad { color: var(--alert); }
 .sub-verdict.tone-warn { color: var(--warn); }
 .sub-verdict.tone-muted, .sub-verdict.tone-info { color: var(--ink-3); }
-.sub-actions { display: flex; gap: 8px; margin-bottom: 8px; }
-.sub-canvas { margin: 0; padding-left: 18px; }
-.sub-file pre { margin: 4px 0 8px; padding: 8px; background: var(--sunken); border-radius: 6px; font-family: var(--mono); font-size: 0.8rem; overflow: auto; max-height: 280px; }
+.sub-actions { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+.sub-canvas { margin: 0; padding-left: 1.125rem; }
+.sub-file pre { margin: 0.25rem 0 0.5rem; padding: 0.5rem; background: var(--sunken); border-radius: 0.375rem; font-family: var(--mono); font-size: 0.8rem; overflow: auto; max-height: 17.5rem; }
 
 /* ---- F6: settings, the timer, My notes and the canvas keyboard mode ---- */
-.modal.wide { width: min(640px, 92vw); max-width: none; }
-.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.modal.wide { width: min(40rem, 92vw); max-width: none; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .modal-head h3 { margin: 0; }
-.settings-grid { display: grid; gap: 12px; margin-top: 10px; }
-.shortcut-list { margin: 0; display: grid; gap: 4px; }
-.shortcut-list > div { display: flex; justify-content: space-between; gap: 16px; }
+.settings-grid { display: grid; gap: 0.75rem; margin-top: 0.625rem; }
+.shortcut-list { margin: 0; display: grid; gap: 0.25rem; }
+.shortcut-list > div { display: flex; justify-content: space-between; gap: 1rem; }
 .shortcut-list dt { color: var(--ink-2); }
 .shortcut-list dd { margin: 0; }
-.shortcut-list kbd { font-family: var(--mono); font-size: 0.8rem; padding: 1px 6px; border: 1px solid var(--line-2); border-radius: 5px; background: var(--sunken); }
-.notes-box { width: 100%; min-height: 220px; resize: vertical; font: inherit; padding: 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--card); color: var(--ink); }
+.shortcut-list kbd { font-family: var(--mono); font-size: 0.8rem; padding: 1px 0.375rem; border: 1px solid var(--line-2); border-radius: 0.3125rem; background: var(--sunken); }
+.notes-box { width: 100%; min-height: 13.75rem; resize: vertical; font: inherit; padding: 0.5rem; border: 1px solid var(--line-2); border-radius: 0.5rem; background: var(--card); color: var(--ink); }
 .icon-btn.has-note { position: relative; }
-.icon-btn.has-note::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.timer { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; }
+.icon-btn.has-note::after { content: ''; position: absolute; top: 0.3125rem; right: 0.3125rem; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--accent); }
+.timer { display: inline-flex; align-items: center; gap: 2px; margin-left: 0.375rem; }
 .timer-face { min-width: 4ch; text-align: right; color: var(--ink-2); font-size: 0.85rem; }
 /* the keyboard list is only seen while a part in it has focus; it is always there for a screen reader */
-.kb-parts { position: absolute; left: 8px; top: 8px; z-index: 6; }
+.kb-parts { position: absolute; left: 0.5rem; top: 0.5rem; z-index: 6; }
 .kb-parts ul { list-style: none; margin: 0; padding: 0; }
 .kb-parts li:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.kb-part { font: inherit; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--accent); background: var(--card); color: var(--ink); }
+.kb-part { font: inherit; padding: 0.25rem 0.625rem; border-radius: 999px; border: 2px solid var(--accent); background: var(--card); color: var(--ink); }
 .kb-parts .sr-only { position: absolute; }
 
 /* ---------- Test Result sub-tabs, groups, Metrics and Trace (FRONTEND.md 7.2) ---------- */
 /* the body of the Summary view keeps the console's rhythm */
-.result-body { display: flex; flex-direction: column; gap: 8px; }
+.result-body { display: flex; flex-direction: column; gap: 0.5rem; }
 /* the sub-tab strip: Summary, Metrics, Trace; the open one is underlined and bold (never colour alone) */
-.result .subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-.result .subtab { font: inherit; font-size: 0.82rem; background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 10px; color: var(--ink-3); cursor: pointer; }
+.result .subtabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); }
+.result .subtab { font: inherit; font-size: 0.82rem; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.25rem 0.625rem; color: var(--ink-3); cursor: pointer; }
 .result .subtab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
 .result .subtab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Problem and Generic tests: a title and a left rule, so the two groups read as two blocks */
-.result .tgroup { border-left: 3px solid var(--line-2); padding-left: 10px; display: flex; flex-direction: column; gap: 6px; }
+.result .tgroup { border-left: 0.1875rem solid var(--line-2); padding-left: 0.625rem; display: flex; flex-direction: column; gap: 0.375rem; }
 .result .tgroup-generic { border-left-style: dashed; }
 .result .tgroup-title { margin: 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
 
 /* Metrics: the controls, the legend chips, the small multiples */
-.metrics { display: flex; flex-direction: column; gap: 8px; }
-.metrics .mx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.metrics { display: flex; flex-direction: column; gap: 0.5rem; }
+.metrics .mx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; }
 .metrics .mx-head p { margin: 0; }
-.metrics select, .trace-view select { font: inherit; font-size: 0.85rem; background: var(--card); color: var(--ink); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 6px; max-width: 100%; }
-.metrics .mx-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.metrics select, .trace-view select { font: inherit; font-size: 0.85rem; background: var(--card); color: var(--ink); border: 1px solid var(--line-2); border-radius: 0.375rem; padding: 2px 0.375rem; max-width: 100%; }
+.metrics .mx-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.375rem; }
 /* a chip wears the part's canvas pastel (--c) and its line edge (--e) with its dash in the swatch; an off chip is struck through and faded, so state is not colour alone */
-.metrics .mx-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 0.78rem; color: var(--ink); background: color-mix(in srgb, var(--c) 30%, var(--card)); border: 1px solid var(--e); border-radius: 999px; padding: 1px 8px; cursor: pointer; }
+.metrics .mx-chip { display: inline-flex; align-items: center; gap: 0.3125rem; font: inherit; font-size: 0.78rem; color: var(--ink); background: color-mix(in srgb, var(--c) 30%, var(--card)); border: 1px solid var(--e); border-radius: 999px; padding: 1px 0.5rem; cursor: pointer; }
 .metrics .mx-chip.off { opacity: 0.5; text-decoration: line-through; background: transparent; }
 .metrics .mx-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.metrics .mx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.metrics .mx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr)); gap: 0.625rem; }
 .metrics .mx-chart { margin: 0; min-width: 0; }
 .metrics .mx-chart figcaption { font-size: 0.85rem; }
 .metrics .mx-readout { margin: 2px 0; min-height: 1.3em; }
-.metrics .mx-chart svg { width: 100%; height: auto; display: block; background: var(--card); border: 1px solid var(--line); border-radius: 6px; touch-action: none; }
+.metrics .mx-chart svg { width: 100%; height: auto; display: block; background: var(--card); border: 1px solid var(--line); border-radius: 0.375rem; touch-action: none; }
 .metrics .mx-chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* why: SVG user units (the chart's viewBox scales them with the chart's width, which already follows the root size), so they stay px: rem would scale them twice */
 .metrics .mx-axis text, .metrics .mx-events text, .metrics .mx-rowlabel { font-size: 9px; fill: var(--ink-3); font-family: var(--sans); }
 .metrics .mx-axis line { stroke: var(--line-2); stroke-width: 1; }
 .metrics .mx-axis line.grid { stroke: var(--line); }
@@ -422,19 +423,19 @@
 .metrics .mx-bar.bar-warn { fill: var(--warn-fill); }
 .metrics .mx-bar.bar-bad { fill: var(--alert-fill); }
 .metrics .mx-table summary { cursor: pointer; font-size: 0.78rem; color: var(--ink-3); }
-.metrics .mx-table-scroll { max-height: 180px; overflow: auto; }
+.metrics .mx-table-scroll { max-height: 11.25rem; overflow: auto; }
 .metrics .mx-table table { border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.metrics .mx-table th, .metrics .mx-table td { padding: 1px 8px 1px 0; text-align: left; font-weight: normal; }
+.metrics .mx-table th, .metrics .mx-table td { padding: 1px 0.5rem 1px 0; text-align: left; font-weight: normal; }
 .metrics .mx-table thead th { position: sticky; top: 0; background: var(--card); font-weight: 600; }
 
 /* Trace: a step, its requests, each request's route and operations */
-.trace-view { display: flex; flex-direction: column; gap: 8px; }
-.trace-view .tr-steps, .trace-view .tr-reqs, .trace-view .tr-ops { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.trace-view .tr-step { border-left: 3px solid var(--line-2); padding-left: 10px; }
+.trace-view { display: flex; flex-direction: column; gap: 0.5rem; }
+.trace-view .tr-steps, .trace-view .tr-reqs, .trace-view .tr-ops { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 0.375rem; }
+.trace-view .tr-step { border-left: 0.1875rem solid var(--line-2); padding-left: 0.625rem; }
 .trace-view .tr-step p, .trace-view .tr-req p { margin: 0; }
-.trace-view .tr-req { background: var(--sunken); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
+.trace-view .tr-req { background: var(--sunken); border-radius: 0.375rem; padding: 0.375rem 0.5rem; display: flex; flex-direction: column; gap: 0.1875rem; }
 .trace-view .tr-fail { outline: 1px solid var(--alert); }
-.trace-view .tr-part { font-family: var(--mono); font-size: 0.8rem; background: var(--card); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; }
+.trace-view .tr-part { font-family: var(--mono); font-size: 0.8rem; background: var(--card); border: 1px solid var(--line-2); border-radius: 0.25rem; padding: 0 0.3125rem; }
 .trace-view .tr-ops { gap: 1px; font-size: 0.82rem; }
 .trace-view .tr-mark { display: inline-block; width: 1.3em; text-align: center; font-family: var(--mono); font-weight: 700; color: var(--ink-3); }
 .trace-view .op-miss .tr-mark, .trace-view .op-write .tr-mark { color: var(--warn); }

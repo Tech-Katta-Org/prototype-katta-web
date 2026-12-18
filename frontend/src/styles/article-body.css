@@ -3,48 +3,48 @@
    have their own blocks with the same class names (.code, .lab, .more), and a global rule here would restyle them.
    The tokens are the site's own (colours already match); --r-m and --label are tech.katta.cc's shared radius and label size, which the
    prototype's tokens do not carry, so they are set here. */
-.prose { --r-s: 10px; --r-m: 16px; --r-l: 24px; --label: 12px; color: var(--ink); font-size: 18px; line-height: 1.75; overflow-wrap: break-word; }
+.prose { --r-s: 0.625rem; --r-m: 1rem; --r-l: 1.5rem; --label: 0.75rem; color: var(--ink); font-size: 1.125rem; line-height: 1.75; overflow-wrap: break-word; }
 .prose > p, .prose li, .prose .more p { color: var(--ink); }
 :where(.reader) p { margin: 0; } /* why: tech.katta.cc resets paragraph margins; the browser's 1em would open gaps the live page does not have */
-.prose > p { margin: 0 0 18px; } /* only a direct child, as on tech.katta.cc: paragraphs inside the body wrapper sit tight, which is how the live page reads */
-.prose h2 { margin: 76px 0 18px; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.12; letter-spacing: -.03em; font-weight: 600; scroll-margin-top: 90px; }
-.prose h3 { margin: 40px 0 10px; font-size: 22px; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; }
-.prose ul { margin: 0 0 20px; padding-left: 1.15em; }
-.prose li { margin: 0 0 10px; padding-left: 4px; }
+.prose > p { margin: 0 0 1.125rem; } /* only a direct child, as on tech.katta.cc: paragraphs inside the body wrapper sit tight, which is how the live page reads */
+.prose h2 { margin: 4.75rem 0 1.125rem; font-size: clamp(1.625rem, 2.4vw, 2.125rem); line-height: 1.12; letter-spacing: -.03em; font-weight: 600; scroll-margin-top: 5.625rem; }
+.prose h3 { margin: 2.5rem 0 0.625rem; font-size: 1.375rem; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; }
+.prose ul { margin: 0 0 1.25rem; padding-left: 1.15em; }
+.prose li { margin: 0 0 0.625rem; padding-left: 0.25rem; }
 .prose li::marker { color: var(--ink-3); }
 /* long inline code (a whole SQL statement) wraps instead of widening the page on phones */
-.prose code { font: 400 14px/1 var(--mono); padding: 2px 6px; border-radius: 5px; background: var(--sunken); color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
-.prose figure { margin: 26px 0 30px; }
-.prose figcaption { margin-bottom: 10px; font: 400 var(--label)/1.4 var(--mono); color: var(--ink-2); }
+.prose code { font: 400 0.875rem/1 var(--mono); padding: 2px 0.375rem; border-radius: 0.3125rem; background: var(--sunken); color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
+.prose figure { margin: 1.625rem 0 1.875rem; }
+.prose figcaption { margin-bottom: 0.625rem; font: 400 var(--label)/1.4 var(--mono); color: var(--ink-2); }
 
 /* the body sits on a card on wide screens (tech.katta.cc's .lesson-body) and flat on phones */
-.lesson-body { padding: 36px 40px 40px; border: 1px solid var(--line); border-radius: var(--r-l, 24px); background: var(--card); }
+.lesson-body { padding: 2.25rem 2.5rem 2.5rem; border: 1px solid var(--line); border-radius: var(--r-l, 1.5rem); background: var(--card); }
 .lesson-body .rd-full > :first-child { margin-top: 0; }
 
 /* tables: a scrolling card; the first column is the row's name */
 .prose .tbl-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-m); }
-.prose .tbl table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 16px; line-height: 1.5; }
+.prose .tbl table { width: 100%; min-width: 35rem; border-collapse: collapse; font-size: 1rem; line-height: 1.5; }
 .prose .tbl th, .prose .tbl td { border: 0; }
-.prose .tbl th { text-align: left; padding: 11px 14px; font: 600 var(--label)/1.3 var(--mono); color: var(--ink-2); background: var(--sunken); }
-.prose .tbl td { padding: 12px 14px; border-top: 1px solid var(--line); vertical-align: top; color: var(--ink); }
+.prose .tbl th { text-align: left; padding: 0.6875rem 0.875rem; font: 600 var(--label)/1.3 var(--mono); color: var(--ink-2); background: var(--sunken); }
+.prose .tbl td { padding: 0.75rem 0.875rem; border-top: 1px solid var(--line); vertical-align: top; color: var(--ink); }
 .prose .tbl td:first-child { font-weight: 600; }
 /* "Say it": what to say aloud; neutral (ink at 40%), the last blue accent was taken off it on purpose */
-.prose .say { margin-top: 12px; padding: 2px 0 2px 14px; border-left: 3px solid color-mix(in srgb, var(--ink) 40%, transparent); font-size: 16px; line-height: 1.6; color: var(--ink); }
+.prose .say { margin-top: 0.75rem; padding: 2px 0 2px 0.875rem; border-left: 0.1875rem solid color-mix(in srgb, var(--ink) 40%, transparent); font-size: 1rem; line-height: 1.6; color: var(--ink); }
 .prose .say span { display: block; font: 400 var(--label)/1.6 var(--mono); color: var(--ink-2); }
 /* code is a dark block in both themes, as on tech.katta.cc */
-.prose .code pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: var(--r-m); background: #16151C; color: #ECE9F5; font: 400 14px/1.65 var(--mono); border: 1px solid var(--line); }
+.prose .code pre { margin: 0; padding: 1.125rem 1.25rem; overflow-x: auto; border-radius: var(--r-m); background: #16151C; color: #ECE9F5; font: 400 0.875rem/1.65 var(--mono); border: 1px solid var(--line); }
 .prose .code pre code { background: none; padding: 0; color: inherit; white-space: pre; font: inherit; }
 
 /* a fold ("go deeper", the example system's parts) */
-.prose .more { margin: 22px 0; border: 1px solid var(--line); border-radius: var(--r-m); }
-.prose .more summary { cursor: pointer; padding: 15px 18px; font-weight: 600; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 14px; }
+.prose .more { margin: 1.375rem 0; border: 1px solid var(--line); border-radius: var(--r-m); }
+.prose .more summary { cursor: pointer; padding: 0.9375rem 1.125rem; font-weight: 600; font-size: 1rem; list-style: none; display: flex; justify-content: space-between; gap: 0.875rem; }
 .prose .more summary::-webkit-details-marker { display: none; }
 .prose .more summary::after { content: "+"; color: var(--ink-3); font-weight: 400; }
 .prose .more[open] summary::after { content: "−"; }
-.prose .more > div { padding: 0 18px 8px; font-size: 16px; }
-.prose .more > div > p { margin: 0 0 14px; }
-.prose .example-parts dl { margin: 0 0 10px; }
-.prose .example-parts dl div { display: grid; grid-template-columns: minmax(90px, 30%) 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.prose .more > div { padding: 0 1.125rem 0.5rem; font-size: 1rem; }
+.prose .more > div > p { margin: 0 0 0.875rem; }
+.prose .example-parts dl { margin: 0 0 0.625rem; }
+.prose .example-parts dl div { display: grid; grid-template-columns: minmax(5.625rem, 30%) 1fr; gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
 .prose .example-parts dl div:first-child { border-top: 0; }
 .prose .example-parts dt { font-weight: 600; }
 .prose .example-parts dd { margin: 0; color: var(--ink-2); }
@@ -55,59 +55,60 @@
 .fig2 { --fig-accent: var(--acc-edge, var(--accent-ink)); --fig-accent-soft: color-mix(in srgb, var(--acc, var(--accent)) 18%, var(--card));
   --fig-accent-mid: color-mix(in srgb, var(--acc, var(--accent)) 45%, var(--card)); --fig-glow: var(--acc, var(--accent));
   --fig-brand: var(--fig-accent); --fig-ink: var(--ink-2); --fig-line: color-mix(in srgb, var(--ink) 34%, transparent); }
-.prose > figure.fig2 { margin: 26px 0; }
-.fig2 .fig2-title { margin: 0 0 8px; font-size: var(--label); letter-spacing: 0; color: var(--ink-3); }
-.fig2 .fig2-art { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.prose > figure.fig2 { margin: 1.625rem 0; }
+.fig2 .fig2-title { margin: 0 0 0.5rem; font-size: var(--label); letter-spacing: 0; color: var(--ink-3); }
+.fig2 .fig2-art { background: var(--card); border: 1px solid var(--line); border-radius: 0.875rem; padding: 0.875rem 1rem; }
 .fig2 .fig2-art svg { display: block; width: 100%; height: auto; overflow: visible; }
 .fig2 .fig2-art.fig2-wide { overflow-x: auto; overflow-y: hidden; }
-.fig2 figcaption { margin: 10px 0 0; font: 400 var(--label)/1.55 var(--sans); color: var(--ink-2); }
-.fig2:not(.fig2-on) figcaption { margin: 0; padding-left: 14px; border-left: 2px solid var(--line-2); }
+.fig2 figcaption { margin: 0.625rem 0 0; font: 400 var(--label)/1.55 var(--sans); color: var(--ink-2); }
+.fig2:not(.fig2-on) figcaption { margin: 0; padding-left: 0.875rem; border-left: 2px solid var(--line-2); }
+/* why: these sizes are SVG user units: the figure's viewBox scales them with the column's width, which already grows with the root size, so they stay as written (rem would scale them twice) */
 .fig2 svg .fb { font: 600 12px var(--sans); fill: var(--ink); }
 .fig2 svg .fl { font: 500 10px var(--mono); fill: var(--ink-3); }
 .fig2 svg .fk { font: 600 10px var(--mono); letter-spacing: .06em; fill: var(--fig-accent); }
 .fig2 svg .fsub { font: 12px var(--sans); fill: var(--ink-3); }
 
 /* "try it" box */
-.prose .try-lab { display: flex; gap: 18px; align-items: center; justify-content: space-between; margin: 26px 0; padding: 18px 20px; border-radius: var(--r-m); border: 1px solid var(--line-2); }
-.prose .try-lab p { margin: 0; font-size: 16px; color: var(--ink); }
+.prose .try-lab { display: flex; gap: 1.125rem; align-items: center; justify-content: space-between; margin: 1.625rem 0; padding: 1.125rem 1.25rem; border-radius: var(--r-m); border: 1px solid var(--line-2); }
+.prose .try-lab p { margin: 0; font-size: 1rem; color: var(--ink); }
 /* a kind of thing (a type of database, a queue): name, use, avoid, example */
-.prose .opt { margin: 22px 0; padding: 18px 20px 14px; border: 1px solid var(--line-2); border-radius: var(--r-m); }
-.prose .opt-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; }
+.prose .opt { margin: 1.375rem 0; padding: 1.125rem 1.25rem 0.875rem; border: 1px solid var(--line-2); border-radius: var(--r-m); }
+.prose .opt-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 0.5rem; }
 .prose .opt-head .mono { font-size: var(--label); color: var(--ink-2); }
-.prose .opt-head b { font-size: 18px; color: var(--ink); letter-spacing: -.01em; }
-.prose .opt > p { font-size: 16px; margin-bottom: 10px; }
-.prose .opt dl { margin: 0; display: grid; gap: 8px; }
-.prose .opt dl div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.55; }
+.prose .opt-head b { font-size: 1.125rem; color: var(--ink); letter-spacing: -.01em; }
+.prose .opt > p { font-size: 1rem; margin-bottom: 0.625rem; }
+.prose .opt dl { margin: 0; display: grid; gap: 0.5rem; }
+.prose .opt dl div { display: grid; grid-template-columns: 6rem 1fr; gap: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 1rem; line-height: 1.55; }
 .prose .opt dt { font-weight: 600; color: var(--ink); }
 .prose .opt dd { margin: 0; color: var(--ink); }
-.prose .opt ul { margin: 10px 0 0; font-size: 16px; }
-.prose .analogy { margin: 22px 0; padding: 14px 18px; border-left: 3px solid var(--lilac); }
-.prose .analogy .mono { display: block; font-size: var(--label); color: var(--ink-2); margin-bottom: 4px; }
-.prose .analogy p { margin: 0; font-size: 16px; color: var(--ink); }
+.prose .opt ul { margin: 0.625rem 0 0; font-size: 1rem; }
+.prose .analogy { margin: 1.375rem 0; padding: 0.875rem 1.125rem; border-left: 0.1875rem solid var(--lilac); }
+.prose .analogy .mono { display: block; font-size: var(--label); color: var(--ink-2); margin-bottom: 0.25rem; }
+.prose .analogy p { margin: 0; font-size: 1rem; color: var(--ink); }
 
 /* the sources list under the body */
-.prose .sources { margin: 36px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
-.prose .sources h2 { font-size: var(--label); letter-spacing: 0; margin: 0 0 8px; color: var(--ink-2); }
-.prose .sources ul { margin: 0; padding-left: 18px; }
-.prose .sources li { margin: 6px 0; font-size: 15px; overflow-wrap: anywhere; }
+.prose .sources { margin: 2.25rem 0 0; padding-top: 1.125rem; border-top: 1px solid var(--line); }
+.prose .sources h2 { font-size: var(--label); letter-spacing: 0; margin: 0 0 0.5rem; color: var(--ink-2); }
+.prose .sources ul { margin: 0; padding-left: 1.125rem; }
+.prose .sources li { margin: 0.375rem 0; font-size: 0.9375rem; overflow-wrap: anywhere; }
 .prose .sources a { color: var(--accent-ink); }
 
 /* a paid article for a signed-out reader: the first paragraphs fade out, the section names are locked, then the sign-in card */
 .preview-fade { -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
-.locked-heads { list-style: none; margin: 8px 0 24px; padding: 0; display: grid; gap: 8px; color: var(--ink-3); }
-.locked-head { display: flex; align-items: center; gap: 10px; font-size: 16px; }
-.signin-card { display: flex; gap: 18px; align-items: center; justify-content: space-between; padding: 18px 20px; border: 1px solid var(--line-2); border-radius: var(--r-m); }
-.signin-card p { margin: 0; font-size: 16px; }
+.locked-heads { list-style: none; margin: 0.5rem 0 1.5rem; padding: 0; display: grid; gap: 0.5rem; color: var(--ink-3); }
+.locked-head { display: flex; align-items: center; gap: 0.625rem; font-size: 1rem; }
+.signin-card { display: flex; gap: 1.125rem; align-items: center; justify-content: space-between; padding: 1.125rem 1.25rem; border: 1px solid var(--line-2); border-radius: var(--r-m); }
+.signin-card p { margin: 0; font-size: 1rem; }
 
 @media (max-width: 760px) {
-  .prose { font-size: 16px; line-height: 1.7; }
-  .prose h2 { margin-top: 56px; }
-  .lesson-body { padding: 8px 4px 0; border: 0; background: none; }
+  .prose { font-size: 1rem; line-height: 1.7; }
+  .prose h2 { margin-top: 3.5rem; }
+  .lesson-body { padding: 0.5rem 0.25rem 0; border: 0; background: none; }
   .prose .try-lab, .signin-card { flex-direction: column; align-items: flex-start; }
   .prose .opt dl div { grid-template-columns: 1fr; gap: 2px; }
 }
 @media (max-width: 680px) {
-  .fig2 .fig2-art.fig2-wide svg { min-width: 560px; }
+  .fig2 .fig2-art.fig2-wide svg { min-width: 35rem; }
 }
 @media (max-width: 560px) {
   .prose .example-parts dl div { grid-template-columns: 1fr; gap: 2px; }

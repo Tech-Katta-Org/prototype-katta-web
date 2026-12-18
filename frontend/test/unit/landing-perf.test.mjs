@@ -197,9 +197,10 @@ test('whenScrollQuiet does nothing when the scene is gone', async () => {
 })
 
 // why: the glimpse's switch room is what removed the page's only layout shift; losing the rule brings the shift back
+// why (rem): the room is now 2.875rem, the same 46 px at the design size, so the reserved space also grows with the page on a wide screen
 test('the glimpse reserves room for its 2D / 3D button before it exists', () => {
   assert.match(src('landing/Glimpse.jsx'), /className="gl-switch"/)
-  assert.match(src('styles/landing.css'), /\.gl-switch \{ min-height: 46px; \}/)
+  assert.match(src('styles/landing.css'), /\.gl-switch \{ min-height: 2\.875rem; \}/)
 })
 
 // why: the phone card's blur sat over the moving scene and was invisible under a 90% fill; it must not come back
@@ -210,8 +211,9 @@ test('the phone story card has no backdrop blur', () => {
 })
 
 // why: on phones the 2D / 3D button used to switch between top and bottom anchors when the opening ended, which the browser counts as a layout shift; it must move by transform
+// why (rem): 96px is now 6rem, the same at the design size; the test checks the rule's shape (a transform), which the unit change does not touch
 test('the phone view switch changes place by transform, not by top and bottom', () => {
   const css = src('styles/landing.css')
-  assert.match(css, /\.at-hero \.view-switch\.pin \{ transform: translateY\(calc\(100svh - 96px - 100%\)\); \}/)
+  assert.match(css, /\.at-hero \.view-switch\.pin \{ transform: translateY\(calc\(100svh - 6rem - 100%\)\); \}/)
   assert.equal(/\.at-hero \.view-switch\.pin \{ top: auto/.test(css), false)
 })

@@ -1,16 +1,20 @@
 // layout: the problem page's panel rules as pure functions (FRONTEND.md 4.1): divider limits, fold, full size, what is remembered and the grid tracks
 // they produce. No React and no window, so the unit tests walk every rule; useLayout.js only connects them to pointers, storage and the screen size.
 
+import { rem } from '../scale.js'
+
 // Where the layout is kept: one small JSON value for the reader, the same for every problem (spec 4.1).
 export const LAYOUT_KEY = 'tk-layout'
 
 // Spec defaults: the problem gets 38% of the width, the console 30% of the right side's height.
 export const DEFAULT_LAYOUT = Object.freeze({ h: 38, v: 30, folded: Object.freeze({ problem: false, design: false, console: false }) })
 
-// Minimum sizes in px (spec 4.1): below these a panel stops being usable (a canvas under 360 x 240 cannot be worked in; a console under 120 hides its tab bar).
+// Minimum sizes in design px, the px of a 16 px root (spec 4.1): below these a panel stops being usable (a canvas under 360 x 240 cannot be worked in; a console under 120 hides its tab bar).
 export const MIN = Object.freeze({ problem: 300, design: Object.freeze({ w: 360, h: 240 }), console: 120 })
 
 // The thickness of a divider and the grey gutter around the panels, and of a folded panel's bar: 8 px as on LeetCode, 36 px so a bar is a real touch target.
+// why: these are design px, not real ones: the stylesheet is rem, so on a wide screen a panel's minimum and the gutter are bigger in real pixels. The tracks below
+// are therefore written in rem, and the drag maths (Divider.jsx) converts the pointer to design px before comparing with MIN, so a divider stops where the CSS says.
 export const GUTTER = 8
 export const BAR = 36
 
@@ -80,12 +84,14 @@ export const tracks = (layout, full) => {
   if (full === 'problem') return { cols: 'minmax(0, 1fr) 0px 0px', rows: 'minmax(0, 1fr) 0px 0px', hide: { design: true, console: true, dividerH: true, dividerV: true } }
   if (full === 'design') return { cols: '0px 0px minmax(0, 1fr)', rows: 'minmax(0, 1fr) 0px 0px', hide: { problem: true, console: true, dividerH: true, dividerV: true } }
   if (full === 'console') return { cols: '0px 0px minmax(0, 1fr)', rows: '0px 0px minmax(0, 1fr)', hide: { problem: true, design: true, dividerH: true, dividerV: true } }
+  // why: a bar and a gutter as rem, so they grow with the rest of the page (the 0px tracks above are nothing, in any unit)
+  const BARr = rem(BAR), GUTr = rem(GUTTER)
   const f = layout.folded
   const rightFolded = f.design && f.console
-  const cols = `${f.problem ? `${BAR}px` : rightFolded ? 'minmax(0, 1fr)' : `minmax(0, ${layout.h}fr)`} ${GUTTER}px ${rightFolded ? `${BAR}px` : f.problem ? 'minmax(0, 1fr)' : `minmax(0, ${100 - layout.h}fr)`}`
-  const design = f.design ? `${BAR}px` : f.console ? 'minmax(0, 1fr)' : `minmax(0, ${100 - layout.v}fr)`
-  const cons = f.console ? `${BAR}px` : f.design ? 'minmax(0, 1fr)' : `minmax(0, ${layout.v}fr)`
-  return { cols, rows: `${design} ${GUTTER}px ${cons}`, hide: {} }
+  const cols = `${f.problem ? BARr : rightFolded ? 'minmax(0, 1fr)' : `minmax(0, ${layout.h}fr)`} ${GUTr} ${rightFolded ? BARr : f.problem ? 'minmax(0, 1fr)' : `minmax(0, ${100 - layout.h}fr)`}`
+  const design = f.design ? BARr : f.console ? 'minmax(0, 1fr)' : `minmax(0, ${100 - layout.v}fr)`
+  const cons = f.console ? BARr : f.design ? 'minmax(0, 1fr)' : `minmax(0, ${layout.v}fr)`
+  return { cols, rows: `${design} ${GUTr} ${cons}`, hide: {} }
 }
 
 // A divider between two open panels can be dragged; next to a folded panel it has nothing to move. (The horizontal one also has nothing to move when the

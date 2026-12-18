@@ -26,8 +26,9 @@ test('the canvas stage turns browser touch panning off', () => {
 })
 
 // why: the drawing is meant to take most of a phone's height, never less than 420 px
+// why (rem): the 420 px floor is written 26.25rem; on a phone the root is about 15 px, so it is a little under 420 real pixels, which is still the floor of the rule
 test('the phone drawing is about 70% of the viewport and at least 420 px', () => {
-  assert.match(phoneBlock(), /--stage-h: max\(70vh, 420px\)/)
+  assert.match(phoneBlock(), /--stage-h: max\(70vh, 26\.25rem\)/)
 })
 
 // why: the toolbar must stay one row and scroll sideways, and the card must be a sheet of at most half the screen

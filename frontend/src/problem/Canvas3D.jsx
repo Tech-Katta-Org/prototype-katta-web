@@ -2,7 +2,8 @@
 // and turns pointer, wheel, drop and touch events on the host into the same pure edits the 2D editor makes (canvas/doc.js). It renders null; the host element belongs to CanvasTab.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
-import { clearanceShift } from '../canvas/clearance.js'
+import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
+import { uiScale } from '../scale.js'
 import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
 import { pinchStep } from '../canvas/gestures.js'
 import { reducedMotion } from '../world/view-pref.js'
@@ -11,6 +12,7 @@ import { DRAG_TYPE } from './Sidebar.jsx'
 
 // how long the camera must rest before it is written to the document, so one orbit is one edit and not a hundred (the same as the 2D editor)
 const VIEW_COMMIT_MS = 500
+// why this stays in real pixels and does not scale with the page: it is how far a finger or mouse may wobble, a physical thing, not a size on the page
 // a press that moves less than this many pixels is a click, not the start of a drag: a shaky finger must not move a part by a unit
 const CLICK_SLOP = 4
 // the speed of the request dots in the Traffic view (the engine's own default pace, in floor units a second)
@@ -109,7 +111,9 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     const host = hostRef.current
     if (!at || !host) return
     const size = { w: host.clientWidth, h: host.clientHeight }
-    const [dx, dy] = clearanceShift({ x0: at[0] - PART_HALF_W, x1: at[0] + PART_HALF_W, y0: at[1] - PART_ABOVE, y1: at[1] + PART_BELOW }, clear, size)
+    // why times the scale: these three are how big a part looks on screen at the design size; on a wide screen the canvas is bigger, so the same framing draws the part bigger too
+    const u = uiScale()
+    const [dx, dy] = clearanceShift({ x0: at[0] - PART_HALF_W * u, x1: at[0] + PART_HALF_W * u, y0: at[1] - PART_ABOVE * u, y1: at[1] + PART_BELOW * u }, clear, size, CLEAR_PAD * u)
     if (!dx && !dy) return
     world.setCamera(panCamera(camNow(), dx, dy, size))
     commitView(true)

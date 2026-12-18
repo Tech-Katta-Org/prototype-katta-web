@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
-import { clearanceShift } from '../canvas/clearance.js'
+import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
+import { uiScale } from '../scale.js'
 import { pinchStep } from '../canvas/gestures.js'
 import { kindOfComponent } from '../canvas/scene3d.js'
 import { reducedMotion } from '../world/view-pref.js'
@@ -115,7 +116,8 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     const sy = size.h / 2 + (n.pos[2] - view.target[2]) * px
     const hw = (NODE_W / 2 + HANDLE_R) * px
     const hh = (NODE_H / 2) * px
-    const [dx, dy] = clearanceShift({ x0: sx - hw, x1: sx + hw, y0: sy - hh, y1: sy + hh }, clear, size)
+    // why times the scale: the margin is a distance on the screen, and the screen is drawn bigger on a wide window
+    const [dx, dy] = clearanceShift({ x0: sx - hw, x1: sx + hw, y0: sy - hh, y1: sy + hh }, clear, size, CLEAR_PAD * uiScale())
     if (dx || dy) setView(panBy(view, dx, dy), true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearToken])

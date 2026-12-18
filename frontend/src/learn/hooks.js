@@ -1,6 +1,7 @@
 // hooks for the reading page: the reading line and the contents' current heading. Both work from DOM events and write to the
 // DOM directly (a style, an observer callback that sets one value), so reading does not re-render the article on every scroll frame.
 import { useEffect, useRef, useState } from 'react'
+import { uiScale } from '../scale.js'
 
 // Scroll progress for the 2 px line at the top. The ref's element gets its transform written inside requestAnimationFrame, at
 // most once per frame; React state would re-render the whole article on every scroll event.
@@ -50,7 +51,8 @@ export const useActiveHeading = (ids) => {
         const current = ids.filter((id) => passed.has(id)).pop()
         setActive(current || ids[0])
       },
-      { rootMargin: '-80px 0px -70% 0px' },
+      // why times the scale: the 80 px is the fixed header plus a little air, and the header is taller on a wide screen
+      { rootMargin: `-${Math.round(80 * uiScale())}px 0px -70% 0px` },
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()

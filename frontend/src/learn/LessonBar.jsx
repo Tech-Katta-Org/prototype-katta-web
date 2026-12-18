@@ -11,6 +11,7 @@ import { Link, navigate } from '../router.js'
 import { requestSignIn } from '../shell/AccountControl.jsx'
 import { lessonPath, sectionById, sectionPath } from './sections.js'
 import { splitTitle } from './order.js'
+import { uiScale } from '../scale.js'
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -70,9 +71,9 @@ export const useLessonActions = (slug, next) => {
 }
 
 const Arrow = ({ d }) => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg viewBox="0 0 24 24" style={{ width: '1.125rem', height: '1.125rem' }} aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
-const PLAY = <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="currentColor" /></svg>
+const PLAY = <svg viewBox="0 0 24 24" style={{ width: '1.375rem', height: '1.375rem' }} aria-hidden="true"><path d="M8.5 5.5v13l11-6.5z" fill="currentColor" /></svg>
 
 export const LessonBar = ({ info, prev, next, groupItems, actions, colour }) => {
   const { progress } = useProgress()
@@ -99,7 +100,7 @@ export const LessonBar = ({ info, prev, next, groupItems, actions, colour }) => 
   const goVideo = (e) => {
     e.preventDefault()
     const v = document.getElementById('video')
-    if (v) window.scrollTo({ top: v.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' })
+    if (v) window.scrollTo({ top: v.getBoundingClientRect().top + window.scrollY - 90 * uiScale(), behavior: 'smooth' })
   }
 
   return (
@@ -110,7 +111,7 @@ export const LessonBar = ({ info, prev, next, groupItems, actions, colour }) => 
           ? <Link className="lb-arrow" to={lessonPath(prev.article)} aria-label={`Previous: ${prev.article.title}`} title="Previous"><Arrow d="M15 6l-6 6 6 6" /></Link>
           : <span className="lb-arrow" aria-hidden="true"><Arrow d="M15 6l-6 6 6 6" /></span>}
         <button type="button" className="lb-list" aria-expanded={open} aria-controls="lb-pop" aria-label={`${info.groupLabel}: lesson ${info.pos} of ${info.groupCount}. Show the lessons`} onClick={() => setOpen(!open)}>
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          <svg viewBox="0 0 24 24" style={{ width: '1.0rem', height: '1.0rem' }} aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           <span className="lb-g">{info.groupLabel}</span><small className="mono">{info.pos}/{info.groupCount}</small>
         </button>
         {next
@@ -120,10 +121,10 @@ export const LessonBar = ({ info, prev, next, groupItems, actions, colour }) => 
       <div className="lb-end">
         <a className="lb-video" href="#video" onClick={goVideo}>{PLAY}Video</a>
         <button type="button" className="lb-icon" onClick={actions.share} aria-label="Share this lesson" title="Share">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          <svg viewBox="0 0 24 24" style={{ width: '1.125rem', height: '1.125rem' }} aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </button>
         <button type="button" className={`lb-icon lb-done${actions.read ? ' on' : ''}`} onClick={actions.markDone} aria-label={actions.read ? 'Done' : 'Mark done'} title={actions.read ? 'Done' : 'Mark done'} aria-disabled={actions.read ? 'true' : undefined}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg viewBox="0 0 24 24" style={{ width: '1.125rem', height: '1.125rem' }} aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         {next
           ? <Link className="btn primary sm lb-next" to={lessonPath(next.article)}>Next <span aria-hidden="true">→</span></Link>
