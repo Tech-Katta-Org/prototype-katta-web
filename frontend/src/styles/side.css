@@ -74,9 +74,13 @@
 /* the table: status, title, topics (on hover), difficulty; striped like the problem tables readers know */
 .pt-wrap { margin-top: 18px; scroll-margin-top: calc(var(--head-h) + 12px); }
 .pt-summary { margin: 0 0 10px; }
-.pt-head, .pt-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, auto) 84px; gap: 14px; align-items: center; }
+.pt-head, .pt-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, auto) 92px 84px; gap: 14px; align-items: center; }
 .pt-head { padding: 0 14px; font: 400 12px var(--mono); text-transform: uppercase; color: var(--mute); }
 .pt-head span:last-child { text-align: right; }
+/* the sortable header: looks like its neighbours' text, so only the arrow tells it is a control */
+.pt-sort { font: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: right; cursor: pointer; }
+.pt-sort:hover, .pt-sort:focus-visible, .pt-sort.on { color: var(--ink); }
+.pt-acc { font-size: 13px; text-align: right; color: var(--mute); }
 .pt-list { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
 .pt-list li:nth-child(even) { background: color-mix(in srgb, var(--ink) 3.5%, transparent); }
 .pt-row { padding: 12px 14px; color: inherit; text-decoration: none; transition: background-color .15s; }
@@ -147,7 +151,7 @@ a.feature:hover .feature-cta i { transform: translateX(4px); }
   .topic-chip, .topic-more { flex: none; }
   .pt-head { display: none; }
   .pt-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; padding: 12px 12px; }
-  .pt-topics { display: none; }
+  .pt-topics, .pt-acc { display: none; }
   .pt-title b { white-space: normal; }
   .pt-diff { width: auto; font-size: 13px; }
   /* the strip: two half-width cards in one row, the ring alone and the streak number alone; the bands, the heat map and the notes are on the profile page */

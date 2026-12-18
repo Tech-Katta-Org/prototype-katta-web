@@ -223,12 +223,14 @@ progress column as the dashboard (§3.4) on the right. No Warm-ups tab (the prot
    the same `PathCards` as the dashboard.
 4. **Filter bar:** a search box (title, topics and number; every word must match); **Difficulty**, **Status** (Todo,
    Attempted, Solved; disabled signed out) and **Tags** (checkboxes, all chosen tags must match) dropdowns; a **sort**
-   (default by number, easiest first, hardest first, title A to Z); and **Pick one**, which opens a random problem from
+   (default by number, easiest first, hardest first, title A to Z, acceptance high or low); and **Pick one**, which opens a random problem from
    the current result, preferring unsolved ones. Started-on-this-device counts as Attempted, as the icon shows it.
 5. **Table** (striped rows, each row one link): status icon (✓ in a ring solved, half ring attempted, empty ring todo;
    drawn as SVG), number and title, difficulty in its colour, and the topic tags, which fade in on hover or focus.
-   **Acceptance %** is not drawn: `GET /v1/problems` does not carry it, and one request per row is not allowed, so the
-   column is hidden until the list route has it. Hover or focus prefetches the problem page's code chunk.
+   **Acceptance %** is the list's `acceptance` (one decimal, `—` when `null`, that is before the first judged submission),
+   drawn between the topics and the difficulty and hidden on phones; its header is a button that sorts high to low and
+   back, and the Sort menu has both directions (`acceptance-high`, `acceptance-low`; problems without a figure always go
+   last). It costs no request per row: the API sends it in the list. Hover or focus prefetches the problem page's code chunk.
 6. **Pagination:** 20 rows a page, as real links (`?page=`) with first, last and neighbouring page numbers; the table's
    top scrolls into view on a page change. A page past the end clamps to the last page.
 
