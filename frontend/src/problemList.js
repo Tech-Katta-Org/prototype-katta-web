@@ -7,7 +7,11 @@ export const PAGE_SIZE = 20
 export const DIFFICULTIES = Object.freeze([['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']])
 export const STATUSES = Object.freeze([['todo', 'Todo'], ['attempted', 'Attempted'], ['solved', 'Solved']])
 // the first entry is the default, so a bare /problems is the list in number order
-export const SORTS = Object.freeze([['number', 'Default'], ['easiest', 'Easiest first'], ['hardest', 'Hardest first'], ['title', 'Title A to Z']])
+export const SORTS = Object.freeze([
+  ['number', 'Default'], ['easiest', 'Easiest first'], ['hardest', 'Hardest first'], ['title', 'Title A to Z'],
+  // why two: a reader looks for either the problems most people pass (to start) or the ones few pass (for a challenge)
+  ['acceptance-high', 'Acceptance: high to low'], ['acceptance-low', 'Acceptance: low to high'],
+])
 
 const RANK = { easy: 0, medium: 1, hard: 2 }
 const has = (list, id) => list.some(([key]) => key === id)
@@ -67,7 +71,23 @@ export const topicCounts = (problems) => {
 // Prepared once per list so a keystroke only compares strings: each problem with its searchable text.
 export const buildIndex = (problems) => (problems || []).map((p) => ({ p, text: normalise(`${p.title} ${(p.topics || []).join(' ')} ${String(p.number).padStart(2, '0')}`) }))
 
+// Why a number or null and nothing else: the API sends null before the first judged submission, and a missing field (an older API) must read the same way
+const rateOf = (p) => (typeof p.acceptance === 'number' ? p.acceptance : null)
+
+// The cell's text: one decimal and a percent sign, or a dash when nobody has submitted yet (null is "no data", which must not look like 0.0%)
+export const acceptanceLabel = (p) => (rateOf(p) === null ? '—' : `${rateOf(p).toFixed(1)}%`)
+
+// Why problems without data go last in BOTH directions: a dash has no rank, so putting it first on "low to high" would bury the real figures under rows that say nothing
+const byAcceptance = (dir) => (a, b) => {
+  const x = rateOf(a)
+  const y = rateOf(b)
+  if (x === null || y === null) return x === y ? a.number - b.number : x === null ? 1 : -1
+  return (x - y) * dir || a.number - b.number
+}
+
 const SORTERS = {
+  'acceptance-high': byAcceptance(-1),
+  'acceptance-low': byAcceptance(1),
   number: (a, b) => a.number - b.number,
   easiest: (a, b) => RANK[a.difficulty] - RANK[b.difficulty] || a.number - b.number,
   hardest: (a, b) => RANK[b.difficulty] - RANK[a.difficulty] || a.number - b.number,

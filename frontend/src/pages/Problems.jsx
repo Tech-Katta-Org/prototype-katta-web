@@ -9,7 +9,7 @@ import { Loading, ErrorBox, EmptyState, StatusMark } from '../ui.jsx'
 import { PathCards } from '../side/PathCards.jsx'
 import { SideColumn } from '../side/SideColumn.jsx'
 import { useSideData } from '../side/useSideData.js'
-import { DIFFICULTIES, SORTS, STATUSES, buildIndex, buildQuery, filterProblems, pageWindow, paginate, parseQuery, pickRandom, statusOf, toggleTag, topicCounts, withChange } from '../problemList.js'
+import { DIFFICULTIES, SORTS, STATUSES, acceptanceLabel, buildIndex, buildQuery, filterProblems, pageWindow, paginate, parseQuery, pickRandom, statusOf, toggleTag, topicCounts, withChange } from '../problemList.js'
 
 const LABEL = Object.fromEntries(DIFFICULTIES)
 // Why 12: about two rows of chips on a desktop; the long tail of rare topics is behind "more" and in the Tags menu, so the row never pushes the table off the screen
@@ -183,8 +183,16 @@ export const Problems = () => {
               </EmptyState>
             ) : (
               <>
-                {/* the header is for the eye only: the rows are links with their own names, so a screen reader is not read a table it cannot navigate */}
-                <div className="pt-head" aria-hidden="true"><span>Status</span><span>Title</span><span /><span>Difficulty</span></div>
+                {/* the header is for the eye only, so a screen reader is not read a table it cannot navigate; except the Acceptance button, which is the one control in it
+                    (the same sort is in the Sort menu), so it stays reachable. Why it toggles between the two directions: a column header that sorts is expected to flip on a second press */}
+                <div className="pt-head">
+                  <span aria-hidden="true">Status</span><span aria-hidden="true">Title</span><span aria-hidden="true" />
+                  <button type="button" className={`pt-sort${query.sort.startsWith('acceptance') ? ' on' : ''}`} onClick={() => change({ sort: query.sort === 'acceptance-high' ? 'acceptance-low' : 'acceptance-high' })}
+                    aria-label="Sort by acceptance rate">
+                    Acceptance{query.sort === 'acceptance-high' ? ' ↓' : query.sort === 'acceptance-low' ? ' ↑' : ''}
+                  </button>
+                  <span aria-hidden="true">Difficulty</span>
+                </div>
                 <ol className="pt-list">
                   {rows.map((p) => {
                     const st = statusFn(p.slug)
@@ -197,6 +205,8 @@ export const Problems = () => {
                           <span className="pt-title"><span className="mono pt-n">{p.number}.</span><b>{p.title}</b></span>
                           {/* the topics fade in on hover or focus (CSS); a phone has no hover and no room, so they are not drawn there */}
                           <span className="pt-topics">{(p.topics || []).map((t) => <span className="chip" key={t}>{t}</span>)}</span>
+                          {/* a dash, not 0.0%, before anyone has submitted; the title says what the figure is for a screen reader */}
+                          <span className="pt-acc mono" title="Acceptance rate">{acceptanceLabel(p)}</span>
                           <span className={`pt-diff diff-${p.difficulty}`}>{LABEL[p.difficulty] || p.difficulty}</span>
                         </Link>
                       </li>

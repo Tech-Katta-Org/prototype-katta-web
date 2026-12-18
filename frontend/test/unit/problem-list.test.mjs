@@ -1,7 +1,7 @@
 // The rules of the /problems list (src/problemList.js): what the URL query means, the filters and sorts, the paging, the topic counts and the random pick. All pure, so no browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EMPTY_QUERY, PAGE_SIZE, buildIndex, buildQuery, filterProblems, pageWindow, paginate, parseQuery, pickRandom, statusOf, toggleTag, topicCounts, withChange } from '../../src/problemList.js'
+import { EMPTY_QUERY, acceptanceLabel, PAGE_SIZE, buildIndex, buildQuery, filterProblems, pageWindow, paginate, parseQuery, pickRandom, statusOf, toggleTag, topicCounts, withChange } from '../../src/problemList.js'
 
 const P = (number, difficulty, topics, title = `Design thing ${number}`) => ({ slug: `s${number}`, number, title, difficulty, topics })
 const list = [P(1, 'easy', ['cache', 'queue']), P(2, 'hard', ['cache']), P(3, 'medium', ['search', 'queue'], 'Design restaurant search'), P(4, 'easy', ['search'])]
@@ -93,4 +93,24 @@ test('pickRandom prefers unsolved problems and handles empty and extreme random 
   // everything solved: any problem is fine
   assert.equal(pickRandom(list, () => 'solved', () => 0).slug, 's1')
   assert.equal(pickRandom(list, todo, () => 1).slug, 's4', 'rand() never returns 1, but the index must stay inside the list if it did')
+})
+
+// why: the acceptance column reads null as "nobody has submitted" (a dash), never as 0.0 %, and a missing field (an older API) is the same as null
+test('acceptanceLabel shows one decimal, a dash for null and for a missing figure', () => {
+  assert.equal(acceptanceLabel({ acceptance: 37.5 }), '37.5%')
+  assert.equal(acceptanceLabel({ acceptance: 0 }), '0.0%')
+  assert.equal(acceptanceLabel({ acceptance: 100 }), '100.0%')
+  assert.equal(acceptanceLabel({ acceptance: null }), '—')
+  assert.equal(acceptanceLabel({}), '—')
+})
+
+// why: both directions put the problems without a figure last, so the real figures are never buried under dashes; ties fall back to the number so the order is stable
+test('acceptance sorts both ways with the dashes last, ties by number', () => {
+  const rated = [{ ...P(1, 'easy', []), acceptance: 50 }, { ...P(2, 'hard', []), acceptance: null }, { ...P(3, 'medium', []), acceptance: 80.5 }, { ...P(4, 'easy', []), acceptance: 50 }, P(5, 'easy', [])]
+  const idx = buildIndex(rated)
+  const sorted = (sort) => slugs(filterProblems(idx, { ...EMPTY_QUERY, sort }, todo))
+  assert.deepEqual(sorted('acceptance-high'), ['s3', 's1', 's4', 's2', 's5'])
+  assert.deepEqual(sorted('acceptance-low'), ['s1', 's4', 's3', 's2', 's5'])
+  assert.equal(parseQuery('?sort=acceptance-low').sort, 'acceptance-low')
+  assert.equal(buildQuery({ ...EMPTY_QUERY, sort: 'acceptance-high' }), '?sort=acceptance-high')
 })

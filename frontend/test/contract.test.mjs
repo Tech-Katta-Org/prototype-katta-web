@@ -49,11 +49,14 @@ t('site, problems, one problem with nav and links', async () => {
 
   const all = (await api.getProblems()).problems
   assert.deepEqual(all.map((p) => p.number), [...all.map((p) => p.number)].sort((a, b) => a - b))
+  // the acceptance column: a count and a 0-100 figure (or null before any judged submission) on every row, from the API's counters
+  assert.ok(all.every((p) => Number.isInteger(p.submissions) && (p.acceptance === null || (p.acceptance >= 0 && p.acceptance <= 100))))
   const easy = (await api.getProblems({ difficulty: 'easy' })).problems
   assert.ok(easy.every((p) => p.difficulty === 'easy'))
   await assert.rejects(api.getProblems({ difficulty: 'nope' }), (e) => e.status === 400 && /difficulty/.test(e.error))
 
   const first = await api.getProblem(SLUG)
+  assert.ok(Number.isInteger(first.submissions) && (first.acceptance === null || typeof first.acceptance === 'number'))
   assert.equal(first.nav.prev, null)
   assert.ok(first.nav.next && first.nav.next.slug)
   assert.ok(first.links.articles.every((a) => a.slug && a.title && a.type))
