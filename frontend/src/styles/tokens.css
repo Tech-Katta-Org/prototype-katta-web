@@ -14,6 +14,8 @@
   --card: #FFFFFF; --glass: rgba(255, 255, 255, .9); --sunken: #F1EEF4;
   --accent: #2F4BB3; --accent-ink: #263F99; --accent-soft: #E3E9FB; --on-accent: #FFFFFF;
   --alert: #B42323; --alert-fill: #EF4E4E; --alert-soft: #FDE3E2;
+  /* text on a solid --alert / --ok button: the -fill colours are too light for white text (3.2:1), the text colours are dark enough in light and flip in dark */
+  --on-alert: #FFFFFF; --on-ok: #FFFFFF;
   --warn: #9C4A00; --warn-fill: #F5A524; --warn-soft: #FFF0D6;
   --ok: #17794A; --ok-fill: #2FA36B; --ok-soft: #E2F5EA;
   --shadow: 0 1px 0 rgba(23, 22, 26, .04), 0 10px 26px -18px rgba(23, 22, 26, .35);
@@ -46,7 +48,7 @@
   --accent: #A9BCFF; --accent-ink: #C2D0FF; --accent-soft: #232A45; --on-accent: #121218;
   --alert: #FF8A8A; --alert-soft: #3A1B1E;
   --warn: #FFAA5C; --warn-soft: #36270F;
-  --ok: #75D079; --ok-soft: #17301F;
+  --ok: #75D079; --ok-soft: #17301F; --on-alert: #121218; --on-ok: #121218;
   --shadow: 0 0 0 1px rgba(242, 240, 235, .07), 0 18px 40px -22px rgba(0, 0, 0, .8);
   --shadow-lg: 0 0 0 1px rgba(242, 240, 235, .08), 0 26px 60px -22px rgba(0, 0, 0, .85);
   --scrim: rgba(0, 0, 0, .6);

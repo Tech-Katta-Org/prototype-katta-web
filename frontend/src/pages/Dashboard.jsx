@@ -8,7 +8,7 @@ import { SECTIONS, lessonPath } from '../learn/sections.js'
 import { splitTitle } from '../learn/order.js'
 import { startedSlugs } from '../problem/local.js'
 import { TABS, hasAnyProgress, nextToRead, nextToSolve, progressLine, relativeTime, startHere, tabFromHash } from '../dashboard.js'
-import { Loading, ErrorBox } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState } from '../ui.jsx'
 
 // One tile: mono kicker, bold title, muted line, and a tick (done) or an arrow (next). A link, so the whole tile is the target.
 const Tile = ({ to, kicker, title, line, done }) => (
@@ -70,9 +70,8 @@ export const Dashboard = () => {
         )}
       </section>
 
-      {articles.error && <ErrorBox error={articles.error} />}
-      {problems.error && <ErrorBox error={problems.error} />}
-      {!ready && !articles.error && !problems.error && <Loading />}
+      {(articles.error || problems.error) && <ErrorBox error={articles.error || problems.error} onRetry={() => { if (articles.error) articles.retry(); if (problems.error) problems.retry() }} />}
+      {!ready && !articles.error && !problems.error && <Loading what="Loading your plan" rows={5} />}
 
       {ready && (
         <section className="upnext" aria-label="Up next">
@@ -80,6 +79,7 @@ export const Dashboard = () => {
           {fresh ? (
             <div className="un-row">
               <h3>Start here</h3>
+              {!first.concept && !first.guide && !first.problem && <EmptyState title="Nothing to start with yet.">Articles and problems will show up here once they are published.</EmptyState>}
               <ul className="tiles3">
                 {first.concept && articleTile(first.concept)}
                 {first.guide && articleTile(first.guide)}

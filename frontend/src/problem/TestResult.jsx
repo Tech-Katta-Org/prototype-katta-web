@@ -333,7 +333,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
 // `catalog` (optional) gives the parts' roles, so the Metrics charts use each part's canvas colour; without it every part is the neutral one.
 export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null }) => {
   if (run.phase === 'idle') return null
-  if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}%</p></div>
+  if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}% <span className="small">(downloaded once, then kept for next time)</span></p></div>
   if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
   if (run.phase === 'error') return <div className="result"><p className="error" role="alert">{runErrorText(run.error)}</p></div>
   return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} />

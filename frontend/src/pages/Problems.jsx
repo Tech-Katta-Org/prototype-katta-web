@@ -7,7 +7,7 @@ import { useProgress } from '../progress.jsx'
 import { normalise, queryWords } from '../canvas/search.js'
 import { startedSlugs } from '../problem/local.js'
 import { prefetchProblemPage } from '../problem/lazy.js'
-import { Loading, ErrorBox } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState } from '../ui.jsx'
 
 const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]
 
@@ -52,9 +52,16 @@ export const Problems = () => {
           ))}
         </div>
       </div>
-      {problems.loading && !problems.data && <Loading />}
-      {problems.error && <ErrorBox error={problems.error} />}
-      {problems.data && groups.length === 0 && <p className="muted">No problems match.</p>}
+      {problems.loading && !problems.data && <Loading what="Loading problems" rows={6} />}
+      {problems.error && <ErrorBox error={problems.error} onRetry={problems.retry} />}
+      {/* two different empties: the list itself is empty, or the reader's search and filter match nothing (the fix is to loosen them) */}
+      {problems.data && problems.data.length === 0 && <EmptyState title="No problems yet.">New problems are added often. Meanwhile, <Link to="/learn">read an article</Link>.</EmptyState>}
+      {problems.data && problems.data.length > 0 && groups.length === 0 && (
+        <EmptyState title={query.trim() ? `No problems match "${query.trim()}".` : 'No problems at this difficulty.'}>
+          Try fewer words or another level.{' '}
+          <button type="button" className="linklike" onClick={() => { setQuery(''); navigate('/problems') }}>Clear search and filters</button>
+        </EmptyState>
+      )}
       {groups.map((g) => (
         <section key={g.id} className="track-block" aria-label={`${g.name} problems`}>
           <div className="track-head"><h2>{g.name}</h2><span className="mono">{g.items.length}</span></div>

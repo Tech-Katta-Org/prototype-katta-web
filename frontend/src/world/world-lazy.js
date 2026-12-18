@@ -28,14 +28,16 @@ export const loadEngine = () => {
   return engine
 }
 
-// Can this browser draw WebGL at all? One throw-away canvas, once, and only when 3D is about to start (not on every page load); the
+// Can this browser draw the 3D? It needs WebGL2: three.js r163 and later (this site pins 0.170) no longer runs on WebGL1, so a browser with
+// only WebGL1 would fail at the first frame; asking for webgl2 alone sends it to the flat view at once with the right explanation.
+// One throw-away canvas, once, and only when 3D is about to start (not on every page load); the
 // context is released at once because browsers allow only a handful of live ones.
 let probed = null
 export const hasWebGL = () => {
   if (probed === null) {
     try {
       const c = document.createElement('canvas')
-      const gl = c.getContext('webgl2') || c.getContext('webgl')
+      const gl = c.getContext('webgl2')
       probed = !!gl
       const lose = gl && gl.getExtension('WEBGL_lose_context')
       if (lose) lose.loseContext()
