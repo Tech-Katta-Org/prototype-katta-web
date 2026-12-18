@@ -20,7 +20,7 @@ before(async () => {
 after(async () => server && server.close())
 
 const props = (over = {}) => ({
-  slug: 'p', signedIn: true, userId: 'u1', list: { state: 'ready', rows: [] }, early: false, onShowAnyway() {}, catalog: { byId: new Map() }, canCopy: true, onCopy() {}, snapshot: null, onRestore() {}, copied: false, ...over,
+  slug: 'p', signedIn: true, userId: 'u1', list: { state: 'ready', rows: [] }, early: false, onShowAnyway() {}, catalog: { byId: new Map() }, canCopy: true, onCopy() {}, snapshot: null, onRestore() {}, copied: false, cache: new Map(), ...over,
 })
 const html = (el) => renderToStaticMarkup(el)
 

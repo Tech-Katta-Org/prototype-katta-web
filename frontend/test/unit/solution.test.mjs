@@ -102,13 +102,32 @@ test('the timer counts only while visible, at most one step per tick, and resume
   visible = true
   timer.resume()
   t = 603000
+  timer.touch()
   timer.tick()
   assert.equal(timer.total(), 8000, 'after resume only the time since resume counts')
   t = 60 * MIN
+  timer.touch()
   timer.tick()
   assert.equal(timer.total(), 23000, 'a long gap (a sleeping laptop) adds one step, not an hour')
   assert.equal(readOpenMs('a', 'u1', s), 23000, 'saved on every tick')
   assert.deepEqual(changes, [5000, 8000, 23000])
+})
+
+// Intent: a visible tab with no input for over a minute adds nothing, and a tick adds to what another tab stored instead of overwriting it
+test('the timer skips idle time and adds to the stored value', () => {
+  const s = fakeStorage()
+  let t = 0
+  const timer = createOpenTimer({ slug: 'a', userId: 'u1', storage: s, now: () => t, visible: () => true })
+  t = 5000
+  timer.tick()
+  t = 90000
+  timer.tick()
+  assert.equal(timer.total(), 5000, 'no input for over 60 s: nothing is added')
+  writeOpenMs('a', 'u1', 50000, s)
+  t = 92000
+  timer.touch()
+  timer.tick()
+  assert.equal(readOpenMs('a', 'u1', s), 52000, 'added to the stored 50000, not overwritten by this tab\'s own total')
 })
 
 // Intent: twenty minutes of ticks open the solution through the very rule the tab uses, end to end
@@ -118,6 +137,7 @@ test('four steps of 5 s a tick for 20 minutes of visible time reach the unlock l
   const timer = createOpenTimer({ slug: 'a', userId: 'u1', storage: s, now: () => t, visible: () => true })
   for (let i = 0; i < 240; i += 1) {
     t += 5000
+    timer.touch()
     timer.tick()
   }
   assert.equal(timer.total(), UNLOCK_AFTER_MS)
@@ -187,12 +207,12 @@ const copy = (state, sol, { snapshotFirst = true } = {}) => {
 const undo = (s) => {
   const f = filesToUndo(s.links, s.history.past)
   const r = hist.undo(s.history, s.canvas)
-  return r ? { ...s, canvas: r.doc, history: r.history, files: f || s.files } : s
+  return r ? { ...s, canvas: r.doc, history: r.history, files: f && s.files === f.expect ? f.files : s.files } : s
 }
 const redo = (s) => {
   const f = filesToRedo(s.links, s.history.future)
   const r = hist.redo(s.history, s.canvas)
-  return r ? { ...s, canvas: r.doc, history: r.history, files: f || s.files } : s
+  return r ? { ...s, canvas: r.doc, history: r.history, files: f && s.files === f.expect ? f.files : s.files } : s
 }
 const start = () => ({ canvas: mine(), files: myFiles(), history: hist.emptyHistory(), links: [] })
 const SOL = () => ({ canvas: theirs(), files: solFiles() })
@@ -258,14 +278,14 @@ test('the snapshot keeps the replaced design, restores it as one edit, and is pe
   const back = undo(restored)
   assert.deepEqual(back.canvas.nodes.map((n) => n.id), ['s1', 's2'], 'Ctrl+Z brings the solution back')
   assert.deepEqual(Object.keys(back.files.files), ['svc.py'])
-  clearSnapshot('p', store)
+  clearSnapshot('p', 'u1', store)
   assert.equal(readSnapshot('p', 'u1', store), null)
 })
 
 test('a snapshot that cannot be stored says so, and a damaged one reads as none', () => {
   const full = { ...fakeStorage(), setItem: () => { throw new Error('quota') } }
   assert.equal(writeSnapshot('p', 'u1', { canvas: mine(), files: myFiles() }, full), false)
-  assert.equal(readSnapshot('p', 'u1', fakeStorage({ 'tk:solution:snap:p': '{"user":"u1","canvas":5}' })), null)
+  assert.equal(readSnapshot('p', 'u1', fakeStorage({ 'tk:solution:snap:u1:p': '{"user":"u1","canvas":5}' })), null)
   assert.equal(readSnapshot('p', 'u1', null), null)
 })
 

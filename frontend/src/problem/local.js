@@ -81,6 +81,7 @@ export const purgeUserRecords = (userId, storage = store()) => {
     const keys = []
     for (let i = 0; i < storage.length; i += 1) {
       const k = storage.key(i)
+      // WHY losing the browser's fromSolution flag here is fine: the server marks a submission equal to the solution itself, so the flag is only an extra signal
       // the Solution tab's own records (time open, the snapshot of a replaced design) are the reader's too: they hold a design, so they go with the sign-out like a workspace does
       if (k && (k.startsWith(PREFIX) || k.startsWith(SOLUTION_PREFIX))) keys.push(k)
     }

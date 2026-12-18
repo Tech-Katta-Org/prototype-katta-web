@@ -403,7 +403,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     const ctx = ctxRef.current
     // refused until the page has begun (it may still be waiting for the previous page's flush): there is nothing loaded to clear,
     // and clearing storage now would race that flush's late write. The button is also disabled outside the 'ready' phase.
-    if (!ctx || !ctx.persist) return
+    if (!ctx || !ctx.persist) return false
     // Saves that are out must finish first and nothing new may start: a save landing after the DELETE would recreate the row, and
     // the next save of the fresh start would meet a version conflict it did not cause.
     if (ctx.saver) await ctx.saver.quiesce()
@@ -413,7 +413,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       } catch (err) {
         if (ctx.saver) ctx.saver.resume()
         setStatus({ state: 'error', message: (err && err.error) || 'Could not start over' })
-        return
+        return false
       }
     }
     clearLocal(ctx.slug, !ctx.userId)
@@ -432,6 +432,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     setFilesState(ctx.files)
     setConflict(null)
     if (ctx.saver) ctx.saver.reset({ canvas: { value: blank, version: 0 }, answer: { value: '', version: 0 }, files: { value: ctx.files, version: 0 } })
+    return true
   }, [])
 
   // Ctrl/Cmd + S (FRONTEND.md 4.2): send what is waiting now instead of after the 2 s pause; signed out there is no server, so it only reports the local copy

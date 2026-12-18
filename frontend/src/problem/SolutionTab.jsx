@@ -16,6 +16,7 @@ import { lockOf, readOpenMs, remainingText, viewOnly } from './solution.js'
 
 const Editor = lazy(() => import('./Editor.jsx'))
 
+let revCounter = 0
 const noop = () => {}
 // shared by the preview's two views: a stable object, so the views do not see a "new" run on every render
 const IDLE_RUN = { phase: 'idle' }
@@ -102,7 +103,9 @@ const Locked = ({ remainingMs, onShowAnyway }) => (
 //   onCopy(solution)         "Copy to Canvas": the page asks if needed, replaces canvas and files in one edit and sets the mark
 //   snapshot, onRestore      the design the last copy replaced, if there is one, and the button that brings it back
 //   copied                   true after a copy, for the line that says how to undo
-export const SolutionTab = ({ slug, signedIn, userId, list, early, onShowAnyway, catalog, canCopy, onCopy, snapshot, onRestore, copied }) => {
+//   cache                    a Map owned by the page, so what the tab learned (unlocked, the fetched solution) outlives a switch to another tab
+export const SolutionTab = ({ slug, signedIn, userId, list, early, onShowAnyway, catalog, canCopy, onCopy, snapshot, onRestore, copied, cache }) => {
+  const cacheKey = `${userId}:${slug}`
   // the time this problem has been open is kept by the page's timer in storage; this tab only reads it, now and then, to say how long is left and to unlock when it runs out
   const [openMs, setOpenMs] = useState(() => (userId ? readOpenMs(slug, userId) : 0))
   useEffect(() => {
@@ -112,29 +115,46 @@ export const SolutionTab = ({ slug, signedIn, userId, list, early, onShowAnyway,
     return () => window.clearInterval(id)
   }, [slug, userId])
   const submitted = list.state === 'ready' ? list.rows.length > 0 : list.state === 'error' ? false : list.state === 'idle' && !signedIn ? false : null
-  const lock = lockOf({ signedIn, submitted, openMs, early })
+  const entry = cache.get(cacheKey) || {}
+  const fresh = lockOf({ signedIn, submitted, openMs, early })
+  // WHY sticky: a reload of the submissions list sets `submitted` back to null, which would flip an open tab to "checking" and hide the solution the reader is reading; once earned, it stays
+  // earned for this slug and user. Written during render on purpose: it is a cache write that is the same on every repeat, and the next render needs it at once.
+  if (fresh.state === 'unlocked') cache.set(cacheKey, { ...entry, unlocked: true })
+  const lock = entry.unlocked ? { state: 'unlocked', remainingMs: 0 } : fresh
 
   const [warn, setWarn] = useState(false)
-  const [data, setData] = useState({ state: 'idle' })
+  const [data, setData] = useState(() => (entry.data ? { state: 'ready', ...entry.data } : { state: 'idle' }))
   const [selection, setSelection] = useState(null)
   const [path, setPath] = useState(null)
   const unlocked = lock.state === 'unlocked'
   // read once per problem and sign-in, and only when the tab is unlocked: a locked reader never costs a request, and an unlocked one reads it again after a failed try only on Retry
-  const load = useCallback(() => {
+  // WHY cached above the tab (per slug and user): switching tabs unmounts this one, and a refetch each time would flash "Opening the solution" and cost a request; Retry bypasses it
+  const load = useCallback((force) => {
     let live = true
+    const hit = force === true ? null : cache.get(cacheKey)
+    if (hit && hit.data) {
+      setData({ state: 'ready', ...hit.data })
+      return () => {}
+    }
     setData({ state: 'loading' })
     api.getSolution(slug).then(
-      (s) => live && setData({ state: 'ready', solution: s, canvas: normalise(s.canvas) }),
+      (s) => {
+        if (!live) return
+        // `rev` names this fetch, so the preview (which copies its design once) is rebuilt for every new design and never keeps a stale one
+        const d = { solution: s, canvas: normalise(s.canvas), rev: (revCounter += 1) }
+        cache.set(cacheKey, { ...(cache.get(cacheKey) || {}), data: d })
+        setData({ state: 'ready', ...d })
+      },
       (err) => live && setData({ state: 'error', error: err }),
     )
     return () => {
       live = false
     }
-  }, [slug])
+  }, [slug, cache, cacheKey])
   useEffect(() => {
     if (!unlocked) return undefined
     return load()
-  }, [unlocked, load, userId])
+  }, [unlocked, load])
 
   const selectedNode = useMemo(() => (data.state === 'ready' && selection && selection.type === 'node' ? data.canvas.nodes.find((n) => n.id === selection.id) : null), [data, selection])
 
@@ -152,7 +172,7 @@ export const SolutionTab = ({ slug, signedIn, userId, list, early, onShowAnyway,
   if (data.state === 'error') {
     // a 404 is the normal answer for a problem with no solution yet; anything else can be retried
     if (data.error && data.error.status === 404) return <p className="muted" data-testid="solution-none">There is no solution for this problem yet.</p>
-    return <ErrorBox error={data.error} onRetry={load} />
+    return <ErrorBox error={data.error} onRetry={() => load(true)} />
   }
   const { solution, canvas } = data
   return (
@@ -162,7 +182,7 @@ export const SolutionTab = ({ slug, signedIn, userId, list, early, onShowAnyway,
         {snapshot && <button type="button" className="btn" onClick={onRestore} data-testid="restore-snapshot">Restore my design</button>}
       </div>
       {copied && <p className="note small solution-copied" role="status" data-testid="solution-copied">The solution is on your canvas and in your files. Ctrl+Z puts your design back, or press Restore my design. Anything you submit from it is marked Solved with solution.</p>}
-      <SolutionPreview canvas={canvas} catalog={catalog} selection={selection} onSelect={setSelection} />
+      <SolutionPreview key={`${slug}:${data.rev}`} canvas={canvas} catalog={catalog} selection={selection} onSelect={setSelection} />
       {selectedNode && (
         <p className="solution-part small" data-testid="solution-part">
           <strong>{selectedNode.label || (catalog.byId.get(selectedNode.component) || {}).title || selectedNode.component}</strong>

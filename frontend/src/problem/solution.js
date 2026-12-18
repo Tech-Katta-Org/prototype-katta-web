@@ -54,7 +54,8 @@ const store = () => {
 // Every key of this feature starts here, and every value is JSON with a `user`, so local.js's purge on sign-out removes a reader's time and snapshots from a shared device
 export const KEY_PREFIX = 'tk:solution:'
 const openKey = (slug) => `${KEY_PREFIX}open:${slug}`
-const snapKey = (slug) => `${KEY_PREFIX}snap:${slug}`
+// WHY the user is in the key: two accounts on one device must never share (or clear) each other's snapshot
+const snapKey = (slug, userId) => `${KEY_PREFIX}snap:${userId}:${slug}`
 
 // the milliseconds this reader has had this problem open, in total over every visit; 0 for another reader's record, a damaged one or none
 export const readOpenMs = (slug, userId, storage = store()) => {
@@ -74,26 +75,40 @@ export const writeOpenMs = (slug, userId, ms, storage = store()) => {
   }
 }
 
+// WHY `add` and not a total: two tabs of the same problem each keep their own count, and overwriting would make the later write erase the other's time; each tick adds its step to what is stored
+export const addOpenMs = (slug, userId, add, storage = store()) => {
+  try {
+    const ms = readOpenMs(slug, userId, storage) + Math.round(add)
+    storage.setItem(openKey(slug), JSON.stringify({ user: userId, ms }))
+    return ms
+  } catch {
+    // a full or blocked storage only means the time starts again next visit
+    return readOpenMs(slug, userId, storage)
+  }
+}
+
 // The timer of one open problem page. It adds the time between two ticks only while the tab is on screen (a problem left open in a background tab overnight is not 20 minutes
 // of trying), and it adds at most `maxStepMs` per tick, so a laptop that slept does not hand over the solution on waking. It saves on every tick and on stop, and calls
 // `onChange(total)` so a tab that shows the time can follow. `now`, `visible` and `storage` are arguments so a test needs no browser.
-export const createOpenTimer = ({ slug, userId, storage = store(), now = Date.now, visible = () => document.visibilityState !== 'hidden', maxStepMs = 15000, onChange = () => {} }) => {
+// WHY also "input in the last 60 s": a visible tab left open over lunch is not time spent trying; `input()` is the time of the last key, pointer or scroll (`touch()` records it)
+export const createOpenTimer = ({ slug, userId, storage = store(), now = Date.now, visible = () => document.visibilityState !== 'hidden', maxStepMs = 15000, idleMs = 60000, onChange = () => {} }) => {
   let total = readOpenMs(slug, userId, storage)
   let last = now()
+  let lastInput = last
+  const touch = () => { lastInput = now() }
   const tick = () => {
     const t = now()
     const gap = Math.max(0, t - last)
     last = t
-    if (visible() && gap > 0) {
-      total += Math.min(gap, maxStepMs)
-      writeOpenMs(slug, userId, total, storage)
+    if (visible() && gap > 0 && t - lastInput <= idleMs) {
+      total = addOpenMs(slug, userId, Math.min(gap, maxStepMs), storage)
       onChange(total)
     }
     return total
   }
   // back on screen: the time the tab was hidden is not time spent, so the clock starts again from now without adding it
   const resume = () => { last = now() }
-  return { tick, resume, total: () => total }
+  return { tick, resume, touch, total: () => total }
 }
 
 // ---- Copy to Canvas ----
@@ -132,17 +147,18 @@ const sameDesign = (a, b) => !!a && !!b && a.nodes === b.nodes && a.groups === b
 export const linkCopy = (links, { before, after, filesBefore, filesAfter }) => [...links, { before, after, filesBefore, filesAfter }].slice(-LINK_LIMIT)
 
 // the files an undo must put back: the ones before the copy, when the entry the undo is about to pop is a copy; otherwise null (the files stay as they are)
+// WHY { files, expect }: the caller restores only if the files now are still `expect`, the ones the copy set, so edits made after the copy are never overwritten
 export const filesToUndo = (links, past) => {
   const top = past[past.length - 1]
   const link = top && links.find((l) => sameDesign(l.before, top))
-  return link ? link.filesBefore : null
+  return link ? { files: link.filesBefore, expect: link.filesAfter } : null
 }
 
 // the files a redo must bring back: the solution's, when the entry the redo is about to push is the copy's result
 export const filesToRedo = (links, future) => {
   const top = future[future.length - 1]
   const link = top && links.find((l) => sameDesign(l.after, top))
-  return link ? link.filesAfter : null
+  return link ? { files: link.filesAfter, expect: link.filesBefore } : null
 }
 
 // ---- the snapshot ----
@@ -151,7 +167,7 @@ export const filesToRedo = (links, future) => {
 
 export const readSnapshot = (slug, userId, storage = store()) => {
   try {
-    const r = JSON.parse(storage.getItem(snapKey(slug)))
+    const r = JSON.parse(storage.getItem(snapKey(slug, userId)))
     return r && r.user === userId && r.canvas && typeof r.canvas === 'object' && r.files && typeof r.files === 'object' ? r : null
   } catch {
     return null
@@ -160,7 +176,7 @@ export const readSnapshot = (slug, userId, storage = store()) => {
 
 export const writeSnapshot = (slug, userId, { canvas, files, at = new Date().toISOString() }, storage = store()) => {
   try {
-    storage.setItem(snapKey(slug), JSON.stringify({ user: userId, at, canvas, files }))
+    storage.setItem(snapKey(slug, userId), JSON.stringify({ user: userId, at, canvas, files }))
     return true
   } catch {
     // a full storage means no snapshot; the caller still has the undo history for this visit
@@ -168,9 +184,9 @@ export const writeSnapshot = (slug, userId, { canvas, files, at = new Date().toI
   }
 }
 
-export const clearSnapshot = (slug, storage = store()) => {
+export const clearSnapshot = (slug, userId, storage = store()) => {
   try {
-    storage.removeItem(snapKey(slug))
+    storage.removeItem(snapKey(slug, userId))
   } catch {
     // nothing to clear
   }

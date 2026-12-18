@@ -54,6 +54,11 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   const [open, setOpen] = useState(false)
   const [problem, setProblem] = useState('')
 
+  // WHY reset on slug or user change: the mark of the previous problem or account must never show on the next one while its answer is on the way
+  const badgeUser = user ? user.id : null
+  useEffect(() => {
+    setAssisted(false)
+  }, [slug, badgeUser])
   useEffect(() => {
     if (!user) {
       setStatus(null)
@@ -65,7 +70,10 @@ const ProgressBadge = ({ slug, refreshKey }) => {
       if (!current) return
       setStatus(p.status)
       setAssisted(p.solvedWithSolution === true)
-    }, () => {})
+    }, () => {
+      // WHY cleared on error: a failed read says nothing, and the last answer may belong to another problem or account
+      if (current) setAssisted(false)
+    })
     return () => {
       current = false
     }
@@ -205,6 +213,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // the design the last Copy to Canvas replaced, so the reader can have it back (kept in this browser, stamped with the account)
   const [snapshot, setSnapshot] = useState(null)
   const [copied, setCopied] = useState(false)
+  // what the Solution tab has learned per user and slug (unlocked, the fetched solution); here so it survives the tab being unmounted on a tab switch
+  const solutionCache = useRef(new Map())
   const userId = user ? user.id : null
   useEffect(() => {
     setShown(false)
@@ -220,11 +230,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
     const onVisibility = () => (document.visibilityState === 'hidden' ? timer.tick() : timer.resume())
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', timer.tick)
+    const inputs = ['keydown', 'pointerdown', 'pointermove', 'wheel']
+    inputs.forEach((e) => window.addEventListener(e, timer.touch, { passive: true }))
     return () => {
       window.clearInterval(id)
       timer.tick()
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', timer.tick)
+      inputs.forEach((e) => window.removeEventListener(e, timer.touch))
     }
   }, [slug, userId])
   // ---- files (FRONTEND.md 6): the judge file (contract, templates), the open file tabs and which files were edited since the last save ----
@@ -297,12 +310,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const undo = () => {
     const f = filesToUndo(copyLinks.current, history.current.past)
     step(hist.undo)
-    if (f) ws.setFiles(f)
+    // WHY only when the files are still the copy's: edits made after the copy would be overwritten by the old files; then the canvas steps back and the files stay
+    if (f && filesRef.current === f.expect) ws.setFiles(f.files)
   }
   const redo = () => {
     const f = filesToRedo(copyLinks.current, history.current.future)
     step(hist.redo)
-    if (f) ws.setFiles(f)
+    // WHY the same guard as undo: only restore files that are exactly the ones this step left
+    if (f && filesRef.current === f.expect) ws.setFiles(f.files)
   }
   // The one edit behind Copy to Canvas and Restore my design: the canvas and the files are replaced together, so one Ctrl+Z reverts it. The autosave sees two ordinary edits (a canvas
   // and a files change), as for any other. `snapshotFirst` keeps the design being replaced; the mark is set for a copy and left alone for a restore (it never clears by itself).
@@ -332,7 +347,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (designDiffers(canvasRef.current, filesRef.current)) setAsk({ kind: 'solution', design: solution })
     else replaceDesign(solution, { snapshotFirst: false, mark: true })
   }
+  // Why it asks too: the canvas may hold edits made after the copy, and a restore replaces them (Ctrl+Z brings them back)
   const restoreSnapshot = () => snapshot && setAsk({ kind: 'snapshot', design: snapshot })
+  // The reader's yes to either question: a copy keeps a snapshot of what it replaces and sets the mark, a restore does neither (the snapshot is already the design coming back)
   const confirmAsk = () => {
     const a = ask
     setAsk(null)
@@ -444,11 +461,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
       // the document is replaced wholesale, so nothing earlier can be stepped back to
       history.current = hist.emptyHistory()
       copyLinks.current = []
-      // the snapshot is a copy of the reader's design, so Start over ("clears your canvas, your answer and your code") clears it too
-      clearSnapshot(slug)
-      setSnapshot(null)
       setCopied(false)
-      void ws.startOver()
+      // WHY cleared only after startOver succeeds: if the server delete fails the reader's design is still there, and so must its snapshot be
+      void ws.startOver().then((ok) => {
+        if (ok === false) return
+        // the snapshot is a copy of the reader's design, so Start over ("clears your canvas, your answer and your code") clears it too
+        if (userId) clearSnapshot(slug, userId)
+        setSnapshot(null)
+      })
     }
   }
   const closeDrawer = useCallback(() => setDrawer(false), [])
@@ -532,7 +552,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
           <div className="pane scroll" role="tabpanel" id="pane-problem-solution" aria-labelledby="tab-problem-solution" hidden={leftTab !== 'solution'}>
             {/* mounted only while its tab is open: its 3D world and its request are made when it is read and freed when it is left */}
             {leftTab === 'solution' && (
-              <SolutionTab slug={slug} signedIn={ws.signedIn} userId={userId} list={submission.list} early={early || shown} onShowAnyway={() => setShown(true)} catalog={catalog} canCopy={ws.phase === 'ready'} onCopy={copySolution} snapshot={snapshot} onRestore={restoreSnapshot} copied={copied} />
+              <SolutionTab slug={slug} signedIn={ws.signedIn} userId={userId} list={submission.list} early={early || shown} onShowAnyway={() => setShown(true)} catalog={catalog} canCopy={ws.phase === 'ready'} onCopy={copySolution} snapshot={snapshot} onRestore={restoreSnapshot} copied={copied} cache={solutionCache.current} />
             )}
           </div>
           <div className="pane answer" role="tabpanel" id="pane-problem-answer" aria-labelledby="tab-problem-answer" hidden={leftTab !== 'answer'}>
