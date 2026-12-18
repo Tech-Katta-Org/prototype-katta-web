@@ -269,7 +269,17 @@ uses them too.
   (`tk-layout`: one small JSON value, the same for every problem).
 - **Narrow screens** (under 900 px) stack the panels in one scrolling column, as LeetCode does: the problem, then
   the design panel, then the console (checked against a saved LeetCode page, 2026-12-17). Each panel keeps its own tab
-  bar, the design panel and the console can be resized by a corner handle, and Run and Submit stay in the top bar.
+  bar, the design panel and the console can be resized by a corner handle (not on phones, below), and Run and Submit stay in the top bar.
+- **Phones** (768 px and under) give the canvas the screen. The drawing is about 70% of the viewport high (at least
+  420 px). The components list becomes a **Parts** button in the toolbar that opens a bottom sheet (adding a part closes
+  it). The toolbar is one row that scrolls sideways. The part card opens as a bottom sheet of at most half the screen,
+  its body scrolling, with a close button. The drawing takes no touch scrolling (`touch-action: none`): a tap selects,
+  a drag moves a part or pans, two fingers orbit and zoom, in both views. The page stays one column with no sideways scroll.
+- **The card never hides the selection** (all widths): when a part is selected, the view pans just enough to move the
+  part, connect handle included, out from under the card (right column on a desktop, bottom sheet on a phone). The pan
+  waits for the pointer to be released, so a drag in progress is not disturbed.
+- **Folded to icons**, the parts list has no + button, so the icon itself adds the part on click or Enter / Space and
+  carries the label "Add <name> to the canvas".
 
 ### 4.2 Top bar
 

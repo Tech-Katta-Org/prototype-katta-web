@@ -141,6 +141,44 @@
 }
 .panel-tabs .grow { flex: 1; min-width: 0; align-self: stretch; } /* the spacer that pushes the right-end buttons over; it is as tall as the bar so a double-click on it counts as the empty bar */
 
+/* ---------- phones (max 768 px): the canvas gets the screen (FRONTEND.md 4.1) ----------
+   Keep 768 in step with PHONE_MAX in usePhone.js, which decides the Parts button and the sheet's open state. */
+@media (max-width: 768px) {
+  /* the drawing takes most of the viewport height (70 %, never under 420 px; dvh where known, so a phone's moving address bar does not leave a gap). The panel is
+     sized from it plus what sits above it (tab bar, toolbar and note line, about 140 px), so the drawing is the part that stretches */
+  .panel-design { --stage-h: max(70vh, 420px); height: calc(var(--stage-h) + 150px); min-height: 0; resize: none; }
+  @supports (height: 1dvh) { .panel-design { --stage-h: max(70dvh, 420px); } }
+  .canvas-stage { min-height: var(--stage-h); }
+  /* the note line above the drawing wraps to two lines on a phone and the toolbar's height varies, so the fixed overhead above can run short and clip the panel.
+     Where :has is known, the canvas tab sizes the panel itself: the drawing is exactly --stage-h and the panel is as tall as what it holds. The file tabs keep the fixed height,
+     since their editors need a definite height to fill */
+  .panel-design:has(#pane-design-canvas:not([hidden])) { height: auto; }
+  .panel-design:has(#pane-design-canvas:not([hidden])) .canvas-stage { flex: none; height: var(--stage-h); }
+  .panel-design:has(#pane-design-canvas:not([hidden])) .canvas-tab { height: auto; }
+
+  /* one toolbar row that scrolls sideways, as the buttons are too many for a phone's width; scrollbar hidden, it is a swipe. Children never shrink, or the labels would wrap */
+  .canvas-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 6px 8px; scrollbar-width: none; touch-action: pan-x; }
+  .canvas-toolbar::-webkit-scrollbar { display: none; }
+  .canvas-toolbar > * { flex: none; white-space: nowrap; }
+  .canvas-toolbar .grow { display: none; }
+  .canvas-meta { padding: 2px 8px; }
+
+  /* the parts list: a bottom sheet over the page, opened by the Parts button */
+  .sidebar.is-sheet { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: min(60vh, 520px); max-height: none; z-index: 41; border: 0; border-top: 1px solid var(--line-2); border-radius: 14px 14px 0 0; box-shadow: var(--shadow-lg); padding-bottom: env(safe-area-inset-bottom); }
+  .sidebar.is-sheet .search { margin: 4px 8px 8px; }
+  .sidebar .sheet-close { display: inline-flex; align-self: flex-end; margin: 8px 8px 0; }
+  /* a row is a touch target: a finger needs more than a mouse */
+  .sidebar.is-sheet .comp-row { padding: 8px; }
+
+  /* the part card (and the plain settings of an arrow or group): a bottom sheet inside the drawing, at most half the screen, its body scrolling. It does not cover the
+     drawing's whole height, and CanvasTab pans the selected part up into the free strip above it */
+  .canvas-stage > .settings { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 50vh; border-left: 0; border-top: 1px solid var(--line-2); border-radius: 14px 14px 0 0; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .canvas-stage > .part-panel { overflow: hidden; }
+  .part-panel .card-body { flex: 1; min-height: 0; }
+  .part-panel h4 { margin-right: 44px; }
+  .canvas-stage .card-close { display: inline-flex; position: absolute; top: 6px; right: 8px; z-index: 1; }
+}
+
 /* ---------- the 3D | 2D canvas (FRONTEND.md 5) ---------- */
 /* the 3D host: the world makes the canvas and the label layer inside it. Not .world-host, whose mask fades the left of the landing's scene */
 .canvas3d { position: absolute; inset: 0; touch-action: none; }
@@ -149,7 +187,12 @@
 .canvas-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; }
 .p3-group { opacity: .9; }
 .p3-group b { font-weight: 600; font-size: 11px; color: var(--ink-2); }
-.canvas-stage { background: var(--page); }
+/* touch-action none: a finger on the drawing must tap, drag a part or orbit, never scroll the page (a phone's page scrolls by the margins and the panels around it).
+   The card inside the stage is its own scroll container, and a scroll container ends the "none" for touches inside it, so the card still scrolls. user-select and
+   touch-callout off: a long press on a part must not start a text selection or the iOS callout */
+.canvas-stage { background: var(--page); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* the card has fields to select text in and type into, so it takes the selection back */
+.canvas-stage .settings { -webkit-user-select: text; user-select: text; }
 .canvas-main { container-type: inline-size; }
 .canvas-meta { display: flex; align-items: center; gap: 12px; padding: 3px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
 .canvas-meta .hint { margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -182,8 +225,14 @@
 .comp-add { flex: none; font-size: 18px; line-height: 1; opacity: .55; }
 .comp-row:hover .comp-add, .comp-add:focus-visible { opacity: 1; }
 @media (hover: none) { .comp-add { opacity: 1; } }
-/* folded to icons there is no room for it; unfolding the list brings it back */
+/* folded to icons there is no room for it; unfolding the list brings it back. The icon itself is the add button then (Sidebar.jsx), so it shows it is one */
 .sidebar.is-folded .comp-add { display: none; }
+.sidebar.is-folded .comp-row { cursor: pointer; }
+.sidebar.is-folded .comp-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* a flex rule beats the browser's [hidden], and the phone sheet is closed with the attribute */
+.sidebar[hidden] { display: none; }
+/* the two controls that only exist on a phone */
+.sheet-close, .card-close { display: none; }
 .thumb { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; }
 /* the flat swatch a reader without 3D sees: the kind's pastel in a rounded square with its edge colour */
 .thumb.flat { background: var(--fill); border: 1.5px solid var(--edge); width: 28px; height: 28px; margin: 4px; }

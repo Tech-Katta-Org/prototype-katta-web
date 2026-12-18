@@ -1,6 +1,6 @@
 // CanvasTab: the Canvas tab's layout and the small amount of state around the editor (notices, the add-group form). The selection is owned by the page,
 // because the run results now live in the console panel and a click on an issue there must select a part here.
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import * as connectTool from '../canvas/connect.js'
 import { useLazyWorld } from '../world/useLazyWorld.js'
@@ -12,6 +12,7 @@ import { KeyboardParts } from './KeyboardParts.jsx'
 import { PartCard } from './PartCard.jsx'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
+import { usePhone } from './usePhone.js'
 
 // the add-group form is plain controlled inputs; its values only become a group when the person presses Add
 const AddGroup = ({ onAdd }) => {
@@ -33,6 +34,34 @@ const AddGroup = ({ onAdd }) => {
   )
 }
 
+// Where the open card sits on the stage, in stage pixels, or null when no card is open. The card floats over the drawing, so the views need to know which part of
+// it they must keep the selected part out of (canvas/clearance.js). `key` ties the measurement to one selection, so a stale size from the card before is never acted on.
+// Why a ResizeObserver: on a phone the sheet's height follows its tab (a long Code tab is taller than Description), and a rotation resizes the stage.
+const useCardRect = (stageRef, selKey, open, phone) => {
+  const [rect, setRect] = useState(null)
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    const card = open && stage ? stage.querySelector(':scope > .settings') : null
+    if (!card) {
+      setRect(null)
+      return undefined
+    }
+    const measure = () => {
+      const s = stage.getBoundingClientRect()
+      const c = card.getBoundingClientRect()
+      const next = { key: selKey, x: Math.round(c.left - s.left), y: Math.round(c.top - s.top), w: Math.round(c.width), h: Math.round(c.height), stageW: Math.round(s.width), stageH: Math.round(s.height) }
+      // an unchanged rectangle keeps the old object, so nothing downstream re-runs for a measurement that found nothing new
+      setRect((prev) => (prev && Object.keys(next).every((k) => prev[k] === next[k]) ? prev : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(card)
+    ro.observe(stage)
+    return () => ro.disconnect()
+  }, [stageRef, selKey, open, phone])
+  return rect
+}
+
 // `fileApi` is the files half and what the part card needs from it: { files, setFiles, judge, openFile, onRenamed }
 export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi }) => {
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
@@ -51,6 +80,13 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   // The part the keyboard is on (FRONTEND.md 8). It is drawn as selected but is not the selection, so Tab through the parts never opens a card on every stop.
   const [kbPart, setKbPart] = useState(null)
   const stageRef = useRef(null)
+  // phone layout (FRONTEND.md 4.1): the parts list is a bottom sheet behind a "Parts" button, and the part card is a bottom sheet too
+  const phone = usePhone()
+  const [partsOpen, setPartsOpen] = useState(false)
+  // Why: a sheet left open when the window grows past the phone width would come back, still "open", the next time it shrinks
+  useEffect(() => {
+    if (!phone) setPartsOpen(false)
+  }, [phone])
   const shown = kbPart ? { type: 'node', id: kbPart } : selection
   // Enter on a part: select it for real (which opens its card) and move focus into the card, so the keyboard continues where the card is
   const openFromKeyboard = (id) => {
@@ -142,6 +178,41 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
     },
     [onChange, setSelection],
   )
+  // ---- keep the selected part out from under the card ----
+  const cardOpen = !!selection && tool !== 'connect'
+  const selKey = selection ? `${selection.type}:${selection.id || selection.from}` : ''
+  const cardRect = useCardRect(stageRef, selKey, cardOpen, phone)
+  // Why a counter: the views pan when it changes (like fitToken), so "pan now" is an event and not a state they would redo on every render.
+  const [clearToken, setClearToken] = useState(0)
+  // Why the pan waits for the pointer to be released: a press on a part both selects it (opening the card) and starts a drag, and a view that moved mid-drag would
+  // slide the part out from under the finger.
+  const pressed = useRef(false)
+  const waiting = useRef(false)
+  useEffect(() => {
+    const down = () => { pressed.current = true }
+    const up = () => {
+      pressed.current = false
+      if (waiting.current) {
+        waiting.current = false
+        setClearToken((n) => n + 1)
+      }
+    }
+    window.addEventListener('pointerdown', down, true)
+    window.addEventListener('pointerup', up, true)
+    window.addEventListener('pointercancel', up, true)
+    return () => {
+      window.removeEventListener('pointerdown', down, true)
+      window.removeEventListener('pointerup', up, true)
+      window.removeEventListener('pointercancel', up, true)
+    }
+  }, [])
+  // Why only a part and only for the card measured for this very selection: a group or an arrow has no handle to protect, and an old measurement may be the previous card's size
+  const clear = selection && selection.type === 'node' && cardRect && cardRect.key === selKey ? cardRect : null
+  useEffect(() => {
+    if (!clear) return
+    if (pressed.current) waiting.current = true
+    else setClearToken((n) => n + 1)
+  }, [clear])
   const chooseTool = (t) => {
     conn.current = connectTool.idle()
     setTool(t)
@@ -149,9 +220,23 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
 
   return (
     <div className="canvas-tab">
-      <Sidebar catalog={catalog} thumbs3d={view.status === 'on'} onAdd={addFromList} />
+      {phone && partsOpen && <div className="backdrop sheet-backdrop" onClick={() => setPartsOpen(false)} aria-hidden="true" />}
+      <Sidebar
+        catalog={catalog}
+        thumbs3d={view.status === 'on'}
+        // Why the sheet closes on add: the person came to put a part on the drawing, and the sheet would cover the part they just added
+        onAdd={(id) => { addFromList(id); setPartsOpen(false) }}
+        sheet={phone}
+        open={partsOpen}
+        onClose={() => setPartsOpen(false)}
+      />
       <div className="canvas-main">
         <div className="canvas-toolbar">
+          {phone && (
+            <button type="button" className="btn sm" aria-haspopup="dialog" aria-expanded={partsOpen} aria-controls="parts-sheet" onClick={() => setPartsOpen(true)}>
+              Parts
+            </button>
+          )}
           <ViewToggle world={world} view={view} />
           <button type="button" className={`btn sm ${tool === 'connect' ? 'primary' : ''}`} aria-pressed={tool === 'connect'} onClick={() => chooseTool(tool === 'connect' ? 'select' : 'connect')} title="Connect: press a part, then the part it calls">
             <Icon name="connect" size={14} />
@@ -180,13 +265,13 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
-          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} />}
+          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
-            ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} {...fileApi} />
-            : <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} />)}
+            ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} {...fileApi} />
+            : <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} onClose={() => setSelection(null)} />)}
         </div>
       </div>
     </div>

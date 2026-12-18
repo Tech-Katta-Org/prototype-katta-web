@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
+import { clearanceShift } from '../canvas/clearance.js'
 import { kindOfComponent } from '../canvas/scene3d.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
@@ -17,6 +18,9 @@ const VIEW_COMMIT_MS = 500
 // Traffic view dots (FRONTEND.md 5.5): how fast they travel in document units a second, and how many units apart they sit, so a long arrow carries more dots than a short one
 const DOT_SPEED = 4
 const DOT_GAP = 6
+
+// the radius of a part's connect handle in document units; one constant for the circle that is drawn and for the clearance that keeps it out from under the card
+const HANDLE_R = 0.45
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 const pct = (u) => (u === null || u === undefined ? '' : `${Math.round(u * 100)}%`)
@@ -36,7 +40,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -90,6 +94,22 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     if (fitToken && size.w) setView(fitView(doc, size))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitToken])
+
+  // The part card floats over the drawing; when it opens (or changes size) the selected part, handle included, is moved out from under it by panning the view.
+  // Why here and not in CSS: only the editor knows where the part is on screen, and a pan keeps the document's positions untouched.
+  useEffect(() => {
+    if (!clear || !clearToken || !view || !selection || selection.type !== 'node') return
+    const n = doc.nodes.find((x) => x.id === selection.id)
+    if (!n) return
+    const px = pxPerUnit(view.dist)
+    const sx = size.w / 2 + (n.pos[0] - view.target[0]) * px
+    const sy = size.h / 2 + (n.pos[2] - view.target[2]) * px
+    const hw = (NODE_W / 2 + HANDLE_R) * px
+    const hh = (NODE_H / 2) * px
+    const [dx, dy] = clearanceShift({ x0: sx - hw, x1: sx + hw, y0: sy - hh, y1: sy + hh }, clear, size)
+    if (dx || dy) setView(panBy(view, dx, dy))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clearToken])
 
   // ---- the document as drawn: a move in progress is previewed here and only committed when the pointer is released ----
   const shown = useMemo(() => {
@@ -321,7 +341,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
                 <text className="node-title" y="-0.35" textAnchor="middle" pointerEvents="none">{clip(title, 17)}</text>
                 <text className="node-sub" y="0.5" textAnchor="middle" pointerEvents="none">{clip(sub || '', 26)}</text>
                 {line3 && <text className="node-run" y="1.2" textAnchor="middle" pointerEvents="none">{line3}</text>}
-                <circle className="handle" data-kind="handle" data-id={n.id} cx={NODE_W / 2} cy="0" r="0.45" />
+                <circle className="handle" data-kind="handle" data-id={n.id} cx={NODE_W / 2} cy="0" r={HANDLE_R} />
               </g>
             )
           })}

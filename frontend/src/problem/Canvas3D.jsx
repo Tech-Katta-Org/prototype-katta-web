@@ -2,6 +2,7 @@
 // and turns pointer, wheel, drop and touch events on the host into the same pure edits the 2D editor makes (canvas/doc.js). It renders null; the host element belongs to CanvasTab.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
+import { clearanceShift } from '../canvas/clearance.js'
 import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
@@ -15,8 +16,13 @@ const CLICK_SLOP = 4
 const TRAFFIC_SPEED = 0.6
 // how much of the engine's framing distance the canvas uses: the engine leaves room for the landing's words, which this canvas does not have, so parts can fill more of the panel
 const FRAME_PAD = 0.9
+// How much screen a part's model takes around the point the engine reports for it (the top centre of the model), in pixels: the engine gives no outline, and a
+// generous box errs towards moving the part clear of the card rather than leaving a corner under it
+const PART_HALF_W = 80
+const PART_ABOVE = 24
+const PART_BELOW = 96
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -85,6 +91,20 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     world.setCamera({ ...cur, t: f.t, dist: f.dist })
     commitView()
   }, [fitToken]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The part card floats over the drawing; when it opens (or changes size) the selected part is moved out from under it by panning the camera, and the view is saved
+  // like any other pan. Why here: only the engine knows where a part is on screen.
+  useEffect(() => {
+    if (!clear || !clearToken || !ready || !selection || selection.type !== 'node') return
+    const at = world.screenOf(selection.id)
+    const host = hostRef.current
+    if (!at || !host) return
+    const size = { w: host.clientWidth, h: host.clientHeight }
+    const [dx, dy] = clearanceShift({ x0: at[0] - PART_HALF_W, x1: at[0] + PART_HALF_W, y0: at[1] - PART_ABOVE, y1: at[1] + PART_BELOW }, clear, size)
+    if (!dx && !dy) return
+    world.setCamera(panCamera(camNow(), dx, dy, size))
+    commitView()
+  }, [clearToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- pointer gestures on the host ----
   // the latest props for the native listeners below, which are added once and so would otherwise see the first render's
