@@ -25,14 +25,17 @@ import { filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js
 import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
+import { Modal } from './Modal.jsx'
 import { Panel } from './Panel.jsx'
 import { ResultTab } from './ResultTab.jsx'
+import { SolutionTab } from './SolutionTab.jsx'
 import { SubmissionsTab } from './SubmissionsTab.jsx'
 import { TestResult } from './TestResult.jsx'
 import { useSubmit } from './useSubmit.js'
 import { overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
+import { clearSnapshot, createOpenTimer, designDiffers, earlyFromSearch, filesToRedo, filesToUndo, linkCopy, planReplace, readSnapshot, writeSnapshot } from './solution.js'
 import { useLayout } from './useLayout.js'
 import { useWorkspace } from './useWorkspace.js'
 
@@ -46,16 +49,23 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   const { user } = useAuth()
   const { progress, setLocal } = useProgress()
   const [status, setStatus] = useState(null)
+  // true when every Accepted of this reader was of a design copied from the solution (API-DESIGN 3.1.2): the word then says so
+  const [assisted, setAssisted] = useState(false)
   const [open, setOpen] = useState(false)
   const [problem, setProblem] = useState('')
 
   useEffect(() => {
     if (!user) {
       setStatus(null)
+      setAssisted(false)
       return undefined
     }
     let current = true
-    api.getProblemProgress(slug).then((p) => current && setStatus(p.status), () => {})
+    api.getProblemProgress(slug).then((p) => {
+      if (!current) return
+      setStatus(p.status)
+      setAssisted(p.solvedWithSolution === true)
+    }, () => {})
     return () => {
       current = false
     }
@@ -83,8 +93,8 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   }
   return (
     <span className="menu-wrap">
-      <button className={`badge ${accepted ? 'badge-solved' : status ? `badge-${status}` : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-        {accepted ? 'Accepted' : STATUS_LABEL[status] || 'Not started'} ▾
+      <button className={`badge ${accepted ? (assisted ? 'badge-assisted' : 'badge-solved') : status ? `badge-${status}` : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
+        {accepted ? (assisted ? 'Solved with solution' : 'Accepted') : STATUS_LABEL[status] || 'Not started'} ▾
       </button>
       {open && (
         <div className="menu" role="menu">
@@ -161,8 +171,10 @@ const Fold = ({ title, children }) => (
 )
 
 // Result is where Submit shows its progress and verdict (FRONTEND.md 7.3); Submissions is the history of them (7.4)
+// Solution sits right after Description, as LeetCode puts its solutions beside the statement (what it shows and when is SolutionTab's)
 const LEFT_TABS = [
   { id: 'description', label: 'Description' },
+  { id: 'solution', label: 'Solution' },
   { id: 'answer', label: 'Answer' },
   { id: 'result', label: 'Result' },
   { id: 'submissions', label: 'Submissions' },
@@ -184,6 +196,37 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const [drawer, setDrawer] = useState(false)
   const [run, setRun] = useState({ phase: 'idle' })
   const [badgeKey, setBadgeKey] = useState(0)
+  // ---- the solution (API-DESIGN 3.1.2) ----
+  // `early` is ?early=1 on the page address, read once; `shown` is the reader's "Show anyway" (kept for this problem only, so another problem is locked again)
+  const [early] = useState(() => earlyFromSearch(window.location.search))
+  const [shown, setShown] = useState(false)
+  // the replacement waiting for the reader's yes: { kind: 'solution' | 'snapshot', design } or null. The design is { canvas, files } as the API stores them.
+  const [ask, setAsk] = useState(null)
+  // the design the last Copy to Canvas replaced, so the reader can have it back (kept in this browser, stamped with the account)
+  const [snapshot, setSnapshot] = useState(null)
+  const [copied, setCopied] = useState(false)
+  const userId = user ? user.id : null
+  useEffect(() => {
+    setShown(false)
+    setAsk(null)
+    setCopied(false)
+    setSnapshot(userId ? readSnapshot(slug, userId) : null)
+  }, [slug, userId])
+  // How long this problem has been open, counted while the page is on screen, for the solution's 20-minute rule. Why here and not in the Solution tab: the time is spent on every tab.
+  useEffect(() => {
+    if (!userId) return undefined
+    const timer = createOpenTimer({ slug, userId })
+    const id = window.setInterval(timer.tick, 5000)
+    const onVisibility = () => (document.visibilityState === 'hidden' ? timer.tick() : timer.resume())
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', timer.tick)
+    return () => {
+      window.clearInterval(id)
+      timer.tick()
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', timer.tick)
+    }
+  }, [slug, userId])
   // ---- files (FRONTEND.md 6): the judge file (contract, templates), the open file tabs and which files were edited since the last save ----
   // a problem with no judge file yet answers 404; the page then simply has no contract table and empty templates
   const judgeQ = useAsync(() => api.getJudge(slug).then((r) => r.judge, () => null), [slug])
@@ -248,8 +291,55 @@ const ProblemBody = ({ slug, data, catalog }) => {
       bump((n) => n + 1)
       return r.doc
     })
-  const undo = () => step(hist.undo)
-  const redo = () => step(hist.redo)
+  // Why the links: the canvas history does not hold the files, so a copy that replaced both would come back with the solution's code after Ctrl+Z. Each copy is linked to the files on
+  // both sides of it (solution.js), and the undo or redo that crosses it brings them along. They are read before the step, because the step changes the history.
+  const copyLinks = useRef([])
+  const undo = () => {
+    const f = filesToUndo(copyLinks.current, history.current.past)
+    step(hist.undo)
+    if (f) ws.setFiles(f)
+  }
+  const redo = () => {
+    const f = filesToRedo(copyLinks.current, history.current.future)
+    step(hist.redo)
+    if (f) ws.setFiles(f)
+  }
+  // The one edit behind Copy to Canvas and Restore my design: the canvas and the files are replaced together, so one Ctrl+Z reverts it. The autosave sees two ordinary edits (a canvas
+  // and a files change), as for any other. `snapshotFirst` keeps the design being replaced; the mark is set for a copy and left alone for a restore (it never clears by itself).
+  const replaceDesign = ({ canvas, files }, { snapshotFirst, mark }) => {
+    const filesBefore = filesRef.current
+    const plan = planReplace({ canvas: canvasRef.current, files: filesBefore }, { canvas, files }, { snapshotFirst })
+    // the snapshot is stored as the API stores a canvas (so reading it back is the same normalise as for the server's copy)
+    if (plan.snapshot && userId && writeSnapshot(slug, userId, { canvas: toSaveable(plan.snapshot.canvas, catalog), files: plan.snapshot.files })) {
+      setSnapshot(readSnapshot(slug, userId))
+    }
+    const nextCanvas = plan.canvas
+    const nextFiles = plan.files
+    let before = null
+    edit((d) => {
+      before = d
+      return nextCanvas
+    })
+    copyLinks.current = linkCopy(copyLinks.current, { before, after: nextCanvas, filesBefore, filesAfter: nextFiles })
+    ws.setFiles(nextFiles)
+    if (mark) ws.markFromSolution()
+    setSelection(null)
+    setTabs((t) => selectTab(t, CANVAS))
+    setCopied(Boolean(mark))
+  }
+  // Copy to Canvas: asks first when the reader has a design of their own (the starting design has nothing to lose), then replaces and snapshots
+  const copySolution = (solution) => {
+    if (designDiffers(canvasRef.current, filesRef.current)) setAsk({ kind: 'solution', design: solution })
+    else replaceDesign(solution, { snapshotFirst: false, mark: true })
+  }
+  const restoreSnapshot = () => snapshot && setAsk({ kind: 'snapshot', design: snapshot })
+  const confirmAsk = () => {
+    const a = ask
+    setAsk(null)
+    if (!a) return
+    if (a.kind === 'solution') replaceDesign(a.design, { snapshotFirst: true, mark: true })
+    else replaceDesign(a.design, { snapshotFirst: false, mark: false })
+  }
   const splitRef = useRef(null)
   const rightRef = useRef(null)
   const mark = progress.problems[slug] && progress.problems[slug].status
@@ -296,13 +386,16 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // Why refs: the hook reads the newest design and Accepted marks after its awaits (the save, the polls), when a render's own copies would be stale.
   const filesRef = useRef(ws.files)
   filesRef.current = ws.files
+  // the honest mark of Copy to Canvas travels with Submit (API-DESIGN 3.1.2)
+  const fromSolutionRef = useRef(ws.fromSolution)
+  fromSolutionRef.current = ws.fromSolution
   const acceptedRef = useRef(progress.accepted)
   acceptedRef.current = progress.accepted
   const submission = useSubmit({
     slug,
     signedIn: ws.signedIn,
     saveNow: ws.saveNow,
-    read: () => ({ canvas: toSaveable(canvasRef.current, catalog), files: forSave(filesRef.current, canvasRef.current) }),
+    read: () => ({ canvas: toSaveable(canvasRef.current, catalog), files: forSave(filesRef.current, canvasRef.current), fromSolution: fromSolutionRef.current }),
     known: () => acceptedRef.current,
     // the server also ticks the problem solved on its first Accepted, so the badge is read again
     onAccepted: (s) => {
@@ -350,6 +443,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (window.confirm('Start over? This clears your canvas, your answer and your code, here and on the server.')) {
       // the document is replaced wholesale, so nothing earlier can be stepped back to
       history.current = hist.emptyHistory()
+      copyLinks.current = []
+      // the snapshot is a copy of the reader's design, so Start over ("clears your canvas, your answer and your code") clears it too
+      clearSnapshot(slug)
+      setSnapshot(null)
+      setCopied(false)
       void ws.startOver()
     }
   }
@@ -431,6 +529,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
               </Fold>
             )}
           </div>
+          <div className="pane scroll" role="tabpanel" id="pane-problem-solution" aria-labelledby="tab-problem-solution" hidden={leftTab !== 'solution'}>
+            {/* mounted only while its tab is open: its 3D world and its request are made when it is read and freed when it is left */}
+            {leftTab === 'solution' && (
+              <SolutionTab slug={slug} signedIn={ws.signedIn} userId={userId} list={submission.list} early={early || shown} onShowAnyway={() => setShown(true)} catalog={catalog} canCopy={ws.phase === 'ready'} onCopy={copySolution} snapshot={snapshot} onRestore={restoreSnapshot} copied={copied} />
+            )}
+          </div>
           <div className="pane answer" role="tabpanel" id="pane-problem-answer" aria-labelledby="tab-problem-answer" hidden={leftTab !== 'answer'}>
             <textarea aria-label="Your answer" placeholder="Write your design here" value={ws.answer} maxLength={MAX_ANSWER} onChange={(e) => ws.setAnswer(e.target.value)} />
             <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
@@ -489,8 +593,22 @@ const ProblemBody = ({ slug, data, catalog }) => {
       </div>
 
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}
+      {ask && (
+        <Modal title={ask.kind === 'solution' ? 'Replace your design?' : 'Restore your design?'} onClose={() => setAsk(null)}>
+          <p>
+            {ask.kind === 'solution'
+              ? 'Replace your design with the solution? Your current design is kept as a snapshot you can restore.'
+              : 'Replace what is on the canvas with the design you had before you copied the solution? Ctrl+Z brings back what is there now.'}
+          </p>
+          <div className="modal-actions">
+            <button type="button" className="btn primary" onClick={confirmAsk} data-testid="replace-yes">{ask.kind === 'solution' ? 'Replace my design' : 'Restore my design'}</button>
+            <button type="button" className="btn" onClick={() => setAsk(null)} data-autofocus>Cancel</button>
+          </div>
+        </Modal>
+      )}
       {ws.conflict && <ConflictDialog conflict={ws.conflict} localFiles={ws.files} onChoose={(choice) => {
         history.current = hist.emptyHistory()
+        copyLinks.current = []
         ws.resolveConflict(choice)
       }} />}
     </div>

@@ -2,6 +2,7 @@
 // Google verifier, so the frontend can be tried and tested without Google, a database or any secret.
 //   npm run harness            (API_DIR points at the API checkout, default ../../prototype-katta-api)
 import { randomBytes } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -46,6 +47,14 @@ export const startHarness = async ({ port = 4000 } = {}) => {
   checkCrossRefs(store, problemStore)
   const siteStore = loadSite(path.join(content, 'site.json'), store, problemStore)
   const componentStore = loadComponents(path.join(content, 'components.json'))
+  // the solutions (API-DESIGN 3.1.2) load like the API's server.js does; a checkout from before the feature has no such folder, and the harness then simply has no solution route
+  // (the page answers 404 there), so an older API_DIR still starts
+  let solutionStore
+  const solutionsDir = path.join(content, 'solutions')
+  if (existsSync(solutionsDir)) {
+    const { loadSolutions } = require(path.join(backend, 'services/solutionStore.js'))
+    solutionStore = loadSolutions(solutionsDir, problemStore, componentStore.lookup)
+  }
   // WHY opt-in (JUDGE_SOCKET): Submit needs a judge-runner on a Unix socket (API's judge/runner/main.js); without one the
   // harness stays as it was, with no submissions routes, so the contract test and plain page work need nothing extra
   let judgeStore, submissionQueue
@@ -64,6 +73,7 @@ export const startHarness = async ({ port = 4000 } = {}) => {
   if (submissionQueue) await submissionQueue.start()
   const app = createApp({
     judgeStore,
+    solutionStore,
     submissionQueue,
     store,
     problemStore,

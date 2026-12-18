@@ -21,6 +21,8 @@ export const useWorkspace = ({ slug, user, catalog }) => {
   const [files, setFilesState] = useState(emptyFiles)
   const [status, setStatus] = useState({ state: 'saved', message: '' })
   const [conflict, setConflict] = useState(null)
+  // true once "Copy to Canvas" has run on this problem and until Start over (API-DESIGN 3.1.2): Submit sends it so an Accepted of a copied design is marked as such
+  const [fromSolution, setFromSolution] = useState(false)
   // everything the callbacks need lives in one mutable object per (slug, user), so a late answer from an earlier page
   // can never write into a newer one (each effect run makes a new `ctx` and the old one is disposed)
   const ctxRef = useRef(null)
@@ -37,6 +39,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       edited: { canvas: false, answer: false, files: false },
       versions: { canvas: 0, answer: 0, files: 0 },
       bases: { canvas: '', answer: '', files: '' },
+      fromSolution: false,
       retry: null,
       attempts: 0,
       dead: false,
@@ -64,6 +67,9 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       ctx.edited = merged.edited
       ctx.versions = merged.versions
       ctx.bases = merged.bases
+      // the honest mark is the account's own: a signed-out draft never has it (the solution needs sign-in) and it is not laid over by one
+      ctx.fromSolution = Boolean(account && account.fromSolution)
+      setFromSolution(ctx.fromSolution)
 
       const serializers = { canvas: (doc) => fingerprint(doc, catalog), answer: (t) => t, files: filesFingerprint }
       ctx.serializers = serializers
@@ -83,6 +89,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
           canvasBase: ctx.bases.canvas,
           answerBase: ctx.bases.answer,
           filesBase: ctx.bases.files,
+          fromSolution: ctx.fromSolution,
         }, !userId)
       }
       ctx.persist = persist
@@ -357,6 +364,16 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     if (ctx.saver) ctx.saver.edit('files', next)
   }, [])
 
+  // "Copy to Canvas" ran: the flag goes into the stored record at once (like any edit), and stays until Start over. Why it never turns off by itself: the reader has seen the solution,
+  // and editing the copy afterwards does not undo that
+  const markFromSolution = useCallback(() => {
+    const ctx = ctxRef.current
+    if (!ctx || ctx.dead || !ctx.persist || ctx.fromSolution) return
+    ctx.fromSolution = true
+    setFromSolution(true)
+    ctx.persist()
+  }, [])
+
   // ---- the person's choice after a conflict: it applies only to the halves that are in conflict ----
   const resolveConflict = useCallback(
     (choice) => {
@@ -403,6 +420,9 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     ctx.edited = { canvas: false, answer: false, files: false }
     ctx.versions = { canvas: 0, answer: 0, files: 0 }
     ctx.bases = { canvas: '', answer: '', files: '' }
+    // starting over from the starting design is the one thing that clears the honest mark
+    ctx.fromSolution = false
+    setFromSolution(false)
     const blank = emptyDoc()
     ctx.canvas = blank
     ctx.answer = ''
@@ -420,5 +440,5 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     return ctx && ctx.saver ? ctx.saver.flush() : Promise.resolve()
   }, [])
 
-  return { phase, canvas, answer, files, setCanvas, setAnswer, setFiles, status, conflict, resolveConflict, startOver, saveNow, signedIn: Boolean(userId) }
+  return { phase, canvas, answer, files, setCanvas, setAnswer, setFiles, status, conflict, resolveConflict, startOver, saveNow, fromSolution, markFromSolution, signedIn: Boolean(userId) }
 }

@@ -21,6 +21,14 @@ const Celebration = () => (
   </div>
 )
 
+// An Accepted of a design copied from the solution: said plainly, with what it means for the marks, and never as the celebration
+const Assisted = () => (
+  <div className="note assisted" role="status" data-testid="assisted-note">
+    <strong>Accepted. Solved with solution.</strong>
+    <span className="muted small"> It does not count toward your streak or as a clean solve. Start over and solve it yourself to earn that.</span>
+  </div>
+)
+
 export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile, catalog = null }) => {
   if (!signedIn) return <p className="muted">Sign in to submit. Run works without an account.</p>
   if (state.phase === 'idle') return <p className="muted">Submit your design to see the judge's verdict here.</p>
@@ -28,7 +36,7 @@ export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile, c
   if (state.phase === 'error') return <p className="error" role="alert" data-testid="submit-error">{state.message}</p>
   return (
     <>
-      {state.first && <Celebration />}
+      {state.submission.solvedWithSolution ? <Assisted /> : state.first && <Celebration />}
       <TestResult run={{ phase: 'done', result: state.submission }} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted catalog={catalog} />
     </>
   )

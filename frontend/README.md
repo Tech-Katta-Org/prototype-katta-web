@@ -59,7 +59,7 @@ Sign-in then uses Google's own button; the client id comes from `GET /v1/auth/co
 | Learn `/learn/:section` | nothing of their own: it reads the shared lists and progress above |
 | Home `/home`, Problems `/problems` | the shared lists and progress above, plus (signed in) `GET /v1/me/profile-stats` and `GET /v1/me/activity` for the right column; filters, sort and paging happen in the browser and live in the URL query |
 | Article `/learn/:section/:slug` | `GET /v1/articles/:slug`; related titles from the shared list; `PUT` / `DELETE /v1/me/progress/articles/:slug`. The old `/articles` and `/articles/:slug` redirect here (client-side, no request) |
-| Problem `/problems/:slug` | `GET /v1/problems/:slug`, `GET /v1/components` (once per page load), the drawer's `GET /v1/problems` (once); `POST /v1/simulate` on Run; signed in: `GET /v1/me/progress/problems/:slug`, `PUT`/`DELETE` of it, and the workspace routes below |
+| Problem `/problems/:slug` | `GET /v1/problems/:slug`, `GET /v1/components` (once per page load), the drawer's `GET /v1/problems` (once); `POST /v1/simulate` on Run; signed in: `GET /v1/me/progress/problems/:slug`, `PUT`/`DELETE` of it, and the workspace routes below; the Solution tab (when opened and unlocked): `GET /v1/problems/:slug/solution`; Submit sends `fromSolution` |
 | Profile `/profile` | `GET /v1/me/profile-stats`, `GET /v1/me/activity?year=&tz=` (year change re-reads the calendar only); the shared lists and progress above |
 | Account `/account` | `DELETE /v1/me` with the typed phrase |
 
