@@ -26,20 +26,22 @@ const flashField = StateField.define({
   provide: (f) => EditorView.decorations.from(f),
 })
 
-// The colours come from CSS (the .tok-* classes and the --* tokens), so the light and dark themes need no second editor theme.
+// The colours come from CSS (the .tok-* classes and the --code-* tokens), so the light and dark themes need no second editor theme.
+// why --code-*: tech.katta.cc draws every code block dark in both themes (#16151C ground, #ECE9F5 text), so the editor is the same dark surface in the
+// light theme too, instead of a card-coloured field that flips with the page.
 const theme = EditorView.theme({
   // the size is the reader's setting (Settings, F6), passed to the host as a CSS variable, so a change needs no editor rebuild and no reconfigure
-  '&': { height: '100%', fontSize: 'var(--code-size, 13px)', backgroundColor: 'var(--card)', color: 'var(--ink)' },
+  '&': { height: '100%', fontSize: 'var(--code-size, 13px)', backgroundColor: 'var(--code-bg)', color: 'var(--code-ink)' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.55', overflow: 'auto' },
-  '.cm-content': { caretColor: 'var(--ink)', padding: '8px 0' },
-  '.cm-gutters': { backgroundColor: 'var(--sunken)', color: 'var(--ink-3)', border: 'none', borderRight: '1px solid var(--line)' },
-  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--accent) 7%, transparent)' },
-  '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--accent) 12%, transparent)', color: 'var(--ink)' },
+  '.cm-content': { caretColor: 'var(--code-ink)', padding: '8px 0' },
+  '.cm-gutters': { backgroundColor: 'var(--code-gutter)', color: 'var(--code-mute)', border: 'none', borderRight: '1px solid var(--code-line)' },
+  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--code-ink) 6%, transparent)' },
+  '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--code-ink) 10%, transparent)', color: 'var(--code-ink)' },
   '&.cm-focused': { outline: '2px solid var(--accent)', outlineOffset: '-2px' },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--accent) 28%, transparent)' },
-  '.cm-tooltip': { backgroundColor: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line-2)', borderRadius: '8px' },
-  '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--accent-soft)', color: 'var(--ink)' },
-  '.cm-panels': { backgroundColor: 'var(--sunken)', color: 'var(--ink)' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--sky) 35%, transparent)' },
+  '.cm-tooltip': { backgroundColor: 'var(--code-gutter)', color: 'var(--code-ink)', border: '1px solid var(--code-line)', borderRadius: '8px' },
+  '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'color-mix(in srgb, var(--sky) 22%, var(--code-gutter))', color: 'var(--code-ink)' },
+  '.cm-panels': { backgroundColor: 'var(--code-gutter)', color: 'var(--code-ink)' },
   '.cm-flash': { backgroundColor: 'color-mix(in srgb, var(--warn-fill) 35%, transparent)' },
 })
 

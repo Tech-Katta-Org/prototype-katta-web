@@ -22,9 +22,11 @@
 .top-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); }
 .icon-btn:hover { color: var(--ink); border-color: var(--line-2); }
-.search-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font-size: 14px; }
+/* why: production's search field is a card-coloured pill with the stronger --line-2 edge, so it reads as a field and not as a ghost button */
+.search-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); font-size: 14px; }
 .search-btn:hover { color: var(--ink); border-color: var(--line-2); }
-kbd { font: 400 12px/1 var(--mono); padding: 3px 6px; border-radius: 6px; background: var(--sunken); color: var(--ink-3); }
+/* why: production draws the shortcut hint as plain ink text with no chip behind it */
+kbd { font: 400 12px/1 var(--mono); padding: 3px 6px; border-radius: 6px; background: transparent; color: var(--ink-3); }
 .auth { display: flex; align-items: center; gap: 8px; }
 .user-btn { gap: 8px; padding: 0 10px; }
 .avatar.initial { display: inline-grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; font-weight: 700; }
@@ -42,7 +44,7 @@ kbd { font: 400 12px/1 var(--mono); padding: 3px 6px; border-radius: 6px; backgr
 /* ---------- sidebar (from 761 px; below that the tab bar replaces it) ---------- */
 .side { display: none; }
 @media (min-width: 761px) {
-  .shell.has-side .side { position: fixed; z-index: 25; top: calc(var(--head-h) + env(safe-area-inset-top)); bottom: 0; left: 0; width: var(--side-w); display: flex; flex-direction: column; padding: 12px 10px; border-right: 1px solid var(--line); background: var(--page-fade); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: width .25s var(--out); }
+  .shell.has-side .side { position: fixed; z-index: 25; top: calc(var(--head-h) + env(safe-area-inset-top)); bottom: 0; left: 0; width: var(--side-w); display: flex; flex-direction: column; padding: 12px 10px; border-right: 1px solid var(--line); background: var(--page); transition: width .25s var(--out); } /* why: production's sidebar is the solid page colour, not a see-through blur */
   .shell.has-side main { margin-left: var(--side-w); transition: margin-left .25s var(--out); }
   .shell.rail { --side-w: 56px; }
 }
@@ -57,7 +59,7 @@ kbd { font: 400 12px/1 var(--mono); padding: 3px 6px; border-radius: 6px; backgr
 .side-row:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); text-decoration: none; }
 .side-row.on { color: var(--ink); background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .cnt { margin-left: auto; font: 400 12px var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.sq { display: inline-block; width: 12px; height: 12px; margin: 0 3px; flex: none; border-radius: 4px; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 12%, transparent); }
+.sq { display: inline-block; width: 12px; height: 12px; margin: 0 3px; flex: none; border-radius: 4px; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-pastel) 12%, transparent); }
 .side-head { margin: 16px 12px 6px; font: 400 12px var(--mono); color: var(--ink-3); }
 .side-foot { padding-top: 8px; border-top: 1px solid var(--line); }
 .side-fold { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: var(--ink-3); font-size: 14px; font-weight: 600; }

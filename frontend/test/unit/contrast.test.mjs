@@ -32,6 +32,14 @@ const PAIRS = [
   ['accent', 'page'], ['accent-ink', 'page'], ['accent-ink', 'card'], ['accent-ink', 'accent-soft'], ['on-accent', 'accent'], ['on-accent', 'accent-ink'],
   ['alert', 'page'], ['alert', 'card'], ['alert', 'alert-soft'],
   ['on-alert', 'alert'], ['on-ok', 'ok'],
+  // why these were added with the move to tech.katta.cc's colours: the primary button is page-coloured text on an ink fill (so ink and page swap roles),
+  // the problem page dims captions to --mute, code is a dark block in both themes with pastel syntax colours, the tap cue's red is used as text,
+  // and part cards print --on-pastel on every pastel fill except the dark theme's mist (a known grey-on-grey, not listed)
+  ['page', 'ink'], ['mute', 'card'], ['mute', 'sunken'], ['mute', 'page'],
+  ['code-ink', 'code-bg'], ['code-mute', 'code-bg'], ['code-mute', 'code-gutter'], ['code-ink', 'code-gutter'],
+  ['code-kw', 'code-bg'], ['code-str', 'code-bg'], ['code-num', 'code-bg'], ['code-fn', 'code-bg'], ['code-def', 'code-bg'],
+  ['beacon-ink', 'page'],
+  ['on-pastel', 'sky'], ['on-pastel', 'lilac'], ['on-pastel', 'peach'], ['on-pastel', 'mint'], ['on-pastel', 'lemon'], ['on-pastel', 'rose'], ['on-pastel', 'lime'],
   ['warn', 'page'], ['warn', 'warn-soft'], ['ok', 'page'], ['ok', 'card'], ['ok', 'ok-soft'],
 ]
 

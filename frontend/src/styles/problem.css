@@ -2,8 +2,14 @@
    Where the dividers sit is not here: layout.js turns the stored layout into grid tracks and the page writes them inline, so this file holds only looks and
    the rules that do not depend on the tracks. Colours are tokens only. */
 
-/* the grey gutter is the page itself; the cards sit on it */
-.problem-page { height: 100%; display: flex; flex-direction: column; position: relative; background: var(--sunken); }
+/* why: the problem page has no counterpart on the marketing pages, so it takes tech.katta.cc's solve/lab page colours (src/theme/look-3d.css):
+   the accent is SKY here (selection, focus, the open tab's bar, dividers on hover, canvas handles), in its text-safe shade on light (--sky-edge)
+   and the bright fill on dark; secondary text is the muted grey (#5C5869 / #ABA6BC, not full ink) so counts and captions step back from the
+   problem text; panels are the more opaque glass (.92) because they sit on a busy canvas. The primary button stays ink-on-page (below). */
+.problem-page { --accent: var(--sky-edge); --accent-ink: var(--sky-edge); --accent-soft: color-mix(in srgb, var(--sky) 22%, var(--card)); --on-accent: var(--page); --ink-3: var(--mute); --glass-bg: rgba(255, 255, 255, .92); }
+[data-theme="dark"] .problem-page { --accent: var(--sky); --accent-ink: var(--sky); --glass-bg: rgba(22, 21, 30, .92); }
+/* the gutter is the page colour with the canvas's dot grid, as on production (it floats the glass cards over the grid) */
+.problem-page { height: 100%; display: flex; flex-direction: column; position: relative; background: var(--page) radial-gradient(var(--line-2) 1px, transparent 1px) 0 0 / 22px 22px; }
 .problem-page [hidden] { display: none !important; } /* the fold and tab switches use the attribute, and the flex rules below would otherwise override it */
 .is-hidden { display: none !important; }
 
@@ -15,13 +21,15 @@
 .topbar-list { gap: 6px; }
 .icon-btn.sm { width: 32px; height: 32px; }
 .icon-btn:disabled { opacity: .4; cursor: default; }
-.btn.submit:not(:disabled) { background: var(--ok); border-color: var(--ok); color: var(--on-ok); } /* green: the one step that counts (4.2) */
-.btn.submit:not(:disabled):hover { background: var(--ok); border-color: var(--ok); }
+/* why: production's Submit is the page's one ink-filled button (ink on page), not green: green is kept for results (passed tests, solved marks), so a pass means something */
+.btn.submit:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.btn.submit:not(:disabled):hover { background: var(--ink); border-color: var(--ink); opacity: .88; }
 
 /* ---------- the three panels ---------- */
 .split { flex: 1; min-height: 0; margin: 0 8px 8px; display: grid; grid-template-rows: minmax(0, 1fr); }
 .right-col { grid-column: 3; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* why: the cards are production's glass (translucent, bright edge, top highlight, soft long shadow) over the grid */
+.panel { background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .panel-problem { grid-column: 1; grid-row: 1; }
 .panel-design { grid-row: 1; }
 .panel-console { grid-row: 3; }
@@ -106,7 +114,7 @@
 .result .t-failed { color: var(--alert); }
 .result .failed { border-left: 3px solid var(--alert-fill); padding-left: 10px; }
 .result .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.result .out { margin: 0; padding: 6px 8px; background: var(--sunken); border-radius: 6px; font-family: var(--mono); font-size: 0.8rem; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.result .out { margin: 0; padding: 6px 8px; background: var(--sunken); color: var(--ink); /* why: the generic pre is code-coloured (light text), which would vanish on this light panel */ border-radius: 6px; font-family: var(--mono); font-size: 0.8rem; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .result .fl.differs { background: var(--alert-soft); color: var(--alert); display: block; }
 .result .fl.differs::before { content: '≠ '; }
 .result .k { color: var(--ink-3); }
@@ -249,7 +257,7 @@
 .node.k-queue, .node.k-kafka, .thumb.k-queue, .thumb.k-kafka { --fill: var(--lemon); --edge: var(--lemon-edge); }
 .node .node-box { fill: var(--fill, var(--sunken)); stroke: var(--edge, var(--ink-3)); }
 /* the part's text sits on a pastel in both themes, so it uses the dark ink the pastels were chosen for */
-.node .node-title, .node .node-sub, .node .node-run { fill: #1B1A22; }
+.node .node-title, .node .node-sub, .node .node-run { fill: var(--on-pastel); }
 .node .node-sub { opacity: .75; }
 .node.status-ok .node-box, .node.status-hot .node-box, .node.status-overloaded .node-box { fill: var(--fill, var(--sunken)); } /* a status shows in the outline, so the card keeps its kind's colour and its text stays readable */
 .node.status-ok .node-box { stroke: var(--ok-fill); stroke-width: 0.3; }
@@ -295,13 +303,15 @@
 .file-status .warn { color: var(--warn); }
 
 /* the colours of the syntax classes (@lezer/highlight's classHighlighter) follow the theme through the tokens, so dark needs no second set */
-.tok-keyword, .tok-bool, .tok-null, .tok-operatorKeyword { color: var(--accent-ink); font-weight: 600; }
-.tok-string, .tok-string2 { color: var(--ok); }
-.tok-number { color: var(--warn); }
-.tok-comment { color: var(--ink-3); font-style: italic; }
-.tok-meta, .tok-definition.tok-variableName { color: var(--lilac-edge); }
-.tok-function.tok-variableName, .tok-function.tok-propertyName { color: var(--accent-ink); }
-.tok-propertyName { color: var(--ink-2); }
+/* why: code is a dark block in both themes on production, so the syntax colours come from the --code-* set (bright pastels on #16151C), not from the
+   theme's ink/ok/warn, which flip with the theme and would be dark-on-dark here */
+.tok-keyword, .tok-bool, .tok-null, .tok-operatorKeyword { color: var(--code-kw); font-weight: 600; }
+.tok-string, .tok-string2 { color: var(--code-str); }
+.tok-number { color: var(--code-num); }
+.tok-comment { color: var(--code-mute); font-style: italic; }
+.tok-meta, .tok-definition.tok-variableName { color: var(--code-def); }
+.tok-function.tok-variableName, .tok-function.tok-propertyName { color: var(--code-fn); }
+.tok-propertyName { color: var(--code-ink); }
 
 /* the contract table in the description: a function no service file defines yet is red, and turns normal as soon as one does */
 .contract { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 16px; }

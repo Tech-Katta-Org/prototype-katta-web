@@ -280,7 +280,8 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
           <path d="M 5 0 L 0 0 0 5" fill="none" stroke="var(--grid)" strokeWidth="0.05" />
         </pattern>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="1" markerHeight="1" markerUnits="userSpaceOnUse" orient="auto">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a9bb0" />
+          {/* why: style, not the fill attribute: var() is only honoured in CSS, and the arrowhead must be the muted ink that edges use so a line and its head match in both themes */}
+          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--mute)' }} />
         </marker>
       </defs>
       {view && (
