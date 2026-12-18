@@ -12,6 +12,26 @@ export const lerp = (a, b, k) => a + (b - a) * k
 export const CAM_RATE = 24
 export const STATE_RATE = 24
 
+// How tightly the story's own progress (the words, the step, the strip) follows the scroll position. The browser moves the page in notches of a mouse wheel;
+// the words used to jump a notch at a time while the 3D beside them glided. About 75 ms to close 90% hides the notches and is not a lag the eye reads.
+export const SCROLL_RATE = 30
+
+// One step of critically damped easing toward a target: frame-rate independent (the same wall-clock time closes the same share of the gap at 30 and 144 fps),
+// and it can never overshoot, so the story never runs past where the reader has scrolled. rate Infinity (reduced motion) lands on the target at once.
+export const damp = (cur, target, dt, rate) => target + (cur - target) * Math.exp(-rate * Math.max(0, dt))
+
+// Wraps a callback so it runs only when the value changes. The scroll loop calls this every frame with the step; React must hear about it only when it differs
+// (a state update per scroll frame would re-render the page 60 times a second).
+export const onChange = (initial, fn) => {
+  let last = initial
+  return (v) => {
+    if (v !== last) {
+      last = v
+      fn(v)
+    }
+  }
+}
+
 // The camera between two shots, field by field.
 export const lerpCam = (a, b, k) => ({
   t: [lerp(a.t[0], b.t[0], k), lerp(a.t[1], b.t[1], k)],

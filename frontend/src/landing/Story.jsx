@@ -11,7 +11,7 @@ import { ViewSwitch } from '../world/ViewSwitch.jsx'
 import { useLazyWorld } from '../world/useLazyWorld.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { LEGEND, pastelOf } from '../world/palette.js'
-import { CAM_RATE, STATE_RATE, camsFor, clamp, ease, lerpCam, progressOf, revealFor, stepAt, unionOf } from './story.js'
+import { CAM_RATE, SCROLL_RATE, STATE_RATE, camsFor, clamp, damp, ease, lerpCam, onChange, progressOf, revealFor, stepAt, unionOf } from './story.js'
 import { NAMES, STEPS, highlightState } from './system.js'
 import { PartCard } from './PartCard.jsx'
 import { TapRing } from './TapRing.jsx'
@@ -43,6 +43,8 @@ export const Story = () => {
   const { articles } = useContent()
   const { world, view } = useLazyWorld(hostRef, {
     start: 'scroll',
+    // why: 1.5, not the device's 2 or 3: the full-screen canvas with antialiasing is the costliest thing on the page, and the step from 1.5 to 2 is hard to see on a scene of soft shapes
+    maxDpr: 1.5,
     label: 'A system in 3D: phones, a load balancer, order servers, a topic, a notifier, a cache and the orders database. Tap a part to learn what it does.',
   })
   const [i, setI] = useState(0) // the step the progress strip shows
@@ -90,6 +92,9 @@ export const Story = () => {
     let introRaf = 0
     let lastStep = -1
     let sysKey = ''
+    // why: React is told only when the step or the card changes, never per scroll frame (a render per frame would cost more than the scene itself)
+    const pushStep = onChange(-1, setI)
+    const pushCur = onChange(-1, setCur)
     // style writes only when the value changed: an unchanged custom property still makes the browser check what it affects
     const setVar = (el, name, v) => {
       const key = `__${name}`
@@ -111,13 +116,13 @@ export const Story = () => {
       tops = els.map((el) => el.getBoundingClientRect().top + window.scrollY)
       storyEnd = root.getBoundingClientRect().bottom + window.scrollY
     }
-    const update = () => {
-      raf = 0
+    // `y` is the eased scroll position (see frame below), not window.scrollY: everything the reader sees follows it
+    const update = (y) => {
       if (!tops) measure()
-      const { i: n, a, t } = stepAt(tops, window.scrollY, window.innerHeight)
+      const { i: n, a, t } = stepAt(tops, y, window.innerHeight)
       root.classList.toggle('at-hero', n === 0)
       // below the story the 2D / 3D button has nothing to switch, so it steps aside once the story's end is above the middle of the screen
-      root.classList.toggle('past', window.scrollY + window.innerHeight * 0.5 > storyEnd)
+      root.classList.toggle('past', y + window.innerHeight * 0.5 > storyEnd)
       // the words: the incoming ones rise as you scroll (--t), the outgoing ones lift away and fade (--o); both follow the scroll, both ways
       els.forEach((el, k) => {
         if (k === 0) return
@@ -163,14 +168,26 @@ export const Story = () => {
         setVar(stage, '--read', '0')
       }
       const frac = progressOf(n, a, t)
-      if (n !== lastStep) {
-        lastStep = n
-        setI(n)
-      }
-      setCur(Math.max(0, Math.min(LAST, Math.round(frac))))
+      lastStep = n
+      pushStep(n)
+      pushCur(Math.max(0, Math.min(LAST, Math.round(frac))))
+    }
+    // why: the one loop of the story. It chases the real scroll position with an ease, redraws, and stops itself once it has arrived, so a page at rest costs
+    // nothing. Reduced motion lands on the position at once (no easing, as for the 3D). Passive scroll listener, one read of scrollY per frame, no layout reads.
+    let eased = window.scrollY
+    let lastT = 0
+    const frame = (now) => {
+      raf = 0
+      const target = window.scrollY
+      const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60
+      lastT = now
+      eased = reduced ? target : Math.abs(target - eased) < 0.4 ? target : damp(eased, target, dt, SCROLL_RATE)
+      update(eased)
+      if (eased !== target) raf = requestAnimationFrame(frame)
+      else lastT = 0
     }
     const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update)
+      if (!raf) raf = requestAnimationFrame(frame)
     }
     updateRef.current = onScroll
     const onResize = () => {
@@ -216,7 +233,7 @@ export const Story = () => {
       tick(t0)
     }
     world.onReady(intro)
-    update()
+    update(eased)
     return () => {
       cancelAnimationFrame(raf)
       cancelAnimationFrame(introRaf)

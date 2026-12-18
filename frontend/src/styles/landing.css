@@ -30,7 +30,8 @@
    are not dimmed (they are hidden on the words' side by the engine's `avoid`), so a question pinned to a part stays legible */
 .world-host canvas, .poster-pic, .fig-stage { -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--side, 0))) 0 30%, #000 52%); mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--side, 0))) 0 30%, #000 52%);
   opacity: calc(1 - var(--read) * .45); filter: saturate(calc(1 - var(--read) * .35)); }
-.overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* why: contain layout and paint: the 3D labels are rewritten every frame, and this keeps those writes from making the browser re-check anything outside the stage */
+.overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: layout paint; }
 
 .step { position: relative; z-index: 1; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 120px var(--gut); }
 .step > * { max-width: 470px; }
@@ -46,7 +47,8 @@
 .step.scrub > .pin { max-width: none; position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 110px var(--gut) 90px; }
 .step.scrub:not(.live) .pin { pointer-events: none; }
 /* --t is the words coming in (0..1), --o going out; both follow the scroll, so scrolling back plays them backwards */
-.step.scrub .card { max-width: 470px; opacity: calc(var(--t, 0) * (1 - var(--o, 0))); transform: translateY(calc((1 - var(--t, 0)) * 48px - var(--o, 0) * 48px)); }
+/* why: will-change gives the card its own layer, so the opacity and transform the scroll changes every frame move that layer and do not repaint the words (they are only transform and opacity) */
+.step.scrub .card { max-width: 470px; opacity: calc(var(--t, 0) * (1 - var(--o, 0))); transform: translateY(calc((1 - var(--t, 0)) * 48px - var(--o, 0) * 48px)); will-change: transform, opacity; }
 .card .lead { color: var(--ink); }
 
 .progress { position: absolute; right: max(14px, calc(var(--gut) - 90px)); top: 50%; translate: 0 -50%; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 10px; color: var(--ink-2); font-size: 12px; }
@@ -64,7 +66,8 @@
 .eh-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--beacon); flex: none; }
 .eh-dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--beacon); animation: eh-pulse 1.6s var(--out) infinite; }
 @keyframes eh-pulse { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
-.tap-ring { position: fixed; z-index: 4; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none; border: 2px solid #fff; background: var(--beacon); box-shadow: 0 0 0 4px color-mix(in srgb, var(--beacon) 35%, transparent), 0 0 18px color-mix(in srgb, var(--beacon) 60%, transparent), 0 4px 14px rgb(0 0 0 / .35); transition: opacity .2s; }
+/* why: the ring is moved every frame by transform alone (TapRing.jsx): it sits at 0 0 with a layer of its own, so moving it never changes layout or repaints */
+.tap-ring { position: fixed; left: 0; top: 0; z-index: 4; width: 26px; height: 26px; margin: -13px 0 0 -13px; will-change: transform; border-radius: 50%; pointer-events: none; border: 2px solid #fff; background: var(--beacon); box-shadow: 0 0 0 4px color-mix(in srgb, var(--beacon) 35%, transparent), 0 0 18px color-mix(in srgb, var(--beacon) 60%, transparent), 0 4px 14px rgb(0 0 0 / .35); transition: opacity .2s; }
 .tap-ring::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 2px solid var(--beacon); animation: eh-pulse 1.8s var(--out) infinite; }
 
 .legend { list-style: none; display: grid; grid-template-columns: repeat(3, auto); gap: 10px 18px; margin: 6px 0 0; padding: 0; width: fit-content; font-size: 14px; font-weight: 600; }
@@ -127,6 +130,10 @@
 .pc-now .mono { display: block; margin-bottom: 2px; font-size: 11px; color: var(--ink-3); text-transform: uppercase; }
 .pc-go { display: inline-block; margin-top: 4px; font-weight: 600; font-size: 14px; color: var(--accent-ink); }
 
+/* why: the engine's own contract (world.js markLite): from quality level 1 the page drops its frosted glass, because a blur over a canvas that changes every frame is
+   re-computed every frame. The class existed but nothing used it; the fill stays, only the blur goes */
+.lite .p3, .lite .explore-hint { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
 /* ---------- the sections below the story ---------- */
 .landing { display: block; }
 .land-sec { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 72px 24px 8px; }
@@ -134,6 +141,8 @@
 
 /* the canvas glimpse: a still, framed copy of the problem page */
 .glimpse-wrap { margin-top: 26px; }
+/* why: the room of the 2D / 3D button (34px high plus its 12px margin), kept before the button exists so nothing below the card moves when it appears */
+.gl-switch { min-height: 46px; }
 .glimpse { display: block; border: 1px solid var(--line-2); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: var(--shadow-lg); color: inherit; text-decoration: none; }
 .glimpse:hover { border-color: var(--accent); text-decoration: none; }
 .gl-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -177,7 +186,7 @@ a.inside-card:hover { border-color: var(--acc); text-decoration: none; }
   .explore-hint { margin-top: 14px; padding: 8px 14px; font-size: 13px; }
   .step.scrub { height: 120svh; padding: 0; }
   .step.scrub > .pin { justify-content: flex-end; padding: 0 12px calc(max(16px, env(safe-area-inset-bottom)) + 88px); }
-  .step.scrub .card { max-width: none; padding: 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .step.scrub .card { max-width: none; padding: 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); /* why: no backdrop blur here: the fill is 90% opaque, so the blur was invisible, but it re-blurred the moving 3D scene behind every card on every scroll frame (the card fades and moves with the scroll) */ }
   .step.scrub .card .headline { font-size: clamp(24px, 7vw, 32px); }
   .step.scrub .card .lead { font-size: 15px; margin: 0 0 8px; }
   .progress { display: none; }
@@ -189,8 +198,10 @@ a.inside-card:hover { border-color: var(--acc); text-decoration: none; }
   .fig-stage { place-items: start; align-content: start; padding: 72px 12px 0; }
   .at-hero .fig-stage { align-content: end; padding: 0 12px 20svh; }
   /* the chapters' cards fill the bottom, so the switch sits at the top (under the header); on the opening, which has the scene at the bottom, it sits there */
-  .view-switch.pin { top: calc(var(--head-h) + env(safe-area-inset-top) + 8px); bottom: auto; right: 12px; }
-  .at-hero .view-switch.pin { top: auto; bottom: 96px; }
+  /* why: the switch moves between the top (under the header) and the bottom (on the opening) by transform, from one fixed anchor at top 0: switching top / bottom on the class
+     change is a layout change, which the browser counts as a layout shift (the page's last one); a transform is not, and 100% is the switch's own height, so it needs no measuring */
+  .view-switch.pin { top: 0; bottom: auto; right: 12px; transform: translateY(calc(var(--head-h) + env(safe-area-inset-top) + 8px)); }
+  .at-hero .view-switch.pin { transform: translateY(calc(100svh - 96px - 100%)); }
   .part-card { width: auto; }
   .gl-bar .gl-run { display: none; }
   .p3 { font-size: 12px; padding: 4px 8px 4px 6px; }
