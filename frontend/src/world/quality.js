@@ -34,7 +34,11 @@ export const judge = (w, avg, quality, sinceChange) => {
   return null
 }
 
-// The level a device starts at when nothing is remembered: a phone with few cores or little memory (or Data Saver on) starts light, so its
-// first seconds are smooth, and the watchdog moves it from there. `nav` is injected so the rule is testable.
-export const startQuality = (nav) => ((nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4 || (nav.connection && nav.connection.saveData) ? 1 : 0)
+// The level a device starts at when nothing is remembered, so its first seconds are smooth and the watchdog moves it from there.
+// A device with 4 cores or fewer starts at level 2 (no shadows, the heaviest effect, and a pixel ratio of 1.25), because the 2D fallback would
+// cost the reader the scene; little memory or Data Saver start at level 1 (lighter shadows). `nav` is injected so the rule is testable.
+export const startQuality = (nav) => {
+  if ((nav.hardwareConcurrency || 8) <= 4) return 2
+  return (nav.deviceMemory || 8) <= 4 || (nav.connection && nav.connection.saveData) ? 1 : 0
+}
 

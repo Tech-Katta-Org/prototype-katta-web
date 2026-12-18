@@ -60,9 +60,11 @@ test('at the lowest level only eight readings step up, and it never steps down f
 })
 
 // why: a weak phone should start light so its first seconds are smooth, and a strong device should not start light
-test('a phone with few cores, little memory or Data Saver starts at level 1', () => {
+test('a phone with few cores starts without shadows, and little memory or Data Saver starts at level 1', () => {
   assert.equal(startQuality({ hardwareConcurrency: 8, deviceMemory: 8 }), 0)
-  assert.equal(startQuality({ hardwareConcurrency: 4 }), 1)
+  // 4 cores or fewer is a weak device: the heavy shadows are off from the first frame, not after two slow readings
+  assert.equal(startQuality({ hardwareConcurrency: 4 }), 2)
+  assert.equal(startQuality({ hardwareConcurrency: 2, deviceMemory: 8 }), 2)
   assert.equal(startQuality({ deviceMemory: 2 }), 1)
   assert.equal(startQuality({ connection: { saveData: true } }), 1)
   assert.equal(startQuality({}), 0)

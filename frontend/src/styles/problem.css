@@ -15,7 +15,7 @@
 .topbar-list { gap: 6px; }
 .icon-btn.sm { width: 32px; height: 32px; }
 .icon-btn:disabled { opacity: .4; cursor: default; }
-.btn.submit:not(:disabled) { background: var(--ok-fill); border-color: var(--ok-fill); color: #fff; } /* green: the one step that counts (4.2) */
+.btn.submit:not(:disabled) { background: var(--ok); border-color: var(--ok); color: var(--on-ok); } /* green: the one step that counts (4.2) */
 .btn.submit:not(:disabled):hover { background: var(--ok); border-color: var(--ok); }
 
 /* ---------- the three panels ---------- */
@@ -222,7 +222,8 @@
 .comp-row { flex-direction: row; align-items: center; gap: 8px; }
 .comp-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 /* the + that adds a part without a drag: small and quiet until the row is hovered or focused, but always in the tab order and always there on a touch screen (no hover) */
-.comp-add { flex: none; font-size: 18px; line-height: 1; opacity: .55; }
+/* .75, not .55: at .55 the + fell under 3:1 against the light panel; it is quiet until hovered, not faint */
+.comp-add { flex: none; font-size: 18px; line-height: 1; opacity: .75; }
 .comp-row:hover .comp-add, .comp-add:focus-visible { opacity: 1; }
 @media (hover: none) { .comp-add { opacity: 1; } }
 /* folded to icons there is no room for it; unfolding the list brings it back. The icon itself is the add button then (Sidebar.jsx), so it shows it is one */

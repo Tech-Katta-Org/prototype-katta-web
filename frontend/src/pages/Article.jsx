@@ -42,7 +42,7 @@ const LessonLinks = ({ label, slugs, learn }) =>
 
 // The article page (FRONTEND.md 3.6): reading line, title card, video slot, body, contents rail, lesson bar, footer links.
 export const Article = ({ section, slug }) => {
-  const { data, error, loading } = useAsync(() => api.getArticle(slug), [slug])
+  const { data, error, loading, retry } = useAsync(() => api.getArticle(slug), [slug])
   const { learn, problems } = useContent()
   const { progress, setLocal } = useProgress()
   const [problem, setProblem] = useState('')
@@ -59,9 +59,9 @@ export const Article = ({ section, slug }) => {
     if (a && home && home !== section) navigate(lessonPath(a), { replace: true })
   }, [a, home, section])
 
-  if (loading && !data) return <div className="page narrow"><Loading /></div>
-  if (error && error.status === 404) return <NotFound what="article" />
-  if (error) return <div className="page narrow"><ErrorBox error={error} /></div>
+  if (loading && !data) return <div className="page narrow"><Loading what="Loading the article" rows={8} /></div>
+  if (error && error.status === 404) return <NotFound what="article" to="/learn" toLabel="Browse all articles" />
+  if (error) return <div className="page narrow"><ErrorBox error={error} onRetry={retry} /></div>
 
   const info = learn.bySlug.get(slug) || null
   const meta = sectionById(sectionForType(a.type)) || sectionById(section)

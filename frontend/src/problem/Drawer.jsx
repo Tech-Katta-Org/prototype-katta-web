@@ -7,7 +7,7 @@ import { DifficultyChip, ErrorBox, Loading, Tick } from '../ui.jsx'
 
 export const Drawer = ({ current, onClose }) => {
   // the shared once-per-visit fetch, so opening the drawer on every problem costs one request in total
-  const { data, error, loading } = useAsync(() => loadProblemList(), [])
+  const { data, error, loading, retry } = useAsync(() => loadProblemList(), [])
   const { progress } = useProgress()
 
   // Escape closes it, as people expect from an overlay
@@ -25,8 +25,9 @@ export const Drawer = ({ current, onClose }) => {
           <strong>Problems</strong>
           <button className="btn ghost" onClick={onClose} aria-label="Close">×</button>
         </div>
-        {loading && <Loading />}
-        {error && <ErrorBox error={error} />}
+        {loading && !data && <Loading what="Loading problems" rows={5} />}
+        {error && <ErrorBox error={error} onRetry={retry} />}
+        {data && data.length === 0 && <p className="muted pad">No problems yet.</p>}
         <ul className="rows compact">
           {(data || []).map((p) => (
             <li key={p.slug} className={p.slug === current ? 'current' : ''}>

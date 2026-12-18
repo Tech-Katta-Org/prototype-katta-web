@@ -5,7 +5,7 @@ import { useContent } from '../content.jsx'
 import { useProgress } from '../progress.jsx'
 import { SECTIONS, lessonPath, sectionById, sectionPath, swipeTarget } from '../learn/sections.js'
 import { isNew, splitTitle } from '../learn/order.js'
-import { Loading, ErrorBox } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState } from '../ui.jsx'
 
 // The two-line headline and the lead of each section (copy from tech.katta.cc's learn page, worded for what this API holds)
 const HEAD = {
@@ -93,9 +93,9 @@ export const Articles = ({ section }) => {
       )}
       {/* the swipe area: the lists and what stands in for them; touch-action keeps the vertical scroll the browser's own */}
       <div className="swipe-area" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
-      {articles.loading && !articles.data && <Loading />}
-      {articles.error && <ErrorBox error={articles.error} />}
-      {articles.data && groups.length === 0 && <p className="muted">Nothing here yet.</p>}
+      {articles.loading && !articles.data && <Loading what="Loading articles" rows={6} />}
+      {articles.error && <ErrorBox error={articles.error} onRetry={articles.retry} />}
+      {articles.data && groups.length === 0 && <EmptyState title="Nothing in this section yet.">Articles appear here as they are published. <Link to="/learn">See the other sections</Link>.</EmptyState>}
       {groups.map((g) => (
         <section className="track-block" id={`g-${g.key}`} key={g.key} aria-label={g.label}>
           {groups.length > 1 && <div className="track-head"><h2>{g.label}</h2></div>}

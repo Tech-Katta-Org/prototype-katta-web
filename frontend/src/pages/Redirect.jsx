@@ -22,6 +22,6 @@ export const LegacyArticle = ({ slug }) => {
     const article = articles.data.find((a) => a.slug === slug)
     return article ? <Redirect to={lessonPath(article)} /> : <NotFound what="article" />
   }
-  if (articles.error) return <div className="page narrow"><ErrorBox error={articles.error} /></div>
+  if (articles.error) return <div className="page narrow"><ErrorBox error={articles.error} onRetry={articles.retry} /></div>
   return <div className="page narrow"><Loading /></div>
 }

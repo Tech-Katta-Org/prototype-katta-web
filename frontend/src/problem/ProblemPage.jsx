@@ -500,9 +500,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
 export const ProblemPage = ({ slug }) => {
   const problem = useAsync(() => api.getProblem(slug), [slug])
   const catalog = useAsync(() => loadCatalog(), [])
-  if (problem.error && problem.error.status === 404) return <NotFound what="problem" />
-  if (problem.error) return <div className="page narrow"><ErrorBox error={problem.error} /></div>
-  if (catalog.error) return <div className="page narrow"><ErrorBox error={catalog.error} /></div>
-  if (!problem.data || !catalog.data) return <div className="page narrow"><Loading /></div>
+  if (problem.error && problem.error.status === 404) return <NotFound what="problem" to="/problems" toLabel="Browse all problems" />
+  if (problem.error) return <div className="page narrow"><ErrorBox error={problem.error} onRetry={problem.retry} /></div>
+  if (catalog.error) return <div className="page narrow"><ErrorBox error={catalog.error} onRetry={catalog.retry} /></div>
+  if (!problem.data || !catalog.data) return <div className="page narrow"><Loading what="Opening the problem" rows={6} /></div>
   return <ProblemBody slug={slug} data={problem.data} catalog={catalog.data} />
 }
