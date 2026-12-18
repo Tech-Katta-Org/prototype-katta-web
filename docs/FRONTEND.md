@@ -69,6 +69,7 @@ the pages read the prototype API (`prototype-katta-api`), whose content model di
 | `/problems` | Problems list (§3.7) | `pages/problems.js` |
 | `/problems/:slug` | Problem page (§4) | the layout drawing |
 | `/account` | Account, as built | — |
+| `/profile` | Profile (§3.10), signed in | the owner's request of 2026-12-18: LeetCode's profile layout, in our look |
 
 The old `/articles` and `/articles/:slug` addresses redirect (client-side, with `replace`) to their `/learn`
 addresses, so links already shared keep working. Everything stays under the base `/p/renovate/` (`paths.js`). A
@@ -235,6 +236,34 @@ Geist Mono (self-hosted with `@fontsource-variable`, no Google Fonts request); l
 (sky, lilac, peach, mint, lemon, rose, lime, mist) and the part-kind map (§5.2); wrap 1200 px; pill buttons; mono
 kickers; the two-weight headline. The current dark-only `styles.css` is replaced by these tokens, and the problem page
 uses them too.
+
+### 3.10 Profile (`/profile`)
+
+Owner, 2026-12-18: "a heat map in the profile section just as LeetCode has it", and LeetCode's page layouts (articles apart) with our look and 3D
+touches. Only the layout pattern is taken: no name, art, icons or assets of theirs; colours and type are the site's tokens (§3.9).
+
+- **Signed out:** a short "Sign in to see your profile" with a Sign in button, and the sign-in panel opens by itself. **Loading:** the shared
+  skeleton. Each panel loads and fails on its own (a failed summary leaves the calendar working) with the shared Retry box.
+- **Left column** (264 px, sticks while the right scrolls): the **user card** (the Google picture or the initial, name, "Joined 18 Dec 2026",
+  Account settings) and **Progress**: read / total for the four article sections and solved / total problems, from the shared lists and ticks.
+- **Right column**, top to bottom:
+  1. **Solved:** a ring of solved out of total, split into Easy / Medium / Hard arcs in the difficulty colours, the three counts against their totals,
+     the acceptance rate (a dash before any finished submission) and "Attempting" when there is any.
+  2. **Calendar:** "N submissions in the past year" (or "in 2025"), Active days, Max streak and (past-year view only) Current streak; the **heat map**:
+     week columns (53 for a year, 54 for the rare year that needs it) by 7 rows, Sunday first, month labels over the column holding the 1st, Mon / Wed / Fri
+     labels, five levels from tokens (`--heat-0..4`: 0, 1, 2 to 3, 4 to 6, 7 or more submissions) with a Less / More legend, and a year selector
+     (Past year, then this year back to the join year). Hover, tap or the arrow keys show "N submissions on 18 Dec 2026". An empty year still draws the grid
+     with a line saying so.
+  3. **Recent accepted:** the last 10 accepted submissions, each linking to its problem with the difficulty and "N d ago"; an empty state links to Problems.
+- **Phones (under 860 px):** the columns stack (card, progress, then the panels). The heat map scrolls sideways inside its own box and starts scrolled to
+  the latest week; the page never scrolls sideways.
+- **3D touches:** CSS only: the avatar and the ring tilt toward the pointer, lit squares are raised tiles that lift on hover. Reduced motion flattens them.
+- **Data:** `GET /v1/me/profile-stats` and `GET /v1/me/activity?year=&tz=` (API-DESIGN 3.5). `tz` is the browser's zone
+  (`Intl.DateTimeFormat().resolvedOptions().timeZone`) so a day is the reader's own day; the API lists only days with a submission and the page fills
+  the rest from `from` to `to`. Counts come from the reader's stored submissions, which the API keeps at most 50 per problem, so a very busy history can read low.
+- **Links to it:** the header account menu (Profile, above Account) and the dashboard's progress line ("Your profile →"). The route lights "You".
+- **Code:** `pages/Profile.jsx`, `profile/Heatmap.jsx`, `profile/SolvedRing.jsx`, and `profile/heatmap.js` (the pure grid, level, label, year and key rules,
+  unit-tested in `test/unit/heatmap.test.mjs`).
 
 ## 4. The problem page
 

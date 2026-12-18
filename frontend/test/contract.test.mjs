@@ -197,3 +197,31 @@ t('account deletion needs the phrase and then signs out', async () => {
   assert.equal(await api.deleteAccount('delete my account'), null)
   assert.equal(await api.getMe(), null)
 })
+
+// Intent: the profile page's two reads against the real API: the shapes the page draws, and that a signed-out caller is refused (so the page's redirect to sign-in is the right answer)
+t('profile: activity and profile-stats for a new reader, bad input refused, signed out is 401', async () => {
+  const browser = makeBrowser()
+  asBrowser(browser)
+  await assert.rejects(api.getActivity(), (e) => e.status === 401)
+  await assert.rejects(api.getProfileStats(), (e) => e.status === 401)
+  const { termsVersion } = await api.getAuthConfig()
+  await api.signInWithGoogle('dev:erin', termsVersion)
+
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const a = await api.getActivity({ tz })
+  assert.deepEqual(a.days, [])
+  assert.deepEqual(a.totals, { submissions: 0, activeDays: 0, maxStreak: 0, currentStreak: 0 })
+  assert.match(a.from, /^\d{4}-\d{2}-\d{2}$/)
+  assert.ok(a.to >= a.from)
+  const past = await api.getActivity({ year: '2024', tz: 'UTC' })
+  assert.deepEqual([past.from, past.to], ['2024-01-01', '2024-12-31'])
+  await assert.rejects(api.getActivity({ year: '1999' }), (e) => e.status === 400)
+  await assert.rejects(api.getActivity({ tz: 'Mars/Phobos' }), (e) => e.status === 400)
+
+  const stats = await api.getProfileStats()
+  assert.equal(stats.user.name, 'erin')
+  assert.equal(stats.solved.all.solved, 0)
+  assert.ok(stats.solved.all.total >= 2)
+  assert.deepEqual(stats.acceptance, { accepted: 0, submissions: 0, rate: null })
+  assert.deepEqual(stats.recent, [])
+})

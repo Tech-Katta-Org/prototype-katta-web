@@ -36,6 +36,8 @@ const ProblemPage = retryable(() => loadProblemPage().then((m) => ({ default: m.
 const Article = retryable(() => import('./pages/Article.jsx').then((m) => ({ default: m.Article })))
 const Dashboard = retryable(() => import('./pages/Dashboard.jsx').then((m) => ({ default: m.Dashboard })))
 const Account = retryable(() => import('./pages/Account.jsx').then((m) => ({ default: m.Account })))
+// the profile (heat map, ring, recent list) is its own chunk too: only a signed-in reader who opens it pays for it
+const Profile = retryable(() => import('./pages/Profile.jsx').then((m) => ({ default: m.Profile })))
 
 // what a lazy page shows while its code arrives: the same skeleton the data uses, so the chunk and the data are one loading moment
 const PageFallback = () => <div className="page narrow"><Loading rows={5} /></div>
@@ -55,6 +57,7 @@ const Page = ({ route }) => {
     case 'legacyArticles': return <Redirect to={legacyListTarget(search)} />
     case 'legacyArticle': return <LegacyArticle slug={params.slug} />
     case 'account': return <Account />
+    case 'profile': return <Profile />
     default: return <NotFound />
   }
 }

@@ -51,6 +51,7 @@ const UserMenu = ({ user, signOut }) => {
       </button>
       {open && (
         <div className="menu" role="menu" ref={panelRef} onClick={() => setOpen(false)}>
+          <Link to="/profile" role="menuitem">Profile</Link>
           <Link to="/account" role="menuitem">Account</Link>
           <button type="button" role="menuitem" onClick={() => signOut(false)}>Sign out</button>
           <button type="button" role="menuitem" onClick={() => signOut(true)}>Sign out everywhere</button>

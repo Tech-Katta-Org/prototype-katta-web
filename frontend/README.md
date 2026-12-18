@@ -59,6 +59,7 @@ Sign-in then uses Google's own button; the client id comes from `GET /v1/auth/co
 | Home `/home`, Problems `/problems`, Learn `/learn/:section` | nothing of their own: they read the shared lists and progress above (the difficulty filter is applied in the browser) |
 | Article `/learn/:section/:slug` | `GET /v1/articles/:slug`; related titles from the shared list; `PUT` / `DELETE /v1/me/progress/articles/:slug`. The old `/articles` and `/articles/:slug` redirect here (client-side, no request) |
 | Problem `/problems/:slug` | `GET /v1/problems/:slug`, `GET /v1/components` (once per page load), the drawer's `GET /v1/problems` (once); `POST /v1/simulate` on Run; signed in: `GET /v1/me/progress/problems/:slug`, `PUT`/`DELETE` of it, and the workspace routes below |
+| Profile `/profile` | `GET /v1/me/profile-stats`, `GET /v1/me/activity?year=&tz=` (year change re-reads the calendar only); the shared lists and progress above |
 | Account `/account` | `DELETE /v1/me` with the typed phrase |
 
 ### Autosave (API-DESIGN 3.3)

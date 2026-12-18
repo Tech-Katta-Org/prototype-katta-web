@@ -110,6 +110,10 @@ export const deleteAccount = (confirm) => request('DELETE', '/v1/me', { body: { 
 
 // ---- progress ----
 export const getProgress = () => request('GET', '/v1/me/progress')
+// the profile page's two reads (API-DESIGN 3.5): the heat map's days (`year` empty = the past 365 days; `tz` is the browser's zone, so a day is the reader's day)
+// and the solved / acceptance / recent summary; both are the reader's own, so a 401 ends the session like any /v1/me route
+export const getActivity = ({ year, tz } = {}) => request('GET', '/v1/me/activity', { query: { year, tz } })
+export const getProfileStats = () => request('GET', '/v1/me/profile-stats')
 export const getProblemProgress = (slug) => request('GET', `/v1/me/progress/problems/${slugPath(slug)}`)
 export const putArticleRead = (slug) => request('PUT', `/v1/me/progress/articles/${slugPath(slug)}`, { body: { status: 'read' } })
 export const putProblemStatus = (slug, status) => request('PUT', `/v1/me/progress/problems/${slugPath(slug)}`, { body: { status } })

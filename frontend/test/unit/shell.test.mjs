@@ -83,6 +83,8 @@ test('activePlace and navPlace follow the route', () => {
   assert.equal(navPlace({ name: 'learn', params: { section: 'components' } }), 'learn')
   assert.equal(navPlace({ name: 'problems', params: {} }), 'problems')
   assert.equal(navPlace({ name: 'account', params: {} }), 'you')
+  // the profile is part of "You", so the phone tab bar lights You there
+  assert.equal(navPlace({ name: 'profile', params: {} }), 'you')
   assert.deepEqual(PLACES.map((p) => p.id), ['home', 'concepts', 'components', 'interview-questions', 'real-systems', 'problems', 'you'])
 })
 
@@ -94,6 +96,7 @@ test('frames: sidebar and footer only where the spec puts them', () => {
   assert.deepEqual(frameFor('lesson'), { focus: false, sidebar: true, footer: true })
   assert.deepEqual(frameFor('problems'), { focus: false, sidebar: true, footer: true })
   assert.deepEqual(frameFor('account'), { focus: false, sidebar: false, footer: false })
+  assert.deepEqual(frameFor('profile'), { focus: false, sidebar: false, footer: false })
 })
 
 // why: the counts are computed in one pass; a progress entry means read, and only a solved problem counts as solved

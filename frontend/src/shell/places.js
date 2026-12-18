@@ -18,7 +18,8 @@ export const activePlace = (route) => {
     case 'lesson': return route.params.section
     case 'problems':
     case 'problem': return 'problems'
-    case 'account': return 'you'
+    case 'account':
+    case 'profile': return 'you'
     default: return null
   }
 }

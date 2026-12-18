@@ -56,6 +56,11 @@
   --mist: #D9D6E4; --mist-edge: #6F6A80;
 
   /* which pastel each kind of part wears (FRONTEND.md 5.2); the 3D models and the 2D cards read these, so a kind has one colour everywhere */
+  /* why: the profile heat map's five levels, built from tokens so both themes follow the palette: 0 is a faint ink tint on the page (visible on light and dark),
+     1 to 4 mix the mint pastel in at rising strength (mint is the site's "done" colour); --heat-4 is the pastel itself */
+  --heat-0: color-mix(in srgb, var(--ink) 8%, var(--page)); --heat-1: color-mix(in srgb, var(--mint) 32%, var(--page));
+  --heat-2: color-mix(in srgb, var(--mint) 55%, var(--page)); --heat-3: color-mix(in srgb, var(--mint) 78%, var(--page)); --heat-4: var(--mint);
+
   --k-server: var(--sky); --k-lb: var(--lilac); --k-cache: var(--peach); --k-db: var(--mint); --k-queue: var(--lemon);
   --k-kafka: var(--lemon); --k-consumer: var(--lime); --k-globe: var(--rose); --k-laptop: var(--mist); --k-small: var(--lilac);
 
