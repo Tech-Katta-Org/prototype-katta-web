@@ -63,6 +63,25 @@ export const addNode = (doc, component, pos) => {
   return { doc: { ...doc, nodes: [...doc.nodes, node] }, id }
 }
 
+// Where a part added without a pointer (the sidebar's Add button: a keyboard or a tap, which have no drop point) should go: the free grid cell nearest `around`.
+// WHY a free cell and not just `around`: every press would otherwise stack the new part exactly on the last one, and the reader could not tell them apart.
+// The cell is a part's footprint (6 x 3 on the plane, as geometry.js's NODE_W and NODE_H, repeated because this file imports nothing) plus a gap, and the search
+// is bounded so a canvas packed with 200 parts still answers (it then falls back to `around`).
+const CELL_X = 8
+const CELL_Z = 5
+export const freeSpot = (doc, around = [0, 0]) => {
+  const free = (x, z) => doc.nodes.every((n) => Math.abs(n.pos[0] - x) >= CELL_X || Math.abs(n.pos[2] - z) >= CELL_Z)
+  const cx = Math.round(around[0] / CELL_X) * CELL_X
+  const cz = Math.round(around[1] / CELL_Z) * CELL_Z
+  const ring = 8
+  const cells = []
+  for (let i = -ring; i <= ring; i += 1) for (let j = -ring; j <= ring; j += 1) cells.push([cx + i * CELL_X, cz + j * CELL_Z, i * i + j * j])
+  // nearest first; ties keep the grid's own order, so the result is the same every time
+  cells.sort((a, b) => a[2] - b[2])
+  const hit = cells.find(([x, z]) => free(x, z))
+  return hit ? [snap(hit[0]), snap(hit[1])] : [snap(around[0]), snap(around[1])]
+}
+
 export const addGroup = (doc, { kind = 'group', label = '', pos = [0, 0], size = [20, 12] } = {}) => {
   if (doc.groups.length >= LIMITS.groups) return fail(doc, `A canvas holds at most ${LIMITS.groups} groups.`)
   const id = nextId(doc, 'g')

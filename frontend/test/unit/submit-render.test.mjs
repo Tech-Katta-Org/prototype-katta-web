@@ -15,6 +15,7 @@ before(async () => {
   M = {
     ResultTab: (await server.ssrLoadModule('/src/problem/ResultTab.jsx')).ResultTab,
     SubmissionsTab: (await server.ssrLoadModule('/src/problem/SubmissionsTab.jsx')).SubmissionsTab,
+    CanvasSummary: (await server.ssrLoadModule('/src/problem/SubmissionsTab.jsx')).CanvasSummary,
     SettingsPanel: (await server.ssrLoadModule('/src/problem/SettingsPanel.jsx')).SettingsPanel,
     KeyboardParts: (await server.ssrLoadModule('/src/problem/KeyboardParts.jsx')).KeyboardParts,
   }
@@ -108,6 +109,18 @@ test('the Submissions tab lists verdicts with words, counts, hidden state and th
   assert.match(h, /5 × the peak/)
   assert.match(h, />Queued</)
   assert.equal((h.match(/<button/g) || []).length, 3, 'each row is a real button')
+})
+
+// Intent: found in a real browser pass: two unlabelled servers calling one database make two arrows with the same words, and keying the list by that text made React
+// warn about duplicate keys (and drop or repeat rows). Every row needs its own key. The element tree is read directly because the server renderer never checks keys.
+test('a stored canvas with two arrows that read the same gives every row its own key', () => {
+  const summary = { parts: [{ id: 'a', name: 'App server', kind: 'App server' }], arrows: ['App server calls SQL database', 'App server calls SQL database'] }
+  const ul = M.CanvasSummary({ summary })
+  const rows = ul.props.children.flat().filter(Boolean)
+  const keys = rows.map((r) => r.key)
+  assert.equal(keys.length, 3)
+  assert.equal(new Set(keys).size, keys.length, `keys must be unique, got ${keys.join(' | ')}`)
+  assert.equal((renderToStaticMarkup(ul).match(/App server calls SQL database/g) || []).length, 2)
 })
 
 test('the Submissions tab handles signed out, empty and failed lists', () => {

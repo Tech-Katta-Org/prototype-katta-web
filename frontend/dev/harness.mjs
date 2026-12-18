@@ -37,6 +37,7 @@ export const startHarness = async ({ port = 4000 } = {}) => {
   const Workspace = require(path.join(backend, 'models/Workspace.js'))
   const Progress = require(path.join(backend, 'models/Progress.js'))
   const PendingDeletion = require(path.join(backend, 'models/PendingDeletion.js'))
+  const Submission = require(path.join(backend, 'models/Submission.js'))
 
   // the same load order as backend/server.js: articles, problems, cross-references, site, components
   const content = path.join(API_DIR, 'content')
@@ -45,13 +46,25 @@ export const startHarness = async ({ port = 4000 } = {}) => {
   checkCrossRefs(store, problemStore)
   const siteStore = loadSite(path.join(content, 'site.json'), store, problemStore)
   const componentStore = loadComponents(path.join(content, 'components.json'))
+  // WHY opt-in (JUDGE_SOCKET): Submit needs a judge-runner on a Unix socket (API's judge/runner/main.js); without one the
+  // harness stays as it was, with no submissions routes, so the contract test and plain page work need nothing extra
+  let judgeStore, submissionQueue
+  if (process.env.JUDGE_SOCKET) {
+    const { loadJudges } = require(path.join(backend, 'services/judgeStore.js'))
+    const { createJudgeQueue } = require(path.join(backend, 'services/judgeQueue.js'))
+    judgeStore = loadJudges(path.join(content, 'judges'), problemStore)
+    submissionQueue = createJudgeQueue({ instances: [process.env.JUDGE_SOCKET], judgeStore, lookup: componentStore.lookup })
+  }
 
   const mongod = await MongoMemoryServer.create()
   await mongoose.connect(mongod.getUri(), { dbName: 'techkatta_harness' })
   // the unique indexes behind the 409 and the one-tick-per-slug rules must exist before the first request
-  await Promise.all([User.init(), Session.init(), Workspace.init(), Progress.init(), PendingDeletion.init()])
+  await Promise.all([User.init(), Session.init(), Workspace.init(), Progress.init(), PendingDeletion.init(), Submission.init()])
 
+  if (submissionQueue) await submissionQueue.start()
   const app = createApp({
+    judgeStore,
+    submissionQueue,
     store,
     problemStore,
     siteStore,
@@ -70,6 +83,7 @@ export const startHarness = async ({ port = 4000 } = {}) => {
   const url = `http://localhost:${server.address().port}`
   const close = async () => {
     await new Promise((resolve) => server.close(resolve))
+    if (submissionQueue) submissionQueue.stop()
     await mongoose.disconnect()
     await mongod.stop()
   }

@@ -102,6 +102,25 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
     if (created) setSelection({ type: 'group', id: created })
   }
 
+  // The sidebar's + button: a part without a drop point goes to the free spot nearest where the camera looks, and is selected like a dropped one.
+  // WHY inside onChange's updater: it reads the newest document, so two quick presses never pick the same spot from a stale copy.
+  const addFromList = useCallback(
+    (component) => {
+      let created = null
+      let error = null
+      onChange((d) => {
+        const t = d.view && Array.isArray(d.view.target) ? [d.view.target[0], d.view.target[2]] : [0, 0]
+        const r = ops.addNode(d, component, ops.freeSpot(d, t))
+        created = r.id
+        error = r.error || null
+        return r.doc
+      })
+      setNotice(error)
+      if (created) setSelection({ type: 'node', id: created })
+    },
+    [onChange, setSelection],
+  )
+
   // The Connect tool (both views): the first press picks the part an arrow starts at, the second finishes it. The part that is waiting is shown as selected.
   const pressPart = useCallback(
     (id) => {
@@ -130,7 +149,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
 
   return (
     <div className="canvas-tab">
-      <Sidebar catalog={catalog} thumbs3d={view.status === 'on'} />
+      <Sidebar catalog={catalog} thumbs3d={view.status === 'on'} onAdd={addFromList} />
       <div className="canvas-main">
         <div className="canvas-toolbar">
           <ViewToggle world={world} view={view} />

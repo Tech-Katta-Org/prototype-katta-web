@@ -177,7 +177,13 @@
 .sidebar.is-folded .comp-row { align-items: center; padding: 4px 0; }
 .sidebar.is-folded .comp-text { display: none; }
 .comp-row { flex-direction: row; align-items: center; gap: 8px; }
-.comp-text { display: flex; flex-direction: column; min-width: 0; }
+.comp-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+/* the + that adds a part without a drag: small and quiet until the row is hovered or focused, but always in the tab order and always there on a touch screen (no hover) */
+.comp-add { flex: none; font-size: 18px; line-height: 1; opacity: .55; }
+.comp-row:hover .comp-add, .comp-add:focus-visible { opacity: 1; }
+@media (hover: none) { .comp-add { opacity: 1; } }
+/* folded to icons there is no room for it; unfolding the list brings it back */
+.sidebar.is-folded .comp-add { display: none; }
 .thumb { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; }
 /* the flat swatch a reader without 3D sees: the kind's pastel in a rounded square with its edge colour */
 .thumb.flat { background: var(--fill); border: 1.5px solid var(--edge); width: 28px; height: 28px; margin: 4px; }

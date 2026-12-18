@@ -21,6 +21,34 @@ test('addNode snaps to whole units, keeps y at 0 and makes unique ids', () => {
   assert.equal(d.addNode(r.doc, 'client', [0, 0]).id, 'n2')
 })
 
+// Intent: the sidebar's + button has no drop point, so every press must land on a free cell: parts added one after another never stack, the first goes where the
+// camera looks, and a full ring of parts pushes the next one outward instead of onto a neighbour. (A browser pass found no way to add a part from the keyboard.)
+test('freeSpot gives each part added without a pointer its own cell, nearest the camera first', () => {
+  let doc = d.emptyDoc()
+  assert.deepEqual(d.freeSpot(doc, [0, 0]), [0, 0], 'an empty canvas starts at the camera')
+  const seen = new Set()
+  for (let i = 0; i < 30; i += 1) {
+    const [x, z] = d.freeSpot(doc, [0, 0])
+    const clash = doc.nodes.some((n) => Math.abs(n.pos[0] - x) < 6 && Math.abs(n.pos[2] - z) < 3)
+    assert.equal(clash, false, `part ${i} at ${x},${z} overlaps another`)
+    seen.add(`${x},${z}`)
+    doc = d.addNode(doc, 'client', [x, z]).doc
+  }
+  assert.equal(seen.size, 30)
+  // the same canvas and camera always give the same answer
+  assert.deepEqual(d.freeSpot(doc, [0, 0]), d.freeSpot(doc, [0, 0]))
+  // away from the origin it follows the camera
+  assert.deepEqual(d.freeSpot(d.emptyDoc(), [40, 25]), [40, 25])
+})
+
+test('freeSpot falls back to the camera when no cell is free, so a packed canvas still answers', () => {
+  let doc = d.emptyDoc()
+  const nodes = []
+  for (let i = -9; i <= 9; i += 1) for (let j = -9; j <= 9; j += 1) nodes.push({ id: `n${nodes.length + 1}`, component: 'client', pos: [i * 8, 0, j * 5] })
+  doc = { ...doc, nodes }
+  assert.deepEqual(d.freeSpot(doc, [0, 0]), [0, 0])
+})
+
 test('ids are shared by nodes and groups and never reused while taken', () => {
   let doc = { ...d.emptyDoc(), groups: [{ id: 'n1', kind: 'group', pos: [0, 0, 0], size: [5, 5] }] }
   assert.equal(d.nextId(doc, 'n'), 'n2')

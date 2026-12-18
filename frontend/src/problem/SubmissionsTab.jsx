@@ -23,6 +23,17 @@ const Row = ({ row, onOpen }) => {
   )
 }
 
+// The canvas of a stored submission as words. Its own component so a test can render it with arrows that read the same.
+// Arrows are keyed by position: two arrows can say the same words ("App server calls SQL database" from two servers with no labels), so the text alone is not a unique
+// key (React then drops or repeats rows). The list never reorders, so the position is a safe key.
+export const CanvasSummary = ({ summary }) => (
+  <ul className="sub-canvas" aria-label="Parts and arrows of this submission">
+    {summary.parts.map((p) => <li key={p.id}>{p.name} <span className="muted small">{p.kind}</span></li>)}
+    {summary.arrows.map((a, i) => <li key={i}>{a}</li>)}
+    {summary.parts.length === 0 && <li className="muted">No parts</li>}
+  </ul>
+)
+
 // One stored submission, read only: its result as the Result tab shows it, the parts and arrows of its canvas as words, and each file's code in a box that cannot be edited.
 const Detail = ({ slug, id, catalog, onBack, onRestore }) => {
   const [data, setData] = useState({ state: 'loading' })
@@ -55,11 +66,7 @@ const Detail = ({ slug, id, catalog, onBack, onRestore }) => {
       <p className="muted small">{whenText(s.createdAt)} · read only</p>
       <TestResult run={{ phase: 'done', result: s }} doc={doc} files={{ files }} onSelect={() => {}} onOpenFile={() => {}} submitted />
       <h4>Canvas</h4>
-      <ul className="sub-canvas" aria-label="Parts and arrows of this submission">
-        {summary.parts.map((p) => <li key={p.id}>{p.name} <span className="muted small">{p.kind}</span></li>)}
-        {summary.arrows.map((a) => <li key={a}>{a}</li>)}
-        {summary.parts.length === 0 && <li className="muted">No parts</li>}
-      </ul>
+      <CanvasSummary summary={summary} />
       <h4>Files</h4>
       {Object.keys(files).length === 0 && <p className="muted small">No files</p>}
       {Object.entries(files).map(([path, text]) => (
