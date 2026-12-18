@@ -64,6 +64,8 @@ export const Dashboard = () => {
           <p className="small muted">
             {line.parts.map((p) => `${p.done} of ${p.total} ${p.name.toLowerCase()}`).join(' · ')} · {line.problems.done} of {line.problems.total} problems
             {line.weakest && readTotal > 0 && <> · <strong>Weakest: {line.weakest.name}</strong></>}
+            {/* the profile holds the calendar and the solved ring, which this page deliberately leaves out (no charts here) */}
+            {' · '}<Link to="/profile">Your profile →</Link>
           </p>
         ) : (
           <p className="small muted">Track your progress. {status !== 'loading' && <button type="button" className="linklike" onClick={requestSignIn}>Sign in</button>}</p>

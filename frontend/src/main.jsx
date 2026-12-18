@@ -11,6 +11,7 @@ import './styles/app.css'
 import './styles/problem.css'
 import './styles/pages.css'
 import './styles/landing.css'
+import './styles/profile.css'
 
 // VITE_API_BASE is the API's origin when it is not the page's own (the hosted build); empty means same origin, which the
 // dev proxy serves. Every call uses credentials: 'include' (api.js), which a cross-origin API must allow by CORS.

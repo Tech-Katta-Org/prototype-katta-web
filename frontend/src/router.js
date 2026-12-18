@@ -19,6 +19,7 @@ const ROUTES = [
   { name: 'legacyArticles', re: /^\/articles$/, keys: [] },
   { name: 'legacyArticle', re: /^\/articles\/([^/]+)$/, keys: ['slug'] },
   { name: 'account', re: /^\/account$/, keys: [] },
+  { name: 'profile', re: /^\/profile$/, keys: [] },
 ]
 
 const NOT_FOUND = Object.freeze({ name: 'notfound', params: Object.freeze({}) })

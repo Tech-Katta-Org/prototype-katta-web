@@ -146,3 +146,21 @@ test('submission calls hit the submission routes and carry Retry-After on a 429'
   use(stub(429, { error: 'too_many_requests' }, { 'Retry-After': '17' }))
   await assert.rejects(api.postSubmission('p', {}), (err) => err.status === 429 && err.retryAfter === 17 && err.error === 'too_many_requests')
 })
+
+// Intent: the profile reads send the year and the browser's zone as query values, leave an empty year out (the API's default window), and use the personal-area
+// path so a 401 ends the session like every other /v1/me call
+test('getActivity sends year and tz only when set; getProfileStats is a plain read', async () => {
+  const s = stub(200, { days: [] })
+  use(s)
+  await api.getActivity({ year: '2025', tz: 'Asia/Kolkata' })
+  await api.getActivity({ year: '', tz: 'America/New_York' })
+  await api.getActivity()
+  await api.getProfileStats()
+  assert.deepEqual(s.calls.map((c) => c.url.replace('https://api.example', '')), [
+    '/v1/me/activity?year=2025&tz=Asia%2FKolkata',
+    '/v1/me/activity?tz=America%2FNew_York',
+    '/v1/me/activity',
+    '/v1/me/profile-stats',
+  ])
+  assert.ok(s.calls.every((c) => c.init.method === 'GET' && c.init.credentials === 'include'))
+})

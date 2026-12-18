@@ -10,6 +10,8 @@ test('every page of FRONTEND.md 3.1 matches its address', () => {
   assert.deepEqual(matchRoute('/problems'), { name: 'problems', params: {} })
   assert.deepEqual(matchRoute('/problems/order-status-updates'), { name: 'problem', params: { slug: 'order-status-updates' } })
   assert.deepEqual(matchRoute('/account'), { name: 'account', params: {} })
+  assert.deepEqual(matchRoute('/profile'), { name: 'profile', params: {} })
+  assert.equal(matchRoute('/profile/x').name, 'notfound')
 })
 
 // why: "/learn is Concepts", and pages must never branch on a missing section
