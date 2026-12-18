@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { clearanceShift } from '../canvas/clearance.js'
 import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
+import { pinchStep } from '../canvas/gestures.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
 import { DRAG_TYPE } from './Sidebar.jsx'
@@ -61,15 +62,22 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   const viewTimer = useRef(null)
   const docRef = useRef(doc)
   docRef.current = doc
+  // whether any camera move waiting in viewTimer came from the person; a quiet (auto-pan) commit only stays quiet when nothing of theirs shares its timer
+  const viewLoud = useRef(false)
   const camNow = () => ({ ...world.getCamera() })
-  const commitView = () => {
+  // `quiet`: the move was the app's own (the auto-pan), so the document takes the new view without becoming an edit (no dirty mark, no save); a manual move keeps saving as before.
+  // Why the loud flag: a manual orbit and an auto-pan can land inside one debounce window, and the person's move must still be saved.
+  const commitView = (quiet = false) => {
     clearTimeout(viewTimer.current)
+    if (!quiet) viewLoud.current = true
     viewTimer.current = setTimeout(() => {
+      const opts = { quiet: !viewLoud.current }
+      viewLoud.current = false
       onChange((d) => {
         const out = ops.setView(d, viewFromCamera(world.getCamera(), d.view)).doc
         committed.current = out.view
         return out
-      })
+      }, opts)
     }, VIEW_COMMIT_MS)
   }
   useEffect(() => () => clearTimeout(viewTimer.current), [])
@@ -92,8 +100,9 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     commitView()
   }, [fitToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The part card floats over the drawing; when it opens (or changes size) the selected part is moved out from under it by panning the camera, and the view is saved
-  // like any other pan. Why here: only the engine knows where a part is on screen.
+  // The part card floats over the drawing; when it opens (or changes size) the selected part is moved out from under it by panning the camera. The new view is kept in the
+  // document (so it survives a re-render) but quietly: the reader did not move anything, so it must not mark the design changed or start an autosave.
+  // Why here: only the engine knows where a part is on screen.
   useEffect(() => {
     if (!clear || !clearToken || !ready || !selection || selection.type !== 'node') return
     const at = world.screenOf(selection.id)
@@ -103,7 +112,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     const [dx, dy] = clearanceShift({ x0: at[0] - PART_HALF_W, x1: at[0] + PART_HALF_W, y0: at[1] - PART_ABOVE, y1: at[1] + PART_BELOW }, clear, size)
     if (!dx && !dy) return
     world.setCamera(panCamera(camNow(), dx, dy, size))
-    commitView()
+    commitView(true)
   }, [clearToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- pointer gestures on the host ----
@@ -137,6 +146,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
         g = { type: 'orbit', x: e.clientX, y: e.clientY }
         return
       }
+      // On a phone there is no right button and no second pointer for one finger, so one finger on empty space has to be the orbit (the mouse keeps drag = pan)
+      const empty = e.pointerType === 'touch' ? 'orbit' : 'pan'
       if (e.button !== 0 && e.pointerType === 'mouse') return
       const part = world.pickAt(e.clientX, e.clientY)
       const at = docXZ(e)
@@ -144,7 +155,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
         if (part) {
           g = { type: 'press', id: part }
           L.onPressPart(part)
-        } else g = { type: 'pan', x: e.clientX, y: e.clientY }
+        } else g = { type: empty, x: e.clientX, y: e.clientY }
         return
       }
       if (part) {
@@ -166,7 +177,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
         return
       }
       L.onSelect(null)
-      g = { type: 'pan', x: e.clientX, y: e.clientY }
+      g = { type: empty, x: e.clientX, y: e.clientY }
     }
 
     const move = (e) => {
@@ -176,15 +187,14 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       const dx = e.clientX - prev.x
       const dy = e.clientY - prev.y
       if (g.type === 'camera' && pointers.size >= 2) {
-        // two fingers: the change in their distance zooms, the movement of their middle orbits (spec 5.4)
+        // two fingers: the change in their distance zooms, the movement of their middle pans (the one-finger drag already orbits, so the pair can't orbit too)
         const ids = [...pointers.keys()]
-        const [p1, p2] = ids.map((id) => pointers.get(id))
-        const [q1, q2] = ids.map((id) => (id === e.pointerId ? { x: e.clientX, y: e.clientY } : pointers.get(id)))
-        const before = Math.hypot(p1.x - p2.x, p1.y - p2.y)
-        const after = Math.hypot(q1.x - q2.x, q1.y - q2.y)
+        const before = ids.map((id) => pointers.get(id))
+        const after = ids.map((id) => (id === e.pointerId ? { x: e.clientX, y: e.clientY } : pointers.get(id)))
+        const step = pinchStep(before, after)
         let cam = camNow()
-        if (before > 0 && after > 0) cam = zoomCamera(cam, before / after)
-        cam = orbitCamera(cam, dx / 2, dy / 2)
+        cam = zoomCamera(cam, step.factor)
+        cam = panCamera(cam, step.dx, step.dy, size())
         world.setCamera(cam, { instant: true })
         commitView()
       } else if (g.type === 'pan') {
@@ -232,6 +242,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       commitView()
     }
     const menu = (e) => e.preventDefault() // right-drag orbits, so the browser's menu must not open under it
+    // iOS Safari zooms the whole page on a pinch with its own gesture events, which touch-action alone does not always stop; the canvas owns the pinch
+    const noPageZoom = (e) => e.preventDefault()
 
     // a component dragged in from the sidebar lands where the pointer meets the floor
     const over = (e) => {
@@ -266,6 +278,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     host.addEventListener('pointercancel', up)
     host.addEventListener('wheel', wheel, { passive: false })
     host.addEventListener('contextmenu', menu)
+    host.addEventListener('gesturestart', noPageZoom)
+    host.addEventListener('gesturechange', noPageZoom)
     host.addEventListener('dragover', over)
     host.addEventListener('drop', drop)
     return () => {
@@ -275,6 +289,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       host.removeEventListener('pointercancel', up)
       host.removeEventListener('wheel', wheel)
       host.removeEventListener('contextmenu', menu)
+      host.removeEventListener('gesturestart', noPageZoom)
+      host.removeEventListener('gesturechange', noPageZoom)
       host.removeEventListener('dragover', over)
       host.removeEventListener('drop', drop)
     }

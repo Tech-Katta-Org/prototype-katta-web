@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
 import { clearanceShift } from '../canvas/clearance.js'
+import { pinchStep } from '../canvas/gestures.js'
 import { kindOfComponent } from '../canvas/scene3d.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
@@ -74,16 +75,23 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc.view, size.w > 0])
 
+  // whether any view move waiting in viewTimer came from the person; a quiet (auto-pan) commit only stays quiet when nothing of theirs shares its timer
+  const viewLoud = useRef(false)
+  // `quiet`: the move was the app's own (the auto-pan), so the document takes the new view without becoming an edit (no dirty mark, no save).
+  // Why the loud flag: a manual pan and an auto-pan can land inside one debounce window, and the person's move must still be saved.
   const setView = useCallback(
-    (next) => {
+    (next, quiet = false) => {
       setViewState(next)
       clearTimeout(viewTimer.current)
+      if (!quiet) viewLoud.current = true
       viewTimer.current = setTimeout(() => {
+        const opts = { quiet: !viewLoud.current }
+        viewLoud.current = false
         onChange((d) => {
           const out = ops.setView(d, next).doc
           committedView.current = out.view
           return out
-        })
+        }, opts)
       }, VIEW_COMMIT_MS)
     },
     [onChange],
@@ -96,6 +104,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   }, [fitToken])
 
   // The part card floats over the drawing; when it opens (or changes size) the selected part, handle included, is moved out from under it by panning the view.
+  // That pan is the app's own, so it is committed quietly: it must not mark the design changed or start an autosave.
   // Why here and not in CSS: only the editor knows where the part is on screen, and a pan keeps the document's positions untouched.
   useEffect(() => {
     if (!clear || !clearToken || !view || !selection || selection.type !== 'node') return
@@ -107,7 +116,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     const hw = (NODE_W / 2 + HANDLE_R) * px
     const hh = (NODE_H / 2) * px
     const [dx, dy] = clearanceShift({ x0: sx - hw, x1: sx + hw, y0: sy - hh, y1: sy + hh }, clear, size)
-    if (dx || dy) setView(panBy(view, dx, dy))
+    if (dx || dy) setView(panBy(view, dx, dy), true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearToken])
 
@@ -151,13 +160,32 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
       const r = el.getBoundingClientRect()
       setView(zoomAt(v, sizeRef.current, e.clientX - r.left, e.clientY - r.top, Math.exp(e.deltaY * 0.0015)))
     }
+    // iOS Safari zooms the whole page on a pinch with its own gesture events, which touch-action alone does not always stop; the canvas owns the pinch
+    const noPageZoom = (e) => e.preventDefault()
     el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
+    el.addEventListener('gesturestart', noPageZoom)
+    el.addEventListener('gesturechange', noPageZoom)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('gesturestart', noPageZoom)
+      el.removeEventListener('gesturechange', noPageZoom)
+    }
   }, [setView])
 
   // ---- pointer gestures ----
+  // The fingers (or mouse) now pressed on the drawing, for the two-finger gesture: a second one turns whatever the first was doing into a pinch-and-pan of the view.
+  const pointers = useRef(new Map())
   const onPointerDown = (e) => {
     if (!view || e.button !== 0) return
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.current.size === 2) {
+      // cancel any half-made move or arrow (the part is left where it was) and let the fingers drive the camera
+      svgRef.current.setPointerCapture(e.pointerId)
+      ix.current = { type: 'camera', view: viewRef.current }
+      setDrag(null)
+      setWire(null)
+      return
+    }
     const hit = e.target.closest('[data-kind]')
     const kind = hit ? hit.dataset.kind : 'background'
     svgRef.current.setPointerCapture(e.pointerId)
@@ -188,8 +216,25 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
 
   const onPointerMove = (e) => {
     const g = ix.current
+    const prev = pointers.current.get(e.pointerId)
+    if (prev) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (!g || !view) return
     if (g.type === 'press') return
+    if (g.type === 'camera') {
+      // one finger left of a pinch does nothing, so lifting one finger never turns into a stray pan
+      if (!prev || pointers.current.size < 2) return
+      const ids = [...pointers.current.keys()]
+      const now = ids.map((id) => pointers.current.get(id))
+      const before = ids.map((id) => (id === e.pointerId ? prev : pointers.current.get(id)))
+      const step = pinchStep(before, now)
+      const r = svgRef.current.getBoundingClientRect()
+      // pan with the fingers, then zoom about where they are now, so the point between them stays between them
+      let next = panBy(g.view, step.dx, step.dy)
+      next = zoomAt(next, sizeRef.current, step.mid.x - r.left, step.mid.y - r.top, step.factor)
+      g.view = next
+      setView(next)
+      return
+    }
     if (g.type === 'pan') {
       setView(panBy(g.view, e.clientX - g.x, e.clientY - g.y))
     } else if (g.type === 'connect') {
@@ -205,8 +250,11 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
 
   const onPointerUp = (e) => {
     const g = ix.current
-    ix.current = null
+    pointers.current.delete(e.pointerId)
     if (svgRef.current.hasPointerCapture(e.pointerId)) svgRef.current.releasePointerCapture(e.pointerId)
+    // a pinch ends only when every finger is up; the one that stays down must not start a new gesture
+    if (g && g.type === 'camera' && pointers.current.size > 0) return
+    ix.current = null
     if (!g) return
     if (g.type === 'press') {
       // a drag from one part and a release on another is the same two presses as two clicks
