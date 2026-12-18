@@ -18,6 +18,10 @@ export const newClientId = (c = globalThis.crypto) => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
+// The body of a Submit: the design as the server stores it, the honest mark and this press's id. Why the flag is forced to a boolean here: the server refuses any other kind of value
+// (400), and an unset flag must read as "no", never as a missing field the server could mistake for a page bug
+export const submissionBody = ({ canvas, files, fromSolution }, clientId) => ({ canvas, files, fromSolution: fromSolution === true, clientId })
+
 // Why one function: every refusal the API can give to a Submit becomes one plain sentence here, so the page never shows an error code (FRONTEND.md 7.3).
 export const submitErrorText = (err) => {
   const wait = err && Number.isFinite(err.retryAfter) ? err.retryAfter : null

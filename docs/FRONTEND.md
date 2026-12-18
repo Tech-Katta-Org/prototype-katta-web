@@ -392,8 +392,8 @@ They are listed in Settings.
 
 ### 4.3 Left panel: the problem
 
-- **Tabs:** Description | Answer | Submissions, and after a Submit a **Result** tab (§7.3). LeetCode's Editorial and
-  Solutions are left out (owner, 13 Dec: no solutions or hints). Answer is the written answer, which already exists.
+- **Tabs:** Description | **Solution** | Answer | Result | Submissions (the Result tab shows what a Submit does, §7.3). LeetCode's Editorial and
+  Hints are left out. The owner's 13 Dec "no solutions" was changed by the Solution tab below (owners, 19 Dec). Answer is the written answer, which already exists.
   At the right end of the tab bar, as on LeetCode, are **full size** (the panel fills the page until pressed again)
   and **collapse** (the panel folds to a thin strip at the edge; §4.1).
 - **Description**, top to bottom:
@@ -411,6 +411,29 @@ They are listed in Settings.
   33.7%". This is open question 5.
 - **Footer:** the Solved tick (the existing menu: Attempted / Solved / clear), Share (copies the link), and the save
   status.
+
+#### 4.3.1 The Solution tab
+
+`GET /problems/:slug/solution` (API-DESIGN 3.1.2) gives `{ canvas, files, writeup }`; the tab is `problem/SolutionTab.jsx` and its rules are `problem/solution.js`.
+
+- **Who and when (options B + C).** Signed out: "Sign in to see the solution". Signed in, it is **locked** until the reader has **submitted this problem at least once**
+  (read from `GET /me/problems/:slug/submissions`, the server's word, not this device's) **or** has had the problem **open for 20 minutes in total**. The time is counted per
+  problem and per reader in `localStorage` (`tk:solution:open:<slug>`) by a timer of the page, only while the page is on screen, at most 15 s per 5 s tick (a sleeping laptop does
+  not unlock it). `?early=1` on the page address skips the timer. The server only checks sign-in, so the locked view's **Show anyway** works after a warning dialog.
+  While the submissions list is loading the tab says "Checking your submissions" instead of "locked".
+- **Locked view:** why it is locked (both ways in, in words), about how long the timer has left, and Show anyway.
+- **Unlocked view:** **Copy to Canvas** (and **Restore my design** once a copy has kept a snapshot); a read-only preview of the design from the Canvas tab's own 3D and 2D views (the toggle is the
+  same switch and the same remembered choice; a drag that would move a part leaves it where it was; selecting a part names it and its file); each Python file in the editor with
+  its syntax colours, read only; and a "Write-up coming" slot (`writeup` is `null` until the owners write them).
+- **Copy to Canvas.** If the reader's design differs from the starting design (any part, group, arrow, file or note), a dialog asks first: "Replace your design with the solution? Your
+  current design is kept as a snapshot you can restore." Then the canvas and the files are replaced **in one edit**: one history step, so one Ctrl+Z restores the old canvas **and** the old
+  files (the history holds the canvas; `solution.js` links the copy's entry to the files on each side of it), and Ctrl+Shift+Z brings the solution back. The snapshot of the replaced design is kept in
+  `localStorage` per problem and per reader (`tk:solution:snap:<slug>`); **Restore my design** puts it back by the same one-edit replacement, after asking, and can itself be undone. Autosave sees two ordinary
+  edits. Start over clears the snapshot; signing out removes it with the reader's other local records.
+- **The honest mark.** A copy sets `fromSolution` on the workspace (kept in the local record, so it survives a reload). It stays set until **Start over**; undo, editing the copy and Restore do not clear it.
+  Submit sends it (`fromSolution`, always a boolean). An Accepted of such a design is stored as `solvedWithSolution` and shown as **Solved with solution**: in the status badge (instead of Accepted), in the
+  Submissions list (words under the verdict) and in the Result tab (a note instead of the celebration). It is not a Solved tick, not a streak day and not a solved problem on the profile (API-DESIGN 3.1.2).
+  Known limit: the flag lives on this device, so a copy made on one device and submitted from another is not marked.
 
 ### 4.4 Design panel: canvas and files
 
@@ -707,7 +730,8 @@ New for files:
 - **Contract (the real API at `.api-ref`, through `api.js` only):**
   - the judge route;
   - the files half (save, 409, Start over, limits);
-  - submissions (when judge step 4 lands).
+  - submissions (when judge step 4 lands);
+  - the solution route (401 signed out, the design signed in, 404 unknown) and that what Copy to Canvas stores is accepted by the workspace routes as it is.
 - **Same verdict in the browser as on the server:** for the problems' reference and wrong designs (`JUDGE.md` §8.4),
   Run in a real browser (Playwright) must give exactly the server's visible-test results. CI fails otherwise.
 - **Browser checks (Playwright, at 1440 × 900 and a phone):**
@@ -715,7 +739,10 @@ New for files:
   - 3D | 2D, and the fallback with WebGL off;
   - place, connect and select parts, and open a file;
   - type code, Run, jump to a line, Submit;
-  - reload, and a two-tab conflict.
+  - reload, and a two-tab conflict;
+  - the Solution tab (done 19 Dec at 1280 × 860 and an iPhone 13, with the harness and a judge runner): locked and why, Show anyway and its warning, the unlock by a past submission, by the 20-minute timer
+    and by `?early=1`, the 3D and 2D preview, read-only code, Copy to Canvas on the starting design and on a design of one's own (the dialog, the snapshot, one Ctrl+Z and Ctrl+Shift+Z for canvas and files,
+    Restore my design), Submit of a copied design (Solved with solution in the Result tab, the list and the badge; no streak and no solved problem on the profile) and Start over clearing the mark.
 
 ## 12. Open questions for the owner
 

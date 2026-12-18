@@ -440,3 +440,32 @@
 .trace-view .tr-mark { display: inline-block; width: 1.3em; text-align: center; font-family: var(--mono); font-weight: 700; color: var(--ink-3); }
 .trace-view .op-miss .tr-mark, .trace-view .op-write .tr-mark { color: var(--warn); }
 .trace-view .op-hit .tr-mark { color: var(--ok); }
+
+/* ---------- the Solution tab (API-DESIGN 3.1.2) ---------- */
+/* why: every length is rem and every colour a token, like the rest of the page; only the 1px lines stay px */
+.solution { display: flex; flex-direction: column; gap: 0.625rem; }
+.solution h4 { margin: 0.5rem 0 0; }
+.solution-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.solution-copied { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+.solution-locked { border: 1px dashed var(--line-2); border-radius: 0.625rem; padding: 0.875rem 1rem; }
+.solution-locked h3 { margin: 0 0 0.5rem; }
+.solution-preview { border: 1px solid var(--line); border-radius: 0.5rem; overflow: hidden; background: var(--card); }
+.solution-preview .canvas-toolbar { padding: 0.25rem 0.5rem; gap: 0.5rem; }
+/* the stage needs a height of its own: unlike the Canvas tab it is not stretched by a flex parent */
+.solution-stage { flex: none; height: 20rem; }
+.solution-part { margin: 0; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-family: var(--mono); color: var(--ink); text-decoration: underline; cursor: pointer; }
+.solution-files { border: 1px solid var(--line); border-radius: 0.5rem; overflow: hidden; }
+.solution-file-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem 0.5rem; background: var(--card); border-bottom: 1px solid var(--line); }
+.solution-file-tabs .tab { font-family: var(--mono); font-size: 0.8125rem; }
+.solution-code { height: 22rem; position: relative; }
+.solution-code .code-host, .solution-code .cm-editor { height: 100%; }
+/* the honest mark: words under the verdict (never colour alone), in the warning colour so it reads as "not a clean solve" */
+.sub-verdict-cell { display: flex; flex-direction: column; }
+.sub-assisted { color: var(--warn); font-weight: 600; }
+.badge-assisted { border-color: var(--warn); color: var(--warn); }
+.note.assisted { border: 1px solid var(--warn); border-radius: 0.625rem; padding: 0.75rem 0.875rem; margin-bottom: 0.625rem; background: var(--warn-soft); color: var(--ink); }
+@media (max-width: 768px) {
+  .solution-stage { height: 18rem; }
+  .solution-code { height: 18rem; }
+}

@@ -13,7 +13,11 @@ const Row = ({ row, onOpen }) => {
   return (
     <li>
       <button type="button" className="sub-row" onClick={() => onOpen(row.id)}>
-        <span className={`sub-verdict tone-${done ? toneOf(row.verdict) : 'info'}`}>{rowVerdict(row)}</span>
+        <span className="sub-verdict-cell">
+          <span className={`sub-verdict tone-${done ? toneOf(row.verdict) : 'info'}`}>{rowVerdict(row)}</span>
+          {/* the honest mark (API-DESIGN 3.1.2): said in words under the verdict, never by colour alone */}
+          {row.solvedWithSolution && <span className="sub-assisted small" data-testid="sub-assisted">Solved with solution</span>}
+        </span>
         <span className="sub-cell">{visibleCount(row) && `${visibleCount(row)} visible`}</span>
         <span className="sub-cell">{rowHidden(row)}</span>
         <span className="sub-cell">{scoreText(row.score)}</span>
@@ -63,7 +67,7 @@ const Detail = ({ slug, id, catalog, onBack, onRestore }) => {
         <button type="button" className="btn sm" onClick={onBack}>Back to the list</button>
         <button type="button" className="btn sm primary" onClick={() => onRestore(s)}>Restore this version</button>
       </div>
-      <p className="muted small">{whenText(s.createdAt)} · read only</p>
+      <p className="muted small">{whenText(s.createdAt)} · read only{s.solvedWithSolution ? ' · Solved with solution' : ''}</p>
       <TestResult run={{ phase: 'done', result: s }} doc={doc} files={{ files }} onSelect={() => {}} onOpenFile={() => {}} submitted />
       <h4>Canvas</h4>
       <CanvasSummary summary={summary} />

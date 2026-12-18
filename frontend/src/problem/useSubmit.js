@@ -3,14 +3,14 @@
 // connects them to the API and to React, and makes sure a late answer from an earlier page or an earlier press can never write into the current one.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
-import { isFirstAccepted, newClientId, pollSubmission, submitErrorText } from './submit.js'
+import { isFirstAccepted, newClientId, pollSubmission, submissionBody, submitErrorText } from './submit.js'
 
 // a real timer; the poller takes it as an argument only so tests can pass a fake
 const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
 const NOT_SAVED = 'Your work could not be saved yet, so it was not submitted. Check the save status below and try again.'
 
-// `read()` returns { canvas, files } exactly as the server stores them (called after the save, so it is the newest); `known()` is the shared map of Accepted marks; `onAccepted(submission)`
+// `read()` returns { canvas, files, fromSolution } (the design exactly as the server stores it, and the honest mark of Copy to Canvas) (called after the save, so it is the newest); `known()` is the shared map of Accepted marks; `onAccepted(submission)`
 // updates that map and the badge.
 export const useSubmit = ({ slug, signedIn, saveNow, read, known, onAccepted }) => {
   const [state, setState] = useState({ phase: 'idle' })
@@ -77,7 +77,7 @@ export const useSubmit = ({ slug, signedIn, saveNow, read, known, onAccepted }) 
         busy.current = false
         return
       }
-      const { submission } = await api.postSubmission(slug, { ...latest.current.read(), clientId: newClientId() })
+      const { submission } = await api.postSubmission(slug, submissionBody(latest.current.read(), newClientId()))
       if (stale()) return
       setState({ phase: 'waiting', id: submission.id, status: submission.status })
       void loadList()

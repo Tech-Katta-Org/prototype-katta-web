@@ -21,6 +21,8 @@ export const useWorkspace = ({ slug, user, catalog }) => {
   const [files, setFilesState] = useState(emptyFiles)
   const [status, setStatus] = useState({ state: 'saved', message: '' })
   const [conflict, setConflict] = useState(null)
+  // true once "Copy to Canvas" has run on this problem and until Start over (API-DESIGN 3.1.2): Submit sends it so an Accepted of a copied design is marked as such
+  const [fromSolution, setFromSolution] = useState(false)
   // everything the callbacks need lives in one mutable object per (slug, user), so a late answer from an earlier page
   // can never write into a newer one (each effect run makes a new `ctx` and the old one is disposed)
   const ctxRef = useRef(null)
@@ -37,6 +39,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       edited: { canvas: false, answer: false, files: false },
       versions: { canvas: 0, answer: 0, files: 0 },
       bases: { canvas: '', answer: '', files: '' },
+      fromSolution: false,
       retry: null,
       attempts: 0,
       dead: false,
@@ -64,6 +67,9 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       ctx.edited = merged.edited
       ctx.versions = merged.versions
       ctx.bases = merged.bases
+      // the honest mark is the account's own: a signed-out draft never has it (the solution needs sign-in) and it is not laid over by one
+      ctx.fromSolution = Boolean(account && account.fromSolution)
+      setFromSolution(ctx.fromSolution)
 
       const serializers = { canvas: (doc) => fingerprint(doc, catalog), answer: (t) => t, files: filesFingerprint }
       ctx.serializers = serializers
@@ -83,6 +89,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
           canvasBase: ctx.bases.canvas,
           answerBase: ctx.bases.answer,
           filesBase: ctx.bases.files,
+          fromSolution: ctx.fromSolution,
         }, !userId)
       }
       ctx.persist = persist
@@ -357,6 +364,16 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     if (ctx.saver) ctx.saver.edit('files', next)
   }, [])
 
+  // "Copy to Canvas" ran: the flag goes into the stored record at once (like any edit), and stays until Start over. Why it never turns off by itself: the reader has seen the solution,
+  // and editing the copy afterwards does not undo that
+  const markFromSolution = useCallback(() => {
+    const ctx = ctxRef.current
+    if (!ctx || ctx.dead || !ctx.persist || ctx.fromSolution) return
+    ctx.fromSolution = true
+    setFromSolution(true)
+    ctx.persist()
+  }, [])
+
   // ---- the person's choice after a conflict: it applies only to the halves that are in conflict ----
   const resolveConflict = useCallback(
     (choice) => {
@@ -386,7 +403,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     const ctx = ctxRef.current
     // refused until the page has begun (it may still be waiting for the previous page's flush): there is nothing loaded to clear,
     // and clearing storage now would race that flush's late write. The button is also disabled outside the 'ready' phase.
-    if (!ctx || !ctx.persist) return
+    if (!ctx || !ctx.persist) return false
     // Saves that are out must finish first and nothing new may start: a save landing after the DELETE would recreate the row, and
     // the next save of the fresh start would meet a version conflict it did not cause.
     if (ctx.saver) await ctx.saver.quiesce()
@@ -396,13 +413,16 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       } catch (err) {
         if (ctx.saver) ctx.saver.resume()
         setStatus({ state: 'error', message: (err && err.error) || 'Could not start over' })
-        return
+        return false
       }
     }
     clearLocal(ctx.slug, !ctx.userId)
     ctx.edited = { canvas: false, answer: false, files: false }
     ctx.versions = { canvas: 0, answer: 0, files: 0 }
     ctx.bases = { canvas: '', answer: '', files: '' }
+    // starting over from the starting design is the one thing that clears the honest mark
+    ctx.fromSolution = false
+    setFromSolution(false)
     const blank = emptyDoc()
     ctx.canvas = blank
     ctx.answer = ''
@@ -412,6 +432,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     setFilesState(ctx.files)
     setConflict(null)
     if (ctx.saver) ctx.saver.reset({ canvas: { value: blank, version: 0 }, answer: { value: '', version: 0 }, files: { value: ctx.files, version: 0 } })
+    return true
   }, [])
 
   // Ctrl/Cmd + S (FRONTEND.md 4.2): send what is waiting now instead of after the 2 s pause; signed out there is no server, so it only reports the local copy
@@ -420,5 +441,5 @@ export const useWorkspace = ({ slug, user, catalog }) => {
     return ctx && ctx.saver ? ctx.saver.flush() : Promise.resolve()
   }, [])
 
-  return { phase, canvas, answer, files, setCanvas, setAnswer, setFiles, status, conflict, resolveConflict, startOver, saveNow, signedIn: Boolean(userId) }
+  return { phase, canvas, answer, files, setCanvas, setAnswer, setFiles, status, conflict, resolveConflict, startOver, saveNow, fromSolution, markFromSolution, signedIn: Boolean(userId) }
 }

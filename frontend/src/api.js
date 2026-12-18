@@ -130,6 +130,8 @@ export const putFiles = (slug, files, version, opts) =>
   request('PUT', `/v1/me/problems/${slugPath(slug)}/workspace/files`, { body: { files, version }, ...opts })
 // the problem's judge file: contract functions, clients, externals and the file templates (public, cached by the browser)
 export const getJudge = (slug) => request('GET', `/v1/problems/${slugPath(slug)}/judge`)
+// the problem's reference solution { canvas, files, writeup } (API-DESIGN 3.1.2): signed in only (401 otherwise), and the server does not gate it further: the page decides when to offer it
+export const getSolution = (slug) => request('GET', `/v1/problems/${slugPath(slug)}/solution`)
 export const deleteWorkspace = (slug) => request('DELETE', `/v1/me/problems/${slugPath(slug)}/workspace`)
 
 // ---- submissions (judge step 4: the server judges the saved work, in the background) ----
