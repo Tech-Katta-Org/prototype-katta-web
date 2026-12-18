@@ -380,7 +380,7 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
 
 ### 5.4 What a reader can do, in both views
 
-- **Drag** a component from the sidebar onto the floor.
+- **Drag** a component from the sidebar onto the floor, or press the **+** on its row (keyboard and touch, which can't drag): the part lands on the free spot nearest where the camera looks.
 - **Move** a part by dragging it. **Connect** two parts with the Connect tool, or by dragging from a part's edge
   handle in 2D.
 - **Group** parts in a region, zone or network box.

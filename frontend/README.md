@@ -18,6 +18,9 @@ API_DIR=/path/to/prototype-katta-api npm run harness
 VITE_DEV_SIGNIN=1 npm run dev
 ```
 
+To try Submit too, start a judge-runner from the API checkout (`JUDGE_SOCKET=/tmp/judge.sock node backend/judge/runner/main.js 1`) and give the same
+`JUDGE_SOCKET` to the harness; without it the harness has no submissions routes.
+
 Open http://localhost:5173. "Dev sign-in" signs in as `dev:<name>`; only the harness accepts it. The data lives in memory and is gone when
 the harness stops.
 

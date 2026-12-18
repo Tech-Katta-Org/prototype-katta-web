@@ -11,7 +11,7 @@ import { Thumb } from './Thumb.jsx'
 export const DRAG_TYPE = 'application/x-katta-component'
 
 // `rev` changes when a batch of thumbnails lands, so the memo lets the row redraw its picture and not otherwise
-const Row = memo(({ c, catalog, kind, theme, rev, compact }) => (
+const Row = memo(({ c, catalog, kind, theme, rev, compact, onAdd }) => (
   <li
     className="comp-row"
     draggable
@@ -39,10 +39,13 @@ const Row = memo(({ c, catalog, kind, theme, rev, compact }) => (
       </span>
     )}
     </span>
+    {/* Why a real button: a drag needs a mouse (and a long press on a phone), so a keyboard or a tap had no way to add a part (FRONTEND.md 8: every control reachable by keyboard) */}
+    <button type="button" className="icon-btn sm comp-add" aria-label={`Add ${c.title} to the canvas`} title="Add to the canvas" onClick={() => onAdd(c.id)}>+</button>
   </li>
 ))
 
-export const Sidebar = ({ catalog, thumbs3d }) => {
+// `onAdd(componentId)` puts a part on the canvas without a drop point (the row's + button)
+export const Sidebar = ({ catalog, thumbs3d, onAdd }) => {
   const { theme } = useTheme()
   const [query, setQuery] = useState('')
   // "folds to a strip of icons" (FRONTEND.md 4.4): the picture stays, the words go, which makes room for the drawing
@@ -90,7 +93,7 @@ export const Sidebar = ({ catalog, thumbs3d }) => {
             {!folded && <h4>{category.title}</h4>}
             <ul>
               {items.map((c) => (
-                <Row key={c.id} c={c} catalog={catalog} kind={kinds.get(c.id)} theme={theme} rev={rev} compact={folded} />
+                <Row key={c.id} c={c} catalog={catalog} kind={kinds.get(c.id)} theme={theme} rev={rev} compact={folded} onAdd={onAdd} />
               ))}
             </ul>
           </section>
