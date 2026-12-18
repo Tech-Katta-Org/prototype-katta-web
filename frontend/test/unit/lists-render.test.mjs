@@ -21,8 +21,8 @@ before(async () => {
 })
 after(async () => server && server.close())
 
-const art = (slug, type, title) => ({ slug, type, series: '01.01', title, dek: '', updated: '2026-12-01', readingMinutes: 1 })
-const learn = buildLearnIndex([art('c1', 'concept', 'Caching: how it works'), art('c2', 'concept', 'Queues: basics'), art('g1', 'design', 'Design a thing')])
+const art = (slug, section, title) => ({ slug, section, group: section === 'concepts' ? 'core' : 'start', title, dek: '', updated: '2026-12-01', readingMinutes: 1 })
+const learn = buildLearnIndex([art('c1', 'concepts', 'Caching: how it works'), art('c2', 'concepts', 'Queues: basics'), art('g1', 'interview-questions', 'Design a thing')])
 const problems = [{ slug: 'p1' }, { slug: 'p2' }]
 
 // Intent: each status has its own words for a screen reader, and "accepted" and "started" change the words and not the icon

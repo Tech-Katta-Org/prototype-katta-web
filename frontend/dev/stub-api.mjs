@@ -5,11 +5,11 @@ export const stubSite = {
   tagline: 'System design, practised like LeetCode.',
   nav: [],
   example: { name: 'Uber Eats', disclaimer: 'The numbers and designs are our own estimates, not Uber\'s.' },
-  counts: { articles: { total: 2, byType: { concept: 1, design: 1 } }, problems: { total: 2, byDifficulty: { medium: 1, hard: 1 } } },
+  counts: { articles: { total: 2, bySection: { concepts: 1, 'interview-questions': 1 } }, problems: { total: 2, byDifficulty: { medium: 1, hard: 1 } } },
 }
 export const stubArticles = [
-  { slug: 'caching', type: 'concept', title: 'Caching: keep hot data close', dek: 'Why and how', series: '01.01' },
-  { slug: 'url-shortener', type: 'design', title: 'Design a URL shortener', dek: 'A guide', series: '01.01' },
+  { section: 'concepts', slug: 'caching', group: 'core', access: 'paid', title: 'Caching: keep hot data close', dek: 'Why and how', updated: '2026-11-09', readingMinutes: 5 },
+  { section: 'interview-questions', slug: 'url-shortener', group: 'easy', access: 'free', title: 'URL shortener', dek: 'A guide', updated: '2026-11-09', readingMinutes: 7 },
 ]
 
 // Routes every /v1/ call of `page` to the stub above. `json(route, status, body)` answers with CORS-free JSON because the page and the stub share an origin here.
@@ -18,7 +18,7 @@ export const routeStub = async (page) => {
     const path = new URL(route.request().url()).pathname
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
     if (path.endsWith('/v1/site')) return json(200, stubSite)
-    if (path.endsWith('/v1/articles')) return json(200, { articles: stubArticles })
+    if (path.endsWith('/v1/articles')) return json(200, { articles: stubArticles, problemLinks: {} })
     if (path.endsWith('/v1/problems')) return json(200, { problems: [] })
     return json(401, { error: 'not signed in' })
   })

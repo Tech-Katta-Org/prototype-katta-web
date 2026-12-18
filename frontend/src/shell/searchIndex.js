@@ -1,7 +1,7 @@
 // searchIndex: what ⌘K searches and how it ranks. Pure: the lists are normalised once when they arrive (not on every
 // keystroke), the dialog only calls find(). Uses the canvas search's normaliser so both searches agree on what matches.
 import { normalise, queryWords } from '../canvas/search.js'
-import { sectionById, sectionForType, lessonPath } from '../learn/sections.js'
+import { sectionById, sectionOf, lessonPath } from '../learn/sections.js'
 
 export const PROBLEM_KIND = 'Problem'
 
@@ -10,7 +10,7 @@ export const PROBLEM_KIND = 'Problem'
 export const buildSiteIndex = (articles = [], problems = []) => {
   const items = []
   for (const a of articles) {
-    const section = sectionById(sectionForType(a.type))
+    const section = sectionById(sectionOf(a))
     const kind = section ? section.kind : 'Article'
     items.push({ key: `a:${a.slug}`, kind, title: a.title, sub: a.dek || '', href: lessonPath(a), titleN: normalise(a.title), restN: normalise(`${a.dek || ''} ${kind}`) })
   }

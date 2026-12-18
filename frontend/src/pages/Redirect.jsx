@@ -14,7 +14,7 @@ export const Redirect = ({ to }) => {
   return <div className="page narrow"><Loading what="Taking you there" /></div>
 }
 
-// /articles/:slug needs the article's type to know its section. The shared list already carries it, so this costs no request
+// /articles/:slug needs the article's section to know where it lives. The shared list already carries it, so this costs no request
 // of its own; a slug that is not in the list is a real 404.
 export const LegacyArticle = ({ slug }) => {
   const { articles } = useContent()

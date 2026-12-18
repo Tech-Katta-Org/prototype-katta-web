@@ -1,0 +1,53 @@
+// palette: the colours the figures draw with, as this site's own CSS variables (the same mapping tech.katta.cc's figure build uses,
+// site3d/build-figs.mjs MAP). WHY variables and not hex: one SVG then follows the light and dark themes by itself, with no redraw and no
+// script that reads colours; the figures never write a colour of their own (a test checks that), so a recolour is a change here only.
+// The figures tell some colours apart by value (parts.jsx: a line in BLUE gets a moving glint drawn in GLOW; LB and FB boxes differ), so the
+// tokens with those roles keep variables of their own (--fig-ink, --fig-brand, --fig-glow, --fig-accent-mid, set on .fig2 in article-body.css).
+const V = (name) => `var(--${name})`
+export const BG = V("card")
+export const SURFACE = V("sunken")
+export const SURFACE_2 = V("sunken")
+export const INK = V("fig-ink")
+export const INK_2 = V("ink-2")
+export const INK_3 = V("ink-3")
+export const MUTED = V("ink-3")
+export const MUTED_2 = V("ink-3")
+export const FAINT = V("ink-3")
+export const DISABLED = V("fig-line")
+export const LINE_STRONG = V("fig-line")
+export const LINE = V("line")
+export const LINE_SOFT = V("line")
+export const GRID = V("grid")
+export const ACCENT = V("fig-accent")
+export const ACCENT_STRONG = V("fig-accent")
+export const ACCENT_MID = V("fig-glow")
+export const ACCENT_LINE = V("fig-accent")
+export const ACCENT_SOFT = V("fig-accent-mid")
+export const ACCENT_TINT_2 = V("fig-accent-soft")
+export const ACCENT_TINT = V("fig-accent-soft")
+export const ON_ACCENT = V("page")
+export const DANGER = V("alert")
+export const RED = V("alert")
+export const DANGER_LINE = V("alert")
+export const DANGER_SOFT = V("alert-soft")
+export const DANGER_TINT = V("alert-soft")
+export const SUCCESS = V("ok")
+export const SUCCESS_LINE = V("ok")
+export const SUCCESS_TINT = V("ok-soft")
+export const WARN = V("warn")
+export const WARN_STRONG = V("warn")
+export const WARN_MID = V("warn-fill")
+export const WARN_LINE = V("warn")
+export const WARN_TINT = V("warn-soft")
+export const STAR = V("warn-fill")
+export const CAT_GREEN = V("mint")
+export const CAT_AMBER = V("peach")
+export const CAT_VIOLET = V("lilac")
+export const CAT_TEAL = V("sky")
+export const CAT_PINK = V("rose")
+export const BRAND = V("fig-brand")
+export const BRAND_EDGE = V("fig-brand")
+export const ON_BRAND = V("page")
+// The short names the figures were written with: ink, grey outlines, red for trouble, blue for the path that works, light blue (LB) and
+// light red (LR) box fills, and the filled blue (FB).
+export { LINE_STRONG as GREY, ACCENT as BLUE, ACCENT_TINT as LB, DANGER_TINT as LR, ACCENT_SOFT as FB }

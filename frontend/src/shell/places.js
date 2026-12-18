@@ -52,9 +52,8 @@ export const frameFor = (routeName) => ({
 export const sectionTallies = (articles, readBySlug) => {
   const out = {}
   for (const s of SECTIONS) out[s.id] = { done: 0, total: 0 }
-  const byType = new Map(SECTIONS.map((s) => [s.type, out[s.id]]))
   for (const a of articles || []) {
-    const t = byType.get(a.type)
+    const t = out[a.section]
     if (!t) continue
     t.total += 1
     if (readBySlug && readBySlug[a.slug]) t.done += 1

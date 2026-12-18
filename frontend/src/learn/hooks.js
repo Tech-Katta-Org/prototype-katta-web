@@ -14,6 +14,8 @@ export const useReadingLine = (resetKey) => {
       if (!el) return
       const room = document.documentElement.scrollHeight - window.innerHeight
       el.style.transform = `scaleX(${room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0})`
+      // why: tech.katta.cc shows the line only once you have scrolled, so a page opened at the top has no stray bar
+      el.style.opacity = window.scrollY > 0 ? '1' : '0'
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(paint)

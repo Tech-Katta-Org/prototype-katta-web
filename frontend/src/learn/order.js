@@ -1,56 +1,42 @@
 // order: how the flat article list becomes the site's lessons: sections, groups, numbers, previous and next. Pure (no React),
 // built once per list by buildLearnIndex, so no page re-sorts or re-groups per render or per row (FRONTEND.md 3.5, 3.6, 3.8).
-import { SECTIONS, sectionForType } from './sections.js'
+import { GROUPS, SECTIONS, displayGroup, sectionOf } from './sections.js'
+import { SECOND } from './titles.js'
 
-// The prototype API's `series` is a "GG.NN" label ("04.01"), so the part before the dot is the group (tech.katta.cc's group).
-// Anything else (a future free-form series) is its own group, so nothing is dropped or mis-sorted.
-const SERIES_RE = /^(\d+)\.(\d+)$/
-export const groupKeyOf = (series) => {
-  const m = SERIES_RE.exec(series || '')
-  return m ? m[1] : String(series || '')
-}
-// A numeric key is labelled by the group's position (Part 1, Part 2), the same count as the lesson numbers (01.03), not by the
-// API's raw prefix, so the label and the number never disagree.
-export const groupLabelOf = (key, position) => (/^\d+$/.test(key) ? `Part ${position}` : key)
-
-// "Caching: how it works" -> ["Caching", "how it works"]: the bold and the muted part of a title (tech.katta.cc's splitTitle)
-export const splitTitle = (title = '') => {
+// "Caching: how it works" -> ["Caching", "How it works"]: the bold and the muted part of a title (tech.katta.cc's splitTitle, which also
+// capitalises the second part). A title with no colon takes its second line from titles.js when the slug has one, else it has none.
+export const splitTitle = (title = '', slug = '') => {
   const i = title.indexOf(': ')
-  return i > 0 ? [title.slice(0, i), title.slice(i + 2)] : [title, '']
+  if (i > 0) {
+    const rest = title.slice(i + 2)
+    return [title.slice(0, i), rest.charAt(0).toUpperCase() + rest.slice(1)]
+  }
+  return [title, SECOND[slug] || '']
 }
 
 const pad2 = (n) => String(n).padStart(2, '0')
 
-// Series order inside a section: numeric-aware, stable for equal labels (the API's own order is the tie-break)
-const bySeries = (a, b) => String(a.series).localeCompare(String(b.series), 'en', { numeric: true })
-
-// One pass over the list. Returns:
-//   sections: Map sectionId -> [{ key, label, items: [info] }]   (groups in order)
+// One pass over the list (already in the reading order of the API's index.json, so no sort is needed). Returns:
+//   sections: Map sectionId -> [{ key, label, items: [info] }]   (groups in the section's own order, GROUPS)
 //   bySlug:   Map slug -> info
-//   order:    every article's info in site order (concepts, components, guides, real systems; by series within a section)
+//   order:    every article's info in site order (concepts, components, guides, real systems; by group within a section)
 // where info = { article, section, groupKey, groupLabel, pos, groupCount, no, index, prev, next } (prev / next are infos or null).
+// A group the site does not know comes last under "More", so nothing is dropped.
 export const buildLearnIndex = (articles) => {
   const perSection = new Map(SECTIONS.map((s) => [s.id, []]))
   for (const a of articles || []) {
-    const id = sectionForType(a.type)
+    const id = sectionOf(a)
     if (id) perSection.get(id).push(a)
   }
   const sections = new Map()
   const bySlug = new Map()
   const order = []
   for (const s of SECTIONS) {
-    const list = perSection.get(s.id).slice().sort(bySeries)
-    const groups = []
-    const byKey = new Map()
-    for (const a of list) {
-      const key = groupKeyOf(a.series)
-      if (!byKey.has(key)) {
-        const g = { key, label: groupLabelOf(key, groups.length + 1), items: [] }
-        byKey.set(key, g)
-        groups.push(g)
-      }
-      byKey.get(key).items.push(a)
-    }
+    const known = GROUPS[s.id] || []
+    const byKey = new Map(known.map(([key, label]) => [key, { key, label, items: [] }]))
+    const more = { key: 'more', label: 'More', items: [] }
+    for (const a of perSection.get(s.id)) (byKey.get(displayGroup(a)) || more).items.push(a)
+    const groups = [...byKey.values(), more].filter((g) => g.items.length > 0)
     // build the infos now that group and item positions are known
     const withInfo = groups.map((g, gi) => ({
       key: g.key,
@@ -74,21 +60,44 @@ export const isNew = (updated, now = Date.now()) => {
   return Number.isFinite(t) && now - t >= 0 && now - t <= 14 * DAY
 }
 
-// Stable ids for the article's h2s (the contents rail links to them): a slug of the heading, numbered when two collide
-export const headingIds = (sections) => {
+// Stable ids for the article's h2s (the contents rail links to them): a slug of the heading, numbered when two collide.
+// Takes the heading texts (strings), in order, and returns one id each.
+export const headingIds = (headings) => {
   const seen = new Map()
-  return (sections || []).map((s) => {
-    const base = String(s.heading || 'section').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section'
+  return (headings || []).map((h) => {
+    const base = String(h || 'section').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section'
     const n = (seen.get(base) || 0) + 1
     seen.set(base, n)
     return n === 1 ? base : `${base}-${n}`
   })
 }
 
-// The problem a design article is the answer to: the one its lab block names, else a problem with the article's own slug.
-// Null when there is none, so the "Solve it on the canvas" button only shows where it leads somewhere real.
-export const problemForArticle = (article, problemSlugs) => {
+// What a "try it" card or an article names ("problems/menu-search", "problems/challenge/read-heavy") as this site's problem slug.
+// `links` is the API's problem-links.json; a target it maps to null (a challenge this site has no equivalent of) or does not list gives null,
+// and so does a mapping to a problem the list does not hold, so a card never links to a page that is not there.
+export const labProblem = (to, links, problemSlugs) => {
   const known = problemSlugs instanceof Set ? problemSlugs : new Set(problemSlugs || [])
-  for (const s of article.sections || []) for (const b of s.blocks || []) if (b.t === 'lab' && known.has(b.problem)) return b.problem
-  return known.has(article.slug) ? article.slug : null
+  const key = String(to || '').replace(/^problems\//, '')
+  const slug = links && Object.hasOwn(links, key) ? links[key] : null
+  return slug && known.has(slug) ? slug : null
+}
+
+// every "lab" block of a body, folds included, so the page finds the card that names its problem wherever it sits
+export const labBlocks = (body, out = []) => {
+  for (const b of body || []) {
+    if (b && b.t === 'lab') out.push(b)
+    if (b && b.t === 'more') labBlocks(b.body, out)
+  }
+  return out
+}
+
+// The problem a guide is the answer to: the one its lab card names, else the one mapped to the article's own slug, else a problem with
+// the article's own slug. Null when there is none, so the "Solve it on the canvas" button only shows where it leads somewhere real.
+export const problemForArticle = (article, links, problemSlugs) => {
+  const known = problemSlugs instanceof Set ? problemSlugs : new Set(problemSlugs || [])
+  for (const b of labBlocks(article.body)) {
+    const slug = labProblem(b.to, links, known)
+    if (slug) return slug
+  }
+  return labProblem(article.slug, links, known) || (known.has(article.slug) ? article.slug : null)
 }

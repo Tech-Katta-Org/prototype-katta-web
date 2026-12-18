@@ -5,11 +5,11 @@ import { buildSiteIndex, findInSite, highlightParts } from '../../src/shell/sear
 import { PLACES, activePlace, frameFor, navPlace, problemTally, sectionTallies } from '../../src/shell/places.js'
 
 const articles = [
-  { slug: 'caching', type: 'concept', title: 'Caching', dek: 'Keep hot data close', series: 'Basics' },
-  { slug: 'cache-aside', type: 'concept', title: 'Cache aside pattern', dek: 'Read through the cache first', series: 'Basics' },
-  { slug: 'redis', type: 'component', title: 'Redis', dek: 'An in-memory cache and more', series: 'Stores' },
-  { slug: 'order-guide', type: 'design', title: 'How to answer order status', dek: 'A guide', series: 'Guides' },
-  { slug: 'uber', type: 'real-system', title: 'How Uber matches rides', dek: 'Café-style dispatch', series: 'Apps' },
+  { slug: 'caching', section: 'concepts', title: 'Caching', dek: 'Keep hot data close' },
+  { slug: 'cache-aside', section: 'concepts', title: 'Cache aside pattern', dek: 'Read through the cache first' },
+  { slug: 'redis', section: 'components', title: 'Redis', dek: 'An in-memory cache and more' },
+  { slug: 'order-guide', section: 'interview-questions', title: 'How to answer order status', dek: 'A guide' },
+  { slug: 'uber', section: 'real-systems', title: 'How Uber matches rides', dek: 'Café-style dispatch' },
 ]
 const problems = [
   { slug: 'order-status-updates', number: 1, title: 'Order status updates', difficulty: 'medium', topics: ['events', 'caching'] },
@@ -60,7 +60,7 @@ test('accents and case do not matter, and an empty query finds nothing', () => {
 })
 
 test('the result list is capped', () => {
-  const many = buildSiteIndex(Array.from({ length: 30 }, (_, i) => ({ slug: `s${i}`, type: 'concept', title: `Cache ${i}`, dek: '' })), [])
+  const many = buildSiteIndex(Array.from({ length: 30 }, (_, i) => ({ slug: `s${i}`, section: 'concepts', title: `Cache ${i}`, dek: '' })), [])
   assert.equal(findInSite(many, 'cache', 8).length, 8)
 })
 

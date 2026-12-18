@@ -189,7 +189,7 @@ test('cardPosition keeps the card in the window and uses a sheet on phones', () 
 
 // why: "Learn it" appears only when the article is in the loaded list; the prototype has few articles and a dead link is worse than none
 test('articleFor finds the matching article or nothing', () => {
-  const list = [{ slug: 'caching', title: 'Caching', type: 'concept' }]
+  const list = [{ slug: 'caching', title: 'Caching', section: 'concepts' }]
   assert.equal(articleFor('cache', list).slug, 'caching')
   assert.equal(articleFor('cache', []), null)
   assert.equal(articleFor('cache', null), null)
@@ -199,8 +199,8 @@ test('articleFor finds the matching article or nothing', () => {
 
 // why: the cards show the API's real counts in the sidebar's words; an unknown type must not print "undefined"
 test('the count lines use the sections\' names, the right plural and the difficulty order', () => {
-  assert.equal(articleLine({ concept: 2, design: 1 }), '2 concepts · 1 interview guide')
-  assert.equal(articleLine({ concept: 1, other: 5 }), '1 concept')
+  assert.equal(articleLine({ concepts: 2, 'interview-questions': 1 }), '2 concepts · 1 interview guide')
+  assert.equal(articleLine({ concepts: 1, other: 5 }), '1 concept')
   assert.equal(articleLine(undefined), '')
   assert.equal(problemLine({ hard: 1, easy: 2 }), '2 Easy · 1 Hard')
   assert.equal(problemLine({}), '')
