@@ -7,6 +7,7 @@ import { onBeforeSignOut } from '../auth.jsx'
 import { createSaver, loadRetryDelay, planLoad } from '../autosave.js'
 import { emptyDoc, fingerprint, normalise, saveableBytes, toSaveable, LIMITS } from '../canvas/doc.js'
 import { emptyFiles, filesFingerprint, forSave, checkFiles, normaliseFiles } from './files.js'
+import { applyCanvasEdit } from './canvasEdit.js'
 import { clearLocal, markSaved, mergeDrafts, readLocal, remainingDraft, usableRecord, writeLocal } from './local.js'
 
 // slug -> the flush of the page just left (see cleanup); a page for the same slug waits for it before reading storage
@@ -327,17 +328,10 @@ export const useWorkspace = ({ slug, user, catalog }) => {
   }, [slug, userId, catalog])
 
   // ---- edits ----
-  const setCanvas = useCallback((updater) => {
-    const ctx = ctxRef.current
-    // ctx.persist exists once the page has read this device's copy (it may wait for an earlier flush); nothing is editable before
-    if (!ctx || ctx.dead || !ctx.persist) return
-    const next = typeof updater === 'function' ? updater(ctx.canvas) : updater
-    if (next === ctx.canvas) return
-    ctx.canvas = next
-    ctx.edited.canvas = true
-    setCanvasState(next)
-    ctx.persist()
-    if (ctx.saver) ctx.saver.edit('canvas', next)
+  // `quiet` is for a camera move the app made on its own (the auto-pan that clears the part card); applyCanvasEdit says why it is not an edit
+  const setCanvas = useCallback((updater, opts) => {
+    const next = applyCanvasEdit(ctxRef.current, updater, opts)
+    if (next) setCanvasState(next)
   }, [])
 
   const setAnswer = useCallback((text) => {

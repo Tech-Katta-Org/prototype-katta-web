@@ -226,8 +226,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
   const history = useRef(hist.emptyHistory())
   const [, bump] = useState(0)
+  // `opts` is passed through to setCanvas ({ quiet: true } for the auto-pan's camera move, which is not an edit and so never dirties the document)
   const edit = useCallback(
-    (updater) =>
+    (updater, opts) =>
       ws.setCanvas((d) => {
         const next = typeof updater === 'function' ? updater(d) : updater
         if (next !== d && hist.isEdit(d, next)) {
@@ -235,7 +236,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
           bump((n) => n + 1)
         }
         return next
-      }),
+      }, opts),
     [ws.setCanvas], // eslint-disable-line react-hooks/exhaustive-deps
   )
   // the current document comes from setCanvas itself (not a render's copy), so two quick undos from a held key never act on the same one
