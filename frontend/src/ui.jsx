@@ -47,3 +47,20 @@ export const Tick = ({ status, accepted = false }) =>
   ) : (
     <span className="tick" />
   )
+
+// The problem status icon of the lists (problems list, dashboard): a tick in a ring for solved, a half-filled ring for attempted, an empty ring for nothing. `status` is
+// statusOf's answer ('solved' | 'attempted' | 'todo'). Why drawn as SVG and not text glyphs: the half-circle character is missing from many fonts and fell back to a sliver, and an SVG
+// is the same size and weight everywhere. Why `accepted` and `started` only change the words: the judge's Accepted is a solved problem (the same tick) and work held on this device is an
+// attempt (the same half ring), and a reader or a screen reader is told which kind it is.
+export const StatusMark = ({ status, accepted = false, started = false }) => {
+  const label = status === 'solved' ? (accepted ? 'Accepted' : 'Solved') : status === 'attempted' ? (started ? 'Started on this device' : 'Attempted') : 'Not started'
+  return (
+    <span className={`pmark pmark-${status}`} role="img" aria-label={label} title={label}>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="10" cy="10" r="7.5" />
+        {status === 'solved' && <path d="M6.4 10.3l2.4 2.4 4.8-5" />}
+        {status === 'attempted' && <path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none" />}
+      </svg>
+    </span>
+  )
+}

@@ -1,7 +1,7 @@
 // The profile heat map's pure rules (src/profile/heatmap.js): the grid, levels, month labels, tooltip words, year choices and keyboard moves.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildGrid, cellCenter, joinedText, levelFor, moveActive, tooltipText, totalsText, yearOptions, formatDate, CELL, GAP } from '../../src/profile/heatmap.js'
+import { buildGrid, cellCenter, joinedText, levelFor, moveActive, tooltipText, totalsText, yearOptions, formatDate, recentWindow, MINI_CELL, MINI_GAP, MINI_WEEKS, CELL, GAP } from '../../src/profile/heatmap.js'
 
 // Intent: the five colour levels, with 0 only for a quiet day, so a single submission is always visible
 test('levels: none, one, a few, several, many', () => {
@@ -102,4 +102,19 @@ test('keyboard moves stay in range', () => {
 // Intent: the tooltip anchor follows the same cell size the stylesheet is given
 test('cell centre uses the shared cell and gap', () => {
   assert.deepEqual(cellCenter({ col: 2, row: 3 }), { x: 2 * (CELL + GAP) + CELL / 2, y: 3 * (CELL + GAP) })
+})
+
+// why: the mini map shows the last 16 weeks of the one activity answer, and a shorter answer (a part-year) must not be stretched backwards past its own start
+test('recentWindow keeps the last 16 weeks and never starts before the answer does', () => {
+  assert.deepEqual(recentWindow({ from: '2025-12-19', to: '2026-12-18' }), { from: '2026-08-29', to: '2026-12-18' })
+  assert.equal(MINI_WEEKS * 7, 112)
+  assert.deepEqual(recentWindow({ from: '2026-12-01', to: '2026-12-18' }), { from: '2026-12-01', to: '2026-12-18' })
+  // 112 days inclusive: 17 week columns at most, so the map fits the side card
+  const grid = buildGrid({ ...recentWindow({ from: '2025-12-19', to: '2026-12-18' }), days: [] })
+  assert.ok(grid.cols <= 17)
+})
+
+// why: the tooltip is placed by this arithmetic, so the mini map's smaller squares must move it by their own size, not the profile's
+test('cellCenter uses the size it is given', () => {
+  assert.deepEqual(cellCenter({ col: 2, row: 3 }, MINI_CELL, MINI_GAP), { x: 2 * (MINI_CELL + MINI_GAP) + MINI_CELL / 2, y: 3 * (MINI_CELL + MINI_GAP) })
 })

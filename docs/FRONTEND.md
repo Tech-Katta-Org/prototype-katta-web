@@ -143,30 +143,39 @@ sits on the scene and writes the same keys as the canvas (§5.3).
 
 ### 3.4 Dashboard (`/home`)
 
-Follows tech.katta.cc's `/home` (`me.js`, `DASHBOARD-REVIEW.md`): **no 3D and no animation** on this page (decided there
-for speed and calm), no streaks and no charts.
+Laid out as the home feed of a problem site readers already know (owner, 2026-12-18), in tech.katta.cc's look and tokens.
+**No new 3D and no animation of its own** on this page (decided on tech.katta.cc for speed and calm); the cards only lift
+and tilt a few degrees on hover (CSS transforms, flattened by reduced motion). Two columns from 960 px; below that the
+right column moves above the main one as a compact strip.
 
-1. **Header:** "Your system design prep" / "N of M articles read · N of M problems solved", and a one-line lead.
-2. **Progress line** (a thin bar of four segments, one per section, plus problems):
-   - signed out: "Track your progress. **Sign in**";
-   - signed in: "x of y concepts · x of y components · x of y interview guides · x of y real systems · x of y problems",
-     and "Weakest: <section with the lowest share read>".
-3. **Up next** (three rows of three tiles):
-   - **Read:** the next three unread articles, in the site's order (concepts first, then components, then guides,
-     then real systems; within a section by `series` then list order);
-   - **Solve:** the problem the reader last worked on ("Continue · saved 2 h ago", from the local workspace or
-     `/me/progress` `attempted`), then the next unsolved problems;
-   - **Review:** the reader's last submission's verdict per problem (from judge step 4's `GET .../submissions`, once it
-     exists; until then this row is hidden).
-   A tile has a mono kicker (section or difficulty), a bold title, a muted line (dek or topics) and a tick or arrow. A
-   new reader with nothing read sees "Start here" with the first concept, the first guide and the first problem.
-4. **Everything:** tabs Concepts | Components | Interview guides | Real systems | Problems with counts, and under
-   them a grid of cards with ticks, grouped by `series` (problems by difficulty). The chosen tab is in the URL hash.
-5. **Footer.**
+**Main column, top to bottom:**
+1. **Header:** "Your system design prep" and "N of M articles read · N of M problems solved".
+2. **Two feature cards side by side:**
+   - **Continue where you left off:** the newer of the problem last worked on (newest `attempted` on `/me/progress`, else
+     work saved on this device) and the article after the one read last (by the read time in `/me/progress`). A new
+     reader gets "Start here" with the first concept; a reader who has finished everything gets a thank-you card.
+   - **Today's problem:** a deterministic pick from the reader's local date (a multiplicative hash of the day number,
+     so it is the same all day for everyone and changes at midnight), with the reader's status icon and difficulty.
+3. **Study paths:** one card per article section plus Problems, each with a coloured edge, a progress bar, "x/y read" (or
+   "solved") and "Next: <title>"; the section with the lowest share read carries a "Weakest" tag (signed in). Each card
+   links to its list.
+4. **Up next:** the next three unread articles and the next three unsolved problems ("Continue · saved 2 h ago" first),
+   or "Start here" for a new reader. A **Review** row (last verdict per problem) stays hidden until the submissions list exists.
+5. **Recent activity** (signed in): the five newest Accepted submissions (title, difficulty, "2 h ago").
+6. **Footer.**
 
-**Data:** `GET /v1/articles`, `GET /v1/problems`, `GET /v1/me/progress` (signed in), and the local workspace index
-(`problem/local.js`) for "Continue". Signed out, progress ticks are not shown (the API keeps progress per account;
-no second local progress store).
+The old "Everything" tabs are gone: the sidebar and `/learn/:section` and `/problems` already list every item.
+
+**Right column** (`side/SideColumn.jsx`, shared with the problems list): the **solved ring** (the profile's `SolvedRing`:
+solved of total by difficulty, acceptance, attempting) and a **streak card** with the current and longest streak and a
+**mini heat map of the last 16 weeks** (the profile's `Heatmap` with `mini`: 11 px squares, no weekday labels, no legend).
+Signed out it is one "Sign in to see what you have solved" card. On phones the column becomes a one-row strip of two
+half-width cards (the ring alone; the streak number alone), above the feed; the bands and the heat map are on the profile.
+
+**Data:** `GET /v1/articles`, `GET /v1/problems`, `GET /v1/me/progress` (signed in), the local workspace index
+(`problem/local.js`) for "Continue", and, signed in, `GET /v1/me/profile-stats` (ring and recent activity) and
+`GET /v1/me/activity` (streak and heat map; no `year`, so the last 365 days, cut to 16 weeks in the browser). That is
+two extra requests, not one per card or row. Signed out, no tick is shown and neither extra request is made.
 
 ### 3.5 Articles index (`/learn/:section`)
 
@@ -203,15 +212,39 @@ Follows `article.js`.
 
 ### 3.7 Problems list (`/problems`)
 
-Follows `problems.js`, without its Warm-ups tab (the prototype has no simulator incidents).
-- **Header:** "Problems" / a lead; a search-as-you-type box filtering title and topics (the list is small).
-- **Groups by difficulty:** Easy, Medium, Hard, each with its count. Rows: the problem number, a status mark (solved
-  ✓, attempted ◐, none ○; from `/me/progress`, plus "started" when there is a local workspace), the title and topic
-  chips. (A "N tests" line waits for the list route to carry it; one judge request per row would be a request per
-  item.)
-- **Hover / focus prefetch:** hovering a row starts loading the problem page's code chunk (Vite dynamic import), as
-  tech.katta.cc's `prefetchIslands`.
-- `?difficulty=` keeps working and selects the group.
+Follows the problemset page pattern (owner, 2026-12-18): a main column with the filters and the table, and the same
+progress column as the dashboard (§3.4) on the right. No Warm-ups tab (the prototype has no simulator incidents).
+
+**Main column, top to bottom:**
+1. **Header:** "Problems" and a one-line lead.
+2. **Topic chips with counts** (most used first). A chip toggles that topic in the filter; the first 12 show, "+N more"
+   expands (chosen topics always show). On phones the row is one line that scrolls sideways.
+3. **Study paths:** a sideways-scrolling row of one card per article section (progress bar, "x/y read", "Next: <title>"),
+   the same `PathCards` as the dashboard.
+4. **Filter bar:** a search box (title, topics and number; every word must match); **Difficulty**, **Status** (Todo,
+   Attempted, Solved; disabled signed out) and **Tags** (checkboxes, all chosen tags must match) dropdowns; a **sort**
+   (default by number, easiest first, hardest first, title A to Z); and **Pick one**, which opens a random problem from
+   the current result, preferring unsolved ones. Started-on-this-device counts as Attempted, as the icon shows it.
+5. **Table** (striped rows, each row one link): status icon (✓ in a ring solved, half ring attempted, empty ring todo;
+   drawn as SVG), number and title, difficulty in its colour, and the topic tags, which fade in on hover or focus.
+   **Acceptance %** is not drawn: `GET /v1/problems` does not carry it, and one request per row is not allowed, so the
+   column is hidden until the list route has it. Hover or focus prefetches the problem page's code chunk.
+6. **Pagination:** 20 rows a page, as real links (`?page=`) with first, last and neighbouring page numbers; the table's
+   top scrolls into view on a page change. A page past the end clamps to the last page.
+
+**URL:** every control lives in the query so a reload or a shared link shows the same list: `q`, `difficulty`
+(also the old `?difficulty=` links), `status`, `tags` (comma separated), `sort`, `page`. Invalid values fall back to the
+default; only non-default values are written. Filter changes replace the history entry and reset the page; page links push.
+
+**Right column:** the solved ring and the streak card with the 16-week mini heat map (`side/SideColumn.jsx`, §3.4), from
+`GET /v1/me/profile-stats` and `GET /v1/me/activity`; signed out, a sign-in card.
+
+**Phones (under 760 px):** the right column moves above the page as a two-card strip (ring; streak number); the table
+becomes rows of status icon, title and difficulty (no number column, no topics, no header); the Tags menu opens as a
+bottom sheet; the search box takes a full row.
+
+**Data:** the shared `GET /v1/problems` and `GET /v1/articles` lists and `GET /v1/me/progress`, all fetched once per
+visit by the shell; filtering, sorting and paging are done in the browser (`problemList.js`), so typing makes no request.
 
 ### 3.8 Content model: why the pages map and don't copy
 

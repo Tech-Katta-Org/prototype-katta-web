@@ -56,7 +56,8 @@ Sign-in then uses Google's own button; the client id comes from `GET /v1/auth/co
 | --- | --- |
 | Every page (the shell) | `GET /v1/site`, `GET /v1/auth/me`, and once per visit the two lists the sidebar and ⌘K search share: `GET /v1/articles`, `GET /v1/problems`; signed in `GET /v1/me/progress`. `GET /v1/auth/config` and Google's script load only when the Sign in panel is opened; `POST /v1/auth/google`, `/signout`, `/signout-all` |
 | Home `/` | `/v1/site` only (counts come with it) |
-| Home `/home`, Problems `/problems`, Learn `/learn/:section` | nothing of their own: they read the shared lists and progress above (the difficulty filter is applied in the browser) |
+| Learn `/learn/:section` | nothing of their own: it reads the shared lists and progress above |
+| Home `/home`, Problems `/problems` | the shared lists and progress above, plus (signed in) `GET /v1/me/profile-stats` and `GET /v1/me/activity` for the right column; filters, sort and paging happen in the browser and live in the URL query |
 | Article `/learn/:section/:slug` | `GET /v1/articles/:slug`; related titles from the shared list; `PUT` / `DELETE /v1/me/progress/articles/:slug`. The old `/articles` and `/articles/:slug` redirect here (client-side, no request) |
 | Problem `/problems/:slug` | `GET /v1/problems/:slug`, `GET /v1/components` (once per page load), the drawer's `GET /v1/problems` (once); `POST /v1/simulate` on Run; signed in: `GET /v1/me/progress/problems/:slug`, `PUT`/`DELETE` of it, and the workspace routes below |
 | Profile `/profile` | `GET /v1/me/profile-stats`, `GET /v1/me/activity?year=&tz=` (year change re-reads the calendar only); the shared lists and progress above |

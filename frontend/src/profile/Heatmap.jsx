@@ -1,13 +1,16 @@
 // Heatmap: the submission calendar of the profile page (FRONTEND.md 3.10): week columns by seven rows, month labels, a tooltip on hover, tap or
 // keyboard, and a legend. It only draws what heatmap.js computed. It is plain DOM and CSS (no canvas, no library): about 370 small boxes.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CELL, GAP, buildGrid, cellCenter, moveActive, tooltipText } from './heatmap.js'
+import { CELL, GAP, MINI_CELL, MINI_GAP, buildGrid, cellCenter, moveActive, tooltipText } from './heatmap.js'
 
 const ROW_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', '']
 const LEVELS = [0, 1, 2, 3, 4]
 const TIP_HALF = 96
 
-export const Heatmap = ({ window: range, days }) => {
+// `mini` draws the small version (smaller squares, no weekday labels, no legend) for the narrow right column of the lists and the dashboard; the rules and the keyboard are the same.
+export const Heatmap = ({ window: range, days, mini = false }) => {
+  const size = mini ? MINI_CELL : CELL
+  const gap = mini ? MINI_GAP : GAP
   const grid = useMemo(() => buildGrid({ from: range.from, to: range.to, days }), [range.from, range.to, days])
   const [active, setActive] = useState(-1)
   const scrollRef = useRef(null)
@@ -47,7 +50,7 @@ export const Heatmap = ({ window: range, days }) => {
     const el = scrollRef.current
     const target = grid.flat[next]
     if (el && target) {
-      const x = cellCenter(target).x
+      const x = cellCenter(target, size, gap).x
       if (x < el.scrollLeft || x > el.scrollLeft + el.clientWidth - 40) el.scrollLeft = Math.max(0, x - el.clientWidth / 2)
     }
   }
@@ -55,15 +58,15 @@ export const Heatmap = ({ window: range, days }) => {
   // Why clamp to the part of the map in view and not to the whole map: on a phone the box is scrolled, and a tooltip centred on a square near the visible edge
   // would be cut off by the box. TIP_HALF is half the widest tooltip ("No submissions on 28 Sep 2026"), so a clamped tip is always whole.
   const tip = cell && (() => {
-    const { x, y } = cellCenter(cell)
+    const { x, y } = cellCenter(cell, size, gap)
     const el = scrollRef.current
     const lo = (el ? el.scrollLeft : 0) + TIP_HALF
-    const hi = (el ? el.scrollLeft + el.clientWidth : grid.cols * (CELL + GAP)) - TIP_HALF
+    const hi = (el ? el.scrollLeft + el.clientWidth : grid.cols * (size + gap)) - TIP_HALF
     return { left: Math.min(Math.max(x, lo), Math.max(lo, hi)), top: y }
   })()
 
   return (
-    <div className="hm" style={{ '--cell': `${CELL}px`, '--gap': `${GAP}px`, '--cols': grid.cols }}>
+    <div className={`hm${mini ? ' mini' : ''}`} style={{ '--cell': `${size}px`, '--gap': `${gap}px`, '--cols': grid.cols }}>
       <div className="hm-body">
         <div className="hm-axis" aria-hidden="true">
           {ROW_LABELS.map((label, i) => <span key={i}>{label}</span>)}
@@ -93,11 +96,13 @@ export const Heatmap = ({ window: range, days }) => {
       </div>
       {/* the same words for a screen reader, since the boxes are not read one by one */}
       <p className="sr-only" role="status" aria-live="polite">{cell ? tooltipText(cell) : ''}</p>
-      <div className="hm-legend small muted" aria-hidden="true">
-        Less
-        {LEVELS.map((l) => <i key={l} className={`hm-cell l${l}`} />)}
-        More
-      </div>
+      {!mini && (
+        <div className="hm-legend small muted" aria-hidden="true">
+          Less
+          {LEVELS.map((l) => <i key={l} className={`hm-cell l${l}`} />)}
+          More
+        </div>
+      )}
     </div>
   )
 }

@@ -63,7 +63,9 @@ before(async () => {
   // the build imports the judge bundle (gitignored), which is made from the API checkout exactly as `npm run build` does
   await bundleJudge({ dir: API_DIR })
   dir = mkdtempSync(path.join(tmpdir(), 'tk-budgets-'))
-  await build({ root, logLevel: 'silent', build: { outDir: dir, emptyOutDir: true, manifest: true, reportCompressedSize: false } })
+  // Why publicDir false: the budgets only look at JavaScript chunks, and copying public/ (Pyodide, about 15 MB) into the output raced with other tests that
+  // rewrite public/pyodide (ENOENT on python_stdlib.zip). Without it this build never reads that folder, so it cannot race, and it is faster.
+  await build({ root, logLevel: 'silent', publicDir: false, build: { outDir: dir, emptyOutDir: true, manifest: true, reportCompressedSize: false } })
   manifest = JSON.parse(readFileSync(path.join(dir, '.vite/manifest.json'), 'utf8'))
 })
 after(() => dir && rmSync(dir, { recursive: true, force: true }))

@@ -1,13 +1,6 @@
-// dashboard: the rules behind /home (FRONTEND.md 3.4): the progress line, "Up next" and the Everything tabs. Pure, so each rule
+// dashboard: the rules behind /home (FRONTEND.md 3.4): the study-path tallies, "Continue", today's problem and "Up next". Pure, so each rule
 // is a unit test and the page only draws what these return.
 import { SECTIONS } from './learn/sections.js'
-
-// the Everything tabs: the four sections, then problems; the URL hash names the open one
-export const TABS = Object.freeze([...SECTIONS.map((s) => ({ id: s.id, name: s.name })), { id: 'problems', name: 'Problems' }])
-export const tabFromHash = (hash) => {
-  const id = String(hash || '').replace(/^#/, '')
-  return TABS.some((t) => t.id === id) ? id : TABS[0].id
-}
 
 // per section { id, name, done, total } plus the problems, and the section with the lowest share read ("Weakest"). Sections with
 // nothing in them are skipped, since an empty section has no share. Ties go to the earlier section.
@@ -61,4 +54,44 @@ export const relativeTime = (iso, now = Date.now()) => {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`
   return `${Math.floor(s / 86400)} d ago`
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// "Today's problem": a pick that depends on the calendar date only, so every reader sees the same one all day and it changes at midnight (the reader's own midnight: the
+// date is the local Y-M-D). Why a multiplicative hash and not day % count: consecutive days would walk the list in number order; the hash scrambles the order but stays deterministic.
+// `now` is a parameter so it is testable.
+export const dailyProblem = (problems, now = new Date()) => {
+  const list = problems || []
+  if (!list.length) return null
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY_MS)
+  // Math.imul keeps the product a 32-bit integer in every engine; 2654435761 is Knuth's multiplicative constant
+  const h = Math.imul(day, 2654435761) >>> 0
+  return list[h % list.length]
+}
+
+// The "Continue where you left off" card: the reader's latest unfinished work, as { kind: 'problem' | 'article' | 'start', ... }, or null once everything is done.
+//  - problem: the one nextToSolve puts first as a continuation (newest "attempted", else work saved on this device);
+//  - article: the article after the one read last (by the server's read time), so the reader keeps going down the same path;
+//  - start: nothing read and nothing started, so the first concept (a new reader's "Start here").
+// When both a problem and an article qualify, the newer server time wins; a problem held only on this device has no time and wins over an article, since unsent work is the likelier "where I was".
+export const continueItem = (learn, readMap, problems, problemMap, started) => {
+  const solve = nextToSolve(problems, problemMap, started, 1)[0]
+  const problem = solve && solve.continue ? { kind: 'problem', problem: solve.problem, at: solve.at } : null
+  let last = null
+  for (const [slug, e] of Object.entries(readMap || {})) {
+    const info = learn.bySlug && learn.bySlug.get(slug)
+    if (info && e && e.at && (!last || Date.parse(e.at) > Date.parse(last.at))) last = { info, at: e.at }
+  }
+  const next = last ? learn.order.slice(last.info.index + 1).find((i) => !readMap[i.article.slug]) || learn.order.find((i) => !readMap[i.article.slug]) : null
+  const article = next ? { kind: 'article', info: next, at: last.at } : null
+  if (problem && (!article || !problem.at || Date.parse(problem.at) >= Date.parse(article.at))) return problem
+  if (article) return article
+  if (problem) return problem
+  if (!hasAnyProgress(readMap, problemMap, started)) {
+    const first = startHere(learn, problems)
+    if (first.concept) return { kind: 'start', info: first.concept }
+    if (first.problem) return { kind: 'problem', problem: first.problem, at: null, fresh: true }
+  }
+  return null
 }

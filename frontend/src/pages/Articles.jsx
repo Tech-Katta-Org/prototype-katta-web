@@ -76,7 +76,8 @@ export const Articles = ({ section }) => {
       <nav className="crumbs mono" aria-label="Breadcrumb">
         <Link to="/home">Home</Link><span aria-hidden="true">/</span><Link to="/learn">Learn</Link><span aria-hidden="true">/</span><span aria-current="page">{meta.name}</span>
       </nav>
-      <h1 className="headline"><span className="thin">{meta.name}</span><br /><span className="heavy">{headline}</span></h1>
+      {/* No <br /> between the spans: landing.css makes each one a block, so a break would add a blank line */}
+      <h1 className="headline"><span className="thin">{meta.name}</span><span className="heavy">{headline}</span></h1>
       <p className="lead">{lead}</p>
       {/* a link row, not tabs: each section is its own address, and on phones it scrolls sideways */}
       <nav className="tabs-row" aria-label="Sections" ref={tabs}>
