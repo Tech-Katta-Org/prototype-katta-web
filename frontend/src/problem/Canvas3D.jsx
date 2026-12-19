@@ -30,7 +30,7 @@ const PART_BELOW = 96
 // the least time between two hover picks, in ms: a pick casts a ray at every model, and the handles only need to follow the mouse, not every pixel of it
 const HOVER_EVERY = 40
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -63,8 +63,11 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   const [dropEdge, setDropEdge] = useState(null)
   useEffect(() => {
     const sel = toSelected(selection)
-    world.setSelected(dropEdge ? { ...sel, paths: [...sel.paths, dropEdge] } : sel)
-  }, [world, selection, dropEdge])
+    // K5: a hovered Path row's route is drawn as selected too. Why the selection look and not a new one: it is the engine's one highlight, so 3D gets
+    // the route for free while the row is hovered, and the real selection comes back the moment the pointer leaves
+    const hi = highlight ? { parts: [...sel.parts, ...highlight.ids], paths: [...sel.paths, ...highlight.edges], groups: sel.groups } : sel
+    world.setSelected(dropEdge ? { ...hi, paths: [...hi.paths, dropEdge] } : hi)
+  }, [world, selection, dropEdge, highlight])
   // the label layer: pills may sit anywhere in the panel (the landing keeps them below its top bar and in a band on phones)
   useEffect(() => {
     world.setLabelTop(8)

@@ -12,6 +12,7 @@ import { useAuth } from '../auth.jsx'
 import { errorText, loadCatalog, problemLabel, useAsync } from '../hooks.js'
 import { Link, navigate } from '../router.js'
 import { createRunner } from '../judge/client.js'
+import { usePathChecks } from './usePathChecks.js'
 import { makeBrowserWorker } from '../judge/browser.js'
 import { lessonPath, sectionById } from '../learn/sections.js'
 import { useProgress } from '../progress.jsx'
@@ -249,6 +250,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // ---- the problem kit (K1): one Client per caller, already set to its role, is the starting design ----
   const kit = useMemo(() => kitDoc(judge, catalog), [judge, catalog])
   const roles = useMemo(() => roleTitles(judge), [judge])
+  // K5: the live Path rows of the contract table, and the route a hovered row lights on the canvas ({ ids, edges } as Sets, or null)
+  const paths = usePathChecks(judge, ws.canvas, catalog, roles)
+  const [pathHi, setPathHi] = useState(null)
+  const onPathHover = useCallback((p) => setPathHi(p ? { ids: new Set(p.ids), edges: new Set(p.edges) } : null), [])
   const { settings } = useSettings()
   const [tabs, setTabs] = useState(initialTabs)
   const [jump, setJump] = useState(null)
@@ -559,7 +564,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
                 <Blocks blocks={s.blocks} />
               </section>
             ))}
-            <Contract judge={judge} files={ws.files} servicePaths={servicePaths} />
+            <Contract judge={judge} files={ws.files} servicePaths={servicePaths} paths={paths} onHover={onPathHover} onStop={(id) => { setSelection({ type: 'node', id }); setTabs((t) => selectTab(t, CANVAS)) }} />
             {problem.topics.length > 0 && (
               <Fold title="Topics">
                 <TopicChips topics={problem.topics} />
@@ -627,7 +632,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed }} roles={roles} codeParts={settings.code} seedFit={seedFit} wire={settings.wire} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed }} roles={roles} codeParts={settings.code} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
             </div>
             {tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>

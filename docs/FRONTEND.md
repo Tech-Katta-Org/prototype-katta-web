@@ -404,7 +404,10 @@ They are listed in Settings.
   - the brief, the requirements and the constraints;
   - the **contract table** from `GET /problems/:slug/judge`: each function with its caller, traffic share and
     latency target. A function no service file defines yet is red, and it turns black as soon as one does (checked in
-    the browser from the files, without a run);
+    the browser from the files, without a run). Its **Path** column (K5) re-checks the canvas on every edit by the judge core's design-only wiring rules
+    (`problem/pathCheck.js`, the core's `hldProfiles` bundled as `judge-static.js`): ✓ with the route as names, or ✗ with one plain reason; hovering a row lights
+    the route on the canvas, and pressing a ✗ selects the part where the path stops. Inline `**bold**`, `*em*` and `` `code` `` in the problem text are drawn as
+    elements (`inlineMarks.js`), never as HTML;
   - at the bottom, one folding row each, closed by default and opened with ⌄ as on LeetCode: **Topics**, **Read
     first** (the articles) and **Similar problems** (`links`). LeetCode's Companies, Hints and Discussion rows have
     no counterpart (no hints, and comments are not planned).
@@ -504,7 +507,7 @@ amber when busy, a green halo when healthy).
 A cloud service draws as its block (AWS ElastiCache draws as a cache), with the service's name on its label.
 
 - **Labels** are HTML pills over the canvas (crisp at any zoom), as on tech.katta.cc: the part's label, else for a Client
-  whose role is chosen the role's title (K1, `titleOf`'s `roles`), else the component's title; the 2D boxes use the same name. Two copies of one service show as two models with one label "order_service ×2".
+  whose role is chosen the role's title (K1, `titleOf`'s `roles`), else the component's title; the 2D boxes use the same name. Two copies of one service show as two models with one label "order_service ×2". A long name wraps to at most two lines inside its 2D box and ends in an ellipsis beyond that (`canvas/textFit.js`), and a 3D pill caps its width the same way; the full name is the tooltip and the accessible name.
 - **Thumbnails** for the sidebar are rendered once per kind from the same models and cached, as
   tech-katta-web's `lab/thumb.jsx` does.
 
