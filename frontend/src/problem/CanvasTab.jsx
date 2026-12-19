@@ -69,9 +69,11 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
   const hostRef = useRef(null)
   const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
-  // Why here: both views draw the same "code left" label (#143), so the set is worked out once from the canvas and the files and handed to each; it follows every
-  // keystroke in the editor, so the label goes the moment real code replaces the template
-  const codeLeft = useMemo(() => (fileApi ? findCodeLeft(doc, catalog, fileApi.files, fileApi.judge) : new Set()), [doc, catalog, fileApi && fileApi.files, fileApi && fileApi.judge]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Why here: both views draw the same "code left" tag (#143), so the set is worked out once from the canvas and the files and handed to each. Why nothing while the
+  // judge file loads: until its templates arrive a saved template would count as written, and tags appearing a moment later read as a glitch. Why the id string:
+  // the files change on every keystroke, but the 3D labels should be rebuilt only when the tagged parts change, so equal sets keep one object
+  const leftKey = fileApi && !fileApi.judgeLoading ? [...findCodeLeft(doc, catalog, fileApi.files, fileApi.judge)].sort().join('\u0000') : ''
+  const codeLeft = useMemo(() => new Set(leftKey ? leftKey.split('\u0000') : []), [leftKey])
   const flat = view.status === 'flat'
   const [tool, setTool] = useState('select')
   // The Traffic view (FRONTEND.md 5.5) needs the load figures of the last Run's scale step, and they go when an edit clears the run, so the button is only live while they are there.

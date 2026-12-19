@@ -153,6 +153,8 @@ test('codeLeft: parts with code still to write, and isWritten agrees with it', (
   assert.equal(f.isWritten(undefined, 'service', null), false)
   assert.equal(f.isWritten('x = 1', 'service', null), true)
   assert.equal(f.isWritten('# service template\n', 'service', judge), false)
+  // an extra Enter, CRLF or trailing spaces do not make a template written
+  assert.equal(f.isWritten('# service template\r\n\n  ', 'service', judge), false)
   assert.deepEqual([...f.codeLeft(canvas([]), cat, f.emptyFiles(), judge)], [])
 })
 

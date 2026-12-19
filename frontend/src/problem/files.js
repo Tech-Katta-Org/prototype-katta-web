@@ -166,7 +166,9 @@ export const templateFor = (kind, judge) => {
 
 // Whether a file holds code the person wrote: something other than blanks or the untouched template. One rule, so the card's
 // "remove without asking" and the canvas's "code left" label never disagree about what counts as written.
-export const isWritten = (text, kind, judge) => typeof text === 'string' && text.trim() !== '' && text !== templateFor(kind, judge)
+// Line endings and trailing blanks are ignored, so a template that only gained an Enter or came back with CRLF still counts as untouched.
+const plain = (text) => text.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim()
+export const isWritten = (text, kind, judge) => typeof text === 'string' && plain(text) !== '' && plain(text) !== plain(templateFor(kind, judge))
 
 // The ids of the parts whose code is still to write: a part with a file kind and no file, an empty file or the bare template.
 // Why: the owner asked for a small label on such parts (prototype-katta-web #143) so a design never looks finished while its

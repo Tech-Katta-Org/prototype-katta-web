@@ -108,6 +108,8 @@ const stepUp = () => { if (quality > 0) setQuality(quality - 1); };
 // why: Makes one scene on `canvas` with its HTML labels in `overlay`. Returns null when WebGL is missing so the caller shows the 2D drawing.
 // F2 additions (the problem canvas, FRONTEND.md 5): `arrows` puts an arrowhead on each path, `manual` makes a world that never draws by itself (tick() draws one frame), used to render the
 // sidebar thumbnails once, from the same models, with no second animation loop.
+// why: a part's name is typed by the person (or comes in a shared design) and the pill is built with innerHTML, so it is escaped or a name like <img onerror=…> would run
+const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function createWorld(canvas, overlay, { reduced = false, still = false, label = '', arrows = false, manual = false, maxDpr = Infinity } = {}) {
   if (label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label); }
   let renderer;
@@ -704,7 +706,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
       const l = useNew || !fromLabels ? labels[id] : useOld ? fromLabels[id] : null;
       const st = useNew || !fromLabels ? p.state : p.prev;
       // why: l[3] marks a part whose code is still to write (#143, toLabels); the tag rides in the same pill so it moves and hides with the name
-      if (l) { const html = `<i class="led ${l[1] || ''}" style="${l[1] ? '' : `background:var(--k-${p.def.kind})`}"></i><b>${l[2] ?? p.def.name}</b>${l[0] ? ` <span class="v ${l[1] || ''}">${l[0]}</span>` : ''}${l[3] ? ' <span class="code-left">Code left</span>' : ''}`; if (p.pill._h !== html) { p.pill.innerHTML = html; p.pill._h = html; } }
+      if (l) { const html = `<i class="led ${l[1] || ''}" style="${l[1] ? '' : `background:var(--k-${p.def.kind})`}"></i><b>${escHtml(l[2] ?? p.def.name)}</b>${l[0] ? ` <span class="v ${l[1] || ''}">${l[0]}</span>` : ''}${l[3] ? ' <span class="code-left">Code left</span>' : ''}`; if (p.pill._h !== html) { p.pill.innerHTML = html; p.pill._h = html; } }
       place(p.pill, p.g.position.x, p.top + 0.45 + p.rise + (p.layers.length ? p.explode * 1.2 : 0), p.g.position.z, !!l && st !== 'hidden' && st !== 'dim' && p.vis > 0.6 && (p.reveal ?? 1) > 0.95);
     }
 
