@@ -80,6 +80,14 @@
 .chips { margin: 0 0 0.75rem; }
 .fold-row { border-top: 1px solid var(--line); padding: 0.5rem 0; }
 .fold-row summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+/* K6 goals rail: a compact checklist above the brief. Why the mark in its own column: the eye runs down the marks to see what is left */
+.goals { border-top: 0; margin-bottom: 0.25rem; }
+.goals-list { list-style: none; margin: 0.375rem 0 0; padding: 0; font-size: 0.8125rem; }
+.goal { display: flex; gap: 0.5rem; padding: 0.1875rem 0; align-items: baseline; }
+.goal-mark { width: 1rem; flex: none; text-align: center; font-weight: 700; }
+.goal-met .goal-mark { color: var(--ok); }
+.goal-unmet .goal-mark, .goal-unmet .goal-reason { color: var(--alert); }
+.goal-unchecked .goal-mark, .goal-unchecked .goal-reason { color: var(--ink-3); }
 .fold-body { padding-top: 0.5rem; }
 .fold-body ul { margin: 0; padding-left: 1.125rem; }
 .pane.answer { display: flex; flex-direction: column; padding: 0.625rem; }
