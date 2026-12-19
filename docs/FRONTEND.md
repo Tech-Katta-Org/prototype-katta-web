@@ -616,6 +616,13 @@ A problem whose judge file gives every function an `http` block (method, path, s
 - Go for LLD (`problem/lld.js` `planFiles`) gives each part that takes code a file, and puts each endpoint ready and empty (decorator, signature, docstring) in the server the HLD judge pictured serving it (a port of `core/hld.js`, pinned by a test against the core). A file the reader edited is never rewritten: a new endpoint is offered with "Add it here". Files whose part is gone are listed under "Unused files" with their code kept.
 - Submit for LLD names an endpoint with no body and sends nothing. The open screen is remembered per problem in `tk-screen:<slug>`. On a phone the file list is a dropdown over the editor. The editor stays behind `FilePane`'s one lazy boundary, for the Monaco swap.
 
+### 6.4 The LLD screen (problems whose functions are endpoints)
+
+A problem whose judge file gives every function an `http` block (method, path, status, errors) has a second screen. The HLD screen is the canvas, with Run, Submit and **Go for LLD**; the LLD screen is a file list and a code editor, with **Back to HLD**, Run and Submit for LLD. For these problems "Code each part" has no effect, the buttons go by screen, the Functions table reads **Endpoints**, and a part card's Code tab is **Open its file**. Every other problem is unchanged.
+
+- Go for LLD (`problem/lld.js` `planFiles`) gives each part that takes code a file, and puts each endpoint ready and empty (decorator, signature, docstring) in the server the HLD judge pictured serving it (a port of `core/hld.js`, pinned by a test against the core). A file the reader edited is never rewritten: a new endpoint is offered with "Add it here". Files whose part is gone are listed under "Unused files" with their code kept.
+- Submit for LLD names an endpoint with no body and sends nothing. The open screen is remembered per problem in `tk-screen:<slug>`. On a phone the file list is a dropdown over the editor. The editor stays behind `FilePane`'s one lazy boundary, for the Monaco swap.
+
 ## 7. Run, Submit and results
 
 ### 7.1 Run (in the browser)

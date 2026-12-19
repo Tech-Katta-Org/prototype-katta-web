@@ -9,7 +9,7 @@ import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { emptyFiles } from '../../src/problem/files.js'
 import { designDiffers } from '../../src/problem/solution.js'
-import { KIT_X, TRAFFIC_PROPS, callersOf, cardProps, isKit, kitDoc, roleTitles, shouldSeed } from '../../src/problem/kit.js'
+import { KIT_X, TRAFFIC_PROPS, callersOf, cardProps, isKit, kitDoc, roleTitles, runReady, shouldSeed } from '../../src/problem/kit.js'
 import { wiredDoc } from '../wired-design.mjs'
 import { API_DIR, fixtureCatalog as cat, fixtureData, skipNoApi } from '../helpers.mjs'
 
@@ -122,4 +122,17 @@ test('cardProps hides a Client\'s traffic settings when the judge file sets the 
   assert.deepEqual(cardProps(cat, 'client', null).map((p) => p.key), ['rps', 'readRatio'])
   assert.deepEqual(cardProps(cat, 'client', { functions: [] }).map((p) => p.key), ['rps', 'readRatio'], 'no traffic in the judge file: the fields stay')
   assert.deepEqual(cardProps(cat, 'cache', judge).map((p) => p.key), ['autoscale', 'instances'])
+})
+
+// Intent: a Run pressed before the callers are laid would be dropped without an answer, so the buttons wait for them; a missing judge file or a canvas the reader emptied does not block
+test('Run waits for the judge file and the callers, and for nothing else', () => {
+  const empty = { nodes: [], groups: [], edges: [] }
+  const kit = { nodes: [{ id: 'c1' }], groups: [], edges: [] }
+  const base = { opened: true, judgeLoading: false, seeding: true, canvas: empty, files: { files: {}, notes: {} }, kit }
+  assert.equal(runReady({ ...base, opened: false, canvas: kit }), false)
+  assert.equal(runReady({ ...base, judgeLoading: true }), false)
+  assert.equal(runReady(base), false)
+  assert.equal(runReady({ ...base, canvas: kit }), true)
+  assert.equal(runReady({ ...base, seeding: false }), true)
+  assert.equal(runReady({ ...base, kit: { nodes: [], groups: [], edges: [] } }), true)
 })
