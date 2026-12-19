@@ -276,7 +276,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
             <section data-testid="described">
               <p className="small">{result.hld ? 'Design judged without code. Parts still to code:' : 'Parts still to code:'}</p>
               <ul className="errlist">
-                {(result.hld ? result.toCode : result.described || []).map((d) => (
+                {(result.hld ? result.toCode || [] : result.described || []).map((d) => (
                   <li key={d.part}><PartLink id={d.part} label={d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
                 ))}
               </ul>
