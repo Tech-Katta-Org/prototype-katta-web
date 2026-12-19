@@ -2,7 +2,7 @@
 // and the file tree's rows and keys. Pure, so no browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_LLD_LAYOUT, LLD_LAYOUT_KEY, PANEL, SIDE, canCall, flattenTree, lldErrors, nudgeSize, parseLldLayout, serializeLldLayout, setPanelHeight, setPanelOpen, setWidth, tabParts, toggleView, treeKey, treeNodes } from '../../src/problem/lldLayout.js'
+import { DEFAULT_LLD_LAYOUT, LLD_LAYOUT_KEY, PANEL, SIDE, canCall, flattenTree, lldErrors, matchFiles, allFiles, nudgeSize, parseLldLayout, serializeLldLayout, setPanelHeight, setPanelOpen, setWidth, tabParts, toggleView, treeKey, treeNodes } from '../../src/problem/lldLayout.js'
 import { LAYOUT_KEY } from '../../src/problem/layout.js'
 import { buildLayout } from '../../src/problem/wiring.js'
 
@@ -123,8 +123,8 @@ test('a tab shows the folder beside the file name when there is one', () => {
 const ep = (name) => ({ name, method: 'GET', path: `/${name}` })
 const view = {
   files: [
-    { path: 'link_server.py', parts: [doc.nodes[2]], endpoints: [{ ep: ep('open'), path: 'link_server.py', line: 3, written: true, present: true }] },
-    { path: 'link_cache.py', parts: [doc.nodes[4]], endpoints: [] },
+    { path: 'link_server.py', kind: 'service', parts: [doc.nodes[2]], endpoints: [{ ep: ep('open'), path: 'link_server.py', line: 3, written: true, present: true }] },
+    { path: 'link_cache.py', kind: 'cache', parts: [doc.nodes[4]], endpoints: [] },
   ],
   noCode: [doc.nodes[1]],
   endpoints: [{ ep: ep('stray'), unreached: true }],
@@ -134,20 +134,22 @@ const names = new Map(doc.nodes.map((n) => [n.id, n.id]))
 
 test('the tree has a row per file with its endpoints, no part without code, and the two groups', () => {
   const rows = flattenTree(treeNodes(view, names), new Set())
-  assert.deepEqual(rows.map((r) => r.id), ['file:link_server.py', 'ep:link_server.py:open', 'file:link_cache.py', 'group:lost', 'lost:stray', 'group:unused', 'file:old.py'])
-  assert.deepEqual(rows.map((r) => r.level), [1, 2, 1, 1, 2, 1, 2])
+  assert.deepEqual(rows.map((r) => r.id), ['part:s1', 'file:link_server.py', 'ep:link_server.py:open', 'part:ca', 'file:link_cache.py', 'group:lost', 'lost:stray', 'group:unused', 'file:old.py'])
+  assert.deepEqual(rows.map((r) => r.level), [1, 2, 3, 1, 2, 1, 2, 1, 2])
+  assert.deepEqual([rows[0].count, rows[0].fileKind, rows[0].label], [1, 'service', 's1'])
   assert.ok(!rows.some((r) => /lb/.test(r.id)))
-  assert.deepEqual([rows[0].setSize, rows[0].posInSet, rows[2].posInSet], [4, 1, 2])
+  assert.deepEqual([rows[0].setSize, rows[0].posInSet, rows[3].posInSet], [4, 1, 2])
 })
 
 // why: a row can be a folder holding files, so a later job with real folders only changes the paths
 test('a path with a folder makes a folder row holding its files, open by default; a closed one hides them', () => {
-  const v = { ...view, files: [{ path: 'link_server/routes.py', parts: [doc.nodes[2]], endpoints: [] }, { path: 'link_server/helpers.py', parts: [doc.nodes[2]], endpoints: [] }], endpoints: [], unused: [] }
+  const v = { ...view, files: [{ path: 'link_server/routes.py', kind: 'service', parts: [doc.nodes[2]], endpoints: [] }, { path: 'link_server/helpers.py', kind: 'service', parts: [doc.nodes[2]], endpoints: [] }], endpoints: [], unused: [] }
   const nodes = treeNodes(v, names)
   const open = flattenTree(nodes, new Set())
-  assert.deepEqual(open.map((r) => [r.id, r.level, r.expanded]), [['dir:link_server', 1, true], ['file:link_server/routes.py', 2, undefined], ['file:link_server/helpers.py', 2, undefined]])
-  assert.deepEqual(flattenTree(nodes, new Set(['dir:link_server'])).map((r) => r.id), ['dir:link_server'])
-  assert.equal(open[1].label, 'routes.py')
+  assert.deepEqual(open.map((r) => [r.id, r.level, r.expanded]), [['part:s1', 1, true], ['dir:s1:link_server', 2, true], ['file:link_server/routes.py', 3, undefined], ['file:link_server/helpers.py', 3, undefined]])
+  assert.deepEqual(flattenTree(nodes, new Set(['dir:s1:link_server'])).map((r) => r.id), ['part:s1', 'dir:s1:link_server'])
+  assert.equal(open[2].label, 'routes.py')
+  assert.equal(open[0].count, 2)
 })
 
 test('the arrow keys, Home, End and Enter move through the tree', () => {
@@ -162,13 +164,22 @@ test('the arrow keys, Home, End and Enter move through the tree', () => {
 })
 
 test('Right opens a closed folder or enters an open one; Left closes it or goes to its parent', () => {
-  const closed = flattenTree(treeNodes(view, names), new Set(['file:link_server.py']))
+  const closed = flattenTree(treeNodes(view, names), new Set(['part:s1']))
   assert.equal(treeKey(closed, 0, 'ArrowRight').toggle, 'open')
   const rows = flattenTree(treeNodes(view, names), new Set())
   assert.equal(treeKey(rows, 0, 'ArrowRight').index, 1)
   assert.equal(treeKey(rows, 0, 'ArrowLeft').toggle, 'close')
-  assert.equal(treeKey(rows, 1, 'ArrowLeft').index, 0)
+  assert.equal(treeKey(rows, 1, 'ArrowLeft').toggle, 'close')
+  assert.equal(treeKey(rows, 2, 'ArrowLeft').index, 1)
   assert.equal(treeKey(rows, 2, 'ArrowRight').toggle, null)
-  assert.equal(treeKey(rows, 2, 'ArrowLeft').index, 2)
+  assert.equal(treeKey(rows, 8, 'ArrowLeft').index, 7)
   assert.equal(treeKey([], 0, 'ArrowDown').index, 0)
+})
+
+// why: the "Go to file" box is for long lists, and it finds a file by any part of its path
+test('Go to file matches any part of a path, ignoring case, and nothing for an empty box', () => {
+  assert.equal(allFiles(view).length, 3)
+  assert.deepEqual(matchFiles(view, 'CACHE').map((f) => f.path), ['link_cache.py'])
+  assert.deepEqual(matchFiles(view, '.py').length, 3)
+  assert.deepEqual(matchFiles(view, '  '), [])
 })

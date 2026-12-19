@@ -74,6 +74,11 @@ const PATHS = {
   // the code screen's strip: a folder for Files, a page of lines for Problem
   files: <path d="M3.5 7.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z" />,
   doc: <path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7 3.5zM13.5 3.5V8H18M9 12.5h6M9 16h4" />,
+  // the kinds of part in the code screen's tree: a server rack, a database drum, a cache bolt, a queue of boxes
+  server: <path d="M5 5.5h14a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM5 13h14a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V14a1 1 0 0 1 1-1zM7.5 8.25h.01M7.5 15.75h.01" />,
+  database: <path d="M5 6.5C5 5.1 8.1 4 12 4s7 1.1 7 2.5S15.9 9 12 9 5 7.9 5 6.5zM5 6.5v11C5 18.9 8.1 20 12 20s7-1.1 7-2.5v-11M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" />,
+  cache: <path d="M13 3.5 5.5 13.5H11l-1 7 7.5-10H12z" />,
+  queue: <path d="M4 8h4v8H4zM10 8h4v8h-4zM16 8h4v8h-4z" />,
   upload: <path d="M12 16V5m-5 5 5-5 5 5M5 19h14" />,
   rail: (
     <>

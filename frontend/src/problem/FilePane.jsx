@@ -8,14 +8,23 @@ import { completionInfo, completionSource } from './completions.js'
 import { DescriptionBox } from './DescriptionBox.jsx'
 import { FILE_LIMITS, byteSize, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
 import { formatWhitespace, scan, definedFunctions } from './python-check.js'
+import { pickEditor } from './monacoBits.js'
+import { usePhone } from './usePhone.js'
 import { useSettings } from './useSettings.js'
 import { buildLayout, wiringProblems } from './wiring.js'
 
 const Editor = lazy(() => import('./Editor.jsx'))
+// Monaco is a chunk of its own (about 1 MB) fetched only when a laptop opens the LLD screen. If it cannot load (offline, a blocked file), the CodeMirror editor
+// takes its place with the same props: the text is the page's, so nothing typed is lost.
+const MonacoEditor = lazy(() => import('./MonacoEditor.jsx').catch(() => ({ default: Editor })))
 
-export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, plainLanguage = false }) => {
+// `monaco`: the LLD screen asks for Monaco; the Solution tab and "Code each part" files keep CodeMirror. `plainLanguage`: the code screen shows the language as a word
+export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, monaco = false, plainLanguage = false, calls = null }) => {
   // the reader's editor font size and keys (Settings, F6)
   const { settings } = useSettings()
+  // a phone gets CodeMirror (Monaco has no mobile support), and so does Vim on a laptop (its keys are a CodeMirror package)
+  const phone = usePhone()
+  const Pane = pickEditor({ wantsMonaco: monaco, phone, vim: settings.keys === 'vim' }) === 'monaco' ? MonacoEditor : Editor
   const text = Object.hasOwn(files.files, path) ? files.files[path] : ''
   const [cursor, setCursor] = useState({ line: 1, col: 1 })
   const [notice, setNotice] = useState(null)
@@ -67,13 +76,19 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
       <div className="file-toolbar">
         {/* one language for now (the judge reads Python only, JUDGE.md 12); a select so the second language is a new option, not a new control. The code screen shows it as a word instead (a menu with one choice is noise there) */}
         {plainLanguage ? (
-          <span className="lang muted small">Python</span>
+          // the code screen: one row holds the path and what this file may call; the language is a word in the status line below
+          <span className="file-where small" data-testid="lld-info">
+            <span className="file-name">{path.includes('/') ? path.split('/').join(' / ') : path}</span>
+            {calls && <span className="muted">can call: {calls.length ? calls.join(', ') : 'nothing'}</span>}
+          </span>
         ) : (
-          <select className="lang" aria-label="Language" value="python" onChange={() => {}} disabled title="Python is the only language for now">
-            <option value="python">Python</option>
-          </select>
+          <>
+            <select className="lang" aria-label="Language" value="python" onChange={() => {}} disabled title="Python is the only language for now">
+              <option value="python">Python</option>
+            </select>
+            <span className="muted small file-name">{path}</span>
+          </>
         )}
-        <span className="muted small file-name">{path}</span>
         <span className="grow" />
         <button type="button" className={`icon-btn sm ${showNote ? 'on' : ''}`} onClick={() => setShowNote(!showNote)} aria-pressed={showNote} aria-label="Note" title="Note: describe this part">
           <Icon name="note" size={16} />
@@ -95,7 +110,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
       )}
       <div className="file-editor">
         <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
-          <Editor fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
+          <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
         </Suspense>
       </div>
       <div className="file-status small" data-testid="file-status">
@@ -106,6 +121,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
         {warnings > 0 && <span className="warn">{warnings} {warnings === 1 ? 'warning' : 'warnings'}</span>}
         {over && <span className="error">Over {FILE_LIMITS.fileBytes / 1024} KB: this file will not save</span>}
         {notice && <span className="muted" role="status">{notice}</span>}
+        {plainLanguage && <span className="file-lang">Python</span>}
       </div>
     </div>
   )

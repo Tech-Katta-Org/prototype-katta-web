@@ -69,7 +69,6 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
 
   // "can call": read from the arrows of the canvas by wiring.js's rule
   const calls = useMemo(() => (active ? canCall(buildLayout(doc, catalog), active) : []), [doc, catalog, active])
-  const where = active ? tabParts(active) : null
 
   // the panel: a tab press opens a closed panel on that tab; the arrow closes and opens it
   const pickPanelTab = (id) => {
@@ -112,6 +111,11 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
       </aside>
 
       <div className="lld-main">
+        <div className="lld-tabs-row">
+          {/* hides and shows the sidebar from the editor's own row, as the strip does */}
+          <button type="button" className="icon-btn sm lld-side-toggle" onClick={() => press(layout.view)} aria-pressed={sideOpen} aria-controls={sideId} aria-label={sideOpen ? 'Hide the sidebar' : 'Show the sidebar'} title={sideOpen ? 'Hide the sidebar' : 'Show the sidebar'}>
+            <Icon name="rail" size={16} />
+          </button>
         <div className="lld-tabs" role="tablist" aria-label="Open files">
           {tabs.length === 0 && <span className="muted small lld-tabs-empty">No file open</span>}
           {tabs.map((t) => {
@@ -129,14 +133,9 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
             )
           })}
         </div>
-        {where && (
-          <p className="lld-info small" data-testid="lld-info">
-            <span className="lld-info-file">{where.folder ? `${where.folder} / ` : ''}{where.name}</span>
-            <span className="muted">can call: {calls.length ? calls.join(', ') : 'nothing'}</span>
-          </p>
-        )}
+        </div>
         <div className="lld-editor" role={active ? 'tabpanel' : undefined} id={active ? `pane-code-${active}` : undefined} aria-labelledby={active ? `tab-code-${active}` : undefined}>
-          <LldScreen active={active} files={files} setFiles={setFiles} doc={doc} catalog={catalog} judge={judge} status={status} jump={jump} onEdited={onEdited} />
+          <LldScreen calls={active ? calls : null} active={active} files={files} setFiles={setFiles} doc={doc} catalog={catalog} judge={judge} status={status} jump={jump} onEdited={onEdited} />
         </div>
 
         <section className={`lld-panel ${panelOpen ? 'is-open' : ''}`} aria-label="Console">

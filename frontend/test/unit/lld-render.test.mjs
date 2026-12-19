@@ -57,6 +57,6 @@ test('the file tree names every state in words and leaves out parts that need no
     unused: ['old_server.py'],
   }
   const html = renderToStaticMarkup(createElement(FileTree, { view, doc: { nodes: [node('n1'), view.noCode[0]], edges: [] }, catalog, roles: new Map(), active: 'api.py', onOpen() {}, onAdd() {} }))
-  for (const s of ['role="tree"', 'role="treeitem"', 'aria-selected="true"', '>written<', '>not written<', 'Add it here', 'not connected', 'Unused files', 'old_server.py']) assert.ok(html.includes(s), s)
+  for (const s of ['role="tree"', 'role="treeitem"', 'aria-selected="true"', ', written"', ', not written"', 'Add it here', 'not connected', 'Unused files', 'old_server.py']) assert.ok(html.includes(s), s)
   assert.ok(!html.includes('no code needed'))
 })

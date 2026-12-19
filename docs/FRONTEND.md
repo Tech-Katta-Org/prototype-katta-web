@@ -602,6 +602,19 @@ CodeMirror 6, with:
 - Search, matching brackets, auto-indent of 4 spaces, Format (whitespace only: indentation and trailing spaces), and
   "Ln, Col" in the status line.
 - Jumping to a file and line from any result: the tab opens and the line is highlighted.
+- **Monaco on the LLD screen (laptops).** The LLD screen's editor is Monaco (`monaco-editor` 0.58.0, MIT, the editor inside VS Code; the site never uses the VS Code name or logo):
+  `problem/MonacoEditor.jsx`, same props as `Editor.jsx`. Phones, Vim (a CodeMirror package) and every other editor (Solution tab, "Code each part") stay CodeMirror (`pickEditor`
+  in `monacoBits.js`). Its chunk loads only when a laptop opens the LLD screen, and if it fails to load CodeMirror takes over with the text intact. `monacoCore.js` imports only the
+  editor API, the Python colours and the needed features (find, suggest, brackets, hover, multi-cursor, comments, indent, folding), not the language services. The worker and font are
+  files of our own site under the base path. Completion still has one rule set (`completions.js`), reached through `contextBefore`/`toSuggestions`. Ctrl/Cmd + Enter is unbound inside
+  Monaco so Submit fires once; Ctrl + M lets Tab leave the editor.
+
+### 6.4 The LLD screen (problems whose functions are endpoints)
+
+A problem whose judge file gives every function an `http` block (method, path, status, errors) has a second screen. The HLD screen is the canvas, with Run, Submit and **Go for LLD**; the LLD screen is a file list and a code editor, with **Back to HLD**, Run and Submit for LLD. For these problems "Code each part" has no effect, the buttons go by screen, the Functions table reads **Endpoints**, and a part card's Code tab is **Open its file**. Every other problem is unchanged.
+
+- Go for LLD (`problem/lld.js` `planFiles`) gives each part that takes code a file, and puts each endpoint ready and empty (decorator, signature, docstring) in the server the HLD judge pictured serving it (a port of `core/hld.js`, pinned by a test against the core). A file the reader edited is never rewritten: a new endpoint is offered with "Add it here". Files whose part is gone are listed under "Unused files" with their code kept.
+- Submit for LLD names an endpoint with no body and sends nothing. The open screen is remembered per problem in `tk-screen:<slug>`. On a phone the file list is a dropdown over the editor. The editor stays behind `FilePane`'s one lazy boundary, for the Monaco swap.
 
 ### 6.4 The LLD screen (problems whose functions are endpoints)
 

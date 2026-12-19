@@ -109,19 +109,19 @@ export const tabParts = (path) => {
 
 // ---- the file tree ----
 
-// The tree as nested nodes: one row per file that takes code (its endpoints under it), a folder row when a path has a folder, then "Endpoints with no
-// server" and "Unused files". Parts that need no code are left out (they are on the canvas). `names` is the canvas part names by id.
+// The tree as nested nodes, in clear levels: a part row (its kind, its name, how many files), its file rows, then the file's endpoints. A folder row appears
+// when a path has a folder. Then "Endpoints with no server" and "Unused files". Parts that need no code are left out (they are on the canvas).
+// `names` is the canvas part names by id. Why part first: the reader thinks "the link server", and the file is where its code lives.
 export const treeNodes = (view, names) => {
   const fileNode = (f, unused) => ({
     id: `file:${f.path}`,
     kind: 'file',
     path: f.path,
     label: tabParts(f.path).name,
-    detail: unused ? '' : f.parts.map((n) => names.get(n.id)).join(', '),
     children: unused ? [] : f.endpoints.map((r) => ({ id: `ep:${f.path}:${r.ep.name}`, kind: 'endpoint', row: r, children: [] })),
   })
   // one folder row per distinct folder, in first-seen order; a file with no folder stands on its own
-  const group = (list, unused) => {
+  const group = (list, unused, tag) => {
     const out = []
     const dirs = new Map()
     for (const f of list) {
@@ -129,7 +129,7 @@ export const treeNodes = (view, names) => {
       if (!dir) out.push(fileNode(f, unused))
       else {
         if (!dirs.has(dir)) {
-          const d = { id: `dir:${unused ? 'unused:' : ''}${dir}`, kind: 'folder', label: dir, children: [] }
+          const d = { id: `dir:${tag}${dir}`, kind: 'folder', label: dir, children: [] }
           dirs.set(dir, d)
           out.push(d)
         }
@@ -138,11 +138,26 @@ export const treeNodes = (view, names) => {
     }
     return out
   }
-  const nodes = group(view.files, false)
+  // files that the same parts run share one part row (two copies of a server share a file)
+  const byPart = new Map()
+  for (const f of view.files) {
+    const key = f.parts.map((n) => n.id).join('+')
+    if (!byPart.has(key)) byPart.set(key, { files: [], kind: f.kind, parts: f.parts })
+    byPart.get(key).files.push(f)
+  }
+  const nodes = [...byPart].map(([key, g]) => ({ id: `part:${key}`, kind: 'part', fileKind: g.kind, label: g.parts.map((n) => names.get(n.id)).join(', '), count: g.files.length, children: group(g.files, false, `${key}:`) }))
   const lost = view.endpoints.filter((r) => r.unreached)
   if (lost.length) nodes.push({ id: 'group:lost', kind: 'folder', label: 'Endpoints with no server', note: 'Draw an arrow from its caller to a server.', children: lost.map((r) => ({ id: `lost:${r.ep.name}`, kind: 'endpoint', row: r, lost: true, children: [] })) })
-  if (view.unused.length) nodes.push({ id: 'group:unused', kind: 'folder', label: 'Unused files', note: 'Their part is gone from the design. Your code is kept.', children: group(view.unused.map((path) => ({ path })), true) })
+  if (view.unused.length) nodes.push({ id: 'group:unused', kind: 'folder', label: 'Unused files', note: 'Their part is gone from the design. Your code is kept.', children: group(view.unused.map((path) => ({ path })), true, 'unused:') })
   return nodes
+}
+
+// The files the "Go to file" box can reach: every file of a part and every unused file, as { path }. The box is only shown past FILE_BOX files.
+export const FILE_BOX = 8
+export const allFiles = (view) => [...view.files.map((f) => ({ path: f.path })), ...view.unused.map((path) => ({ path }))]
+export const matchFiles = (view, query) => {
+  const q = query.trim().toLowerCase()
+  return q ? allFiles(view).filter((f) => f.path.toLowerCase().includes(q)) : []
 }
 
 // The rows on screen, top to bottom: a node's children follow it unless it is closed. `closed` is a Set of ids. Folders are open by default (the set starts empty).

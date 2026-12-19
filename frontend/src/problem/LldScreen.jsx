@@ -3,9 +3,9 @@
 // later changes nothing here.
 import { FilePane } from './FilePane.jsx'
 
-export const LldScreen = ({ active, files, setFiles, doc, catalog, judge, status, jump, onEdited }) =>
+export const LldScreen = ({ active, files, setFiles, doc, catalog, judge, status, jump, onEdited, calls }) =>
   active && Object.hasOwn(files.files, active) ? (
-    <FilePane key={active} path={active} files={files} setFiles={setFiles} doc={doc} catalog={catalog} judge={judge} status={status} jump={jump} onEdited={onEdited} plainLanguage />
+    <FilePane key={active} path={active} files={files} setFiles={setFiles} doc={doc} catalog={catalog} judge={judge} status={status} jump={jump} onEdited={onEdited} monaco plainLanguage calls={calls} />
   ) : (
     <p className="muted small lld-empty">Choose a file to start writing.</p>
   )
