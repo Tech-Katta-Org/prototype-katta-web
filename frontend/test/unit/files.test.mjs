@@ -129,6 +129,35 @@ test('sharing: compute parts may share a file, every other kind needs its own', 
   assert.deepEqual(f.shareableServiceFiles(doc, cat, 'a'), [])
 })
 
+// why: the canvas tags a part "Code left" until real code replaces the template (#143); only parts with a file kind can be tagged, and a template, blanks or a
+// missing file all count as not written, so the tag never claims code is done when it is not
+test('codeLeft: parts with code still to write, and isWritten agrees with it', () => {
+  const judge = { templates: { service: '# service template\n', schema: '# schema template\n' } }
+  const doc = canvas([
+    ['a', 'server'],
+    ['b', 'server', { file: 'svc.py' }],
+    ['c', 'sql-database', { file: 'db.py' }],
+    ['d', 'cache', { file: 'cache.py' }],
+    ['e', 'client'],
+    ['g', 'data-pipeline'],
+    ['h', 'load-balancer'],
+    ['i', 'server', { file: 'svc.py' }],
+  ])
+  const files = { language: 'python', files: { 'svc.py': '# service template\n', 'db.py': 'TABLE = 1\n', 'cache.py': '  \n' }, notes: {} }
+  assert.deepEqual([...f.codeLeft(doc, cat, files, judge)].sort(), ['a', 'b', 'd', 'i'])
+  // writing the shared service file clears both parts that run it
+  const written = { ...files, files: { ...files.files, 'svc.py': 'def handle(req):\n    return 1\n' } }
+  assert.deepEqual([...f.codeLeft(doc, cat, written, judge)].sort(), ['a', 'd'])
+  // no judge file (a problem without templates): an empty file is still not written, any text is
+  assert.equal(f.isWritten('', 'service', null), false)
+  assert.equal(f.isWritten(undefined, 'service', null), false)
+  assert.equal(f.isWritten('x = 1', 'service', null), true)
+  assert.equal(f.isWritten('# service template\n', 'service', judge), false)
+  // an extra Enter, CRLF or trailing spaces do not make a template written
+  assert.equal(f.isWritten('# service template\r\n\n  ', 'service', judge), false)
+  assert.deepEqual([...f.codeLeft(canvas([]), cat, f.emptyFiles(), judge)], [])
+})
+
 test('attachFile makes the file from the template, but never overwrites existing code', () => {
   const doc = canvas([['a', 'server']])
   const r = f.attachFile(doc, cat, f.emptyFiles(), 'a', 'svc.py', '# template\n')

@@ -162,6 +162,26 @@ export const templateFor = (kind, judge) => {
   return typeof t === 'string' ? t : ''
 }
 
+// ---- code left to write ----
+
+// Whether a file holds code the person wrote: something other than blanks or the untouched template. One rule, so the card's
+// "remove without asking" and the canvas's "code left" label never disagree about what counts as written.
+// Line endings and trailing blanks are ignored, so a template that only gained an Enter or came back with CRLF still counts as untouched.
+const plain = (text) => text.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim()
+export const isWritten = (text, kind, judge) => typeof text === 'string' && plain(text) !== '' && plain(text) !== plain(templateFor(kind, judge))
+
+// The ids of the parts whose code is still to write: a part with a file kind and no file, an empty file or the bare template.
+// Why: the owner asked for a small label on such parts (prototype-katta-web #143) so a design never looks finished while its
+// code is not; parts that never have code (a client, a load balancer, a data pipeline) are never in it.
+export const codeLeft = (doc, catalog, files, judge) => {
+  const out = new Set()
+  const texts = (files && files.files) || {}
+  for (const p of partsWithFiles(doc, catalog)) {
+    if (!p.path || !isWritten(texts[p.path], p.kind, judge)) out.add(p.node.id)
+  }
+  return out
+}
+
 // ---- the contract ----
 
 // Whether the code defines a top-level `def name(` (an async def too). A text check, not a run: the table turns black while

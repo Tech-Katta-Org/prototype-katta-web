@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { CardClose } from './CardClose.jsx'
 import { DescriptionBox } from './DescriptionBox.jsx'
 import { NodeFields, makeApply } from './Settings.jsx'
-import { attachFile, cardTitle, detachFile, renameFile, shareableServiceFiles, suggestName, templateFor } from './files.js'
+import { attachFile, cardTitle, detachFile, isWritten, renameFile, shareableServiceFiles, suggestName, templateFor } from './files.js'
 
 // The Code tab of a part that has a file kind: make the file, share a service file, rename it, open it, or let it go.
 const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, onNotice, openFile, onRenamed }) => {
@@ -43,9 +43,8 @@ const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, o
   }
   const detach = () => {
     const others = doc.nodes.some((n) => n.id !== node.id && n.file === path)
-    const text = files.files[path] || ''
     // code the person wrote is not thrown away without asking; an untouched template is
-    if (!others && text.trim() !== '' && text !== templateFor(kind, judge) && !window.confirm(`Remove ${path}? The code in it is deleted.`)) return
+    if (!others && isWritten(files.files[path], kind, judge) && !window.confirm(`Remove ${path}? The code in it is deleted.`)) return
     const r = detachFile(doc, files, node.id)
     onChange(() => r.doc)
     setFiles(() => r.files)
@@ -55,8 +54,7 @@ const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, o
   // still runs it); written code stays in the files, so a slip of the select cannot delete work.
   const switchTo = (target) => {
     const d = detachFile(doc, files, node.id)
-    const text = files.files[path] || ''
-    const written = text.trim() !== '' && text !== templateFor(kind, judge)
+    const written = isWritten(files.files[path], kind, judge)
     const a = attachFile(d.doc, catalog, written ? files : d.files, node.id, target, templateFor(kind, judge))
     if (a.error) return onNotice(a.error)
     onNotice(null)

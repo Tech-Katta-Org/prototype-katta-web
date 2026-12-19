@@ -118,6 +118,17 @@ test('same-named parts share one label with a count', () => {
   assert.equal(labels.n1[2], 'client')
 })
 
+// why: the 3D pill carries the "Code left" tag (#143) as a fourth entry, only when true, and a merged "×2" pill shows it if any copy still has code to write
+test('labels mark parts whose code is still to write', () => {
+  let d = design()
+  d = ops.setNodeLabel(d, 'n2', 'order_service').doc
+  d = ops.setNodeLabel(d, 'n3', 'order_service').doc
+  const labels = sc.toLabels(d, catalog, null, new Set(['n3']))
+  assert.equal(labels.n2[3], true)
+  assert.equal(labels.n1.length, 3)
+  assert.equal(sc.toLabels(d, catalog, null).n2.length, 3)
+})
+
 // why: after a Run the part that failed is coral, a busy one amber, a healthy one green (spec 5.5); the arrow into it takes its colour
 test('a run result colours parts and the arrows into them', () => {
   const run = { nodes: { n1: { status: 'ok', utilisation: 0.2 }, n2: { status: 'overloaded', utilisation: 1.4 }, n3: { status: 'hot', utilisation: 0.9 } } }

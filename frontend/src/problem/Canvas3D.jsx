@@ -29,7 +29,7 @@ const PART_BELOW = 96
 // the least time between two hover picks, in ms: a pick casts a ray at every model, and the handles only need to follow the mouse, not every pixel of it
 const HOVER_EVERY = 40
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch, codeLeft }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -53,8 +53,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   const overlay = drawnOverlay(run && run.phase === 'done' ? run.overlay : null, traffic)
   useEffect(() => {
     const states = toStates(doc, overlay)
-    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, overlay), speed: traffic && !reducedMotion() ? TRAFFIC_SPEED : 0 })
-  }, [world, doc.nodes, catalog, run, traffic]) // eslint-disable-line react-hooks/exhaustive-deps
+    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, overlay, codeLeft), speed: traffic && !reducedMotion() ? TRAFFIC_SPEED : 0 })
+  }, [world, doc.nodes, catalog, run, traffic, codeLeft]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     world.setOverlay({ missing: (overlay && overlay.missing) || [] })
   }, [world, run, system]) // eslint-disable-line react-hooks/exhaustive-deps
