@@ -9,6 +9,9 @@ import { Thumb } from './Thumb.jsx'
 
 // the type the canvas accepts in a drop, so dragging a link or a file from elsewhere is ignored
 export const DRAG_TYPE = 'application/x-katta-component'
+// The component being dragged from this list right now, or null. Why: a browser hides a drag's data until the drop, but the canvas must know the part while
+// it is still over an arrow, to highlight the arrow it would sit on (D2).
+export const dragging = { id: null }
 
 // `rev` changes when a batch of thumbnails lands, so the memo lets the row redraw its picture and not otherwise
 const Row = memo(({ c, catalog, kind, theme, rev, compact, onAdd }) => (
@@ -36,7 +39,10 @@ const Row = memo(({ c, catalog, kind, theme, rev, compact, onAdd }) => (
       // text/plain too: some browsers refuse to start a drag with only a custom type
       e.dataTransfer.setData('text/plain', c.id)
       e.dataTransfer.effectAllowed = 'copy'
+      dragging.id = c.id
     }}
+    // Why on end too: a drag dropped outside the canvas (or cancelled with Esc) must not leave a stale part for the next highlight
+    onDragEnd={() => { dragging.id = null }}
     title={c.summary}
     data-component={c.id}
   >

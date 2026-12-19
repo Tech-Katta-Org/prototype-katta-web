@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import * as connectTool from '../canvas/connect.js'
+import * as assist from '../canvas/assist.js'
 import { useLazyWorld } from '../world/useLazyWorld.js'
 import { Icon } from '../shell/icons.jsx'
 import { Canvas3D } from './Canvas3D.jsx'
@@ -66,7 +67,8 @@ const useCardRect = (stageRef, selKey, open, phone) => {
 
 // `fileApi` is the files half and what the part card needs from it: { files, setFiles, judge, openFile, onRenamed }
 // `roles` (client id -> title, kit.js roleTitles) names role-set Clients in both views (K1); `codeParts` is the reader's "Code each part" (K3)
-export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false, seedFit = 0 }) => {
+// `wire` is the reader's "Connect new parts for me" (D2, D3): on, a new part goes in the middle of the arrow it lands on, or is wired to its neighbour
+export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false, seedFit = 0, wire = true }) => {
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
   const hostRef = useRef(null)
   const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
@@ -164,24 +166,65 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
     if (created) setSelection({ type: 'group', id: created })
   }
 
-  // The sidebar's + button: a part without a drop point goes to the free spot nearest where the camera looks, and is selected like a dropped one.
+  // The note after an assisted edit (D2, D3, D5): { text, after, arrows } where `after` is the document the edit made and `arrows` the arrows D3 drew on its own
+  // (null for an insert or a pattern, whose Undo is the whole step). Why `after`: the note speaks of that edit only, so it goes as soon as the design changes again.
+  const [assistNote, setAssistNote] = useState(null)
+  useEffect(() => {
+    if (assistNote && (doc.nodes !== assistNote.after.nodes || doc.edges !== assistNote.after.edges)) setAssistNote(null)
+  }, [doc.nodes, doc.edges, assistNote])
+  // Shows the note for one assisted edit's result (r from canvas/assist.js), and selects the part it made
+  const afterAssist = useCallback(
+    (r, auto) => {
+      if (!r) return
+      setNotice(r.error || null)
+      if (r.id) setSelection({ type: 'node', id: r.id })
+      setAssistNote(r.note && !r.error ? { text: r.note, after: r.doc, arrows: auto ? r.drawn : null } : null)
+    },
+    [setSelection],
+  )
+  // The note's Undo. Why two kinds: after D3 the reader asked for the part and not the arrows, so Undo takes back the arrows only (as its own edit); after an
+  // insert or a pattern every change was the one gesture, so Undo is the ordinary undo of that step.
+  const undoAssist = () => {
+    const n = assistNote
+    setAssistNote(null)
+    if (!n) return
+    if (n.arrows) onChange((d) => n.arrows.reduce((acc, [f, t]) => ops.removeEdge(acc, f, t).doc, d))
+    else history.undo()
+  }
+
+  // Every way a part is added (a drop in either view, the sidebar's +) goes through here, so all of them insert and wire the same way (D2, D3). Without a drop
+  // point the part goes on the selected arrow if it fits there, else to the free spot nearest where the camera looks.
   // WHY inside onChange's updater: it reads the newest document, so two quick presses never pick the same spot from a stale copy.
-  const addFromList = useCallback(
-    (component) => {
-      let created = null
-      let error = null
+  const addPart = useCallback(
+    (component, { pos = null, edge = null } = {}) => {
+      let r = null
       onChange((d) => {
         const t = d.view && Array.isArray(d.view.target) ? [d.view.target[0], d.view.target[2]] : [0, 0]
-        const r = ops.addNode(d, component, ops.freeSpot(d, t))
-        created = r.id
-        error = r.error || null
+        r = assist.addPart(d, catalog, component, { pos, edge, wire, around: t, roles })
         return r.doc
       })
-      setNotice(error)
-      if (created) setSelection({ type: 'node', id: created })
+      afterAssist(r, !!(r && r.auto))
     },
-    [onChange, setSelection],
+    [onChange, catalog, wire, roles, afterAssist],
   )
+  const addFromList = useCallback(
+    (component) => addPart(component, { edge: selection && selection.type === 'edge' ? { from: selection.from, to: selection.to } : null }),
+    [addPart, selection],
+  )
+  // D5: one of the card's pattern buttons on the current selection
+  const runPattern = useCallback(
+    (pattern) => {
+      if (!selection) return
+      let r = null
+      onChange((d) => {
+        r = assist.applyPattern(d, catalog, selection, pattern, roles)
+        return r.doc
+      })
+      afterAssist(r, false)
+    },
+    [onChange, catalog, selection, roles, afterAssist],
+  )
+  const patterns = useMemo(() => assist.patternsFor(doc, catalog, selection), [doc, catalog, selection])
 
   // The Connect tool (both views): the first press picks the part an arrow starts at, the second finishes it. The part that is waiting is shown as selected.
   const pressPart = useCallback(
@@ -284,6 +327,13 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
         <div className="canvas-meta muted small">
           <span>{doc.nodes.length}/{ops.LIMITS.nodes} parts · {doc.edges.length}/{ops.LIMITS.edges} arrows · {doc.groups.length}/{ops.LIMITS.groups} groups</span>
           {notice && <span className="error small" role="alert">{notice}</span>}
+          {/* what an assisted add or pattern did (D2, D3, D5), with its Undo, so nothing is drawn behind the reader's back */}
+          {assistNote && (
+            <span className="assist-note small" role="status" data-testid="assist-note">
+              {assistNote.text}
+              <button type="button" className="btn ghost sm" onClick={undoAssist} title={assistNote.arrows ? 'Remove the arrows drawn for you (the part stays)' : 'Undo this change'}>Undo</button>
+            </span>
+          )}
           <span className="hint">{flat ? 'Drag a component in · drag from a dot on a part to connect · Delete removes' : 'Drag a component in · drag from a dot on a part to connect · right-drag to orbit · Delete removes'}</span>
         </div>
         {/* the settings float over the drawing only (not the run results below it), so a long issue is never covered */}
@@ -291,13 +341,13 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
-          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} roles={roles} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
-            ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} {...fileApi} />
-            : <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} onClose={() => setSelection(null)} />)}
+            ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} {...fileApi} />
+            : <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} />)}
         </div>
       </div>
     </div>

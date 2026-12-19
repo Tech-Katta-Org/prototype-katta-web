@@ -529,6 +529,16 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
   second click on the same handle or a click on empty floor cancels (a right-drag still orbits and keeps it waiting). The
   read-only Solution preview draws no handles. The Connect tool and the keyboard still connect too. The rule (handle positions,
   magnetic target) is `canvas/connect.js`; the overlay is `problem/ConnectHandles.jsx`.
+- **Drop on an arrow** (D2): a part dropped on an arrow A → B (or added with **+** while the arrow is selected) goes in the middle when its role fits there
+  (a load balancer between a client and a server, a queue between a server and a worker); the arrow under the pointer is highlighted while dragging. Never a
+  client or a database in the middle. Where the judge needs the server to keep its arrow, the part goes beside it: a cache is wired cache-aside (server → cache
+  and server → database), and a queue on server → database or an outside service comes with a background worker. One undo step.
+- **Auto-wire** (D3): a part added off any arrow is connected to the part it belongs next to, only when that is unambiguous: another server like the one there
+  (same load balancer, same calls), a database or cache from the server(s), a worker from the one queue. A note names the arrows, with an **Undo** that removes
+  them and keeps the part. Both follow the reader's "Connect new parts for me" (§8). The rules are `canvas/assist.js`.
+- **One-click patterns** (D5): the part card and an arrow's card offer **Add a cache** (on a database or a server → database arrow), **Add a copy** (a server or
+  worker with the same arrows; a database gets one more read replica where its block has them, else a copy) and **Add a queue** (on a server → database or outside
+  service arrow: a queue and a worker). Each is one undo step, and a test runs every pattern through the real judge so none turns the baseline into a Design Error.
 - **Group** parts in a region, zone or network box.
 - **Click** a part to select it, which opens its part card (§6.1). **Delete** removes the selection.
 - **Pan** by dragging the floor; **zoom** with the wheel or a pinch. In 3D, **orbit** with right-drag or two fingers.
@@ -701,6 +711,7 @@ Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling o
   - the timer on or off;
   - 3D quality (auto, or one of tech.katta.cc's levels);
   - **Code each part** (K3), off by default: off, the judge checks the design alone and no part carries a "Code left" tag or a to-code list; on brings both back;
+  - **Connect new parts for me** (D2, D3), on by default: a part dropped on an arrow goes in its middle and one dropped elsewhere is wired to its neighbour; off, every arrow is drawn by hand;
   - the shortcut list.
   
   They're kept in `localStorage` (`tk-settings`).

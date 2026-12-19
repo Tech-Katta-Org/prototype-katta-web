@@ -46,6 +46,12 @@ export const SettingsPanel = ({ onClose }) => {
           Code each part
         </label>
         <span className="muted small">Off: the judge checks your design alone. On: parts without code get a "Code left" tag and results list them.</span>
+        {/* D2, D3: on, a part dropped on an arrow goes in its middle and a part dropped elsewhere is wired to its neighbour; off, every arrow is the reader's */}
+        <label className="field inline">
+          <input type="checkbox" checked={settings.wire} onChange={(e) => update({ wire: e.target.checked })} />
+          Connect new parts for me
+        </label>
+        <span className="muted small">On: a part dropped on an arrow goes in the middle of it, and one dropped elsewhere is connected to the part it belongs next to.</span>
       </div>
       <h4>Keyboard shortcuts</h4>
       <dl className="shortcut-list">

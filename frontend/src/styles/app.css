@@ -172,6 +172,12 @@ th { background: var(--card); }
 .edge-hit { stroke: transparent; stroke-width: 1.2; cursor: pointer; }
 .edge.selected .edge-line { stroke: var(--accent); stroke-width: 0.36; }
 .edge.selected .edge-head { fill: var(--accent); }
+/* D2: the arrow a part dragged from the sidebar would go in the middle of; dashed so it reads as "will change", not as selected */
+.edge.drop-target .edge-line { stroke: var(--accent); stroke-width: 0.42; stroke-dasharray: 0.6 0.35; }
+.edge.drop-target .edge-head { fill: var(--accent); }
+/* the note after an assisted add or pattern, with its Undo (D2, D3, D5) */
+.assist-note { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink-2); }
+.pattern-row { flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.5rem; }
 .edge-label { font-size: 0.65px; fill: var(--ink-3); }
 .edge-rps { font-size: 0.65px; fill: var(--accent); }
 /* Connect handles (ConnectHandles.jsx): a screen-space layer over both views. The layer takes no pointer; only the handles do, and each is a transparent hit area (24 px, 44 px on touch,
