@@ -505,8 +505,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // When the kit is laid: once per opened workspace ('load', decided the first time both the workspace and the judge file are there) and after Start over
   // ('startover', waits for the cleared canvas). Why not whenever the canvas is empty: a reader who deleted the clients on purpose must not see them come back.
   const seedMode = useRef('load')
-  // Counts the times the kit was laid; the canvas fits its views to the baseline on each (Why: the views framed the canvas while it was still empty, so the
-  // baseline's right-hand columns were off screen). A later visit has a saved view and no seed, so its camera is the reader's own.
+  // Counts the times the kit was laid; the canvas fits its views to the kit on each (Why: the views framed the canvas while it was still empty, so the
+  // kit could sit off screen). A later visit has a saved view and no seed, so its camera is the reader's own.
   const [seedFit, setSeedFit] = useState(0)
   useEffect(() => {
     // WHY re-armed while the workspace loads: another problem or account opens a new workspace, which gets its own one decision
@@ -688,8 +688,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
               {judge && <WhatIfBar value={whatIf} parts={failable} onChange={setWhatIf} />}
               {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
               {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
-              {/* WHY two texts: with the baseline kit (D1) there is already a design to Run; with no kit (no judge file) the canvas is empty and the old text holds */}
-              {run.phase === 'idle' ? <p className="muted small">{kit.edges.length > 0 ? 'The canvas starts with a working design: Run it to see how it holds up.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
+              {/* WHY two texts: with the kit only the callers are there, so the first step is to draw what serves them; with no kit (no judge file) the canvas is empty */}
+              {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
             </div>
           </Panel>
         </div>

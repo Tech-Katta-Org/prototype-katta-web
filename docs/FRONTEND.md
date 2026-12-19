@@ -446,13 +446,10 @@ They are listed in Settings.
 
 ### 4.4 Design panel: canvas and files
 
-- **The problem kit (K1, D1, `problem/kit.js`):** the starting design is not an empty canvas but a working baseline: one Client per caller of the judge
-  file's functions, each already set to that caller's role ("Customer app", "Courier app"), in a column on the left, then one Load balancer, one Server and
-  one SQL database (generic blocks looked up in the catalog), wired client → load balancer → server → database in columns left to right. When the judge
-  file's profiles say a function hands work to a queue (or calls out), a lane below adds what the design-only judge looks for (`kitNeeds`): Queue under the
-  server → Background worker under the database (→ the database, and back to the queue when the handler publishes) → External service. It has no saved
-  camera, and the page fits both views to it (quietly, the toolbar's Fit) when it is laid. So every judged problem's first Run is a real verdict (usually
-  Doesn't Scale, naming the busy part), never a Design Error, and the reader's work is improving it.
+- **The problem kit (K1, `problem/kit.js`):** a problem opens with its callers on the canvas and nothing else: one Client per caller of the judge file's
+  functions, each already set to that caller's role ("Customer app", "Courier app"), in a column on the left, with no arrows. The reader draws the rest. (D1
+  also laid a wired load balancer, server, database and queue; the owner took it out on 2026-12-19, because a ready-made design answers the question for the
+  reader.) It has no saved camera, and the page fits both views to it (quietly, the toolbar's Fit) when it is laid.
   It is laid only on a starting design (no parts, groups, arrows, files or notes), once per opened workspace and again after Start over, as an app move that
   is not saved or undoable until the reader's first real edit. The Solution tab treats a canvas that is still the kit (parts moved or not, the same arrows
   and no more) as the starting design.
@@ -546,7 +543,7 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
   them and keeps the part. Both follow the reader's "Connect new parts for me" (§8). The rules are `canvas/assist.js`.
 - **One-click patterns** (D5): the part card and an arrow's card offer **Add a cache** (on a database or a server → database arrow), **Add a copy** (a server or
   worker with the same arrows; a database gets one more read replica where its block has them, else a copy) and **Add a queue** (on a server → database or outside
-  service arrow: a queue and a worker). Each is one undo step, and a test runs every pattern through the real judge so none turns the baseline into a Design Error.
+  service arrow: a queue and a worker). Each is one undo step, and a test runs every pattern through the real judge so none turns a sound design into a Design Error.
 - **Group** parts in a region, zone or network box.
 - **Click** a part to select it, which opens its part card (§6.1). **Delete** removes the selection.
 - **Pan** by dragging the floor; **zoom** with the wheel or a pinch. In 3D, **orbit** with right-drag or two fingers.

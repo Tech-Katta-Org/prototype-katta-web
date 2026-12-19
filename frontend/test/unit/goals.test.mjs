@@ -8,7 +8,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
-import { kitDoc, roleTitles } from '../../src/problem/kit.js'
+import { roleTitles } from '../../src/problem/kit.js'
+import { wiredDoc } from '../wired-design.mjs'
 import { partNames } from '../../src/problem/names.js'
 import { functionPaths } from '../../src/problem/pathCheck.js'
 import { MET, UNCHECKED, UNMET, goalsOf } from '../../src/problem/goals.js'
@@ -44,13 +45,13 @@ const railOf = (env, judge, doc, result) => {
 // A design-only Run of a saveable canvas, as the page's Run does for a design with no code
 const hldRun = (env, judge, canvas) => env.judgeHld({ judge, canvas, lookup: env.lookup, mode: 'run', visible: judge.tests.visible.filter((t) => Array.isArray(t.steps)) })
 
-// Intent: a first look at any judged problem shows its paths met (the kit carries every function) and every measured goal waiting for a Run
+// Intent: a first look at any judged problem shows its paths met (the wired design carries every function) and every measured goal waiting for a Run
 test('every judged problem\'s starting design: path ✓, the rest ○ before a Run (needs API_DIR)', { skip: skipNoApi }, () => {
   const env = setup()
   assert.ok(env.slugs.length > 0)
   for (const slug of env.slugs) {
     const judge = env.judgeOf(slug)
-    const rows = railOf(env, judge, kitDoc(judge, env.catalog), null)
+    const rows = railOf(env, judge, wiredDoc(judge, env.catalog), null)
     assert.equal(rows[0].id, 'paths', slug)
     assert.equal(rows[0].state, MET, `${slug}: ${rows[0].reason}`)
     assert.ok(rows.some((r) => r.id.startsWith('latency-')), `${slug} has a latency goal`)
@@ -66,7 +67,7 @@ test('every judged problem\'s starting design: path ✓, the rest ○ before a R
 test('the goals are worded from the judge file\'s figures (needs API_DIR)', { skip: skipNoApi }, () => {
   const env = setup()
   const judge = env.judgeOf('order-status-updates')
-  const rows = railOf(env, judge, kitDoc(judge, env.catalog), null)
+  const rows = railOf(env, judge, wiredDoc(judge, env.catalog), null)
   const labels = rows.map((r) => r.label)
   assert.ok(labels.includes('Reads within 200 ms'), labels.join(' | '))
   assert.ok(labels.includes('Writes within 500 ms'), labels.join(' | '))
@@ -97,7 +98,7 @@ test('a Design Accepted result reads all ✓ (needs API_DIR)', { skip: skipNoApi
 test('a Doesn\'t Scale result: the 2x goal ✗ naming the part (needs API_DIR)', { skip: skipNoApi }, () => {
   const env = setup()
   const judge = env.judgeOf('leaderboard')
-  const kit = kitDoc(judge, env.catalog)
+  const kit = wiredDoc(judge, env.catalog)
   const result = hldRun(env, judge, d.toSaveable(kit, env.catalog))
   assert.equal(result.verdict, "Doesn't Scale")
   const rows = railOf(env, judge, kit, result)

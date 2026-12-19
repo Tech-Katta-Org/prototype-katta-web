@@ -8,7 +8,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
-import { kitDoc, roleTitles } from '../../src/problem/kit.js'
+import { roleTitles } from '../../src/problem/kit.js'
+import { wiredDoc } from '../wired-design.mjs'
 import { partNames } from '../../src/problem/names.js'
 import { debounce, functionPaths } from '../../src/problem/pathCheck.js'
 import { API_DIR, skipNoApi } from '../helpers.mjs'
@@ -38,7 +39,7 @@ test('every judged problem\'s starting design reads ✓ for every function (need
   assert.ok(env.slugs.length > 0)
   for (const f of env.slugs) {
     const judge = env.judgeOf(f)
-    const rows = rowsOf(env, judge, kitDoc(judge, env.catalog))
+    const rows = rowsOf(env, judge, wiredDoc(judge, env.catalog))
     assert.equal(rows.length, judge.functions.length, f)
     for (const r of rows) {
       assert.equal(r.ok, true, `${f} ${r.name}: ${r.reason}`)
@@ -50,11 +51,11 @@ test('every judged problem\'s starting design reads ✓ for every function (need
   }
 })
 
-// Intent: the order-status kit's route reads as the reader's names, end to end through the database
+// Intent: the order-status wired design's route reads as the reader's names, end to end through the database
 test('a route is written in the canvas names (needs API_DIR)', { skip: skipNoApi }, () => {
   const env = setup()
   const judge = env.judgeOf('order-status-updates.json')
-  const rows = rowsOf(env, judge, kitDoc(judge, env.catalog))
+  const rows = rowsOf(env, judge, wiredDoc(judge, env.catalog))
   assert.ok(rows.some((r) => /^Customer app → Load balancer → App server → SQL database$/.test(r.route)), rows.map((r) => r.route).join(' | '))
 })
 
@@ -62,7 +63,7 @@ test('a route is written in the canvas names (needs API_DIR)', { skip: skipNoApi
 test('a broken design reads ✗ with a reason and where the path stops (needs API_DIR)', { skip: skipNoApi }, () => {
   const env = setup()
   const judge = env.judgeOf('order-status-updates.json')
-  const kit = kitDoc(judge, env.catalog)
+  const kit = wiredDoc(judge, env.catalog)
   const courier = kit.nodes.find((n) => n.app === 'courier_app')
   const broken = { ...kit, edges: kit.edges.filter((e) => e.from !== courier.id) }
   const rows = rowsOf(env, judge, broken)

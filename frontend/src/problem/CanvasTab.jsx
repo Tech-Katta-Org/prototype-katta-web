@@ -89,7 +89,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   // is not saved as an edit. Why one state: the count and its kind must reach the views in the same render.
   const [fit, setFit] = useState({ n: 0, quiet: false })
   const fitToken = fit.n
-  // WHY: the page lays the starting design after this tab mounted, on a canvas the views had already framed empty; fitting again shows the whole baseline.
+  // WHY: the page lays the starting design after this tab mounted, on a canvas the views had already framed empty; fitting again shows every caller.
   // WHY the count seen at mount is skipped: a tab opened after the kit was laid frames it by itself, and fitting again on every return to the tab would undo
   // the reader's own pan and zoom
   const seenSeed = useRef(seedFit)
