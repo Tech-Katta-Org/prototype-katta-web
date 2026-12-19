@@ -9,6 +9,7 @@ import { Canvas3D } from './Canvas3D.jsx'
 import { CanvasEditor } from './CanvasEditor.jsx'
 import { ViewToggle } from './ViewToggle.jsx'
 import { KeyboardParts } from './KeyboardParts.jsx'
+import { useLink } from './ConnectHandles.jsx'
 import { PartCard } from './PartCard.jsx'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
@@ -77,6 +78,10 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   const [fitToken, setFitToken] = useState(0)
   const conn = useRef(connectTool.idle())
   const [notice, setNotice] = useState(null)
+  // The connect handles' shared state (hover, a clicked handle waiting for a part) and the one way an arrow is made from them; both views get it, so the 2D and 3D handles behave the same
+  const link = useLink({ onChange, onSelect: setSelection, onNotice: setNotice })
+  // whether the last press was a finger: the handles are 44 px instead of 24 and show on the selected part only (a finger has no hover)
+  const [touch, setTouch] = useState(false)
   // The part the keyboard is on (FRONTEND.md 8). It is drawn as selected but is not the selection, so Tab through the parts never opens a card on every stop.
   const [kbPart, setKbPart] = useState(null)
   const stageRef = useRef(null)
@@ -121,6 +126,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   // The area takes focus when the canvas is pressed so the keys above reach it; a press on a field inside it (the settings
   // panel) keeps its own focus
   const onStagePointerDown = (e) => {
+    setTouch(e.pointerType === 'touch')
     if (!/^(INPUT|SELECT|TEXTAREA|BUTTON|OPTION)$/.test(e.target.tagName)) e.currentTarget.focus({ preventScroll: true })
   }
 
@@ -258,16 +264,16 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
         <div className="canvas-meta muted small">
           <span>{doc.nodes.length}/{ops.LIMITS.nodes} parts · {doc.edges.length}/{ops.LIMITS.edges} arrows · {doc.groups.length}/{ops.LIMITS.groups} groups</span>
           {notice && <span className="error small" role="alert">{notice}</span>}
-          <span className="hint">{flat ? "Drag a component in · drag from a part's right dot to connect · Delete removes" : 'Drag a component in · right-drag to orbit · Delete removes'}</span>
+          <span className="hint">{flat ? 'Drag a component in · drag from a dot on a part to connect · Delete removes' : 'Drag a component in · drag from a dot on a part to connect · right-drag to orbit · Delete removes'}</span>
         </div>
         {/* the settings float over the drawing only (not the run results below it), so a long issue is never covered */}
         <div className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onStagePointerDown} onDrop={(e) => e.currentTarget.focus({ preventScroll: true })} aria-label="Canvas" ref={stageRef}>
           <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
-          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} />}
+          {flat && <CanvasEditor doc={doc} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
             ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} {...fileApi} />

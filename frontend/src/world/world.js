@@ -446,6 +446,33 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   const onMove = (ev) => { if (!pickCb) return; const h = hit(ev); hoverId = h; canvas.style.cursor = h ? 'pointer' : ''; };
   canvas.addEventListener('click', onClick); canvas.addEventListener('pointermove', onMove);
 
+  // why: Where a part sits on the canvas, as the screen box of its footprint standing as tall as the model, so the problem canvas can put connect handles on its sides and tell
+  // whether a pointer is over it. The engine gives no outline, so the footprint is a nominal block (FOOT_HALF, close to the models' 0.7 to 0.8 half-widths) and a box that is
+  // slightly generous is the safe side. Writes into `out` (no allocation per call) and returns false when the part is not there; called only when the view or a hovered part changes.
+  const FOOT_HALF = 0.85;
+  function boundsOf(id, out) {
+    const p = parts.get(id);
+    if (!p || p.gone) return false;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      tmpV.set(p.target[0] + ((i & 1) ? FOOT_HALF : -FOOT_HALF), (i & 2) ? p.top : 0, p.target[1] + ((i & 4) ? FOOT_HALF : -FOOT_HALF)).project(camera);
+      // a corner behind the camera (or past its far plane) projects mirrored, which would make a huge false box that catches every arrow: such a part is not on screen
+      if (tmpV.z < -1 || tmpV.z > 1) return false;
+      const sx = (tmpV.x + 1) / 2 * W, sy = (1 - tmpV.y) / 2 * H;
+      if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
+    }
+    out.x0 = x0; out.y0 = y0; out.x1 = x1; out.y1 = y1;
+    return true;
+  }
+  // why: A number that changes whenever the picture moves (camera or canvas size), so an overlay that sits on screen positions knows to re-project them. It compares the live camera, not
+  // the goal it eases toward, so an overlay follows an eased move frame by frame, and it allocates nothing.
+  const stampNow = new Float64Array(9), stampSeen = new Float64Array(9); let stampN = 0;
+  function viewStamp() {
+    stampNow[0] = cam.t[0]; stampNow[1] = cam.t[1]; stampNow[2] = cam.dist; stampNow[3] = cam.az; stampNow[4] = cam.el; stampNow[5] = cam.sx; stampNow[6] = cam.sy; stampNow[7] = W; stampNow[8] = H;
+    for (let i = 0; i < 9; i++) if (stampNow[i] !== stampSeen[i]) { stampSeen.set(stampNow); stampN += 1; break; }
+    return stampN;
+  }
+
   // ---- labels ----
   const tmpV = new THREE.Vector3(), mtx = new THREE.Matrix4(), col = new THREE.Color();
   // why: World point to canvas pixels, to anchor an HTML label to its part.
@@ -753,6 +780,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   return { setSystem, setState, setOverlay, setCamera, frame, setSelected, setGroups, tick, setLabelBand: (y) => { labelMaxY = y; }, setLabelTop: (px) => { labelMinY = px; }, setLabelMinX: (px) => { labelMinX = Math.max(8, px); }, setLabelMode: (m) => { labelMode = m; },
     /** a part's position on the canvas in px (for a card beside it), or null */
     pickAt, groundAt, getCamera: () => ({ ...camGoal, t: [...camGoal.t] }),
+    boundsOf, viewStamp,
     screenOf: (id) => { const p = parts.get(id); if (!p || p.gone) return null; const [x, y] = project(p.g.position.x, p.top + p.rise, p.g.position.z); return [x, y]; }, onPick: (cb) => { pickCb = cb; },
     // why: Subscribes to every drawn frame and returns the unsubscribe; the engine's loop is the page's only per-frame loop.
     onFrame: (cb) => { frameCbs.add(cb); return () => frameCbs.delete(cb); }, destroy };

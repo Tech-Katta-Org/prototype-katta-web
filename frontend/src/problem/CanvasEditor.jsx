@@ -3,6 +3,7 @@
 // it keeps no copy of the design, only transient state for a gesture in progress.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
+import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
 import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
 import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
@@ -10,6 +11,7 @@ import { pinchStep } from '../canvas/gestures.js'
 import { kindOfComponent } from '../canvas/scene3d.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
+import { ConnectHandles } from './ConnectHandles.jsx'
 import { DRAG_TYPE } from './Sidebar.jsx'
 
 // the saved camera back into a view; a canvas without one gets undefined (the editor then fits the drawing)
@@ -21,7 +23,7 @@ const VIEW_COMMIT_MS = 500
 const DOT_SPEED = 4
 const DOT_GAP = 6
 
-// the radius of a part's connect handle in document units; one constant for the circle that is drawn and for the clearance that keeps it out from under the card
+// how far a part's connect handle reaches beyond its box in document units; the clearance that keeps it out from under the card uses it (the handles themselves are screen-space, ConnectHandles.jsx)
 const HANDLE_R = 0.45
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
@@ -42,7 +44,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -53,9 +55,8 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   // what the camera was last committed to the document, to tell my own commits from a document that arrived from elsewhere
   const committedView = useRef(undefined)
   const viewTimer = useRef(null)
-  const ix = useRef(null) // the gesture in progress (pan, node move, group move, connect)
+  const ix = useRef(null) // the gesture in progress (pan, node move, group move, press)
   const [drag, setDrag] = useState(null) // { kind, id, pos } preview of a move
-  const [wire, setWire] = useState(null) // { from, to: [x, z] } preview of an arrow being drawn
 
   // ---- size of the drawing area ----
   useEffect(() => {
@@ -114,8 +115,11 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     const px = pxPerUnit(view.dist)
     const sx = size.w / 2 + (n.pos[0] - view.target[0]) * px
     const sy = size.h / 2 + (n.pos[2] - view.target[2]) * px
-    const hw = (NODE_W / 2 + HANDLE_R) * px
-    const hh = (NODE_H / 2) * px
+    // why the larger of the two: a handle sits HANDLE_OFFSET px outside the box and its hit area is 24 px (44 on touch) on screen whatever the zoom, so at a far zoom it reaches past
+    // HANDLE_R and must still clear the card (all four sides carry one)
+    const reach = Math.max(HANDLE_R * px, HANDLE_OFFSET + hitSize(touch) / 2)
+    const hw = (NODE_W / 2) * px + reach
+    const hh = (NODE_H / 2) * px + reach
     // why times the scale: the margin is a distance on the screen, and the screen is drawn bigger on a wide window
     const [dx, dy] = clearanceShift({ x0: sx - hw, x1: sx + hw, y0: sy - hh, y1: sy + hh }, clear, size, CLEAR_PAD * uiScale())
     if (dx || dy) setView(panBy(view, dx, dy), true)
@@ -185,17 +189,13 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
       svgRef.current.setPointerCapture(e.pointerId)
       ix.current = { type: 'camera', view: viewRef.current }
       setDrag(null)
-      setWire(null)
       return
     }
     const hit = e.target.closest('[data-kind]')
     const kind = hit ? hit.dataset.kind : 'background'
     svgRef.current.setPointerCapture(e.pointerId)
     const [wx, wz] = point(e)
-    if (kind === 'handle') {
-      ix.current = { type: 'connect', from: hit.dataset.id }
-      setWire({ from: hit.dataset.id, to: [wx, wz] })
-    } else if (kind === 'node' && tool === 'connect') {
+    if (kind === 'node' && tool === 'connect') {
       // the Connect tool: a press starts or finishes an arrow instead of selecting and dragging the part
       ix.current = { type: 'press', id: hit.dataset.id }
       onPressPart(hit.dataset.id)
@@ -220,7 +220,18 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     const g = ix.current
     const prev = pointers.current.get(e.pointerId)
     if (prev) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (!g || !view) return
+    if (!view) return
+    // Hover feeds the connect handles: mouse and pen only (a finger has no hover), and not mid-gesture. Written without allocation: this runs on every mouse move.
+    // The read-only Solution preview passes no link (nothing to connect there), so it has no hover.
+    if (!g && link && e.pointerType !== 'touch') {
+      const r = svgRef.current.getBoundingClientRect()
+      const s = pxPerUnit(view.dist)
+      const over = nodeAt(doc.nodes, view.target[0] + (e.clientX - r.left - size.w / 2) / s, view.target[2] + (e.clientY - r.top - size.h / 2) / s)
+      if (over) link.setHover(over.id)
+      else link.leave()
+      return
+    }
+    if (!g) return
     if (g.type === 'press') return
     if (g.type === 'camera') {
       // one finger left of a pinch does nothing, so lifting one finger never turns into a stray pan
@@ -239,8 +250,6 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     }
     if (g.type === 'pan') {
       setView(panBy(g.view, e.clientX - g.x, e.clientY - g.y))
-    } else if (g.type === 'connect') {
-      setWire({ from: g.from, to: point(e) })
     } else {
       const [wx, wz] = point(e)
       const pos = [ops.snap(wx - g.offX), ops.snap(wz - g.offZ)]
@@ -263,20 +272,6 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
       const [wx, wz] = point(e)
       const over = nodeAt(doc.nodes, wx, wz)
       if (over && over.id !== g.id) onPressPart(over.id)
-    } else if (g.type === 'connect') {
-      const [wx, wz] = point(e)
-      const target = nodeAt(doc.nodes, wx, wz)
-      setWire(null)
-      if (target && target.id !== g.from) {
-        let error = null
-        onChange((d) => {
-          const r = ops.connect(d, g.from, target.id)
-          error = r.error || null
-          return r.doc
-        })
-        onNotice(error)
-        if (!error) onSelect({ type: 'edge', from: g.from, to: target.id })
-      } else if (target) onNotice('A part cannot connect to itself.')
     } else if (g.type === 'node' || g.type === 'group') {
       if (g.moved) onChange((d) => (g.type === 'node' ? ops.moveNode(d, g.id, g.pos) : ops.moveGroup(d, g.id, g.pos)).doc)
       setDrag(null)
@@ -310,10 +305,30 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   const isSel = (type, a, b) =>
     selection && selection.type === type && (type === 'edge' ? selection.from === a && selection.to === b : selection.id === a)
 
+  // Where a part is on the screen, for the connect handles (same maths as the drawing: its centre and 6 x 3 units at `scale` px per unit, relative to this element). Writes into `out`, no allocation.
+  const measure = useCallback(
+    (id, out) => {
+      const n = nodeMap.get(id)
+      if (!n || !view) return false
+      const s = pxPerUnit(view.dist)
+      const cx = size.w / 2 + (n.pos[0] - view.target[0]) * s
+      const cy = size.h / 2 + (n.pos[2] - view.target[2]) * s
+      out.x0 = cx - (NODE_W / 2) * s
+      out.x1 = cx + (NODE_W / 2) * s
+      out.y0 = cy - (NODE_H / 2) * s
+      out.y1 = cy + (NODE_H / 2) * s
+      return true
+    },
+    [nodeMap, view, size],
+  )
+  // why a fresh object whenever the picture moves: the handles cache every part's box and drop the cache when this changes
+  const stamp = useMemo(() => ({}), [view, size.w, size.h, nodeMap]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const tx = view ? size.w / 2 - view.target[0] * scale : 0
   const ty = view ? size.h / 2 - view.target[2] * scale : 0
 
   return (
+    <>
     <svg
       ref={svgRef}
       className="canvas-svg"
@@ -322,6 +337,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onPointerLeave={link ? () => link.leave() : undefined}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
@@ -392,16 +408,13 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
                 <text className="node-title" y="-0.35" textAnchor="middle" pointerEvents="none">{clip(title, 17)}</text>
                 <text className="node-sub" y="0.5" textAnchor="middle" pointerEvents="none">{clip(sub || '', 26)}</text>
                 {line3 && <text className="node-run" y="1.2" textAnchor="middle" pointerEvents="none">{line3}</text>}
-                <circle className="handle" data-kind="handle" data-id={n.id} cx={NODE_W / 2} cy="0" r={HANDLE_R} />
               </g>
             )
           })}
-
-          {wire && nodeMap.get(wire.from) && (
-            <line className="wire" x1={nodeMap.get(wire.from).pos[0]} y1={nodeMap.get(wire.from).pos[2]} x2={wire.to[0]} y2={wire.to[1]} pointerEvents="none" />
-          )}
         </g>
       )}
     </svg>
+    {link && <ConnectHandles link={link} nodes={shown.nodes} measure={measure} stamp={stamp} selectedId={selection && selection.type === 'node' ? selection.id : null} hidden={!!drag || tool === 'connect'} touch={touch} />}
+    </>
   )
 }
