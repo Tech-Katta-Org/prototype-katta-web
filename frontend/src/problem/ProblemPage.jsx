@@ -465,6 +465,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // When the kit is laid: once per opened workspace ('load', decided the first time both the workspace and the judge file are there) and after Start over
   // ('startover', waits for the cleared canvas). Why not whenever the canvas is empty: a reader who deleted the clients on purpose must not see them come back.
   const seedMode = useRef('load')
+  // Counts the times the kit was laid; the canvas fits its views to the baseline on each (Why: the views framed the canvas while it was still empty, so the
+  // baseline's right-hand columns were off screen). A later visit has a saved view and no seed, so its camera is the reader's own.
+  const [seedFit, setSeedFit] = useState(0)
   useEffect(() => {
     // WHY re-armed while the workspace loads: another problem or account opens a new workspace, which gets its own one decision
     if (ws.phase !== 'ready') {
@@ -478,6 +481,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
       // WHY quiet and not `edit`: opening a problem is not an edit, so the kit is neither saved (the server would tick the problem attempted) nor an undo step;
       // it is saved with the reader's first real edit, like any part of the document
       ws.setCanvas((d) => (shouldSeed(d, filesRef.current, kit) ? kit : d), { quiet: true })
+      setSeedFit((n) => n + 1)
     } else if (seedMode.current === 'load') {
       seedMode.current = 'off'
     }
@@ -623,7 +627,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed }} roles={roles} codeParts={settings.code} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed }} roles={roles} codeParts={settings.code} seedFit={seedFit} />}
             </div>
             {tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>

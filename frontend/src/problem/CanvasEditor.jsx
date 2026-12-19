@@ -44,7 +44,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch, codeLeft, roles }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -99,11 +99,16 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     [onChange],
   )
   useEffect(() => () => clearTimeout(viewTimer.current), [])
-  // "Fit to screen" (toolbar): the camera that shows every part, the same one a canvas without a saved view starts with
+  // "Fit to screen" (toolbar, and the page when it lays the starting design): the camera that shows every part, the same one a canvas without a saved view
+  // starts with. `fitQuiet`: the page's own fit is committed quietly (opening a problem is not an edit). Why the last token is kept and the size is a dependency: a
+  // fit asked for before the drawing area was measured (the editor just mounted with the starting design) is done once it is, instead of being dropped.
+  const lastFit = useRef(0)
   useEffect(() => {
-    if (fitToken && size.w) setView(fitView(doc, size))
+    if (!fitToken || fitToken === lastFit.current || !size.w) return
+    lastFit.current = fitToken
+    setView(fitView(doc, size), !!fitQuiet)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitToken])
+  }, [fitToken, size.w > 0])
 
   // The part card floats over the drawing; when it opens (or changes size) the selected part, handle included, is moved out from under it by panning the view.
   // That pan is the app's own, so it is committed quietly: it must not mark the design changed or start an autosave.

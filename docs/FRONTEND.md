@@ -440,9 +440,11 @@ They are listed in Settings.
 
 - **The problem kit (K1, D1, `problem/kit.js`):** the starting design is not an empty canvas but a working baseline: one Client per caller of the judge
   file's functions, each already set to that caller's role ("Customer app", "Courier app"), in a column on the left, then one Load balancer, one Server and
-  one SQL database (generic blocks looked up in the catalog), wired client → load balancer → server → database in columns left to right. It has no saved
-  camera, so each editor fits it to the screen. So the first Run is a real verdict (usually Doesn't Scale, naming the busy part) and the reader's work is
-  improving it; a problem whose functions publish to a queue (notification-sender, order-status-updates) first says to add one.
+  one SQL database (generic blocks looked up in the catalog), wired client → load balancer → server → database in columns left to right. When the judge
+  file's profiles say a function hands work to a queue (or calls out), a lane below adds what the design-only judge looks for (`kitNeeds`): Queue under the
+  server → Background worker under the database (→ the database, and back to the queue when the handler publishes) → External service. It has no saved
+  camera, and the page fits both views to it (quietly, the toolbar's Fit) when it is laid. So every judged problem's first Run is a real verdict (usually
+  Doesn't Scale, naming the busy part), never a Design Error, and the reader's work is improving it.
   It is laid only on a starting design (no parts, groups, arrows, files or notes), once per opened workspace and again after Start over, as an app move that
   is not saved or undoable until the reader's first real edit. The Solution tab treats a canvas that is still the kit (parts moved or not, the same arrows
   and no more) as the starting design.
