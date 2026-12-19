@@ -41,16 +41,20 @@ export const modelOf = (node, catalog) => {
 export const kindOfComponent = (componentId, catalog) => modelOf({ component: componentId }, catalog).kind
 
 // The text on a part: its own label, else its component's title (a cloud service shows the service's name, because that is the component's title).
-export const titleOf = (node, catalog) => {
+// `roles` (optional, a Map of client id -> title from the judge file): a Client whose role was chosen and that has no label of its own shows the role's title
+// ("Customer app"). Why: a reader who picked "Customer app" in Settings saw "Client" stay on the canvas, and could not tell two clients apart (K1).
+export const titleOf = (node, catalog, roles) => {
   if (node.label) return node.label
+  if (node.app && roles && roles.has(node.app)) return roles.get(node.app)
   const c = catalog.byId.get(node.component)
   return c ? c.title : node.component
 }
 
 // The scene's data for the engine: parts, paths and group boxes in the engine's units. An edge whose end is missing is skipped (a half-loaded document must not throw).
-export const toSystem = (doc, catalog) => {
+// `roles` as for titleOf, so the 3D names follow a Client's role like the 2D ones
+export const toSystem = (doc, catalog, roles) => {
   const parts = {}
-  for (const n of doc.nodes) parts[n.id] = { ...modelOf(n, catalog), x: n.pos[0] * S3, z: n.pos[2] * S3, name: titleOf(n, catalog) }
+  for (const n of doc.nodes) parts[n.id] = { ...modelOf(n, catalog), x: n.pos[0] * S3, z: n.pos[2] * S3, name: titleOf(n, catalog, roles) }
   const paths = {}
   for (const e of doc.edges) if (parts[e.from] && parts[e.to]) paths[`${e.from}>${e.to}`] = [e.from, e.to]
   const byId = new Map(doc.groups.map((g) => [g.id, g]))
@@ -72,16 +76,17 @@ export const toSystem = (doc, catalog) => {
 const STATUS_TONE = { ok: 'ok', hot: 'warn', overloaded: 'alert' }
 // `codeLeft` (optional): ids of parts whose code is still to write (#143); a pill that stands for any of them carries a fourth entry, true, and the engine adds a small
 // "Code left" tag to it. Copies merged into one "×2" pill share their code only when they share a file, so one copy without code is enough to show the tag.
-export const toLabels = (doc, catalog, run, codeLeft) => {
+// `roles` as for titleOf: two Clients with different roles are two pills ("Customer app", "Courier app"), not one "Client ×2"
+export const toLabels = (doc, catalog, run, codeLeft, roles) => {
   const seen = new Map()
   for (const n of doc.nodes) {
-    const key = `${n.component}\u0000${titleOf(n, catalog)}`
+    const key = `${n.component}\u0000${titleOf(n, catalog, roles)}`
     seen.set(key, (seen.get(key) || 0) + 1)
   }
   const labels = {}
   const used = new Map()
   for (const n of doc.nodes) {
-    const name = titleOf(n, catalog)
+    const name = titleOf(n, catalog, roles)
     const key = `${n.component}\u0000${name}`
     const left = !!(codeLeft && codeLeft.has(n.id))
     if (used.has(key)) {

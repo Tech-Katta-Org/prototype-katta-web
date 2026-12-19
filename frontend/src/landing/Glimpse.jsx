@@ -3,6 +3,7 @@
 // when it scrolls into view, so it costs nothing to a reader who never gets this far.
 import { useEffect, useRef } from 'react'
 import { Link } from '../router.js'
+import { DifficultyChip } from '../ui.jsx'
 import { Figure2D } from '../world/Figure2D.jsx'
 import { ViewSwitch } from '../world/ViewSwitch.jsx'
 import { useLazyWorld } from '../world/useLazyWorld.js'
@@ -22,6 +23,9 @@ export const GLIMPSE = {
 }
 
 export const GLIMPSE_PROBLEM = '/problems/order-status-updates'
+// The difficulty of that problem as its content file gives it. Why a constant and not a fetch: the card is a still picture that must cost no request; a unit
+// test compares it with the API's problem file (when the API checkout is there), so the card cannot say "Medium" for an easy problem again (K11).
+export const GLIMPSE_DIFFICULTY = 'easy'
 
 export const Glimpse = () => {
   const hostRef = useRef(null)
@@ -47,7 +51,7 @@ export const Glimpse = () => {
         <div className="gl-bar" aria-hidden="true">
           <span className="gl-nav">‹ ›</span>
           <b>Order status updates</b>
-          <span className="chip">Medium</span>
+          <DifficultyChip difficulty={GLIMPSE_DIFFICULTY} />
           <span className="gl-run">Run</span>
           <span className="gl-run primary">Submit</span>
         </div>

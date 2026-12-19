@@ -35,6 +35,8 @@ import { useSubmit } from './useSubmit.js'
 import { overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
+import { kitDoc, roleTitles, shouldSeed } from './kit.js'
+import { useSettings } from './useSettings.js'
 import { clearSnapshot, createOpenTimer, designDiffers, earlyFromSearch, filesToRedo, filesToUndo, linkCopy, planReplace, readSnapshot, writeSnapshot } from './solution.js'
 import { useLayout } from './useLayout.js'
 import { useWorkspace } from './useWorkspace.js'
@@ -244,6 +246,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // a problem with no judge file yet answers 404; the page then simply has no contract table and empty templates
   const judgeQ = useAsync(() => api.getJudge(slug).then((r) => r.judge, () => null), [slug])
   const judge = judgeQ.data || null
+  // ---- the problem kit (K1): one Client per caller, already set to its role, is the starting design ----
+  const kit = useMemo(() => kitDoc(judge, catalog), [judge, catalog])
+  const roles = useMemo(() => roleTitles(judge), [judge])
+  const { settings } = useSettings()
   const [tabs, setTabs] = useState(initialTabs)
   const [jump, setJump] = useState(null)
   const [touched, setTouched] = useState(() => new Set())
@@ -344,7 +350,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
   }
   // Copy to Canvas: asks first when the reader has a design of their own (the starting design has nothing to lose), then replaces and snapshots
   const copySolution = (solution) => {
-    if (designDiffers(canvasRef.current, filesRef.current)) setAsk({ kind: 'solution', design: solution })
+    if (designDiffers(canvasRef.current, filesRef.current, kit)) setAsk({ kind: 'solution', design: solution })
     else replaceDesign(solution, { snapshotFirst: false, mark: true })
   }
   // Why it asks too: the canvas may hold edits made after the copy, and a restore replaces them (Ctrl+Z brings them back)
@@ -456,15 +462,42 @@ const ProblemBody = ({ slug, data, catalog }) => {
     prevState.current = ws.status.state
   }, [ws.status.state])
 
+  // When the kit is laid: once per opened workspace ('load', decided the first time both the workspace and the judge file are there) and after Start over
+  // ('startover', waits for the cleared canvas). Why not whenever the canvas is empty: a reader who deleted the clients on purpose must not see them come back.
+  const seedMode = useRef('load')
+  useEffect(() => {
+    // WHY re-armed while the workspace loads: another problem or account opens a new workspace, which gets its own one decision
+    if (ws.phase !== 'ready') {
+      if (seedMode.current !== 'startover') seedMode.current = 'load'
+      return
+    }
+    // WHY the slug check: for a moment after moving to another problem the judge file can still be the last one's, and its clients are not this problem's
+    if (seedMode.current === 'off' || !judge || (judge.slug && judge.slug !== slug)) return
+    if (shouldSeed(ws.canvas, ws.files, kit)) {
+      seedMode.current = 'off'
+      // WHY quiet and not `edit`: opening a problem is not an edit, so the kit is neither saved (the server would tick the problem attempted) nor an undo step;
+      // it is saved with the reader's first real edit, like any part of the document
+      ws.setCanvas((d) => (shouldSeed(d, filesRef.current, kit) ? kit : d), { quiet: true })
+    } else if (seedMode.current === 'load') {
+      seedMode.current = 'off'
+    }
+  }, [ws.phase, judge, kit, slug, ws.canvas, ws.files]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const confirmStartOver = () => {
     if (window.confirm('Start over? This clears your canvas, your answer and your code, here and on the server.')) {
+      // Start over gives the kit again (K1), once the cleared canvas arrives
+      seedMode.current = 'startover'
       // the document is replaced wholesale, so nothing earlier can be stepped back to
       history.current = hist.emptyHistory()
       copyLinks.current = []
       setCopied(false)
       // WHY cleared only after startOver succeeds: if the server delete fails the reader's design is still there, and so must its snapshot be
       void ws.startOver().then((ok) => {
-        if (ok === false) return
+        // the design is still there, so there is no fresh start to lay the kit on
+        if (ok === false) {
+          seedMode.current = 'off'
+          return
+        }
         // the snapshot is a copy of the reader's design, so Start over ("clears your canvas, your answer and your code") clears it too
         if (userId) clearSnapshot(slug, userId)
         setSnapshot(null)
@@ -560,7 +593,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
             <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
           </div>
           <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} />
+            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />
           </div>
           <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
             <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
@@ -590,7 +623,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed }} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed }} roles={roles} codeParts={settings.code} />}
             </div>
             {tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
@@ -606,7 +639,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
               <p className="muted small">Run judges the design on the canvas and your code against the problem's visible tests, here in your browser. Your own test cases come later.</p>
             </div>
             <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
-              {run.phase === 'idle' ? <p className="muted small">Run your design to see results here.</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} />}
+              {run.phase === 'idle' ? <p className="muted small">Run your design to see results here.</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
             </div>
           </Panel>
         </div>

@@ -18,7 +18,7 @@ const mem = (broken = false) => {
 test('settings default, and a bad field falls back alone', () => {
   assert.deepEqual(readSettings(mem()), DEFAULTS)
   assert.deepEqual(normaliseSettings({ fontSize: 99, keys: 'emacs', timer: 'yes', quality: 'ultra' }), DEFAULTS)
-  assert.deepEqual(normaliseSettings({ fontSize: 16, keys: 'vim', timer: true, quality: 'light' }), { fontSize: 16, keys: 'vim', timer: true, quality: 'light' })
+  assert.deepEqual(normaliseSettings({ fontSize: 16, keys: 'vim', timer: true, quality: 'light', code: true }), { fontSize: 16, keys: 'vim', timer: true, quality: 'light', code: true })
   assert.equal(normaliseSettings({ fontSize: 16, keys: 'nope' }).fontSize, 16)
   const s = mem()
   s.setItem(SETTINGS_KEY, '{not json')
@@ -107,4 +107,12 @@ test('the drawing has a text alternative of parts and arrows', () => {
   assert.deepEqual(alt.parts.map((p) => p.name), ['Orders', 'Database'])
   assert.deepEqual(alt.arrows.map((a) => a.text), ['Orders calls Database (writes)'])
   assert.equal(partName({ id: 'z', component: 'nope' }, () => undefined), 'z')
+})
+
+// Intent (K3): the design-only page is the default, and only a real true turns "Code each part" on, so a stored value from before the setting existed keeps the tags off
+test('Code each part is off unless stored as true', () => {
+  assert.equal(DEFAULTS.code, false)
+  assert.equal(normaliseSettings({ fontSize: 13 }).code, false)
+  assert.equal(normaliseSettings({ code: 'yes' }).code, false)
+  assert.equal(normaliseSettings({ code: true }).code, true)
 })

@@ -75,6 +75,32 @@ test('Design Accepted is blue and lists the parts still to code', () => {
   assert.match(h, />api1</)
 })
 
+// Intent (K3): with "Code each part" off the result does not hand a design-first reader a list of code to write
+test('the parts still to code are hidden while Code each part is off', () => {
+  assert.doesNotMatch(html('starting', { codeParts: false }), /data-testid="described"/)
+  assert.match(html('starting', { codeParts: true }), /data-testid="described"/)
+})
+
+// Intent (K2, K4): a design error reads in the reader's names, the one part it names is a button that selects it, and the goal it breaks is said under the verdict
+test('a design error uses canvas names, selects its part and names the goal', () => {
+  const doc = { nodes: [{ id: 'n1', component: 'client', app: 'customer_app', pos: [0, 0, 0] }, { id: 'n2', component: 'server', pos: [8, 0, 0] }], groups: [], edges: [] }
+  const result = {
+    hld: true, verdict: 'Design Error', stage: 'design', passed: 0, total: 0, results: [], toCode: [{ part: 'n2', name: 'n2' }],
+    message: 'get_status never reaches a server: draw an arrow from n1 (through the load balancer or gateway) to the server that handles it',
+    errors: [
+      { code: 'hld_no_server', part: 'n1', message: 'get_status never reaches a server: draw an arrow from n1 (through the load balancer or gateway) to the server that handles it' },
+      { code: 'hld_no_client', message: 'track comes from courier_app, which is not on the canvas: add it' },
+    ],
+  }
+  const roles = new Map([['customer_app', 'Customer app'], ['courier_app', 'Courier app']])
+  const h = renderToStaticMarkup(createElement(TestResult, { run: { phase: 'done', result }, doc, files: { files: {} }, onSelect() {}, onOpenFile() {}, roles, codeParts: true }))
+  assert.match(h, /data-testid="goal"[^>]*>Every function needs a path from its caller through a server to a store</)
+  assert.match(h, /<button[^>]*data-testid="error-select"[^>]*>get_status never reaches a server: draw an arrow from Customer app \(through/)
+  assert.match(h, /track comes from Courier app, which is not on the canvas/)
+  assert.doesNotMatch(h, /\bn1\b|customer_app|courier_app/, 'no id is left in what the reader reads')
+  assert.match(h, /data-testid="described"[\s\S]*>n2</, 'without a catalog a part with no label keeps its id')
+})
+
 // Intent: a scale failure is amber, and the hints are folded (a closed details) under it
 test('a scale failure is amber and its hints are folded', () => {
   const h = html('one-database-no-replica')

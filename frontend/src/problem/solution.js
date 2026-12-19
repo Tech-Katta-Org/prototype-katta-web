@@ -4,6 +4,7 @@
 
 import { normalise } from '../canvas/doc.js'
 import { normaliseFiles } from './files.js'
+import { isKit } from './kit.js'
 
 // ---- when the solution is offered ----
 
@@ -115,8 +116,9 @@ export const createOpenTimer = ({ slug, userId, storage = store(), now = Date.no
 
 // Does the reader have a design of their own that a copy would replace? No parts, no groups, no arrows and no code is the starting design (what "Start over" gives), so a copy then needs
 // no question and keeps no snapshot. Why the camera is not looked at: panning an empty canvas is not a design. Notes count as work: a reader who only described a part has still written something.
-export const designDiffers = (canvas, files) => {
-  const hasParts = canvas.nodes.length > 0 || canvas.groups.length > 0 || canvas.edges.length > 0
+// `kit` (optional): the problem kit (kit.js). Why: since K1 the starting design is the kit's clients, so a canvas that is still the kit has nothing to lose either.
+export const designDiffers = (canvas, files, kit = null) => {
+  const hasParts = (canvas.nodes.length > 0 || canvas.groups.length > 0 || canvas.edges.length > 0) && !isKit(canvas, kit)
   const hasFiles = Object.keys((files && files.files) || {}).length > 0
   const hasNotes = Object.values((files && files.notes) || {}).some((t) => t !== '')
   return hasParts || hasFiles || hasNotes

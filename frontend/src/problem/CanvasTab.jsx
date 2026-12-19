@@ -65,14 +65,16 @@ const useCardRect = (stageRef, selKey, open, phone) => {
 }
 
 // `fileApi` is the files half and what the part card needs from it: { files, setFiles, judge, openFile, onRenamed }
-export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi }) => {
+// `roles` (client id -> title, kit.js roleTitles) names role-set Clients in both views (K1); `codeParts` is the reader's "Code each part" (K3)
+export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false }) => {
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
   const hostRef = useRef(null)
   const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
   // Why here: both views draw the same "code left" tag (#143), so the set is worked out once from the canvas and the files and handed to each. Why nothing while the
   // judge file loads: until its templates arrive a saved template would count as written, and tags appearing a moment later read as a glitch. Why the id string:
   // the files change on every keystroke, but the 3D labels should be rebuilt only when the tagged parts change, so equal sets keep one object
-  const leftKey = fileApi && !fileApi.judgeLoading ? [...findCodeLeft(doc, catalog, fileApi.files, fileApi.judge)].sort().join('\u0000') : ''
+  // K3: with "Code each part" off the page is design-first and no part is tagged
+  const leftKey = codeParts && fileApi && !fileApi.judgeLoading ? [...findCodeLeft(doc, catalog, fileApi.files, fileApi.judge)].sort().join('\u0000') : ''
   const codeLeft = useMemo(() => new Set(leftKey ? leftKey.split('\u0000') : []), [leftKey])
   const flat = view.status === 'flat'
   const [tool, setTool] = useState('select')
@@ -277,9 +279,9 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
-          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} roles={roles} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
             ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} {...fileApi} />

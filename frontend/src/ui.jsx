@@ -1,5 +1,6 @@
 // ui: the few small pieces every page shares (loading, error, chips), so states look the same everywhere
 import { errorText } from './hooks.js'
+import { difficultyLabel } from './problemList.js'
 
 // Why bars as well as words: the words tell a screen reader what is happening, and the shimmering bars hold the space the content will fill,
 // so the page does not jump when the data arrives. `rows` is how many bars to draw; aria-hidden because the words already say it.
@@ -34,7 +35,8 @@ export const EmptyState = ({ title, children }) => (
 )
 
 // difficulty colours are classes so the stylesheet owns every colour
-export const DifficultyChip = ({ difficulty }) => <span className={`chip diff-${difficulty}`}>{difficulty}</span>
+// capitalised through difficultyLabel, so the landing card, the lists and the problem page spell a difficulty the same way (K11)
+export const DifficultyChip = ({ difficulty }) => <span className={`chip diff-${difficulty}`}>{difficultyLabel(difficulty)}</span>
 export const TopicChips = ({ topics }) => topics.map((t) => (
   <span className="chip" key={t}>{t}</span>
 ))
