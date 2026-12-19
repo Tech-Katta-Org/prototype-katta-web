@@ -3,6 +3,8 @@
 // the names of the other parts' files (and the outside services). Pure: it reads a context with matchBefore() like CodeMirror's
 // and returns CodeMirror's result shape, so every rule is a test without a browser.
 
+import { stemOf } from './files.js'
+
 // the SDK of JUDGE.md 4, one list so the templates, the editor and the tests agree on the names
 export const SDK_NAMES = ['call', 'db', 'cache', 'publish', 'external', 'on', 'new_id', 'now', 'UserError', 'Table', 'key', 'index', 'unique', 'Cache', 'Topic', 'Every', 'app', 'HTTPException']
 const KEYWORDS = ['def', 'class', 'return', 'if', 'elif', 'else', 'for', 'while', 'in', 'not', 'and', 'or', 'is', 'None', 'True', 'False', 'import', 'from', 'as', 'try', 'except', 'finally', 'raise', 'with', 'pass', 'break', 'continue', 'lambda', 'yield', 'async', 'await']
@@ -16,7 +18,8 @@ export const completionInfo = ({ judge, parts, defined }) => {
   const stems = { service: [], schema: [], cache: [], topic: [] }
   for (const p of parts) {
     if (!p.path) continue
-    const stem = p.path.slice(0, -3)
+    // the name code uses for the part: its folder (links_db/tables.py is db("links_db")), or a flat file's name without .py
+    const stem = stemOf(p.path)
     if (stems[p.kind] && !stems[p.kind].includes(stem)) stems[p.kind].push(stem)
   }
   return {
