@@ -1,6 +1,6 @@
 # Instagram post: "One permission change took down a big part of the web" reel (Biggest outages ever, 10/10, finale)
 
-State: ready-for-review
+State: ready
 
 The reel `out/outage-10-cloudflare-config-reel.mp4` (1080x1920, 32.3 s) and its cover `out/cover.png` (frame 0). Also works on YouTube Shorts and LinkedIn.
 The voice is the real ElevenLabs voice (Ava). Part 10 of the 10-part "Biggest outages ever" series (the finale); the facts come only from Cloudflare's own postmortem
