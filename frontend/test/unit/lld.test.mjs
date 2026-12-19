@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
-import { emptyFiles, isWritten } from '../../src/problem/files.js'
+import { emptyFiles, isWritten, stemOf } from '../../src/problem/files.js'
 import { addEndpoints, endpointsOf, hasLld, lldView, locate, notWritten, planFiles, readScreen, serverFor, writeScreen } from '../../src/problem/lld.js'
 import { functionsOf } from '../../src/problem/python-check.js'
 import { API_DIR, skipNoApi } from '../helpers.mjs'
@@ -170,7 +170,10 @@ test('a worker gets an empty handler for each topic it receives from', { skip: s
   const plan = planFiles(doc, catalog, judge, emptyFiles())
   const qFile = plan.doc.nodes.find((n) => n.id === q.id).file
   const wFile = plan.doc.nodes.find((n) => n.id === w.id).file
-  assert.equal(plan.files.files[wFile], `from katta import on\n\n\n@on("${qFile.slice(0, -3)}")\ndef on_${qFile.slice(0, -3)}(msg):\n    """A message from ${qFile.slice(0, -3)} arrives here."""\n`)
+  // the topic is named by its folder (`queue`), not by its file (`queue/main.py`)
+  const q1 = stemOf(qFile)
+  assert.equal(q1, qFile.split('/')[0])
+  assert.equal(plan.files.files[wFile], `from katta import on\n\n\n@on("${q1}")\ndef on_${q1}(msg):\n    """A message from ${q1} arrives here."""\n`)
   assert.equal(plan.files.files[qFile].includes('Topic('), true)
 })
 
@@ -220,7 +223,8 @@ test('the server pick is the judge core\'s own (needs API_DIR)', { skip: skipNoA
     const canvas = core.hldCanvas(d.toSaveable(plan.doc, catalog), loaded.lookup)
     const layout = core.buildLayout(canvas, loaded.lookup)
     const { raws } = core.hldProfiles({ judge, layout })
-    for (const [name, file] of served) assert.equal(`${raws.get(name).part}.py`, file, name)
+    // the judge names a part by its folder, so the file the page picks is the first file of that folder
+    for (const [name, file] of served) assert.equal(raws.get(name).part, stemOf(file), name)
     assert.equal(served.size, 2)
   }
 })

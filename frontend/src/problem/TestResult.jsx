@@ -7,8 +7,10 @@ import { Trace } from './Trace.jsx'
 import { metricTests } from './metrics.js'
 import { hiddenSummary } from './submit.js'
 import { traceTests } from './trace.js'
-import { GROUPS, STAGES, clipLog, failedRow, fieldLines, goalOf, groupOf, groupedRows, hasGenericTests, isUnexpectedUserError, percent, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from './result.js'
+import { GROUPS, STAGES, clipLog, failedRow, fieldLines, goalOf, groupOf, groupedRows, hasGenericTests, isUnexpectedUserError, endpointMark, percent, placeOf, scaleBlocks, stagesOf, toneOf, verdictTitle, visibleRows } from './result.js'
 import { nameTable, partNames, partsOf, plainText } from './names.js'
+import { stemOf } from './files.js'
+import { routeText } from './lld.js'
 
 const MARK = { pass: '✓', fail: '✗', none: '·' }
 const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -186,6 +188,25 @@ const Scale = ({ result, nameOf, group = null, note = true, say = (t) => t }) =>
   )
 }
 
+// The endpoints of a Run for LLD, one line each: its route, how its tests went in words and as a mark, and "passed / total". Why a list of its own: the verdict
+// says one thing about the whole run, and a reader who is writing the endpoints one by one needs to see which of them is done.
+const Endpoints = ({ list }) => (
+  <section className="ep-results" data-testid="endpoint-results">
+    <h4>Endpoints</h4>
+    <ul className="tests" aria-label="Endpoints">
+      {list.map((e) => {
+        const m = endpointMark(e)
+        return (
+          <li key={`${e.method} ${e.path}`} className={`ep-${e.state}`}>
+            {m && <span className={m.cls} aria-hidden="true">{m.glyph}</span>} <code>{routeText(e)}</code>{' '}
+            <span className="muted small">{m ? m.words.split(',')[0] : e.state}{e.state !== 'not_written' && e.total > 0 ? ` · ${e.passed} / ${e.total}` : ''}</span>
+          </li>
+        )
+      })}
+    </ul>
+  </section>
+)
+
 // the visible tests as a list: a mark, the title and the status in words for a screen reader
 const TestList = ({ rows }) => (
   <ul className="tests" aria-label="Visible tests">
@@ -246,7 +267,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
     const n = doc.nodes.find((x) => x.id === id)
     return n && catalog ? catalog.roleOf(n.component) : null
   }, [doc, catalog])
-  const stems = useMemo(() => new Map(doc.nodes.filter((n) => typeof n.file === 'string').map((n) => [n.file.replace(/\.py$/, ''), names.get(n.id) || n.id])), [doc, names])
+  const stems = useMemo(() => new Map(doc.nodes.filter((n) => typeof n.file === 'string').map((n) => [stemOf(n.file), names.get(n.id) || n.id])), [doc, names])
   const metricTabs = useMemo(() => { const m = metricTests(result); return m.withSeries.length > 0 || m.hiddenTitles.length > 0 }, [result])
   const traceTab = useMemo(() => traceTests(result).length > 0, [result])
   const tabs = [{ id: 'summary', title: 'Summary' }, ...(metricTabs ? [{ id: 'metrics', title: 'Metrics' }] : []), ...(traceTab && !submitted ? [{ id: 'trace', title: 'Trace' }] : [])]
@@ -256,7 +277,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
   return (
     <div className="result" data-testid="run-panel">
       <header className={`verdict tone-${tone}`}>
-        <h3 data-testid="verdict">{result.verdict}</h3>
+        <h3 data-testid="verdict">{verdictTitle(result)}</h3>
         {result.total > 0 && <span className="count">{result.passed} / {result.total} {submitted ? 'visible tests' : 'tests'}</span>}
       </header>
       {/* K4: the requirement a failed design breaks, in the problem's own goal words */}
@@ -297,6 +318,8 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
               </ul>
             </section>
           )}
+
+          {Array.isArray(result.endpoints) && result.endpoints.length > 0 && <Endpoints list={result.endpoints} />}
 
           {shownErrors.length > 0 && <ErrorList errors={shownErrors} nodeIds={nodeIds} nameOf={nameOf} onOpenFile={onOpenFile} onSelect={onSelect} files={filePaths} say={say} />}
 

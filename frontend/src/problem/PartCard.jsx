@@ -7,7 +7,8 @@ import { CardClose } from './CardClose.jsx'
 import { DescriptionBox } from './DescriptionBox.jsx'
 import { NodeFields, PatternButtons, makeApply } from './Settings.jsx'
 import { cardProps } from './kit.js'
-import { attachFile, cardTitle, detachFile, isWritten, renameFile, shareableServiceFiles, suggestName, templateFor } from './files.js'
+import { attachFile, baseOf, cardTitle, detachFile, folderOf, isWritten, renameFile, shareableServiceFiles, suggestName, suggestPath, templateFor } from './files.js'
+import { hasLld } from './lld.js'
 
 // The Code tab of a part that has a file kind: make the file, share a service file, rename it, open it, or let it go.
 const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, onNotice, openFile, onRenamed }) => {
@@ -15,8 +16,10 @@ const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, o
   const comp = catalog.byId.get(node.component)
   // every name in use, by a file or by a part, so a suggestion never collides with a file the person already has
   const taken = new Set([...Object.keys(files.files), ...doc.nodes.map((n) => n.file).filter(Boolean)])
-  const [name, setName] = useState(() => suggestName(node.label || (comp && comp.title), taken, kind))
-  const [renameDraft, setRenameDraft] = useState(path || '')
+  // a problem with a code screen gives each part a folder (`link_server/routes.py`); the other problems keep flat files (`link_server.py`)
+  const [name, setName] = useState(() => (hasLld(judge) ? suggestPath(node.label || (comp && comp.title), taken, kind) : suggestName(node.label || (comp && comp.title), taken, kind)))
+  // a file in a folder is renamed by its own name; the folder stays (files.js renamedPath)
+  const [renameDraft, setRenameDraft] = useState(path ? baseOf(path) : '')
   const shareable = kind === 'service' ? shareableServiceFiles(doc, catalog, node.id) : []
 
   // makes the file (from its template unless it exists) and names it on the part; both halves change together
@@ -30,17 +33,18 @@ const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, o
     return undefined
   }
   const rename = () => {
-    if (!path || renameDraft === path) return
+    if (!path || renameDraft === baseOf(path)) return
     const r = renameFile(doc, files, path, renameDraft)
     if (r.error) {
       onNotice(r.error)
-      setRenameDraft(path)
+      setRenameDraft(baseOf(path))
       return
     }
     onNotice(null)
     onChange(() => r.doc)
     setFiles(() => r.files)
-    onRenamed(path, renameDraft)
+    const moved = r.doc.nodes.find((n) => n.id === node.id)
+    onRenamed(path, moved.file)
   }
   const detach = () => {
     const others = doc.nodes.some((n) => n.id !== node.id && n.file === path)
@@ -71,7 +75,7 @@ const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, o
         <p className="muted small">This part has no code yet. Its file starts from the problem's template.</p>
         <label className="field">
           File name
-          <input aria-label="File name" value={name} maxLength={44} spellCheck={false} onChange={(e) => setName(e.target.value)} />
+          <input aria-label="File name" value={name} maxLength={90} spellCheck={false} onChange={(e) => setName(e.target.value)} />
         </label>
         <button type="button" className="btn primary" onClick={() => attach(name)}>Create file</button>
         {shareable.length > 0 && (
@@ -101,6 +105,7 @@ const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, o
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
       </label>
+      {folderOf(path) && <p className="muted small">In the folder {folderOf(path)}/. A new name keeps the folder.</p>}
       {copies > 1 && <p className="muted small">{copies} parts run this file, as copies of one service.</p>}
       <div className="row">
         <button type="button" className="btn primary" onClick={() => openFile(path)}>Open code</button>

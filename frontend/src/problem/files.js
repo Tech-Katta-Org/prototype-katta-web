@@ -12,7 +12,9 @@ export const FILE_LIMITS = {
   noteBytes: 2 * 1024,
   notesBytes: 40 * 1024,
 }
-export const PATH_REGEX = /^[a-z][a-z0-9_]{0,40}\.py$/
+// A file is `name.py` or `folder/name.py`: one folder at most, the same rule as the API's (models/Workspace.js FILE_PATH_REGEX)
+export const PATH_REGEX = /^[a-z][a-z0-9_]{0,40}(\/[a-z][a-z0-9_]{0,40})?\.py$/
+export const PATH_RULE = 'A file name is lower case letters, digits and _, starts with a letter and ends in .py. It may sit in one folder, as folder/name.py.'
 
 // the document of a problem nobody has written code for yet
 export const emptyFiles = () => ({ language: 'python', files: {}, notes: {} })
@@ -87,9 +89,9 @@ export const forSave = (doc, canvasDoc) => canonicalFiles(doc, new Set(canvasDoc
 
 // ---- names ----
 
-// "Order service" -> "order_service.py": lower case ASCII words joined by _, starting with a letter, short enough to leave room
+// "Order service" -> "order_service": lower case ASCII words joined by _, starting with a letter, short enough to leave room
 // for a suffix. Falls back to the kind ("service") for a label with no usable letters ("!!!" or an unlabelled part).
-export const suggestName = (label, taken, fallback = 'part') => {
+const stemFor = (label, fallback) => {
   let stem = String(label || '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -97,11 +99,31 @@ export const suggestName = (label, taken, fallback = 'part') => {
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
   if (!/^[a-z]/.test(stem)) stem = stem ? `${fallback}_${stem}` : fallback
-  stem = stem.slice(0, 34).replace(/_+$/, '')
+  return stem.slice(0, 34).replace(/_+$/, '')
+}
+
+// "Order service" -> "order_service.py", a flat file (the 11 problems without an LLD screen, and any file that already exists that way).
+export const suggestName = (label, taken, fallback = 'part') => {
+  const stem = stemFor(label, fallback)
   let name = `${stem}.py`
   // a number after the name, not a random one, so the same label gives the same file again
   for (let i = 2; taken.has(name) && i < 1000; i += 1) name = `${stem}_${i}.py`
   return name
+}
+
+// The first file of a part's folder, by the kind of file the part takes: a server's routes, a database's tables, a cache's settings.
+// Why `main.py` for the rest: a queue, a schedule or a worker has no word of its own yet, and one plain name is easier to find than a guess.
+export const ENTRY_FILE = Object.freeze({ service: 'routes.py', schema: 'tables.py', cache: 'cache.py' })
+export const entryFileFor = (kind) => ENTRY_FILE[kind] || 'main.py'
+
+// "Link server" -> "link_server/routes.py". The folder is the part's name, so one folder is one machine. A name is taken when a folder of that name holds a
+// file already, or a flat file of that name does (the judge refuses a flat file and a folder with one name), so the number goes after the folder.
+export const suggestPath = (label, taken, kind, fallback = kind || 'part') => {
+  const stem = stemFor(label, fallback)
+  const names = new Set([...taken].map((p) => stemOf(p)))
+  let dir = stem
+  for (let i = 2; names.has(dir) && i < 1000; i += 1) dir = `${stem}_${i}`
+  return `${dir}/${entryFileFor(kind)}`
 }
 
 // ---- which part holds which file ----
@@ -130,9 +152,16 @@ export const usageByPath = (doc, catalog) => {
 // Whether `path` may be given to this part. A service file may be shared by compute parts (two copies of one service); every
 // other kind needs its own file, and two parts on one file is a Compile Error (JUDGE.md 3), so it is refused here with the reason.
 export const pathProblem = (doc, catalog, nodeId, path) => {
-  if (!PATH_REGEX.test(path)) return 'A file name is lower case letters, digits and _, starts with a letter and ends in .py.'
+  if (!PATH_REGEX.test(path)) return PATH_RULE
   const me = partsWithFiles(doc, catalog).find((p) => p.node.id === nodeId)
   if (!me) return 'This part has no file.'
+  for (const other of partsWithFiles(doc, catalog)) {
+    if (other.node.id === nodeId || !other.path || other.path === path) continue
+    // the judge's Compile Errors about the canvas (JUDGE.md 3.4): one folder has one first file, and a folder and a flat file may not share a name
+    if (stemOf(other.path) === stemOf(path)) {
+      return folderOf(other.path) && folderOf(path) ? `${folderOf(path)}/ already starts with ${other.path}. One folder has one first file.` : `${stemOf(path)} is already used by ${other.path}. A folder and a flat file cannot share a name.`
+    }
+  }
   for (const other of partsWithFiles(doc, catalog)) {
     if (other.node.id === nodeId || other.path !== path) continue
     if (me.kind !== 'service' || other.kind !== 'service') {
@@ -216,8 +245,12 @@ export const filesDiffer = (a, b) => {
   return out
 }
 
-// a file's name without .py: what the SDK calls use to name it (db("orders_db") for orders_db.py)
-export const stemOf = (path) => path.slice(0, -3)
+// What the SDK calls use to name a part: the folder for a file in one (db("links_db") for links_db/tables.py), else the file name without .py
+// (db("orders_db") for orders_db.py). The same rule as the judge's own (core/parts.js stemOf).
+export const stemOf = (path) => (path.includes('/') ? path.slice(0, path.indexOf('/')) : path.slice(0, -3))
+// the folder of a path ('' for a flat file) and the file's own name
+export const folderOf = (path) => (path.includes('/') ? path.slice(0, path.indexOf('/')) : '')
+export const baseOf = (path) => path.slice(path.lastIndexOf('/') + 1)
 
 // ---- editing the pair (canvas + files) ----
 
@@ -238,8 +271,8 @@ export const clipBytes = (text, max) => {
 // The kind of file a path holds, from the first part that names it (a service file shared by two servers is still a service);
 // 'service' for a file no part names, which is what most orphans were
 export const kindOfPath = (doc, catalog, path) => {
-  const used = usageByPath(doc, catalog).get(path)
-  return used ? used[0].kind : 'service'
+  const used = partsOfPath(doc, catalog, path)
+  return used.length ? used[0].kind : 'service'
 }
 
 // Gives a part its file: the part names `path`, and the file gets the template unless it already exists (sharing a service
@@ -270,10 +303,20 @@ export const detachFile = (doc, files, nodeId) => {
   return { doc: nextDoc, files: next }
 }
 
+// What a typed new name means: a bare name stays in the folder the file is in (a folder is a part's name, and code names it: cache("link_cache")), so
+// renaming `link_server/routes.py` to `main.py` gives `link_server/main.py`. A name with another folder is refused by renameFile; a flat file stays flat.
+export const renamedPath = (oldPath, typed) => {
+  const name = String(typed).trim()
+  const dir = folderOf(oldPath)
+  return dir && !name.includes('/') ? `${dir}/${name}` : name
+}
+
 // Renames a file for every part that runs it (two copies of a service are one file) and moves its text. A name another file
-// holds is refused: the rename must never overwrite code.
-export const renameFile = (doc, files, oldPath, newPath) => {
-  if (!PATH_REGEX.test(newPath)) return { error: 'A file name is lower case letters, digits and _, starts with a letter and ends in .py.' }
+// holds is refused: the rename must never overwrite code. The folder is kept (renamedPath), so only the file's own name changes.
+export const renameFile = (doc, files, oldPath, typed) => {
+  const newPath = renamedPath(oldPath, typed)
+  if (!PATH_REGEX.test(newPath)) return { error: PATH_RULE }
+  if (folderOf(newPath) !== folderOf(oldPath)) return { error: `A file keeps its folder. Rename it inside ${folderOf(oldPath) || 'the top level'}.` }
   if (newPath === oldPath) return { doc, files }
   const next = normaliseFiles(files)
   if (Object.hasOwn(next.files, newPath) || doc.nodes.some((n) => n.file === newPath)) return { error: `${newPath} already exists.` }
@@ -284,5 +327,35 @@ export const renameFile = (doc, files, oldPath, newPath) => {
   return { doc: { ...doc, nodes: doc.nodes.map((n) => (n.file === oldPath ? { ...n, file: newPath } : n)) }, files: next }
 }
 
+// ---- helpers: the other files of a part's folder ----
+
+// The folders the parts use (the folder of each part's first file), and whether `path` is a helper: a file in one of them that no part names as its own.
+// Why: the judge reads every other file of a used folder as a helper of that part (JUDGE.md 3.4), so the tree shows it under the part and not as unused.
+export const usedFolders = (doc) => new Set(doc.nodes.map((n) => (typeof n.file === 'string' ? folderOf(n.file) : '')).filter(Boolean))
+export const isHelper = (doc, path) => !!folderOf(path) && usedFolders(doc).has(folderOf(path)) && !doc.nodes.some((n) => n.file === path)
+
+// The helpers of a folder in the files, sorted
+export const helpersIn = (doc, files, dir) => Object.keys((files && files.files) || {}).filter((p) => folderOf(p) === dir && !doc.nodes.some((n) => n.file === p)).sort()
+
+// "New file" on a folder: `codes` or `codes.py` becomes `folder/codes.py`, empty, ready for `from .codes import x`. Refused when the name is not a plain
+// file name (a folder inside a folder is not allowed), when the file exists, or when the 40-file limit is reached. Returns { files, path } or { error }.
+export const addHelper = (files, dir, typed) => {
+  const name = String(typed).trim().replace(/\.py$/, '')
+  if (!/^[a-z][a-z0-9_]{0,40}$/.test(name)) return { error: 'A file name is lower case letters, digits and _, and starts with a letter. Write it without a folder.' }
+  const path = `${dir}/${name}.py`
+  if (!PATH_REGEX.test(path)) return { error: PATH_RULE }
+  const next = normaliseFiles(files)
+  if (Object.hasOwn(next.files, path)) return { error: `${path} already exists.` }
+  if (Object.keys(next.files).length >= FILE_LIMITS.files) return { error: `At most ${FILE_LIMITS.files} files.` }
+  next.files[path] = ''
+  return { files: next, path }
+}
+
 // every part that runs a path, for the title and the description box of a file tab
-export const partsOfPath = (doc, catalog, path) => usageByPath(doc, catalog).get(path) || []
+// A helper has no part of its own: it runs as the part that owns its folder, so that part's title and description are its
+export const partsOfPath = (doc, catalog, path) => {
+  const own = usageByPath(doc, catalog).get(path)
+  if (own) return own
+  const dir = folderOf(path)
+  return dir ? partsWithFiles(doc, catalog).filter((p) => p.path && folderOf(p.path) === dir) : []
+}

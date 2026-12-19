@@ -21,7 +21,7 @@ export const LIMITS = {
 }
 // the judge's file path (JUDGE.md 9.1) and client id; repeated here because the browser cannot load the API's models, and a test
 // runs toSaveable output through the same patterns
-export const FILE_PATH_REGEX = /^[a-z][a-z0-9_]{0,40}\.py$/
+export const FILE_PATH_REGEX = /^[a-z][a-z0-9_]{0,40}(\/[a-z][a-z0-9_]{0,40})?\.py$/
 export const APP_REGEX = /^[a-z][a-z0-9_]{0,31}$/
 export const GROUP_KINDS = ['region', 'zone', 'network', 'subnet', 'group']
 export const ID_REGEX = /^[A-Za-z0-9_-]{1,32}$/
@@ -202,7 +202,7 @@ export const setNodeLabel = (doc, id, label) => ({
 // Names the file that holds a part's code (null clears it). Only a pattern check here: which parts may have a file, and which
 // may share one, is the card's rule (files.js) and the server's compile check, and toSaveable drops a file on a part without one.
 export const setNodeFile = (doc, id, path) => {
-  if (path !== null && !FILE_PATH_REGEX.test(path)) return fail(doc, 'A file name is lower case letters, digits and _, starts with a letter and ends in .py.')
+  if (path !== null && !FILE_PATH_REGEX.test(path)) return fail(doc, 'A file name is lower case letters, digits and _, starts with a letter and ends in .py. It may sit in one folder, as folder/name.py.')
   return { doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? withoutKey(n, 'file', path) : n)) } }
 }
 

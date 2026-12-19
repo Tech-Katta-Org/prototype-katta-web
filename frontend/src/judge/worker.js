@@ -5,9 +5,10 @@
 // Messages out: { t: 'progress', pct }, { t: 'ready' }, { t: 'failed', message } (could not load Python),
 //               { t: 'started', id } (judging began: the page's backstop clock starts here, so the download never counts),
 //               { t: 'result', id, result } and { t: 'error', id, message }
-// Messages in:  { t: 'boot' } (load Python; only a code Run or a kept spare sends it) and { t: 'run', id, judge, canvas, files, phase }
+// Messages in:  { t: 'boot' } (load Python; only a code Run or a kept spare sends it), { t: 'run', id, judge, canvas, files, phase }
+//               and { t: 'try', id, judge, canvas, files, steps } (the "Try an endpoint" tab: it answers with the same 'result' message, holding the core's reply).
 //               A Run with phase 'hld' judges the design alone and never loads Python.
-import { judgeDesign, createInProcessHost, PYODIDE_OPTIONS, ScenarioRunner } from './vendor/judge-core.js'
+import { judgeDesign, createInProcessHost, PYODIDE_OPTIONS, ScenarioRunner, tryEndpoints } from './vendor/judge-core.js'
 import { watchTraces } from './traces.js'
 import components from './vendor/components.json'
 import { buildLookup } from './lookup.js'
@@ -49,6 +50,18 @@ self.onmessage = async (e) => {
   const m = e.data
   if (m && m.t === 'boot') {
     boot().catch(() => {}) // the failure is already posted as 'failed'
+    return
+  }
+  // Why the same reply: the page's side waits for one 'started' and one 'result' by id for both, so the worker's clock and its end are shared
+  if (m && m.t === 'try') {
+    try {
+      const host = await boot()
+      postMessage({ t: 'started', id: m.id })
+      const result = await tryEndpoints(host, { judge: m.judge, canvas: m.canvas, files: m.files, lookup, steps: m.steps })
+      postMessage({ t: 'result', id: m.id, result })
+    } catch (err) {
+      postMessage({ t: 'error', id: m.id, message: String((err && err.message) || err) })
+    }
     return
   }
   if (!m || m.t !== 'run') return

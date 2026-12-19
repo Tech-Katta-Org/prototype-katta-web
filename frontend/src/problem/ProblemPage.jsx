@@ -27,7 +27,7 @@ import { usePhone } from './usePhone.js'
 import { addEndpoints, hasLld, lldView, notWritten, planFiles, readScreen, routeText, writeScreen } from './lld.js'
 import { FilePane } from './FilePane.jsx'
 import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
-import { filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js'
+import { addHelper, filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js'
 import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
@@ -39,7 +39,7 @@ import { SubmissionsTab } from './SubmissionsTab.jsx'
 import { TestResult } from './TestResult.jsx'
 import { hldDone, phaseOf } from './submit.js'
 import { useSubmit } from './useSubmit.js'
-import { overlayOf } from './result.js'
+import { endpointStates, overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
 import { kitDoc, roleTitles, runReady, shouldSeed } from './kit.js'
@@ -338,6 +338,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // Why not only while onLld: the code screen stays on the page, hidden, while the design screen shows, so its open file, cursor and text are there when the reader comes back
   const lldMounted = lldOffered && ws.phase === 'ready'
   const view = useMemo(() => (lldMounted ? lldView(ws.canvas, catalog, judge, ws.files) : null), [lldMounted, ws.canvas, catalog, judge, ws.files])
+  // the last Run's result for each endpoint (not written, passed, failed, not tested), for the marks of the file tree; none until a Run for LLD has finished
+  const runStates = useMemo(() => {
+    const m = run.phase === 'done' ? endpointStates(run.result) : null
+    return m && m.size ? m : null
+  }, [run])
   // every problem the page finds in every file, for the code screen's Errors tab
   const errorList = useMemo(() => (lldMounted ? lldErrors({ files: ws.files, doc: ws.canvas, catalog, judge }) : []), [lldMounted, ws.files, ws.canvas, catalog, judge])
   // the one tab of the code screen that is on: a file that is gone reads as none
@@ -364,6 +369,15 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const addHere = (row) => {
     ws.setFiles((f) => addEndpoints(f, row.path, [row.ep], judge))
     onEdited(row.path)
+  }
+  // "New file" on a folder of the tree: an empty helper the part's code can import (`from .codes import x`); it opens at once. Returns why it was refused, or null.
+  const newFile = (dir, name) => {
+    const r = addHelper(ws.files, dir, name)
+    if (r.error) return r.error
+    ws.setFiles(() => r.files)
+    onEdited(r.path)
+    openFile(r.path)
+    return null
   }
   // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
   const history = useRef(hist.emptyHistory())
@@ -468,6 +482,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // Why a ref: the runner is made once, but "Code each part" may change after that, and the spare is kept only while it is on
   const codeOn = useRef(settings.code)
   codeOn.current = lldOffered ? onLld : settings.code
+  // made on first use (a Run or a Try), so a reader who uses neither never loads it
+  const runnerOf = () => {
+    if (!runner.current) runner.current = createRunner({ makeWorker: makeBrowserWorker, eager: () => codeOn.current })
+    return runner.current
+  }
+  // "Try an endpoint": the whole list of steps is replayed in a fresh worker over the design and files as they are now. The Python loading figure is not shown here: the
+  // spare worker of the last Run is usually ready, and the tab says "Running your code" meanwhile.
+  const tryEndpoints = (steps) => runnerOf().tryRun({ judge, canvas: toSaveable(canvasRef.current, catalog), files: filesRef.current, steps })
   const doRun = async (phase = lldOffered ? (onLld ? 'lld' : 'hld') : phaseOf(settings)) => {
     revealConsole()
     const sent = ws.canvas
@@ -478,7 +500,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
       setRun({ phase: 'error', error: new Error('this problem has no judge yet') })
       return
     }
-    if (!runner.current) runner.current = createRunner({ makeWorker: makeBrowserWorker, eager: () => codeOn.current })
+    const judgeRunner = runnerOf()
     // Why straight to 'running' for HLD: there is no Python to load, so the loading figure would only flash
     setRun(phase === 'hld' ? { phase: 'running' } : { phase: 'loading', progress: 0 })
     // K7: a what-if Run judges a copy of the judge file (scaled traffic, a killed part) and carries its label everywhere it shows, so it is never read as a normal Run
@@ -486,7 +508,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
     const label = isWhatIf(w) ? whatIfLabel(w, w.fail ? goalNames.get(w.fail) : null) : null
     const sentJudge = label ? whatIfJudge(judge, w, w.fail ? goalNames.get(w.fail) : null) : judge
     try {
-      const result = await runner.current.run({ judge: sentJudge, canvas: toSaveable(sent, catalog), files: ws.files, phase }, (pct) => {
+      const result = await judgeRunner.run({ judge: sentJudge, canvas: toSaveable(sent, catalog), files: ws.files, phase }, (pct) => {
         // loading shows the figure; at 100 the Python side is ready and the judge is working
         if (current()) setRun((r) => (r.phase === 'loading' || r.phase === 'running' ? (pct >= 100 ? { phase: 'running' } : { phase: 'loading', progress: pct }) : r))
       })
@@ -656,8 +678,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
 
   // The problem text and the console's panes are made once here and shown in one place: the design screen's two panels, or the code screen's sidebar and bottom
   // panel. Why: the code screen reuses them, so the description, the Answer box and the run's result are never copied and keep one state.
-  // An LLD problem's Errors tab belongs to the code screen only, so the design screen's console shows Test Result when it is the one left selected.
-  const shownConsole = onLld || consoleTab !== 'errors' ? consoleTab : 'result'
+  // An LLD problem's Errors and Try an endpoint tabs belong to the code screen only, so the design screen's console shows Test Result when it is the one left selected.
+  const shownConsole = onLld || (consoleTab !== 'errors' && consoleTab !== 'try') ? consoleTab : 'result'
   const consolePanes = (
     <>
       <div className="pane scroll" role="tabpanel" id="pane-console-testcase" aria-labelledby="tab-console-testcase" hidden={shownConsole !== 'testcase'}>
@@ -824,6 +846,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
           consoleTab={consoleTab}
           onConsoleTab={setConsoleTab}
           errors={errorList}
+          states={runStates}
+          onNewFile={newFile}
+          onTry={tryEndpoints}
         />
       )}
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}

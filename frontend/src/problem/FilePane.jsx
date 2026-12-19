@@ -6,7 +6,7 @@ import { STATUS_TEXT } from '../autosave.js'
 import { Icon } from '../shell/icons.jsx'
 import { completionInfo, completionSource } from './completions.js'
 import { DescriptionBox } from './DescriptionBox.jsx'
-import { FILE_LIMITS, byteSize, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
+import { FILE_LIMITS, byteSize, isHelper, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
 import { formatWhitespace, scan, definedFunctions } from './python-check.js'
 import { pickEditor } from './monacoBits.js'
 import { usePhone } from './usePhone.js'
@@ -60,7 +60,8 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: next } }))
   }
   const reset = () => {
-    const template = templateFor(kind, judge)
+    // a helper has no template of its own: back to empty
+    const template = isHelper(doc, path) ? '' : templateFor(kind, judge)
     if (text !== template && !window.confirm('Reset this file to its template? Your code in it is replaced.')) return
     setNotice(null)
     onEdited(path)
