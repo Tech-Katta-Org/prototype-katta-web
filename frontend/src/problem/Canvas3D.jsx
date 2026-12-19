@@ -8,6 +8,7 @@ import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, 
 import { pinchStep } from '../canvas/gestures.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
+import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
 import { ConnectHandles } from './ConnectHandles.jsx'
 import { DRAG_TYPE } from './Sidebar.jsx'
 
@@ -38,9 +39,14 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   const system = useMemo(() => toSystem(shown, catalog), [shown.nodes, shown.edges, shown.groups, catalog]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the scene follows the document ----
+  // the connect overlay's re-measure, set by its `watch` below
+  const bumpHandles = useRef(null)
   useEffect(() => {
     world.setSystem({ parts: system.parts, paths: system.paths }, { instant: false })
     world.setGroups(system.groups)
+    // why: the overlay measured the parts while rendering, before this effect gave the engine the new ones, so a part just added (or moved by an undo) would have no handles, or old
+    // ones, until the camera moved; on touch nothing else re-renders it
+    if (bumpHandles.current) bumpHandles.current()
   }, [world, system])
   // status colours and labels follow the run result and the names. Dots move only in the Traffic view (spec 5.5) and never under reduced motion, which keeps the
   // load colours but no movement; the missing arrow of a Wiring Error is a temporary overlay, rebuilt when the parts move and gone once an edit clears the run
@@ -116,7 +122,17 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     const size = { w: host.clientWidth, h: host.clientHeight }
     // why times the scale: these three are how big a part looks on screen at the design size; on a wide screen the canvas is bigger, so the same framing draws the part bigger too
     const u = uiScale()
-    const [dx, dy] = clearanceShift({ x0: at[0] - PART_HALF_W * u, x1: at[0] + PART_HALF_W * u, y0: at[1] - PART_ABOVE * u, y1: at[1] + PART_BELOW * u }, clear, size, CLEAR_PAD * u)
+    const box = { x0: at[0] - PART_HALF_W * u, x1: at[0] + PART_HALF_W * u, y0: at[1] - PART_ABOVE * u, y1: at[1] + PART_BELOW * u }
+    // why: the connect handles sit outside the part's screen box (offset plus half a 24 or 44 px target), and the card is drawn above them, so they must clear it too
+    const b = { x0: 0, y0: 0, x1: 0, y1: 0 }
+    if (world.boundsOf(selection.id, b)) {
+      const reach = HANDLE_OFFSET + hitSize(touch) / 2
+      box.x0 = Math.min(box.x0, b.x0 - reach)
+      box.x1 = Math.max(box.x1, b.x1 + reach)
+      box.y0 = Math.min(box.y0, b.y0 - reach)
+      box.y1 = Math.max(box.y1, b.y1 + reach)
+    }
+    const [dx, dy] = clearanceShift(box, clear, size, CLEAR_PAD * u)
     if (!dx && !dy) return
     world.setCamera(panCamera(camNow(), dx, dy, size))
     commitView(true)
@@ -188,16 +204,29 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     }
 
     let lastHover = 0
+    let hoverTimer = 0
+    const hoverAt = (x, y) => {
+      const over = world.pickAt(x, y)
+      if (over) live.current.link.setHover(over)
+      else live.current.link.leave()
+    }
     const move = (e) => {
       const prev = pointers.get(e.pointerId)
       // No press: the mouse is just moving, which shows the connect handles on the part under it (a finger has no hover; throttled, since picking is a ray cast)
       // (the read-only Solution preview passes no link: it has nothing to connect)
       if (!prev && !g && e.pointerType !== 'touch' && world.ready && live.current.link) {
-        if (e.timeStamp - lastHover < HOVER_EVERY) return
+        clearTimeout(hoverTimer)
+        if (e.timeStamp - lastHover < HOVER_EVERY) {
+          // why a trailing pick: a mouse that stops inside the throttle gap would otherwise leave the handles on the part it just left, or never show them on the one it reached
+          const x = e.clientX
+          const y = e.clientY
+          hoverTimer = setTimeout(() => {
+            if (!g && live.current.link) hoverAt(x, y)
+          }, HOVER_EVERY)
+          return
+        }
         lastHover = e.timeStamp
-        const over = world.pickAt(e.clientX, e.clientY)
-        if (over) live.current.link.setHover(over)
-        else live.current.link.leave()
+        hoverAt(e.clientX, e.clientY)
         return
       }
       if (!prev || !g) return
@@ -291,7 +320,11 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     }
 
     host.addEventListener('pointerdown', down)
-    const leave = () => live.current.link && live.current.link.leave()
+    // a pending trailing pick must not bring the handles back after the mouse has left
+    const leave = () => {
+      clearTimeout(hoverTimer)
+      if (live.current.link) live.current.link.leave()
+    }
     host.addEventListener('pointermove', move)
     host.addEventListener('pointerleave', leave)
     host.addEventListener('pointerup', up)
@@ -306,6 +339,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       host.removeEventListener('pointerdown', down)
       host.removeEventListener('pointermove', move)
       host.removeEventListener('pointerleave', leave)
+      clearTimeout(hoverTimer)
       host.removeEventListener('pointerup', up)
       host.removeEventListener('pointercancel', up)
       host.removeEventListener('wheel', wheel)
@@ -321,14 +355,19 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   // why watch instead of state here: the camera moves outside React (orbit, ease, zoom), so the overlay subscribes to the engine's own frame loop and re-projects only when its stamp changes
   const watch = useCallback(
     (bump) => {
+      bumpHandles.current = bump
       let seen = world.viewStamp()
-      return world.onFrame(() => {
+      const off = world.onFrame(() => {
         const now = world.viewStamp()
         if (now !== seen) {
           seen = now
           bump()
         }
       })
+      return () => {
+        bumpHandles.current = null
+        off()
+      }
     },
     [world],
   )
