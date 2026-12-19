@@ -182,6 +182,27 @@ export const codeLeft = (doc, catalog, files, judge) => {
   return out
 }
 
+// Whether Run and Submit will judge the design alone, with no code run: some part is described or still its bare template, or no part has a file. The same rule as the
+// judge's own (judge/core/judge.js and classifyParts, JUDGE.md 5.7), repeated because the page says it before a Run; a test compares the two.
+export const isDesignOnly = (doc, catalog, files, judge) => {
+  const texts = (files && files.files) || {}
+  const notes = (files && files.notes) || {}
+  const template = templateFor('service', judge)
+  const parts = partsWithFiles(doc, catalog).map((p) => ({ ...p, text: p.path ? texts[p.path] : undefined }))
+  const described = parts.some((p) => typeof p.text === 'string'
+    ? p.kind === 'service' && template !== '' && p.text === template
+    : typeof notes[p.node.id] === 'string' && notes[p.node.id].trim() !== '')
+  return described || parts.every((p) => typeof p.text !== 'string')
+}
+
+// The part "Write code" opens: the first service still to code, since the problem's functions live there, else the first part of any kind; null when all are coded
+export const firstToCode = (doc, catalog, files, judge) => {
+  const left = codeLeft(doc, catalog, files, judge)
+  const parts = partsWithFiles(doc, catalog).filter((p) => left.has(p.node.id))
+  const p = parts.find((x) => x.kind === 'service') || parts[0]
+  return p ? p.node.id : null
+}
+
 // ---- the contract ----
 
 // Whether the code defines a top-level `def name(` (an async def too). A text check, not a run: the table turns black while

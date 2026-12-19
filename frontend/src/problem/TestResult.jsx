@@ -2,6 +2,7 @@
 // expected, compile and wiring errors with links to the line, the scale figures, and the hints folded. The same result also draws on the canvas (result.js overlayOf).
 import { useMemo, useState } from 'react'
 import { Loading } from '../ui.jsx'
+import { DesignOnlyNote } from './DesignOnlyNote.jsx'
 import { Metrics } from './Metrics.jsx'
 import { Trace } from './Trace.jsx'
 import { metricTests } from './metrics.js'
@@ -221,7 +222,7 @@ const SubTabs = ({ tabs, active, onPick }) => {
 }
 
 // The part of the console that belongs to a finished result. Why its own component: the sub-tab choice is state, and the early returns above it must not change the order of hooks.
-const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog, roles, codeParts }) => {
+const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog, roles, codeParts, onCode }) => {
   const [sub, setSub] = useState('summary')
   const tone = toneOf(result.verdict)
   const stages = stagesOf(result)
@@ -261,6 +262,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
       </header>
       {/* K4: the requirement a failed design breaks, in the problem's own goal words */}
       {goal && <p className="small goal" data-testid="goal">{goal}</p>}
+      {result.hld && <DesignOnlyNote judged onCode={onCode} />}
       {tabs.length > 1 && <SubTabs tabs={tabs} active={view} onPick={setSub} />}
       {view === 'metrics' && (
         <div role="tabpanel" id="rsubpane-metrics" aria-labelledby="rsub-metrics"><Metrics result={result} roleOf={roleOf} /></div>
@@ -348,11 +350,11 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
 // title, or not run) instead of rows, the count says "visible", and the figures are bands. Nothing here reads a hidden test's message: the server sends none (JUDGE.md 7.2).
 // `catalog` (optional) gives the parts' roles, so the Metrics charts use each part's canvas colour; without it every part is the neutral one.
 // `roles` (optional, client id -> title) names the callers and role-set Clients in the texts (K2). `codeParts` is the reader's "Code each part" (K3); it
-// defaults to on so a caller that does not pass it keeps the list of parts still to code, as before the setting.
-export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null, roles = null, codeParts = true }) => {
+// defaults to on so a caller that does not pass it keeps the list of parts still to code, as before the setting. `onCode` is the design-only note's "Write code".
+export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null, roles = null, codeParts = true, onCode = null }) => {
   if (run.phase === 'idle') return null
   if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}% <span className="small">(downloaded once, then kept for next time)</span></p></div>
   if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
   if (run.phase === 'error') return <div className="result"><p className="error" role="alert">{runErrorText(run.error)}</p></div>
-  return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} roles={roles} codeParts={codeParts} />
+  return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} roles={roles} codeParts={codeParts} onCode={onCode} />
 }

@@ -346,7 +346,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} highlight={highlight} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
-            ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} {...fileApi} />
+            ? <PartCard key={`${selection.id}:${codeParts}`} startOnCode={codeParts} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} {...fileApi} />
             : <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} />)}
         </div>
       </div>

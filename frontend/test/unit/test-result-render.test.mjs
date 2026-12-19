@@ -114,3 +114,15 @@ test('the loading state shows the progress line', () => {
   const h = renderToStaticMarkup(createElement(TestResult, { run: { phase: 'loading', progress: 60 }, doc: { nodes: [] }, files: { files: {} }, onSelect() {}, onOpenFile() {} }))
   assert.match(h, /Loading Python… 60%/)
 })
+
+// Intent: a design-only result says no code was run and offers to write it; a result with code never carries the note
+test('a design-only result says so and offers Write code', () => {
+  const doc = { nodes: [], groups: [], edges: [] }
+  const result = { verdict: 'Design Accepted', stage: 'scale', hld: true, toCode: [], passed: 0, total: 0, results: [], hints: [] }
+  const draw = (extra) => renderToStaticMarkup(createElement(TestResult, { run: { phase: 'done', result }, doc, files: { files: {}, notes: {} }, onSelect() {}, onOpenFile() {}, ...extra }))
+  const h = draw({ onCode() {} })
+  assert.match(h, /No code was run/)
+  assert.match(h, /<button[^>]*>Write code<\/button>/)
+  assert.doesNotMatch(draw({}), /Write code/, 'no button without a part to open')
+  assert.doesNotMatch(html('reference', { onCode() {} }), /design-only/)
+})

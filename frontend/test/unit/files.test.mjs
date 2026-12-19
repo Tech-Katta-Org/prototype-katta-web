@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import * as f from '../../src/problem/files.js'
 import { fileKindOf, buildCatalog } from '../../src/canvas/catalog.js'
 import * as d from '../../src/canvas/doc.js'
 import { API_DIR, skipNoApi } from '../helpers.mjs'
+import { wiredDoc } from '../wired-design.mjs'
 
 // a catalog with the generic blocks the file kinds depend on (role and id), without needing the real content
 const cat = buildCatalog({
@@ -266,4 +268,37 @@ test('every real component gets the file kind the judge gives it (needs API_DIR)
     if (expected) withFile += 1
   }
   assert.ok(withFile > 20)
+})
+
+// Intent: the page says "design only" exactly when the judge will judge the design alone, through every step from no code to some code, and "Write code" goes to a service
+test('isDesignOnly agrees with the judge core, and firstToCode picks a service (needs API_DIR)', { skip: skipNoApi }, async () => {
+  const require = createRequire(path.join(API_DIR, 'backend/package.json'))
+  const loaded = require(path.join(API_DIR, 'backend/services/componentStore.js')).loadComponents(path.join(API_DIR, 'content/components.json'))
+  const { judgeDesign } = require(path.join(API_DIR, 'backend/judge/core/index.js'))
+  const real = buildCatalog(loaded.data)
+  const judge = JSON.parse(readFileSync(path.join(API_DIR, 'content/judges/url-shortener.json'), 'utf8'))
+  const doc = wiredDoc(judge, real)
+  const idOf = (c) => doc.nodes.find((n) => n.component === c).id
+  const [server, db] = [idOf('server'), idOf('sql-database')]
+  const withFile = (base, id, file) => ({ ...base, nodes: base.nodes.map((n) => (n.id === id ? { ...n, file } : n)) })
+  const served = withFile(doc, server, 'app.py')
+  const template = judge.templates.service
+  const cases = [
+    ['no code', doc, {}, {}, true],
+    ['a description only', doc, {}, { [server]: 'serves links' }, true],
+    ['an untouched template', served, { 'app.py': template }, {}, true],
+    ['one part coded, the other missing', served, { 'app.py': 'x = 1\n' }, {}, false],
+    ['one part coded, the other described', served, { 'app.py': 'x = 1\n' }, { [db]: 'the links' }, true],
+  ]
+  // Why a host that throws: the design-only path never runs code, so reaching the host at all means the judge went the other way
+  const host = new Proxy({}, { get: () => () => { throw new Error('code path') } })
+  for (const [name, canvas, files, notes, want] of cases) {
+    const doc2 = { language: 'python', files, notes }
+    assert.equal(f.isDesignOnly(canvas, real, doc2, judge), want, name)
+    const r = await judgeDesign(host, { judge, canvas: d.toSaveable(canvas, real), files: doc2, mode: 'run', lookup: loaded.lookup }).catch(() => ({ hld: false }))
+    assert.equal(r.hld === true, want, `the judge: ${name}`)
+  }
+  assert.equal(f.firstToCode(doc, real, f.emptyFiles(), judge), server)
+  assert.equal(f.firstToCode(served, real, { files: { 'app.py': 'x = 1\n' }, notes: {} }, judge), db, 'the service is coded, so the next part')
+  assert.equal(f.firstToCode(d.emptyDoc(), real, f.emptyFiles(), judge), null, 'nothing on the canvas takes code')
 })

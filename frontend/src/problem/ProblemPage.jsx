@@ -20,9 +20,10 @@ import { DifficultyChip, ErrorBox, Loading, Tick, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { Contract } from './Contract.jsx'
+import { DesignOnlyNote } from './DesignOnlyNote.jsx'
 import { FilePane } from './FilePane.jsx'
 import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
-import { filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js'
+import { filesDiffer, firstToCode, forSave, isDesignOnly, normaliseFiles, partsWithFiles } from './files.js'
 import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
@@ -273,7 +274,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (whatIf.fail && !failable.some((p) => p.id === whatIf.fail)) setWhatIf((w) => ({ ...w, fail: '' }))
   }, [failable, whatIf.fail])
   const onPathHover = useCallback((p) => setPathHi(p ? { ids: new Set(p.ids), edges: new Set(p.edges) } : null), [])
-  const { settings } = useSettings()
+  const { settings, update: updateSettings } = useSettings()
   const [tabs, setTabs] = useState(initialTabs)
   const [jump, setJump] = useState(null)
   const [touched, setTouched] = useState(() => new Set())
@@ -282,6 +283,15 @@ const ProblemBody = ({ slug, data, catalog }) => {
     // a line asks for the cursor and a flash there; opening from the card does not
     setJump(line ? { path, line, n: Date.now() } : null)
   }, [])
+  // "Write code" on the design-only note: turns the reader's "Code each part" on and opens the first part still to code on its Code tab. Why the canvas and not the file:
+  // the part may have no file yet, and its card is where the file is named or shared. No button (null) while no part on the canvas takes code.
+  const designOnly = useMemo(() => Boolean(judge) && isDesignOnly(ws.canvas, catalog, ws.files, judge), [judge, ws.canvas, ws.files, catalog])
+  const toCode = useMemo(() => (designOnly ? firstToCode(ws.canvas, catalog, ws.files, judge) : null), [designOnly, judge, ws.canvas, ws.files, catalog])
+  const writeCode = toCode ? () => {
+    updateSettings({ code: true })
+    setTabs((s) => selectTab(s, CANVAS))
+    setSelection({ type: 'node', id: toCode })
+  } : null
   const onRenamed = useCallback((from, to) => setTabs((s) => renameTab(s, from, to)), [])
   const onEdited = useCallback((path) => setTouched((s) => (s.has(path) ? s : new Set(s).add(path))), [])
   // a file that is gone (Start over, the server's copy, a removed file) must not leave a tab on nothing
@@ -639,7 +649,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
             <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
           </div>
           <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />
+            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} onCode={writeCode} />
           </div>
           <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
             <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
@@ -689,7 +699,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
               {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
               {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
               {/* WHY two texts: with the kit only the callers are there, so the first step is to draw what serves them; with no kit (no judge file) the canvas is empty */}
-              {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
+              {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} onCode={writeCode} />}
+              {/* said before a Run too; the result carries its own note, so never two at once */}
+              {run.phase === 'idle' && designOnly && <DesignOnlyNote onCode={writeCode} />}
             </div>
           </Panel>
         </div>

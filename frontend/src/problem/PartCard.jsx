@@ -141,9 +141,13 @@ const MockDocs = ({ judge }) => {
   )
 }
 
+// `startOnCode`: the reader asked to write code ("Write code", or the "Code each part" setting), so a part that takes code opens on its Code tab
 // `patterns` and `onPattern`: the D5 buttons for this part (canvas/assist.js), shown under the title on every tab
-export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, patterns = [], onPattern = null }) => {
-  const [tab, setTab] = useState('description')
+export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, patterns = [], onPattern = null, startOnCode = false }) => {
+  const [tab, setTab] = useState(() => {
+    const n = startOnCode && doc.nodes.find((x) => x.id === nodeId)
+    return n && catalog.fileKind(n.component) ? 'code' : 'description'
+  })
   const node = doc.nodes.find((n) => n.id === nodeId)
   if (!node) return null
   const comp = catalog.byId.get(node.component)

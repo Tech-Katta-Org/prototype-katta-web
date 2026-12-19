@@ -668,6 +668,9 @@ The console's **Try it** bar (K7, `problem/whatIf.js`) makes the next Run a what
 - **The goal (K4, `goalOf` in `result.js`):** under a failed design verdict, one line names the requirement it breaks: the path rule for a Design Error, "hold
   2x the peak" for Doesn't Scale, "keep working when one part fails" for Not Fault Tolerant.
 - **Parts still to code** of a design result are listed only with "Code each part" on (K3).
+- **Design-only note** (`DesignOnlyNote.jsx`): while there is no code to run, the console says before a Run, and every design-only result says after it, that only
+  the design is judged and that the reader can code the parts too. **Write code** turns "Code each part" on and opens the first service still to code on its
+  Code tab; with that setting on, every part that takes code opens there. The rule is `isDesignOnly` in `files.js`, the judge's own (JUDGE.md 5.7).
 
 ### 7.3 Submit (on the server)
 
