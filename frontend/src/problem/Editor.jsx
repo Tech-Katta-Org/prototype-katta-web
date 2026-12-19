@@ -29,8 +29,8 @@ const flashField = StateField.define({
 
 // The colours come from CSS (the .tok-* classes and the --code-* tokens), so the light and dark themes need no second editor theme.
 // why rem for sizes: the editor's own padding and corner radius scale with the page like the rest of the CSS; the 1-2px lines stay px, they are hairlines.
-// why --code-*: tech.katta.cc draws every code block dark in both themes (#16151C ground, #ECE9F5 text), so the editor is the same dark surface in the
-// light theme too, instead of a card-coloured field that flips with the page.
+// why --code-*: inside .cm-editor problem.css points them at the --ide-* set, which follows the theme switch (owner, 2026-12-19): a white sheet in the
+// light theme, production's dark code surface in the dark one.
 const theme = EditorView.theme({
   // the size is the reader's setting (Settings, F6), passed to the host as a CSS variable, so a change needs no editor rebuild and no reconfigure
   '&': { height: '100%', fontSize: 'var(--code-size, 0.8125rem)', backgroundColor: 'var(--code-bg)', color: 'var(--code-ink)' },

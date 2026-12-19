@@ -38,6 +38,10 @@ const PAIRS = [
   ['page', 'ink'], ['mute', 'card'], ['mute', 'sunken'], ['mute', 'page'],
   ['code-ink', 'code-bg'], ['code-mute', 'code-bg'], ['code-mute', 'code-gutter'], ['code-ink', 'code-gutter'],
   ['code-kw', 'code-bg'], ['code-str', 'code-bg'], ['code-num', 'code-bg'], ['code-fn', 'code-bg'], ['code-def', 'code-bg'],
+  // the code editor's own set, which follows the theme (owner, 2026-12-19)
+  ['ide-ink', 'ide-bg'], ['ide-mute', 'ide-bg'], ['ide-mute', 'ide-gutter'], ['ide-ink', 'ide-gutter'],
+  ['ide-kw', 'ide-bg'], ['ide-str', 'ide-bg'], ['ide-num', 'ide-bg'], ['ide-fn', 'ide-bg'], ['ide-def', 'ide-bg'],
+  ['ide-kw', 'ide-gutter'], ['ide-str', 'ide-gutter'], ['ide-num', 'ide-gutter'], ['ide-fn', 'ide-gutter'], ['ide-def', 'ide-gutter'],
   ['beacon-ink', 'page'],
   ['on-pastel', 'sky'], ['on-pastel', 'lilac'], ['on-pastel', 'peach'], ['on-pastel', 'mint'], ['on-pastel', 'lemon'], ['on-pastel', 'rose'], ['on-pastel', 'lime'],
   ['warn', 'page'], ['warn', 'warn-soft'], ['ok', 'page'], ['ok', 'card'], ['ok', 'ok-soft'],
