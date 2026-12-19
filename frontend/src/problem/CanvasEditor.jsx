@@ -12,7 +12,8 @@ import { kindOfComponent, titleOf } from '../canvas/scene3d.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
 import { ConnectHandles } from './ConnectHandles.jsx'
-import { DRAG_TYPE } from './Sidebar.jsx'
+import { DRAG_TYPE, dragging } from './Sidebar.jsx'
+import { edgeNear2d, insertMode } from '../canvas/assist.js'
 
 // the saved camera back into a view; a canvas without one gets undefined (the editor then fits the drawing)
 const viewFromDoc = (v) => (v ? { target: v.target, dist: v.dist, yaw: v.yaw, pitch: v.pitch } : null)
@@ -44,7 +45,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -57,6 +58,8 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   const viewTimer = useRef(null)
   const ix = useRef(null) // the gesture in progress (pan, node move, group move, press)
   const [drag, setDrag] = useState(null) // { kind, id, pos } preview of a move
+  // "from>to" of the arrow a part dragged from the sidebar would sit on (D2), so the reader sees the insert before letting go
+  const [dropEdge, setDropEdge] = useState(null)
 
   // ---- size of the drawing area ----
   useEffect(() => {
@@ -284,17 +287,34 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   }
 
   // ---- drop from the sidebar ----
+  // The arrow a part of `component` would go in the middle of at the pointer, or null (D2). Why not when over a part: a drop on a part means "here", not "between".
+  const insertTarget = (e, component) => {
+    if (!wire || !onAddPart || !component || !view) return null
+    const [wx, wz] = point(e)
+    if (nodeAt(doc.nodes, wx, wz)) return null
+    const edge = edgeNear2d(doc, wx, wz)
+    return edge && insertMode(doc, catalog, component, edge) ? edge : null
+  }
   const onDragOver = (e) => {
     if (e.dataTransfer.types.includes(DRAG_TYPE)) {
       e.preventDefault()
       e.dataTransfer.dropEffect = 'copy'
+      const edge = insertTarget(e, dragging.id)
+      const key = edge ? `${edge.from}>${edge.to}` : null
+      if (key !== dropEdge) setDropEdge(key)
     }
   }
   const onDrop = (e) => {
     const id = e.dataTransfer.getData(DRAG_TYPE)
+    setDropEdge(null)
     if (!id || !view || !catalog.byId.has(id)) return
     e.preventDefault()
     const [wx, wz] = point(e)
+    // the page's one add (D2 on an arrow, else D3's wiring), so a drop here does what a drop in 3D does
+    if (onAddPart) {
+      onAddPart(id, { pos: [wx, wz], edge: insertTarget(e, id) })
+      return
+    }
     let created = null
     let error = null
     onChange((d) => {
@@ -344,6 +364,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
       onPointerCancel={onPointerUp}
       onPointerLeave={link ? () => link.leave() : undefined}
       onDragOver={onDragOver}
+      onDragLeave={() => setDropEdge(null)}
       onDrop={onDrop}
     >
       <defs>
@@ -377,7 +398,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             const mx = (l.x1 + l.x2) / 2
             const mz = (l.z1 + l.z2) / 2
             return (
-              <g key={`${e.from}>${e.to}`} className={`edge ${isSel('edge', e.from, e.to) ? 'selected' : ''}`}>
+              <g key={`${e.from}>${e.to}`} className={`edge ${isSel('edge', e.from, e.to) ? 'selected' : ''} ${dropEdge === `${e.from}>${e.to}` ? 'drop-target' : ''}`}>
                 <line className="edge-line" x1={l.x1} y1={l.z1} x2={head.x2} y2={head.z2} />
                 <polygon className="edge-head" points={head.points} />
                 <line className="edge-hit" data-kind="edge" data-from={e.from} data-to={e.to} x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} />

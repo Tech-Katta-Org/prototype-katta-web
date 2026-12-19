@@ -16,7 +16,9 @@ const LEVEL = Object.freeze({ full: 0, light: 1, lighter: 2, lowest: 3 })
 // Why 13 and off: 13 px is what the editor was built at; the timer is off because most readers do not want it (owner question 3 of FRONTEND.md 12 is open, and off is the recommended answer)
 // Why `code` is off: the judge now judges the design alone (HLD), so asking for code on every part by default only adds "Code left" tags and to-do lists a
 // design-first reader does not need (owner's K3); a reader who wants to write the code turns it on
-export const DEFAULTS = Object.freeze({ fontSize: 13, keys: 'default', timer: false, quality: 'auto', code: false })
+// Why `wire` is on: "Connect new parts for me" (D2, D3) is the one-gesture way to improve the starting design the owner asked for; a reader who wants to draw
+// every arrow by hand turns it off
+export const DEFAULTS = Object.freeze({ fontSize: 13, keys: 'default', timer: false, quality: 'auto', code: false, wire: true })
 
 // The level a pinned quality means, or null for auto (let the watchdog choose)
 export const qualityLevel = (pref) => (Object.hasOwn(LEVEL, pref) ? LEVEL[pref] : null)
@@ -31,6 +33,8 @@ export const normaliseSettings = (raw) => {
     quality: QUALITIES.includes(r.quality) ? r.quality : DEFAULTS.quality,
     // only a stored true turns it on, so an older value without the field reads as the design-only default
     code: r.code === true,
+    // only a stored false turns it off, so an older value without the field gets the new default
+    wire: r.wire !== false,
   }
 }
 

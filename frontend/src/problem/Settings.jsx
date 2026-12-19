@@ -108,8 +108,19 @@ export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients, shown
   )
 }
 
+// D5: the one-click patterns for the selection (canvas/assist.js patternsFor), as a row of buttons at the top of the card. Why at the top: they are the quickest
+// way to improve a design, and a reader should see them before the fields. Nothing when none apply, so the card does not grow an empty row.
+export const PatternButtons = ({ patterns, onPattern }) =>
+  patterns && patterns.length > 0 && onPattern ? (
+    <div className="row pattern-row" data-testid="patterns">
+      {patterns.map((p) => (
+        <button key={p.id} type="button" className="btn sm" onClick={() => onPattern(p.id)}>{p.label}</button>
+      ))}
+    </div>
+  ) : null
+
 // The panel for an arrow or a group. A part has the richer part card (PartCard.jsx), so this returns nothing for one.
-export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice, onClose }) => {
+export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice, onClose, patterns = [], onPattern = null }) => {
   if (!selection || selection.type === 'node') return null
   const apply = makeApply(onChange, onNotice)
 
@@ -120,6 +131,7 @@ export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice
       <div className="settings" data-testid="settings">
         {onClose && <CardClose onClose={onClose} />}
         <h4>Arrow {edge.from} → {edge.to}</h4>
+        <PatternButtons patterns={patterns} onPattern={onPattern} />
         <label className="field">
           Label
           <input aria-label="Label" value={edge.label || ''} maxLength={ops.LIMITS.edgeLabel} onChange={(e) => apply((d) => ops.setEdgeLabel(d, edge.from, edge.to, e.target.value))} />

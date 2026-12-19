@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { CardClose } from './CardClose.jsx'
 import { DescriptionBox } from './DescriptionBox.jsx'
-import { NodeFields, makeApply } from './Settings.jsx'
+import { NodeFields, PatternButtons, makeApply } from './Settings.jsx'
 import { cardProps } from './kit.js'
 import { attachFile, cardTitle, detachFile, isWritten, renameFile, shareableServiceFiles, suggestName, templateFor } from './files.js'
 
@@ -141,7 +141,8 @@ const MockDocs = ({ judge }) => {
   )
 }
 
-export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed }) => {
+// `patterns` and `onPattern`: the D5 buttons for this part (canvas/assist.js), shown under the title on every tab
+export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, patterns = [], onPattern = null }) => {
   const [tab, setTab] = useState('description')
   const node = doc.nodes.find((n) => n.id === nodeId)
   if (!node) return null
@@ -161,6 +162,7 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
     <div className="settings part-panel" data-testid="part-card">
       {onClose && <CardClose onClose={onClose} />}
       <h4 title={cardTitle(node, comp ? comp.title : node.component, copies, path)}>{cardTitle(node, comp ? comp.title : node.component, copies, path)}</h4>
+      <PatternButtons patterns={patterns} onPattern={onPattern} />
       <div className="card-tabs" role="tablist" aria-label="Part card">
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`card-tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>

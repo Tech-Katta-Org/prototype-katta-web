@@ -10,7 +10,8 @@ import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
 import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
 import { ConnectHandles } from './ConnectHandles.jsx'
-import { DRAG_TYPE } from './Sidebar.jsx'
+import { DRAG_TYPE, dragging } from './Sidebar.jsx'
+import { insertMode } from '../canvas/assist.js'
 
 // how long the camera must rest before it is written to the document, so one orbit is one edit and not a hundred (the same as the 2D editor)
 const VIEW_COMMIT_MS = 500
@@ -29,7 +30,7 @@ const PART_BELOW = 96
 // the least time between two hover picks, in ms: a pick casts a ray at every model, and the handles only need to follow the mouse, not every pixel of it
 const HOVER_EVERY = 40
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -58,9 +59,12 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   useEffect(() => {
     world.setOverlay({ missing: (overlay && overlay.missing) || [] })
   }, [world, run, system]) // eslint-disable-line react-hooks/exhaustive-deps
+  // "from>to" of the arrow a part dragged from the sidebar would sit on (D2): drawn as selected while the drag is over it, so the insert shows before the drop
+  const [dropEdge, setDropEdge] = useState(null)
   useEffect(() => {
-    world.setSelected(toSelected(selection))
-  }, [world, selection])
+    const sel = toSelected(selection)
+    world.setSelected(dropEdge ? { ...sel, paths: [...sel.paths, dropEdge] } : sel)
+  }, [world, selection, dropEdge])
   // the label layer: pills may sit anywhere in the panel (the landing keeps them below its top bar and in a band on phones)
   useEffect(() => {
     world.setLabelTop(8)
@@ -145,7 +149,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   // ---- pointer gestures on the host ----
   // the latest props for the native listeners below, which are added once and so would otherwise see the first render's
   const live = useRef({})
-  live.current = { doc, onChange, catalog, onSelect, onNotice, tool, onPressPart, drag: setDrag, link }
+  live.current = { doc, onChange, catalog, onSelect, onNotice, tool, onPressPart, drag: setDrag, link, onAddPart, wire, dropEdge: setDropEdge }
   useEffect(() => {
     const host = hostRef.current
     if (!host) return undefined
@@ -296,21 +300,48 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     // iOS Safari zooms the whole page on a pinch with its own gesture events, which touch-action alone does not always stop; the canvas owns the pinch
     const noPageZoom = (e) => e.preventDefault()
 
+    // The arrow a part of `component` would go in the middle of under the pointer, or null (D2). Why not over a part: a drop on a part means "here". The arrow
+    // test is scene3d's edgeAt, the L-shaped path this view draws.
+    const insertTarget = (e, component) => {
+      const L = live.current
+      if (!L.wire || !L.onAddPart || !component || world.pickAt(e.clientX, e.clientY)) return null
+      const at = docXZ(e)
+      const edge = at && edgeAt(L.doc, at[0], at[1])
+      return edge && insertMode(L.doc, L.catalog, component, edge) ? edge : null
+    }
+    let lastDrop = null
     // a component dragged in from the sidebar lands where the pointer meets the floor
     const over = (e) => {
       if (e.dataTransfer.types.includes(DRAG_TYPE)) {
         e.preventDefault()
         e.dataTransfer.dropEffect = 'copy'
+        const edge = insertTarget(e, dragging.id)
+        const key = edge ? `${edge.from}>${edge.to}` : null
+        // why only on a change: dragover fires many times a second, and each state change re-renders the view
+        if (key !== lastDrop) {
+          lastDrop = key
+          live.current.dropEdge(key)
+        }
       }
+    }
+    const dragLeave = () => {
+      lastDrop = null
+      live.current.dropEdge(null)
     }
     const drop = (e) => {
       const id = e.dataTransfer.getData(DRAG_TYPE)
       const L = live.current
+      dragLeave()
       if (!id || !L.catalog.byId.has(id)) return
       e.preventDefault()
       const p = floor(e)
       if (!p) return
       const [x, z] = toDocXZ(p[0], p[1], ops.snap)
+      // the page's one add (D2 on an arrow, else D3's wiring), so a drop here does what a drop in 2D does
+      if (L.onAddPart) {
+        L.onAddPart(id, { pos: [x, z], edge: insertTarget(e, id) })
+        return
+      }
       let created = null
       let error = null
       L.onChange((d) => {
@@ -339,6 +370,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     host.addEventListener('gesturechange', noPageZoom)
     host.addEventListener('dragover', over)
     host.addEventListener('drop', drop)
+    host.addEventListener('dragleave', dragLeave)
     return () => {
       host.removeEventListener('pointerdown', down)
       host.removeEventListener('pointermove', move)
@@ -352,6 +384,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       host.removeEventListener('gesturechange', noPageZoom)
       host.removeEventListener('dragover', over)
       host.removeEventListener('drop', drop)
+      host.removeEventListener('dragleave', dragLeave)
     }
   }, [world, hostRef]) // eslint-disable-line react-hooks/exhaustive-deps
 
