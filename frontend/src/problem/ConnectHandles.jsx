@@ -15,7 +15,7 @@ const CLICK_SLOP = 4
 // Why in a hook that CanvasTab owns: the views are siblings and swap places (3D / 2D), but a half-made arrow and the hover must survive that swap and be seen by both.
 export const useLink = ({ onChange, onSelect, onNotice }) => {
   const [hover, setHoverState] = useState(null)
-  const [armed, setArmed] = useState(null) // { id } of the part whose handle was clicked and now waits for a part to be clicked
+  const [armed, setArmed] = useState(null) // { id, side } of the part whose handle was clicked and now waits for a part to be clicked
   const timer = useRef(0)
   const stop = () => {
     clearTimeout(timer.current)
@@ -186,12 +186,12 @@ export const ConnectHandles = ({ link, nodes, measure, stamp, watch, selectedId,
   }, [hidden, armedId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- a press on a handle: a drag (live arrow) or, without moving, a click (arm) ----
-  const down = (e, id, hx, hy) => {
+  const down = (e, id, side, hx, hy) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     const r = layer.current.getBoundingClientRect()
-    g.current = { id, pid: e.pointerId, hx, hy, ox: r.left, oy: r.top, x: e.clientX, y: e.clientY, moved: false, target: null, last: null }
+    g.current = { id, side, pid: e.pointerId, hx, hy, ox: r.left, oy: r.top, x: e.clientX, y: e.clientY, moved: false, target: null, last: null }
     // the stage takes focus on a press so Esc and Delete reach it, as a press on the canvas does
     const stage = layer.current.parentElement
     if (stage) stage.focus({ preventScroll: true })
@@ -228,7 +228,7 @@ export const ConnectHandles = ({ link, nodes, measure, stamp, watch, selectedId,
     if (e.type === 'pointercancel') return
     if (!d.moved) {
       // a click: arm this part's handles (a second click on the same part cancels), then a click on a part finishes the arrow
-      link.setArmed(armedId === d.id ? null : { id: d.id })
+      link.setArmed(armedId === d.id ? null : { id: d.id, side: d.side })
     } else if (d.last === 'self') link.connect(d.id, d.id)
     else if (d.last) link.connect(d.id, d.last)
     // a release on empty floor: nothing is made
@@ -264,11 +264,11 @@ export const ConnectHandles = ({ link, nodes, measure, stamp, watch, selectedId,
       {handles.map((h) => (
         <span
           key={`${h.id}:${h.side}`}
-          className={`chandle ${armedId === h.id ? 'armed' : ''}`}
+          className={`chandle ${armedId === h.id && link.armed.side === h.side ? 'armed' : ''}`}
           data-side={h.side}
           data-id={h.id}
           style={{ left: h.x - hit / 2, top: h.y - hit / 2, width: hit, height: hit }}
-          onPointerDown={(e) => down(e, h.id, h.x, h.y)}
+          onPointerDown={(e) => down(e, h.id, h.side, h.x, h.y)}
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}

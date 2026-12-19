@@ -332,8 +332,11 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     [world],
   )
   const measure = useCallback((id, out) => world.boundsOf(id, out), [world])
+  // why nothing until the engine is on: this view stays mounted while the flat view shows, and a second overlay sitting hidden would still run its "hidden: cancel the waiting handle" effect on
+  // the link both views share, so a handle clicked in 2D was cancelled at once
+  if (!ready) return null
   return (
-    <ConnectHandles link={link} nodes={doc.nodes} measure={measure} watch={watch} stamp={ready} selectedId={selection && selection.type === 'node' ? selection.id : null} hidden={!ready || !!drag || tool === 'connect'} touch={touch} />
+    <ConnectHandles link={link} nodes={doc.nodes} measure={measure} watch={watch} stamp={ready} selectedId={selection && selection.type === 'node' ? selection.id : null} hidden={!!drag || tool === 'connect'} touch={touch} />
   )
 }
 
