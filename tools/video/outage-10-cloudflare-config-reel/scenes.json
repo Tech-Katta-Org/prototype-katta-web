@@ -1,0 +1,46 @@
+{
+  "title": "One permission change took down a big part of the web (Biggest outages ever, 10/10 finale)",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "holdAfterVoice": 1.2
+  },
+  "narration": "A big part of the web showed Cloudflare errors for hours. November 2025. It started with one database permission change. A query returned every row twice. A config file doubled in size, past a hard limit, and Cloudflare's proxy crashed. Worse, the file was rebuilt every five minutes, so the network flickered up and down. The lesson? Validate config like code. That was the biggest outages ever. Which one should we cover next?",
+  "display": {},
+  "captions": [
+    "A big part of",
+    "the web showed",
+    "Cloudflare errors",
+    "for hours.",
+    "November 2025.",
+    "It started with",
+    "one database",
+    "permission change.",
+    "A query returned",
+    "every row twice.",
+    "A config file",
+    "doubled in size,",
+    "past a hard limit,",
+    "and Cloudflare's",
+    "proxy crashed.",
+    "Worse, the file",
+    "was rebuilt",
+    "every five minutes,",
+    "so the network",
+    "flickered up",
+    "and down.",
+    "The lesson?",
+    "Validate config",
+    "like code.",
+    "That was the",
+    "biggest outages ever.",
+    "Which one should",
+    "we cover next?"
+  ]
+}
