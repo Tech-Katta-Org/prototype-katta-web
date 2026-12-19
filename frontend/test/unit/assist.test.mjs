@@ -1,5 +1,5 @@
-// Assisted editing (D2 drop on an arrow, D3 auto-wire, D5 one-click patterns): the rules in canvas/assist.js, on the real starting design (kit.js) of the
-// order-status judge file, so a change to the kit or the judge shows up here. The last test runs every pattern through the real judge core (needs API_DIR):
+// Assisted editing (D2 drop on an arrow, D3 auto-wire, D5 one-click patterns): the rules in canvas/assist.js, on a plain wired design (wired-design.mjs) of the
+// order-status judge file, so a change to the judge shows up here. The last test runs every pattern through the real judge core (needs API_DIR):
 // help that turns a working design into a Design Error is the one thing these rules must never do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -9,7 +9,7 @@ import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { addPart, applyPattern, autoWirePairs, copiesOf, edgeNear2d, insertMode, kindOf, patternsFor } from '../../src/canvas/assist.js'
-import { kitDoc } from '../../src/problem/kit.js'
+import { wiredDoc } from '../wired-design.mjs'
 import { API_DIR, fixtureData, skipNoApi } from '../helpers.mjs'
 
 const judge = JSON.parse(readFileSync(new URL('../fixtures/judge-order-status.json', import.meta.url), 'utf8')).judge
@@ -32,7 +32,7 @@ const cat = buildCatalog({
     generic('external-service', 'Outside service', 'sink'),
   ],
 })
-const kit = kitDoc(judge, cat)
+const kit = wiredDoc(judge, cat)
 const idOf = (doc, component) => doc.nodes.find((n) => n.component === component).id
 const has = (doc, from, to) => doc.edges.some((e) => e.from === from && e.to === to)
 const [LB, SRV, DB, Q, WK] = ['load-balancer', 'server', 'sql-database', 'queue', 'worker'].map((c) => idOf(kit, c))
@@ -204,7 +204,7 @@ test('every assisted edit keeps the baseline judged without a Design Error (need
   const bad = []
   for (const f of slugs) {
     const j = JSON.parse(readFileSync(path.join(judges, f), 'utf8'))
-    const base = kitDoc(j, real)
+    const base = wiredDoc(j, real)
     const of = (c) => (base.nodes.find((n) => n.component === c) || {}).id
     const [srv, db] = [of('server'), of('sql-database')]
     if (!srv || !db) continue

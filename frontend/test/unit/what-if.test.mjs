@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
-import { kitDoc, roleTitles } from '../../src/problem/kit.js'
+import { roleTitles } from '../../src/problem/kit.js'
+import { wiredDoc } from '../wired-design.mjs'
 import { partNames } from '../../src/problem/names.js'
 import { WHAT_IF_TEST, failableParts, isWhatIf, whatIfJudge, whatIfLabel } from '../../src/problem/whatIf.js'
 import { API_DIR, skipNoApi } from '../helpers.mjs'
@@ -45,7 +46,7 @@ test('the core judges a what-if copy: the kill test runs and the traffic is scal
   const { judgeHld } = require(path.join(API_DIR, 'backend/judge/core/hld.js'))
   const catalog = buildCatalog(loaded.data)
   const judge = publicJudge(JSON.parse(readFileSync(path.join(API_DIR, 'content/judges/url-shortener.json'), 'utf8')))
-  const doc = kitDoc(judge, catalog)
+  const doc = wiredDoc(judge, catalog)
   const canvas = d.toSaveable(doc, catalog)
   const parts = failableParts(doc, (n) => catalog.roleOf(n.component), partNames(doc, catalog, roleTitles(judge)))
   assert.ok(parts.length > 0)

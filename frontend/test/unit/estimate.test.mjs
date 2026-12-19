@@ -7,7 +7,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
-import { kitDoc, roleTitles } from '../../src/problem/kit.js'
+import { roleTitles } from '../../src/problem/kit.js'
+import { wiredDoc } from '../wired-design.mjs'
 import { partNames } from '../../src/problem/names.js'
 import { DEFAULT_HEADROOM, estimateLoads, estimateText, headroomOf } from '../../src/problem/estimate.js'
 import { API_DIR, skipNoApi } from '../helpers.mjs'
@@ -24,7 +25,7 @@ const setup = () => {
 }
 
 const rowsOf = (env, judge, mult) => {
-  const doc = kitDoc(judge, env.catalog)
+  const doc = wiredDoc(judge, env.catalog)
   return estimateLoads({ judge, canvas: d.toSaveable(doc, env.catalog), lookup: env.lookup, core: env.core, names: partNames(doc, env.catalog, roleTitles(judge)), mult })
 }
 
