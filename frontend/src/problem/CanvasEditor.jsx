@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
-import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
+import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
 import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { pinchStep } from '../canvas/gestures.js'
@@ -345,10 +345,6 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
         <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
           <path d="M 5 0 L 0 0 0 5" fill="none" stroke="var(--grid)" strokeWidth="0.05" />
         </pattern>
-        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="1" markerHeight="1" markerUnits="userSpaceOnUse" orient="auto">
-          {/* why: style, not the fill attribute: var() is only honoured in CSS, and the arrowhead must be the muted ink that edges use so a line and its head match in both themes */}
-          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--mute)' }} />
-        </marker>
       </defs>
       {view && (
         <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
@@ -370,12 +366,15 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             const b = nodeMap.get(e.to)
             if (!a || !b) return null
             const l = edgeLine(a, b)
+            // why: the line stops where its head starts, and the head is a filled triangle in the line's own colour (CSS), so both read as one bold arrow
+            const head = arrowHead(l)
             const rps = edgeRps.get(`${e.from}>${e.to}`)
             const mx = (l.x1 + l.x2) / 2
             const mz = (l.z1 + l.z2) / 2
             return (
               <g key={`${e.from}>${e.to}`} className={`edge ${isSel('edge', e.from, e.to) ? 'selected' : ''}`}>
-                <line className="edge-line" x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} markerEnd="url(#arrow)" />
+                <line className="edge-line" x1={l.x1} y1={l.z1} x2={head.x2} y2={head.z2} />
+                <polygon className="edge-head" points={head.points} />
                 <line className="edge-hit" data-kind="edge" data-from={e.from} data-to={e.to} x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} />
                 {e.label && <text className="edge-label" x={mx} y={mz - 0.3} textAnchor="middle" pointerEvents="none">{clip(e.label, 24)}</text>}
                 {dots && <TrafficDots line={l} tone={run && run.nodes[e.to] ? run.nodes[e.to].status : ''} />}
@@ -390,7 +389,13 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             const b = nodeMap.get(to)
             if (!a || !b) return null
             const l = edgeLine(a, b)
-            return <line key={`missing-${from}>${to}`} className="edge-missing" x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} markerEnd="url(#arrow)" pointerEvents="none" />
+            const head = arrowHead(l)
+            return (
+              <g key={`missing-${from}>${to}`} pointerEvents="none">
+                <line className="edge-missing" x1={l.x1} y1={l.z1} x2={head.x2} y2={head.z2} />
+                <polygon className="edge-missing-head" points={head.points} />
+              </g>
+            )
           })}
 
           {shown.nodes.map((n) => {

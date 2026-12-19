@@ -324,7 +324,9 @@
 .conflict-list li { margin: 0.25rem 0; }
 
 /* the missing arrow of a Wiring Error: dashed so it reads as 'not there yet' and coral like the parts it joins */
-.edge-missing { stroke: var(--alert-fill); stroke-width: 0.22; stroke-dasharray: 0.6 0.5; fill: none; }
+.edge-missing { stroke: var(--alert-fill); stroke-width: 0.26; stroke-dasharray: 0.6 0.5; fill: none; }
+/* the missing arrow's head: coral like its line, so it does not borrow the ink of a real arrow */
+.edge-missing-head { fill: var(--alert-fill); }
 
 /* the Traffic view's moving requests in the flat view: the load colour of the part they travel to, the accent where that part has no figure */
 .traffic-dot { fill: var(--accent); }

@@ -81,6 +81,25 @@ export const edgeLine = (a, b) => {
   return { x1: x1 + ox, z1: z1 + oz, x2: x2 + ox, z2: z2 + oz }
 }
 
+// The arrowhead of a 2D arrow, drawn as its own triangle rather than an SVG marker. Why: a friend's feedback (2026-12-19) was that arrows
+// were hard to see, so the head grew; a bigger marker sitting on a thicker line lets the line's square end poke out beside the tip. Here the
+// line stops at the head's base (`x2`, `z2`), the tip stays exactly on the part's edge, and `points` is the triangle for <polygon>.
+// Defaults: 1.5 long and 0.9 wide, so the heads of a two-way pair (lines 1 unit apart, see edgeLine) never overlap.
+export const arrowHead = (l, len = 1.5, width = 0.9) => {
+  const dx = l.x2 - l.x1
+  const dz = l.z2 - l.z1
+  const d = Math.hypot(dx, dz) || 1
+  const ux = dx / d
+  const uz = dz / d
+  // a very short arrow keeps some line in front of its head, so it still reads as a line with a head and not a lone triangle
+  const k = Math.min(len, d * 0.6)
+  const bx = l.x2 - ux * k
+  const bz = l.z2 - uz * k
+  const h = (width / 2) * (k / len)
+  const r = (n) => Math.round(n * 1000) / 1000
+  return { x2: bx, z2: bz, points: `${r(l.x2)},${r(l.z2)} ${r(bx - uz * h)},${r(bz + ux * h)} ${r(bx + uz * h)},${r(bz - ux * h)}` }
+}
+
 // the part under a world point, topmost (last drawn) first
 export const nodeAt = (nodes, x, z) => {
   for (let i = nodes.length - 1; i >= 0; i -= 1) {
