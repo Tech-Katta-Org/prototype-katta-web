@@ -13,7 +13,7 @@ import { buildLayout, wiringProblems } from './wiring.js'
 
 const Editor = lazy(() => import('./Editor.jsx'))
 
-export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited }) => {
+export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, plainLanguage = false }) => {
   // the reader's editor font size and keys (Settings, F6)
   const { settings } = useSettings()
   const text = Object.hasOwn(files.files, path) ? files.files[path] : ''
@@ -65,10 +65,14 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
   return (
     <div className="file-pane">
       <div className="file-toolbar">
-        {/* one language for now (the judge reads Python only, JUDGE.md 12); a select so the second language is a new option, not a new control */}
-        <select className="lang" aria-label="Language" value="python" onChange={() => {}} disabled title="Python is the only language for now">
-          <option value="python">Python</option>
-        </select>
+        {/* one language for now (the judge reads Python only, JUDGE.md 12); a select so the second language is a new option, not a new control. The code screen shows it as a word instead (a menu with one choice is noise there) */}
+        {plainLanguage ? (
+          <span className="lang muted small">Python</span>
+        ) : (
+          <select className="lang" aria-label="Language" value="python" onChange={() => {}} disabled title="Python is the only language for now">
+            <option value="python">Python</option>
+          </select>
+        )}
         <span className="muted small file-name">{path}</span>
         <span className="grow" />
         <button type="button" className={`icon-btn sm ${showNote ? 'on' : ''}`} onClick={() => setShowNote(!showNote)} aria-pressed={showNote} aria-label="Note" title="Note: describe this part">

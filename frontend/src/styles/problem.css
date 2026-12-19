@@ -342,33 +342,77 @@
 .file-status .warn { color: var(--warn); }
 
 /* ---------- the LLD screen (FRONTEND.md 13): the file list beside the editor; on a phone the list is a dropdown over the editor ---------- */
-.lld { position: relative; display: flex; flex: 1; min-height: 0; min-width: 0; }
-.lld-list-box { flex: none; width: 15rem; max-width: 45%; overflow: auto; border-right: 1px solid var(--line); background: var(--card); }
+/* ---------- the code screen (LldLayout.jsx, FileTree.jsx; FRONTEND.md 6.4) ----------
+   why one block: the layout is its own screen, so it lives apart from the panels of the design screen and does not touch their rules */
+.lld-shell { flex: 1; min-height: 0; min-width: 0; margin: 0 0.5rem 0.5rem; position: relative; display: flex; overflow: hidden; background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); border-radius: 0.5rem; }
+/* the strip: two labelled buttons, one above the other */
+.lld-strip { flex: none; width: 3.5rem; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.375rem 0.25rem; background: var(--sunken); border-right: 1px solid var(--line); }
+.lld-strip-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; min-height: 3rem; padding: 0.25rem 0; border: 0; border-radius: 0.375rem; background: transparent; color: var(--ink-2); font: inherit; font-size: 0.6875rem; font-weight: 600; cursor: pointer; }
+.lld-strip-btn:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.lld-strip-btn.on { color: var(--ink); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+/* the sidebar: its width is set inline in rem (one per view); it never takes more than a little over half the screen, so the editor keeps the rest */
+.lld-side { flex: none; position: relative; min-width: 0; max-width: 55%; display: flex; flex-direction: column; background: var(--card); border-right: 1px solid var(--line); }
+.lld-side-head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 2.25rem; padding: 0 0.625rem; font-size: 0.8125rem; background: var(--sunken); border-bottom: 1px solid var(--line); }
+.lld-side-body { flex: 1; min-height: 0; overflow: auto; }
+.lld-side-problem { display: flex; flex-direction: column; overflow: hidden; }
+/* the Problem view is the design screen's own panel, set in the sidebar: no card around it, and no full size or fold button (the strip closes it) */
+.lld-problem.panel { flex: 1; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.lld-problem .panel-fold, .lld-problem .panel-full { display: none; }
+.lld-handle { position: absolute; z-index: 3; touch-action: none; outline: none; }
+.lld-handle::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 2px; background: transparent; transition: background-color .15s; }
+.lld-handle:hover::after, .lld-handle:focus-visible::after, .lld-handle:active::after { background: var(--accent); }
+.lld-handle-x { top: 0; bottom: 0; right: -0.25rem; width: 0.5rem; cursor: col-resize; }
+.lld-handle-x::after { width: 2px; }
+.lld-handle-y { top: -0.25rem; left: 0; right: 0; height: 0.5rem; cursor: row-resize; }
+.lld-handle-y::after { height: 2px; }
+/* the editor area: tabs, the file's line, the editor, then the bottom panel */
+.lld-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.lld-tabs { flex: none; display: flex; align-items: center; gap: 2px; min-height: 2.25rem; padding: 0 0.375rem; background: var(--sunken); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; user-select: none; }
+.lld-tabs::-webkit-scrollbar { display: none; }
+.lld-tabs-empty { padding: 0 0.5rem; }
+.lld-tab-folder { color: var(--ink-3); font-weight: 400; margin-right: 0.125rem; }
+.lld-info { flex: none; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.75rem; padding: 0.25rem 0.75rem; background: var(--card); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.lld-info-file { font-family: var(--mono); font-weight: 600; }
 .lld-editor { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.lld-toggle { display: none; }
-.lld-list { padding: 0.5rem 0.625rem 0.75rem; font-size: 0.8125rem; }
-.lld-line { margin: 0 0 0.5rem; }
-.lld-files, .lld-eps, .lld-nocode { list-style: none; margin: 0; padding: 0; }
-.lld-file { margin-bottom: 0.5rem; }
-.lld-file-open { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; width: 100%; padding: 0.3125rem 0.5rem; border: 1px solid transparent; border-radius: 0.375rem; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.lld-file-open:hover { background: var(--sunken); }
-.lld-file-open.on { background: var(--card); border-color: var(--line-2); box-shadow: 0 0 0 1px var(--line); }
+/* the line under the tabs already names the file, so the editor's own toolbar does not say it twice */
+.lld-shell .file-toolbar .file-name { display: none; }
+.lld-shell .file-toolbar .lang { padding: 0 0.25rem; }
+.lld-empty { padding: 0.75rem; }
+/* the bottom panel: its tab row is always there, so it can be found and opened; the body is a height in rem */
+.lld-panel { flex: none; position: relative; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--card); }
+.lld-panel-tabs { flex: none; display: flex; align-items: center; gap: 2px; min-height: 2.25rem; padding: 0 0.375rem; background: var(--sunken); overflow-x: auto; scrollbar-width: none; }
+.lld-panel-tabs::-webkit-scrollbar { display: none; }
+.lld-grow { flex: 1; }
+.lld-panel-body { display: flex; flex-direction: column; max-height: 60vh; overflow: hidden; border-top: 1px solid var(--line); }
+.lld-count { margin-left: 0.375rem; padding: 0 0.375rem; border: 1px solid currentColor; border-radius: 62.5rem; font-size: 0.6875rem; }
+.lld-count.error { color: var(--alert); }
+.lld-count.warn { color: var(--warn); }
+.lld-errors { list-style: none; margin: 0; padding: 0; }
+.lld-error { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.75rem; width: 100%; padding: 0.375rem 0.25rem; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
+.lld-error:hover { background: var(--sunken); }
+.lld-sev { font-size: 0.6875rem; font-weight: 600; }
+.lld-sev.error { color: var(--alert); }
+.lld-sev.warning { color: var(--warn); }
+.lld-error-at { font-family: var(--mono); }
+.lld-error-msg { flex: 1 1 12rem; overflow-wrap: anywhere; }
+/* the file tree: flat rows with a level, the row in the tab order is the one with focus */
+.lld-list { padding: 0.375rem 0 0.75rem; font-size: 0.8125rem; }
+.lld-list > p { padding: 0 0.625rem; }
+.lld-tree { list-style: none; margin: 0; padding: 0; }
+.lld-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.5rem; min-height: 1.75rem; padding-right: 0.5rem; border-left: 2px solid transparent; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.lld-row:hover { background: var(--sunken); }
+.lld-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lld-row.on { background: var(--accent-soft); border-left-color: var(--accent); }
+.lld-chev { flex: none; width: 1rem; padding: 0; border: 0; background: none; color: var(--ink-3); font-size: 0.75rem; line-height: 1; cursor: pointer; }
 .lld-name { font-family: var(--mono); font-weight: 600; }
-.lld-eps { margin: 0.125rem 0 0 0.75rem; }
-.lld-ep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; padding: 0.125rem 0.25rem; }
-.lld-ep code { font-family: var(--mono); font-size: 0.75rem; overflow-wrap: anywhere; }
-.lld-ep-open { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.5rem; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
-button.lld-ep-open { cursor: pointer; }
-button.lld-ep-open:hover code { text-decoration: underline; }
+.lld-dir { font-weight: 600; }
+.lld-note { flex-basis: 100%; padding-left: 1.5rem; }
+.lld-detail { overflow-wrap: anywhere; }
+.lld-route { font-family: var(--mono); font-size: 0.75rem; overflow-wrap: anywhere; }
 .lld-state { font-size: 0.6875rem; font-weight: 600; }
 .lld-ok { color: var(--ok, var(--ink)); }
 .lld-todo { color: var(--warn); }
 .lld-add { height: 1.5rem; padding: 0 0.5rem; }
-.lld-group { margin-top: 0.75rem; }
-.lld-group h3 { margin: 0 0 0.25rem; font-size: 0.8125rem; }
-.lld-nocode { margin-top: 0.5rem; }
-.lld-none { padding: 0.125rem 0.5rem; color: var(--mute); }
-.lld-empty { padding: 0.75rem; }
 .card-open { color: var(--accent); }
 .topbar-mid .go-lld { gap: 0.25rem; }
 /* why: wraps under the bar instead of widening it; the bar stays one row on a wide screen and the sentence never pushes the page sideways */
@@ -377,12 +421,13 @@ button.lld-ep-open:hover code { text-decoration: underline; }
 .ep-fields { display: grid; grid-template-columns: max-content 1fr; gap: 0.125rem 0.5rem; margin: 0; }
 .ep-fields dt { color: var(--ink-3); font-weight: 600; }
 .ep-fields dd { margin: 0; font-family: var(--mono); font-size: 0.75rem; overflow-wrap: anywhere; }
+/* phones (768 px and less): the editor fills the screen, the sidebar is a drawer over it and the bottom panel a sheet over the editor. Keep 768 in step with PHONE_MAX */
 @media (max-width: 768px) {
-  .lld { flex-direction: column; }
-  .lld-toggle { display: inline-flex; align-self: flex-start; margin: 0.375rem 0.5rem; max-width: calc(100% - 1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* the list floats over the editor, so the code keeps the whole panel while the list is closed */
-  .lld-list-box { display: none; position: absolute; z-index: 5; top: 2.5rem; left: 0.5rem; right: 0.5rem; width: auto; max-width: none; max-height: 60%; border: 1px solid var(--line-2); border-radius: 0.5rem; box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18); }
-  .lld.menu-open .lld-list-box { display: block; }
+  .lld-shell { flex-direction: column; margin: 0; border-radius: 0; border-left: 0; border-right: 0; }
+  .lld-strip { width: auto; flex-direction: row; padding: 0.25rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--line); }
+  .lld-strip-btn { flex-direction: row; gap: 0.375rem; min-height: 2.5rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+  .lld-side { position: absolute; z-index: 41; top: 0; bottom: 0; left: 0; width: min(22rem, 88%); max-width: none; border-right: 1px solid var(--line-2); box-shadow: var(--shadow-lg); }
+  .lld-panel-body { position: absolute; z-index: 6; bottom: 100%; left: 0; right: 0; height: min(55vh, 24rem); max-height: none; background: var(--card); box-shadow: 0 -0.5rem 1.5rem rgba(0, 0, 0, 0.18); }
 }
 
 /* the colours of the syntax classes (@lezer/highlight's classHighlighter) follow the theme through the tokens, so dark needs no second set */

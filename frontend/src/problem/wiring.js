@@ -36,7 +36,7 @@ export const buildLayout = (doc, catalog) => {
 
 // the parts reached from one part by following arrows, passing through proxy parts only; a reached part counts whether or not it
 // passes the request on
-const reach = (layout, startId) => {
+export const reach = (layout, startId) => {
   const seen = new Set()
   const walked = new Set([startId])
   const queue = [startId]

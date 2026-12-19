@@ -10,11 +10,11 @@ import { contractStatus } from '../../src/problem/files.js'
 
 let server
 let Contract
-let LldList
+let FileTree
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
   Contract = (await server.ssrLoadModule('/src/problem/Contract.jsx')).Contract
-  LldList = (await server.ssrLoadModule('/src/problem/LldScreen.jsx')).LldList
+  FileTree = (await server.ssrLoadModule('/src/problem/FileTree.jsx')).FileTree
 })
 after(async () => server && server.close())
 
@@ -46,7 +46,7 @@ test('a route-served function is not a missing function', () => {
   assert.equal(contractStatus(judge, files, [])[0].defined, false)
 })
 
-test('the file list names every state in words', () => {
+test('the file tree names every state in words and leaves out parts that need no code', () => {
   const ep = (name, path) => ({ name, method: 'GET', path, errors: [] })
   const node = (id) => ({ id, component: 'server', pos: [0, 0, 0] })
   const catalog = { roleOf: () => 'compute', blockOf: () => 'server', fileKind: () => 'service', byId: new Map([['server', { title: 'Server' }]]) }
@@ -56,6 +56,7 @@ test('the file list names every state in words', () => {
     endpoints: [{ ep: ep('c', '/c'), path: null, written: false, present: false, unreached: true }],
     unused: ['old_server.py'],
   }
-  const html = renderToStaticMarkup(createElement(LldList, { view, doc: { nodes: [node('n1'), view.noCode[0]], edges: [] }, catalog, roles: new Map(), active: 'api.py', onOpen() {}, onAdd() {} }))
-  for (const s of ['Code the parts of your design', '>written<', '>not written<', 'Add it here', 'not connected', 'no code needed', 'Unused files', 'old_server.py']) assert.ok(html.includes(s), s)
+  const html = renderToStaticMarkup(createElement(FileTree, { view, doc: { nodes: [node('n1'), view.noCode[0]], edges: [] }, catalog, roles: new Map(), active: 'api.py', onOpen() {}, onAdd() {} }))
+  for (const s of ['role="tree"', 'role="treeitem"', 'aria-selected="true"', '>written<', '>not written<', 'Add it here', 'not connected', 'Unused files', 'old_server.py']) assert.ok(html.includes(s), s)
+  assert.ok(!html.includes('no code needed'))
 })
