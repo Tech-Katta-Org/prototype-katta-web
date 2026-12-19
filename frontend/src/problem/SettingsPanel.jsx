@@ -28,6 +28,7 @@ export const SettingsPanel = ({ onClose }) => {
             <option value="default">Default</option>
             <option value="vim">Vim</option>
           </select>
+          <span className="muted small">Vim uses the basic editor on laptops too.</span>
         </label>
         <label className="field">
           3D quality

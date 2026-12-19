@@ -122,7 +122,7 @@ export const LldScreen = ({ view, active, onOpen, onAdd, files, setFiles, doc, c
       </div>
       <div className="lld-editor">
         {active && Object.hasOwn(files.files, active) ? (
-          <FilePane key={active} path={active} files={files} setFiles={setFiles} doc={doc} catalog={catalog} judge={judge} status={status} jump={jump} onEdited={onEdited} />
+          <FilePane key={active} path={active} files={files} setFiles={setFiles} doc={doc} catalog={catalog} judge={judge} status={status} jump={jump} onEdited={onEdited} monaco />
         ) : (
           <p className="muted small lld-empty">Choose a file to start writing.</p>
         )}
