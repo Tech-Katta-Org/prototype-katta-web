@@ -80,8 +80,9 @@ export const makeApply = (onChange, onNotice) => (fn) => {
 
 // The fields of a part's Settings tab: label, parent group, the block's own settings, which client it is, and Delete. They are the
 // old settings panel's content, moved under the part card's Settings tab (FRONTEND.md 6.1: "the block's props, as built").
-export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients }) => {
-  const defs = catalog.propsOf(node.component)
+// `shown` (optional): the settings to show, when the caller hides some (the part card hides a Client's traffic settings on a judged page, kit.js cardProps).
+export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients, shown }) => {
+  const defs = shown || catalog.propsOf(node.component)
   return (
     <>
       <label className="field">
