@@ -66,19 +66,17 @@ test('compile and wiring errors are listed with links', () => {
   assert.match(w, /customer_service\.py:30/)
 })
 
-// Intent: a design judged without code (API JUDGE.md 5.7) is blue, not green (it is not Accepted), and lists the parts still to code, as links to the parts
-test('Design Accepted is blue and lists the parts still to code', () => {
-  const h = html('starting')
-  assert.match(h, /tone-info/)
-  assert.match(h, /Design judged without code/)
-  assert.match(h, /data-testid="described"/)
-  assert.match(h, />api1</)
-})
-
-// Intent (K3): with "Code each part" off the result does not hand a design-first reader a list of code to write
-test('the parts still to code are hidden while Code each part is off', () => {
-  assert.doesNotMatch(html('starting', { codeParts: false }), /data-testid="described"/)
-  assert.match(html('starting', { codeParts: true }), /data-testid="described"/)
+// Intent: a design judged without code (API JUDGE.md 5.7) is blue, not green (it is not Accepted), says the design passed and HLD is done, and does not nudge towards code
+test('Design Accepted is blue, says HLD is done and lists no code to write', () => {
+  for (const codeParts of [false, true]) {
+    const h = html('starting', { codeParts })
+    assert.match(h, /tone-info/)
+    // a Run earns no mark, so only a submission may say HLD is done
+    assert.match(h, /data-testid="verdict-message">The design passed the visible tests\. Submit for HLD/)
+    assert.doesNotMatch(h, /HLD is done/)
+    assert.match(html('starting', { codeParts, submitted: true }), /data-testid="verdict-message">The design passed\. HLD is done\.</)
+    assert.doesNotMatch(h, /Design judged without code|data-testid="described"|code still to write/)
+  }
 })
 
 // Intent (K2, K4): a design error reads in the reader's names, the one part it names is a button that selects it, and the goal it breaks is said under the verdict
@@ -98,7 +96,7 @@ test('a design error uses canvas names, selects its part and names the goal', ()
   assert.match(h, /<button[^>]*data-testid="error-select"[^>]*>get_status never reaches a server: draw an arrow from Customer app \(through/)
   assert.match(h, /track comes from Courier app, which is not on the canvas/)
   assert.doesNotMatch(h, /\bn1\b|customer_app|courier_app/, 'no id is left in what the reader reads')
-  assert.match(h, /data-testid="described"[\s\S]*>n2</, 'without a catalog a part with no label keeps its id')
+  assert.doesNotMatch(h, /data-testid="described"/, "an HLD result lists no code to write")
 })
 
 // Intent: a scale failure is amber, and the hints are folded (a closed details) under it

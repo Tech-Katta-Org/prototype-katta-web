@@ -5,7 +5,7 @@ import * as api from '../api.js'
 import { Loading } from '../ui.jsx'
 import { toneOf } from './result.js'
 import { TestResult } from './TestResult.jsx'
-import { canvasSummary, rowHidden, rowVerdict, scoreText, submitErrorText, visibleCount, whenText } from './submit.js'
+import { canvasSummary, phaseLabel, rowHidden, rowVerdict, scoreText, submitErrorText, visibleCount, whenText } from './submit.js'
 
 // one row: a real button, so a keyboard opens it
 const Row = ({ row, onOpen }) => {
@@ -15,6 +15,8 @@ const Row = ({ row, onOpen }) => {
       <button type="button" className="sub-row" onClick={() => onOpen(row.id)}>
         <span className="sub-verdict-cell">
           <span className={`sub-verdict tone-${done ? toneOf(row.verdict) : 'info'}`}>{rowVerdict(row)}</span>
+          {/* which half was judged, in words; nothing for an old row that has none */}
+          {phaseLabel(row) && <span className="sub-phase small muted" data-testid="sub-phase">{phaseLabel(row)}</span>}
           {/* the honest mark (API-DESIGN 3.1.2): said in words under the verdict, never by colour alone */}
           {row.solvedWithSolution && <span className="sub-assisted small" data-testid="sub-assisted">Solved with solution</span>}
         </span>

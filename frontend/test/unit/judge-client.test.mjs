@@ -26,6 +26,8 @@ const fakeTimer = () => {
 }
 const flush = () => new Promise((r) => setImmediate(r))
 const payload = { judge: {}, canvas: {}, files: {} }
+// what the page sent to run the judge (the 'boot' message that starts Python is not a Run)
+const runsOf = (w) => w.sent.filter((m) => m.t === 'run')
 
 // Intent: a Run shows the loading figure, sends the work only once Python is ready, and returns the judge's own result
 test('a Run waits for Python, reports progress, and resolves with the result', async () => {
@@ -38,8 +40,8 @@ test('a Run waits for Python, reports progress, and resolves with the result', a
   made[0].say({ t: 'ready' })
   await flush()
   assert.deepEqual(seen, [0, 40])
-  assert.equal(made[0].sent.length, 1)
-  const { id } = made[0].sent[0]
+  assert.equal(runsOf(made[0]).length, 1)
+  const { id } = runsOf(made[0])[0]
   made[0].say({ t: 'started', id })
   made[0].say({ t: 'result', id, result: { verdict: 'Accepted' } })
   assert.deepEqual(await p, { verdict: 'Accepted' })
@@ -53,7 +55,7 @@ test('the worker that ran is ended, and the next Run uses the loaded spare', asy
   const p1 = runner.run(payload)
   made[0].say({ t: 'ready' })
   await flush()
-  const id1 = made[0].sent[0].id
+  const id1 = runsOf(made[0])[0].id
   made[0].say({ t: 'started', id: id1 })
   made[0].say({ t: 'result', id: id1, result: { verdict: 'Accepted' } })
   await p1
@@ -63,7 +65,7 @@ test('the worker that ran is ended, and the next Run uses the loaded spare', asy
   const p2 = runner.run(payload)
   await flush()
   assert.equal(made.length, 2, 'the second Run takes the spare, it does not start a third worker')
-  assert.equal(made[1].sent.length, 1)
+  assert.equal(runsOf(made[1]).length, 1)
   runner.dispose()
   await p2.catch(() => {})
 })
@@ -76,7 +78,7 @@ test('a Run still going after the backstop is ended and answered as a Judge Time
   const p = runner.run(payload)
   made[0].say({ t: 'ready' })
   await flush()
-  const id = made[0].sent[0].id
+  const id = runsOf(made[0])[0].id
   assert.equal(t.timers.size, 0, 'the clock must not run while Python loads')
   made[0].say({ t: 'started', id })
   assert.equal(t.timers.size, 1)
@@ -98,7 +100,7 @@ test('a result clears the backstop timer', async () => {
   const p = runner.run(payload)
   made[0].say({ t: 'ready' })
   await flush()
-  const id = made[0].sent[0].id
+  const id = runsOf(made[0])[0].id
   made[0].say({ t: 'started', id })
   made[0].say({ t: 'result', id, result: { verdict: 'Accepted' } })
   await p
@@ -124,7 +126,7 @@ test('an error from the judge rejects the Run', async () => {
   const p = runner.run(payload)
   made[0].say({ t: 'ready' })
   await flush()
-  made[0].say({ t: 'error', id: made[0].sent[0].id, message: 'boom' })
+  made[0].say({ t: 'error', id: runsOf(made[0])[0].id, message: 'boom' })
   await assert.rejects(p, /boom/)
   runner.dispose()
 })
@@ -138,4 +140,50 @@ test('dispose ends the spare and any running worker', async () => {
   runner.dispose()
   assert.equal(made[0].terminated, true)
   await assert.rejects(runner.run(payload), /closing/)
+})
+
+// Intent: a design-only Run never loads Python: it is judged at once, with no wait for 'ready' and no boot message, and it reports no loading figure
+test('an HLD Run is sent without waiting for Python and never boots it', async () => {
+  const { made, makeWorker } = fakeWorkers()
+  const runner = createRunner({ makeWorker, eager: () => false, ...fakeTimer() })
+  const seen = []
+  const p = runner.run({ ...payload, phase: 'hld' }, (pct) => seen.push(pct))
+  await flush()
+  assert.equal(made[0].sent.length, 1)
+  assert.equal(made[0].sent[0].t, 'run')
+  assert.equal(made[0].sent[0].phase, 'hld')
+  assert.deepEqual(seen, [100])
+  made[0].say({ t: 'result', id: made[0].sent[0].id, result: { verdict: 'Design Accepted', phase: 'hld' } })
+  assert.equal((await p).verdict, 'Design Accepted')
+  assert.equal(made.length, 1, 'no spare, so no Python download, while the code setting is off')
+  runner.dispose()
+})
+
+// Intent: a Python download that fails must not break an HLD Run, even when a spare was already loading
+test('a failed Python download does not stop an HLD Run', async () => {
+  const { made, makeWorker } = fakeWorkers()
+  const runner = createRunner({ makeWorker, ...fakeTimer() })
+  runner.warm()
+  made[0].say({ t: 'failed', message: 'offline' })
+  const p = runner.run({ ...payload, phase: 'hld' })
+  await flush()
+  const sent = made[1].sent[0]
+  made[1].say({ t: 'result', id: sent.id, result: { verdict: 'Design Accepted' } })
+  assert.equal((await p).verdict, 'Design Accepted')
+  assert.equal(made[0].terminated, false, 'the loading spare is left alone for a code Run')
+  runner.dispose()
+})
+
+// Intent: a code Run asks the worker to load Python, and still waits for it
+test('an LLD Run boots Python and waits for it', async () => {
+  const { made, makeWorker } = fakeWorkers()
+  const runner = createRunner({ makeWorker, ...fakeTimer() })
+  const p = runner.run({ ...payload, phase: 'lld' })
+  await flush()
+  assert.deepEqual(made[0].sent.map((m) => m.t), ['boot'])
+  made[0].say({ t: 'ready' })
+  await flush()
+  assert.equal(runsOf(made[0])[0].phase, 'lld')
+  runner.dispose()
+  await p.catch(() => {})
 })

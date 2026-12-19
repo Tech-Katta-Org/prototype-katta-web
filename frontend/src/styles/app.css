@@ -221,3 +221,6 @@ th { background: var(--card); }
   .tabs-row > a, .pf-year select, .menu a, .menu button, .panel-bar, .jump a, .lb-video, .pt-sort, .side-fold, .search { min-height: var(--touch) !important; }
   .icon-btn, .search-btn, .lb-arrow, .lb-icon, .pg, .seg, .side-row { min-width: var(--touch) !important; }
 }
+
+/* "HLD done": the design half passed; an outlined word in the info colour, so it reads as less than Solved (green) and is never colour alone */
+.hld-mark { display: inline-block; margin-left: 0.5rem; padding: 0.0625rem 0.5rem; border: 1px solid var(--info, var(--sky)); border-radius: 62.5rem; color: var(--info, var(--sky)); font-size: 0.75rem; font-weight: 600; vertical-align: middle; white-space: nowrap; }
