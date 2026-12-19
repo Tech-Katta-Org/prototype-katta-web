@@ -401,6 +401,10 @@ They are listed in Settings.
   - the title with its number, and on the right **Accepted** (from the submissions, `JUDGE.md` §9.2) or the
     reader's own Solved / Attempted mark;
   - chips: difficulty, topics, "Read first";
+  - the **Goals** rail (K6, `problem/goals.js` and `Goals.jsx`), above the brief and open by default: one row per goal the judge file sets (every function has a path, each
+    distinct latency target, holding the stress test's headroom times the peak, and staying up when one part fails where the judge has a failure or chaos test), each ✓ met,
+    ✗ not met with one plain reason and a link to the part or the result, or ○ "Run to check". The path row follows the live path checks; the others read the latest Run or
+    Submit and go back to ○ on the same edits that clear the canvas overlay;
   - the brief, the requirements and the constraints;
   - the **contract table** from `GET /problems/:slug/judge`: each function with its caller, traffic share and
     latency target. A function no service file defines yet is red, and it turns black as soon as one does (checked in

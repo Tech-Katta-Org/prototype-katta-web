@@ -37,6 +37,9 @@ import { overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
 import { kitDoc, roleTitles, shouldSeed } from './kit.js'
+import { Goals } from './Goals.jsx'
+import { goalsOf } from './goals.js'
+import { partNames } from './names.js'
 import { useSettings } from './useSettings.js'
 import { clearSnapshot, createOpenTimer, designDiffers, earlyFromSearch, filesToRedo, filesToUndo, linkCopy, planReplace, readSnapshot, writeSnapshot } from './solution.js'
 import { useLayout } from './useLayout.js'
@@ -253,6 +256,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // K5: the live Path rows of the contract table, and the route a hovered row lights on the canvas ({ ids, edges } as Sets, or null)
   const paths = usePathChecks(judge, ws.canvas, catalog, roles)
   const [pathHi, setPathHi] = useState(null)
+  // K6: the latest Run or Submit result for the design on the canvas ({ result, from: 'run' | 'submit' }), null after an edit; the goals rail reads it
+  const [latest, setLatest] = useState(null)
+  // the design a Submit was sent with, so its result is only shown on the rail while the canvas is still that design
+  const submitSent = useRef(null)
+  const goalNames = useMemo(() => partNames(ws.canvas, catalog, roles), [ws.canvas, catalog, roles])
+  const goals = useMemo(() => goalsOf({ judge, paths, result: latest && latest.result, names: goalNames, roles }), [judge, paths, latest, goalNames, roles])
   const onPathHover = useCallback((p) => setPathHi(p ? { ids: new Set(p.ids), edges: new Set(p.edges) } : null), [])
   const { settings } = useSettings()
   const [tabs, setTabs] = useState(initialTabs)
@@ -406,6 +415,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
       const now = canvasRef.current
       if (!current() || now.nodes !== sent.nodes || now.groups !== sent.groups || now.edges !== sent.edges) return
       setRun({ phase: 'done', result, overlay: overlayOf(result, sent) })
+      setLatest({ result, from: 'run' })
     } catch (err) {
       if (current()) setRun({ phase: 'error', error: err })
     }
@@ -439,6 +449,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
   }
   const doSubmit = () => {
     if (submission.pending) return
+    submitSent.current = ws.canvas
     revealResult()
     void submission.submit()
   }
@@ -458,7 +469,17 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // the overlay describes one design, so any change to the parts, groups or arrows clears it (moving the camera does not)
   useEffect(() => {
     setRun((r) => (r.phase === 'idle' ? r : { phase: 'idle' }))
+    // K6: the goals rail's measured rows describe the same design, so they go back to "Run to check" on the same edits
+    setLatest(null)
   }, [ws.canvas.nodes, ws.canvas.groups, ws.canvas.edges])
+  // K6: a Submit that ends feeds the goals rail too, but only if the design was not edited while it was judged (it judged the design as it was sent)
+  useEffect(() => {
+    const st = submission.state
+    const sent = submitSent.current
+    const now = canvasRef.current
+    if (st.phase !== 'done' || !sent || now.nodes !== sent.nodes || now.groups !== sent.groups || now.edges !== sent.edges) return
+    setLatest({ result: st.submission, from: 'submit' })
+  }, [submission.state])
 
   // the first save ticks the problem "attempted" on the server; refresh the badge once when a save completes
   const prevState = useRef(ws.status.state)
@@ -558,6 +579,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
             <p className="chips">
               <DifficultyChip difficulty={problem.difficulty} />
             </p>
+            <Goals rows={goals} onPart={(id) => { setSelection({ type: 'node', id }); setTabs((t) => selectTab(t, CANVAS)) }} onResult={() => (latest && latest.from === 'submit' ? revealResult() : revealConsole())} />
             {problem.sections.map((s) => (
               <section key={s.id}>
                 <h2>{s.title}</h2>
