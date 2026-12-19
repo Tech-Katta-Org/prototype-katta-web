@@ -14,10 +14,16 @@
 .is-hidden { display: none !important; }
 
 /* ---------- top bar ---------- */
-.topbar { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem; padding: 0.3125rem 0.625rem; min-height: 2.875rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; }
-.topbar-group { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
-.topbar-mid { position: absolute; left: 50%; transform: translateX(-50%); } /* centred on the page whatever the two sides weigh */
-.topbar-end { margin-left: auto; }
+/* why: Run and Submit used to be absolutely centred on the page, so on a narrow desktop (760 to ~1000 px) they sat on top of the next and random arrows (#139).
+   Now the two side groups share the free space equally (flex 1 1 0) and never shrink below their own buttons (min-width: max-content): the middle is centred
+   while both sides fit in half the bar and moves over when one does not, but it is never drawn on top of them. If the three still do not fit, the bar wraps
+   to a second row rather than overlap. */
+/* nowrap on the buttons only (not the bar), so a word never breaks onto two lines while the sign-in panel and the account menu, drawn inside the bar, still wrap */
+.topbar .btn { white-space: nowrap; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; margin: 0.5rem; padding: 0.3125rem 0.625rem; min-height: 2.875rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; }
+.topbar-group { display: flex; align-items: center; gap: 0.375rem; flex: 1 1 0; min-width: max-content; }
+.topbar-mid { flex: none; }
+.topbar-end { justify-content: flex-end; }
 .topbar-list { gap: 0.375rem; }
 .icon-btn.sm { width: 2rem; height: 2rem; }
 .icon-btn:disabled { opacity: .4; cursor: default; }
@@ -141,11 +147,21 @@
   .canvas-tab { flex-direction: column; }
   .canvas-tab .sidebar { width: auto; max-height: 8.125rem; border-right: 0; border-bottom: 1px solid var(--line); }
 }
-/* phones: Run and Submit drop to a second row of the bar, and the words around the icons go */
+/* narrow desktops and tablets: the logo's, the list's and the user's words go (the buttons keep their icons, labels and tooltips), so one row still holds
+   all three groups without Run touching the arrows (#139) */
+@media (max-width: 1023px) {
+  .topbar .logo-word, .topbar .user-name, .topbar-word { display: none; }
+}
+/* phones: Run and Submit drop to a second row of the bar, and the layout button goes too */
 @media (max-width: 759px) {
-  .topbar { flex-wrap: wrap; gap: 0.375rem 0.5rem; }
-  .topbar-mid { position: static; transform: none; order: 3; flex-basis: 100%; justify-content: center; }
-  .topbar .logo-word, .topbar .user-name, .topbar-word, .topbar-layout { display: none; }
+  .topbar { gap: 0.375rem 0.5rem; }
+  .topbar-mid { order: 3; flex-basis: 100%; justify-content: center; }
+  .topbar-layout { display: none; }
+}
+/* small phones (a 375 px iPhone): the two side groups need about 365 px and the bar holds about 340, so the random-problem shortcut goes rather than the bar
+   breaking onto three rows; the list drawer still reaches every problem */
+@media (max-width: 479px) {
+  .topbar-random { display: none; }
 }
 .panel-tabs .grow { flex: 1; min-width: 0; align-self: stretch; } /* the spacer that pushes the right-end buttons over; it is as tall as the bar so a double-click on it counts as the empty bar */
 
