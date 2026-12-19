@@ -456,6 +456,8 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let i = 0; i < 8; i++) {
       tmpV.set(p.target[0] + ((i & 1) ? FOOT_HALF : -FOOT_HALF), (i & 2) ? p.top : 0, p.target[1] + ((i & 4) ? FOOT_HALF : -FOOT_HALF)).project(camera);
+      // a corner behind the camera (or past its far plane) projects mirrored, which would make a huge false box that catches every arrow: such a part is not on screen
+      if (tmpV.z < -1 || tmpV.z > 1) return false;
       const sx = (tmpV.x + 1) / 2 * W, sy = (1 - tmpV.y) / 2 * H;
       if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
     }

@@ -513,8 +513,9 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
   appear on the hovered and the selected part (on touch, the selected part), each a small dot with a hit area of at
   least 24 px (44 px on touch) at any zoom; in 3D they are a screen-space overlay, not meshes. **Drag** from one: a
   dashed arrow follows the pointer and the part within 24 px of it is highlighted (the nearest wins) and takes the
-  arrow's end; release over it to connect, on empty floor to cancel. Or **click** a handle, then click a part; Esc or a
-  click on empty floor cancels. The Connect tool and the keyboard still connect too. The rule (handle positions,
+  arrow's end; release over it to connect, on empty floor to cancel. Or **click** a handle, then click a part; Esc, a
+  second click on the same handle or a click on empty floor cancels (a right-drag still orbits and keeps it waiting). The
+  read-only Solution preview draws no handles. The Connect tool and the keyboard still connect too. The rule (handle positions,
   magnetic target) is `canvas/connect.js`; the overlay is `problem/ConnectHandles.jsx`.
 - **Group** parts in a region, zone or network box.
 - **Click** a part to select it, which opens its part card (§6.1). **Delete** removes the selection.

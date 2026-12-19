@@ -191,7 +191,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     const move = (e) => {
       const prev = pointers.get(e.pointerId)
       // No press: the mouse is just moving, which shows the connect handles on the part under it (a finger has no hover; throttled, since picking is a ray cast)
-      if (!prev && !g && e.pointerType !== 'touch' && world.ready) {
+      // (the read-only Solution preview passes no link: it has nothing to connect)
+      if (!prev && !g && e.pointerType !== 'touch' && world.ready && live.current.link) {
         if (e.timeStamp - lastHover < HOVER_EVERY) return
         lastHover = e.timeStamp
         const over = world.pickAt(e.clientX, e.clientY)
@@ -290,7 +291,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     }
 
     host.addEventListener('pointerdown', down)
-    const leave = () => live.current.link.leave()
+    const leave = () => live.current.link && live.current.link.leave()
     host.addEventListener('pointermove', move)
     host.addEventListener('pointerleave', leave)
     host.addEventListener('pointerup', up)
@@ -334,7 +335,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   const measure = useCallback((id, out) => world.boundsOf(id, out), [world])
   // why nothing until the engine is on: this view stays mounted while the flat view shows, and a second overlay sitting hidden would still run its "hidden: cancel the waiting handle" effect on
   // the link both views share, so a handle clicked in 2D was cancelled at once
-  if (!ready) return null
+  // and nothing without a link: the read-only Solution preview draws this view too, and has nothing to connect
+  if (!ready || !link) return null
   return (
     <ConnectHandles link={link} nodes={doc.nodes} measure={measure} watch={watch} stamp={ready} selectedId={selection && selection.type === 'node' ? selection.id : null} hidden={!!drag || tool === 'connect'} touch={touch} />
   )

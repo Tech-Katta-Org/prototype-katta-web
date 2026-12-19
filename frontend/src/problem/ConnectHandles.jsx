@@ -149,6 +149,8 @@ export const ConnectHandles = ({ link, nodes, measure, stamp, watch, selectedId,
     }
     // Why capture and stopPropagation: the press that finishes (or cancels) the arrow must not also select or drag the part under it, or pan the floor
     const onDown = (e) => {
+      // a right or middle press is the camera's (orbit, pan): it neither finishes nor cancels the waiting arrow
+      if (e.pointerType === 'mouse' && e.button !== 0) return
       // another handle, or the part card, take their own presses
       if (e.target.closest && (e.target.closest('.chandle') || e.target.closest('.settings'))) return
       if (!stage.contains(e.target)) {
@@ -227,8 +229,9 @@ export const ConnectHandles = ({ link, nodes, measure, stamp, watch, selectedId,
     setDragFrom(null)
     if (e.type === 'pointercancel') return
     if (!d.moved) {
-      // a click: arm this part's handles (a second click on the same part cancels), then a click on a part finishes the arrow
-      link.setArmed(armedId === d.id ? null : { id: d.id, side: d.side })
+      // a click: arm this handle (a second click on the same handle cancels, a click on another side of the part moves the arm there), then a click on a part finishes the arrow
+      const same = link.armed && link.armed.id === d.id && link.armed.side === d.side
+      link.setArmed(same ? null : { id: d.id, side: d.side })
     } else if (d.last === 'self') link.connect(d.id, d.id)
     else if (d.last) link.connect(d.id, d.last)
     // a release on empty floor: nothing is made

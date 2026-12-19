@@ -3,7 +3,7 @@
 // it keeps no copy of the design, only transient state for a gesture in progress.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
-import { HANDLE_HIT } from '../canvas/connect.js'
+import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
 import { NODE_H, NODE_W, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
 import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
@@ -115,8 +115,9 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     const px = pxPerUnit(view.dist)
     const sx = size.w / 2 + (n.pos[0] - view.target[0]) * px
     const sy = size.h / 2 + (n.pos[2] - view.target[2]) * px
-    // why the larger of the two: a handle's hit area is at least HANDLE_HIT px on screen whatever the zoom, so at a far zoom it reaches past HANDLE_R and must still clear the card (all four sides carry one)
-    const reach = Math.max(HANDLE_R * px, HANDLE_HIT / 2)
+    // why the larger of the two: a handle sits HANDLE_OFFSET px outside the box and its hit area is 24 px (44 on touch) on screen whatever the zoom, so at a far zoom it reaches past
+    // HANDLE_R and must still clear the card (all four sides carry one)
+    const reach = Math.max(HANDLE_R * px, HANDLE_OFFSET + hitSize(touch) / 2)
     const hw = (NODE_W / 2) * px + reach
     const hh = (NODE_H / 2) * px + reach
     // why times the scale: the margin is a distance on the screen, and the screen is drawn bigger on a wide window
@@ -221,7 +222,8 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     if (prev) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (!view) return
     // Hover feeds the connect handles: mouse and pen only (a finger has no hover), and not mid-gesture. Written without allocation: this runs on every mouse move.
-    if (!g && e.pointerType !== 'touch') {
+    // The read-only Solution preview passes no link (nothing to connect there), so it has no hover.
+    if (!g && link && e.pointerType !== 'touch') {
       const r = svgRef.current.getBoundingClientRect()
       const s = pxPerUnit(view.dist)
       const over = nodeAt(doc.nodes, view.target[0] + (e.clientX - r.left - size.w / 2) / s, view.target[2] + (e.clientY - r.top - size.h / 2) / s)
@@ -335,7 +337,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onPointerLeave={() => link.leave()}
+      onPointerLeave={link ? () => link.leave() : undefined}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
@@ -412,7 +414,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
         </g>
       )}
     </svg>
-    <ConnectHandles link={link} nodes={shown.nodes} measure={measure} stamp={stamp} selectedId={selection && selection.type === 'node' ? selection.id : null} hidden={!!drag || tool === 'connect'} touch={touch} />
+    {link && <ConnectHandles link={link} nodes={shown.nodes} measure={measure} stamp={stamp} selectedId={selection && selection.type === 'node' ? selection.id : null} hidden={!!drag || tool === 'connect'} touch={touch} />}
     </>
   )
 }
