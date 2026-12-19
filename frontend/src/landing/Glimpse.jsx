@@ -65,7 +65,7 @@ export const Glimpse = () => {
             <p className="mono gl-k">order_service.py</p>
             <pre>{'def handle(order, store):\n    store.save(order)\n    return order.status'}</pre>
             <p className="mono gl-k">Console</p>
-            <p><span className="verdict">Wrong Answer</span></p>
+            <p><span className="verdict-chip">Wrong Answer</span></p>
             <p className="small muted">The order status is lost when a server restarts.</p>
           </div>
         </div>

@@ -324,7 +324,7 @@ export const Story = () => {
 
       <Step setRef={setStep(3)} n={3} data-step="3" kicker="Solve" thin="A heavier evening" heavy="Find where it breaks">
         <p className="lead">The stress test sends more orders until one part gives way, and names it.</p>
-        <p><span className="verdict">Doesn't Scale · orders_db</span></p>
+        <p><span className="verdict-chip">Doesn't Scale · orders_db</span></p>
         <div className="actions">
           <Link className="btn primary" to="/problems/order-status-updates">Solve Order status updates →</Link>
           <Link className="btn" to="/problems">All problems</Link>
