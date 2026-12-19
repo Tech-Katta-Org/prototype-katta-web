@@ -1,32 +1,24 @@
-// SettingsPanel: the page's settings (FRONTEND.md 8): theme, editor font size, editor keys, the timer, 3D quality and the shortcut list. Each control writes at once (there is
-// no Save button to forget), and the values live in tk-settings (settings.js), except the theme, which keeps tk-theme because index.html reads it before first paint.
+// SettingsPanel: the page's settings (FRONTEND.md 8): editor font size, editor keys, the timer, 3D quality and the shortcut list. Each control writes at once (there is
+// no Save button to forget), and the values live in tk-settings (settings.js). The theme is not here: the top bar's switch is the site's one theme control
+// (owner, 2026-12-19: "there should be one switch to theme colours").
 // Not to be confused with Settings.jsx, which edits one arrow or group on the canvas.
 import { FONT_SIZES, QUALITIES } from '../settings.js'
-import { PREFS } from '../theme.js'
-import { useTheme } from '../shell/useTheme.js'
 import { Modal } from './Modal.jsx'
 import { SHORTCUTS } from './shortcuts.js'
 import { CANVAS_KEYS } from './canvasKeys.js'
 import { useSettings } from './useSettings.js'
 
 const QUALITY_LABEL = { auto: 'Automatic', full: 'Full', light: 'Light', lighter: 'Lighter (no shadows)', lowest: 'Lowest (30 frames a second)' }
-const THEME_LABEL = { dark: 'Dark', light: 'Light', system: 'Follow the system' }
 
 export const SettingsPanel = ({ onClose }) => {
   const { settings, update } = useSettings()
-  const { pref, setPref } = useTheme()
   return (
     <Modal title="Settings" onClose={onClose}>
       <div className="settings-grid">
         <label className="field">
-          Theme
-          <select data-autofocus value={pref} onChange={(e) => setPref(e.target.value)}>
-            {PREFS.map((p) => <option key={p} value={p}>{THEME_LABEL[p]}</option>)}
-          </select>
-        </label>
-        <label className="field">
           Editor font size
-          <select value={settings.fontSize} onChange={(e) => update({ fontSize: Number(e.target.value) })}>
+          {/* why data-autofocus moved here: it was on the theme select, and the dialog focuses the first real control when it opens */}
+          <select data-autofocus value={settings.fontSize} onChange={(e) => update({ fontSize: Number(e.target.value) })}>
             {FONT_SIZES.map((n) => <option key={n} value={n}>{n} px</option>)}
           </select>
         </label>

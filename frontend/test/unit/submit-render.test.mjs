@@ -130,9 +130,11 @@ test('the Submissions tab handles signed out, empty and failed lists', () => {
 })
 
 // Intent: the settings panel offers every control FRONTEND.md 8 lists, labelled, plus the shortcut list from the same table the keys use
-test('the Settings panel lists theme, font size, editor keys, timer, 3D quality and the shortcuts', () => {
+// and no theme control: the top bar's switch is the one place the theme changes (owner, 2026-12-19)
+test('the Settings panel lists font size, editor keys, timer, 3D quality and the shortcuts, and no theme', () => {
   const h = renderToStaticMarkup(createElement(M.SettingsPanel, { onClose() {} }))
-  for (const word of ['Theme', 'Follow the system', 'Editor font size', 'Editor keys', 'Vim', 'Show a timer', '3D quality', 'Automatic', 'Keyboard shortcuts', 'Ctrl/Cmd + Enter', 'Tab / Shift + Tab', 'role="dialog"']) assert.match(h, new RegExp(word.replace(/[+/]/g, '\\$&')))
+  assert.doesNotMatch(h, /Theme|Follow the system/)
+  for (const word of ['Editor font size', 'Editor keys', 'Vim', 'Show a timer', '3D quality', 'Automatic', 'Keyboard shortcuts', 'Ctrl/Cmd + Enter', 'Tab / Shift + Tab', 'role="dialog"']) assert.match(h, new RegExp(word.replace(/[+/]/g, '\\$&')))
 })
 
 // Intent: one real button per part in tab order, named by label and kind; arrows are listed in words

@@ -22,6 +22,17 @@
 .top-tools { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
 .icon-btn { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); }
 .icon-btn:hover { color: var(--ink); border-color: var(--line-2); }
+/* The one theme switch (ThemeButton.jsx): a pill with the sun and the moon, and a knob that slides onto the theme that is on.
+   why a slide and not an icon swap: a lone icon beside other round icons read as one more tool button, not as the theme. */
+.theme-switch { position: relative; display: inline-flex; align-items: center; justify-content: space-between; flex: none; width: 3.75rem; height: 2rem; padding: 0 0.4375rem; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-3); cursor: pointer; }
+.theme-switch:hover { color: var(--ink-2); }
+.theme-switch-icon { position: relative; z-index: 1; display: inline-grid; place-items: center; transition: color .2s; }
+/* why: the icon under the knob is the one that is on, so it takes full ink; the other stays muted */
+.theme-switch[aria-checked="false"] .sun, .theme-switch[aria-checked="true"] .moon { color: var(--ink); }
+.theme-switch-knob { position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: color-mix(in srgb, var(--ink) 14%, transparent); transition: transform .2s ease; }
+.theme-switch[aria-checked="true"] .theme-switch-knob { transform: translateX(1.75rem); }
+/* why: a theme flip is not worth motion for readers who asked for less */
+@media (prefers-reduced-motion: reduce) { .theme-switch-knob, .theme-switch-icon { transition: none; } }
 /* why: production's search field is a card-coloured pill with the stronger --line-2 edge, so it reads as a field and not as a ghost button */
 .search-btn { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.25rem; padding: 0 0.75rem; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); font-size: 0.875rem; }
 .search-btn:hover { color: var(--ink); border-color: var(--line-2); }

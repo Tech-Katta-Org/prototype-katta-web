@@ -16,7 +16,7 @@ export const resolveTheme = (pref, systemDark) => {
 }
 
 // The header button cycles dark -> light (FRONTEND.md 3.2). From "system" it flips what is on screen, so one press always
-// changes the page; Settings (F6) is where system is chosen.
+// changes the page. The switch is the only theme control (owner, 2026-12-19), so a stored "system" lasts until the reader presses it.
 export const nextPref = (pref, systemDark) => (resolveTheme(pref, systemDark) === 'dark' ? 'light' : 'dark')
 
 // storage can throw (blocked cookies, private modes); a reader without storage simply gets the default each visit
