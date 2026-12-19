@@ -80,7 +80,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
         <button type="button" className="icon-btn sm" aria-label="Next problem" disabled={!nav.next} title={nav.next ? nav.next.title : 'No next problem'} onClick={() => goTo(nav.next)}>
           <Icon name="next" size={16} />
         </button>
-        <button type="button" className="icon-btn sm" aria-label="A random unsolved problem" title="Random unsolved problem" disabled={shuffling} onClick={random}>
+        <button type="button" className="icon-btn sm topbar-random" aria-label="A random unsolved problem" title="Random unsolved problem" disabled={shuffling} onClick={random}>
           <Icon name="random" size={16} />
         </button>
       </div>
