@@ -177,6 +177,12 @@
 @media (max-width: 479px) {
   .topbar-random { display: none; }
 }
+
+/* why: on a small phone "Back to HLD", "Run for LLD" and "Submit for LLD" are wider than the screen, so the last one was cut off; the short words fit, and the full names stay the accessible ones */
+@media (max-width: 430px) {
+  .topbar-mid .lbl-full { display: none; }
+  .topbar-mid .lbl-short { display: inline; }
+}
 .panel-tabs .grow { flex: 1; min-width: 0; align-self: stretch; } /* the spacer that pushes the right-end buttons over; it is as tall as the bar so a double-click on it counts as the empty bar */
 
 /* ---------- phones (max 768 px): the canvas gets the screen (FRONTEND.md 4.1) ----------
