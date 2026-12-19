@@ -275,8 +275,8 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
               <span aria-hidden="true">{hidden.kind === 'passed' ? '✓' : hidden.kind === 'failed' ? '✗' : '·'}</span> {hidden.text}
             </p>
           )}
-          {/* Why its own words: the judge's line for a passed design ends with the code still to write, which is a nudge the design-first reader did not ask for */}
-          {result.verdict === 'Design Accepted' ? <p className="msg" data-testid="verdict-message">The design passed. HLD is done.</p> : result.message && <p className="msg" data-testid="verdict-message">{say(result.message)}</p>}
+          {/* Why its own words: the judge's line for a passed design ends with the code still to write, which is a nudge the design-first reader did not ask for. Why Run says less: only a Submit runs the hidden tests and earns the mark */}
+          {result.verdict === 'Design Accepted' ? <p className="msg" data-testid="verdict-message">{submitted ? 'The design passed. HLD is done.' : 'The design passed the visible tests. Submit for HLD to run the hidden ones and mark it done.'}</p> : result.message && <p className="msg" data-testid="verdict-message">{say(result.message)}</p>}
           <ol className="stages" aria-label="Stages">
             {STAGES.map((name, i) => (
               <li key={name} className={`st-${stages[i]}`}>

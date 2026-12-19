@@ -71,7 +71,10 @@ test('Design Accepted is blue, says HLD is done and lists no code to write', () 
   for (const codeParts of [false, true]) {
     const h = html('starting', { codeParts })
     assert.match(h, /tone-info/)
-    assert.match(h, /data-testid="verdict-message">The design passed\. HLD is done\.</)
+    // a Run earns no mark, so only a submission may say HLD is done
+    assert.match(h, /data-testid="verdict-message">The design passed the visible tests\. Submit for HLD/)
+    assert.doesNotMatch(h, /HLD is done/)
+    assert.match(html('starting', { codeParts, submitted: true }), /data-testid="verdict-message">The design passed\. HLD is done\.</)
     assert.doesNotMatch(h, /Design judged without code|data-testid="described"|code still to write/)
   }
 })
