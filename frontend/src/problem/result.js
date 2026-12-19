@@ -24,6 +24,26 @@ export const toneOf = (verdict) => TONES[verdict] || 'muted'
 
 export const STAGES = ['Compile', 'Wiring', 'Correctness', 'Scale']
 
+// ---- the goal a failed design breaks (K4) ----
+
+// Why the goals in words: "Design Error" or "Doesn't Scale" names what went wrong, not what the design was asked to do; one line under it ties the verdict to
+// the requirement, so the reader knows what "fixed" looks like before reading the details
+export const GOALS = Object.freeze({
+  wiring: 'Every function needs a path from its caller through a server to a store',
+  scale: 'The design must hold 2x the peak',
+  fault: 'The design must keep working when one part fails',
+})
+
+// The goal line for a failed HLD (design-only) result, or null. Chosen by where it failed: Not Fault Tolerant is a failure test (its stage is also 'scale', so
+// the verdict decides), any other scale failure is load, and the design/wiring/canvas stages are the path rule. A passed or code-judged result gets none.
+export const goalOf = (result) => {
+  if (!result || !result.hld || result.verdict === 'Design Accepted' || result.verdict === 'Accepted') return null
+  if (result.verdict === 'Not Fault Tolerant') return GOALS.fault
+  if (result.verdict === "Doesn't Scale" || result.stage === 'scale') return GOALS.scale
+  if (result.verdict === 'Design Error' || ['design', 'wiring', 'canvas'].includes(result.stage)) return GOALS.wiring
+  return null
+}
+
 // The stage row: for each stage, 'pass', 'fail' or 'none' (not reached, or not judged). Read from the verdict and the stage the judge stopped at (JUDGE.md 7.1).
 export const stagesOf = (result) => {
   const none = ['none', 'none', 'none', 'none']

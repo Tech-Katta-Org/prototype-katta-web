@@ -129,7 +129,8 @@ disclaimer shown in the footer line).
      the first tap or scroll.
 2. **The canvas glimpse:** a still, framed copy of the problem page (top bar, the three panels, a Wrong Answer in the
    console) with the 3D canvas live inside it (a second small scene) and a flat HTML version beneath for 2D. Any tap
-   opens `/problems/order-status-updates`.
+   opens `/problems/order-status-updates`. Its difficulty chip is that problem's own ("Easy", K11), spelled as every page spells a difficulty
+   (`difficultyLabel`); a test compares it with the API's content.
 3. **What's inside:** three cards with the real counts from `GET /v1/site` `counts`: articles by section, problems by
    difficulty, and "Run in your browser, Submit on the server".
 4. **Free while in beta:** Sign in with Google (or, signed in, "Go to your dashboard →"), "Solve your first problem".
@@ -437,6 +438,11 @@ They are listed in Settings.
 
 ### 4.4 Design panel: canvas and files
 
+- **The problem kit (K1, `problem/kit.js`):** the starting design is not an empty canvas but one Client per caller of the judge file's functions, each
+  already set to that caller's role ("Customer app", "Courier app"), in a column on the left with the camera aimed to their right, so new parts land there.
+  It is laid only on a starting design (no parts, groups, arrows, files or notes), once per opened workspace and again after Start over, as an app move that
+  is not saved or undoable until the reader's first real edit. The Solution tab treats a canvas that is still the kit (moved or not) as the starting design.
+
 - **Tabs like an editor's:** **Canvas** is always first and can't be closed. Each opened part file is a tab after it,
   with × to close, a dot when it has unsaved changes, and a red dot when it has a compile error.
 - **Toolbar** (LeetCode's editor bar is the language on the left, then Note, Format `{ }` and Reset `↺` as icons on
@@ -491,8 +497,8 @@ amber when busy, a green halo when healthy).
 
 A cloud service draws as its block (AWS ElastiCache draws as a cache), with the service's name on its label.
 
-- **Labels** are HTML pills over the canvas (crisp at any zoom), as on tech.katta.cc: the part's label, or else the
-  component's title. Two copies of one service show as two models with one label "order_service ×2".
+- **Labels** are HTML pills over the canvas (crisp at any zoom), as on tech.katta.cc: the part's label, else for a Client
+  whose role is chosen the role's title (K1, `titleOf`'s `roles`), else the component's title; the 2D boxes use the same name. Two copies of one service show as two models with one label "order_service ×2".
 - **Thumbnails** for the sidebar are rendered once per kind from the same models and cached, as
   tech-katta-web's `lab/thumb.jsx` does.
 
@@ -526,6 +532,7 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
 
 ### 5.5 Overlays
 
+- **Code left tags** show only with the reader's "Code each part" setting on (K3, §8); off by default, the page is design-first.
 - **Run results on the canvas:** after a Run, the part that failed glows coral and its arrows show the call that
   failed. The overlay clears on the next edit, as the simulator overlay does today.
 - **Missing arrow:** after a Run with a Wiring Error, the arrow that is not there is drawn as a dashed coral line, in 2D and in 3D (`world.js`'s overlay, apart
@@ -631,6 +638,12 @@ script from the API checkout at `.api-ref`; `npm run dev`, `build` and `build:re
   core does not return traces, so the Run worker records them (`src/judge/traces.js`) and adds `result.traces`; a Submit
   never has them.
 - **Hints** (judge step 3) under the verdict, folded.
+- **Plain names (K2, `problem/names.js`):** every text of a result (the verdict message, errors, hints, failure messages, the parts still to code) is shown with
+  part ids replaced by the part's canvas name and caller ids by the caller's title, at display time; the judge is unchanged. An error about exactly one part
+  is itself a button that selects that part.
+- **The goal (K4, `goalOf` in `result.js`):** under a failed design verdict, one line names the requirement it breaks: the path rule for a Design Error, "hold
+  2x the peak" for Doesn't Scale, "keep working when one part fails" for Not Fault Tolerant.
+- **Parts still to code** of a design result are listed only with "Code each part" on (K3).
 
 ### 7.3 Submit (on the server)
 
@@ -680,6 +693,7 @@ Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling o
   - editor keys (default or Vim);
   - the timer on or off;
   - 3D quality (auto, or one of tech.katta.cc's levels);
+  - **Code each part** (K3), off by default: off, the judge checks the design alone and no part carries a "Code left" tag or a to-code list; on brings both back;
   - the shortcut list.
   
   They're kept in `localStorage` (`tk-settings`).

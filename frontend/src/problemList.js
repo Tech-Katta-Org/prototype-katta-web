@@ -5,6 +5,8 @@ import { normalise, queryWords } from './canvas/search.js'
 // Why 20: a screen of rows a reader can scan without scrolling forever, and few enough that the DOM stays small however long the list grows
 export const PAGE_SIZE = 20
 export const DIFFICULTIES = Object.freeze([['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']])
+// "Easy" for easy: the one spelling every page shows (K11: the landing said "Medium" and the problem page "easy" for the same problem). An unknown value is shown as it is.
+export const difficultyLabel = (d) => (DIFFICULTIES.find(([k]) => k === d) || [d, d])[1]
 export const STATUSES = Object.freeze([['todo', 'Todo'], ['attempted', 'Attempted'], ['solved', 'Solved']])
 // the first entry is the default, so a bare /problems is the list in number order
 export const SORTS = Object.freeze([

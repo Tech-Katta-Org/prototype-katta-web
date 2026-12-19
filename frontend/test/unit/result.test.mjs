@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clipLog, failedRow, fieldLines, isUnexpectedUserError, lastPlace, drawnOverlay, overlayOf, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from '../../src/problem/result.js'
+import { GOALS, goalOf, clipLog, failedRow, fieldLines, isUnexpectedUserError, lastPlace, drawnOverlay, overlayOf, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from '../../src/problem/result.js'
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/judge-order-status.json', import.meta.url), 'utf8'))
 const caseOf = (id) => fixture.cases.find((c) => c.id === id)
@@ -150,4 +150,15 @@ test('traffic colours follow the load bands and ignore the verdict flags', () =>
   assert.equal(drawnOverlay(o, false), o)
   assert.equal(drawnOverlay(null, true), null)
   assert.equal(drawnOverlay({ nodes: {}, traffic: null }, true).traffic, null)
+})
+
+// Intent (K4): a failed design verdict says which requirement it breaks, chosen by where it failed; a pass or a code-judged result says nothing extra
+test('goalOf names the requirement a failed design breaks', () => {
+  assert.equal(goalOf({ hld: true, verdict: 'Design Error', stage: 'design' }), GOALS.wiring)
+  assert.equal(goalOf({ hld: true, verdict: "Doesn't Scale", stage: 'scale' }), GOALS.scale)
+  assert.equal(goalOf({ hld: true, verdict: 'Not Fault Tolerant', stage: 'scale' }), GOALS.fault)
+  assert.equal(goalOf({ hld: true, verdict: 'Design Accepted', stage: 'scale' }), null)
+  assert.equal(goalOf({ verdict: "Doesn't Scale", stage: 'scale' }), null, 'only the design judge')
+  assert.equal(goalOf({ hld: true, verdict: 'Judge Error', stage: 'judge' }), null)
+  assert.equal(goalOf(null), null)
 })

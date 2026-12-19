@@ -118,6 +118,22 @@ test('same-named parts share one label with a count', () => {
   assert.equal(labels.n1[2], 'client')
 })
 
+// why (K1): a Client whose role was chosen and that has no label shows the role's title in 3D labels and names, two Clients with two roles are two pills,
+// and a label the reader typed still wins
+test('a Client with a role is named after its role', () => {
+  const roles = new Map([['customer_app', 'Customer app'], ['courier_app', 'Courier app']])
+  let d = ops.addNode(ops.emptyDoc(), 'client', [0, 0]).doc
+  d = ops.addNode(d, 'client', [0, 6]).doc
+  d = ops.setNodeApp(d, 'n1', 'customer_app').doc
+  d = ops.setNodeApp(d, 'n2', 'courier_app').doc
+  const labels = sc.toLabels(d, catalog, null, null, roles)
+  assert.equal(labels.n1[2], 'Customer app')
+  assert.equal(labels.n2[2], 'Courier app')
+  assert.equal(sc.toSystem(d, catalog, roles).parts.n1.name, 'Customer app')
+  assert.equal(sc.titleOf(ops.setNodeLabel(d, 'n1', 'Phones').doc.nodes[0], catalog, roles), 'Phones')
+  assert.equal(sc.toLabels(d, catalog, null).n1[2], 'client ×2', 'without the roles it is as before')
+})
+
 // why: the 3D pill carries the "Code left" tag (#143) as a fourth entry, only when true, and a merged "×2" pill shows it if any copy still has code to write
 test('labels mark parts whose code is still to write', () => {
   let d = design()

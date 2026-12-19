@@ -8,7 +8,7 @@ import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, nodeAt, panBy, pxPerUnit,
 import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { pinchStep } from '../canvas/gestures.js'
-import { kindOfComponent } from '../canvas/scene3d.js'
+import { kindOfComponent, titleOf } from '../canvas/scene3d.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
 import { ConnectHandles } from './ConnectHandles.jsx'
@@ -44,7 +44,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch, codeLeft }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch, codeLeft, roles }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -402,8 +402,10 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             const comp = catalog.byId.get(n.component)
             const sim = run && run.nodes[n.id]
             const client = run && run.clients[n.id]
-            const title = n.label || (comp ? comp.title : n.component)
-            const sub = n.label ? (comp ? comp.title : n.component) : comp && comp.provider ? catalog.providerTitle.get(comp.provider) : ''
+            // the same name as the 3D label (a Client with a role shows the role's title), so the two views never disagree
+            const title = titleOf(n, catalog, roles)
+            const named = title !== (comp ? comp.title : n.component)
+            const sub = named ? (comp ? comp.title : n.component) : comp && comp.provider ? catalog.providerTitle.get(comp.provider) : ''
             let line3 = ''
             if (client) line3 = `read ${ms(client.readMs)} · write ${ms(client.writeMs)}`
             else if (sim) line3 = `${pct(sim.utilisation)}${sim.instances ? ` · ×${sim.instances}` : ''}`

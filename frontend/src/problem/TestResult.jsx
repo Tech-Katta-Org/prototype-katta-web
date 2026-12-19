@@ -7,7 +7,8 @@ import { Trace } from './Trace.jsx'
 import { metricTests } from './metrics.js'
 import { hiddenSummary } from './submit.js'
 import { traceTests } from './trace.js'
-import { GROUPS, STAGES, clipLog, failedRow, fieldLines, groupOf, groupedRows, hasGenericTests, isUnexpectedUserError, percent, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from './result.js'
+import { GROUPS, STAGES, clipLog, failedRow, fieldLines, goalOf, groupOf, groupedRows, hasGenericTests, isUnexpectedUserError, percent, placeOf, scaleBlocks, stagesOf, toneOf, visibleRows } from './result.js'
+import { nameTable, partNames, partsOf, plainText } from './names.js'
 
 const MARK = { pass: '✓', fail: '✗', none: '·' }
 const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -57,7 +58,7 @@ const Call = ({ input }) => {
 }
 
 // the failed visible test: the step and its call, then the judge's wording or the two sides, the log and the traceback
-const FailedTest = ({ row, onOpenFile, files }) => {
+const FailedTest = ({ row, onOpenFile, files, say }) => {
   const f = row.failure
   const trace = (f && f.error && f.error.traceback) || []
   const at = f ? placeOf(f.at) : null
@@ -70,7 +71,7 @@ const FailedTest = ({ row, onOpenFile, files }) => {
           Step {f.step}: <Call input={f.input} />
         </p>
       )}
-      {row.message && <p className="msg">{row.message}</p>}
+      {row.message && <p className="msg">{say(row.message)}</p>}
       {f && !userError && f.got !== undefined && f.expected !== undefined && (
         <div className="sides">
           <Side title="Output" value={f.got} other={f.expected} />
@@ -97,18 +98,27 @@ const FailedTest = ({ row, onOpenFile, files }) => {
   )
 }
 
-// every error of a Compile or Wiring Error, each with its file and line and the parts it is about
-const ErrorList = ({ errors, nodeIds, nameOf, onOpenFile, onSelect, files }) => (
+// every error of a Compile, Wiring or Design Error, each with its file and line and the parts it is about, in the reader's names (`say`, K2).
+// An error about exactly one part that is still on the canvas is itself the button that selects it (K2): the sentence says what to fix, a click shows where.
+const ErrorList = ({ errors, nodeIds, nameOf, onOpenFile, onSelect, files, say }) => (
   <ul className="errlist" data-testid="error-list">
-    {errors.map((e, i) => (
-      <li key={i}>
-        <span className="msg">{e.message}</span>{' '}
-        {e.file && <Where file={e.file} line={e.line} onOpenFile={onOpenFile} files={files} />}{' '}
-        {(e.parts || []).filter(Boolean).map((id) => (
-          <PartLink key={id} id={id} label={nameOf(id)} nodeIds={nodeIds} onSelect={onSelect} />
-        ))}
-      </li>
-    ))}
+    {errors.map((e, i) => {
+      const parts = partsOf(e)
+      const one = parts.length === 1 && nodeIds.has(parts[0]) ? parts[0] : null
+      return (
+        <li key={i}>
+          {one ? (
+            <button type="button" className="loc msg" data-testid="error-select" onClick={() => onSelect({ type: 'node', id: one })}>{say(e.message)}</button>
+          ) : (
+            <span className="msg">{say(e.message)}</span>
+          )}{' '}
+          {e.file && <Where file={e.file} line={e.line} onOpenFile={onOpenFile} files={files} />}{' '}
+          {!one && parts.map((id) => (
+            <PartLink key={id} id={id} label={nameOf(id)} nodeIds={nodeIds} onSelect={onSelect} />
+          ))}
+        </li>
+      )
+    })}
   </ul>
 )
 
@@ -122,7 +132,7 @@ const FnLine = ({ f, bands }) => (
 
 // the figures of the scale stage. Run shows them exactly and says they are an estimate (Submit shows bands); a result in bands shows the bands only.
 // `group` shows only that group's tests (the grouped layout, JUDGE.md 8.9) and `note` says whether to print the estimate line (once, not in every group)
-const Scale = ({ result, nameOf, group = null, note = true }) => {
+const Scale = ({ result, nameOf, group = null, note = true, say = (t) => t }) => {
   const { scale } = result
   const all = scaleBlocks(result, group)
   // Why hidden scale tests are set apart: a Submit shows only their title, status and band message (JUDGE.md 8.6), so they have no parts, no headroom and no first part to break
@@ -132,7 +142,7 @@ const Scale = ({ result, nameOf, group = null, note = true }) => {
   const hiddenTests = [...all.load, ...all.stress, ...all.failure].filter((t) => t.hidden)
   if (!scale || (!load.length && !stress.length && !failure.length && !hiddenTests.length)) return null
   // the part that breaks first: the stress test's own, else the name the stored score keeps for it
-  const firstBreak = (t) => (t.firstToBreak ? `${t.firstToBreak.name || t.firstToBreak.part}${t.firstToBreak.side ? ` (${t.firstToBreak.side})` : ''}` : (scale.score && scale.score.bottleneck) || '')
+  const firstBreak = (t) => (t.firstToBreak ? `${say(t.firstToBreak.name || t.firstToBreak.part)}${t.firstToBreak.side ? ` (${t.firstToBreak.side})` : ''}` : (scale.score && scale.score.bottleneck) || '')
   return (
     <section className="scale" data-testid="scale">
       <h4>Scale</h4>
@@ -163,13 +173,13 @@ const Scale = ({ result, nameOf, group = null, note = true }) => {
       {failure.map((t) => (
         <p key={t.id} className="small">
           {t.title}: <span className={t.status === 'passed' ? 'ok-text' : 'bad-text'}>{t.status}</span>
-          {t.status === 'failed' && t.message ? ` (${t.message})` : ''}
+          {t.status === 'failed' && t.message ? ` (${say(t.message)})` : ''}
         </p>
       ))}
       {hiddenTests.map((t) => (
         <p key={t.id} className="small" data-testid="hidden-scale">
           Hidden test {t.title}: <span className={t.status === 'passed' ? 'ok-text' : 'bad-text'}>{t.status}</span>
-          {t.status === 'failed' && t.message ? ` (${t.message})` : ''}
+          {t.status === 'failed' && t.message ? ` (${say(t.message)})` : ''}
         </p>
       ))}
     </section>
@@ -211,7 +221,7 @@ const SubTabs = ({ tabs, active, onPick }) => {
 }
 
 // The part of the console that belongs to a finished result. Why its own component: the sub-tab choice is state, and the early returns above it must not change the order of hooks.
-const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog }) => {
+const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog, roles, codeParts }) => {
   const [sub, setSub] = useState('summary')
   const tone = toneOf(result.verdict)
   const stages = stagesOf(result)
@@ -219,10 +229,12 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
   const hidden = submitted ? hiddenSummary(result) : null
   const failed = failedRow(result)
   const nodeIds = new Set(doc.nodes.map((n) => n.id))
-  const nameOf = (id) => {
-    const n = doc.nodes.find((x) => x.id === id)
-    return n ? n.label || n.id : id
-  }
+  // the parts' canvas names and the swap of ids for names in every text below (K2, names.js)
+  const names = useMemo(() => partNames(doc, catalog, roles), [doc, catalog, roles])
+  const table = useMemo(() => nameTable(names, roles), [names, roles])
+  const nameOf = (id) => names.get(id) || id
+  const say = (text) => plainText(text, table)
+  const goal = goalOf(result)
   const filePaths = Object.keys(files.files || {})
   const shownErrors = result.verdict === 'Compile Error' || result.verdict === 'Wiring Error' || result.verdict === 'Design Error' ? result.errors || [] : []
   const hints = result.hints || []
@@ -234,7 +246,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
     const n = doc.nodes.find((x) => x.id === id)
     return n && catalog ? catalog.roleOf(n.component) : null
   }, [doc, catalog])
-  const stems = useMemo(() => new Map(doc.nodes.filter((n) => typeof n.file === 'string').map((n) => [n.file.replace(/\.py$/, ''), n.label || n.id])), [doc])
+  const stems = useMemo(() => new Map(doc.nodes.filter((n) => typeof n.file === 'string').map((n) => [n.file.replace(/\.py$/, ''), names.get(n.id) || n.id])), [doc, names])
   const metricTabs = useMemo(() => { const m = metricTests(result); return m.withSeries.length > 0 || m.hiddenTitles.length > 0 }, [result])
   const traceTab = useMemo(() => traceTests(result).length > 0, [result])
   const tabs = [{ id: 'summary', title: 'Summary' }, ...(metricTabs ? [{ id: 'metrics', title: 'Metrics' }] : []), ...(traceTab && !submitted ? [{ id: 'trace', title: 'Trace' }] : [])]
@@ -247,6 +259,8 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
         <h3 data-testid="verdict">{result.verdict}</h3>
         {result.total > 0 && <span className="count">{result.passed} / {result.total} {submitted ? 'visible tests' : 'tests'}</span>}
       </header>
+      {/* K4: the requirement a failed design breaks, in the problem's own goal words */}
+      {goal && <p className="small goal" data-testid="goal">{goal}</p>}
       {tabs.length > 1 && <SubTabs tabs={tabs} active={view} onPick={setSub} />}
       {view === 'metrics' && (
         <div role="tabpanel" id="rsubpane-metrics" aria-labelledby="rsub-metrics"><Metrics result={result} roleOf={roleOf} /></div>
@@ -261,7 +275,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
               <span aria-hidden="true">{hidden.kind === 'passed' ? '✓' : hidden.kind === 'failed' ? '✗' : '·'}</span> {hidden.text}
             </p>
           )}
-          {result.message && <p className="msg" data-testid="verdict-message">{result.message}</p>}
+          {result.message && <p className="msg" data-testid="verdict-message">{say(result.message)}</p>}
           <ol className="stages" aria-label="Stages">
             {STAGES.map((name, i) => (
               <li key={name} className={`st-${stages[i]}`}>
@@ -271,21 +285,22 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
             ))}
           </ol>
 
-          {/* the parts whose code is still to write: an HLD result's toCode (JUDGE.md 5.7), or an older stored Design Checked's described list */}
-          {(result.verdict === 'Design Checked' || (result.hld && (result.toCode || []).length > 0)) && (
+          {/* the parts whose code is still to write: an HLD result's toCode (JUDGE.md 5.7), or an older stored Design Checked's described list. Only with
+              "Code each part" on (K3): a design-first reader is not handed a to-do list of code they did not ask to write */}
+          {codeParts && (result.verdict === 'Design Checked' || (result.hld && (result.toCode || []).length > 0)) && (
             <section data-testid="described">
               <p className="small">{result.hld ? 'Design judged without code. Parts still to code:' : 'Parts still to code:'}</p>
               <ul className="errlist">
                 {(result.hld ? result.toCode || [] : result.described || []).map((d) => (
-                  <li key={d.part}><PartLink id={d.part} label={d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
+                  <li key={d.part}><PartLink id={d.part} label={names.has(d.part) ? nameOf(d.part) : d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
                 ))}
               </ul>
             </section>
           )}
 
-          {shownErrors.length > 0 && <ErrorList errors={shownErrors} nodeIds={nodeIds} nameOf={nameOf} onOpenFile={onOpenFile} onSelect={onSelect} files={filePaths} />}
+          {shownErrors.length > 0 && <ErrorList errors={shownErrors} nodeIds={nodeIds} nameOf={nameOf} onOpenFile={onOpenFile} onSelect={onSelect} files={filePaths} say={say} />}
 
-          {failed && <FailedTest row={failed} onOpenFile={onOpenFile} files={filePaths} />}
+          {failed && <FailedTest row={failed} onOpenFile={onOpenFile} files={filePaths} say={say} />}
 
           {grouped ? (
             <>
@@ -298,7 +313,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
                   <section key={g.id} className={`tgroup tgroup-${g.id}`} data-testid={`group-${g.id}`} aria-label={`${g.title} tests`}>
                     <h4 className="tgroup-title">{g.title} tests</h4>
                     {byGroup[g.id].length > 0 && <TestList rows={byGroup[g.id]} />}
-                    <Scale result={result} nameOf={nameOf} group={g.id} note={false} />
+                    <Scale result={result} nameOf={nameOf} group={g.id} note={false} say={say} />
                   </section>
                 )
               })}
@@ -306,7 +321,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
           ) : (
             <>
               {rows.length > 0 && <TestList rows={rows} />}
-              <Scale result={result} nameOf={nameOf} />
+              <Scale result={result} nameOf={nameOf} say={say} />
             </>
           )}
 
@@ -316,7 +331,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
               <ul className="errlist">
                 {hints.map((h, i) => (
                   <li key={i}>
-                    {h.message}{' '}
+                    {say(h.message)}{' '}
                     {h.file && <Where file={h.file} line={h.line} onOpenFile={onOpenFile} files={filePaths} />}
                   </li>
                 ))}
@@ -332,10 +347,12 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
 // `submitted` is the Result tab's reading of a stored submission (FRONTEND.md 7.3): the same layout as a Run, but the hidden tests are one line (all passed, the first failed
 // title, or not run) instead of rows, the count says "visible", and the figures are bands. Nothing here reads a hidden test's message: the server sends none (JUDGE.md 7.2).
 // `catalog` (optional) gives the parts' roles, so the Metrics charts use each part's canvas colour; without it every part is the neutral one.
-export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null }) => {
+// `roles` (optional, client id -> title) names the callers and role-set Clients in the texts (K2). `codeParts` is the reader's "Code each part" (K3); it
+// defaults to on so a caller that does not pass it keeps the list of parts still to code, as before the setting.
+export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null, roles = null, codeParts = true }) => {
   if (run.phase === 'idle') return null
   if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}% <span className="small">(downloaded once, then kept for next time)</span></p></div>
   if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
   if (run.phase === 'error') return <div className="result"><p className="error" role="alert">{runErrorText(run.error)}</p></div>
-  return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} />
+  return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} roles={roles} codeParts={codeParts} />
 }
