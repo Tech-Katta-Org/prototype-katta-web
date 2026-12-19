@@ -8,12 +8,13 @@ const MARK = { met: '✓', unmet: '✗', unchecked: '○' }
 const WORD = { met: 'Met', unmet: 'Not met', unchecked: 'Not checked yet' }
 
 // `onPart(id)` selects a part on the canvas, `onResult()` opens the latest result; a row's link uses whichever the row points at
-export const Goals = ({ rows, onPart, onResult }) => {
+// `note`: the label of a what-if Run (K7) whose result the rows show, so a measured row is never read as a normal Run's
+export const Goals = ({ rows, onPart, onResult, note = null }) => {
   if (!rows || rows.length === 0) return null
   const met = rows.filter((r) => r.state === MET).length
   return (
     <details className="goals fold-row" open data-testid="goals">
-      <summary>Goals <span className="muted small">{met} of {rows.length} met</span></summary>
+      <summary>Goals <span className="muted small">{met} of {rows.length} met</span>{note && <span className="what-if-note small"> · {note}</span>}</summary>
       <ul className="goals-list">
         {rows.map((r) => (
           <li key={r.id} className={`goal goal-${r.state}`} data-state={r.state}>

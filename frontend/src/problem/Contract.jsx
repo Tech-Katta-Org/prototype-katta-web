@@ -2,6 +2,7 @@
 // calls the function, how much of the traffic it takes and the latency it is held to. A function no service file defines yet is
 // red (and says so in words, since colour alone is not enough); it turns normal as soon as a file defines it. The check reads
 // the files in the browser, so it follows the typing and needs no run.
+import { Fragment } from 'react'
 import { contractStatus } from './files.js'
 
 // K5: `paths` are the live path rows (pathCheck.js functionPaths, by function name); hovering a row lights its route on the canvas (`onHover` gets the row, then
@@ -20,13 +21,19 @@ export const Contract = ({ judge, files, servicePaths, paths = [], onHover, onSt
       <p className="muted small">Write each function in a service file. A red one is not defined yet.{showPath ? ' Path checks the canvas as you draw: hover a row to see its route.' : ''}</p>
       <table className="contract">
         <thead>
-          <tr><th>Function</th><th>Called by</th><th>Traffic</th><th>Target</th>{showPath && <th>Path</th>}</tr>
+          <tr><th>Function</th><th>Called by</th><th>Traffic</th><th>Target</th></tr>
         </thead>
         <tbody>
           {rows.map((fn) => {
             const p = pathOf.get(fn.name)
+            // Why the Path sits on its own full-width row under the function, not in a fifth column: a route like "Web app → API gateway →
+            // Orders service → orders_db" made the panel scroll sideways at its default 38% width; a row spanning the table lets it wrap.
+            // Hovering either row lights the route, so the pair still reads as one function.
+            const rowHover = p ? hover(p) : {}
+            const cls = fn.defined ? '' : 'missing'
             return (
-            <tr key={fn.name} className={fn.defined ? '' : 'missing'} data-defined={fn.defined ? 'yes' : 'no'} {...(p ? hover(p) : {})}>
+            <Fragment key={fn.name}>
+            <tr className={`${cls}${showPath ? ' has-path' : ''}`} data-defined={fn.defined ? 'yes' : 'no'} {...rowHover}>
               <td>
                 <code>{fn.name}({(fn.params || []).join(', ')})</code>
                 {fn.returns && <div className="muted small">returns {fn.returns}</div>}
@@ -35,8 +42,15 @@ export const Contract = ({ judge, files, servicePaths, paths = [], onHover, onSt
               <td>{clientTitle.get(fn.client) || fn.client}</td>
               <td>{Math.round(fn.share * 100)}%</td>
               <td>{fn.latencyMs} ms</td>
-              {showPath && <td className={`path-cell ${p && p.ok ? 'path-ok' : 'path-bad'}`} data-testid="path-cell">{p && <PathCell p={p} onHover={onHover} onStop={onStop} />}</td>}
             </tr>
+            {showPath && (
+              <tr className={`path-row ${cls}`} {...rowHover}>
+                <td colSpan={4} className={`path-cell ${p && p.ok ? 'path-ok' : 'path-bad'}`} data-testid="path-cell">
+                  <span className="path-label">Path </span>{p && <PathCell p={p} onHover={onHover} onStop={onStop} />}
+                </td>
+              </tr>
+            )}
+            </Fragment>
             )
           })}
         </tbody>

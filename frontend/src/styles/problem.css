@@ -354,7 +354,15 @@
 .contract .missing { color: var(--alert); }
 .contract .missing code { color: var(--alert); }
 /* K5 Path column: a ✓ route in the page's ink, a ✗ reason in the alert colour (with words, never colour alone); the hovered row's route lights on the canvas */
-.contract .path-cell { font-size: 0.75rem; min-width: 12rem; }
+.contract { table-layout: fixed; }
+.contract th:first-child { width: 40%; }
+/* why: the Path is a full-width row under its function (no fifth column), so the route wraps instead of making the panel scroll sideways */
+.contract code { overflow-wrap: anywhere; }
+.contract td { overflow-wrap: anywhere; }
+.contract tr.has-path td { border-bottom: 0; padding-bottom: 0.125rem; }
+.contract .path-cell { font-size: 0.75rem; padding-top: 0; }
+.contract .path-label { color: var(--ink-3); font-weight: 600; }
+.contract .path-stop { white-space: normal; overflow-wrap: anywhere; }
 .contract .path-ok { color: var(--ok); }
 .contract .path-ok > span { color: var(--ink-2); }
 .contract .path-bad, .contract .path-bad .path-stop { color: var(--alert); font-family: inherit; text-align: left; }
@@ -513,3 +521,19 @@
   .solution-stage { height: 18rem; }
   .solution-code { height: 18rem; }
 }
+
+/* K7 what-if controls: one wrapping row above the console's result, so it fits a narrow console without sideways scroll */
+.what-if { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.375rem 0; margin-bottom: 0.5rem; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
+.what-if-title { font-weight: 600; color: var(--ink-2); }
+.what-if .chip { cursor: pointer; font: inherit; font-size: 0.75rem; color: var(--ink-2); }
+.what-if .chip.on { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); color: var(--ink); }
+.what-if select { font: inherit; font-size: 0.75rem; max-width: 12rem; }
+/* why a tinted banner: a what-if result must never be read as a normal Run */
+.what-if-label { margin: 0 0 0.5rem; padding: 0.25rem 0.5rem; border-left: 0.1875rem solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); font-size: 0.8125rem; }
+.what-if-note { color: var(--accent); }
+
+/* K8 Estimate: folded under the Goals; the over and busy rows are coloured and say so in words */
+.estimate { margin-bottom: 0.5rem; }
+.estimate-list { list-style: none; margin: 0.375rem 0; padding: 0; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.estimate-overloaded { color: var(--alert); }
+.estimate-hot { color: var(--warn, var(--alert)); }
