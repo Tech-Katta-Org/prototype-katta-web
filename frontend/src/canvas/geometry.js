@@ -44,7 +44,9 @@ export const panBy = (view, dxPx, dyPx) => {
 }
 
 // A camera that shows everything (used when a canvas has no saved view yet, and not stored until the person moves it).
-export const fitView = (doc, size) => {
+// `scale`: the page's scale (uiScale). Why: pxPerUnit draws every unit `scale` times bigger on a wide screen, so a fit that left it out framed the drawing too
+// close there and cut off its outer columns.
+export const fitView = (doc, size, scale = uiScale()) => {
   const boxes = []
   for (const n of doc.nodes) boxes.push([n.pos[0] - NODE_W / 2, n.pos[2] - NODE_H / 2, n.pos[0] + NODE_W / 2, n.pos[2] + NODE_H / 2])
   for (const g of doc.groups) boxes.push([g.pos[0] - g.size[0] / 2, g.pos[2] - g.size[1] / 2, g.pos[0] + g.size[0] / 2, g.pos[2] + g.size[1] / 2])
@@ -55,7 +57,7 @@ export const fitView = (doc, size) => {
   const maxZ = Math.max(...boxes.map((b) => b[3]))
   // 10 % margin; the scale that fits both axes, but never closer than the default (a larger distance is farther away) so one part is not blown up
   const s = Math.min(size.w / ((maxX - minX) * 1.1 || 1), size.h / ((maxZ - minZ) * 1.1 || 1))
-  const dist = Math.max(clampDist(PX_AT_DIST_1 / s), DEFAULT_VIEW.dist)
+  const dist = Math.max(clampDist((PX_AT_DIST_1 * scale) / s), DEFAULT_VIEW.dist)
   return { ...DEFAULT_VIEW, dist, target: [(minX + maxX) / 2, 0, (minZ + maxZ) / 2] }
 }
 

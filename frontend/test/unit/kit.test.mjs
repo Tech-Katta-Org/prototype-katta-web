@@ -6,10 +6,11 @@ import { createRequire } from 'node:module'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
+import { NODE_H, NODE_W, fitView } from '../../src/canvas/geometry.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { emptyFiles } from '../../src/problem/files.js'
 import { designDiffers } from '../../src/problem/solution.js'
-import { KIT_COL, KIT_X, TRAFFIC_PROPS, callersOf, cardProps, isKit, kitDoc, roleTitles, shouldSeed } from '../../src/problem/kit.js'
+import { KIT_COL, KIT_LANE, KIT_X, TRAFFIC_PROPS, callersOf, cardProps, isKit, kitDoc, kitNeeds, roleTitles, shouldSeed } from '../../src/problem/kit.js'
 import { API_DIR, fixtureCatalog as cat, fixtureData, skipNoApi } from '../helpers.mjs'
 
 const judge = JSON.parse(readFileSync(new URL('../fixtures/judge-order-status.json', import.meta.url), 'utf8')).judge
@@ -66,6 +67,74 @@ test('kitDoc wires the baseline left to right', () => {
   assert.equal(kitDoc(judge, cat).edges.length, 0)
 })
 
+// The fixture catalog plus every block the kit can lay (the chain and the background lane), for the lane's layout without the API checkout
+const laneCat = buildCatalog({
+  ...fixtureData,
+  components: [
+    ...fixtureData.components,
+    generic('load-balancer', 'Load balancer', 'proxy'), generic('server', 'Server', 'compute'), generic('sql-database', 'SQL database', 'store'),
+    generic('queue', 'Queue', 'queue'), generic('worker', 'Background worker', 'compute'), generic('external-service', 'External service', 'sink'),
+  ],
+})
+
+// Intent: the lane's needs come from the judge file's profiles (and the judge core's defaults), so no problem is special-cased
+test('kitNeeds reads what the functions and the queue handler reach', () => {
+  assert.deepEqual(kitNeeds(judge), { server: { store: true, topic: true, sink: false }, handler: { store: true, topic: false, sink: true } })
+  // no profile: a function with a hit ratio reads, the rest write; nothing publishes, so no handler
+  assert.deepEqual(kitNeeds({ functions: [{ client: 'a', hitRatio: 0.9 }, { client: 'a' }] }), { server: { store: true, topic: false, sink: false }, handler: null })
+  // a publish with no hldHandler gets the judge core's default handler (one write)
+  assert.deepEqual(kitNeeds({ functions: [{ client: 'a', hld: { publish: 1 } }] }).handler, { store: true, topic: false, sink: false })
+  assert.deepEqual(kitNeeds(null), { server: { store: false, topic: false, sink: false }, handler: null })
+})
+
+// Intent: a judge file that queues work gets Server -> Queue -> Background worker -> Database, the queue under the server and the worker under the database,
+// and an outside service at the lane's end wired from whoever calls out; a handler that publishes gets an arrow back to the queue
+test('kitDoc lays the background lane the judge file needs', () => {
+  const kit = kitDoc(judge, laneCat)
+  const of = (c) => kit.nodes.find((n) => n.component === c)
+  const [server, db, queue, worker, ext] = ['server', 'sql-database', 'queue', 'worker', 'external-service'].map(of)
+  assert.ok(queue && worker && ext)
+  assert.deepEqual([queue.pos[0], queue.pos[2]], [server.pos[0], KIT_LANE], 'queue right below the server')
+  assert.deepEqual([worker.pos[0], worker.pos[2]], [db.pos[0], KIT_LANE], 'worker right below the database')
+  assert.deepEqual([ext.pos[0], ext.pos[2]], [db.pos[0] + KIT_COL, KIT_LANE], 'outside service at the lane end')
+  const arrows = new Set(kit.edges.map((e) => `${e.from}>${e.to}`))
+  for (const [a, b] of [[server, queue], [queue, worker], [worker, db], [worker, ext]]) assert.ok(arrows.has(`${a.id}>${b.id}`), `${a.component} -> ${b.component}`)
+  assert.equal(arrows.has(`${worker.id}>${queue.id}`), false, 'this handler publishes nothing')
+  const pub = kitDoc({ ...judge, hldHandler: { write: 1, publish: 1 } }, laneCat)
+  const w2 = pub.nodes.find((n) => n.component === 'worker')
+  const q2 = pub.nodes.find((n) => n.component === 'queue')
+  assert.ok(pub.edges.some((e) => e.from === w2.id && e.to === q2.id), 'a publishing handler puts work back on the queue')
+  // nothing queued: no lane; an outside call from the functions alone puts the outside service under the database, wired from the server
+  const plain = kitDoc({ ...judge, functions: judge.functions.map((f) => ({ ...f, hld: { read: 1 } })) }, laneCat)
+  assert.equal(plain.nodes.some((n) => ['queue', 'worker', 'external-service'].includes(n.component)), false)
+  const out = kitDoc({ ...judge, functions: [{ ...judge.functions[0], hld: { read: 1, external: 1 } }] }, laneCat)
+  const s3 = out.nodes.find((n) => n.component === 'server')
+  const e3 = out.nodes.find((n) => n.component === 'external-service')
+  assert.deepEqual([e3.pos[0], e3.pos[2]], [out.nodes.find((n) => n.component === 'sql-database').pos[0], KIT_LANE])
+  assert.ok(out.edges.some((e) => e.from === s3.id && e.to === e3.id))
+  // a catalog with a queue but no worker lays neither (a queue nothing reads is a Design Error of its own)
+  const noWorker = buildCatalog({ ...fixtureData, components: [...fixtureData.components, generic('server', 'Server', 'compute'), generic('queue', 'Queue', 'queue')] })
+  assert.equal(kitDoc(judge, noWorker).nodes.some((n) => n.component === 'queue'), false)
+})
+
+// Intent: on first open the whole baseline, lane included, is in view in a ~870 px canvas pane, on a laptop (scale 1) and on a wide screen (scale 1.6), since
+// the page fits the views to it when it lays the kit (a cut-off database was the bug)
+test('the fitted view shows every part of the baseline in an 870 px pane', () => {
+  const kit = kitDoc(judge, laneCat)
+  for (const scale of [1, 1.6]) {
+    for (const size of [{ w: 870, h: 600 }, { w: 870, h: 420 }]) {
+      const v = fitView(kit, size, scale)
+      // pixels per unit as the 2D editor draws them (geometry.js pxPerUnit, 600 px at distance 1, times the page scale)
+      const px = (600 * scale) / v.dist
+      for (const n of kit.nodes) {
+        const sx = [n.pos[0] - NODE_W / 2, n.pos[0] + NODE_W / 2].map((x) => (x - v.target[0]) * px + size.w / 2)
+        const sy = [n.pos[2] - NODE_H / 2, n.pos[2] + NODE_H / 2].map((z) => (z - v.target[2]) * px + size.h / 2)
+        assert.ok(sx[0] >= 0 && sx[1] <= size.w && sy[0] >= 0 && sy[1] <= size.h, `${n.component} in view at ${size.w}x${size.h}, scale ${scale}`)
+      }
+    }
+  }
+})
+
 // Intent: the kit is laid only on a starting design; any part, arrow, group, file or note means the reader has started
 test('shouldSeed only on a starting design', () => {
   const kit = kitDoc(judge, chainCat)
@@ -103,15 +172,11 @@ test('the kit passes the real backend validator (needs API_DIR)', { skip: skipNo
   const loaded = loadComponents(path.join(API_DIR, 'content/components.json'))
   const real = buildCatalog(loaded.data)
   const saveable = d.toSaveable(kitDoc(judge, real), real)
-  assert.equal(saveable.nodes.length, 5, 'two clients, a load balancer, a server and a database')
-  assert.equal(saveable.edges.length, 4)
+  // the order-status judge hands status updates to a queue whose handler calls an outside service, so the background lane is laid too
+  assert.equal(saveable.nodes.length, 8, 'two clients, a load balancer, a server, a database, a queue, a worker and an outside service')
+  assert.equal(saveable.edges.length, 8)
   assert.equal(validateCanvas(saveable, loaded.lookup).error, undefined)
 })
-
-// The judged problems whose design needs a part the generic baseline has not (each hands work to a queue), so its first Run is a Design Error that names
-// the part to add. Why listed and not special-cased in the kit: the baseline stays one rule for every problem; this list only makes a new such problem
-// (or one that stops needing it) show up here.
-const BASELINE_NEEDS_MORE = ['notification-sender.json', 'order-status-updates.json']
 
 // Intent (D1): for every problem with a judge file, the untouched baseline's first Run is a real verdict, not a Design Error, through the judge core's own
 // design-only path (judgeDesign with no code goes to the HLD judge). Why judgeDesign and not judgeHld: it is the door Run uses, so the test also proves a
@@ -133,8 +198,8 @@ test('the baseline passes the design-only wiring checks of every judged problem 
     assert.equal(r.hld, true, `${f}: judged on the design alone`)
     if (r.verdict === 'Design Error') bad.push(`${f}: ${r.message}`)
   }
-  // the problems whose judge needs a part the generic baseline has not (a queue, an outside service): the reader adds it, and the verdict says which
-  assert.deepEqual(bad.map((b) => b.split(':')[0]).sort(), [...BASELINE_NEEDS_MORE].sort(), bad.join('\n'))
+  // no problem's untouched baseline is a Design Error: the kit lays every part the judge file says its functions reach (a queue, a worker, an outside service)
+  assert.deepEqual(bad, [])
 })
 
 // Intent (D4): on a judged page the Client card leaves out the two traffic settings the judge never reads; every other part, and a page with no judge file,

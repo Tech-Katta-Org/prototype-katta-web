@@ -29,7 +29,7 @@ const PART_BELOW = 96
 // the least time between two hover picks, in ms: a pick casts a ray at every model, and the handles only need to follow the mouse, not every pixel of it
 const HOVER_EVERY = 40
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch, codeLeft, roles }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -102,14 +102,18 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     // phoneSy 0.5: the landing shifts the scene down on a phone to leave room for its words; the canvas has none
     world.setCamera({ ...(saved || { ...framed, ...DEFAULT_ANGLE }), phoneSy: 0.5 }, { instant: true })
   }, [ready, doc.view, world]) // eslint-disable-line react-hooks/exhaustive-deps
-  // "Fit to screen": frame every part, at the angle the reader has
+  // "Fit to screen" (toolbar, and the page when it lays the starting design): frame every part, at the angle the reader has. `fitQuiet`: the page's own fit is
+  // committed quietly (opening a problem is not an edit). Why the last token is kept and `ready` is a dependency: a fit asked for while the 3D view was still
+  // loading is done once it is ready, instead of being dropped.
+  const lastFit = useRef(0)
   useEffect(() => {
-    if (!fitToken || !ready) return
+    if (!fitToken || fitToken === lastFit.current || !ready) return
+    lastFit.current = fitToken
     const cur = camNow()
     const f = doc.nodes.length || doc.groups.length ? world.frame(FRAME_PAD) : { t: [0, 0], dist: 20 }
     world.setCamera({ ...cur, t: f.t, dist: f.dist })
-    commitView()
-  }, [fitToken]) // eslint-disable-line react-hooks/exhaustive-deps
+    commitView(!!fitQuiet)
+  }, [fitToken, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The part card floats over the drawing; when it opens (or changes size) the selected part is moved out from under it by panning the camera. The new view is kept in the
   // document (so it survives a re-render) but quietly: the reader did not move anything, so it must not mark the design changed or start an autosave.
