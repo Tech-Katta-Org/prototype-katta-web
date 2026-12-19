@@ -66,11 +66,11 @@ test('compile and wiring errors are listed with links', () => {
   assert.match(w, /customer_service\.py:30/)
 })
 
-// Intent: Design Checked is blue and lists the parts still to code, as links to the parts
-test('Design Checked lists the parts still to code', () => {
+// Intent: a design judged without code (API JUDGE.md 5.7) is blue, not green (it is not Accepted), and lists the parts still to code, as links to the parts
+test('Design Accepted is blue and lists the parts still to code', () => {
   const h = html('starting')
   assert.match(h, /tone-info/)
-  assert.match(h, /Design checked, logic not judged/)
+  assert.match(h, /Design judged without code/)
   assert.match(h, /data-testid="described"/)
   assert.match(h, />api1</)
 })

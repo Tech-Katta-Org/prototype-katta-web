@@ -224,7 +224,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
     return n ? n.label || n.id : id
   }
   const filePaths = Object.keys(files.files || {})
-  const shownErrors = result.verdict === 'Compile Error' || result.verdict === 'Wiring Error' ? result.errors || [] : []
+  const shownErrors = result.verdict === 'Compile Error' || result.verdict === 'Wiring Error' || result.verdict === 'Design Error' ? result.errors || [] : []
   const hints = result.hints || []
   const grouped = hasGenericTests(result)
   const byGroup = groupedRows(rows)
@@ -271,11 +271,12 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
             ))}
           </ol>
 
-          {result.verdict === 'Design Checked' && (
+          {/* the parts whose code is still to write: an HLD result's toCode (JUDGE.md 5.7), or an older stored Design Checked's described list */}
+          {(result.verdict === 'Design Checked' || (result.hld && (result.toCode || []).length > 0)) && (
             <section data-testid="described">
-              <p className="small">Parts still to code:</p>
+              <p className="small">{result.hld ? 'Design judged without code. Parts still to code:' : 'Parts still to code:'}</p>
               <ul className="errlist">
-                {(result.described || []).map((d) => (
+                {(result.hld ? result.toCode : result.described || []).map((d) => (
                   <li key={d.part}><PartLink id={d.part} label={d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
                 ))}
               </ul>
