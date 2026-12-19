@@ -1,7 +1,7 @@
 // lld: the pure rules of the second screen of the problem page (FRONTEND.md 6.4): which problems have it, which files the reader's design needs, which server gets which
 // endpoint, the text a new file starts from (every endpoint ready and empty, as on LeetCode) and what the file list says about each endpoint. No React and no fetch,
 // so every rule is a test. Reader code is never overwritten or deleted: a file the reader edited only ever gets an offer ("Add it here").
-import { attachFile, partsWithFiles, stemOf, suggestName, templateFor, usageByPath } from './files.js'
+import { attachFile, helpersIn, isHelper, folderOf, partsWithFiles, stemOf, suggestPath, templateFor, usageByPath } from './files.js'
 import { functionsOf } from './python-check.js'
 
 // ---- which problems have it ----
@@ -204,8 +204,11 @@ const otherText = (kind, judge) => (kind === 'schema' ? SCHEMA : templateFor(kin
 const findIn = (text, ep) => functionsOf(text).find((f) => f.routes.some((r) => r.method === ep.method && r.path === ep.path) || f.name === ep.name) || null
 
 // Where an endpoint already is, in any file (a used one or not): { path, line, written } or null. Why every file: an endpoint is never added a second time.
-export const locate = (files, ep) => {
+// With `doc`, a helper of a part's folder is passed over: endpoints are written in the first file only (JUDGE.md 3.4), so a route typed into a helper
+// is not "written" and the endpoint still waits for its place.
+export const locate = (files, ep, doc = null) => {
   for (const [path, text] of Object.entries((files && files.files) || {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (doc && isHelper(doc, path)) continue
     const f = findIn(text, ep)
     if (f) return { path, line: f.line, written: f.written }
   }
@@ -237,7 +240,8 @@ export const planFiles = (doc, catalog, judge, files) => {
   for (const p of partsWithFiles(doc, catalog)) {
     if (p.path) continue
     const comp = catalog.byId.get(p.node.component)
-    const name = suggestName(p.node.label || (comp && comp.title), taken, p.kind)
+    // a part that gets a file now gets a folder (JUDGE.md 3.4); a part that already has a flat file keeps it as it is
+    const name = suggestPath(p.node.label || (comp && comp.title), taken, p.kind)
     const r = attachFile(nextDoc, catalog, nextFiles, p.node.id, name, otherText(p.kind, judge))
     // a refused file (too many files) leaves the part without one; the list then shows it as having none
     if (r.error) continue
@@ -253,7 +257,7 @@ export const planFiles = (doc, catalog, judge, files) => {
   const texts = { ...nextFiles.files }
   for (const [path, group] of groups) {
     const mine = eps.filter((e) => served.get(e.name) === path)
-    const pending = mine.filter((e) => !locate({ files: texts }, e))
+    const pending = mine.filter((e) => !locate({ files: texts }, e, nextDoc))
     const topics = topicsOf(layout, group)
     const text = Object.hasOwn(texts, path) ? texts[path] : ''
     const known = eps.filter((e) => findIn(text, e))
@@ -285,14 +289,14 @@ export const addEndpoints = (files, path, endpoints, judge) => {
 // ---- what the file list says ----
 
 // The state of every endpoint and file for the list: { files, noCode, endpoints, unused }.
-//  files: one row per file a part names, in canvas order: { path, kind, parts (nodes), endpoints: [row] }
+//  files: one row per file a part names, in canvas order: { path, kind, parts (nodes), endpoints: [row], helpers: [paths in its folder] }
 //  endpoints: one row per endpoint { ep, path (the file it is in, or the one it would go to), line, written, present, unreached }
 //  noCode: the parts with no file kind; unused: files no part names (their code is kept and can be opened)
 export const lldView = (doc, catalog, judge, files) => {
   const { served, unreached } = serverFor(doc, catalog, judge)
   const usedPaths = usageByPath(doc, catalog)
   const rows = endpointsOf(judge).map((ep) => {
-    const at = locate(files, ep)
+    const at = locate(files, ep, doc)
     // Why written needs a file a part runs: the judge reads the files of parts, so code left in an unused file does not answer the endpoint
     if (at) return { ep, path: at.path, line: at.line, written: at.written && usedPaths.has(at.path), present: true, unreached: false }
     const target = served.get(ep.name) || null
@@ -304,10 +308,13 @@ export const lldView = (doc, catalog, judge, files) => {
   for (const p of partsWithFiles(doc, catalog)) {
     if (!p.path || seen.has(p.path)) continue
     seen.add(p.path)
-    list.push({ path: p.path, kind: p.kind, parts: used.get(p.path).map((u) => u.node), endpoints: rows.filter((r) => r.path === p.path) })
+    // the other files of the part's folder, which the part's code imports (`from .codes import x`)
+    const dir = folderOf(p.path)
+    list.push({ path: p.path, kind: p.kind, parts: used.get(p.path).map((u) => u.node), endpoints: rows.filter((r) => r.path === p.path), helpers: dir ? helpersIn(doc, files, dir) : [] })
   }
   const noCode = doc.nodes.filter((n) => !catalog.fileKind(n.component))
-  const unused = Object.keys((files && files.files) || {}).filter((p) => !used.has(p)).sort()
+  // a helper belongs to the part that owns its folder, so only files of no part and no used folder are unused
+  const unused = Object.keys((files && files.files) || {}).filter((p) => !used.has(p) && !isHelper(doc, p)).sort()
   return { files: list, noCode, endpoints: rows, unused }
 }
 

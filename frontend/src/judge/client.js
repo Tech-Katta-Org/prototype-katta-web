@@ -19,6 +19,9 @@ export const timeoutResult = () => ({
   hints: [],
 })
 
+// What the backstop returns for the "Try an endpoint" tab: a stop with a message, in the shape of a compile stop, so the tab tells it like one
+export const tryTimeout = () => ({ ok: false, stage: 'run', errors: [{ message: `${TIMEOUT_MESSAGE} (cut off on this device)` }] })
+
 // makeWorker: () => Worker. `eager()` says whether to keep a loaded spare (the "Code each part" setting is on); it is read each time, so a change of setting counts at once.
 // Returns { run, warm, dispose }.
 export const createRunner = ({ makeWorker, eager = () => true, setTimer = setTimeout, clearTimer = clearTimeout, backstopMs = BACKSTOP_MS }) => {
@@ -70,11 +73,18 @@ export const createRunner = ({ makeWorker, eager = () => true, setTimer = setTim
   }
 
   // payload: { judge, canvas, files, phase }. onProgress(pct) while Python loads. Resolves with the judge's result, the backstop's result, or rejects with an Error.
-  const run = async (payload, onProgress = () => {}) => {
+  const run = (payload, onProgress) => exchange('run', payload, onProgress, timeoutResult)
+
+  // The "Try an endpoint" tab: payload { judge, canvas, files, steps }. A fresh worker replays the steps and ends, as a Run does. When the backstop cuts it off it resolves with
+  // a stop the tab shows like a compile error, since a session that ran too long has no answers to show.
+  const tryRun = (payload, onProgress) => exchange('try', payload, onProgress, tryTimeout)
+
+  // One message to a fresh (or the spare) worker and its one answer; `type` is the message ('run' or 'try'), `onTimeout` what the backstop answers with
+  const exchange = async (type, payload, onProgress = () => {}, onTimeout = timeoutResult) => {
     if (disposed) throw new Error('The page is closing')
     // Why a fresh worker that never waits for Python for 'hld': the design is judged from the component list alone (host null), so a slow or failed Python download cannot touch it,
     // and the loaded spare (if any) is left for the next code Run
-    const design = payload.phase === 'hld'
+    const design = type === 'run' && payload.phase === 'hld'
     const slot = design ? start() : spare && !spare.dead ? spare : start(true)
     if (!design) spare = null
     slot.onProgress = onProgress
@@ -104,17 +114,18 @@ export const createRunner = ({ makeWorker, eager = () => true, setTimer = setTim
         const m = e.data
         if (m.id !== id) return
         // Why the clock starts at 'started': the download and Python's start-up are not the reader's code and must not eat the 30 s
-        if (m.t === 'started') timer = setTimer(() => finish(resolve, timeoutResult()), backstopMs)
+        if (m.t === 'started') timer = setTimer(() => finish(resolve, onTimeout()), backstopMs)
         else if (m.t === 'result') finish(resolve, m.result)
         else if (m.t === 'error') finish(reject, new Error(m.message))
       }
       slot.worker.onerror = (e) => finish(reject, new Error((e && e.message) || 'The judge worker stopped'))
-      slot.worker.postMessage({ t: 'run', id, ...payload })
+      slot.worker.postMessage({ ...payload, t: type, id })
     })
   }
 
   return {
     run,
+    tryRun,
     // starts loading Python without running anything (a caller that knows a code Run is coming)
     warm: () => !disposed && !spare && (spare = start(true)),
     dispose() {

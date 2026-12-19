@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../shell/icons.jsx'
 import { FileTree } from './FileTree.jsx'
 import { LldScreen } from './LldScreen.jsx'
+import { TryEndpoint } from './TryEndpoint.jsx'
 import { PANEL, SIDE, canCall, nudgeSize, tabParts } from './lldLayout.js'
 import { buildLayout } from './wiring.js'
 
@@ -41,10 +42,10 @@ const Handle = ({ axis, label, value, limits, onChange }) => {
 }
 
 const VIEW_LABEL = { files: 'Files', problem: 'Problem' }
-// the bottom panel's tabs; one more ("Try an endpoint") is one more entry here and one more pane in `consoleBody`
-const PANEL_TABS = [{ id: 'testcase', label: 'Testcase' }, { id: 'result', label: 'Test Result' }, { id: 'errors', label: 'Errors' }]
+// the bottom panel's tabs. Testcase and Test Result are panes of `consoleBody` (shared with the design screen); Try an endpoint and Errors are this screen's own
+const PANEL_TABS = [{ id: 'testcase', label: 'Testcase' }, { id: 'result', label: 'Test Result' }, { id: 'try', label: 'Try an endpoint' }, { id: 'errors', label: 'Errors' }]
 
-export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, active, onOpen, onAdd, tabs, onTab, files, setFiles, judge, status, jump, onEdited, problemPanel, consoleBody, consoleTab, onConsoleTab, errors }) => {
+export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, active, onOpen, onAdd, tabs, onTab, files, setFiles, judge, status, jump, onEdited, problemPanel, consoleBody, consoleTab, onConsoleTab, errors, states, onNewFile, onTry }) => {
   const { layout } = lay
   // a phone's drawer is for this visit only and starts closed, so the editor has the screen
   const [drawer, setDrawer] = useState(false)
@@ -59,6 +60,12 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
   const open = (path, line) => {
     if (phone) setDrawer(false)
     onOpen(path, line)
+  }
+  // a new file opens at once, so on a phone the drawer closes and the code is in view, as for any file chosen from the list
+  const newFile = (dir, name) => {
+    const why = onNewFile(dir, name)
+    if (!why && phone) setDrawer(false)
+    return why
   }
   useEffect(() => {
     if (!phone || !drawer) return undefined
@@ -104,7 +111,7 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
         </div>
         {/* both views stay on the page and one is hidden, so a view keeps its tab, its scroll and the run's result when the other is shown */}
         <div className="lld-side-body" hidden={layout.view !== 'files'}>
-          <FileTree view={view} doc={doc} catalog={catalog} roles={roles} active={active} onOpen={open} onAdd={onAdd} />
+          <FileTree view={view} doc={doc} catalog={catalog} roles={roles} active={active} onOpen={open} onAdd={onAdd} states={states} onNewFile={newFile} />
         </div>
         <div className="lld-side-body lld-side-problem" hidden={layout.view !== 'problem'}>{problemPanel}</div>
         {!phone && <Handle axis="x" label={`Resize the ${VIEW_LABEL[layout.view].toLowerCase()} sidebar`} value={sideW} limits={SIDE[layout.view]} onChange={(rem) => lay.resize(layout.view, rem)} />}
@@ -155,6 +162,10 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
           <div className="lld-panel-body" hidden={!panelOpen} style={phone ? undefined : { height: `${layout.panel.h}rem` }}>
             {/* kept on the page while closed, so the run's result is there when it opens */}
             {consoleBody}
+            {/* kept on the page while the tab is not shown, so the steps of a session and the request being written stay when the reader looks at another tab */}
+            <div className="pane scroll" role="tabpanel" id="pane-console-try" aria-labelledby={tabId('try')} hidden={consoleTab !== 'try'}>
+              <TryEndpoint judge={judge} doc={doc} files={files} catalog={catalog} roles={roles} view={view} onTry={onTry} onOpen={open} />
+            </div>
             <div className="pane scroll" role="tabpanel" id="pane-console-errors" aria-labelledby={tabId('errors')} hidden={consoleTab !== 'errors'}>
               {errors.length === 0 ? (
                 <p className="muted small">No problems found in your files.</p>

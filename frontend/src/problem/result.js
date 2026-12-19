@@ -18,6 +18,8 @@ const TONES = {
   // the HLD judge's own (API JUDGE.md 5.7): the design passed with no code, which is good news but not Accepted, so it is blue, not green
   'Design Accepted': 'info',
   'Design Error': 'bad',
+  // a Run of code with endpoints still to write (API JUDGE.md 5.8): nothing that ran failed, so it is neither red nor green
+  Incomplete: 'neutral',
 }
 // a verdict this build does not know is grey, never green: an unknown word must not look like success
 export const toneOf = (verdict) => TONES[verdict] || 'muted'
@@ -54,6 +56,8 @@ export const stagesOf = (result) => {
   let states
   if (result.verdict === 'Compile Error') states = ['fail', 'none', 'none', 'none']
   else if (result.verdict === 'Wiring Error') states = ['pass', 'fail', 'none', 'none']
+  // Incomplete is only reached when the code that is written compiled and wired; the correctness tests that could run did not fail
+  else if (result.verdict === 'Incomplete') states = ['pass', 'pass', 'none', 'none']
   else if (wrongCode) states = ['pass', 'pass', 'fail', 'none']
   else if (result.stage === 'scale') states = ['pass', 'pass', 'pass', 'fail']
   else if (result.verdict === 'Accepted') states = ['pass', 'pass', 'pass', result.scale && result.scale.tests && result.scale.tests.length ? 'pass' : 'none']
@@ -182,4 +186,50 @@ export const overlayOf = (result, doc) => {
     if (place) for (const n of doc.nodes) if (n.file === place.file) flag(n.id)
   }
   return { nodes, edges: [], clients: {}, missing, traffic: Object.keys(load).length ? { nodes: load } : null }
+}
+
+// ---- the endpoints of a Run for LLD (API JUDGE.md 5.8) ----
+
+// The words of the Incomplete verdict, plain: "Not finished: write GET /links/{code}". More than two endpoints are counted, so the heading stays one line;
+// the full list is under it. A result with no `endpoints` list keeps the judge's own sentence.
+export const routesToWrite = (result) => ((result && result.endpoints) || []).filter((e) => e.state === 'not_written').map((e) => `${e.method} ${e.path}`)
+export const incompleteTitle = (result) => {
+  const todo = routesToWrite(result)
+  if (!todo.length) return 'Not finished'
+  return todo.length <= 2 ? `Not finished: write ${todo.join(' and ')}` : `Not finished: ${todo.length} endpoints to write`
+}
+
+// The heading of a result: the verdict, except Incomplete, which is told in plain words
+export const verdictTitle = (result) => (result && result.verdict === 'Incomplete' ? incompleteTitle(result) : result.verdict)
+
+// The per-endpoint results of a result as a Map from "METHOD /path" to { state, passed, total }; empty when the result has none (a Run of design only, or
+// another problem). Why a key of method and path: the tree's rows know an endpoint by its route, not by the judge's function name.
+export const endpointStates = (result) => {
+  const out = new Map()
+  const list = result && Array.isArray(result.endpoints) ? result.endpoints : []
+  for (const e of list) if (e && typeof e.method === 'string' && typeof e.path === 'string') out.set(`${e.method.toUpperCase()} ${e.path}`, { state: e.state, passed: e.passed || 0, total: e.total || 0 })
+  return out
+}
+
+// How a state is shown: a glyph for the eye, the words for a screen reader and the title, and a class. Never colour alone.
+const MARKS = {
+  passed: { glyph: '✓', cls: 'lld-ok', words: 'passed' },
+  failed: { glyph: '✗', cls: 'lld-bad', words: 'failed' },
+  not_tested: { glyph: '·', cls: 'lld-todo', words: 'not tested' },
+  not_written: { glyph: '○', cls: 'lld-todo', words: 'not written' },
+}
+export const endpointMark = (e) => {
+  const m = MARKS[e && e.state]
+  if (!m) return null
+  return e.total > 0 && e.state !== 'not_written' ? { ...m, words: `${m.words}, ${e.passed} of ${e.total} tests` } : m
+}
+
+// One mark for a file from the states of its endpoints (null where there is no result): any failed endpoint makes it failed; otherwise all passed is passed;
+// otherwise an endpoint still to write or to test leaves it open. Null when no endpoint of the file has a state.
+export const fileState = (states) => {
+  const known = states.filter(Boolean)
+  if (!known.length) return null
+  if (known.some((s) => s.state === 'failed')) return { state: 'failed' }
+  if (known.length === states.length && known.every((s) => s.state === 'passed')) return { state: 'passed' }
+  return { state: known.some((s) => s.state === 'not_written') ? 'not_written' : 'not_tested' }
 }

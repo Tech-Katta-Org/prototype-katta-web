@@ -58,3 +58,10 @@ test('no judge file and no parts still give the SDK', () => {
   assert.ok(labels(completionSource(empty, ctxFor('ca'))).includes('call'))
   assert.deepEqual(labels(completionSource(empty, ctxFor('db("'))), [])
 })
+
+// Intent: a part whose file sits in a folder is named by its folder, as the judge names it, so a suggestion never writes db("links_db/tables")
+test('a part in a folder is offered by its folder name', () => {
+  const folderInfo = completionInfo({ judge: null, parts: [{ path: 'links_db/tables.py', kind: 'schema' }, { path: 'link_cache/cache.py', kind: 'cache' }, { path: 'old_db.py', kind: 'schema' }], defined: [] })
+  assert.deepEqual(folderInfo.stems.schema, ['links_db', 'old_db'])
+  assert.deepEqual(folderInfo.stems.cache, ['link_cache'])
+})
