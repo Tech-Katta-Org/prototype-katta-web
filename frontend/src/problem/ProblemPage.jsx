@@ -44,6 +44,9 @@ import { useSettings } from './useSettings.js'
 import { clearSnapshot, createOpenTimer, designDiffers, earlyFromSearch, filesToRedo, filesToUndo, linkCopy, planReplace, readSnapshot, writeSnapshot } from './solution.js'
 import { useLayout } from './useLayout.js'
 import { useWorkspace } from './useWorkspace.js'
+import { WhatIfBar } from './WhatIfBar.jsx'
+import { failableParts, isWhatIf, whatIfJudge, whatIfLabel } from './whatIf.js'
+import { Estimate } from './Estimate.jsx'
 
 const MAX_ANSWER = 50000
 const STATUS_LABEL = { attempted: 'Attempted', solved: 'Solved' }
@@ -262,6 +265,13 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const submitSent = useRef(null)
   const goalNames = useMemo(() => partNames(ws.canvas, catalog, roles), [ws.canvas, catalog, roles])
   const goals = useMemo(() => goalsOf({ judge, paths, result: latest && latest.result, names: goalNames, roles }), [judge, paths, latest, goalNames, roles])
+  // K7: the console's what-if controls ({ mult, fail }: fail '' for none), read by the next Run; and the parts a reader may fail (no callers, no outside services)
+  const [whatIf, setWhatIf] = useState({ mult: 1, fail: '' })
+  const failable = useMemo(() => failableParts(ws.canvas, (n) => (catalog ? catalog.roleOf(n.component) : null), goalNames), [ws.canvas, catalog, goalNames])
+  // Why cleared: a failed part the reader deleted must not be sent as a kill target the core cannot find
+  useEffect(() => {
+    if (whatIf.fail && !failable.some((p) => p.id === whatIf.fail)) setWhatIf((w) => ({ ...w, fail: '' }))
+  }, [failable, whatIf.fail])
   const onPathHover = useCallback((p) => setPathHi(p ? { ids: new Set(p.ids), edges: new Set(p.edges) } : null), [])
   const { settings } = useSettings()
   const [tabs, setTabs] = useState(initialTabs)
@@ -406,16 +416,20 @@ const ProblemBody = ({ slug, data, catalog }) => {
     }
     if (!runner.current) runner.current = createRunner({ makeWorker: makeBrowserWorker })
     setRun({ phase: 'loading', progress: 0 })
+    // K7: a what-if Run judges a copy of the judge file (scaled traffic, a killed part) and carries its label everywhere it shows, so it is never read as a normal Run
+    const w = { mult: whatIf.mult, fail: whatIf.fail || null }
+    const label = isWhatIf(w) ? whatIfLabel(w, w.fail ? goalNames.get(w.fail) : null) : null
+    const sentJudge = label ? whatIfJudge(judge, w, w.fail ? goalNames.get(w.fail) : null) : judge
     try {
-      const result = await runner.current.run({ judge, canvas: toSaveable(sent, catalog), files: ws.files }, (pct) => {
+      const result = await runner.current.run({ judge: sentJudge, canvas: toSaveable(sent, catalog), files: ws.files }, (pct) => {
         // loading shows the figure; at 100 the Python side is ready and the judge is working
         if (current()) setRun((r) => (r.phase === 'loading' || r.phase === 'running' ? (pct >= 100 ? { phase: 'running' } : { phase: 'loading', progress: pct }) : r))
       })
       // the design was edited while the run was out: its picture would be wrong, so it is dropped (the overlay clears on edit)
       const now = canvasRef.current
       if (!current() || now.nodes !== sent.nodes || now.groups !== sent.groups || now.edges !== sent.edges) return
-      setRun({ phase: 'done', result, overlay: overlayOf(result, sent) })
-      setLatest({ result, from: 'run' })
+      setRun({ phase: 'done', result, overlay: overlayOf(result, sent), whatIf: label })
+      setLatest({ result, from: 'run', whatIf: label })
     } catch (err) {
       if (current()) setRun({ phase: 'error', error: err })
     }
@@ -579,7 +593,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
             <p className="chips">
               <DifficultyChip difficulty={problem.difficulty} />
             </p>
-            <Goals rows={goals} onPart={(id) => { setSelection({ type: 'node', id }); setTabs((t) => selectTab(t, CANVAS)) }} onResult={() => (latest && latest.from === 'submit' ? revealResult() : revealConsole())} />
+            <Goals rows={goals} onPart={(id) => { setSelection({ type: 'node', id }); setTabs((t) => selectTab(t, CANVAS)) }} onResult={() => (latest && latest.from === 'submit' ? revealResult() : revealConsole())} note={latest && latest.whatIf} />
+            <Estimate judge={judge} doc={ws.canvas} catalog={catalog} roles={roles} />
             {problem.sections.map((s) => (
               <section key={s.id}>
                 <h2>{s.title}</h2>
@@ -670,6 +685,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
               <p className="muted small">Run judges the design on the canvas and your code against the problem's visible tests, here in your browser. Your own test cases come later.</p>
             </div>
             <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
+              {judge && <WhatIfBar value={whatIf} parts={failable} onChange={setWhatIf} />}
+              {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
+              {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
               {/* WHY two texts: with the baseline kit (D1) there is already a design to Run; with no kit (no judge file) the canvas is empty and the old text holds */}
               {run.phase === 'idle' ? <p className="muted small">{kit.edges.length > 0 ? 'The canvas starts with a working design: Run it to see how it holds up.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
             </div>

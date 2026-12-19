@@ -11,7 +11,8 @@ const QUIET_MS = 150
 
 // One shared load of the core and the lookup for the page's life. Why a module promise: every problem page opened in the session reuses it
 let loaded = null
-const loadCore = () => {
+// Why exported: the Estimate block (useEstimate.js) shares this one load instead of fetching the core twice
+export const loadCore = () => {
   loaded = loaded || Promise.all([import('../judge/vendor/judge-static.js'), import('../judge/vendor/components.json'), import('../judge/lookup.js')]).then(([core, comps, lk]) => ({ core, lookup: lk.buildLookup(comps.default || comps) }))
   // a failed load (offline) is forgotten, so the next problem page tries again instead of keeping a rejected promise
   loaded.catch(() => { loaded = null })

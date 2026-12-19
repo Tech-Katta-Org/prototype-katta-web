@@ -406,9 +406,10 @@ They are listed in Settings.
     ✗ not met with one plain reason and a link to the part or the result, or ○ "Run to check". The path row follows the live path checks; the others read the latest Run or
     Submit and go back to ○ on the same edits that clear the canvas overlay;
   - the brief, the requirements and the constraints;
+  - the folded **Estimate** (K8, `problem/estimate.js`) under the Goals: each part's load at the problem's headroom traffic against its capacity ("App server: ~8,000 req/s of 1,000 → over"), from the core's own scale model (`buildScale` over the HLD profiles), recomputed on edit while open.
   - the **contract table** from `GET /problems/:slug/judge`: each function with its caller, traffic share and
     latency target. A function no service file defines yet is red, and it turns black as soon as one does (checked in
-    the browser from the files, without a run). Its **Path** column (K5) re-checks the canvas on every edit by the judge core's design-only wiring rules
+    the browser from the files, without a run). Its **Path** (K5), shown as a full-width line under each function row so the panel never scrolls sideways, re-checks the canvas on every edit by the judge core's design-only wiring rules
     (`problem/pathCheck.js`, the core's `hldProfiles` bundled as `judge-static.js`): ✓ with the route as names, or ✗ with one plain reason; hovering a row lights
     the route on the canvas, and pressing a ✗ selects the part where the path stops. Inline `**bold**`, `*em*` and `` `code` `` in the problem text are drawn as
     elements (`inlineMarks.js`), never as HTML;
@@ -628,6 +629,8 @@ fresh worker, which the page ends afterwards; one loaded spare is started after 
 Pyodide is served from our own origin (`public/pyodide/`, copied from the pinned npm package by `dev/judge-bundle.mjs`).
 The judge core and the components lookup (`GET /components` doesn't carry the capacity model) are bundled by the same
 script from the API checkout at `.api-ref`; `npm run dev`, `build` and `build:renovate` fail when it is missing.
+
+The console's **Try it** bar (K7, `problem/whatIf.js`) makes the next Run a what-if: it sends a copy of the judge file with `traffic.peakRps` scaled (1x / 2x / 5x) and, for a part picked under "Fail a part", one chaos test that kills it at the peak like the generic part-dies test; the result shows in the usual places labelled "What-if: 2x peak, orders_db failed" and never counts as a Submit.
 
 ### 7.2 What Test Result shows
 
