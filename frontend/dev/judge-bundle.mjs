@@ -40,8 +40,19 @@ export const componentsData = (dir) => {
 
 // The judge core is CommonJS (the server loads it with require), so it is bundled once here into an ES module the worker can import in dev and in the build.
 // Why the alias: the entry file names the core by a stable path, whatever the checkout's location.
+// Why two outputs: judge-core.js is the whole judge for the worker; judge-static.js is only the design-only wiring rules (the HLD judge's layout and
+// profiles), which the page itself loads for the live path checks (K5) without pulling Pyodide's host or the runner onto the page's thread.
+const CORE_OUTPUTS = Object.freeze([
+  ['src/judge/core-entry.js', 'judge-core.js'],
+  ['src/judge/static-entry.js', 'judge-static.js'],
+])
+
 const bundleCore = async (dir) => {
-  const entry = path.join(root, 'src/judge/core-entry.js')
+  for (const [entry, file] of CORE_OUTPUTS) await bundleOne(dir, path.join(root, entry), file)
+}
+
+// One lib build of `entry` into the vendor folder as `file`; throws when the file did not appear, so a broken alias never ships silently
+const bundleOne = async (dir, entry, file) => {
   await build({
     root,
     configFile: false,
@@ -50,14 +61,14 @@ const bundleCore = async (dir) => {
     publicDir: false,
     resolve: { alias: { '@katta/judge-core': path.join(dir, 'backend/judge/core') } },
     build: {
-      lib: { entry, formats: ['es'], fileName: () => 'judge-core.js' },
+      lib: { entry, formats: ['es'], fileName: () => file },
       outDir: vendorDir,
       emptyOutDir: false,
       minify: false,
       target: 'es2022',
     },
   })
-  if (!existsSync(path.join(vendorDir, 'judge-core.js'))) throw new Error('judge-bundle: the judge core did not bundle')
+  if (!existsSync(path.join(vendorDir, file))) throw new Error(`judge-bundle: ${file} did not bundle`)
 }
 
 // Pyodide from the npm package pinned in package.json (the version the API pins, JUDGE.md 6). A manifest of the decoded byte sizes lets the worker show an exact progress line

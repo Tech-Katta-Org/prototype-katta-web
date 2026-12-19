@@ -84,7 +84,8 @@
 /* ---------- 3D labels (world.js): small pills over the canvas ---------- */
 /* why: the 3D labels are glass on production too (the last rule in its stylesheet wins over the early flat card), so they read over any part colour */
 .p3 { position: absolute; left: 0; top: 0; translate: -50% -100%; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.625rem 0.3125rem 0.5rem; border-radius: 0.375rem; border: 1px solid var(--glass-edge); background: var(--glass-hl), var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 6%, transparent); font: 400 0.75rem/1 var(--mono); color: var(--ink-3); pointer-events: none; transition: opacity .35s ease-out; }
-.p3 b { font: 600 0.75rem/1 var(--sans); color: var(--ink); }
+.p3 b { font: 600 0.75rem/1 var(--sans); color: var(--ink); max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+/* why the cap: a long name ("Zotato's match and offer systems") made a pill wider than the part under it; the name ends in an ellipsis, and the pill's title holds the full name */
 .p3 .led { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--mute); }
 .p3 .led.ok { background: var(--ok-fill); } .p3 .v.ok { color: var(--ok); }
 .p3 .led.warn { background: var(--warn-fill); } .p3 .v.warn { color: var(--warn); }

@@ -4,21 +4,29 @@
 // the files in the browser, so it follows the typing and needs no run.
 import { contractStatus } from './files.js'
 
-export const Contract = ({ judge, files, servicePaths }) => {
+// K5: `paths` are the live path rows (pathCheck.js functionPaths, by function name); hovering a row lights its route on the canvas (`onHover` gets the row, then
+// null), and the ✗ button selects the part where the path stops (`onStop`). Without rows (the core still loading, no canvas) the column is left out.
+export const Contract = ({ judge, files, servicePaths, paths = [], onHover, onStop }) => {
   if (!judge || !Array.isArray(judge.functions) || judge.functions.length === 0) return null
   const clientTitle = new Map((judge.clients || []).map((c) => [c.id, c.title]))
   const rows = contractStatus(judge, files, servicePaths)
+  const pathOf = new Map(paths.map((p) => [p.name, p]))
+  const showPath = pathOf.size > 0
+  // Why mouse and focus both: a keyboard reader tabbing through the ✗ buttons sees the same route light up as a mouse reader
+  const hover = (p) => (onHover ? { onMouseEnter: () => onHover(p), onMouseLeave: () => onHover(null) } : {})
   return (
     <section data-testid="contract">
       <h2>Functions to build</h2>
-      <p className="muted small">Write each function in a service file. A red one is not defined yet.</p>
+      <p className="muted small">Write each function in a service file. A red one is not defined yet.{showPath ? ' Path checks the canvas as you draw: hover a row to see its route.' : ''}</p>
       <table className="contract">
         <thead>
-          <tr><th>Function</th><th>Called by</th><th>Traffic</th><th>Target</th></tr>
+          <tr><th>Function</th><th>Called by</th><th>Traffic</th><th>Target</th>{showPath && <th>Path</th>}</tr>
         </thead>
         <tbody>
-          {rows.map((fn) => (
-            <tr key={fn.name} className={fn.defined ? '' : 'missing'} data-defined={fn.defined ? 'yes' : 'no'}>
+          {rows.map((fn) => {
+            const p = pathOf.get(fn.name)
+            return (
+            <tr key={fn.name} className={fn.defined ? '' : 'missing'} data-defined={fn.defined ? 'yes' : 'no'} {...(p ? hover(p) : {})}>
               <td>
                 <code>{fn.name}({(fn.params || []).join(', ')})</code>
                 {fn.returns && <div className="muted small">returns {fn.returns}</div>}
@@ -27,10 +35,25 @@ export const Contract = ({ judge, files, servicePaths }) => {
               <td>{clientTitle.get(fn.client) || fn.client}</td>
               <td>{Math.round(fn.share * 100)}%</td>
               <td>{fn.latencyMs} ms</td>
+              {showPath && <td className={`path-cell ${p && p.ok ? 'path-ok' : 'path-bad'}`} data-testid="path-cell">{p && <PathCell p={p} onHover={onHover} onStop={onStop} />}</td>}
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </section>
+  )
+}
+
+// One Path cell: ✓ and the route in the reader's names, or ✗ and the one reason, as a button that selects the part where the path stops. Why words beside the
+// mark: colour and a symbol alone are not enough (the same rule as the red "Not defined yet").
+const PathCell = ({ p, onHover, onStop }) => {
+  if (p.ok) return <span><span aria-hidden="true">✓ </span><span className="sr-only">Reaches what it needs: </span>{p.route}</span>
+  const label = <><span aria-hidden="true">✗ </span><span className="sr-only">Not carried: </span>{p.reason}</>
+  if (!p.stopAt || !onStop) return <span>{label}</span>
+  return (
+    <button type="button" className="link-btn path-stop" onClick={() => onStop(p.stopAt)} onFocus={onHover ? () => onHover(p) : undefined} onBlur={onHover ? () => onHover(null) : undefined} title="Select the part where the path stops">
+      {label}
+    </button>
   )
 }

@@ -345,6 +345,15 @@
 .contract code { font-family: var(--mono); font-size: 0.75rem; }
 .contract .missing { color: var(--alert); }
 .contract .missing code { color: var(--alert); }
+/* K5 Path column: a ✓ route in the page's ink, a ✗ reason in the alert colour (with words, never colour alone); the hovered row's route lights on the canvas */
+.contract .path-cell { font-size: 0.75rem; min-width: 12rem; }
+.contract .path-ok { color: var(--ok); }
+.contract .path-ok > span { color: var(--ink-2); }
+.contract .path-bad, .contract .path-bad .path-stop { color: var(--alert); font-family: inherit; text-align: left; }
+.contract tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.edge.on-path .edge-line { stroke: var(--accent); stroke-width: 0.36; }
+.edge.on-path .edge-head { fill: var(--accent); }
+.node.on-path .node-box { stroke: var(--accent); stroke-width: 0.3; }
 .conflict-list { margin: 0.5rem 0; padding-left: 1.125rem; }
 .conflict-list li { margin: 0.25rem 0; }
 

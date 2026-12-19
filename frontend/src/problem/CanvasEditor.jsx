@@ -9,6 +9,7 @@ import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { pinchStep } from '../canvas/gestures.js'
 import { kindOfComponent, titleOf } from '../canvas/scene3d.js'
+import { fitLines } from '../canvas/textFit.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
 import { ConnectHandles } from './ConnectHandles.jsx'
@@ -28,6 +29,14 @@ const DOT_GAP = 6
 const HANDLE_R = 0.45
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+
+// How much of a part's 6-unit width its text may use, in em of each line's font (app.css .node-title 0.78px, .node-sub 0.62px): the box less 0.3 units each
+// side. Why in em: textFit estimates widths in em, so the same helper serves both font sizes
+const TITLE_EM = (NODE_W - 0.6) / 0.78
+const SUB_EM = (NODE_W - 0.6) / 0.62
+// Where the lines sit when the name takes two lines: the name moves up and the rest moves down, so all of it stays inside the 3-unit box
+const TWO_LINE_Y = { title: [-0.78, 0.04], sub: 0.74, run: 1.3 }
+const ONE_LINE_Y = { title: [-0.35], sub: 0.5, run: 1.2 }
 const pct = (u) => (u === null || u === undefined ? '' : `${Math.round(u * 100)}%`)
 const ms = (v) => (v === null || v === undefined ? '—' : `${Math.round(v * 10) / 10} ms`)
 
@@ -45,7 +54,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -398,7 +407,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             const mx = (l.x1 + l.x2) / 2
             const mz = (l.z1 + l.z2) / 2
             return (
-              <g key={`${e.from}>${e.to}`} className={`edge ${isSel('edge', e.from, e.to) ? 'selected' : ''} ${dropEdge === `${e.from}>${e.to}` ? 'drop-target' : ''}`}>
+              <g key={`${e.from}>${e.to}`} className={`edge ${isSel('edge', e.from, e.to) ? 'selected' : ''} ${dropEdge === `${e.from}>${e.to}` ? 'drop-target' : ''} ${highlight && highlight.edges.has(`${e.from}>${e.to}`) ? 'on-path' : ''}`}>
                 <line className="edge-line" x1={l.x1} y1={l.z1} x2={head.x2} y2={head.z2} />
                 <polygon className="edge-head" points={head.points} />
                 <line className="edge-hit" data-kind="edge" data-from={e.from} data-to={e.to} x1={l.x1} y1={l.z1} x2={l.x2} y2={l.z2} />
@@ -432,15 +441,20 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             const title = titleOf(n, catalog, roles)
             const named = title !== (comp ? comp.title : n.component)
             const sub = named ? (comp ? comp.title : n.component) : comp && comp.provider ? catalog.providerTitle.get(comp.provider) : ''
+            // up to two lines of name inside the box (a long one ends in an ellipsis), and the other lines placed around them
+            const titleLines = fitLines(title, TITLE_EM, 2)
+            const at = titleLines.length > 1 ? TWO_LINE_Y : ONE_LINE_Y
             let line3 = ''
             if (client) line3 = `read ${ms(client.readMs)} · write ${ms(client.writeMs)}`
             else if (sim) line3 = `${pct(sim.utilisation)}${sim.instances ? ` · ×${sim.instances}` : ''}`
             return (
-              <g key={n.id} className={`node k-${kindOfComponent(n.component, catalog)} ${sim ? `status-${sim.status}` : ''} ${isSel('node', n.id) ? 'selected' : ''}`} transform={`translate(${n.pos[0]} ${n.pos[2]})`}>
+              <g key={n.id} className={`node k-${kindOfComponent(n.component, catalog)} ${sim ? `status-${sim.status}` : ''} ${isSel('node', n.id) ? 'selected' : ''} ${highlight && highlight.ids.has(n.id) ? 'on-path' : ''}`} transform={`translate(${n.pos[0]} ${n.pos[2]})`} role="group" aria-label={sub ? `${title}, ${sub}` : title}>
+                {/* the full name as the tooltip: a long name is wrapped and cut below, and the tooltip is where the reader reads the rest */}
+                <title>{sub ? `${title} (${sub})` : title}</title>
                 <rect className="node-box" data-kind="node" data-id={n.id} x={-NODE_W / 2} y={-NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
-                <text className="node-title" y="-0.35" textAnchor="middle" pointerEvents="none">{clip(title, 17)}</text>
-                <text className="node-sub" y="0.5" textAnchor="middle" pointerEvents="none">{clip(sub || '', 26)}</text>
-                {line3 && <text className="node-run" y="1.2" textAnchor="middle" pointerEvents="none">{line3}</text>}
+                {titleLines.map((t, i) => <text key={i} className="node-title" y={at.title[i]} textAnchor="middle" pointerEvents="none" aria-hidden="true">{t}</text>)}
+                <text className="node-sub" y={at.sub} textAnchor="middle" pointerEvents="none" aria-hidden="true">{fitLines(sub || '', SUB_EM, 1)[0]}</text>
+                {line3 && <text className="node-run" y={at.run} textAnchor="middle" pointerEvents="none">{line3}</text>}
                 {/* the "code left" tag (#143): straddles the box's top edge at the right, clear of the title and of the side handles, and lets clicks through to the part */}
                 {codeLeft && codeLeft.has(n.id) && (
                   <g className="code-left" transform={`translate(${NODE_W / 2 - 1.25} ${-NODE_H / 2})`} pointerEvents="none" data-testid="code-left">
