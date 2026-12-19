@@ -7,6 +7,8 @@ export const SHORTCUTS = Object.freeze([
   { action: 'save', keys: 'Ctrl/Cmd + S', label: 'Save now' },
   { action: 'undo', keys: 'Ctrl/Cmd + Z', label: 'Undo' },
   { action: 'redo', keys: 'Ctrl/Cmd + Shift + Z', label: 'Redo' },
+  // handled by the code editor itself (Monaco, on the LLD screen), never by the page: Tab indents there, so this is the keyboard way out of it
+  { action: 'tabout', keys: 'Ctrl + M', label: 'In the LLD code editor: let Tab leave it (press again for Tab to indent)' },
 ])
 
 // The action for a keydown event ({ key, ctrlKey, metaKey, altKey, shiftKey }), or null. Ctrl on Windows and Linux, Cmd on a Mac: either counts. Alt and

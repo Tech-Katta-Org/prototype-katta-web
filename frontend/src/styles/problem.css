@@ -332,6 +332,10 @@
 .file-note textarea { width: 100%; resize: vertical; font: inherit; }
 .file-editor { flex: 1; min-height: 0; position: relative; }
 .file-editor .code-host, .file-editor .cm-editor { height: 100%; }
+/* Monaco (the LLD screen on a laptop): the same focus ring as the CodeMirror editor, and the same short light on a line the reader jumped to */
+.monaco-host { background: var(--ide-bg); }
+.monaco-host:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.monaco-flash { background: color-mix(in srgb, var(--warn-fill) 35%, transparent); }
 /* why: inside the editor the code tokens point at the theme-following --ide-* set, so the one theme switch recolours the IDE (owner, 2026-12-19);
    the Editor's own theme and the .tok-* classes keep reading --code-*, and article code blocks outside the editor stay dark */
 .cm-editor { --code-bg: var(--ide-bg); --code-ink: var(--ide-ink); --code-mute: var(--ide-mute); --code-gutter: var(--ide-gutter); --code-line: var(--ide-line);

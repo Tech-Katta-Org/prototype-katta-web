@@ -62,9 +62,9 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
     const onKey = (e) => {
       const action = shortcutFor(e)
       if (!action) return
-      // in a text box Ctrl+Z is the box's own undo of what was typed, not the canvas's; leave it alone
+      // in a text box (or the Monaco editor, whose input is not a real text box) Ctrl+Z is the box's own undo of what was typed, not the canvas's; leave it alone
       const t = e.target
-      if ((action === 'undo' || action === 'redo') && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      if ((action === 'undo' || action === 'redo') && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.closest && t.closest('.monaco-editor')))) return
       e.preventDefault()
       act.current[action]()
     }

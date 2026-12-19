@@ -17,7 +17,9 @@ export default defineConfig({
   worker: { format: 'es' },
   // The 3D engine chunk (three.js, about 140 KB gzipped) is over the default 500 KB warning on purpose: it loads only when a scene needs it
   // (FRONTEND.md 10), so the warning would be noise on every build. The first-view budget (150 KB gzipped) is what matters and is checked by the size line.
-  build: { chunkSizeWarningLimit: 600 },
+  // license: the build lists the licence of every bundled package (Monaco's MIT notice among them) in licenses.md, because minifying removes the comments
+  // they sit in; a visible file name, not Vite's hidden .vite/ one, so the host serves it with the site
+  build: { chunkSizeWarningLimit: 600, license: { fileName: 'licenses.md' } },
   server: {
     port: 5173,
     // strictPort: the API only accepts writes whose Origin is exactly http://localhost:5173, so a silent move to

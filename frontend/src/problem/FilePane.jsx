@@ -8,14 +8,23 @@ import { completionInfo, completionSource } from './completions.js'
 import { DescriptionBox } from './DescriptionBox.jsx'
 import { FILE_LIMITS, byteSize, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
 import { formatWhitespace, scan, definedFunctions } from './python-check.js'
+import { pickEditor } from './monacoBits.js'
+import { usePhone } from './usePhone.js'
 import { useSettings } from './useSettings.js'
 import { buildLayout, wiringProblems } from './wiring.js'
 
 const Editor = lazy(() => import('./Editor.jsx'))
+// Monaco is a chunk of its own (about 1 MB) fetched only when a laptop opens the LLD screen. If it cannot load (offline, a blocked file), the CodeMirror editor
+// takes its place with the same props: the text is the page's, so nothing typed is lost.
+const MonacoEditor = lazy(() => import('./MonacoEditor.jsx').catch(() => ({ default: Editor })))
 
-export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited }) => {
+// `monaco`: the LLD screen asks for Monaco; the Solution tab and "Code each part" files keep CodeMirror
+export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, monaco = false }) => {
   // the reader's editor font size and keys (Settings, F6)
   const { settings } = useSettings()
+  // a phone gets CodeMirror (Monaco has no mobile support), and so does Vim on a laptop (its keys are a CodeMirror package)
+  const phone = usePhone()
+  const Pane = pickEditor({ wantsMonaco: monaco, phone, vim: settings.keys === 'vim' }) === 'monaco' ? MonacoEditor : Editor
   const text = Object.hasOwn(files.files, path) ? files.files[path] : ''
   const [cursor, setCursor] = useState({ line: 1, col: 1 })
   const [notice, setNotice] = useState(null)
@@ -91,7 +100,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
       )}
       <div className="file-editor">
         <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
-          <Editor fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
+          <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
         </Suspense>
       </div>
       <div className="file-status small" data-testid="file-status">
