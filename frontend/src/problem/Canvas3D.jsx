@@ -1,6 +1,6 @@
 // Canvas3D: the 3D view of the canvas document (FRONTEND.md 5). It draws nothing itself: it feeds the lazy world (world-lazy.js) the scene that canvas/scene3d.js works out from the document,
 // and turns pointer, wheel, drop and touch events on the host into the same pure edits the 2D editor makes (canvas/doc.js). It renders null; the host element belongs to CanvasTab.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
@@ -8,6 +8,7 @@ import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, 
 import { pinchStep } from '../canvas/gestures.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
+import { ConnectHandles } from './ConnectHandles.jsx'
 import { DRAG_TYPE } from './Sidebar.jsx'
 
 // how long the camera must rest before it is written to the document, so one orbit is one edit and not a hundred (the same as the 2D editor)
@@ -24,8 +25,10 @@ const FRAME_PAD = 0.9
 const PART_HALF_W = 80
 const PART_ABOVE = 24
 const PART_BELOW = 96
+// the least time between two hover picks, in ms: a pick casts a ray at every model, and the handles only need to follow the mouse, not every pixel of it
+const HOVER_EVERY = 40
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, traffic, clear, clearToken, link, touch }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -122,7 +125,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   // ---- pointer gestures on the host ----
   // the latest props for the native listeners below, which are added once and so would otherwise see the first render's
   const live = useRef({})
-  live.current = { doc, onChange, catalog, onSelect, onNotice, tool, onPressPart, drag: setDrag }
+  live.current = { doc, onChange, catalog, onSelect, onNotice, tool, onPressPart, drag: setDrag, link }
   useEffect(() => {
     const host = hostRef.current
     if (!host) return undefined
@@ -184,8 +187,18 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       g = { type: empty, x: e.clientX, y: e.clientY }
     }
 
+    let lastHover = 0
     const move = (e) => {
       const prev = pointers.get(e.pointerId)
+      // No press: the mouse is just moving, which shows the connect handles on the part under it (a finger has no hover; throttled, since picking is a ray cast)
+      if (!prev && !g && e.pointerType !== 'touch' && world.ready) {
+        if (e.timeStamp - lastHover < HOVER_EVERY) return
+        lastHover = e.timeStamp
+        const over = world.pickAt(e.clientX, e.clientY)
+        if (over) live.current.link.setHover(over)
+        else live.current.link.leave()
+        return
+      }
       if (!prev || !g) return
       const L = live.current
       const dx = e.clientX - prev.x
@@ -277,7 +290,9 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     }
 
     host.addEventListener('pointerdown', down)
+    const leave = () => live.current.link.leave()
     host.addEventListener('pointermove', move)
+    host.addEventListener('pointerleave', leave)
     host.addEventListener('pointerup', up)
     host.addEventListener('pointercancel', up)
     host.addEventListener('wheel', wheel, { passive: false })
@@ -289,6 +304,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     return () => {
       host.removeEventListener('pointerdown', down)
       host.removeEventListener('pointermove', move)
+      host.removeEventListener('pointerleave', leave)
       host.removeEventListener('pointerup', up)
       host.removeEventListener('pointercancel', up)
       host.removeEventListener('wheel', wheel)
@@ -299,6 +315,25 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       host.removeEventListener('drop', drop)
     }
   }, [world, hostRef]) // eslint-disable-line react-hooks/exhaustive-deps
-  return null
+
+  // ---- the connect handles (ConnectHandles.jsx): the engine says where a part is on the screen and when the picture moved ----
+  // why watch instead of state here: the camera moves outside React (orbit, ease, zoom), so the overlay subscribes to the engine's own frame loop and re-projects only when its stamp changes
+  const watch = useCallback(
+    (bump) => {
+      let seen = world.viewStamp()
+      return world.onFrame(() => {
+        const now = world.viewStamp()
+        if (now !== seen) {
+          seen = now
+          bump()
+        }
+      })
+    },
+    [world],
+  )
+  const measure = useCallback((id, out) => world.boundsOf(id, out), [world])
+  return (
+    <ConnectHandles link={link} nodes={doc.nodes} measure={measure} watch={watch} stamp={ready} selectedId={selection && selection.type === 'node' ? selection.id : null} hidden={!ready || !!drag || tool === 'connect'} touch={touch} />
+  )
 }
 

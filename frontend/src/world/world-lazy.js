@@ -322,6 +322,8 @@ export const createLazyWorld = (host, { start = 'idle', reduced = reducedMotion(
     groundAt: (...a) => (real ? real.groundAt(...a) : null),
     getCamera: () => (real ? real.getCamera() : { ...((kept.camera && kept.camera.a) || {}), t: [...(((kept.camera && kept.camera.a) || {}).t || [0, 0])] }),
     screenOf: (id) => (real ? real.screenOf(id) : null),
+    boundsOf: (id, out) => (real ? real.boundsOf(id, out) : false),
+    viewStamp: () => (real ? real.viewStamp() : 0),
     destroy: () => {
       dead = true
       cleanups.forEach((f) => f())

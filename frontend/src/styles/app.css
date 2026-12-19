@@ -165,14 +165,20 @@ th { background: var(--card); }
 .node-title { font-size: 0.78px; fill: var(--ink); font-weight: 600; }
 .node-sub { font-size: 0.62px; fill: var(--ink-3); }
 .node-run { font-size: 0.66px; fill: var(--ink); }
-.handle { fill: var(--accent); stroke: var(--page); stroke-width: 0.1; cursor: crosshair; opacity: 0.8; }
-.handle:hover { opacity: 1; r: 0.6; }
 .edge-line { stroke: var(--ink-3); stroke-width: 0.14; fill: none; pointer-events: none; }
 .edge-hit { stroke: transparent; stroke-width: 1.2; cursor: pointer; }
 .edge.selected .edge-line { stroke: var(--accent); stroke-width: 0.26; }
 .edge-label { font-size: 0.65px; fill: var(--ink-3); }
 .edge-rps { font-size: 0.65px; fill: var(--accent); }
-.wire { stroke: var(--accent); stroke-width: 0.14; stroke-dasharray: 0.5 0.3; }
+/* Connect handles (ConnectHandles.jsx): a screen-space layer over both views. The layer takes no pointer; only the handles do, and each is a transparent hit area (24 px, 44 px on touch,
+   set inline) around a small dot, so the dot can stay small while the target is easy to hit at any zoom. */
+.connect-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.connect-wire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.connect-wire line { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; stroke-linecap: round; }
+.connect-target { position: absolute; border: 2px solid var(--accent); border-radius: 0.5rem; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.chandle { position: absolute; display: grid; place-items: center; pointer-events: auto; cursor: crosshair; touch-action: none; }
+.chandle i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--page); box-sizing: content-box; transition: transform .12s var(--out); }
+.chandle:hover i, .chandle.armed i { transform: scale(1.5); }
 
 /* overlays */
 .backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 40; }

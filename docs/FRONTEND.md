@@ -509,8 +509,13 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
 ### 5.4 What a reader can do, in both views
 
 - **Drag** a component from the sidebar onto the floor, or press the **+** on its row (keyboard and touch, which can't drag): the part lands on the free spot nearest where the camera looks.
-- **Move** a part by dragging it. **Connect** two parts with the Connect tool, or by dragging from a part's edge
-  handle in 2D.
+- **Move** a part by dragging it. **Connect** two parts Miro-style, the same in 2D and 3D: four handles (N, E, S, W)
+  appear on the hovered and the selected part (on touch, the selected part), each a small dot with a hit area of at
+  least 24 px (44 px on touch) at any zoom; in 3D they are a screen-space overlay, not meshes. **Drag** from one: a
+  dashed arrow follows the pointer and the part within 24 px of it is highlighted (the nearest wins) and takes the
+  arrow's end; release over it to connect, on empty floor to cancel. Or **click** a handle, then click a part; Esc or a
+  click on empty floor cancels. The Connect tool and the keyboard still connect too. The rule (handle positions,
+  magnetic target) is `canvas/connect.js`; the overlay is `problem/ConnectHandles.jsx`.
 - **Group** parts in a region, zone or network box.
 - **Click** a part to select it, which opens its part card (§6.1). **Delete** removes the selection.
 - **Pan** by dragging the floor; **zoom** with the wheel or a pinch. In 3D, **orbit** with right-drag or two fingers.
