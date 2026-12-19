@@ -267,3 +267,64 @@ export const formatWhitespace = (text) => {
   while (out.length > 1 && out[out.length - 1] === '') out.pop()
   return out.join('\n') + '\n'
 }
+
+// ---- the functions of a file, with their routes (LLD: FastAPI-style endpoints) ----
+
+const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete'])
+
+// The top-level functions of a file as { name, line, routes, written }: `routes` are the { method, path } of its @app.get("/x") style decorators (method in
+// capitals), and `written` says the body holds more than a docstring, `pass` or `...`. Why from the tokens: a decorator, a multi-line signature or a docstring
+// full of "def" text must not fool a line search. Only a hint for the page (the list's "written"), never an error: the judge has the last word.
+export const functionsOf = (text) => {
+  const { tokens } = scan(text)
+  // split the tokens into top-level statements: a token at column 0, first on its line, outside brackets, starts one
+  const stmts = []
+  let depth = 0
+  let lastLine = 0
+  for (const t of tokens) {
+    const first = t.line !== lastLine
+    if (first && depth === 0 && t.col === 0) stmts.push([])
+    if (stmts.length) stmts[stmts.length - 1].push(t)
+    if (t.type === 'op' && OPEN[t.value]) depth += 1
+    else if (t.type === 'op' && CLOSERS.has(t.value)) depth = Math.max(0, depth - 1)
+    lastLine = t.lastLine || t.line
+  }
+  const out = []
+  let routes = []
+  for (const s of stmts) {
+    const head = s[0]
+    if (head.type === 'op' && head.value === '@') {
+      // @app.post("/links", ...): the name `app`, a dot, the method, then the path as the first string
+      const [, app, dot, method] = s
+      const arg = s.find((t) => t.type === 'string')
+      if (app && app.value === 'app' && dot && dot.value === '.' && method && ROUTE_METHODS.has(method.value) && arg) {
+        routes.push({ method: method.value.toUpperCase(), path: arg.value.replace(/^[A-Za-z]{0,2}(["']{1,3})([\s\S]*?)\1$/, '$2') })
+      }
+      continue
+    }
+    const at = head.value === 'async' ? 1 : 0
+    if (!(s[at] && s[at].type === 'name' && s[at].value === 'def' && s[at + 1] && s[at + 1].type === 'name')) {
+      routes = []
+      continue
+    }
+    // the body starts after the first colon outside brackets that ends the signature
+    let d = 0
+    let colon = -1
+    for (let i = at + 2; i < s.length; i += 1) {
+      const t = s[i]
+      if (t.type === 'op' && OPEN[t.value]) d += 1
+      else if (t.type === 'op' && CLOSERS.has(t.value)) d -= 1
+      else if (t.type === 'op' && t.value === ':' && d === 0) {
+        colon = i
+        break
+      }
+    }
+    let body = colon < 0 ? [] : s.slice(colon + 1)
+    // a leading string is the docstring; `pass` and `...` say nothing either
+    if (body.length && body[0].type === 'string') body = body.slice(1)
+    const written = body.some((t) => !(t.type === 'name' && t.value === 'pass') && !(t.type === 'op' && t.value === '.'))
+    out.push({ name: s[at + 1].value, line: s[at + 1].line, routes, written })
+    routes = []
+  }
+  return out
+}

@@ -20,6 +20,8 @@ import { DifficultyChip, ErrorBox, HldMark, Loading, Tick, TopicChips } from '..
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { Contract } from './Contract.jsx'
+import { LldScreen } from './LldScreen.jsx'
+import { addEndpoints, hasLld, lldView, notWritten, planFiles, readScreen, routeText, writeScreen } from './lld.js'
 import { FilePane } from './FilePane.jsx'
 import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
 import { filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js'
@@ -254,6 +256,20 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // a problem with no judge file yet answers 404; the page then simply has no contract table and empty templates
   const judgeQ = useAsync(() => api.getJudge(slug).then((r) => r.judge, () => null), [slug])
   const judge = judgeQ.data || null
+  // ---- the second screen (LLD, lld.js): only a problem whose every function is an endpoint has it; every other problem is exactly as it was ----
+  const lldOffered = hasLld(judge)
+  const [screenPick, setScreenPick] = useState(() => readScreen(window.localStorage, slug))
+  useEffect(() => setScreenPick(readScreen(window.localStorage, slug)), [slug])
+  // Why also ready: the files of the design must be there before the code screen reads them
+  const onLld = lldOffered && screenPick === 'lld' && ws.phase === 'ready'
+  const [lldNote, setLldNote] = useState('')
+  // the note is about the design or the code as they were: it goes when either changes
+  useEffect(() => setLldNote(''), [ws.canvas.nodes, ws.files])
+  const chooseScreen = useCallback((next) => {
+    setScreenPick(next)
+    writeScreen(window.localStorage, slug, next)
+    setLldNote('')
+  }, [slug])
   // ---- the problem kit (K1): one Client per caller, already set to its role, is the starting design ----
   const kit = useMemo(() => kitDoc(judge, catalog), [judge, catalog])
   const roles = useMemo(() => roleTitles(judge), [judge])
@@ -279,10 +295,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const [jump, setJump] = useState(null)
   const [touched, setTouched] = useState(() => new Set())
   const openFile = useCallback((path, line) => {
+    // with an LLD screen the code is written there, so a file asked for from anywhere (a result, a card) opens on it
+    if (lldOffered) chooseScreen('lld')
     setTabs((s) => openTab(s, path))
     // a line asks for the cursor and a flash there; opening from the card does not
     setJump(line ? { path, line, n: Date.now() } : null)
-  }, [])
+  }, [lldOffered, chooseScreen])
   const onRenamed = useCallback((from, to) => setTabs((s) => renameTab(s, from, to)), [])
   const onEdited = useCallback((path) => setTouched((s) => (s.has(path) ? s : new Set(s).add(path))), [])
   // a file that is gone (Start over, the server's copy, a removed file) must not leave a tab on nothing
@@ -296,8 +314,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const fileErrors = useMemo(() => Object.fromEntries(tabs.open.map((p) => [p, scan(ws.files.files[p] || '').errors.length > 0])), [tabs.open, ws.files.files])
   const designTabs = useMemo(
     () => [
-      { id: CANVAS, label: 'Canvas' },
-      ...tabs.open.map((p) => ({
+      // the design screen of an LLD problem holds the canvas only; its files are tabs of the code screen
+      ...(onLld ? [] : [{ id: CANVAS, label: 'Canvas' }]),
+      ...(lldOffered && !onLld ? [] : tabs.open).map((p) => ({
         id: p,
         label: p,
         title: p,
@@ -306,10 +325,37 @@ const ProblemBody = ({ slug, data, catalog }) => {
         onClose: () => setTabs((s) => closeTab(s, p)),
       })),
     ],
-    [tabs.open, fileErrors, touched, ws.status.state],
+    [tabs.open, fileErrors, touched, ws.status.state, lldOffered, onLld],
   )
   // the files held by compute parts: what the contract table looks in
   const servicePaths = useMemo(() => partsWithFiles(ws.canvas, catalog).filter((p) => p.kind === 'service' && p.path).map((p) => p.path), [ws.canvas, catalog])
+  // ---- the code screen: the file list, Go for LLD and "Add it here" (lld.js) ----
+  const lldCodeParts = lldOffered ? false : settings.code
+  const view = useMemo(() => (onLld ? lldView(ws.canvas, catalog, judge, ws.files) : null), [onLld, ws.canvas, catalog, judge, ws.files])
+  // the one tab of the code screen that is on: a file that is gone reads as none
+  const lldActive = onLld && tabs.active !== CANVAS && Object.hasOwn(ws.files.files, tabs.active) ? tabs.active : null
+  // Go for LLD: gives every part that takes code its file and every endpoint its server (lld.js planFiles), then shows the code screen. With no part that
+  // takes code there is nothing to open, and it says so. `focusNode` (the part card's "Open its file") opens that part's file instead of the first.
+  const goLld = (focusNode) => {
+    if (!partsWithFiles(ws.canvas, catalog).length) {
+      setLldNote('Add a server first')
+      return
+    }
+    const plan = planFiles(ws.canvas, catalog, judge, ws.files)
+    if (plan.doc !== ws.canvas) edit(() => plan.doc)
+    if (plan.files !== ws.files) ws.setFiles(() => plan.files)
+    const v = lldView(plan.doc, catalog, judge, plan.files)
+    const mine = typeof focusNode === 'string' ? plan.doc.nodes.find((n) => n.id === focusNode) : null
+    const first = (mine && mine.file) || (v.files.find((f) => f.endpoints.length > 0) || v.files[0] || {}).path
+    chooseScreen('lld')
+    if (first) setTabs((t) => openTab(t, first))
+    setJump(null)
+  }
+  // "Add it here": the endpoint goes at the end of the file the reader edited; their code above it is not moved
+  const addHere = (row) => {
+    ws.setFiles((f) => addEndpoints(f, row.path, [row.ep], judge))
+    onEdited(row.path)
+  }
   // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
   const history = useRef(hist.emptyHistory())
   const [, bump] = useState(0)
@@ -407,8 +453,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
   }
   // Why a ref: the runner is made once, but "Code each part" may change after that, and the spare is kept only while it is on
   const codeOn = useRef(settings.code)
-  codeOn.current = settings.code
-  const doRun = async (phase = phaseOf(settings)) => {
+  codeOn.current = lldOffered ? onLld : settings.code
+  const doRun = async (phase = lldOffered ? (onLld ? 'lld' : 'hld') : phaseOf(settings)) => {
     revealConsole()
     const sent = ws.canvas
     const seq = ++runSeq.current
@@ -470,7 +516,15 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (!lay.narrow && lay.layout.folded.problem) lay.fold('problem')
     if (lay.full && lay.full !== 'problem') lay.toggleFullSize(lay.full)
   }
-  const doSubmit = (phase = phaseOf(settings)) => {
+  // Whether a Submit for LLD must wait, and says why. Why nothing is sent: an endpoint with no body cannot pass, and the reader should hear which one before a
+  // submission (or a sign-in) is spent on it
+  const submitBlocked = () => {
+    if (!onLld) return false
+    const left = notWritten(ws.canvas, catalog, judge, ws.files)
+    if (left.length) setLldNote(`Write ${left.map((e) => `${e.name} (${routeText(e)})`).join(', ')} first. Nothing was sent.`)
+    return left.length > 0
+  }
+  const doSubmit = (phase = lldOffered ? (onLld ? 'lld' : 'hld') : phaseOf(settings)) => {
     if (submission.pending) return
     submitSent.current = ws.canvas
     revealResult()
@@ -591,6 +645,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         onRedo={redo}
         onList={() => setDrawer(true)}
         onResetLayout={lay.reset}
+        lld={lldOffered ? { screen: onLld ? 'lld' : 'hld', onGo: () => goLld(), onBack: () => chooseScreen('hld'), blocked: submitBlocked, note: lldNote } : null}
       />
 
       <div className={`split ${narrow ? 'is-narrow' : ''}`} ref={splitRef} style={narrow ? undefined : { gridTemplateColumns: t.cols }}>
@@ -648,7 +703,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
             <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
           </div>
           <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />
+            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />
           </div>
           <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
             <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
@@ -670,17 +725,22 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <div className={`right-col ${rightHidden ? 'is-hidden' : ''} ${allRightFolded ? 'all-folded' : ''}`} ref={rightRef} style={narrow ? undefined : { gridTemplateRows: t.rows }}>
           <Panel
             {...panelProps('design')}
-            title="Design"
+            title={onLld ? 'Code' : 'Design'}
             tabs={designTabs}
-            active={tabs.active}
+            active={onLld ? tabs.active : lldOffered ? CANVAS : tabs.active}
             onTab={(id) => setTabs((s) => selectTab(s, id))}
             actions={<button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>}
           >
-            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={tabs.active !== CANVAS}>
+            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? onLld : tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed }} roles={roles} codeParts={settings.code} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed, openLld: lldOffered ? goLld : null }} roles={roles} codeParts={lldCodeParts} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
             </div>
-            {tabs.active !== CANVAS && (
+            {onLld && (
+              <div className="pane canvas-pane" role="tabpanel" id={lldActive ? `pane-design-${lldActive}` : 'pane-design-lld'} aria-labelledby={lldActive ? `tab-design-${lldActive}` : undefined} aria-label={lldActive ? undefined : 'Code'}>
+                <LldScreen view={view} active={lldActive} onOpen={openFile} onAdd={addHere} files={ws.files} setFiles={ws.setFiles} doc={ws.canvas} catalog={catalog} judge={judge} roles={roles} status={ws.status} jump={jump} onEdited={onEdited} />
+              </div>
+            )}
+            {!lldOffered && tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
                 <FilePane key={tabs.active} path={tabs.active} files={ws.files} setFiles={ws.setFiles} doc={ws.canvas} catalog={catalog} judge={judge} status={ws.status} jump={jump} onEdited={onEdited} />
               </div>
@@ -698,7 +758,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
               {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
               {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
               {/* WHY two texts: with the kit only the callers are there, so the first step is to draw what serves them; with no kit (no judge file) the canvas is empty */}
-              {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
+              {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />}
             </div>
           </Panel>
         </div>

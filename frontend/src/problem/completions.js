@@ -4,7 +4,7 @@
 // and returns CodeMirror's result shape, so every rule is a test without a browser.
 
 // the SDK of JUDGE.md 4, one list so the templates, the editor and the tests agree on the names
-export const SDK_NAMES = ['call', 'db', 'cache', 'publish', 'external', 'on', 'new_id', 'now', 'UserError', 'Table', 'key', 'index', 'unique', 'Cache', 'Topic', 'Every']
+export const SDK_NAMES = ['call', 'db', 'cache', 'publish', 'external', 'on', 'new_id', 'now', 'UserError', 'Table', 'key', 'index', 'unique', 'Cache', 'Topic', 'Every', 'app', 'HTTPException']
 const KEYWORDS = ['def', 'class', 'return', 'if', 'elif', 'else', 'for', 'while', 'in', 'not', 'and', 'or', 'is', 'None', 'True', 'False', 'import', 'from', 'as', 'try', 'except', 'finally', 'raise', 'with', 'pass', 'break', 'continue', 'lambda', 'yield', 'async', 'await']
 const BUILTINS = ['len', 'range', 'str', 'int', 'float', 'bool', 'list', 'dict', 'set', 'tuple', 'sorted', 'min', 'max', 'sum', 'enumerate', 'zip', 'isinstance', 'print']
 
