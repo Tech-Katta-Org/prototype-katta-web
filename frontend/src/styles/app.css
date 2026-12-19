@@ -165,9 +165,13 @@ th { background: var(--card); }
 .node-title { font-size: 0.78px; fill: var(--ink); font-weight: 600; }
 .node-sub { font-size: 0.62px; fill: var(--ink-3); }
 .node-run { font-size: 0.66px; fill: var(--ink); }
-.edge-line { stroke: var(--ink-3); stroke-width: 0.14; fill: none; pointer-events: none; }
+/* why: arrows were hard to see (a friend's feedback, 2026-12-19): about twice as thick as before and in the full ink (black on light, white on dark)
+   instead of the muted grey, with a filled head in the same colour, as on Miro and Excalidraw. Selected: the sky accent, thicker again. */
+.edge-line { stroke: var(--ink-2); stroke-width: 0.26; fill: none; pointer-events: none; }
+.edge-head { fill: var(--ink-2); pointer-events: none; }
 .edge-hit { stroke: transparent; stroke-width: 1.2; cursor: pointer; }
-.edge.selected .edge-line { stroke: var(--accent); stroke-width: 0.26; }
+.edge.selected .edge-line { stroke: var(--accent); stroke-width: 0.36; }
+.edge.selected .edge-head { fill: var(--accent); }
 .edge-label { font-size: 0.65px; fill: var(--ink-3); }
 .edge-rps { font-size: 0.65px; fill: var(--accent); }
 /* Connect handles (ConnectHandles.jsx): a screen-space layer over both views. The layer takes no pointer; only the handles do, and each is a transparent hit area (24 px, 44 px on touch,

@@ -243,6 +243,27 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   for (let i = 0; i < MAX_DOTS; i++) { dots.setMatrixAt(i, hiddenM); dots.setColorAt(i, new THREE.Color(1, 1, 1)); }
   scene.add(dots);
   const freeDots = Array.from({ length: MAX_DOTS }, (_, i) => MAX_DOTS - 1 - i);
+  // why: The problem canvas's arrows (`arrows`), sized after a friend said they were hard to see (2026-12-19): a ribbon about a tenth of a part's width and a head
+  // about a quarter of it, big enough to read at the default zoom and still well inside the parts. HEAD_BACK puts the head's tip on a part's footprint edge (FOOT_HALF).
+  const RIBBON_W = 0.12, HEAD_R = 0.24, HEAD_LEN = 0.55, HEAD_BACK = 0.85 + HEAD_LEN / 2, HEAD_Y = HEAD_R;
+  // why: Shared by every arrowhead (one geometry, many meshes); the old 0.11-wide cone was too small to see.
+  const bigCone = () => new THREE.ConeGeometry(HEAD_R, HEAD_LEN, 16);
+  // why: Points a cone along `dir` with its tip on the receiving part's edge, resting on the floor (centre at its radius) so it does not float or sink.
+  function placeHead(m, B, dir, y) { m.position.set(B.x - dir.x * HEAD_BACK, y, B.z - dir.z * HEAD_BACK); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); }
+  // why: A flat band of width w along an L of floor points: one quad per leg, each stretched by half the width at both ends so the corner is filled, not notched.
+  // A leg of zero length (two parts in a row) is skipped. Plain triangles, so it is one draw call and needs no line-width support from the GPU.
+  function ribbonGeo(pts, w) {
+    const pos = [], h = w / 2;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      if (d < 1e-6) continue;
+      const ux = dx / d, uz = dz / d, nx = -uz * h, nz = ux * h;
+      const x0 = a.x - ux * h, z0 = a.z - uz * h, x1 = b.x + ux * h, z1 = b.z + uz * h, y = a.y;
+      pos.push(x0 + nx, y, z0 + nz, x1 + nx, y, z1 + nz, x1 - nx, y, z1 - nz, x0 + nx, y, z0 + nz, x1 - nx, y, z1 - nz, x0 - nx, y, z0 - nz);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return g;
+  }
   // why: Draws an L-shaped dashed line on the floor between two parts, with a few dots that will travel along it.
   function buildPath(id, a, b) {
     const A = parts.get(a).def, B = parts.get(b).def;
@@ -250,6 +271,14 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     const g = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineDashedMaterial({ color: pal.path, dashSize: 0.07, gapSize: 0.22, transparent: true, opacity: 0 });
     const line = new THREE.Line(g, mat); line.computeLineDistances(); scene.add(line);
+    // why: On the problem canvas (`arrows`) a 1 px dashed line was hard to see (a friend's feedback, 2026-12-19), and WebGL draws every line 1 px wide. So there the path
+    // is a flat solid ribbon of real width on the floor, in the path's colour, and the thin line is hidden. The landing and stories keep their dashed line.
+    let ribbon = null;
+    if (arrows) {
+      line.visible = false;
+      ribbon = new THREE.Mesh(ribbonGeo(pts, RIBBON_W), new THREE.MeshBasicMaterial({ color: pal.path, transparent: true, opacity: 0, depthWrite: false }));
+      scene.add(ribbon);
+    }
     const curve = new THREE.CurvePath(); curve.add(new THREE.LineCurve3(pts[0], pts[1])); curve.add(new THREE.LineCurve3(pts[1], pts[2]));
     const len = Math.max(0.5, curve.getLength()), n = Math.min(8, Math.max(2, Math.round(len / 1.6)));
     const ds = [];
@@ -258,15 +287,16 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     let arrow = null;
     if (arrows) {
       const dz = B.z - A.z, dx = B.x - A.x, dir = Math.abs(dz) > 1e-6 ? new THREE.Vector3(0, 0, Math.sign(dz)) : new THREE.Vector3(Math.sign(dx) || 1, 0, 0);
-      arrow = new THREE.Mesh(geo('cone', () => new THREE.ConeGeometry(0.11, 0.3, 10)), new THREE.MeshBasicMaterial({ color: pal.path, transparent: true, opacity: 0, depthWrite: false }));
-      arrow.position.set(B.x - dir.x * 0.95, 0.1, B.z - dir.z * 0.95); arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); scene.add(arrow);
+      arrow = new THREE.Mesh(geo('cone-lg', bigCone), new THREE.MeshBasicMaterial({ color: pal.path, transparent: true, opacity: 0, depthWrite: false }));
+      placeHead(arrow, B, dir, HEAD_Y); scene.add(arrow);
     }
-    return { id, a, b, line, mat, curve, len, arrow, sig: `${a}|${b}|${A.x}|${A.z}|${B.x}|${B.z}`, dots: ds, state: '', op: 0, gone: false };
+    return { id, a, b, line, mat, curve, len, arrow, ribbon, sig: `${a}|${b}|${A.x}|${A.z}|${B.x}|${B.z}`, dots: ds, state: '', op: 0, gone: false };
   }
   // why: Gives the path's dots back to the pool and frees its line.
   function disposePath(p) {
     scene.remove(p.line); p.line.geometry.dispose(); p.mat.dispose();
     if (p.arrow) { scene.remove(p.arrow); p.arrow.material.dispose(); }
+    if (p.ribbon) { scene.remove(p.ribbon); p.ribbon.geometry.dispose(); p.ribbon.material.dispose(); }
     for (const d of p.dots) { dots.setMatrixAt(d.i, hiddenM); freeDots.push(d.i); }
   }
 
@@ -276,7 +306,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
   let overlayObjs = [];
   // why: Frees the overlay's lines and arrowheads (the cone geometry is shared and stays).
   function clearOverlay() {
-    for (const o of overlayObjs) { scene.remove(o); if (o.isLine) o.geometry.dispose(); o.material.dispose(); }
+    for (const o of overlayObjs) { scene.remove(o); if (o.isLine || o.userData.ownGeo) o.geometry.dispose(); o.material.dispose(); }
     overlayObjs = [];
   }
   // why: Draws each missing arrow as a dashed coral L (the same route a real arrow takes) with a coral head, a little above the real paths so it is never hidden by one. A pair whose part is gone is skipped.
@@ -290,9 +320,12 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
       const pts = [new THREE.Vector3(A.x, 0.05, A.z), new THREE.Vector3(B.x, 0.05, A.z), new THREE.Vector3(B.x, 0.05, B.z)];
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: coral, dashSize: 0.22, gapSize: 0.14, transparent: true, opacity: 0.95 }));
       line.computeLineDistances(); scene.add(line); overlayObjs.push(line);
+      // why: the missing arrow gets the same wide ribbon as a real one (in coral, see-through so it still reads as 'not there yet'), or it would be the faintest thing on screen
+      const band = new THREE.Mesh(ribbonGeo(pts, RIBBON_W), new THREE.MeshBasicMaterial({ color: coral, transparent: true, opacity: 0.45, depthWrite: false }));
+      band.userData.ownGeo = true; scene.add(band); overlayObjs.push(band);
       const dz = B.z - A.z, dx = B.x - A.x, dir = Math.abs(dz) > 1e-6 ? new THREE.Vector3(0, 0, Math.sign(dz)) : new THREE.Vector3(Math.sign(dx) || 1, 0, 0);
-      const head = new THREE.Mesh(geo('cone', () => new THREE.ConeGeometry(0.11, 0.3, 10)), new THREE.MeshBasicMaterial({ color: coral, transparent: true, opacity: 0.95, depthWrite: false }));
-      head.position.set(B.x - dir.x * 0.95, 0.12, B.z - dir.z * 0.95); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); scene.add(head); overlayObjs.push(head);
+      const head = new THREE.Mesh(geo('cone-lg', bigCone), new THREE.MeshBasicMaterial({ color: coral, transparent: true, opacity: 0.95, depthWrite: false }));
+      placeHead(head, B, dir, HEAD_Y + 0.02); scene.add(head); overlayObjs.push(head);
     }
   }
 
@@ -578,10 +611,13 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
       glow: t ? t.glow : '#F07B3F', glowOp: state === 'alert' ? 0.42 + 0.1 * Math.sin(now * 0.004) : state === 'warn' ? 0.34 : t ? 0.22 : 0,
     };
   }
+  // why: The idle arrow's opacity on the problem canvas: strong enough to read in both themes, a little short of solid so a selected arrow (0.95, accent) still stands out.
+  const ARROW_OP = 0.85;
   // why: The target look of one path in one state.
   function pathLook(st) {
     const t = tone(st);
-    return { op: st === 'hidden' ? 0 : st === 'down' ? 0.12 : st === 'dim' ? 0.08 : st === 'ok' ? 0.75 : st === 'alert' || st === 'warn' ? 0.7 : pal.pathOp,
+    // why: on the problem canvas (`arrows`) an idle arrow is the design itself, not background, so it is drawn nearly opaque (ARROW_OP) instead of the landing's faint pathOp
+    return { op: st === 'hidden' ? 0 : st === 'down' ? 0.12 : st === 'dim' ? 0.08 : st === 'ok' ? (arrows ? 0.95 : 0.75) : st === 'alert' || st === 'warn' ? (arrows ? 0.9 : 0.7) : arrows ? ARROW_OP : pal.pathOp,
       col: t ? t.dot : pal.path, dot: t ? t.dot : pal.dot, solid: st === 'ok', show: st !== 'hidden' && st !== 'down' && st !== 'dim' };
   }
 
@@ -692,6 +728,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
     for (const p of paths.values()) {
       if (selPaths.has(p.id)) { p.mat.color.set(pal.dot); p.mat.opacity = 0.95; }
       if (p.arrow) { p.arrow.material.color.copy(p.mat.color); p.arrow.material.opacity = Math.min(1, p.mat.opacity + 0.15); }
+      if (p.ribbon) { p.ribbon.material.color.copy(p.mat.color); p.ribbon.material.opacity = p.mat.opacity; }
     }
     // F2: group boxes follow the theme and the selection; each box's label is queued with the part labels so they never overlap.
     for (const [id, gm] of groups) {
