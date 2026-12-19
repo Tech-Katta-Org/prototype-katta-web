@@ -47,6 +47,11 @@
      read-only code use the same surface; the syntax colours are the site's own pastels, bright enough for that dark ground (checked in contrast.test). */
   --code-bg: #16151C; --code-ink: #ECE9F5; --code-mute: #ABA6BC; --code-gutter: #1C1B24; --code-line: rgba(237, 234, 245, .1);
   --code-kw: #C98BFF; --code-str: #3DDC97; --code-num: #FFA24D; --code-fn: #3DB5FF; --code-def: #FF7AC6;
+  /* why --ide-*: the code editor (the IDE) follows the theme switch (owner, 2026-12-19: "on switching the theme the IDE colour does not change"),
+     while read-only code blocks in articles stay dark as on production. The editor maps --code-* to these (problem.css), so the syntax classes need no second set.
+     Light: a white sheet with the pastels' darker edges as syntax colours, each at least 4.5:1 on the sheet and the gutter (contrast.test). */
+  --ide-bg: #FFFFFF; --ide-ink: #1B1A22; --ide-mute: #5C5869; --ide-gutter: #F6F5F8; --ide-line: rgba(27, 26, 34, .1);
+  --ide-kw: #7E3FC2; --ide-str: #0E7A4E; --ide-num: #A8520A; --ide-fn: #0B6FB8; --ide-def: #B42A7C;
   --shadow: 0 1px 0 rgba(23, 22, 26, .04), 0 0.625rem 1.625rem -1.125rem rgba(23, 22, 26, .35);
   --shadow-lg: 0 1.5rem 3.125rem -1.625rem rgba(23, 22, 26, .45);
   --scrim: rgba(23, 22, 26, .45);
@@ -76,6 +81,9 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
+  /* why: in the dark theme the editor is the same dark code surface as production's code blocks */
+  --ide-bg: #16151C; --ide-ink: #ECE9F5; --ide-mute: #ABA6BC; --ide-gutter: #1C1B24; --ide-line: rgba(237, 234, 245, .1);
+  --ide-kw: #C98BFF; --ide-str: #3DDC97; --ide-num: #FFA24D; --ide-fn: #3DB5FF; --ide-def: #FF7AC6;
   --page: #121218; --page-fade: rgba(18, 18, 24, .88); --grid: rgba(237, 234, 245, .09);
   --ink: #FFFFFF; --ink-2: #FFFFFF; --ink-3: #FFFFFF; --mute: #ABA6BC; --line: rgba(237, 234, 245, .1); --line-2: rgba(237, 234, 245, .22);
   --card: #1C1B24; --glass: rgba(28, 27, 36, .92); --sunken: #26242F;

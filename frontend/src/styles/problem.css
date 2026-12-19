@@ -313,6 +313,10 @@
 .file-note textarea { width: 100%; resize: vertical; font: inherit; }
 .file-editor { flex: 1; min-height: 0; position: relative; }
 .file-editor .code-host, .file-editor .cm-editor { height: 100%; }
+/* why: inside the editor the code tokens point at the theme-following --ide-* set, so the one theme switch recolours the IDE (owner, 2026-12-19);
+   the Editor's own theme and the .tok-* classes keep reading --code-*, and article code blocks outside the editor stay dark */
+.cm-editor { --code-bg: var(--ide-bg); --code-ink: var(--ide-ink); --code-mute: var(--ide-mute); --code-gutter: var(--ide-gutter); --code-line: var(--ide-line);
+  --code-kw: var(--ide-kw); --code-str: var(--ide-str); --code-num: var(--ide-num); --code-fn: var(--ide-fn); --code-def: var(--ide-def); }
 .file-loading { padding: 0.75rem; }
 .file-status { flex: none; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; padding: 0.25rem 0.75rem; border-top: 1px solid var(--line); background: var(--sunken); color: var(--ink-3); }
 .file-status .error { color: var(--alert); }
