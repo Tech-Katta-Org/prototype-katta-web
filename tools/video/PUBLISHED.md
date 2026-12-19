@@ -15,3 +15,4 @@
 | 2026-12-17 | outage-05-gitlab-reel | https://www.instagram.com/reel/DhC7N7Tzsmz/ | 18364633921221992 |
 | 2026-12-17 | outage-06-cloudflare-regex-reel | https://www.instagram.com/reel/DhDltcHBxsu/ | 18130399625295787 |
 | 2026-12-19 | outage-07-fastly-reel | https://www.instagram.com/reel/DhIZ-wCA2vL/ | 18399990001204960 |
+| 2026-12-19 | outage-08-google-quota-reel | https://www.instagram.com/reel/DhIulQAAvVK/ | 18144306526727149 |
