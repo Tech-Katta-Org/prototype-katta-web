@@ -456,7 +456,8 @@
 .try-form .field { margin: 0; min-width: 0; }
 .try-request textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: var(--mono); font-size: 0.8125rem; }
 .try-pick select { width: 100%; min-width: 0; }
-.try-actions { grid-column: 1 / -1; display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.try-left { min-width: 0; }
+.try-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 .try-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
 .try-custom { display: inline-flex; gap: 0.25rem; }
 .try-custom input { width: 4.5rem; height: 1.75rem; }
@@ -476,7 +477,11 @@
 .try-error strong { color: var(--alert); }
 @media (max-width: 768px) {
   .try-form { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-  .try-actions { margin-top: 0; }
+  /* why: Send comes after the request it sends, so the order on a phone is endpoint, request, Send */
+  .try-left { display: contents; }
+  .try-pick { order: 1; }
+  .try-request { order: 2; }
+  .try-actions { order: 3; margin-top: 0; }
 }
 /* phones (768 px and less): the editor fills the screen, the sidebar is a drawer over it and the bottom panel a sheet over the editor. Keep 768 in step with PHONE_MAX */
 @media (max-width: 768px) {

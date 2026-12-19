@@ -61,6 +61,12 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
     if (phone) setDrawer(false)
     onOpen(path, line)
   }
+  // a new file opens at once, so on a phone the drawer closes and the code is in view, as for any file chosen from the list
+  const newFile = (dir, name) => {
+    const why = onNewFile(dir, name)
+    if (!why && phone) setDrawer(false)
+    return why
+  }
   useEffect(() => {
     if (!phone || !drawer) return undefined
     const onKey = (e) => e.key === 'Escape' && setDrawer(false)
@@ -105,7 +111,7 @@ export const LldLayout = ({ lay, phone, hidden, view, doc, catalog, roles, activ
         </div>
         {/* both views stay on the page and one is hidden, so a view keeps its tab, its scroll and the run's result when the other is shown */}
         <div className="lld-side-body" hidden={layout.view !== 'files'}>
-          <FileTree view={view} doc={doc} catalog={catalog} roles={roles} active={active} onOpen={open} onAdd={onAdd} states={states} onNewFile={onNewFile} />
+          <FileTree view={view} doc={doc} catalog={catalog} roles={roles} active={active} onOpen={open} onAdd={onAdd} states={states} onNewFile={newFile} />
         </div>
         <div className="lld-side-body lld-side-problem" hidden={layout.view !== 'problem'}>{problemPanel}</div>
         {!phone && <Handle axis="x" label={`Resize the ${VIEW_LABEL[layout.view].toLowerCase()} sidebar`} value={sideW} limits={SIDE[layout.view]} onChange={(rem) => lay.resize(layout.view, rem)} />}

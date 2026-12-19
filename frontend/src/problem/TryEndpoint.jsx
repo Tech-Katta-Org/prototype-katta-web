@@ -141,20 +141,22 @@ export const TryEndpoint = ({ judge, doc, files, catalog, roles, view, onTry, on
   return (
     <div className="try" data-testid="try">
       <form className="try-form" onSubmit={(e) => { e.preventDefault(); sendRequest() }}>
-        <label className="field try-pick">
-          Endpoint
-          <select aria-label="Endpoint" value={current ? current.name : ''} onChange={(e) => setPick(e.target.value)}>
-            {endpoints.map((e) => <option key={e.name} value={e.name}>{e.method} {e.path}{written(e.name) ? '' : ' (not written)'}</option>)}
-          </select>
-        </label>
+        <div className="try-left">
+          <label className="field try-pick">
+            Endpoint
+            <select aria-label="Endpoint" value={current ? current.name : ''} onChange={(e) => setPick(e.target.value)}>
+              {endpoints.map((e) => <option key={e.name} value={e.name}>{e.method} {e.path}{written(e.name) ? '' : ' (not written)'}</option>)}
+            </select>
+          </label>
+          <div className="try-actions">
+            <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
+            <button type="button" className="btn ghost" onClick={clear} disabled={busy || (steps.length === 0 && out.phase === 'idle')}>Clear</button>
+          </div>
+        </div>
         <label className="field try-request">
           Request
-          <textarea aria-label="Request" value={text} spellCheck={false} rows={Math.min(8, Math.max(3, text.split('\n').length))} onChange={(e) => { setText(e.target.value); setNote('') }} />
+          <textarea aria-label="Request" value={text} spellCheck={false} rows={Math.min(6, Math.max(3, text.split('\n').length))} onChange={(e) => { setText(e.target.value); setNote('') }} />
         </label>
-        <div className="try-actions">
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
-          <button type="button" className="btn ghost" onClick={clear} disabled={busy || (steps.length === 0 && out.phase === 'idle')}>Clear</button>
-        </div>
       </form>
       <div className="try-controls" role="group" aria-label="Change the world">
         <span className="muted small">Move clock</span>
