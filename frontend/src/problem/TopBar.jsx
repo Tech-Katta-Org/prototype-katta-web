@@ -20,13 +20,14 @@ import { useSettings } from './useSettings.js'
 const goTo = (p) => p && navigate(`/problems/${encodeURIComponent(p.slug)}`)
 const keysOf = (action) => SHORTCUTS.find((s) => s.action === action).keys
 
-export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun, onSubmit, onSave, onUndo, onRedo, onList, onResetLayout }) => {
+export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun, onSubmit, onSave, onUndo, onRedo, onList, onResetLayout, lld = null }) => {
   const { progress } = useProgress()
   const [shuffling, setShuffling] = useState(false)
   const { settings } = useSettings()
   const [panel, setPanel] = useState(null)
   // Why one phase for both buttons and both shortcuts: they are the same actions, and with "Code each part" on they judge the code instead of the design
-  const phase = phaseOf(settings)
+  // A problem with an LLD screen goes by the screen, not by "Code each part": the design screen judges the design, the code screen the code (lld.js)
+  const phase = lld ? lld.screen : phaseOf(settings)
   const names = actionNames(phase)
   // the dot on My notes says a note exists; it is read once per problem and then follows the dialog
   const [noted, setNoted] = useState(() => hasNote(window.localStorage, slug))
@@ -34,6 +35,8 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
   // Signed out, Submit is the way into sign-in (the work stays on this device and follows the reader after sign-in); signed in it judges. Never while one is pending: the button is
   // disabled then, and this guard stops the Ctrl/Cmd + Enter shortcut, which would otherwise bypass the disabled button.
   const submit = () => {
+    // Why before sign-in: an empty endpoint stops the submit either way, so a signed-out reader hears that first and is not sent to sign in for nothing
+    if (lld && lld.blocked()) return
     if (!signedIn) requestSignIn()
     else if (!submitting) onSubmit(phase)
   }
@@ -90,6 +93,12 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
       </div>
 
       <div className="topbar-group topbar-mid">
+        {lld && lld.screen === 'lld' && (
+          <button type="button" className="btn sm" onClick={lld.onBack}>
+            <Icon name="prev" size={14} />
+            Back to HLD
+          </button>
+        )}
         <button type="button" className="btn sm" onClick={() => onRun(phase)} disabled={!canRun || running} aria-label={names.run} title={`${names.run} (${keysOf('run')})`}>
           <Icon name="play" size={14} />
           {/* Why two words: a narrow desktop bar has no room for the full name, so it shows the short one; the full name stays the accessible one */}
@@ -99,6 +108,12 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
           <Icon name="upload" size={14} />
           {submitting ? 'Judging' : <><span className="lbl-full">Submit for {phase.toUpperCase()}</span><span className="lbl-short" aria-hidden="true">{names.submitShort}</span></>}
         </button>
+        {lld && lld.screen === 'hld' && (
+          <button type="button" className="btn sm go-lld" onClick={lld.onGo} disabled={!canRun}>
+            Go for LLD
+            <Icon name="next" size={14} />
+          </button>
+        )}
         {settings.timer && <Timer />}
       </div>
 
@@ -116,6 +131,8 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
         <ThemeButton />
         <AccountControl />
       </div>
+      {/* why a status line and not a dialog: "Add a server first" and "Write create_link first" are one sentence, and the reader needs to keep typing */}
+      {lld && lld.note && <p className="topbar-note" role="status">{lld.note}</p>}
     </header>
     {/* outside the header, so a dialog is never inside a bar that could clip it or trap its fixed position */}
     {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}

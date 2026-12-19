@@ -142,7 +142,7 @@ const MockDocs = ({ judge }) => {
 }
 
 // `patterns` and `onPattern`: the D5 buttons for this part (canvas/assist.js), shown under the title on every tab
-export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, patterns = [], onPattern = null }) => {
+export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, openLld = null, patterns = [], onPattern = null }) => {
   const [tab, setTab] = useState('description')
   const node = doc.nodes.find((n) => n.id === nodeId)
   if (!node) return null
@@ -154,7 +154,8 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
   const tabs = [
     { id: 'description', label: 'Description' },
     { id: 'settings', label: 'Settings' },
-    ...(kind ? [{ id: 'code', label: 'Code' }] : isSink ? [{ id: 'mocks', label: 'Mock docs' }] : []),
+    // Why no Code tab with LLD: the code is written on the LLD screen, so the card only takes the reader there (openLld), on this part's file
+    ...(kind && !openLld ? [{ id: 'code', label: 'Code' }] : isSink ? [{ id: 'mocks', label: 'Mock docs' }] : []),
   ]
   const apply = makeApply(onChange, onNotice)
   const clients = judge && Array.isArray(judge.clients) ? judge.clients : []
@@ -169,6 +170,9 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
             {t.label}
           </button>
         ))}
+        {kind && openLld && (
+          <button type="button" className="card-tab card-open" onClick={() => openLld(node.id)}>Open its file</button>
+        )}
       </div>
       <div className="card-body" role="tabpanel">
         {tab === 'description' && <DescriptionBox nodeId={node.id} files={files} setFiles={setFiles} />}

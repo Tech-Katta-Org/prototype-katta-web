@@ -2,6 +2,8 @@
 // which parts have files, how a name is suggested, the template a new file starts from, and which contract functions
 // the code defines. No React and no fetch, so every rule is a test.
 
+import { functionsOf } from './python-check.js'
+
 // The server's limits (models/Workspace.js), repeated because the browser cannot load that file; a test pins them.
 export const FILE_LIMITS = {
   files: 40,
@@ -193,7 +195,9 @@ const defines = (text, name) => new RegExp(`^(?:async[ \\t]+)?def[ \\t]+${name}[
 export const contractStatus = (judge, files, servicePaths) => {
   const list = judge && Array.isArray(judge.functions) ? judge.functions : []
   const sources = [...servicePaths].map((p) => files.files[p]).filter((t) => typeof t === 'string')
-  return list.map((fn) => ({ ...fn, defined: sources.some((t) => defines(t, fn.name)) }))
+  // Why routes too: an endpoint written as @app.post("/links") over any function name is served, so it is not a missing function (LLD, lld.js)
+  const served = (t, fn) => fn.http && functionsOf(t).some((f) => f.routes.some((r) => r.method === String(fn.http.method).toUpperCase() && r.path === fn.http.path))
+  return list.map((fn) => ({ ...fn, defined: sources.some((t) => defines(t, fn.name) || served(t, fn)) }))
 }
 
 // ---- conflicts ----
