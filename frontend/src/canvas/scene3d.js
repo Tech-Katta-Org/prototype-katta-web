@@ -70,22 +70,32 @@ export const toSystem = (doc, catalog) => {
 // Labels (FRONTEND.md 5.2): one pill per part, [value, tone, name] as the engine takes them. Parts that are the same component with the same name share one pill, on the first of them,
 // reading "name ×2": two copies are drawn as two models, but the reader sees one box in the list of what they built.
 const STATUS_TONE = { ok: 'ok', hot: 'warn', overloaded: 'alert' }
-export const toLabels = (doc, catalog, run) => {
+// `codeLeft` (optional): ids of parts whose code is still to write (#143); a pill that stands for any of them carries a fourth entry, true, and the engine adds a small
+// "Code left" tag to it. Copies merged into one "×2" pill share their code only when they share a file, so one copy without code is enough to show the tag.
+export const toLabels = (doc, catalog, run, codeLeft) => {
   const seen = new Map()
   for (const n of doc.nodes) {
     const key = `${n.component}\u0000${titleOf(n, catalog)}`
     seen.set(key, (seen.get(key) || 0) + 1)
   }
   const labels = {}
-  const used = new Set()
+  const used = new Map()
   for (const n of doc.nodes) {
     const name = titleOf(n, catalog)
     const key = `${n.component}\u0000${name}`
-    if (used.has(key)) continue
-    used.add(key)
+    const left = !!(codeLeft && codeLeft.has(n.id))
+    if (used.has(key)) {
+      // a later copy without code still marks the pill that stands for all of them
+      if (left) used.get(key)[3] = true
+      continue
+    }
     const sim = run && run.nodes && run.nodes[n.id]
     const value = sim && Number.isFinite(sim.utilisation) ? `${Math.round(sim.utilisation * 100)}%` : ''
-    labels[n.id] = [value, sim ? STATUS_TONE[sim.status] || '' : '', seen.get(key) > 1 ? `${name} ×${seen.get(key)}` : name]
+    const label = [value, sim ? STATUS_TONE[sim.status] || '' : '', seen.get(key) > 1 ? `${name} ×${seen.get(key)}` : name]
+    // the fourth entry only when true, so labels without a code part keep the three-entry shape the landing and its tests use
+    if (left) label[3] = true
+    used.set(key, label)
+    labels[n.id] = label
   }
   return labels
 }

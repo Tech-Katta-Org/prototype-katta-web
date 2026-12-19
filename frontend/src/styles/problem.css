@@ -275,6 +275,11 @@
 /* the part's text sits on a pastel in both themes, so it uses the dark ink the pastels were chosen for */
 .node .node-title, .node .node-sub, .node .node-run { fill: var(--on-pastel); }
 .node .node-sub { opacity: .75; }
+/* "Code left" (#143): a small amber tag on a part whose code is still to write, in the theme's own warn colours so it reads in light and dark; amber, not red,
+   because nothing is broken yet, the design is only unfinished */
+.node .code-left-box { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 0.06; }
+.node .code-left-text { font: 600 0.4px var(--sans); fill: var(--warn); }
+.p3 .code-left { font: 600 0.625rem/1 var(--sans); color: var(--warn); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: 999px; padding: 0.125rem 0.375rem; }
 .node.status-ok .node-box, .node.status-hot .node-box, .node.status-overloaded .node-box { fill: var(--fill, var(--sunken)); } /* a status shows in the outline, so the card keeps its kind's colour and its text stays readable */
 .node.status-ok .node-box { stroke: var(--ok-fill); stroke-width: 0.3; }
 .node.status-hot .node-box { stroke: var(--warn-fill); stroke-width: 0.35; }
