@@ -20,7 +20,10 @@ import { DifficultyChip, ErrorBox, HldMark, Loading, Tick, TopicChips } from '..
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { Contract } from './Contract.jsx'
-import { LldScreen } from './LldScreen.jsx'
+import { LldLayout } from './LldLayout.jsx'
+import { lldErrors } from './lldLayout.js'
+import { useLldLayout } from './useLldLayout.js'
+import { usePhone } from './usePhone.js'
 import { addEndpoints, hasLld, lldView, notWritten, planFiles, readScreen, routeText, writeScreen } from './lld.js'
 import { FilePane } from './FilePane.jsx'
 import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
@@ -210,6 +213,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const { progress, setAccepted, setHldAccepted } = useProgress()
   const ws = useWorkspace({ slug, user, catalog })
   const lay = useLayout()
+  // the code screen's own layout (tk-lld-layout): the design screen's tk-layout is not touched by it
+  const lld = useLldLayout()
+  const phone = usePhone()
   const [leftTab, setLeftTab] = useState('description')
   const [consoleTab, setConsoleTab] = useState('testcase')
   const [selection, setSelection] = useState(null)
@@ -312,28 +318,30 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (ws.status.state === 'saved') setTouched((s) => (s.size === 0 ? s : new Set()))
   }, [ws.status.state])
   const fileErrors = useMemo(() => Object.fromEntries(tabs.open.map((p) => [p, scan(ws.files.files[p] || '').errors.length > 0])), [tabs.open, ws.files.files])
-  const designTabs = useMemo(
-    () => [
-      // the design screen of an LLD problem holds the canvas only; its files are tabs of the code screen
-      ...(onLld ? [] : [{ id: CANVAS, label: 'Canvas' }]),
-      ...(lldOffered && !onLld ? [] : tabs.open).map((p) => ({
-        id: p,
-        label: p,
-        title: p,
-        error: fileErrors[p],
-        dirty: touched.has(p) && ws.status.state !== 'saved' && ws.status.state !== 'local',
-        onClose: () => setTabs((s) => closeTab(s, p)),
-      })),
-    ],
-    [tabs.open, fileErrors, touched, ws.status.state, lldOffered, onLld],
+  // the file tabs: the design screen of an LLD problem holds the canvas only, and its files are the code screen's tabs
+  const fileTabs = useMemo(
+    () => tabs.open.map((p) => ({
+      id: p,
+      label: p,
+      title: p,
+      error: fileErrors[p],
+      dirty: touched.has(p) && ws.status.state !== 'saved' && ws.status.state !== 'local',
+      onClose: () => setTabs((s) => closeTab(s, p)),
+    })),
+    [tabs.open, fileErrors, touched, ws.status.state],
   )
+  const designTabs = useMemo(() => [{ id: CANVAS, label: 'Canvas' }, ...(lldOffered ? [] : fileTabs)], [fileTabs, lldOffered])
   // the files held by compute parts: what the contract table looks in
   const servicePaths = useMemo(() => partsWithFiles(ws.canvas, catalog).filter((p) => p.kind === 'service' && p.path).map((p) => p.path), [ws.canvas, catalog])
   // ---- the code screen: the file list, Go for LLD and "Add it here" (lld.js) ----
   const lldCodeParts = lldOffered ? false : settings.code
-  const view = useMemo(() => (onLld ? lldView(ws.canvas, catalog, judge, ws.files) : null), [onLld, ws.canvas, catalog, judge, ws.files])
+  // Why not only while onLld: the code screen stays on the page, hidden, while the design screen shows, so its open file, cursor and text are there when the reader comes back
+  const lldMounted = lldOffered && ws.phase === 'ready'
+  const view = useMemo(() => (lldMounted ? lldView(ws.canvas, catalog, judge, ws.files) : null), [lldMounted, ws.canvas, catalog, judge, ws.files])
+  // every problem the page finds in every file, for the code screen's Errors tab
+  const errorList = useMemo(() => (lldMounted ? lldErrors({ files: ws.files, doc: ws.canvas, catalog, judge }) : []), [lldMounted, ws.files, ws.canvas, catalog, judge])
   // the one tab of the code screen that is on: a file that is gone reads as none
-  const lldActive = onLld && tabs.active !== CANVAS && Object.hasOwn(ws.files.files, tabs.active) ? tabs.active : null
+  const lldActive = lldMounted && tabs.active !== CANVAS && Object.hasOwn(ws.files.files, tabs.active) ? tabs.active : null
   // Go for LLD: gives every part that takes code its file and every endpoint its server (lld.js planFiles), then shows the code screen. With no part that
   // takes code there is nothing to open, and it says so. `focusNode` (the part card's "Open its file") opens that part's file instead of the first.
   const goLld = (focusNode) => {
@@ -348,7 +356,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
     const mine = typeof focusNode === 'string' ? plan.doc.nodes.find((n) => n.id === focusNode) : null
     const first = (mine && mine.file) || (v.files.find((f) => f.endpoints.length > 0) || v.files[0] || {}).path
     chooseScreen('lld')
-    if (first) setTabs((t) => openTab(t, first))
+    // a file already open stays the open one, so coming back from the design screen finds the reader where they were; a part's card asks for its own file
+    if (first && (typeof focusNode === 'string' || !lldActive)) setTabs((t) => openTab(t, first))
     setJump(null)
   }
   // "Add it here": the endpoint goes at the end of the file the reader edited; their code above it is not moved
@@ -448,6 +457,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // Showing a run's result means the console must be on screen: it is opened if folded, and full size on another panel is left (spec 4.5).
   const revealConsole = () => {
     setConsoleTab('result')
+    // the code screen's own panel opens, and the design screen's layout is left as it is
+    if (onLld) {
+      lld.panelOpen(true)
+      return
+    }
     if (!lay.narrow && lay.layout.folded.console) lay.fold('console')
     if (lay.full && lay.full !== 'console') lay.toggleFullSize(lay.full)
   }
@@ -513,6 +527,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // Showing a submission's progress means the left panel must be on screen, as revealConsole does for a Run
   const revealResult = () => {
     setLeftTab('result')
+    // on the code screen the Problem view of the sidebar shows it
+    if (onLld) {
+      lld.show('problem')
+      return
+    }
     if (!lay.narrow && lay.layout.folded.problem) lay.fold('problem')
     if (lay.full && lay.full !== 'problem') lay.toggleFullSize(lay.full)
   }
@@ -611,6 +630,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
       })
     }
   }
+  // a part named in the problem text is on the canvas: from the code screen that means going back to the design screen
+  const showPart = (id) => {
+    setSelection({ type: 'node', id })
+    setTabs((t) => selectTab(t, CANVAS))
+    if (onLld) chooseScreen('hld')
+  }
   const closeDrawer = useCallback(() => setDrawer(false), [])
 
   // Narrow screens stack the panels and ignore folding and full size (FRONTEND.md 4.1), so those values are only read on the side-by-side layout.
@@ -628,6 +653,97 @@ const ProblemBody = ({ slug, data, catalog }) => {
   })
   const rightHidden = t.hide.design && t.hide.console
   const allRightFolded = folded.design && folded.console
+
+  // The problem text and the console's panes are made once here and shown in one place: the design screen's two panels, or the code screen's sidebar and bottom
+  // panel. Why: the code screen reuses them, so the description, the Answer box and the run's result are never copied and keep one state.
+  // An LLD problem's Errors tab belongs to the code screen only, so the design screen's console shows Test Result when it is the one left selected.
+  const shownConsole = onLld || consoleTab !== 'errors' ? consoleTab : 'result'
+  const consolePanes = (
+    <>
+      <div className="pane scroll" role="tabpanel" id="pane-console-testcase" aria-labelledby="tab-console-testcase" hidden={shownConsole !== 'testcase'}>
+        <p className="muted small">Run judges the design on the canvas and your code against the problem's visible tests, here in your browser. Your own test cases come later.</p>
+      </div>
+      <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={shownConsole !== 'result'}>
+        {judge && <WhatIfBar value={whatIf} parts={failable} onChange={setWhatIf} />}
+        {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
+        {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
+        {/* WHY two texts: with the kit only the callers are there, so the first step is to draw what serves them; with no kit (no judge file) the canvas is empty */}
+        {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />}
+      </div>
+    </>
+  )
+  const problemPanel = (
+    <Panel {...panelProps('problem')} {...(onLld ? { folded: false, isFull: false, className: 'lld-problem' } : null)} title="Problem" tabs={LEFT_TABS} active={leftTab} onTab={setLeftTab}>
+      <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={leftTab !== 'description'}>
+        <h1 className="problem-title">
+          <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} />}{hldDone(progress.hldAccepted, progress.accepted, slug) && <HldMark />}
+        </h1>
+        <p className="chips">
+          <DifficultyChip difficulty={problem.difficulty} />
+        </p>
+        <Goals rows={goals} onPart={showPart} onResult={() => (latest && latest.from === 'submit' ? revealResult() : revealConsole())} note={latest && latest.whatIf} />
+        <Estimate judge={judge} doc={ws.canvas} catalog={catalog} roles={roles} />
+        {problem.sections.map((s) => (
+          <section key={s.id}>
+            <h2>{s.title}</h2>
+            <Blocks blocks={s.blocks} />
+          </section>
+        ))}
+        <Contract judge={judge} files={ws.files} servicePaths={servicePaths} paths={paths} onHover={onPathHover} onStop={showPart} />
+        {problem.topics.length > 0 && (
+          <Fold title="Topics">
+            <TopicChips topics={problem.topics} />
+          </Fold>
+        )}
+        {links.articles.length > 0 && (
+          <Fold title="Read first">
+            <ul>
+              {links.articles.map((a) => (
+                <li key={a.slug}><Link to={lessonPath(a)}>{a.title}</Link> <span className="muted small">{(sectionById(a.section) || {}).kind || ''}</span></li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+        {links.problems.length > 0 && (
+          <Fold title="Similar problems">
+            <ul>
+              {links.problems.map((p) => (
+                <li key={p.slug}>
+                  <Link to={`/problems/${encodeURIComponent(p.slug)}`}>{problemLabel(p.number)} · {p.title}</Link> <DifficultyChip difficulty={p.difficulty} />
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+      </div>
+      <div className="pane scroll" role="tabpanel" id="pane-problem-solution" aria-labelledby="tab-problem-solution" hidden={leftTab !== 'solution'}>
+        {/* mounted only while its tab is open: its 3D world and its request are made when it is read and freed when it is left */}
+        {leftTab === 'solution' && (
+          <SolutionTab slug={slug} signedIn={ws.signedIn} userId={userId} list={submission.list} early={early || shown} onShowAnyway={() => setShown(true)} catalog={catalog} canCopy={ws.phase === 'ready'} onCopy={copySolution} snapshot={snapshot} onRestore={restoreSnapshot} copied={copied} cache={solutionCache.current} />
+        )}
+      </div>
+      <div className="pane answer" role="tabpanel" id="pane-problem-answer" aria-labelledby="tab-problem-answer" hidden={leftTab !== 'answer'}>
+        <textarea aria-label="Your answer" placeholder="Write your design here" value={ws.answer} maxLength={MAX_ANSWER} onChange={(e) => ws.setAnswer(e.target.value)} />
+        <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
+      </div>
+      <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
+        <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />
+      </div>
+      <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
+        <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
+      </div>
+      {/* the footer stays in view under every tab: progress, share and whether the work is safe */}
+      <div className="panel-foot">
+        <ProgressBadge slug={slug} refreshKey={badgeKey} />
+        <ShareButton />
+        <span className="grow" />
+        <span className={`save save-${ws.status.state}`} data-testid="save-status" role="status">
+          {STATUS_TEXT[ws.status.state]}
+          {ws.status.message ? `: ${ws.status.message}` : ''}
+        </span>
+      </div>
+    </Panel>
+  )
 
   return (
     <div className="problem-page">
@@ -648,98 +764,24 @@ const ProblemBody = ({ slug, data, catalog }) => {
         lld={lldOffered ? { screen: onLld ? 'lld' : 'hld', onGo: () => goLld(), onBack: () => chooseScreen('hld'), blocked: submitBlocked, note: lldNote } : null}
       />
 
-      <div className={`split ${narrow ? 'is-narrow' : ''}`} ref={splitRef} style={narrow ? undefined : { gridTemplateColumns: t.cols }}>
-        <Panel {...panelProps('problem')} title="Problem" tabs={LEFT_TABS} active={leftTab} onTab={setLeftTab}>
-          <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={leftTab !== 'description'}>
-            <h1 className="problem-title">
-              <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} />}{hldDone(progress.hldAccepted, progress.accepted, slug) && <HldMark />}
-            </h1>
-            <p className="chips">
-              <DifficultyChip difficulty={problem.difficulty} />
-            </p>
-            <Goals rows={goals} onPart={(id) => { setSelection({ type: 'node', id }); setTabs((t) => selectTab(t, CANVAS)) }} onResult={() => (latest && latest.from === 'submit' ? revealResult() : revealConsole())} note={latest && latest.whatIf} />
-            <Estimate judge={judge} doc={ws.canvas} catalog={catalog} roles={roles} />
-            {problem.sections.map((s) => (
-              <section key={s.id}>
-                <h2>{s.title}</h2>
-                <Blocks blocks={s.blocks} />
-              </section>
-            ))}
-            <Contract judge={judge} files={ws.files} servicePaths={servicePaths} paths={paths} onHover={onPathHover} onStop={(id) => { setSelection({ type: 'node', id }); setTabs((t) => selectTab(t, CANVAS)) }} />
-            {problem.topics.length > 0 && (
-              <Fold title="Topics">
-                <TopicChips topics={problem.topics} />
-              </Fold>
-            )}
-            {links.articles.length > 0 && (
-              <Fold title="Read first">
-                <ul>
-                  {links.articles.map((a) => (
-                    <li key={a.slug}><Link to={lessonPath(a)}>{a.title}</Link> <span className="muted small">{(sectionById(a.section) || {}).kind || ''}</span></li>
-                  ))}
-                </ul>
-              </Fold>
-            )}
-            {links.problems.length > 0 && (
-              <Fold title="Similar problems">
-                <ul>
-                  {links.problems.map((p) => (
-                    <li key={p.slug}>
-                      <Link to={`/problems/${encodeURIComponent(p.slug)}`}>{problemLabel(p.number)} · {p.title}</Link> <DifficultyChip difficulty={p.difficulty} />
-                    </li>
-                  ))}
-                </ul>
-              </Fold>
-            )}
-          </div>
-          <div className="pane scroll" role="tabpanel" id="pane-problem-solution" aria-labelledby="tab-problem-solution" hidden={leftTab !== 'solution'}>
-            {/* mounted only while its tab is open: its 3D world and its request are made when it is read and freed when it is left */}
-            {leftTab === 'solution' && (
-              <SolutionTab slug={slug} signedIn={ws.signedIn} userId={userId} list={submission.list} early={early || shown} onShowAnyway={() => setShown(true)} catalog={catalog} canCopy={ws.phase === 'ready'} onCopy={copySolution} snapshot={snapshot} onRestore={restoreSnapshot} copied={copied} cache={solutionCache.current} />
-            )}
-          </div>
-          <div className="pane answer" role="tabpanel" id="pane-problem-answer" aria-labelledby="tab-problem-answer" hidden={leftTab !== 'answer'}>
-            <textarea aria-label="Your answer" placeholder="Write your design here" value={ws.answer} maxLength={MAX_ANSWER} onChange={(e) => ws.setAnswer(e.target.value)} />
-            <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
-          </div>
-          <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-            <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />
-          </div>
-          <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
-            <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
-          </div>
-          {/* the footer stays in view under every tab: progress, share and whether the work is safe */}
-          <div className="panel-foot">
-            <ProgressBadge slug={slug} refreshKey={badgeKey} />
-            <ShareButton />
-            <span className="grow" />
-            <span className={`save save-${ws.status.state}`} data-testid="save-status" role="status">
-              {STATUS_TEXT[ws.status.state]}
-              {ws.status.message ? `: ${ws.status.message}` : ''}
-            </span>
-          </div>
-        </Panel>
+      <div className={`split ${narrow ? 'is-narrow' : ''}`} ref={splitRef} hidden={onLld} style={narrow ? undefined : { gridTemplateColumns: t.cols }}>
+        {!onLld && problemPanel}
 
         <Divider axis="h" boxRef={splitRef} value={layout.h} onChange={lay.setH} label="Resize the problem panel" disabled={narrow || !canDragH(layout, full)} hidden={Boolean(full)} />
 
         <div className={`right-col ${rightHidden ? 'is-hidden' : ''} ${allRightFolded ? 'all-folded' : ''}`} ref={rightRef} style={narrow ? undefined : { gridTemplateRows: t.rows }}>
           <Panel
             {...panelProps('design')}
-            title={onLld ? 'Code' : 'Design'}
+            title="Design"
             tabs={designTabs}
-            active={onLld ? tabs.active : lldOffered ? CANVAS : tabs.active}
+            active={lldOffered ? CANVAS : tabs.active}
             onTab={(id) => setTabs((s) => selectTab(s, id))}
             actions={<button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>}
           >
-            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? onLld : tabs.active !== CANVAS}>
+            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? false : tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
               {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed, openLld: lldOffered ? goLld : null }} roles={roles} codeParts={lldCodeParts} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
             </div>
-            {onLld && (
-              <div className="pane canvas-pane" role="tabpanel" id={lldActive ? `pane-design-${lldActive}` : 'pane-design-lld'} aria-labelledby={lldActive ? `tab-design-${lldActive}` : undefined} aria-label={lldActive ? undefined : 'Code'}>
-                <LldScreen view={view} active={lldActive} onOpen={openFile} onAdd={addHere} files={ws.files} setFiles={ws.setFiles} doc={ws.canvas} catalog={catalog} judge={judge} roles={roles} status={ws.status} jump={jump} onEdited={onEdited} />
-              </div>
-            )}
             {!lldOffered && tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
                 <FilePane key={tabs.active} path={tabs.active} files={ws.files} setFiles={ws.setFiles} doc={ws.canvas} catalog={catalog} judge={judge} status={ws.status} jump={jump} onEdited={onEdited} />
@@ -749,21 +791,41 @@ const ProblemBody = ({ slug, data, catalog }) => {
 
           <Divider axis="v" boxRef={rightRef} value={layout.v} onChange={lay.setV} label="Resize the console" disabled={narrow || !canDragV(layout, full)} hidden={Boolean(full)} />
 
-          <Panel {...panelProps('console')} title="Console" tabs={CONSOLE_TABS} active={consoleTab} onTab={setConsoleTab}>
-            <div className="pane scroll" role="tabpanel" id="pane-console-testcase" aria-labelledby="tab-console-testcase" hidden={consoleTab !== 'testcase'}>
-              <p className="muted small">Run judges the design on the canvas and your code against the problem's visible tests, here in your browser. Your own test cases come later.</p>
-            </div>
-            <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
-              {judge && <WhatIfBar value={whatIf} parts={failable} onChange={setWhatIf} />}
-              {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
-              {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
-              {/* WHY two texts: with the kit only the callers are there, so the first step is to draw what serves them; with no kit (no judge file) the canvas is empty */}
-              {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />}
-            </div>
-          </Panel>
+          {!onLld && (
+            <Panel {...panelProps('console')} title="Console" tabs={CONSOLE_TABS} active={shownConsole} onTab={setConsoleTab}>
+              {consolePanes}
+            </Panel>
+          )}
         </div>
       </div>
 
+      {lldMounted && (
+        <LldLayout
+          lay={lld}
+          phone={phone}
+          hidden={!onLld}
+          view={view}
+          doc={ws.canvas}
+          catalog={catalog}
+          roles={roles}
+          active={lldActive}
+          onOpen={openFile}
+          onAdd={addHere}
+          tabs={fileTabs}
+          onTab={(id) => setTabs((s) => selectTab(s, id))}
+          files={ws.files}
+          setFiles={ws.setFiles}
+          judge={judge}
+          status={ws.status}
+          jump={jump}
+          onEdited={onEdited}
+          problemPanel={onLld ? problemPanel : null}
+          consoleBody={onLld ? consolePanes : null}
+          consoleTab={consoleTab}
+          onConsoleTab={setConsoleTab}
+          errors={errorList}
+        />
+      )}
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}
       {ask && (
         <Modal title={ask.kind === 'solution' ? 'Replace your design?' : 'Restore your design?'} onClose={() => setAsk(null)}>

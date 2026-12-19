@@ -18,8 +18,8 @@ const Editor = lazy(() => import('./Editor.jsx'))
 // takes its place with the same props: the text is the page's, so nothing typed is lost.
 const MonacoEditor = lazy(() => import('./MonacoEditor.jsx').catch(() => ({ default: Editor })))
 
-// `monaco`: the LLD screen asks for Monaco; the Solution tab and "Code each part" files keep CodeMirror
-export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, monaco = false }) => {
+// `monaco`: the LLD screen asks for Monaco; the Solution tab and "Code each part" files keep CodeMirror. `plainLanguage`: the code screen shows the language as a word
+export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, monaco = false, plainLanguage = false, calls = null }) => {
   // the reader's editor font size and keys (Settings, F6)
   const { settings } = useSettings()
   // a phone gets CodeMirror (Monaco has no mobile support), and so does Vim on a laptop (its keys are a CodeMirror package)
@@ -74,11 +74,21 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
   return (
     <div className="file-pane">
       <div className="file-toolbar">
-        {/* one language for now (the judge reads Python only, JUDGE.md 12); a select so the second language is a new option, not a new control */}
-        <select className="lang" aria-label="Language" value="python" onChange={() => {}} disabled title="Python is the only language for now">
-          <option value="python">Python</option>
-        </select>
-        <span className="muted small file-name">{path}</span>
+        {/* one language for now (the judge reads Python only, JUDGE.md 12); a select so the second language is a new option, not a new control. The code screen shows it as a word instead (a menu with one choice is noise there) */}
+        {plainLanguage ? (
+          // the code screen: one row holds the path and what this file may call; the language is a word in the status line below
+          <span className="file-where small" data-testid="lld-info">
+            <span className="file-name">{path.includes('/') ? path.split('/').join(' / ') : path}</span>
+            {calls && <span className="muted">can call: {calls.length ? calls.join(', ') : 'nothing'}</span>}
+          </span>
+        ) : (
+          <>
+            <select className="lang" aria-label="Language" value="python" onChange={() => {}} disabled title="Python is the only language for now">
+              <option value="python">Python</option>
+            </select>
+            <span className="muted small file-name">{path}</span>
+          </>
+        )}
         <span className="grow" />
         <button type="button" className={`icon-btn sm ${showNote ? 'on' : ''}`} onClick={() => setShowNote(!showNote)} aria-pressed={showNote} aria-label="Note" title="Note: describe this part">
           <Icon name="note" size={16} />
@@ -111,6 +121,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
         {warnings > 0 && <span className="warn">{warnings} {warnings === 1 ? 'warning' : 'warnings'}</span>}
         {over && <span className="error">Over {FILE_LIMITS.fileBytes / 1024} KB: this file will not save</span>}
         {notice && <span className="muted" role="status">{notice}</span>}
+        {plainLanguage && <span className="file-lang">Python</span>}
       </div>
     </div>
   )
