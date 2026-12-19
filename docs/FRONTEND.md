@@ -438,10 +438,14 @@ They are listed in Settings.
 
 ### 4.4 Design panel: canvas and files
 
-- **The problem kit (K1, `problem/kit.js`):** the starting design is not an empty canvas but one Client per caller of the judge file's functions, each
-  already set to that caller's role ("Customer app", "Courier app"), in a column on the left with the camera aimed to their right, so new parts land there.
+- **The problem kit (K1, D1, `problem/kit.js`):** the starting design is not an empty canvas but a working baseline: one Client per caller of the judge
+  file's functions, each already set to that caller's role ("Customer app", "Courier app"), in a column on the left, then one Load balancer, one Server and
+  one SQL database (generic blocks looked up in the catalog), wired client → load balancer → server → database in columns left to right. It has no saved
+  camera, so each editor fits it to the screen. So the first Run is a real verdict (usually Doesn't Scale, naming the busy part) and the reader's work is
+  improving it; a problem whose functions publish to a queue (notification-sender, order-status-updates) first says to add one.
   It is laid only on a starting design (no parts, groups, arrows, files or notes), once per opened workspace and again after Start over, as an app move that
-  is not saved or undoable until the reader's first real edit. The Solution tab treats a canvas that is still the kit (moved or not) as the starting design.
+  is not saved or undoable until the reader's first real edit. The Solution tab treats a canvas that is still the kit (parts moved or not, the same arrows
+  and no more) as the starting design.
 
 - **Tabs like an editor's:** **Canvas** is always first and can't be closed. Each opened part file is a tab after it,
   with × to close, a dot when it has unsaved changes, and a red dot when it has a compile error.
@@ -549,7 +553,8 @@ A cloud service draws as its block (AWS ElastiCache draws as a cache), with the 
 Selecting a part opens a small card at the canvas's top right, so it never covers the middle of the design.
 - The card has three tabs:
   - **Description:** the free-text box (`JUDGE.md` §9.1), at most 2 KB, never judged.
-  - **Settings:** the block's `props`, as built.
+  - **Settings:** the block's `props`, as built. On a page whose judge file sets `traffic`, a Client leaves out "Requests per second" and "Share of
+    reads" (D4, `kit.js` `cardProps`): the judge takes the load from `traffic.peakRps` and never reads them; the label, role and parent group stay.
   - **Code:** opens the part's file as a design-panel tab.
 - The card's title is the part's label, then its file name ("Server ×2 · order_service.py").
 - Parts that never have code (clients, proxies, CDNs, external services) show Description and Settings only. An

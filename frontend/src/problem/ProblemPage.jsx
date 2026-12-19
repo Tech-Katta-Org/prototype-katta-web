@@ -639,7 +639,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
               <p className="muted small">Run judges the design on the canvas and your code against the problem's visible tests, here in your browser. Your own test cases come later.</p>
             </div>
             <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
-              {run.phase === 'idle' ? <p className="muted small">Run your design to see results here.</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
+              {/* WHY two texts: with the baseline kit (D1) there is already a design to Run; with no kit (no judge file) the canvas is empty and the old text holds */}
+              {run.phase === 'idle' ? <p className="muted small">{kit.edges.length > 0 ? 'The canvas starts with a working design: Run it to see how it holds up.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={settings.code} />}
             </div>
           </Panel>
         </div>
