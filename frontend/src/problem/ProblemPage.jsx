@@ -39,7 +39,7 @@ import { useSubmit } from './useSubmit.js'
 import { overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
-import { kitDoc, roleTitles, shouldSeed } from './kit.js'
+import { kitDoc, roleTitles, runReady, shouldSeed } from './kit.js'
 import { Goals } from './Goals.jsx'
 import { goalsOf } from './goals.js'
 import { partNames } from './names.js'
@@ -635,7 +635,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         slug={slug}
         nav={nav}
         signedIn={ws.signedIn}
-        canRun={ws.phase === 'ready'}
+        canRun={runReady({ opened: ws.phase === 'ready', judgeLoading: judgeQ.loading, seeding: seedMode.current !== 'off', canvas: ws.canvas, files: ws.files, kit })}
         running={run.phase === 'loading' || run.phase === 'running'}
         submitting={submission.pending}
         onRun={doRun}

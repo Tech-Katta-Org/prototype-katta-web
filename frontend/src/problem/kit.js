@@ -77,6 +77,10 @@ export const shouldSeed = (canvas, files, kit) => {
   return !hasFiles && !hasNotes
 }
 
+// Whether Run, Submit and Go for LLD may be pressed: the workspace is open, the judge file has arrived (or is known to be missing) and the callers are on the canvas.
+// Why the callers too: laying them changes the canvas, and a change to the canvas drops a Run that is out, so a Run pressed just before would never answer.
+export const runReady = ({ opened, judgeLoading, seeding, canvas, files, kit }) => opened && !judgeLoading && !(seeding && shouldSeed(canvas, files, kit))
+
 // The Client settings the judge never reads when the judge file sets the traffic (D4): the load comes from `traffic.peakRps` and each function's own profile
 // (the judge core's scale.js), never from a client's requests per second or share of reads. Why hidden rather than left: a reader who changes them expects
 // another verdict and gets the same one, so asking for them is work for nothing.
