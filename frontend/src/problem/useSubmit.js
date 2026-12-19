@@ -3,23 +3,23 @@
 // connects them to the API and to React, and makes sure a late answer from an earlier page or an earlier press can never write into the current one.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
-import { isFirstAccepted, newClientId, pollSubmission, submissionBody, submitErrorText } from './submit.js'
+import { isFirstAccepted, isFirstHld, newClientId, pollSubmission, submissionBody, submitErrorText } from './submit.js'
 
 // a real timer; the poller takes it as an argument only so tests can pass a fake
 const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
 const NOT_SAVED = 'Your work could not be saved yet, so it was not submitted. Check the save status below and try again.'
 
-// `read()` returns { canvas, files, fromSolution } (the design exactly as the server stores it, and the honest mark of Copy to Canvas) (called after the save, so it is the newest); `known()` is the shared map of Accepted marks; `onAccepted(submission)`
-// updates that map and the badge.
-export const useSubmit = ({ slug, signedIn, saveNow, read, known, onAccepted }) => {
+// `read()` returns { canvas, files, fromSolution } (the design exactly as the server stores it, and the honest mark of Copy to Canvas) (called after the save, so it is the newest); `known()` is the shared map of Accepted marks and `knownHld()` the one of HLD marks; `onAccepted(submission)`
+// updates the first map and the badge, `onHldAccepted(submission)` the second (called for Design Accepted and for Accepted).
+export const useSubmit = ({ slug, signedIn, saveNow, read, known, knownHld = () => ({}), onAccepted, onHldAccepted = () => {} }) => {
   const [state, setState] = useState({ phase: 'idle' })
   const [list, setList] = useState({ state: 'idle', rows: [] })
   // `generation` ends every wait that belongs to an earlier press or page; `busy` is the one-pending rule (the server also refuses a second, 429 submission_pending)
   const generation = useRef(0)
   const busy = useRef(false)
   const latest = useRef({})
-  latest.current = { saveNow, read, known, onAccepted }
+  latest.current = { saveNow, read, known, knownHld, onAccepted, onHldAccepted }
 
   const loadList = useCallback(async () => {
     if (!signedIn) {
@@ -50,8 +50,11 @@ export const useSubmit = ({ slug, signedIn, saveNow, read, known, onAccepted }) 
         })
         if (!done) return
         const first = isFirstAccepted(latest.current.known(), slug, done)
+        const firstHld = isFirstHld(latest.current.knownHld(), slug, done)
         if (done.verdict === 'Accepted') latest.current.onAccepted(done)
-        setState({ phase: 'done', submission: done, first })
+        // Why Accepted too: the server sets the HLD time on both, so the page does the same and the mark needs no reload
+        if (done.verdict === 'Design Accepted' || done.verdict === 'Accepted') latest.current.onHldAccepted(done)
+        setState({ phase: 'done', submission: done, first, firstHld })
         void loadList()
       } catch (err) {
         if (!stale()) setState({ phase: 'error', message: submitErrorText(err) })
@@ -62,7 +65,8 @@ export const useSubmit = ({ slug, signedIn, saveNow, read, known, onAccepted }) 
     [slug, loadList],
   )
 
-  const submit = useCallback(async () => {
+  // `phase` is the half the button judged ('hld' or 'lld'), sent as the server expects
+  const submit = useCallback(async (phase) => {
     if (busy.current) return
     busy.current = true
     const my = ++generation.current
@@ -77,7 +81,7 @@ export const useSubmit = ({ slug, signedIn, saveNow, read, known, onAccepted }) 
         busy.current = false
         return
       }
-      const { submission } = await api.postSubmission(slug, submissionBody(latest.current.read(), newClientId()))
+      const { submission } = await api.postSubmission(slug, submissionBody(latest.current.read(), newClientId(), phase))
       if (stale()) return
       setState({ phase: 'waiting', id: submission.id, status: submission.status })
       void loadList()

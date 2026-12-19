@@ -50,6 +50,9 @@ export const Tick = ({ status, accepted = false }) =>
     <span className="tick" />
   )
 
+// Why a word and not only a colour: the design half of a problem is done (Design Accepted), shown beside the status until the whole problem is Accepted. A screen reader reads the same words.
+export const HldMark = () => <span className="hld-mark" title="The design passed; the code is not done yet">HLD done</span>
+
 // The problem status icon of the lists (problems list, dashboard): a tick in a ring for solved, a half-filled ring for attempted, an empty ring for nothing. `status` is
 // statusOf's answer ('solved' | 'attempted' | 'todo'). Why drawn as SVG and not text glyphs: the half-circle character is missing from many fonts and fell back to a sliver, and an SVG
 // is the same size and weight everywhere. Why `accepted` and `started` only change the words: the judge's Accepted is a solved problem (the same tick) and work held on this device is an

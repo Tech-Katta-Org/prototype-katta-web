@@ -317,6 +317,7 @@ test('submissionBody always carries fromSolution as a boolean and the press\'s c
   assert.equal(submissionBody({ ...design, fromSolution: false }, 'id-2').fromSolution, false)
   assert.equal(submissionBody(design, 'id-3').fromSolution, false, 'unset is no')
   assert.equal(submissionBody({ ...design, fromSolution: 'true' }, 'id-4').fromSolution, false, 'only a real true counts')
+  assert.equal('phase' in submissionBody(design, 'id-5'), false, 'no phase is sent unless one is given')
 })
 
 test('a normalised canvas from the server keeps its parts and has no camera, so the editor fits the picture', () => {

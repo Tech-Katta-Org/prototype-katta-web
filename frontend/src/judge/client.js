@@ -19,16 +19,18 @@ export const timeoutResult = () => ({
   hints: [],
 })
 
-// makeWorker: () => Worker. Returns { run, warm, dispose }.
-export const createRunner = ({ makeWorker, setTimer = setTimeout, clearTimer = clearTimeout, backstopMs = BACKSTOP_MS }) => {
+// makeWorker: () => Worker. `eager()` says whether to keep a loaded spare (the "Code each part" setting is on); it is read each time, so a change of setting counts at once.
+// Returns { run, warm, dispose }.
+export const createRunner = ({ makeWorker, eager = () => true, setTimer = setTimeout, clearTimer = clearTimeout, backstopMs = BACKSTOP_MS }) => {
   let spare = null
   let disposed = false
   let nextId = 1
   const live = new Set()
 
-  // One worker that is loading or loaded, with what it last said about its progress (a Run that starts after the loading began must still see it).
-  const start = () => {
-    const slot = { worker: makeWorker(), pct: 0, onProgress: null, dead: false }
+  // One worker, with what it last said about its progress (a Run that starts after the loading began must still see it). Python loads only when `boot` is true or a code Run asks
+  // for it (needPython), because a design-only Run never uses it and must not pay for its download.
+  const start = (boot = false) => {
+    const slot = { worker: makeWorker(), pct: 0, onProgress: null, dead: false, booted: false }
     live.add(slot)
     slot.ready = new Promise((resolve, reject) => {
       slot.worker.onmessage = (e) => {
@@ -43,7 +45,15 @@ export const createRunner = ({ makeWorker, setTimer = setTimeout, clearTimer = c
     })
     // a spare nobody used that failed to load is not an unhandled rejection; the Run that takes it sees the same error through slot.ready
     slot.ready.catch(() => {})
+    if (boot) needPython(slot)
     return slot
+  }
+
+  // Why once: the worker boots Python on the first message and ignores later ones, but the page need not send a second
+  const needPython = (slot) => {
+    if (slot.booted) return
+    slot.booted = true
+    slot.worker.postMessage({ t: 'boot' })
   }
 
   // Why terminate: every Run gets a fresh worker (JUDGE.md 6.2), so the one that ran is never reused
@@ -53,23 +63,31 @@ export const createRunner = ({ makeWorker, setTimer = setTimeout, clearTimer = c
     slot.worker.terminate()
   }
 
-  // Why a spare: loading Python takes seconds, and the second Run should not wait for it. Started after a Run, not before the first, so the first Run's download is not shared.
+  // Why a spare: loading Python takes seconds, and the second code Run should not wait for it. Started after a Run, not before the first, so the first Run's download is not shared.
+  // Why only when eager: a reader judging designs never needs Python, so no spare (and no download) is started for them.
   const refill = () => {
-    if (!disposed && !spare) spare = start()
+    if (!disposed && !spare && eager()) spare = start(true)
   }
 
-  // payload: { judge, canvas, files }. onProgress(pct) while Python loads. Resolves with the judge's result, the backstop's result, or rejects with an Error.
+  // payload: { judge, canvas, files, phase }. onProgress(pct) while Python loads. Resolves with the judge's result, the backstop's result, or rejects with an Error.
   const run = async (payload, onProgress = () => {}) => {
     if (disposed) throw new Error('The page is closing')
-    const slot = spare && !spare.dead ? spare : start()
-    spare = null
+    // Why a fresh worker that never waits for Python for 'hld': the design is judged from the component list alone (host null), so a slow or failed Python download cannot touch it,
+    // and the loaded spare (if any) is left for the next code Run
+    const design = payload.phase === 'hld'
+    const slot = design ? start() : spare && !spare.dead ? spare : start(true)
+    if (!design) spare = null
     slot.onProgress = onProgress
-    onProgress(slot.pct)
-    try {
-      await slot.ready
-    } catch (err) {
-      end(slot)
-      throw err
+    if (design) onProgress(100)
+    else {
+      onProgress(slot.pct)
+      needPython(slot)
+      try {
+        await slot.ready
+      } catch (err) {
+        end(slot)
+        throw err
+      }
     }
     const id = nextId++
     return new Promise((resolve, reject) => {
@@ -97,8 +115,8 @@ export const createRunner = ({ makeWorker, setTimer = setTimeout, clearTimer = c
 
   return {
     run,
-    // starts loading without running anything (a caller that knows a Run is coming)
-    warm: refill,
+    // starts loading Python without running anything (a caller that knows a code Run is coming)
+    warm: () => !disposed && !spare && (spare = start(true)),
     dispose() {
       disposed = true
       for (const slot of [...live]) {

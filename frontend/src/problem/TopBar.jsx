@@ -13,7 +13,8 @@ import { SettingsPanel } from './SettingsPanel.jsx'
 import { Timer } from './Timer.jsx'
 import { hasNote } from './notes.js'
 import { SHORTCUTS, shortcutFor } from './shortcuts.js'
-import { listName, randomProblem } from './topbar.js'
+import { phaseOf } from './submit.js'
+import { actionNames, listName, randomProblem } from './topbar.js'
 import { useSettings } from './useSettings.js'
 
 const goTo = (p) => p && navigate(`/problems/${encodeURIComponent(p.slug)}`)
@@ -24,6 +25,9 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
   const [shuffling, setShuffling] = useState(false)
   const { settings } = useSettings()
   const [panel, setPanel] = useState(null)
+  // Why one phase for both buttons and both shortcuts: they are the same actions, and with "Code each part" on they judge the code instead of the design
+  const phase = phaseOf(settings)
+  const names = actionNames(phase)
   // the dot on My notes says a note exists; it is read once per problem and then follows the dialog
   const [noted, setNoted] = useState(() => hasNote(window.localStorage, slug))
   useEffect(() => setNoted(hasNote(window.localStorage, slug)), [slug])
@@ -31,7 +35,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
   // disabled then, and this guard stops the Ctrl/Cmd + Enter shortcut, which would otherwise bypass the disabled button.
   const submit = () => {
     if (!signedIn) requestSignIn()
-    else if (!submitting) onSubmit()
+    else if (!submitting) onSubmit(phase)
   }
 
   // ⤮: the list is the shared once-per-visit fetch, so the first press may wait for it and later ones do not
@@ -49,7 +53,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
 
   // The shortcuts act on the newest handlers without re-registering the window listener on every render.
   const act = useRef({})
-  act.current = { run: () => canRun && onRun(), submit, save: onSave, undo: onUndo, redo: onRedo }
+  act.current = { run: () => canRun && onRun(phase), submit, save: onSave, undo: onUndo, redo: onRedo }
   useEffect(() => {
     // Ctrl/Cmd+S is claimed even inside the answer box so the browser's "save page" dialog never opens over a design; the other two do nothing in a browser.
     const onKey = (e) => {
@@ -86,13 +90,14 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
       </div>
 
       <div className="topbar-group topbar-mid">
-        <button type="button" className="btn sm" onClick={onRun} disabled={!canRun || running} title={`Run (${keysOf('run')})`}>
+        <button type="button" className="btn sm" onClick={() => onRun(phase)} disabled={!canRun || running} aria-label={names.run} title={`${names.run} (${keysOf('run')})`}>
           <Icon name="play" size={14} />
-          Run
+          {/* Why two words: a narrow desktop bar has no room for the full name, so it shows the short one; the full name stays the accessible one */}
+          <span className="lbl-full">Run for {phase.toUpperCase()}</span><span className="lbl-short" aria-hidden="true">{names.runShort}</span>
         </button>
-        <button type="button" className="btn sm submit" onClick={submit} disabled={signedIn && (submitting || !canRun)} title={signedIn ? `Submit to the judge (${keysOf('submit')})` : `Sign in to submit (${keysOf('submit')})`}>
+        <button type="button" className="btn sm submit" onClick={submit} disabled={signedIn && (submitting || !canRun)} aria-label={submitting ? 'Judging' : names.submit} title={signedIn ? `${names.submit} (${keysOf('submit')})` : `Sign in to submit (${keysOf('submit')})`}>
           <Icon name="upload" size={14} />
-          {submitting ? 'Judging' : 'Submit'}
+          {submitting ? 'Judging' : <><span className="lbl-full">Submit for {phase.toUpperCase()}</span><span className="lbl-short" aria-hidden="true">{names.submitShort}</span></>}
         </button>
         {settings.timer && <Timer />}
       </div>

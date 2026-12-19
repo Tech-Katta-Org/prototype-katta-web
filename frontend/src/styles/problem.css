@@ -160,6 +160,12 @@
 @media (max-width: 1023px) {
   .topbar .logo-word, .topbar .user-name, .topbar-word { display: none; }
 }
+.lbl-short { display: none; }
+/* Why the short names here: this is the width where one row holds all three groups, and "Submit for HLD" would push Run into the arrows (#139) */
+@media (min-width: 760px) and (max-width: 1023px) {
+  .topbar-mid .lbl-full { display: none; }
+  .topbar-mid .lbl-short { display: inline; }
+}
 /* phones: Run and Submit drop to a second row of the bar, and the layout button goes too */
 @media (max-width: 759px) {
   .topbar { gap: 0.375rem 0.5rem; }

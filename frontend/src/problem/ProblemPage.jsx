@@ -16,7 +16,7 @@ import { usePathChecks } from './usePathChecks.js'
 import { makeBrowserWorker } from '../judge/browser.js'
 import { lessonPath, sectionById } from '../learn/sections.js'
 import { useProgress } from '../progress.jsx'
-import { DifficultyChip, ErrorBox, Loading, Tick, TopicChips } from '../ui.jsx'
+import { DifficultyChip, ErrorBox, HldMark, Loading, Tick, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { Contract } from './Contract.jsx'
@@ -32,6 +32,7 @@ import { ResultTab } from './ResultTab.jsx'
 import { SolutionTab } from './SolutionTab.jsx'
 import { SubmissionsTab } from './SubmissionsTab.jsx'
 import { TestResult } from './TestResult.jsx'
+import { hldDone, phaseOf } from './submit.js'
 import { useSubmit } from './useSubmit.js'
 import { overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
@@ -204,7 +205,7 @@ const CONSOLE_TABS = [
 const ProblemBody = ({ slug, data, catalog }) => {
   const { problem, nav, links } = data
   const { user } = useAuth()
-  const { progress, setAccepted } = useProgress()
+  const { progress, setAccepted, setHldAccepted } = useProgress()
   const ws = useWorkspace({ slug, user, catalog })
   const lay = useLayout()
   const [leftTab, setLeftTab] = useState('description')
@@ -404,7 +405,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (!lay.narrow && lay.layout.folded.console) lay.fold('console')
     if (lay.full && lay.full !== 'console') lay.toggleFullSize(lay.full)
   }
-  const doRun = async () => {
+  // Why a ref: the runner is made once, but "Code each part" may change after that, and the spare is kept only while it is on
+  const codeOn = useRef(settings.code)
+  codeOn.current = settings.code
+  const doRun = async (phase = phaseOf(settings)) => {
     revealConsole()
     const sent = ws.canvas
     const seq = ++runSeq.current
@@ -414,14 +418,15 @@ const ProblemBody = ({ slug, data, catalog }) => {
       setRun({ phase: 'error', error: new Error('this problem has no judge yet') })
       return
     }
-    if (!runner.current) runner.current = createRunner({ makeWorker: makeBrowserWorker })
-    setRun({ phase: 'loading', progress: 0 })
+    if (!runner.current) runner.current = createRunner({ makeWorker: makeBrowserWorker, eager: () => codeOn.current })
+    // Why straight to 'running' for HLD: there is no Python to load, so the loading figure would only flash
+    setRun(phase === 'hld' ? { phase: 'running' } : { phase: 'loading', progress: 0 })
     // K7: a what-if Run judges a copy of the judge file (scaled traffic, a killed part) and carries its label everywhere it shows, so it is never read as a normal Run
     const w = { mult: whatIf.mult, fail: whatIf.fail || null }
     const label = isWhatIf(w) ? whatIfLabel(w, w.fail ? goalNames.get(w.fail) : null) : null
     const sentJudge = label ? whatIfJudge(judge, w, w.fail ? goalNames.get(w.fail) : null) : judge
     try {
-      const result = await runner.current.run({ judge: sentJudge, canvas: toSaveable(sent, catalog), files: ws.files }, (pct) => {
+      const result = await runner.current.run({ judge: sentJudge, canvas: toSaveable(sent, catalog), files: ws.files, phase }, (pct) => {
         // loading shows the figure; at 100 the Python side is ready and the judge is working
         if (current()) setRun((r) => (r.phase === 'loading' || r.phase === 'running' ? (pct >= 100 ? { phase: 'running' } : { phase: 'loading', progress: pct }) : r))
       })
@@ -443,12 +448,16 @@ const ProblemBody = ({ slug, data, catalog }) => {
   fromSolutionRef.current = ws.fromSolution
   const acceptedRef = useRef(progress.accepted)
   acceptedRef.current = progress.accepted
+  const hldRef = useRef(progress.hldAccepted)
+  hldRef.current = progress.hldAccepted
   const submission = useSubmit({
     slug,
     signedIn: ws.signedIn,
     saveNow: ws.saveNow,
     read: () => ({ canvas: toSaveable(canvasRef.current, catalog), files: forSave(filesRef.current, canvasRef.current), fromSolution: fromSolutionRef.current }),
     known: () => acceptedRef.current,
+    knownHld: () => hldRef.current,
+    onHldAccepted: (s) => setHldAccepted(slug, s.finishedAt),
     // the server also ticks the problem solved on its first Accepted, so the badge is read again
     onAccepted: (s) => {
       setAccepted(slug, s.finishedAt)
@@ -461,11 +470,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (!lay.narrow && lay.layout.folded.problem) lay.fold('problem')
     if (lay.full && lay.full !== 'problem') lay.toggleFullSize(lay.full)
   }
-  const doSubmit = () => {
+  const doSubmit = (phase = phaseOf(settings)) => {
     if (submission.pending) return
     submitSent.current = ws.canvas
     revealResult()
-    void submission.submit()
+    void submission.submit(phase)
   }
   // Restore this version (FRONTEND.md 7.4): after asking, the stored canvas and files become the current work and are saved. It goes through `edit`, so the canvas can be stepped back.
   const restoreVersion = (s) => {
@@ -588,7 +597,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <Panel {...panelProps('problem')} title="Problem" tabs={LEFT_TABS} active={leftTab} onTab={setLeftTab}>
           <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={leftTab !== 'description'}>
             <h1 className="problem-title">
-              <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} />}
+              <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} />}{hldDone(progress.hldAccepted, progress.accepted, slug) && <HldMark />}
             </h1>
             <p className="chips">
               <DifficultyChip difficulty={problem.difficulty} />

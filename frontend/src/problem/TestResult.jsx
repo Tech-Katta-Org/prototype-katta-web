@@ -275,7 +275,8 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
               <span aria-hidden="true">{hidden.kind === 'passed' ? '✓' : hidden.kind === 'failed' ? '✗' : '·'}</span> {hidden.text}
             </p>
           )}
-          {result.message && <p className="msg" data-testid="verdict-message">{say(result.message)}</p>}
+          {/* Why its own words: the judge's line for a passed design ends with the code still to write, which is a nudge the design-first reader did not ask for */}
+          {result.verdict === 'Design Accepted' ? <p className="msg" data-testid="verdict-message">The design passed. HLD is done.</p> : result.message && <p className="msg" data-testid="verdict-message">{say(result.message)}</p>}
           <ol className="stages" aria-label="Stages">
             {STAGES.map((name, i) => (
               <li key={name} className={`st-${stages[i]}`}>
@@ -285,13 +286,12 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
             ))}
           </ol>
 
-          {/* the parts whose code is still to write: an HLD result's toCode (JUDGE.md 5.7), or an older stored Design Checked's described list. Only with
-              "Code each part" on (K3): a design-first reader is not handed a to-do list of code they did not ask to write */}
-          {codeParts && (result.verdict === 'Design Checked' || (result.hld && (result.toCode || []).length > 0)) && (
+          {/* an older stored Design Checked's list of parts still to code. Only with "Code each part" on (K3), and never for an HLD result: a design that passed is done, not handed a to-do list of code */}
+          {codeParts && !result.hld && result.verdict === 'Design Checked' && (
             <section data-testid="described">
-              <p className="small">{result.hld ? 'Design judged without code. Parts still to code:' : 'Parts still to code:'}</p>
+              <p className="small">Parts still to code:</p>
               <ul className="errlist">
-                {(result.hld ? result.toCode || [] : result.described || []).map((d) => (
+                {(result.described || []).map((d) => (
                   <li key={d.part}><PartLink id={d.part} label={names.has(d.part) ? nameOf(d.part) : d.name} nodeIds={nodeIds} onSelect={onSelect} /></li>
                 ))}
               </ul>

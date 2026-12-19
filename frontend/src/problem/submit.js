@@ -20,7 +20,14 @@ export const newClientId = (c = globalThis.crypto) => {
 
 // The body of a Submit: the design as the server stores it, the honest mark and this press's id. Why the flag is forced to a boolean here: the server refuses any other kind of value
 // (400), and an unset flag must read as "no", never as a missing field the server could mistake for a page bug
-export const submissionBody = ({ canvas, files, fromSolution }, clientId) => ({ canvas, files, fromSolution: fromSolution === true, clientId })
+// `phase` ('hld' or 'lld') says which half the reader is asking to be judged; left out when not given, so an older caller still sends what it always did
+export const submissionBody = ({ canvas, files, fromSolution }, clientId, phase) => ({ canvas, files, fromSolution: fromSolution === true, clientId, ...(phase === 'hld' || phase === 'lld' ? { phase } : {}) })
+
+// Which half a button judges: the design alone (HLD), or, with "Code each part" on, the code (LLD). One rule for the buttons, the shortcuts and the request.
+export const phaseOf = (settings) => (settings && settings.code ? 'lld' : 'hld')
+
+// "HLD" or "LLD" beside a verdict; empty for an old row that has no phase
+export const phaseLabel = (row) => (row && row.phase === 'hld' ? 'HLD' : row && row.phase === 'lld' ? 'LLD' : '')
 
 // Why one function: every refusal the API can give to a Submit becomes one plain sentence here, so the page never shows an error code (FRONTEND.md 7.3).
 export const submitErrorText = (err) => {
@@ -115,6 +122,12 @@ export const visibleCount = (row) => (Number.isInteger(row.passed) && Number.isI
 
 // Why the first Accepted only: a later Accepted is not news. `known` is the shared map of Accepted marks the page already holds.
 export const isFirstAccepted = (known, slug, submission) => Boolean(submission) && submission.verdict === 'Accepted' && !(known && known[slug])
+
+// Why its own first-time rule: the HLD mark is news only the first time, whether the design passed (Design Accepted) or the whole problem did (Accepted sets it too)
+export const isFirstHld = (hldKnown, slug, submission) => Boolean(submission) && (submission.verdict === 'Design Accepted' || submission.verdict === 'Accepted') && !(hldKnown && hldKnown[slug])
+
+// Why hidden once Accepted: the HLD mark is the smaller win, so a solved problem shows Solved only (the server sets the HLD time on Accepted too)
+export const hldDone = (hldAccepted, accepted, slug) => Boolean(hldAccepted && hldAccepted[slug]) && !(accepted && accepted[slug])
 
 // Where the progress map gets its Accepted marks from: the server's `accepted: { slug: time }`, or nothing
 export const acceptedMap = (raw) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {})

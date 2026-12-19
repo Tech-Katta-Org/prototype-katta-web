@@ -616,6 +616,11 @@ CodeMirror 6, with:
    check, labelled "Design checked, logic not judged", with the parts still to code.
 4. The result goes to the console (§7.2) and to the canvas (§5.5).
 
+**HLD and LLD buttons:** the bar's buttons read **Run for HLD** and **Submit for HLD** (a short "Run HLD" on a narrow desktop bar; the full name is
+the accessible one) and send `phase: 'hld'`. While **Code each part** is on they read "for LLD" and send `'lld'`; that setting is the only way to write code for now.
+An HLD Run judges the design with no Python host, as soon as the component list is ready, so it never downloads Python; a worker loads Python only for an LLD Run,
+or as the kept spare while Code each part is on. A failed Python download cannot break an HLD Run. A design with callers only is a Design Error naming the missing server.
+
 **Limits:** the same counted limits as the server, so the same verdict. The 30 s backstop ends the worker:
 "cut off by the time limit".
 
@@ -671,7 +676,11 @@ The console's **Try it** bar (K7, `problem/whatIf.js`) makes the next Run a what
 
 ### 7.3 Submit (on the server)
 
-Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling once a second.
+Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling once a second. It sends the same `phase` as Run.
+
+**HLD done:** a Design Accepted (or an Accepted) sets the problem's HLD time (`hldAccepted` in the progress reads). The problem page's title and the problems list show an
+"HLD done" mark beside the status, appearing at once after the submit with no reload. Solved keeps its meaning and counts; once the problem is Accepted only Solved shows.
+A passed design's result says "The design passed. HLD is done." and lists no code to write.
 
 - **Signed out**, the bar under the editor reads "Sign in to submit. Run works without an account", in the same
   place where LeetCode says "You need to log in / sign up to run or submit". On LeetCode both need an account. Ours
@@ -699,7 +708,7 @@ Submit needs judge step 4: `POST /me/problems/:slug/submissions`, then polling o
 
 ### 7.4 Submissions tab
 
-- **The reader's last 50 submissions:** verdict (coloured), visible passed / total, hidden passed, the score band, and
+- **The reader's last 50 submissions:** verdict (coloured) with "HLD" or "LLD" beside it when the row has a phase, visible passed / total, hidden passed, the score band, and
   when.
 - **Opening one** shows its canvas and files read-only, with "Restore this version" (which saves it as the current
   work, after asking).
