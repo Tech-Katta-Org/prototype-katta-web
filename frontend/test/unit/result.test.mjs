@@ -26,7 +26,8 @@ test('the stage row follows how far the design got', () => {
   assert.deepEqual(stagesOf(caseOf('missing-arrow').expected), ['pass', 'fail', 'none', 'none'])
   assert.deepEqual(stagesOf(caseOf('orders-in-a-python-dict').expected), ['pass', 'pass', 'fail', 'none'])
   assert.deepEqual(stagesOf(caseOf('one-database-no-replica').expected), ['pass', 'pass', 'pass', 'fail'])
-  assert.deepEqual(stagesOf(caseOf('starting').expected), ['none', 'none', 'none', 'none'], 'Design Checked judged no stage')
+  assert.deepEqual(stagesOf(caseOf('starting').expected), ['none', 'none', 'none', 'pass'], 'an HLD result reached no code stage, and its scale tests passed')
+  assert.deepEqual(stagesOf({ verdict: 'Design Checked', stage: 'canvas' }), ['none', 'none', 'none', 'none'], 'an older stored Design Checked judged no stage')
 })
 
 // Intent: JUDGE.md 7.2, a hidden test shows its title and status only, whatever else the result carried
@@ -106,9 +107,12 @@ test('a wiring error flags its two parts and the missing arrow', () => {
 })
 
 // Intent: a design that was only checked (parts not coded) draws no failure, and a result that names a part the canvas no longer has draws nothing for it
-test('Design Checked draws nothing, and unknown parts are ignored', () => {
+test('a design judged without code draws its measured load and no failure, and unknown parts are ignored', () => {
   const c = caseOf('starting')
-  assert.deepEqual(overlayOf(c.expected, docOf(c)).nodes, {})
+  // the HLD judge ran the scale tests on the canvas (API JUDGE.md 5.7), so every part shows its load, and none is marked failed
+  const nodes = overlayOf(c.expected, docOf(c)).nodes
+  assert.ok(Object.keys(nodes).length > 0)
+  for (const n of Object.values(nodes)) assert.equal(n.status, 'ok')
   const o = overlayOf({ verdict: "Doesn't Scale", stage: 'scale', parts: ['gone'], errors: [] }, { nodes: [{ id: 'a' }] })
   assert.deepEqual(o.nodes, {})
 })
@@ -127,11 +131,13 @@ test('traffic figures exist only for a Run that has scale results', () => {
   const o = overlayOf(ok.expected, docOf(ok))
   assert.ok(Math.abs(o.traffic.nodes.db.utilisation - 0.202) < 1e-9)
   assert.equal(o.traffic.nodes.db.status, 'ok')
-  for (const id of ['missing-arrow', 'state-on-an-imported-class', 'starting']) {
+  for (const id of ['missing-arrow', 'state-on-an-imported-class']) {
     const c = caseOf(id)
     assert.equal(overlayOf(c.expected, docOf(c)).traffic, null, id)
   }
   assert.equal(overlayOf(null, { nodes: [] }).traffic, null)
+  // a design judged without code is a Run with scale results too (API JUDGE.md 5.7), so it has traffic figures
+  assert.notEqual(overlayOf(caseOf('starting').expected, docOf(caseOf('starting'))).traffic, null)
 })
 
 // Intent: the three load colours of the Traffic view (under 70 % green, 70-100 % amber, over coral), and a failed verdict must not hide a part's real load

@@ -15,6 +15,9 @@ const TONES = {
   'Judge Timeout': 'muted',
   'Judge Error': 'muted',
   'Design Checked': 'info',
+  // the HLD judge's own (API JUDGE.md 5.7): the design passed with no code, which is good news but not Accepted, so it is blue, not green
+  'Design Accepted': 'info',
+  'Design Error': 'bad',
 }
 // a verdict this build does not know is grey, never green: an unknown word must not look like success
 export const toneOf = (verdict) => TONES[verdict] || 'muted'
@@ -25,6 +28,8 @@ export const STAGES = ['Compile', 'Wiring', 'Correctness', 'Scale']
 export const stagesOf = (result) => {
   const none = ['none', 'none', 'none', 'none']
   if (!result || result.stage === 'canvas') return none
+  // an HLD result (a design with no code) reached no code stage; only its scale tests ran
+  if (result.hld) return ['none', 'none', 'none', result.verdict === 'Design Accepted' ? 'pass' : result.stage === 'scale' ? 'fail' : 'none']
   const wrongCode = ['Wrong Answer', 'Runtime Error', 'Time Limit Exceeded', 'Memory Limit Exceeded'].includes(result.verdict)
   let states
   if (result.verdict === 'Compile Error') states = ['fail', 'none', 'none', 'none']

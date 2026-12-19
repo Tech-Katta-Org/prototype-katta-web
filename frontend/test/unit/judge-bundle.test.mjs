@@ -42,5 +42,5 @@ for (const c of fixture.cases) {
 // Intent: the fixture really covers the verdicts the console draws differently, so it cannot shrink to the easy ones without this noticing
 test('the fixture covers an accepted design and each kind of failure', () => {
   const verdicts = new Set(fixture.cases.map((c) => c.expected.verdict))
-  for (const v of ['Accepted', 'Wrong Answer', 'Runtime Error', 'Not Fault Tolerant', 'Wiring Error', 'Design Checked', 'Compile Error']) assert.ok(verdicts.has(v), `missing ${v}`)
+  for (const v of ['Accepted', 'Wrong Answer', 'Runtime Error', 'Not Fault Tolerant', 'Wiring Error', 'Design Accepted', 'Compile Error']) assert.ok(verdicts.has(v), `missing ${v}`)
 })
