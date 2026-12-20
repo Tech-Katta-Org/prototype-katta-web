@@ -298,8 +298,9 @@ const copyIsReplica = (catalog, n) => kindOf(catalog, n.component) === 'store' &
 export const copyBlock = (doc, catalog, n, judge) => {
   if (copyIsReplica(catalog, n)) {
     const cap = capFor(judge, 'replicas')
+    // a store whose component has no replicas setting starts at 0, so the rule never reads a missing default
     const def = catalog.propsOf(n.component).find((d) => d.key === 'replicas')
-    const now = n.props && typeof n.props.replicas === 'number' ? n.props.replicas : def.default
+    const now = n.props && typeof n.props.replicas === 'number' ? n.props.replicas : def ? def.default : 0
     return cap !== null && now + 1 > cap ? `This problem allows at most ${cap} ${cap === 1 ? 'replica' : 'replicas'}` : ''
   }
   const cap = capFor(judge, 'instances')
