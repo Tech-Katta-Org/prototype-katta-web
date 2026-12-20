@@ -8,7 +8,16 @@ export const pickEditor = ({ wantsMonaco, phone, vim }) => (wantsMonaco && !phon
 // The editor options that decide what happens to code that is typed in, inserted or pasted (first-user test, pain 3). Why: Monaco's default re-indents each new
 // line on top of the code's own indentation, so inserted code slid to the right ("unexpected indent"). 'keep' copies the line above and nothing more; nothing
 // is formatted on paste or on typing, so the text in the editor is exactly the text that was put there.
-export const KEEP_TEXT_AS_WRITTEN = Object.freeze({ autoIndent: 'keep', formatOnPaste: false, formatOnType: false })
+export const KEEP_TEXT_AS_WRITTEN = Object.freeze({ autoIndent: 'keep', autoIndentOnPaste: false, formatOnPaste: false, formatOnType: false })
+
+// Whether a piece of typed-in text is a block of code arriving in one go (a script or an input method inserting several lines) and not one key. Why: 'keep' copies
+// the indentation of the line above after each line break, which is what a person typing wants, but a block that carries its own indentation then gets it twice
+// and slides right line by line. While such a block goes in, the editor adds none of its own (MonacoEditor.jsx switches 'keep' off for that one insert).
+// The options that switch the editor's own indentation off for one block, and back. Why `emptySelectionClipboard` rides along: Monaco rebuilds the cursor's settings
+// only when certain options change, and `autoIndent` is not one of them, so by itself the switch would be read by nobody. The copy-line-when-nothing-is-selected
+// option is, and it is set to its own default again straight after, so nothing the reader can see or use changes.
+export const blockInsertOptions = (during) => ({ autoIndent: during ? 'none' : KEEP_TEXT_AS_WRITTEN.autoIndent, emptySelectionClipboard: !during })
+export const isInsertedBlock = (text) => typeof text === 'string' && text.length > 1 && text.includes('\n')
 
 // Where a diagnostic of the page ({ line, col, end, message, severity }) sits, in Monaco's 1-based lines and columns. `lines` are the text lines; a stale
 // diagnostic (the text changed since it was computed) is clamped or dropped so setModelMarkers is never given a range outside the text.

@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react'
 import { completionSource } from './completions.js'
 import monaco from './monacoCore.js'
-import { KEEP_TEXT_AS_WRITTEN, contextBefore, themeFromVars, toMarkers, toSuggestions } from './monacoBits.js'
+import { KEEP_TEXT_AS_WRITTEN, blockInsertOptions, contextBefore, isInsertedBlock, themeFromVars, toMarkers, toSuggestions } from './monacoBits.js'
 import { rem } from '../scale.js'
 
 // one model address per mount, so two files (or a file opened twice) never share a model and an undo history
@@ -71,9 +71,12 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     })
     edRef.current = ed
 
-    // Completion: the one source of completions.js, asked through a CodeMirror-shaped context. Registered per language, so it answers only for this model.
-    const provider = monaco.languages.registerCompletionItemProvider('python', {
-      triggerCharacters: ['"', "'"],
+    // Completion: the one source of completions.js, asked through a CodeMirror-shaped context. Registered for every language and answering only for this model (the check
+    // below): Python's definition loads as a chunk of its own, and until it has, the model is plain text and a provider registered for 'python' alone is never asked,
+    // which showed as "No suggestions" in the first moments after the editor opened.
+    const provider = monaco.languages.registerCompletionItemProvider('*', {
+      // the quote opens a part name; the dot opens a store's tables and a cache's get and set (completions.js)
+      triggerCharacters: ['"', "'", '.'],
       provideCompletionItems: (m, pos, ctx) => {
         if (m !== model || !completionRef.current) return { suggestions: [] }
         const before = m.getValueInRange({ startLineNumber: pos.lineNumber, startColumn: 1, endLineNumber: pos.lineNumber, endColumn: pos.column })
@@ -87,6 +90,12 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     // ("insert line below") and would swallow the key, so that binding is removed here (a command starting with "-" removes Monaco's own binding of it); the other two
     // it leaves alone. A rule with no command would not do: it still counts as handled and stops the key. Result: each key acts once, in or out of the editor.
     const unbind = monaco.editor.addKeybindingRule({ keybinding: monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, command: '-editor.action.insertLineAfter' })
+
+    // A block of lines typed in at once keeps exactly its own indentation: 'keep' is off while it goes in and back on right after (see isInsertedBlock). Single keys,
+    // Enter included, are untouched, so a person typing still gets the indentation of the line above.
+    // `onWillType` is the editor's own event, fired just before the text is applied; it is not in Monaco's typings, hence the check.
+    const keepOff = typeof ed.onWillType === 'function' ? ed.onWillType((text) => isInsertedBlock(text) && ed.updateOptions(blockInsertOptions(true))) : null
+    const keepOn = ed.onDidType((text) => isInsertedBlock(text) && ed.updateOptions(blockInsertOptions(false)))
 
     const sub = model.onDidChangeContent(() => {
       const text = model.getValue()
@@ -120,6 +129,8 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
       unbind.dispose()
       provider.dispose()
       cur.dispose()
+      if (keepOff) keepOff.dispose()
+      keepOn.dispose()
       sub.dispose()
       ed.dispose()
       model.dispose()
