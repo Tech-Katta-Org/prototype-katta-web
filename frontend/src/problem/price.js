@@ -108,7 +108,7 @@ const priceCache = (part, t, h, size) => {
     gcp = cell(gib * rate * h, `${gib} GiB x ${unit(rate)} x ${h} h = ${dollars(cents(gib * rate * h))}`, `${t.gcp.product} ${tier} ${band.name}`, why.trim() || null)
   }
   const choice = `${what} → ${aws.product ? aws.product.replace(`${t.aws.product} `, '') : 'no size'} / ${gcp.product ? gcp.product.replace(`${t.gcp.product} `, '') : 'no size'}`
-  return { size: `${nodes} ${nodes === 1 ? 'node' : 'nodes'}: ${choice}${known ? '' : `. ${UNKNOWN_SIZE}`}`, aws, gcp }
+  return { size: `${nodes} ${nodes === 1 ? 'node' : 'nodes'}: ${choice}${known ? '' : ` (${UNKNOWN_SIZE})`}`, aws, gcp }
 }
 
 const priceDatabase = (part, t, h, size) => {
@@ -128,9 +128,9 @@ const priceDatabase = (part, t, h, size) => {
   const gcpDisk = stored * gcpC.storageGibMonthUsd
   const aws = cell(awsMachine + awsDisk, `${copies} x ${unit(awsC.hourUsd)} x ${h} h + ${stored} GB x ${unit(awsC.storageGbMonthUsd)} = ${dollars(cents(awsMachine + awsDisk))}`, awsC.product)
   const gcp = cell(gcpMachine + gcpDisk, `${copies} x (${gcpC.vcpus} x ${unit(gcpC.vcpuHourUsd)} + ${gcpC.memoryGib} x ${unit(gcpC.memoryGibHourUsd)}) x ${h} h + ${stored} GiB x ${unit(gcpC.storageGibMonthUsd)} = ${dollars(cents(gcpMachine + gcpDisk))}`, gcpC.product)
-  const data = known ? `${whole(gb)} GB of data` : `data size not known`
+  const data = known ? `${whole(gb)} GB of data` : '1 GB of data'
   const set = `${copies} ${copies === 1 ? 'machine' : 'machines'} (${shards === 1 ? 'one shard' : `${shards} shards`}, ${replicas === 0 ? 'no replicas' : `${replicas} ${replicas === 1 ? 'replica' : 'replicas'} each`}), 2 vCPU, 8 GiB each, and ${data}`
-  return { size: `${set}${known ? '' : `: ${UNKNOWN_SIZE}`}`, aws, gcp }
+  return { size: `${set}${known ? '' : ` (${UNKNOWN_SIZE})`}`, aws, gcp }
 }
 
 // ---- the whole estimate ----

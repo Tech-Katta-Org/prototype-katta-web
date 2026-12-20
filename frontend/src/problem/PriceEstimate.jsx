@@ -47,7 +47,7 @@ export const PriceEstimate = ({ judge, doc, catalog, roles }) => {
       <ul className="price-list">
         {est.rows.map((r) => (
           <li key={r.id} className={r.priced ? 'price-row' : 'price-row price-none'} data-testid="price-row">
-            <p className="price-name"><strong>{r.name}</strong> <span className="muted small">{r.kind}</span></p>
+            <p className="price-name"><strong>{r.name}</strong>{r.kind !== r.name && <span className="muted small"> {r.kind}</span>}</p>
             <p className="muted small price-size">{r.size}</p>
             {r.priced && <div className="price-cells">{CLOUDS.map((c) => <Money key={c.id} cloud={c} cell={r.cells[c.id]} rate={rate} />)}</div>}
           </li>
