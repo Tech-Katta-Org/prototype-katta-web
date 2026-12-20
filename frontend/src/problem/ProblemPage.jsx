@@ -690,7 +690,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
         {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
         {/* WHY two texts: with the kit only the callers are there, so the first step is to draw what serves them; with no kit (no judge file) the canvas is empty */}
-        {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />}
+        {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} judge={judge} />}
       </div>
     </>
   )

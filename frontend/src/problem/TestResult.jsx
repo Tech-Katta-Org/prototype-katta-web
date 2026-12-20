@@ -11,6 +11,7 @@ import { GROUPS, STAGES, clipLog, failedRow, fieldLines, goalOf, groupOf, groupe
 import { nameTable, partNames, partsOf, plainText } from './names.js'
 import { stemOf } from './files.js'
 import { routeText } from './lld.js'
+import { PriceEstimate } from './PriceEstimate.jsx'
 
 const MARK = { pass: '✓', fail: '✗', none: '·' }
 const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -242,7 +243,7 @@ const SubTabs = ({ tabs, active, onPick }) => {
 }
 
 // The part of the console that belongs to a finished result. Why its own component: the sub-tab choice is state, and the early returns above it must not change the order of hooks.
-const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog, roles, codeParts }) => {
+const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog, roles, codeParts, judge }) => {
   const [sub, setSub] = useState('summary')
   const tone = toneOf(result.verdict)
   const stages = stagesOf(result)
@@ -361,6 +362,9 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
               </ul>
             </details>
           )}
+
+          {/* a price is shown after a design Run only, and only where the page gave the judge file; it adds a folded block below everything else and changes nothing above it */}
+          {judge && result.hld && !submitted && catalog && <PriceEstimate judge={judge} doc={doc} catalog={catalog} roles={roles} />}
         </div>
       )}
     </div>
@@ -371,11 +375,12 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
 // title, or not run) instead of rows, the count says "visible", and the figures are bands. Nothing here reads a hidden test's message: the server sends none (JUDGE.md 7.2).
 // `catalog` (optional) gives the parts' roles, so the Metrics charts use each part's canvas colour; without it every part is the neutral one.
 // `roles` (optional, client id -> title) names the callers and role-set Clients in the texts (K2). `codeParts` is the reader's "Code each part" (K3); it
-// defaults to on so a caller that does not pass it keeps the list of parts still to code, as before the setting.
-export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null, roles = null, codeParts = true }) => {
+// defaults to on so a caller that does not pass it keeps the list of parts still to code, as before the setting. `judge` (optional) is the problem's judge file: only a Run
+// that passes it gets the price estimate.
+export const TestResult = ({ run, doc, files, onSelect, onOpenFile, submitted = false, catalog = null, roles = null, codeParts = true, judge = null }) => {
   if (run.phase === 'idle') return null
   if (run.phase === 'loading') return <div className="result"><p role="status" data-testid="run-progress" className="muted">Loading Python… {run.progress || 0}% <span className="small">(downloaded once, then kept for next time)</span></p></div>
   if (run.phase === 'running') return <div className="result"><Loading what="Running your design" /></div>
   if (run.phase === 'error') return <div className="result"><p className="error" role="alert">{runErrorText(run.error)}</p></div>
-  return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} roles={roles} codeParts={codeParts} />
+  return <Finished result={run.result} doc={doc} files={files} onSelect={onSelect} onOpenFile={onOpenFile} submitted={submitted} catalog={catalog} roles={roles} codeParts={codeParts} judge={judge} />
 }
