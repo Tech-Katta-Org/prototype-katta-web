@@ -6,6 +6,7 @@ import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
 import { pinchStep } from '../canvas/gestures.js'
+import { pointInView } from '../canvas/geometry.js'
 import { reducedMotion } from '../world/view-pref.js'
 import { drawnOverlay } from './result.js'
 import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
@@ -30,7 +31,7 @@ const PART_BELOW = 96
 // the least time between two hover picks, in ms: a pick casts a ray at every model, and the handles only need to follow the mouse, not every pixel of it
 const HOVER_EVERY = 40
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -116,6 +117,11 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   useEffect(() => {
     if (!fitToken || fitToken === lastFit.current || !ready) return
     lastFit.current = fitToken
+    // a part just added asks for a fit only when it is outside what the reader can see (`fitIfOutside` is its id); the engine knows where it is on screen
+    if (fitIfOutside) {
+      const host = hostRef.current
+      if (!host || pointInView(world.screenOf(fitIfOutside), { w: host.clientWidth, h: host.clientHeight })) return
+    }
     const cur = camNow()
     const f = doc.nodes.length || doc.groups.length ? world.frame(FRAME_PAD) : { t: [0, 0], dist: 20 }
     world.setCamera({ ...cur, t: f.t, dist: f.dist })

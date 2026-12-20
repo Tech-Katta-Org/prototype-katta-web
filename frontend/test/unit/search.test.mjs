@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildSearchIndex, searchComponents } from '../../src/canvas/search.js'
+import { buildSearchIndex, searchComponents, titleRank } from '../../src/canvas/search.js'
 import { fixtureCatalog as cat } from '../helpers.mjs'
 
 const index = buildSearchIndex(cat)
@@ -42,4 +42,35 @@ test('provider chips narrow the list; several chips widen it; generic is a chip'
 test('empty categories are not returned', () => {
   const groups = searchComponents(index, cat, { providers: new Set(['aws']) })
   assert.deepEqual(groups.map((g) => g.category.id), ['data'])
+})
+
+// why: searching "Cache" listed the CDN rows first (first-user test, pain 8); a part whose title is the query, then those that start with it, come first
+test('exact and prefix title matches come first, in a group of their own, each part once', () => {
+  const groups = searchComponents(index, cat, { query: 'cache' })
+  assert.equal(groups[0].category.id, 'best')
+  assert.deepEqual(groups[0].items.map((c) => c.id), ['cache'])
+  const all = ids(groups)
+  assert.equal(new Set(all).size, all.length)
+  assert.deepEqual(all, ['cache', 'aws.elasticache', 'gcp.memorystore'])
+  // no query, no best group
+  assert.equal(searchComponents(index, cat, {}).some((g) => g.category.id === 'best'), false)
+})
+
+test('title rank: exact, then prefix, then anything else; case, accents and extra blanks do not matter', () => {
+  assert.equal(titleRank('Cache', 'cache'), 0)
+  assert.equal(titleRank('Cache', '  CACHE '), 0)
+  assert.equal(titleRank('Cache (Redis)', 'cache'), 1)
+  assert.equal(titleRank('Café', 'cafe'), 0)
+  assert.equal(titleRank('CDN', 'cache'), 2)
+  assert.equal(titleRank('Cache', ''), 2)
+})
+
+test('a prefix match lists before a part that only mentions the word, exact before prefix', () => {
+  const mini = { ...cat, categories: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], categoryTitle: new Map([['a', 'A'], ['b', 'B']]), providerTitle: new Map(), components: [
+    { id: 'cdn', title: 'CDN', aliases: ['edge cache'], category: 'a', block: 'cdn', provider: null },
+    { id: 'cache-cluster', title: 'Cache cluster', aliases: [], category: 'b', block: 'cache', provider: null },
+    { id: 'cache', title: 'Cache', aliases: [], category: 'b', block: 'cache', provider: null },
+  ] }
+  const groups = searchComponents(buildSearchIndex(mini), mini, { query: 'cache' })
+  assert.deepEqual(ids(groups), ['cache', 'cache-cluster', 'cdn'])
 })

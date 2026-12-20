@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
-import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, nodeAt, panBy, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
+import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, nodeAt, panBy, partInView, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
 import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { pinchStep } from '../canvas/gestures.js'
@@ -54,7 +54,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -118,6 +118,9 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   useEffect(() => {
     if (!fitToken || fitToken === lastFit.current || !size.w) return
     lastFit.current = fitToken
+    // a part just added asks for a fit only when it landed outside what the reader can see (`fitIfOutside` is its id); inside, the reader's own view is left alone
+    const added = fitIfOutside && doc.nodes.find((n) => n.id === fitIfOutside)
+    if (fitIfOutside && (!added || partInView(view, size, added.pos))) return
     setView(fitView(doc, size), !!fitQuiet)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitToken, size.w > 0])

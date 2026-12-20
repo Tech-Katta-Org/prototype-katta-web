@@ -94,3 +94,7 @@ export const cardProps = (catalog, component, judge) => {
   if (!judgeSetsTraffic || catalog.blockOf(component) !== 'client') return defs
   return defs.filter((d) => !TRAFFIC_PROPS.includes(d.key))
 }
+
+// What the canvas panel says once Start over has cleared (first-user test, pain 8: the press showed no visible change, so the reader did not know it had worked). Why two
+// texts: a problem with callers starts again with them on the canvas, one without starts empty, and the line must describe what is actually there.
+export const startOverNote = (hasCallers) => (hasCallers ? 'Started over. Only the callers are on the canvas; your answer and code are cleared.' : 'Started over. Your canvas, answer and code are cleared.')

@@ -274,13 +274,18 @@ export const patternsFor = (doc, catalog, selection) => {
     if (!n) return []
     const kind = kindOf(catalog, n.component)
     if (kind === 'store' && cache) out.push({ id: 'cache', label: 'Add a cache' })
-    if (kind === 'server' || kind === 'worker' || kind === 'store') out.push({ id: 'copy', label: 'Add a copy' })
+    // the button says what it does: a store whose block has read replicas gets one more replica (applyPattern below), anything else gets a copy of itself
+    if (kind === 'server' || kind === 'worker' || kind === 'store') out.push({ id: 'copy', label: copyIsReplica(catalog, n) ? 'Add a replica' : 'Add a copy' })
   } else if (selection.type === 'edge') {
     if (cache && insertMode(doc, catalog, cache, selection) === 'aside') out.push({ id: 'cache', label: 'Add a cache' })
     if (queue && insertMode(doc, catalog, queue, selection) === 'worker') out.push({ id: 'queue', label: 'Add a queue' })
   }
   return out.slice(0, 3)
 }
+
+// Whether "copy" on this part adds a replica setting and not a new part: a store whose block declares `replicas`. One rule for the label and for applyPattern, so the
+// button never says one thing and does another.
+const copyIsReplica = (catalog, n) => kindOf(catalog, n.component) === 'store' && catalog.propsOf(n.component).some((d) => d.key === 'replicas')
 
 // A copy of a part beside it, with the same settings, file and arrows (D5 "Add a copy" on a server or worker, and on a store without replicas). Why the file
 // too: two servers running the same file are two copies of one service, which is what the judge counts as more capacity.
@@ -314,7 +319,7 @@ export const applyPattern = (doc, catalog, selection, pattern, roles = null) => 
   }
   // copy: a store whose block has read replicas gets one more (the cheaper, truer copy of a database); anything else is duplicated
   const n = nodeOf(doc, selection.id)
-  const replicas = kindOf(catalog, n.component) === 'store' ? catalog.propsOf(n.component).find((d) => d.key === 'replicas') : null
+  const replicas = copyIsReplica(catalog, n) ? catalog.propsOf(n.component).find((d) => d.key === 'replicas') : null
   if (replicas) {
     const now = n.props && typeof n.props.replicas === 'number' ? n.props.replicas : replicas.default
     if (now >= replicas.max) return { doc, error: `${nameOf(doc, catalog, n.id, roles)} already has the most replicas (${replicas.max}).` }

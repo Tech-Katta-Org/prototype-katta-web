@@ -43,7 +43,7 @@ import { useSubmit } from './useSubmit.js'
 import { endpointStates, overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
-import { kitDoc, roleTitles, runReady, shouldSeed } from './kit.js'
+import { kitDoc, roleTitles, runReady, shouldSeed, startOverNote } from './kit.js'
 import { Goals } from './Goals.jsx'
 import { goalsOf } from './goals.js'
 import { partNames } from './names.js'
@@ -640,6 +640,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
     }
   }, [ws.phase, judge, kit, slug, ws.canvas, ws.files]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // What Start over says once it has cleared (first-user test, pain 8: the first press showed no visible change). Cleared by the next edit to the canvas.
+  const [startNote, setStartNote] = useState('')
   const confirmStartOver = () => {
     if (window.confirm('Start over? This clears your canvas, your answer and your code, here and on the server.')) {
       // Start over gives the kit again (K1), once the cleared canvas arrives
@@ -658,9 +660,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
         // the snapshot is a copy of the reader's design, so Start over ("clears your canvas, your answer and your code") clears it too
         if (userId) clearSnapshot(slug, userId)
         setSnapshot(null)
+        setStartNote(startOverNote(kit.nodes.length > 0))
       })
     }
   }
+  // the words go when the reader changes the canvas again: they describe the moment of clearing, not the design
+  useEffect(() => {
+    if (startNote && ws.canvas.nodes.length > kit.nodes.length) setStartNote('')
+  }, [ws.canvas.nodes.length]) // eslint-disable-line react-hooks/exhaustive-deps
   // a part named in the problem text is on the canvas: from the code screen that means going back to the design screen
   const showPart = (id) => {
     setSelection({ type: 'node', id })
@@ -813,7 +820,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
             tabs={designTabs}
             active={lldOffered ? CANVAS : tabs.active}
             onTab={(id) => setTabs((s) => selectTab(s, id))}
-            actions={<button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>}
+            actions={
+              <>
+                {startNote && <span className="muted small start-note" role="status" data-testid="start-note">{startNote}</span>}
+                <button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>
+              </>
+            }
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? false : tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
