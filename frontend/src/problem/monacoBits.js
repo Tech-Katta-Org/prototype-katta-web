@@ -5,6 +5,11 @@
 // Vim keys exist only in CodeMirror, so asking for Vim picks CodeMirror on a laptop too.
 export const pickEditor = ({ wantsMonaco, phone, vim }) => (wantsMonaco && !phone && !vim ? 'monaco' : 'codemirror')
 
+// The editor options that decide what happens to code that is typed in, inserted or pasted (first-user test, pain 3). Why: Monaco's default re-indents each new
+// line on top of the code's own indentation, so inserted code slid to the right ("unexpected indent"). 'keep' copies the line above and nothing more; nothing
+// is formatted on paste or on typing, so the text in the editor is exactly the text that was put there.
+export const KEEP_TEXT_AS_WRITTEN = Object.freeze({ autoIndent: 'keep', formatOnPaste: false, formatOnType: false })
+
 // Where a diagnostic of the page ({ line, col, end, message, severity }) sits, in Monaco's 1-based lines and columns. `lines` are the text lines; a stale
 // diagnostic (the text changed since it was computed) is clamped or dropped so setModelMarkers is never given a range outside the text.
 export const toMarker = (lines, d) => {

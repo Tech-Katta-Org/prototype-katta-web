@@ -153,6 +153,8 @@ export default function Editor({ value, onChange, onCursor, diagnostics, complet
     own.current = value
     const head = Math.min(view.state.selection.main.head, value.length)
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value }, selection: { anchor: head } })
+    // the focus comes back to the text, so Ctrl+Z reaches the editor after a click on Reset or Format
+    view.focus()
   }, [value])
 
   // diagnostics are the page's (parse errors, wiring warnings); the editor only draws them

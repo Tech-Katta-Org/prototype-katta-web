@@ -8,7 +8,7 @@ import { CallGuide } from './CallGuide.jsx'
 import { tablesByStore } from './callGuide.js'
 import { completionInfo, completionSource } from './completions.js'
 import { DescriptionBox } from './DescriptionBox.jsx'
-import { FILE_LIMITS, byteSize, isHelper, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
+import { FILE_LIMITS, RESET_ASK, RESET_DONE, byteSize, kindOfPath, partsOfPath, partsWithFiles, resetTemplate, stripControl } from './files.js'
 import { formatWhitespace, scan, definedFunctions } from './python-check.js'
 import { pickEditor } from './monacoBits.js'
 import { usePhone } from './usePhone.js'
@@ -51,6 +51,9 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
 
   const change = (raw) => {
     const { text: clean, removed } = stripControl(raw)
+    // the editor reports a change the page itself made (Reset, Format) once it has drawn it; the page already holds that text, and treating it as typing would
+    // wipe the message that says what just happened
+    if (clean === text && removed === 0) return
     setNotice(removed > 0 ? `Removed ${removed} hidden control character${removed === 1 ? '' : 's'}; the judge does not accept them.` : null)
     onEdited(path)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: clean } }))
@@ -62,11 +65,13 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
     onEdited(path)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: next } }))
   }
+  // Asks first, then replaces the text as one edit the editor's Undo can bring back, and says so (first-user test, pain 3: the old icon changed nothing visible).
+  // Why it asks even when Undo exists: the icon sits beside Format, and one slip should not cost a reader their work without a word.
   const reset = () => {
-    // a helper has no template of its own: back to empty
-    const template = isHelper(doc, path) ? '' : templateFor(kind, judge)
-    if (text !== template && !window.confirm('Reset this file to its template? Your code in it is replaced.')) return
-    setNotice(null)
+    const template = resetTemplate(doc, path, kind, judge)
+    if (text === template) return setNotice('This file already has its starting code.')
+    if (!window.confirm(RESET_ASK)) return
+    setNotice(RESET_DONE)
     onEdited(path)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: template } }))
   }
@@ -99,7 +104,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
         <button type="button" className="icon-btn sm" onClick={format} aria-label="Format" title="Format: tidy the spaces (never moves your code)">
           <Icon name="braces" size={16} />
         </button>
-        <button type="button" className="icon-btn sm" onClick={reset} aria-label="Reset to template" title="Reset to template">
+        <button type="button" className="icon-btn sm" onClick={reset} aria-label="Reset to template" title="Reset: replace this file with its starting code">
           <Icon name="reset" size={16} />
         </button>
       </div>

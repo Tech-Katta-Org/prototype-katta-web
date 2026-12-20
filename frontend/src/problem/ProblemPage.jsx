@@ -25,7 +25,7 @@ import { LldLayout } from './LldLayout.jsx'
 import { lldErrors } from './lldLayout.js'
 import { useLldLayout } from './useLldLayout.js'
 import { usePhone } from './usePhone.js'
-import { addEndpoints, hasLld, lldView, notWritten, planFiles, readScreen, routeText, writeScreen } from './lld.js'
+import { addEndpoints, firstFileToOpen, hasLld, lldView, notWritten, planFiles, readScreen, routeText, writeScreen } from './lld.js'
 import { FilePane } from './FilePane.jsx'
 import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
 import { addHelper, filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js'
@@ -360,12 +360,20 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (plan.files !== ws.files) ws.setFiles(() => plan.files)
     const v = lldView(plan.doc, catalog, judge, plan.files)
     const mine = typeof focusNode === 'string' ? plan.doc.nodes.find((n) => n.id === focusNode) : null
-    const first = (mine && mine.file) || (v.files.find((f) => f.endpoints.length > 0) || v.files[0] || {}).path
+    const first = (mine && mine.file) || firstFileToOpen(v)
     chooseScreen('lld')
     // a file already open stays the open one, so coming back from the design screen finds the reader where they were; a part's card asks for its own file
     if (first && (typeof focusNode === 'string' || !lldActive)) setTabs((t) => openTab(t, first))
     setJump(null)
   }
+  // The code screen never opens on "No file open": when it opens with no file chosen (a saved choice of this screen, after a reload), the first server's file opens.
+  // Why only when the screen opens: a reader who closes every tab on purpose is not given one back.
+  useEffect(() => {
+    if (!onLld || lldActive || !view) return
+    const first = firstFileToOpen(view)
+    if (first) setTabs((t) => openTab(t, first))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onLld])
   // "Add it here": the endpoint goes at the end of the file the reader edited; their code above it is not moved
   const addHere = (row) => {
     ws.setFiles((f) => addEndpoints(f, row.path, [row.ep], judge))

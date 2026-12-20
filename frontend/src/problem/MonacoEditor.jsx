@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react'
 import { completionSource } from './completions.js'
 import monaco from './monacoCore.js'
-import { contextBefore, themeFromVars, toMarkers, toSuggestions } from './monacoBits.js'
+import { KEEP_TEXT_AS_WRITTEN, contextBefore, themeFromVars, toMarkers, toSuggestions } from './monacoBits.js'
 import { rem } from '../scale.js'
 
 // one model address per mount, so two files (or a file opened twice) never share a model and an undo history
@@ -49,6 +49,7 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
       insertSpaces: true,
       // always four spaces, as PEP 8 and the template files use; never guessed from the text
       detectIndentation: false,
+      ...KEEP_TEXT_AS_WRITTEN,
       minimap: { enabled: false },
       automaticLayout: true,
       // menus (suggestions, hover) are drawn at the page level so the editor's box never cuts them off
@@ -143,8 +144,12 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     if (!model || value === own.current || value === model.getValue()) return
     own.current = value
     const at = Math.min(model.getOffsetAt(ed.getPosition()), value.length)
+    // an undo stop on each side, so one Undo undoes exactly this replacement and not the typing before it; the focus comes back to the text, so Ctrl+Z reaches it
+    ed.pushUndoStop()
     ed.executeEdits('page', [{ range: model.getFullModelRange(), text: value }])
+    ed.pushUndoStop()
     ed.setPosition(model.getPositionAt(at))
+    ed.focus()
   }, [value])
 
   // diagnostics are the page's (parse errors, wiring warnings); the editor only draws them

@@ -193,6 +193,12 @@ export const templateFor = (kind, judge) => {
   return typeof t === 'string' ? t : ''
 }
 
+// The text the reset icon puts back: the kind's template, or nothing for a helper (it has no template of its own).
+export const resetTemplate = (doc, path, kind, judge) => (isHelper(doc, path) ? '' : templateFor(kind, judge))
+// The words of the reset icon: the question it asks first, and what it says after. Why the two are named here: the page and the tests read the same text.
+export const RESET_ASK = 'Replace this file with its starting code? Your text is kept in Undo.'
+export const RESET_DONE = 'Replaced with the starting code. Undo brings your text back.'
+
 // ---- code left to write ----
 
 // Whether a file holds code the person wrote: something other than blanks or the untouched template. One rule, so the card's
