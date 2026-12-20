@@ -199,8 +199,17 @@ export const incompleteTitle = (result) => {
   return todo.length <= 2 ? `Not finished: write ${todo.join(' and ')}` : `Not finished: ${todo.length} endpoints to write`
 }
 
-// The heading of a result: the verdict, except Incomplete, which is told in plain words
-export const verdictTitle = (result) => (result && result.verdict === 'Incomplete' ? incompleteTitle(result) : result.verdict)
+// The words a reader sees for a verdict the API sends in its own: display only, the stored verdict and its colour stay as they are.
+// Why: "Design Accepted" beside a count of code tests (0 / 5) read as a half pass; the design judge ran no code, so it says what it checked.
+export const VERDICT_WORDS = Object.freeze({ 'Design Accepted': 'Design checks passed' })
+export const verdictWords = (verdict) => VERDICT_WORDS[verdict] || verdict
+
+// The heading of a result: the verdict in the reader's words, except Incomplete, which is told in plain words
+export const verdictTitle = (result) => (result && result.verdict === 'Incomplete' ? incompleteTitle(result) : verdictWords(result.verdict))
+
+// The count beside the heading ("5 / 5 tests"), or null. Why null for a design result: its counts are the code's visible tests, and a design-only judge runs
+// none, so "0 / 5 tests" beside a pass told the reader their design was failing five things it never tried.
+export const countText = (result, submitted) => (result && result.total > 0 && !result.hld ? `${result.passed} / ${result.total} ${submitted ? 'visible tests' : 'tests'}` : null)
 
 // The per-endpoint results of a result as a Map from "METHOD /path" to { state, passed, total }; empty when the result has none (a Run of design only, or
 // another problem). Why a key of method and path: the tree's rows know an endpoint by its route, not by the judge's function name.

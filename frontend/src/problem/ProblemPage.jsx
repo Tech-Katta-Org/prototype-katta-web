@@ -764,7 +764,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-        <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />
+        <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} firstHld={Boolean(judge) && submission.list.rows.length === 0} />
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
         <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />

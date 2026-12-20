@@ -1,6 +1,8 @@
 // submit: the pure rules behind Submit, the Result tab and the Submissions tab (FRONTEND.md 7.3, 7.4). No React and no fetch (the caller passes `get` and
 // `sleep` in), so the polling, the wording of every error and the reading of a stored result are unit-tested without a browser or a server.
 
+import { verdictWords } from './result.js'
+
 // Why one second: the spec polls once a second (JUDGE.md 10), which feels live without making a reader's open tab a load on the API
 export const POLL_MS = 1000
 // Why a ceiling: the lease and the watchdog (JUDGE.md 6.1) end any run as Judge Error within minutes, so a poll that outlives this has lost its row; the page then says so
@@ -91,8 +93,14 @@ export const hiddenSummary = (s) => {
   const row = (s.results || []).find((r) => r.hidden && r.status === 'failed')
   const found = hiddenFailure || row
   if (found && found.title) return { kind: 'failed', text: `Hidden test failed: ${found.title}`, title: found.title }
+  // A result that itself lists hidden tests (a design Submit lists its hidden load and failure tests) did run them, so "not run" would contradict the list below it.
+  // Why it says nothing then: the list already tells each test's own result.
+  if (listsHiddenTests(s)) return { kind: 'none', text: '' }
   return { kind: 'notrun', text: 'Hidden tests not run' }
 }
+
+// Whether a stored or fresh result carries hidden tests in its rows or in its scale tests
+export const listsHiddenTests = (s) => Boolean(s) && ((Array.isArray(s.results) && s.results.some((r) => r && r.hidden)) || (s.scale && Array.isArray(s.scale.tests) && s.scale.tests.some((t) => t && t.hidden)))
 
 // What a list row says about the hidden tests: a row carries only `hiddenPassed` (the failed title is in the stored result, one click away), so it can say passed or not, and
 // nothing for a row still in flight or one the judge never judged
@@ -115,10 +123,11 @@ export const whenText = (iso) => {
 }
 
 // The submissions list: the rows the server sent, newest first, with a row still in flight shown as Queued or Running rather than a blank verdict
-export const rowVerdict = (row) => (row.status === 'done' ? row.verdict || 'Unknown' : waitingText(row.status))
+export const rowVerdict = (row) => (row.status === 'done' ? verdictWords(row.verdict || 'Unknown') : waitingText(row.status))
 
 // "7 / 8 visible" for a row; empty for a row that is still in flight (the server sends null counts then)
-export const visibleCount = (row) => (Number.isInteger(row.passed) && Number.isInteger(row.total) ? `${row.passed} / ${row.total}` : '')
+// (a design-only verdict ran no code, so it has no count: see result.js countText)
+export const visibleCount = (row) => (row.verdict !== 'Design Accepted' && Number.isInteger(row.passed) && Number.isInteger(row.total) ? `${row.passed} / ${row.total}` : '')
 
 // Why the first Accepted only: a later Accepted is not news. `known` is the shared map of Accepted marks the page already holds.
 export const isFirstAccepted = (known, slug, submission) => Boolean(submission) && submission.verdict === 'Accepted' && !(known && known[slug])
