@@ -8,6 +8,7 @@
 // turn a working design into a Design Error, which is the opposite of help.
 import { addNode, connect, freeSpot, removeEdge, setNodeProp } from './doc.js'
 import { edgeLine } from './geometry.js'
+import { capFor } from '../problem/caps.js'
 
 // The coarse kind of a part, from its block's role (catalog.js): the only thing these rules need. null for a part no rule here places (a data pipeline moves
 // data between stores and has no place in a request's path). Why a worker is its own kind: it reads a queue, where a server answers requests.
@@ -262,9 +263,9 @@ export const addPart = (doc, catalog, component, { pos = null, edge = null, wire
 
 // ---- D5: one-click patterns ----
 
-// The buttons the card shows for a selection, in order, at most three: [{ id, label }]. Why each condition: a button that would do nothing, or something the
-// judge refuses, is a button the reader learns to distrust.
-export const patternsFor = (doc, catalog, selection) => {
+// The buttons the card shows for a selection, in order, at most three: [{ id, label, disabled?, title? }]. Why each condition: a button that would do nothing, or
+// something the judge refuses, is a button the reader learns to distrust. `judge` (optional) carries the problem's caps; a button at its cap stays visible but disabled.
+export const patternsFor = (doc, catalog, selection, judge = null) => {
   if (!selection) return []
   const out = []
   const cache = componentOf(catalog, 'cache')
@@ -275,7 +276,10 @@ export const patternsFor = (doc, catalog, selection) => {
     const kind = kindOf(catalog, n.component)
     if (kind === 'store' && cache) out.push({ id: 'cache', label: 'Add a cache' })
     // the button says what it does: a store whose block has read replicas gets one more replica (applyPattern below), anything else gets a copy of itself
-    if (kind === 'server' || kind === 'worker' || kind === 'store') out.push({ id: 'copy', label: copyIsReplica(catalog, n) ? 'Add a replica' : 'Add a copy' })
+    if (kind === 'server' || kind === 'worker' || kind === 'store') {
+      const blocked = copyBlock(doc, catalog, n, judge)
+      out.push({ id: 'copy', label: copyIsReplica(catalog, n) ? 'Add a replica' : 'Add a copy', ...(blocked ? { disabled: true, title: blocked } : {}) })
+    }
   } else if (selection.type === 'edge') {
     if (cache && insertMode(doc, catalog, cache, selection) === 'aside') out.push({ id: 'cache', label: 'Add a cache' })
     if (queue && insertMode(doc, catalog, queue, selection) === 'worker') out.push({ id: 'queue', label: 'Add a queue' })
@@ -286,6 +290,23 @@ export const patternsFor = (doc, catalog, selection) => {
 // Whether "copy" on this part adds a replica setting and not a new part: a store whose block declares `replicas`. One rule for the label and for applyPattern, so the
 // button never says one thing and does another.
 const copyIsReplica = (catalog, n) => kindOf(catalog, n.component) === 'store' && catalog.propsOf(n.component).some((d) => d.key === 'replicas')
+
+// Why the copy button is blocked by the problem's caps, or '' when it is not. One rule for the button (patternsFor) and the action (applyPattern), so a disabled button
+// can never be got round. A replica is a setting, capped by caps.replicas (the judge clamps it, so going over only earns a note after Submit). A copy is a new part,
+// and the judge counts copies as the parts sharing one file, so caps.instances limits those; a part with no file is not counted by the judge, so it is not capped.
+// Problems without caps are never blocked.
+export const copyBlock = (doc, catalog, n, judge) => {
+  if (copyIsReplica(catalog, n)) {
+    const cap = capFor(judge, 'replicas')
+    const def = catalog.propsOf(n.component).find((d) => d.key === 'replicas')
+    const now = n.props && typeof n.props.replicas === 'number' ? n.props.replicas : def.default
+    return cap !== null && now + 1 > cap ? `This problem allows at most ${cap} ${cap === 1 ? 'replica' : 'replicas'}` : ''
+  }
+  const cap = capFor(judge, 'instances')
+  if (cap === null || !n.file) return ''
+  const sharing = doc.nodes.filter((x) => x.file === n.file).length
+  return sharing + 1 > cap ? `This problem allows at most ${cap} ${cap === 1 ? 'copy' : 'copies'}` : ''
+}
 
 // A copy of a part beside it, with the same settings, file and arrows (D5 "Add a copy" on a server or worker, and on a store without replicas). Why the file
 // too: two servers running the same file are two copies of one service, which is what the judge counts as more capacity.
@@ -302,8 +323,11 @@ const duplicate = (doc, catalog, id, roles) => {
 }
 
 // D5 applied to the selection: { doc, id?, note, drawn, error }. `id` is the part to select afterwards (the new one), or absent to keep the selection.
-export const applyPattern = (doc, catalog, selection, pattern, roles = null) => {
-  if (!patternsFor(doc, catalog, selection).some((p) => p.id === pattern)) return { doc, error: 'That does not fit here.' }
+export const applyPattern = (doc, catalog, selection, pattern, roles = null, judge = null) => {
+  const offered = patternsFor(doc, catalog, selection, judge).find((p) => p.id === pattern)
+  if (!offered) return { doc, error: 'That does not fit here.' }
+  // a disabled button cannot be clicked, but a keyboard shortcut or a stale card could still ask: refuse with the same words the title gives
+  if (offered.disabled) return { doc, error: offered.title }
   if (pattern === 'queue') return insertOnEdge(doc, catalog, componentOf(catalog, 'queue'), selection, null, roles)
   if (pattern === 'cache') {
     const cache = componentOf(catalog, 'cache')

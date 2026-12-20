@@ -118,7 +118,7 @@ export const PatternButtons = ({ patterns, onPattern }) =>
   patterns && patterns.length > 0 && onPattern ? (
     <div className="row pattern-row" data-testid="patterns">
       {patterns.map((p) => (
-        <button key={p.id} type="button" className="btn sm" onClick={() => onPattern(p.id)}>{p.label}</button>
+        <button key={p.id} type="button" className="btn sm" disabled={!!p.disabled} title={p.title || undefined} onClick={() => onPattern(p.id)}>{p.label}</button>
       ))}
     </div>
   ) : null

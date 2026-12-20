@@ -71,6 +71,8 @@ const useCardRect = (stageRef, selKey, open, phone) => {
 export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false, seedFit = 0, wire = true, highlight = null }) => {
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
   const hostRef = useRef(null)
+  // the problem's judge file, whose caps limit the copy and replica buttons (null before it loads or for a free canvas: then nothing is capped)
+  const judge = fileApi ? fileApi.judge || null : null
   const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
   // Why here: both views draw the same "code left" tag (#143), so the set is worked out once from the canvas and the files and handed to each. Why nothing while the
   // judge file loads: until its templates arrive a saved template would count as written, and tags appearing a moment later read as a glitch. Why the id string:
@@ -220,14 +222,14 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
       if (!selection) return
       let r = null
       onChange((d) => {
-        r = assist.applyPattern(d, catalog, selection, pattern, roles)
+        r = assist.applyPattern(d, catalog, selection, pattern, roles, judge)
         return r.doc
       })
       afterAssist(r, false)
     },
-    [onChange, catalog, selection, roles, afterAssist],
+    [onChange, catalog, selection, roles, afterAssist, judge],
   )
-  const patterns = useMemo(() => assist.patternsFor(doc, catalog, selection), [doc, catalog, selection])
+  const patterns = useMemo(() => assist.patternsFor(doc, catalog, selection, judge), [doc, catalog, selection, judge])
 
   // The Connect tool (both views): the first press picks the part an arrow starts at, the second finishes it. The part that is waiting is shown as selected.
   const pressPart = useCallback(

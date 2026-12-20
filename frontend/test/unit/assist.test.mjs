@@ -188,6 +188,35 @@ test('the copy button is named for what it does', () => {
   assert.equal(patternsFor(kv, cat, { type: 'node', id: d.nextId(kit, 'n') }).find((p) => p.id === 'copy').label, 'Add a copy')
 })
 
+// why: a problem's caps clamp replicas and instances when it judges, so a button past the cap would only earn a note after Submit; at the cap it is disabled
+// with the reason, and applyPattern refuses too so a stale card cannot get round it. Problems without caps behave as before.
+test('Add a replica and Add a copy stop at the problem caps', () => {
+  const copy = (doc, id, j) => patternsFor(doc, cat, { type: 'node', id }, j).find((p) => p.id === 'copy')
+  // no caps (or none for these settings): never disabled
+  assert.equal(copy(kit, DB, null).disabled, undefined)
+  assert.equal(copy(kit, DB, { caps: { shards: 1 } }).disabled, undefined)
+  // replicas: cap 1 allows the first replica, then blocks with the exact title
+  const cap1 = { caps: { replicas: 1 } }
+  assert.equal(copy(kit, DB, cap1).disabled, undefined)
+  const one = applyPattern(kit, cat, { type: 'node', id: DB }, 'copy', null, cap1)
+  assert.equal(one.doc.nodes.find((n) => n.id === DB).props.replicas, 1)
+  const atCap = copy(one.doc, DB, cap1)
+  assert.equal(atCap.disabled, true)
+  assert.equal(atCap.title, 'This problem allows at most 1 replica')
+  assert.equal(applyPattern(one.doc, cat, { type: 'node', id: DB }, 'copy', null, cap1).error, atCap.title)
+  assert.equal(copy(kit, DB, { caps: { replicas: 0 } }).title, 'This problem allows at most 0 replicas')
+  assert.equal(copy(kit, DB, { caps: { replicas: 2 } }).disabled, undefined)
+  // copies: parts sharing the server's file count against caps.instances; a part with no file is not counted by the judge, so it is not capped
+  const filed = { ...kit, nodes: kit.nodes.map((n) => (n.id === SRV ? { ...n, file: 'api.py' } : n)) }
+  const inst = { caps: { instances: 2 } }
+  assert.equal(copy(filed, SRV, inst).disabled, undefined)
+  const two = applyPattern(filed, cat, { type: 'node', id: SRV }, 'copy', null, inst)
+  assert.equal(two.doc.nodes.filter((n) => n.file === 'api.py').length, 2)
+  assert.equal(copy(two.doc, SRV, inst).title, 'This problem allows at most 2 copies')
+  assert.ok(applyPattern(two.doc, cat, { type: 'node', id: SRV }, 'copy', null, inst).error)
+  assert.equal(copy(kit, SRV, { caps: { instances: 1 } }).disabled, undefined)
+})
+
 // Intent (D5): Add a cache on a database puts one beside it for every caller; Add a queue on server -> database adds a queue and a worker; each is one document
 test('Add a cache and Add a queue', () => {
   const c = applyPattern(kit, cat, { type: 'node', id: DB }, 'cache')
