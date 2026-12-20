@@ -13,7 +13,8 @@
         "hourUsd": 0.0239,
         "capacityUnitHourUsd": 0.008,
         "capacityUnitName": "LCU-hour",
-        "read": "2026-12-10",
+        "read": "2026-12-20",
+        "published": "2026-12-10",
         "source": "AWS Price List, AWSELB, ap-south-1",
         "link": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/ap-south-1/index.csv"
       },
@@ -33,7 +34,8 @@
       "aws": {
         "product": "EC2 m6i.large (2 vCPU, 8 GiB), Linux",
         "hourUsd": 0.101,
-        "read": "2026-12-01",
+        "read": "2026-12-20",
+        "published": "2026-12-01 (effective)",
         "source": "AWS Price List, AmazonEC2, ap-south-1",
         "link": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-south-1/index.csv"
       },
