@@ -7,6 +7,7 @@ const size = { w: 1000, h: 600 }
 // the default view at the design size: 20 px per world unit, centred on the origin
 const view = { ...DEFAULT_VIEW, target: [0, 0, 0], dist: 30 }
 
+// why: the view is only moved for a part the reader cannot see
 test('a part inside the drawing area is in view; one past the edge is not', () => {
   assert.equal(partInView(view, size, [0, 0, 0]), true)
   assert.equal(partInView(view, size, [20, 0, 10]), true)
@@ -24,12 +25,14 @@ test('a part only partly inside counts as outside, and so does an unmeasured are
   assert.equal(partInView(null, size, [0, 0, 0]), false)
 })
 
+// why: the check must follow the camera, not the document origin
 test('the camera follows: moving the view target moves what is in sight', () => {
   const moved = { ...view, target: [60, 0, 0] }
   assert.equal(partInView(moved, size, [60, 0, 0]), true)
   assert.equal(partInView(moved, size, [0, 0, 0]), false)
 })
 
+// why: the 3D view checks a screen point from the engine, with a margin from the edges
 test('3D: a screen point inside the area (and not at the very edge) is in view; null means the part is not drawn', () => {
   assert.equal(pointInView([500, 300], size), true)
   assert.equal(pointInView([5, 300], size), false)

@@ -17,17 +17,20 @@ test('only the settings the judge clamps have a cap, and a cap must be a number'
   assert.equal(capFor({ caps: { replicas: 'many' } }, 'replicas'), null)
 })
 
+// why: the box must not take a number the judge would only cut down
 test('the cap lowers the top of the range and says why', () => {
   assert.deepEqual(limitsFor({ key: 'replicas', min: 0, max: 15 }, judge), { min: 0, max: 1, hint: 'This problem allows at most 1' })
   assert.deepEqual(limitsFor({ key: 'instances', min: 1, max: 1000 }, judge), { min: 1, max: 40, hint: 'This problem allows at most 40' })
 })
 
+// why: a hint that changes nothing would be noise
 test('a cap that changes nothing, or no cap, leaves the block\'s own range and no hint', () => {
   assert.deepEqual(limitsFor({ key: 'nodes', min: 1, max: 3 }, judge), { min: 1, max: 3, hint: '' })
   assert.deepEqual(limitsFor({ key: 'replicas', min: 0, max: 15 }, null), { min: 0, max: 15, hint: '' })
   assert.deepEqual(limitsFor({ key: 'ttl', min: 1, max: 99 }, judge), { min: 1, max: 99, hint: '' })
 })
 
+// why: a range whose top is below its bottom would accept nothing
 test('a cap under the smallest allowed value never makes an empty range', () => {
   assert.equal(limitsFor({ key: 'shards', min: 2, max: 8 }, judge).max, 2)
 })

@@ -31,6 +31,8 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
   const [cursor, setCursor] = useState({ line: 1, col: 1 })
   const [notice, setNotice] = useState(null)
   const [showNote, setShowNote] = useState(false)
+  // raised by Reset and Format so the editor takes the focus back after replacing the text (and by nothing else)
+  const [focusSignal, setFocusSignal] = useState(0)
   const parts = partsOfPath(doc, catalog, path)
   const kind = kindOfPath(doc, catalog, path)
 
@@ -63,6 +65,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
     if (next === text) return setNotice('Nothing to tidy.')
     setNotice(null)
     onEdited(path)
+    setFocusSignal((n) => n + 1)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: next } }))
   }
   // Asks first, then replaces the text as one edit the editor's Undo can bring back, and says so (first-user test, pain 3: the old icon changed nothing visible).
@@ -73,6 +76,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
     if (!window.confirm(RESET_ASK)) return
     setNotice(RESET_DONE)
     onEdited(path)
+    setFocusSignal((n) => n + 1)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: template } }))
   }
 
@@ -120,7 +124,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
       )}
       <div className="file-editor">
         <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
-          <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
+          <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} focusSignal={focusSignal} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
         </Suspense>
       </div>
       <div className="file-status small" data-testid="file-status">

@@ -23,13 +23,16 @@ const applyTheme = (host) => {
 }
 
 // props: the same as Editor.jsx. `vim` is not used here (FilePane picks CodeMirror when Vim is on, because the Vim package exists only there).
-export default function MonacoEditor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, fontSize = 13, readOnly = false }) {
+export default function MonacoEditor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, readOnly = false }) {
   const host = useRef(null)
   const edRef = useRef(null)
   const callbacks = useRef({ onChange, onCursor })
   callbacks.current = { onChange, onCursor }
   // the last text this editor itself produced: a `value` equal to it is our own echo and must not be written back
   const own = useRef(value)
+  // the page raises `focusSignal` when it replaces the text on purpose (Reset, Format); only then does the focus come back, so Ctrl+Z reaches the editor. Why not on every
+  // outside change: an autosave, a server load, a rename or "Add it here" must not pull the cursor away from wherever the reader is
+  const seenFocus = useRef(focusSignal)
 
   useEffect(() => {
     const el = host.current
@@ -154,13 +157,18 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     const model = ed && ed.getModel()
     if (!model || value === own.current || value === model.getValue()) return
     own.current = value
+    const refocus = () => {
+      if (focusSignal === seenFocus.current) return
+      seenFocus.current = focusSignal
+      ed.focus()
+    }
     const at = Math.min(model.getOffsetAt(ed.getPosition()), value.length)
-    // an undo stop on each side, so one Undo undoes exactly this replacement and not the typing before it; the focus comes back to the text, so Ctrl+Z reaches it
+    // an undo stop on each side, so one Undo undoes exactly this replacement and not the typing before it
     ed.pushUndoStop()
     ed.executeEdits('page', [{ range: model.getFullModelRange(), text: value }])
     ed.pushUndoStop()
     ed.setPosition(model.getPositionAt(at))
-    ed.focus()
+    refocus()
   }, [value])
 
   // diagnostics are the page's (parse errors, wiring warnings); the editor only draws them

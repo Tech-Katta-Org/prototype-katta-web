@@ -40,6 +40,7 @@ test('each part reached by an arrow gets the exact call for its kind', () => {
   assert.deepEqual(by.push, ['external("push").function(...)'])
 })
 
+// why: before a table is written the box must say <Table>, never a made-up name
 test('a store with no table written says <Table>; a service with no function says "function"', () => {
   const ex = callExamples({ layout, path: 'link_server/routes.py', files: {}, externals: [] })
   const by = Object.fromEntries(ex.map((e) => [e.name, e.lines]))
@@ -49,6 +50,7 @@ test('a store with no table written says <Table>; a service with no function say
   assert.equal(ex.some((e) => e.kind === 'outside service'), false)
 })
 
+// why: no arrow means no part-calls to offer; the always-allowed calls are the same for every file
 test('a file with no arrow out lists nothing; the always lines hold the clock, ids and errors', () => {
   assert.deepEqual(callExamples({ layout, path: 'links_db/tables.py', files, externals: [{ name: 'push' }] }), [])
   assert.deepEqual(ALWAYS.map((a) => a.code), ['now()', 'new_id()', 'UserError("code")', 'HTTPException(status, "code")'])
@@ -67,6 +69,7 @@ const ctxFor = (before, explicit = false) => ({ explicit, matchBefore: (re) => {
 const info = completionInfo({ judge: null, parts: [{ kind: 'schema', path: 'links_db/tables.py' }], defined: [], tables: { links_db: ['Links'] } })
 const labels = (r) => r.options.map((o) => o.label)
 
+// why: the dotted forms were answered with nothing, which the editor shows as "No suggestions"
 test('db("store"). offers its tables, the table its operations, cache("x"). get and set', () => {
   assert.deepEqual(labels(completionSource(info, ctxFor('x = db("links_db").'))), ['Links'])
   assert.deepEqual(labels(completionSource(info, ctxFor('x = db("links_db").Li'))), ['Links'])

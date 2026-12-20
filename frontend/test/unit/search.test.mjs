@@ -56,6 +56,7 @@ test('exact and prefix title matches come first, in a group of their own, each p
   assert.equal(searchComponents(index, cat, {}).some((g) => g.category.id === 'best'), false)
 })
 
+// why: ranking must ignore case, accents and extra blanks, or "Café" would not match "cafe"
 test('title rank: exact, then prefix, then anything else; case, accents and extra blanks do not matter', () => {
   assert.equal(titleRank('Cache', 'cache'), 0)
   assert.equal(titleRank('Cache', '  CACHE '), 0)
@@ -65,6 +66,7 @@ test('title rank: exact, then prefix, then anything else; case, accents and extr
   assert.equal(titleRank('Cache', ''), 2)
 })
 
+// why: a part that only mentions the word in an alias must list after parts named by it
 test('a prefix match lists before a part that only mentions the word, exact before prefix', () => {
   const mini = { ...cat, categories: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], categoryTitle: new Map([['a', 'A'], ['b', 'B']]), providerTitle: new Map(), components: [
     { id: 'cdn', title: 'CDN', aliases: ['edge cache'], category: 'a', block: 'cdn', provider: null },

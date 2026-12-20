@@ -34,6 +34,7 @@ test('a passed design says "Design checks passed" and shows no code test count',
   assert.match(h, /tone-info/)
 })
 
+// why: only the design verdict is renamed; code results keep their words and counts
 test('code results keep their count and every other verdict keeps its words', () => {
   assert.equal(countText({ verdict: 'Wrong Answer', passed: 2, total: 5 }, false), '2 / 5 tests')
   assert.equal(countText({ verdict: 'Accepted', passed: 5, total: 5 }, true), '5 / 5 visible tests')
@@ -56,6 +57,18 @@ test('"Hidden tests not run" is never said beside a list of hidden tests', () =>
   assert.equal(listsHiddenTests(null), false)
 })
 
+// why: a failed code Submit never reaches the hidden tests (they are marked skipped and not drawn), so the reader must still be told they were not run
+test('a failed LLD Submit with skipped hidden rows still says the hidden tests were not run', () => {
+  const failedLld = { verdict: 'Wrong Answer', passed: 1, total: 2, hiddenPassed: false, results: [{ id: 'v1', title: 'Basic', status: 'failed' }, { id: 'h1', title: 'Hidden one', hidden: true, status: 'skipped' }], scale: { tests: [{ id: 'h2', kind: 'load', title: 'Rush', hidden: true, status: 'skipped' }] } }
+  assert.equal(listsHiddenTests(failedLld), false)
+  assert.deepEqual(hiddenSummary(failedLld), { kind: 'notrun', text: 'Hidden tests not run' })
+  // hidden correctness rows alone are not drawn after a Submit, so they never count as "listed"
+  assert.equal(listsHiddenTests({ results: [{ id: 'h1', hidden: true, status: 'passed' }] }), false)
+  // a design result with a skipped hidden scale test is not "listed" either
+  assert.equal(listsHiddenTests({ scale: { tests: [{ hidden: true, status: 'skipped' }] } }), false)
+})
+
+// why: the reader is told before the first Submit what it adds beyond Run
 test('the line about what Submit adds shows before the first Submit only', () => {
   const idle = { phase: 'idle' }
   const render = (firstHld) => renderToStaticMarkup(createElement(M.ResultTab.ResultTab, { state: idle, signedIn: true, doc, files: { files: {} }, onSelect() {}, onOpenFile() {}, firstHld }))

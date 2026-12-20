@@ -99,8 +99,14 @@ export const hiddenSummary = (s) => {
   return { kind: 'notrun', text: 'Hidden tests not run' }
 }
 
-// Whether a stored or fresh result carries hidden tests in its rows or in its scale tests
-export const listsHiddenTests = (s) => Boolean(s) && ((Array.isArray(s.results) && s.results.some((r) => r && r.hidden)) || (s.scale && Array.isArray(s.scale.tests) && s.scale.tests.some((t) => t && t.hidden)))
+// Whether the result shows its hidden tests to the reader, so that "not run" would contradict what is drawn: only the hidden scale tests are drawn (TestResult's Scale
+// block; hidden correctness rows are filtered out after a Submit), and only counts when none of them was skipped. Why the skipped check: a failed code Submit stops
+// before the hidden tests, marks them skipped, and the reader must still be told they were not run.
+export const listsHiddenTests = (s) => {
+  const hidden = s && s.scale && Array.isArray(s.scale.tests) ? s.scale.tests.filter((t) => t && t.hidden) : []
+  const rows = s && Array.isArray(s.results) ? s.results.filter((r) => r && r.hidden) : []
+  return hidden.length > 0 && ![...hidden, ...rows].some((t) => t.status === 'skipped')
+}
 
 // What a list row says about the hidden tests: a row carries only `hiddenPassed` (the failed title is in the stored result, one click away), so it can say passed or not, and
 // nothing for a row still in flight or one the judge never judged

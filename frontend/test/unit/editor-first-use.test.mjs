@@ -14,11 +14,13 @@ test('the editor keeps text as written: no re-indent, no format on paste or on t
   assert.match(readFileSync(new URL('../../src/problem/MonacoEditor.jsx', import.meta.url), 'utf8'), /\.\.\.KEEP_TEXT_AS_WRITTEN/)
 })
 
+// why: one slip on the icon must not cost a reader their work without a word
 test('the reset icon asks with the agreed words and says what it did', () => {
   assert.equal(RESET_ASK, 'Replace this file with its starting code? Your text is kept in Undo.')
   assert.match(RESET_DONE, /^Replaced with the starting code\./)
 })
 
+// why: a helper file has no template, so it resets to empty and not to a service template
 test('reset puts back the kind\'s template, and nothing for a helper file', () => {
   const judge = { templates: { service: 'from katta import call\n' } }
   const doc = { nodes: [{ id: 's', file: 'api/routes.py' }] }
@@ -48,7 +50,16 @@ test('a block of lines typed in at once is told from one key', () => {
   assert.match(readFileSync(new URL('../../src/problem/MonacoEditor.jsx', import.meta.url), 'utf8'), /onWillType[\s\S]*isInsertedBlock/)
 })
 
+// why: the options put back must be exactly the ones the editor starts with, or typing would change after the first block
 test('the block switch turns indentation off and puts back exactly the options the editor starts with', () => {
   assert.deepEqual(blockInsertOptions(true), { autoIndent: 'none', emptySelectionClipboard: false })
   assert.deepEqual(blockInsertOptions(false), { autoIndent: KEEP_TEXT_AS_WRITTEN.autoIndent, emptySelectionClipboard: true })
+})
+
+// why: an autosave, a server load or a rename replaces the text from outside too, and must not pull the cursor away; only Reset and Format ask for the focus
+test('the editors take the focus back only when the page raises focusSignal', () => {
+  const read = (f) => readFileSync(new URL(`../../src/problem/${f}`, import.meta.url), 'utf8')
+  for (const f of ['MonacoEditor.jsx', 'Editor.jsx']) assert.match(read(f), /focusSignal === seenFocus\.current\) return/, f)
+  const pane = read('FilePane.jsx')
+  assert.equal((pane.match(/setFocusSignal\(/g) || []).length, 2, 'Reset and Format only')
 })

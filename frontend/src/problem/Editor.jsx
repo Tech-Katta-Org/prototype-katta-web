@@ -66,13 +66,16 @@ const toLint = (doc, d) => {
 //   fontSize                    the reader's editor font size in design px (Settings); drawn as rem, so it grows with the page on a wide screen
 //   vim                         true for Vim keys (Settings); its code is a separate chunk, fetched only when this is first true
 //   readOnly                    true shows the text with its syntax colours and lets it be selected and copied but never changed (the Solution tab); read once at mount, so the page keys the editor by file
-export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, fontSize = 13, vim = false, readOnly = false }) {
+export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, vim = false, readOnly = false }) {
   const host = useRef(null)
   const viewRef = useRef(null)
   const callbacks = useRef({ onChange, onCursor })
   callbacks.current = { onChange, onCursor }
   // the last text this editor itself produced: a `value` equal to it is our own echo and must not be written back
   const own = useRef(value)
+  // the page raises `focusSignal` when it replaces the text on purpose (Reset, Format); only then does the focus come back, so Ctrl+Z reaches the editor. Why not on every
+  // outside change: an autosave, a server load, a rename or "Add it here" must not pull the cursor away from wherever the reader is
+  const seenFocus = useRef(focusSignal)
   // Why a compartment: the Vim keys can be switched on and off in Settings while the file is open, without losing the text, the cursor or the undo history
   const vimSlot = useRef(new Compartment())
 
@@ -151,10 +154,14 @@ export default function Editor({ value, onChange, onCursor, diagnostics, complet
     const view = viewRef.current
     if (!view || value === own.current || value === view.state.doc.toString()) return
     own.current = value
+    const refocus = () => {
+      if (focusSignal === seenFocus.current) return
+      seenFocus.current = focusSignal
+      view.focus()
+    }
     const head = Math.min(view.state.selection.main.head, value.length)
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value }, selection: { anchor: head } })
-    // the focus comes back to the text, so Ctrl+Z reaches the editor after a click on Reset or Format
-    view.focus()
+    refocus()
   }, [value])
 
   // diagnostics are the page's (parse errors, wiring warnings); the editor only draws them
