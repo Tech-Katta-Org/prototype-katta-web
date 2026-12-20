@@ -179,6 +179,15 @@ test('Add a copy', () => {
   assert.ok(has(c.doc, SRV, c.id))
 })
 
+// why: the button on a database adds a replica and not a part (first-user test, pain 8), so it says so; a server and a store without replicas still get "a copy"
+test('the copy button is named for what it does', () => {
+  const label = (id) => patternsFor(kit, cat, { type: 'node', id }).find((p) => p.id === 'copy').label
+  assert.equal(label(DB), 'Add a replica')
+  assert.equal(label(SRV), 'Add a copy')
+  const kv = d.connect(d.addNode(kit, 'key-value-store', [30, -10]).doc, SRV, d.nextId(kit, 'n')).doc
+  assert.equal(patternsFor(kv, cat, { type: 'node', id: d.nextId(kit, 'n') }).find((p) => p.id === 'copy').label, 'Add a copy')
+})
+
 // Intent (D5): Add a cache on a database puts one beside it for every caller; Add a queue on server -> database adds a queue and a worker; each is one document
 test('Add a cache and Add a queue', () => {
   const c = applyPattern(kit, cat, { type: 'node', id: DB }, 'cache')

@@ -29,10 +29,22 @@ const Assisted = () => (
   </div>
 )
 
-// `roles` and `codeParts` as for TestResult (K2, K3), so a stored verdict reads with the same names and the same list as a Run
-export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile, catalog = null, roles = null, codeParts = true }) => {
+// What the first Submit for HLD does beyond Run. Why said before it: a design that passed Run failed the first Submit for loads and failures it had never been
+// shown (first-user test, pain 6), and the reader thought the judge had changed its mind.
+export const SUBMIT_EXTRA = 'Submit also tries 3x the peak and one part, or one zone, going down.'
+
+// `roles` and `codeParts` as for TestResult (K2, K3), so a stored verdict reads with the same names and the same list as a Run.
+// `firstHld`: the page has a design judge and this reader has not submitted here yet, so the line about what Submit adds is shown.
+export const ResultTab = ({ state, signedIn, doc, files, onSelect, onOpenFile, catalog = null, roles = null, codeParts = true, firstHld = false }) => {
   if (!signedIn) return <p className="muted">Sign in to submit. Run works without an account.</p>
-  if (state.phase === 'idle') return <p className="muted">Submit your design to see the judge's verdict here.</p>
+  if (state.phase === 'idle') {
+    return (
+      <>
+        <p className="muted">Submit your design to see the judge's verdict here.</p>
+        {firstHld && <p className="muted small" data-testid="submit-extra">{SUBMIT_EXTRA}</p>}
+      </>
+    )
+  }
   if (state.phase === 'saving' || state.phase === 'waiting') return <Waiting phase={state.phase} status={state.status} />
   if (state.phase === 'error') return <p className="error" role="alert" data-testid="submit-error">{state.message}</p>
   return (

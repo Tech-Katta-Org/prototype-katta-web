@@ -7,7 +7,7 @@ import { Trace } from './Trace.jsx'
 import { metricTests } from './metrics.js'
 import { hiddenSummary } from './submit.js'
 import { traceTests } from './trace.js'
-import { GROUPS, STAGES, clipLog, failedRow, fieldLines, goalOf, groupOf, groupedRows, hasGenericTests, isUnexpectedUserError, endpointMark, percent, placeOf, scaleBlocks, stagesOf, toneOf, verdictTitle, visibleRows } from './result.js'
+import { GROUPS, STAGES, clipLog, countText, failedRow, fieldLines, goalOf, groupOf, groupedRows, hasGenericTests, isUnexpectedUserError, endpointMark, percent, placeOf, scaleBlocks, stagesOf, toneOf, verdictTitle, visibleRows } from './result.js'
 import { nameTable, partNames, partsOf, plainText } from './names.js'
 import { stemOf } from './files.js'
 import { routeText } from './lld.js'
@@ -279,7 +279,7 @@ const Finished = ({ result, doc, files, onSelect, onOpenFile, submitted, catalog
     <div className="result" data-testid="run-panel">
       <header className={`verdict tone-${tone}`}>
         <h3 data-testid="verdict">{verdictTitle(result)}</h3>
-        {result.total > 0 && <span className="count">{result.passed} / {result.total} {submitted ? 'visible tests' : 'tests'}</span>}
+        {countText(result, submitted) && <span className="count">{countText(result, submitted)}</span>}
       </header>
       {/* K4: the requirement a failed design breaks, in the problem's own goal words */}
       {goal && <p className="small goal" data-testid="goal">{goal}</p>}

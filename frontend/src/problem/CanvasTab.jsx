@@ -87,7 +87,8 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   const traffic = trafficChoice && canTraffic
   // A fit request: `n` counts requests (the views fit when it changes), `quiet` says it was the page's own (the starting design was laid), so the new camera
   // is not saved as an edit. Why one state: the count and its kind must reach the views in the same render.
-  const [fit, setFit] = useState({ n: 0, quiet: false })
+  // `ifOutside`: the id of a part just added, so the views fit only when that part is out of sight (null for a fit the reader or the page asked for outright)
+  const [fit, setFit] = useState({ n: 0, quiet: false, ifOutside: null })
   const fitToken = fit.n
   // WHY: the page lays the starting design after this tab mounted, on a canvas the views had already framed empty; fitting again shows every caller.
   // WHY the count seen at mount is skipped: a tab opened after the kit was laid frames it by itself, and fitting again on every return to the tab would undo
@@ -96,7 +97,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   useEffect(() => {
     if (seedFit === seenSeed.current) return
     seenSeed.current = seedFit
-    setFit((f) => ({ n: f.n + 1, quiet: true }))
+    setFit((f) => ({ n: f.n + 1, quiet: true, ifOutside: null }))
   }, [seedFit])
   const conn = useRef(connectTool.idle())
   const [notice, setNotice] = useState(null)
@@ -204,6 +205,8 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
         return r.doc
       })
       afterAssist(r, !!(r && r.auto))
+      // a part that landed out of sight brings the view to it (the views check where it is; one in sight leaves the reader's pan and zoom alone)
+      if (r && r.id && !r.error) setFit((f) => ({ n: f.n + 1, quiet: false, ifOutside: r.id }))
     },
     [onChange, catalog, wire, roles, afterAssist],
   )
@@ -321,7 +324,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <span className="grow" />
           <button type="button" className="icon-btn sm" onClick={history.undo} disabled={!history.canUndo} aria-label="Undo" title="Undo (Ctrl/Cmd + Z)"><Icon name="undo" size={16} /></button>
           <button type="button" className="icon-btn sm" onClick={history.redo} disabled={!history.canRedo} aria-label="Redo" title="Redo (Ctrl/Cmd + Shift + Z)"><Icon name="redo" size={16} /></button>
-          <button type="button" className="icon-btn sm" onClick={() => setFit((f) => ({ n: f.n + 1, quiet: false }))} aria-label="Fit to screen" title="Fit to screen"><Icon name="fit" size={16} /></button>
+          <button type="button" className="icon-btn sm" onClick={() => setFit((f) => ({ n: f.n + 1, quiet: false, ifOutside: null }))} aria-label="Fit to screen" title="Fit to screen"><Icon name="fit" size={16} /></button>
         </div>
         {/* the counts and the hint on their own thin line, so the buttons above keep one row at any width */}
         <div className="canvas-meta muted small">
@@ -341,9 +344,9 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} highlight={highlight} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} highlight={highlight} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
-          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} highlight={highlight} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} highlight={highlight} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
             ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} {...fileApi} />

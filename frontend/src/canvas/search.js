@@ -26,6 +26,19 @@ export const buildSearchIndex = (catalog) =>
       ].join(' ')),
     }))
 
+// How well a part's title answers a query: 0 for the title being the query, 1 for the title starting with it, 2 for anything else that matched. Why: searching "Cache"
+// listed the CDN rows first, because their aliases mention caching and their category comes first; a reader who typed a part's name wants that part on top.
+export const titleRank = (title, query) => {
+  const t = normalise(title)
+  const q = normalise(query).trim().replace(/\s+/g, ' ')
+  if (!q) return 2
+  if (t === q) return 0
+  return t.startsWith(q) ? 1 : 2
+}
+
+// The group of the best title matches, shown above the categories while a query is typed
+export const BEST_MATCHES = Object.freeze({ id: 'best', title: 'Best matches' })
+
 // `providers` is the set of chosen chips ('generic' or a provider id); empty means every provider.
 // Every word of the query must appear somewhere (so "aws cache" narrows rather than widens). Results are grouped by
 // category in the file's category order and keep the file's order inside a group, which keeps services next to their block.
@@ -36,9 +49,15 @@ export const searchComponents = (index, catalog, { query = '', providers = new S
     if (chosen.size > 0 && !chosen.has(c.provider || 'generic')) return false
     return words.every((w) => haystack.includes(w))
   })
-  const groups = []
+  // with a query, the parts whose title is the query or starts with it come first, exact before prefix, in a group of their own; the rest follow by category as before
+  // (a part is listed once). With no query the list is exactly the categories, as it always was.
+  const best = words.length
+    ? hits.map((h) => ({ c: h.component, r: titleRank(h.component.title, query) })).filter((x) => x.r < 2).sort((a, b) => a.r - b.r).map((x) => x.c)
+    : []
+  const inBest = new Set(best.map((c) => c.id))
+  const groups = best.length ? [{ category: BEST_MATCHES, items: best }] : []
   for (const cat of catalog.categories) {
-    const items = hits.filter((h) => h.component.category === cat.id).map((h) => h.component)
+    const items = hits.filter((h) => h.component.category === cat.id && !inBest.has(h.component.id)).map((h) => h.component)
     if (items.length > 0) groups.push({ category: cat, items })
   }
   return groups

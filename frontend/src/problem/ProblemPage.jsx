@@ -20,11 +20,12 @@ import { DifficultyChip, ErrorBox, HldMark, Loading, Tick, TopicChips } from '..
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { Contract } from './Contract.jsx'
+import { CodeReference } from './CodeReference.jsx'
 import { LldLayout } from './LldLayout.jsx'
 import { lldErrors } from './lldLayout.js'
 import { useLldLayout } from './useLldLayout.js'
 import { usePhone } from './usePhone.js'
-import { addEndpoints, hasLld, lldView, notWritten, planFiles, readScreen, routeText, writeScreen } from './lld.js'
+import { addEndpoints, firstFileToOpen, hasLld, lldView, notWritten, planFiles, readScreen, routeText, writeScreen } from './lld.js'
 import { FilePane } from './FilePane.jsx'
 import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
 import { addHelper, filesDiffer, forSave, normaliseFiles, partsWithFiles } from './files.js'
@@ -42,7 +43,7 @@ import { useSubmit } from './useSubmit.js'
 import { endpointStates, overlayOf } from './result.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
-import { kitDoc, roleTitles, runReady, shouldSeed } from './kit.js'
+import { kitDoc, roleTitles, runReady, shouldSeed, startOverNote } from './kit.js'
 import { Goals } from './Goals.jsx'
 import { goalsOf } from './goals.js'
 import { partNames } from './names.js'
@@ -359,12 +360,20 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (plan.files !== ws.files) ws.setFiles(() => plan.files)
     const v = lldView(plan.doc, catalog, judge, plan.files)
     const mine = typeof focusNode === 'string' ? plan.doc.nodes.find((n) => n.id === focusNode) : null
-    const first = (mine && mine.file) || (v.files.find((f) => f.endpoints.length > 0) || v.files[0] || {}).path
+    const first = (mine && mine.file) || firstFileToOpen(v)
     chooseScreen('lld')
     // a file already open stays the open one, so coming back from the design screen finds the reader where they were; a part's card asks for its own file
     if (first && (typeof focusNode === 'string' || !lldActive)) setTabs((t) => openTab(t, first))
     setJump(null)
   }
+  // The code screen never opens on "No file open": when it opens with no file chosen (a saved choice of this screen, after a reload), the first server's file opens.
+  // Why only when the screen opens: a reader who closes every tab on purpose is not given one back.
+  useEffect(() => {
+    if (!onLld || lldActive || !view) return
+    const first = firstFileToOpen(view)
+    if (first) setTabs((t) => openTab(t, first))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onLld])
   // "Add it here": the endpoint goes at the end of the file the reader edited; their code above it is not moved
   const addHere = (row) => {
     ws.setFiles((f) => addEndpoints(f, row.path, [row.ep], judge))
@@ -631,6 +640,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
     }
   }, [ws.phase, judge, kit, slug, ws.canvas, ws.files]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // What Start over says once it has cleared (first-user test, pain 8: the first press showed no visible change). Cleared by the next edit to the canvas.
+  const [startNote, setStartNote] = useState('')
   const confirmStartOver = () => {
     if (window.confirm('Start over? This clears your canvas, your answer and your code, here and on the server.')) {
       // Start over gives the kit again (K1), once the cleared canvas arrives
@@ -649,9 +660,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
         // the snapshot is a copy of the reader's design, so Start over ("clears your canvas, your answer and your code") clears it too
         if (userId) clearSnapshot(slug, userId)
         setSnapshot(null)
+        setStartNote(startOverNote(kit.nodes.length > 0))
       })
     }
   }
+  // the words go when the reader changes the canvas again: they describe the moment of clearing, not the design
+  useEffect(() => {
+    if (startNote && ws.canvas.nodes.length > kit.nodes.length) setStartNote('')
+  }, [ws.canvas.nodes.length]) // eslint-disable-line react-hooks/exhaustive-deps
   // a part named in the problem text is on the canvas: from the code screen that means going back to the design screen
   const showPart = (id) => {
     setSelection({ type: 'node', id })
@@ -712,6 +728,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
           </section>
         ))}
         <Contract judge={judge} files={ws.files} servicePaths={servicePaths} paths={paths} onHover={onPathHover} onStop={showPart} />
+        {/* only where there is code to write: a design-only problem has no `katta` to learn */}
+        {lldOffered && (
+          <Fold title="Code reference">
+            <CodeReference />
+          </Fold>
+        )}
         {problem.topics.length > 0 && (
           <Fold title="Topics">
             <TopicChips topics={problem.topics} />
@@ -749,7 +771,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-        <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} />
+        <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} firstHld={Boolean(judge) && submission.list.rows.length === 0} />
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
         <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
@@ -798,7 +820,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
             tabs={designTabs}
             active={lldOffered ? CANVAS : tabs.active}
             onTab={(id) => setTabs((s) => selectTab(s, id))}
-            actions={<button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>}
+            actions={
+              <>
+                {startNote && <span className="muted small start-note" role="status" data-testid="start-note">{startNote}</span>}
+                <button type="button" className="btn ghost sm" onClick={confirmStartOver} disabled={ws.phase !== 'ready'}>Start over</button>
+              </>
+            }
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? false : tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}

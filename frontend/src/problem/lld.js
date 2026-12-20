@@ -318,6 +318,14 @@ export const lldView = (doc, catalog, judge, files) => {
   return { files: list, noCode, endpoints: rows, unused }
 }
 
+// The file the code screen opens when none is open: the first server file that holds an endpoint, else the first server file, else the first file of any part.
+// Why one rule: Go for LLD and a code screen reopened from a saved choice must land on the same file, and "No file open" is the worst first sight of the screen
+// (first-user test, pain 3).
+export const firstFileToOpen = (view) => {
+  const list = view && Array.isArray(view.files) ? view.files : []
+  return (list.find((f) => f.endpoints.length > 0) || list.find((f) => f.kind === 'service') || list[0] || {}).path || null
+}
+
 // The endpoints a Submit for LLD would leave empty, in the judge's order: not in any file, or in one with no body written
 export const notWritten = (doc, catalog, judge, files) => lldView(doc, catalog, judge, files).endpoints.filter((r) => !r.written).map((r) => r.ep)
 

@@ -181,7 +181,7 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
       </div>
       <div className="card-body" role="tabpanel">
         {tab === 'description' && <DescriptionBox nodeId={node.id} files={files} setFiles={setFiles} />}
-        {tab === 'settings' && <NodeFields doc={doc} node={node} catalog={catalog} apply={apply} onRemove={onRemove} clients={clients} shown={cardProps(catalog, node.component, judge)} />}
+        {tab === 'settings' && <NodeFields doc={doc} node={node} catalog={catalog} apply={apply} onRemove={onRemove} clients={clients} shown={cardProps(catalog, node.component, judge)} judge={judge} />}
         {tab === 'code' && kind && <CodeTab doc={doc} node={node} catalog={catalog} kind={kind} files={files} setFiles={setFiles} judge={judge} onChange={onChange} onNotice={onNotice} openFile={openFile} onRenamed={onRenamed} />}
         {tab === 'mocks' && <MockDocs judge={judge} />}
       </div>

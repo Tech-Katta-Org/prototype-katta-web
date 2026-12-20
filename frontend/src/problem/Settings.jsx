@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { CardClose } from './CardClose.jsx'
+import { limitsFor } from './caps.js'
 
 // A number box that lets the person type freely: the draft text is kept while typing and only a valid value inside the
 // range is committed, so typing "5" on the way to "50" with min 10 does not snap to 10 mid-word. Blur restores the stored value.
@@ -43,7 +44,7 @@ const ParentSelect = ({ doc, value, onChange, exclude = new Set(), label }) => (
   </label>
 )
 
-const PropControl = ({ def, node, onSet }) => {
+const PropControl = ({ def, node, onSet, judge }) => {
   const current = node.props && Object.hasOwn(node.props, def.key) ? node.props[def.key] : def.default
   if (def.kind === 'bool') {
     return (
@@ -54,14 +55,17 @@ const PropControl = ({ def, node, onSet }) => {
       </label>
     )
   }
+  // the problem's cap lowers the top of the range (caps.js), so the box never takes a number the judge would only cut down
+  const { min, max, hint } = limitsFor(def, judge)
   return (
     <label className="field">
       <span>
         {def.title}
         {def.unit && <span className="muted small"> ({def.unit})</span>}
       </span>
-      <NumberField value={current} min={def.min} max={def.max} step={def.kind === 'int' ? 1 : 0.01} onCommit={(v) => onSet(def, v)} label={def.title} />
-      <span className="muted small">default {def.default}, range {def.min} to {def.max}</span>
+      <NumberField value={current} min={min} max={max} step={def.kind === 'int' ? 1 : 0.01} onCommit={(v) => onSet(def, v)} label={def.title} />
+      <span className="muted small">default {def.default}, range {min} to {max}</span>
+      {hint && <span className="muted small" data-testid="cap-hint">{hint}</span>}
     </label>
   )
 }
@@ -80,8 +84,8 @@ export const makeApply = (onChange, onNotice) => (fn) => {
 
 // The fields of a part's Settings tab: label, parent group, the block's own settings, which client it is, and Delete. They are the
 // old settings panel's content, moved under the part card's Settings tab (FRONTEND.md 6.1: "the block's props, as built").
-// `shown` (optional): the settings to show, when the caller hides some (the part card hides a Client's traffic settings on a judged page, kit.js cardProps).
-export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients, shown }) => {
+// `judge` (optional): the problem's judge file, whose caps lower the top of a number setting. `shown` (optional): the settings to show, when the caller hides some (the part card hides a Client's traffic settings on a judged page, kit.js cardProps).
+export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients, shown, judge = null }) => {
   const defs = shown || catalog.propsOf(node.component)
   return (
     <>
@@ -101,7 +105,7 @@ export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients, shown
       )}
       <ParentSelect doc={doc} value={node.parent} label="Parent group" onChange={(v) => apply((d) => ops.setNodeParent(d, node.id, v))} />
       {defs.map((def) => (
-        <PropControl key={def.key} def={def} node={node} onSet={(d, v) => apply((doc2) => ops.setNodeProp(doc2, node.id, d, v))} />
+        <PropControl key={def.key} def={def} node={node} judge={judge} onSet={(d, v) => apply((doc2) => ops.setNodeProp(doc2, node.id, d, v))} />
       ))}
       <button className="btn danger" onClick={onRemove}>Delete part</button>
     </>

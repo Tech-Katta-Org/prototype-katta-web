@@ -11,14 +11,46 @@ const nameOfNode = (node, catalog, roles) => {
   return node.app && roles && roles.has(node.app) ? roles.get(node.app) : node.id
 }
 
-// id -> name for every part, and a name shared by two parts gets its id after it ("Server (n3)"). Why: two unnamed servers would otherwise both read
-// "Server", and a message about one of them would no longer say which.
+// id -> name for every part. Two parts that share a name get " 1" and " 2" after it, in canvas order ("Server 1", "Server 2"). Why a number and not the id: the
+// judge's ids ("n4") mean nothing to a reader, and two unnamed servers would otherwise both read "Server", so a message about one would not say which.
+// The map also holds the judge's own file names for design-only parts (see hldStems), so a text that says "hld_1" can be swapped like one that says "n4".
 export const partNames = (doc, catalog, roles) => {
   const nodes = (doc && doc.nodes) || []
   const base = new Map(nodes.map((n) => [n.id, nameOfNode(n, catalog, roles)]))
   const count = new Map()
   for (const name of base.values()) count.set(name, (count.get(name) || 0) + 1)
-  return new Map([...base].map(([id, name]) => [id, count.get(name) > 1 && name !== id ? `${name} (${id})` : name]))
+  const seen = new Map()
+  const out = new Map()
+  for (const [id, name] of base) {
+    if (count.get(name) > 1 && name !== id) {
+      const k = (seen.get(name) || 0) + 1
+      seen.set(name, k)
+      out.set(id, `${name} ${k}`)
+    } else out.set(id, name)
+  }
+  for (const [stem, id] of hldStems(doc, catalog)) {
+    out.set(stem, out.get(id))
+    out.set(`${stem}.py`, out.get(id))
+  }
+  return out
+}
+
+// The file names the design judge gives parts that have none yet: hld_1, hld_2, ... in canvas order, to each part that takes code. The same rule as the judge's
+// (judge/core/hld.js hldCanvas), because its messages name a part by that file when the reader has written none ("hld_1 has no second unit").
+// Empty without a catalog, which says which parts take code.
+export const hldStems = (doc, catalog) => {
+  const out = new Map()
+  if (!doc || !catalog || typeof catalog.fileKind !== 'function') return out
+  const taken = new Set((doc.nodes || []).map((n) => n.file).filter((f) => typeof f === 'string'))
+  let k = 0
+  for (const n of doc.nodes || []) {
+    if (typeof n.file === 'string' || !catalog.fileKind(n.component)) continue
+    let file
+    do file = `hld_${++k}.py`
+    while (taken.has(file))
+    out.set(file.slice(0, -3), n.id)
+  }
+  return out
 }
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

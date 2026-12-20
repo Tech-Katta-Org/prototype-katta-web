@@ -61,6 +61,21 @@ export const fitView = (doc, size, scale = uiScale()) => {
   return { ...DEFAULT_VIEW, dist, target: [(minX + maxX) / 2, 0, (minZ + maxZ) / 2] }
 }
 
+// Whether a part sits wholly inside the drawing area (first-user test, pain 8: a part added off-screen was found only with the unlabelled Fit icon). 2D: the part's
+// box at `pos` ([x, y, z]) under `view`, `margin` px in from every edge so a part half under the edge counts as outside.
+export const partInView = (view, size, pos, margin = 8) => {
+  if (!view || !size || !size.w || !size.h || !pos) return false
+  const s = pxPerUnit(view.dist)
+  const cx = size.w / 2 + (pos[0] - view.target[0]) * s
+  const cy = size.h / 2 + (pos[2] - view.target[2]) * s
+  const hw = (NODE_W / 2) * s
+  const hh = (NODE_H / 2) * s
+  return cx - hw >= margin && cx + hw <= size.w - margin && cy - hh >= margin && cy + hh <= size.h - margin
+}
+
+// 3D: whether a point of the screen ([x, y] in px, from world.screenOf; null when the part is not drawn) is inside the drawing area, `margin` px in from every edge.
+export const pointInView = (at, size, margin = 24) => Array.isArray(at) && Boolean(size) && at[0] >= margin && at[0] <= size.w - margin && at[1] >= margin && at[1] <= size.h - margin
+
 // where the line from a box centre toward (tx, tz) leaves the box, so an arrow ends at the edge of a part, not under it
 export const clipToBox = (cx, cz, tx, tz, w = NODE_W, h = NODE_H) => {
   const dx = tx - cx

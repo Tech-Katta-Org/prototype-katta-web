@@ -4,9 +4,11 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { STATUS_TEXT } from '../autosave.js'
 import { Icon } from '../shell/icons.jsx'
+import { CallGuide } from './CallGuide.jsx'
+import { tablesByStore } from './callGuide.js'
 import { completionInfo, completionSource } from './completions.js'
 import { DescriptionBox } from './DescriptionBox.jsx'
-import { FILE_LIMITS, byteSize, isHelper, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
+import { FILE_LIMITS, RESET_ASK, RESET_DONE, byteSize, kindOfPath, partsOfPath, partsWithFiles, resetTemplate, stripControl } from './files.js'
 import { formatWhitespace, scan, definedFunctions } from './python-check.js'
 import { pickEditor } from './monacoBits.js'
 import { usePhone } from './usePhone.js'
@@ -29,6 +31,8 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
   const [cursor, setCursor] = useState({ line: 1, col: 1 })
   const [notice, setNotice] = useState(null)
   const [showNote, setShowNote] = useState(false)
+  // raised by Reset and Format so the editor takes the focus back after replacing the text (and by nothing else)
+  const [focusSignal, setFocusSignal] = useState(0)
   const parts = partsOfPath(doc, catalog, path)
   const kind = kindOfPath(doc, catalog, path)
 
@@ -44,10 +48,14 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
 
   // read on each keystroke through a ref, so the editor is built once and still sees the newest parts and files
   const completionRef = useRef(null)
-  completionRef.current = (context) => completionSource(completionInfo({ judge, parts: partsWithFiles(doc, catalog), defined: definedFunctions(text) }), context)
+  // the table names are read when a suggestion is asked for (the reader's tables file may have changed a second ago), through the same ref
+  completionRef.current = (context) => completionSource(completionInfo({ judge, parts: partsWithFiles(doc, catalog), defined: definedFunctions(text), tables: tablesByStore(layout, files.files) }), context)
 
   const change = (raw) => {
     const { text: clean, removed } = stripControl(raw)
+    // the editor reports a change the page itself made (Reset, Format) once it has drawn it; the page already holds that text, and treating it as typing would
+    // wipe the message that says what just happened
+    if (clean === text && removed === 0) return
     setNotice(removed > 0 ? `Removed ${removed} hidden control character${removed === 1 ? '' : 's'}; the judge does not accept them.` : null)
     onEdited(path)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: clean } }))
@@ -57,14 +65,18 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
     if (next === text) return setNotice('Nothing to tidy.')
     setNotice(null)
     onEdited(path)
+    setFocusSignal((n) => n + 1)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: next } }))
   }
+  // Asks first, then replaces the text as one edit the editor's Undo can bring back, and says so (first-user test, pain 3: the old icon changed nothing visible).
+  // Why it asks even when Undo exists: the icon sits beside Format, and one slip should not cost a reader their work without a word.
   const reset = () => {
-    // a helper has no template of its own: back to empty
-    const template = isHelper(doc, path) ? '' : templateFor(kind, judge)
-    if (text !== template && !window.confirm('Reset this file to its template? Your code in it is replaced.')) return
-    setNotice(null)
+    const template = resetTemplate(doc, path, kind, judge)
+    if (text === template) return setNotice('This file already has its starting code.')
+    if (!window.confirm(RESET_ASK)) return
+    setNotice(RESET_DONE)
     onEdited(path)
+    setFocusSignal((n) => n + 1)
     setFiles((f) => ({ ...f, files: { ...f.files, [path]: template } }))
   }
 
@@ -80,7 +92,6 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
           // the code screen: one row holds the path and what this file may call; the language is a word in the status line below
           <span className="file-where small" data-testid="lld-info">
             <span className="file-name">{path.includes('/') ? path.split('/').join(' / ') : path}</span>
-            {calls && <span className="muted">can call: {calls.length ? calls.join(', ') : 'nothing'}</span>}
           </span>
         ) : (
           <>
@@ -97,10 +108,12 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
         <button type="button" className="icon-btn sm" onClick={format} aria-label="Format" title="Format: tidy the spaces (never moves your code)">
           <Icon name="braces" size={16} />
         </button>
-        <button type="button" className="icon-btn sm" onClick={reset} aria-label="Reset to template" title="Reset to template">
+        <button type="button" className="icon-btn sm" onClick={reset} aria-label="Reset to template" title="Reset: replace this file with its starting code">
           <Icon name="reset" size={16} />
         </button>
       </div>
+      {/* the code screen only: what this file may call and the exact call to write for each, from the arrows of the canvas */}
+      {plainLanguage && calls && <CallGuide calls={calls} layout={layout} path={path} files={files.files} externals={judge && Array.isArray(judge.externals) ? judge.externals : []} />}
       {showNote && (
         <div className="file-note">
           {parts.length === 0 && <p className="muted small">No part on the canvas runs this file, so there is nothing to describe.</p>}
@@ -111,7 +124,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
       )}
       <div className="file-editor">
         <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
-          <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
+          <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} focusSignal={focusSignal} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
         </Suspense>
       </div>
       <div className="file-status small" data-testid="file-status">
