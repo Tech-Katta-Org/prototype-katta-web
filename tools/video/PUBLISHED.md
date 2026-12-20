@@ -16,3 +16,4 @@
 | 2026-12-17 | outage-06-cloudflare-regex-reel | https://www.instagram.com/reel/DhDltcHBxsu/ | 18130399625295787 |
 | 2026-12-19 | outage-07-fastly-reel | https://www.instagram.com/reel/DhIZ-wCA2vL/ | 18399990001204960 |
 | 2026-12-19 | outage-08-google-quota-reel | https://www.instagram.com/reel/DhIulQAAvVK/ | 18144306526727149 |
+| 2026-12-20 | outage-09-aws-dynamodb-dns-reel | https://www.instagram.com/reel/DhK-vE7upnr/ | 18367958050222531 |
