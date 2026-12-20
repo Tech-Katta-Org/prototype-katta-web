@@ -16,8 +16,11 @@ const PRICED = new Set(['load-balancer', 'server', 'cache', 'sql-database'])
 // callers and outside services have no price of ours to show; the Estimate leaves the same roles out
 const SKIP_ROLES = new Set(['source', 'sink'])
 
+// Google prices memory per GiB, and the judge file gives sizes in bytes
 const GIB = 1024 ** 3
+// a setting or size that is missing or not a number must never become a price
 const num = (v) => typeof v === 'number' && Number.isFinite(v)
+// sizes shown in the sum read like the problem text ("1,000,000 links")
 const whole = (n) => Math.round(n).toLocaleString('en-US')
 
 // "$221.19": cents with a thousands comma. Why two forms: a total is rounded to cents, a unit price keeps every digit the cloud published
@@ -63,9 +66,11 @@ const sizesOf = (judge) => {
 
 // ---- one cell: a cloud's monthly price for one part ----
 
+// every cell keeps the sum behind its number, so a reader can check it; null means "no price", shown with the note
 const cell = (usd, sum, product, note = null) => ({ usd: usd === null ? null : cents(usd), sum, product, note })
 const none = (note, product = null) => cell(null, null, product, note)
 
+// a server is priced as its copies on the canvas, each one 2 vCPU machine (the sizing rule of the price study)
 const priceServer = (part, t, h) => {
   const n = Math.max(1, Math.round(part.props.instances || 1))
   const mk = (c) => cell(n * c.hourUsd * h, `${n} x ${unit(c.hourUsd)} x ${h} h = ${dollars(cents(n * c.hourUsd * h))}`, c.product)
