@@ -14,7 +14,7 @@ const BUILTINS = ['len', 'range', 'str', 'int', 'float', 'bool', 'list', 'dict',
 const KIND_OF_OP = { call: 'service', db: 'schema', cache: 'cache', publish: 'topic', on: 'topic' }
 
 // Builds the lookup lists the source reads, from the judge file and the canvas. `parts` come from partsWithFiles.
-export const completionInfo = ({ judge, parts, defined }) => {
+export const completionInfo = ({ judge, parts, defined, tables = {} }) => {
   const stems = { service: [], schema: [], cache: [], topic: [] }
   for (const p of parts) {
     if (!p.path) continue
@@ -28,13 +28,38 @@ export const completionInfo = ({ judge, parts, defined }) => {
     functions: judge && Array.isArray(judge.functions) ? judge.functions.map((f) => f.name) : [],
     externals: judge && Array.isArray(judge.externals) ? judge.externals : [],
     defined,
+    // the table names each store's file declares (callGuide.tablesByStore), so db("links_db"). offers them
+    tables,
   }
 }
+
+// what comes after the call that names a part: a table's operations (the union of the store families) and a cache's. Why a fixed list: these are the SDK's own
+// methods; the judge names the exact ones of a store in its error when one is wrong.
+const TABLE_OPS = ['get', 'insert', 'update', 'delete', 'find', 'find_one', 'put', 'update_if']
+const CACHE_OPS = ['get', 'set', 'delete']
 
 const opt = (label, type, detail) => (detail ? { label, type, detail } : { label, type })
 
 // context: { matchBefore(regexp) -> { from, to, text } | null, explicit }
 export const completionSource = (info, context) => {
+  // db("store"). offers the store's tables; db("store").Table. its operations; cache("name"). get, set and delete. Why before the word rule: after a dot the
+  // plain word list (SDK names, Python) would be wrong, and an empty answer shows "No suggestions".
+  const afterTable = context.matchBefore(/\bdb\(\s*["'][A-Za-z0-9_]+["']\s*\)\.[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z0-9_]*$/)
+  if (afterTable) {
+    const typed = afterTable.text.match(/[A-Za-z0-9_]*$/)[0]
+    return { from: afterTable.to - typed.length, options: TABLE_OPS.map((n) => opt(n, 'function')), validFor: /^[A-Za-z0-9_]*$/ }
+  }
+  const afterStore = context.matchBefore(/\bdb\(\s*["']([A-Za-z0-9_]+)["']\s*\)\.[A-Za-z0-9_]*$/)
+  if (afterStore) {
+    const store = afterStore.text.match(/db\(\s*["']([A-Za-z0-9_]+)["']/)[1]
+    const typed = afterStore.text.match(/[A-Za-z0-9_]*$/)[0]
+    return { from: afterStore.to - typed.length, options: (info.tables[store] || []).map((n) => opt(n, 'class', 'table')), validFor: /^[A-Za-z0-9_]*$/ }
+  }
+  const afterCache = context.matchBefore(/\bcache\(\s*["'][A-Za-z0-9_]+["']\s*\)\.[A-Za-z0-9_]*$/)
+  if (afterCache) {
+    const typed = afterCache.text.match(/[A-Za-z0-9_]*$/)[0]
+    return { from: afterCache.to - typed.length, options: CACHE_OPS.map((n) => opt(n, 'function')), validFor: /^[A-Za-z0-9_]*$/ }
+  }
   // the second name of call("service", "function")
   const second = context.matchBefore(/\bcall\(\s*["'][A-Za-z0-9_]+["']\s*,\s*["'][A-Za-z0-9_]*$/)
   if (second) {

@@ -337,6 +337,18 @@
 .file-toolbar .icon-btn.on { background: var(--accent-soft); }
 .file-note { flex: none; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); background: var(--sunken); max-height: 40%; overflow: auto; }
 .file-note textarea { width: 100%; resize: vertical; font: inherit; }
+/* "How to call": closed it is one line; open it lists the calls, and scrolls inside itself so it never pushes the editor off the screen */
+.call-guide { flex: none; border-bottom: 1px solid var(--line); background: var(--card); }
+.call-guide > summary { cursor: pointer; padding: 0.25rem 0.5rem; display: flex; flex-wrap: wrap; gap: 0.125rem 0.75rem; align-items: baseline; }
+.call-guide-title { font-weight: 600; color: var(--ink); }
+.call-guide-body { padding: 0.25rem 0.75rem 0.5rem; max-height: 14rem; overflow: auto; display: grid; gap: 0.5rem; }
+.call-guide-row { display: grid; gap: 0.125rem; }
+.call-guide-name { font-weight: 600; color: var(--ink); }
+.call-guide code, .code-ref code { font-family: var(--mono); font-size: 0.75rem; background: var(--sunken); border-radius: 0.25rem; padding: 0.0625rem 0.375rem; overflow-wrap: anywhere; }
+.call-guide-note { margin: 0; }
+.code-ref h3 { font-size: 0.8125rem; margin: 0.75rem 0 0.25rem; }
+.code-ref ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
+.code-ref li { display: grid; gap: 0.125rem; }
 .file-editor { flex: 1; min-height: 0; position: relative; }
 .file-editor .code-host, .file-editor .cm-editor { height: 100%; }
 /* Monaco (the LLD screen on a laptop): the same focus ring as the CodeMirror editor, and the same short light on a line the reader jumped to */

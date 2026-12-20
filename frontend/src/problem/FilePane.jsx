@@ -4,6 +4,8 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { STATUS_TEXT } from '../autosave.js'
 import { Icon } from '../shell/icons.jsx'
+import { CallGuide } from './CallGuide.jsx'
+import { tablesByStore } from './callGuide.js'
 import { completionInfo, completionSource } from './completions.js'
 import { DescriptionBox } from './DescriptionBox.jsx'
 import { FILE_LIMITS, byteSize, isHelper, kindOfPath, partsOfPath, partsWithFiles, stripControl, templateFor } from './files.js'
@@ -44,7 +46,8 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
 
   // read on each keystroke through a ref, so the editor is built once and still sees the newest parts and files
   const completionRef = useRef(null)
-  completionRef.current = (context) => completionSource(completionInfo({ judge, parts: partsWithFiles(doc, catalog), defined: definedFunctions(text) }), context)
+  // the table names are read when a suggestion is asked for (the reader's tables file may have changed a second ago), through the same ref
+  completionRef.current = (context) => completionSource(completionInfo({ judge, parts: partsWithFiles(doc, catalog), defined: definedFunctions(text), tables: tablesByStore(layout, files.files) }), context)
 
   const change = (raw) => {
     const { text: clean, removed } = stripControl(raw)
@@ -80,7 +83,6 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
           // the code screen: one row holds the path and what this file may call; the language is a word in the status line below
           <span className="file-where small" data-testid="lld-info">
             <span className="file-name">{path.includes('/') ? path.split('/').join(' / ') : path}</span>
-            {calls && <span className="muted">can call: {calls.length ? calls.join(', ') : 'nothing'}</span>}
           </span>
         ) : (
           <>
@@ -101,6 +103,8 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
           <Icon name="reset" size={16} />
         </button>
       </div>
+      {/* the code screen only: what this file may call and the exact call to write for each, from the arrows of the canvas */}
+      {plainLanguage && calls && <CallGuide calls={calls} layout={layout} path={path} files={files.files} externals={judge && Array.isArray(judge.externals) ? judge.externals : []} />}
       {showNote && (
         <div className="file-note">
           {parts.length === 0 && <p className="muted small">No part on the canvas runs this file, so there is nothing to describe.</p>}

@@ -20,6 +20,7 @@ import { DifficultyChip, ErrorBox, HldMark, Loading, Tick, TopicChips } from '..
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { Contract } from './Contract.jsx'
+import { CodeReference } from './CodeReference.jsx'
 import { LldLayout } from './LldLayout.jsx'
 import { lldErrors } from './lldLayout.js'
 import { useLldLayout } from './useLldLayout.js'
@@ -712,6 +713,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
           </section>
         ))}
         <Contract judge={judge} files={ws.files} servicePaths={servicePaths} paths={paths} onHover={onPathHover} onStop={showPart} />
+        {/* only where there is code to write: a design-only problem has no `katta` to learn */}
+        {lldOffered && (
+          <Fold title="Code reference">
+            <CodeReference />
+          </Fold>
+        )}
         {problem.topics.length > 0 && (
           <Fold title="Topics">
             <TopicChips topics={problem.topics} />
