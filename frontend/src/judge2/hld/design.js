@@ -121,10 +121,10 @@ export const defaultServes = (doc, catalog, endpoints) => {
   return out
 }
 
-// The judge's input for the canvas. `serves` is the reader's own lists (nodeId -> endpoint keys); a code part without an entry gets the starting list above, and an
-// entry (even an empty one) always wins, so a reader who unticks everything really serves nothing. `endpoints` is [{ key, calledById }] from the problem.
-// `starting` is defaultServes' answer when the caller already has it (the page needs it for the cards too), so the walk is made once per edit, not twice.
-export const toDesign = (doc, catalog, { serves = {}, endpoints = [], starting: given = null } = {}) => {
+// The judge's input for the canvas. A server's or function's own Serves list is `node.serves` (it is saved with the canvas); a code part without one gets the starting
+// list above, and an own list (even an empty one) always wins, so a reader who unticks everything really serves nothing. `endpoints` is [{ key, calledById }] from the
+// problem. `starting` is defaultServes' answer when the caller already has it (the page needs it for the cards too), so the walk is made once per edit, not twice.
+export const toDesign = (doc, catalog, { endpoints = [], starting: given = null } = {}) => {
   const groupById = new Map(doc.groups.map((g) => [g.id, g]))
   const zones = zoneNames(doc.groups)
   const known = new Set(endpoints.map((e) => e.key))
@@ -146,7 +146,7 @@ export const toDesign = (doc, catalog, { serves = {}, endpoints = [], starting: 
     const sizes = sizesOf(n, block, catalog)
     if (sizes) part.sizes = sizes
     if (CODE_BLOCKS.includes(block)) {
-      const list = Object.hasOwn(serves, n.id) ? serves[n.id] : starting.get(n.id) || []
+      const list = Array.isArray(n.serves) ? n.serves : starting.get(n.id) || []
       part.serves = known.size ? list.filter((k) => known.has(k)) : [...list]
     }
     parts.push(part)
