@@ -55,7 +55,7 @@ export const CostMeterView = ({ view, nameOf, table }) => {
       <strong className="hld-meter-total" data-testid="hld-meter-total">{view.text}</strong>
       <span className="hld-meter-label">estimate</span>
       <span className="muted small">{view.source}</span>
-      <div className="hld-meter-parts" id={tipId} role="tooltip">
+      <div className="hld-meter-parts" id={tipId} role="group" aria-label="Estimated cost per part">
         {view.parts.length === 0 ? (
           <p className="muted small">Add parts to the canvas to see what each one costs.</p>
         ) : (
