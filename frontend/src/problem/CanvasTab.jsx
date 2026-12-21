@@ -68,7 +68,8 @@ const useCardRect = (stageRef, selKey, open, phone) => {
 // `fileApi` is the files half and what the part card needs from it: { files, setFiles, judge, openFile, onRenamed }
 // `roles` (client id -> title, kit.js roleTitles) names role-set Clients in both views (K1); `codeParts` is the reader's "Code each part" (K3)
 // `wire` is the reader's "Connect new parts for me" (D2, D3): on, a new part goes in the middle of the arrow it lands on, or is wired to its neighbour
-export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false, seedFit = 0, wire = true, highlight = null }) => {
+// `partPrices` (new HLD judge only, H9b) is a Map of part id to "Name: $X / month" from the cost meter; the part under the pointer, or the one the keyboard is on, shows its line.
+export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false, seedFit = 0, wire = true, highlight = null, partPrices = null }) => {
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
   const hostRef = useRef(null)
   // the problem's judge file, whose caps limit the copy and replica buttons (null before it loads or for a free canvas: then nothing is capped)
@@ -118,6 +119,10 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
     if (!phone) setPartsOpen(false)
   }, [phone])
   const shown = kbPart ? { type: 'node', id: kbPart } : selection
+  // The hovered part's price (H9b). Why the keyboard's part first: Tab through the parts is the keyboard's hover. Why not on touch: a finger has no hover, and the meter's
+  // own breakdown above the canvas lists every part's price for it.
+  const priceId = kbPart || (touch ? null : link.hover)
+  const priceText = partPrices && priceId ? partPrices.get(priceId) : null
   // Enter on a part: select it for real (which opens its card) and move focus into the card, so the keyboard continues where the card is
   const openFromKeyboard = (id) => {
     setSelection({ type: 'node', id })
@@ -348,6 +353,8 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
           {world && <Canvas3D world={world} hostRef={hostRef} highlight={highlight} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
+          {/* the hovered part's monthly price from the cost meter (H9b): a quiet chip in the corner, so it never covers the part or its connect handles */}
+          {priceText && <p className="canvas-part-price small" role="status" data-testid="canvas-part-price">{priceText} <span className="hld-meter-label">estimate</span></p>}
           {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} highlight={highlight} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'

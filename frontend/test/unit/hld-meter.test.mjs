@@ -14,7 +14,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as api from '../../src/api.js'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
-import { lineText, loadHldMeter, meterView, money, partText, sourceText, totalText } from '../../src/judge2/hld/meter.js'
+import { lineText, loadHldMeter, meterView, money, partPrices, partText, sourceText, totalText } from '../../src/judge2/hld/meter.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
 // Why the API checkout's own problem files: the meter must agree with the judge on the very texts Run reads, not on a copy
@@ -144,4 +144,22 @@ test('the meter words: complete total, unpriced and partial parts, lines, loadin
   assert.match(html, /not priced/)
   assert.match(html, />estimate</)
   assert.match(html, /prices read 2026-12-21/)
+})
+
+// Intent: the owner's brief asks for the price of each part on hover over the canvas; the hover line must say what the meter's breakdown says, for the same parts
+test('partPrices gives each billed part its breakdown price and nothing while there is no priced view', () => {
+  const table = { cloud: 'aws', region: 'us-east-1', readOn: '2026-12-21', kinds: {} }
+  const priced = {
+    complete: false,
+    total: 12.5,
+    parts: [
+      { id: 'web', status: 'priced', usd: 12.5, priceKind: null, service: null, source: null, lines: [] },
+      { id: 'g', status: 'unpriced', usd: null, priceKind: null, service: null, source: null, lines: [] },
+      { id: 'phone', status: 'free', usd: 0, priceKind: null, service: null, source: null, lines: [] },
+    ],
+  }
+  const prices = partPrices(meterView({ phase: 'ready', meter: { table } }, priced), (id) => `Part ${id}`)
+  assert.deepEqual([...prices], [['web', 'Part web: $12.50 / month'], ['g', 'Part g: not priced']])
+  assert.equal(partPrices(meterView({ phase: 'loading' }, undefined), String).size, 0)
+  assert.equal(partPrices(meterView({ phase: 'ready', meter: { table } }, null), String).size, 0)
 })

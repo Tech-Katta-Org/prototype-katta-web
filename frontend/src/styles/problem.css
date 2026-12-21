@@ -727,6 +727,8 @@
 .hld-meter-label { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
 .hld-meter-parts { display: none; position: absolute; z-index: 6; top: 100%; left: 0.5rem; width: min(28rem, calc(100% - 1rem)); max-height: 22rem; overflow: auto; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 0.625rem; background: var(--card); box-shadow: var(--shadow-lg); }
 .hld-meter:hover .hld-meter-parts, .hld-meter:focus-within .hld-meter-parts { display: block; }
+/* the hovered part's price on the canvas (H9b): top-left corner of the stage, clear of the part card on the right; it never takes the pointer */
+.canvas-part-price { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 5; margin: 0; padding: 0.25rem 0.625rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card); box-shadow: var(--shadow-lg); font-variant-numeric: tabular-nums; pointer-events: none; }
 
 /* the new HLD judge's description (src/judge2/hld/ProblemDescription.jsx): each endpoint is a bordered card, so a long page of them reads as separate contracts */
 .ep-card { margin: 1rem 0; padding: 0.5rem 0.75rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; }
