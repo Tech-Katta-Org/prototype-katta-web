@@ -432,9 +432,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
       }, opts),
     [ws.setCanvas], // eslint-disable-line react-hooks/exhaustive-deps
   )
-  // Why here and not with `hldOn` above: the Serves tab and the one-time move of an older list write to the canvas through `edit`, so they are saved, synced and undoable
-  // like any other change of a part, and `edit` is only defined at this point. Nothing above reads `hld`.
-  const hld = useHld({ on: hldOn, ready: ws.phase === 'ready', slug, spec: hldQ.data, doc: ws.canvas, catalog, signedIn: ws.signedIn, userId, onEdit: edit })
+  // The one-time move of an older Serves list: saved and synced with the drawing (not quiet, so it dirties the canvas) but not an undo step, because the browser's copy is cleared
+  // once it ran and an undo would then lose the lists for good. `whenLoaded`: only once this problem's and account's own load has finished (canvasEdit.js says why).
+  const moveServes = useCallback((updater) => ws.setCanvas(updater, { whenLoaded: true }), [ws.setCanvas]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Why here and not with `hldOn` above: the Serves tab writes to the canvas through `edit`, so it is saved, synced and undoable like any other change of a part, and `edit`
+  // is only defined at this point. Nothing above reads `hld`.
+  const hld = useHld({ on: hldOn, ready: ws.phase === 'ready', slug, spec: hldQ.data, doc: ws.canvas, catalog, signedIn: ws.signedIn, userId, onEdit: edit, onMove: moveServes })
   // the current document comes from setCanvas itself (not a render's copy), so two quick undos from a held key never act on the same one
   const step = (fn) =>
     ws.setCanvas((d) => {

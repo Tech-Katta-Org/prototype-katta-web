@@ -43,6 +43,8 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       retry: null,
       attempts: 0,
       dead: false,
+      // true once this ctx's own load has finished (the server's copy is in, or the device's copy is all there is); applyCanvasEdit's `whenLoaded` reads it
+      loaded: false,
     }
     ctxRef.current = ctx
     setPhase('loading')
@@ -115,6 +117,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       if (!userId) {
         // Signed out: localStorage only, no requests; signing in later brings the draft through the same load rules.
         setStatus({ state: 'local', message: '' })
+        ctx.loaded = true
         setPhase('ready')
         return
       }
@@ -207,6 +210,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
           // Could not read the server's copy, so its versions are unknown: NO saver exists and nothing is sent (a save with
           // version 0 would be a conflict at best and an overwrite at worst). Work continues on this device; ask again with backoff.
           setStatus({ state: 'offline', message: '' })
+          ctx.loaded = true
           setPhase('ready')
           if (!err || err.status !== 401) {
             ctx.retry = setTimeout(loadServer, loadRetryDelay(ctx.attempts))
@@ -268,6 +272,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
         setAnswerState(ctx.answer)
         setFilesState(ctx.files)
         if (Object.keys(pending).length > 0) setConflict(pending)
+        ctx.loaded = true
         setPhase('ready')
       }
       ctx.loadServer = loadServer

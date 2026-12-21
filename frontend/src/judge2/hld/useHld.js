@@ -11,9 +11,10 @@ import { submitErrorText } from './submitText.js'
 import { lldNote } from './view.js'
 
 // `doc` is the canvas document, `spec` the problem's description (describe.js, with each endpoint's calledById), `signedIn` and `userId` the reader. `onEdit` is the page's
-// own way to change the canvas (its undo history and autosave sit behind it), and `ready` is true once the workspace has opened: a Serves list is an edit of the canvas,
-// and an edit before the canvas is loaded would be dropped.
-export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, onEdit }) => {
+// own way to change the canvas (its undo history and autosave sit behind it). `onMove` is the page's way to make the one-time move of older lists: it changes the canvas and
+// saves it like an edit but leaves no undo step, and it does nothing until the workspace of this problem and account has finished loading. `ready` is true once the workspace
+// has opened; it only says when to look again, as `onMove` itself decides whether the move may happen.
+export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, onEdit, onMove }) => {
   const [run, setRun] = useState({ phase: 'idle' })
   const [submit, setSubmit] = useState({ phase: 'idle' })
   const [latest, setLatest] = useState({ state: 'idle' })
@@ -21,6 +22,9 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, 
   // Why a ref: the Serves tab's handler must call the page's newest `edit`, not the one of the render that made the card
   const onEditRef = useRef(onEdit)
   onEditRef.current = onEdit
+  // Why a ref too: the move's effect should not run again just because the page made a new function
+  const onMoveRef = useRef(onMove)
+  onMoveRef.current = onMove
   // Why refs: the handlers are called from a button and a shortcut after awaits, when a render's own copies would be stale
   const seq = useRef(0)
   const busy = useRef(false)
@@ -45,10 +49,12 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, 
     setSubmit({ phase: 'idle' })
   }, [on, slug, userId])
 
-  // The one-time move of the lists an earlier visit kept in this browser (servesStore.js): put on their parts as one edit of the canvas, then forgotten. Why `ready`: on a
-  // canvas that is still loading nothing would move and the browser's copy would be cleared for nothing. Why cleared only when the edit really ran: the page refuses an edit
-  // before it can save one (its updater is then never called), and the lists must survive until a visit when it does. Why `moved`: the move is made once per account and
-  // problem, so a list the reader later unticks on the canvas is never brought back.
+  // The one-time move of the lists an earlier visit kept in this browser (servesStore.js): put on their parts as one change of the canvas, then forgotten. Why `onMove` and not
+  // `onEdit`: the move is not something the reader did, so it must not be an undo step (Ctrl+Z would take the lists off the canvas, and the browser's copy is gone by then); it is
+  // still saved with the drawing. Why `ready`: it is when to look again after a load; the page's `onMove` itself refuses until the workspace of this very problem and account has
+  // loaded (in the render where either changes `ready` still belongs to the old one, and the move would land on the local canvas before the server's and clear the browser's copy).
+  // Why cleared only when the change really ran: the updater is then never called, and the lists must survive until a visit when it is. Why `moved`: the move is made once per
+  // account and problem, so a list the reader later unticks on the canvas is never brought back.
   const moved = useRef('')
   useEffect(() => {
     if (!on || !ready) return
@@ -57,7 +63,7 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, 
     const map = readServes(window.localStorage, slug, userId)
     if (Object.keys(map).length) {
       let ran = false
-      onEditRef.current((d) => {
+      onMoveRef.current((d) => {
         ran = true
         return migrateServes(d, catalog, map)
       })
