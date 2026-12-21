@@ -57,6 +57,7 @@ import { Estimate } from './Estimate.jsx'
 import { hld2Enabled } from '../judge2/hld/enabled.js'
 import { HldDescription } from '../judge2/hld/HldDescription.jsx'
 import { HldResultTab, HldRunPane, HldSubmissionsTab } from '../judge2/hld/HldPanes.jsx'
+import { HldCostMeter } from '../judge2/hld/HldCostMeter.jsx'
 import { callerFile } from '../judge2/hld/describe.js'
 import { loadHldProblem } from '../judge2/hld/load.js'
 import { useHld } from '../judge2/hld/useHld.js'
@@ -881,6 +882,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? false : tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
+              {/* the cost meter (H9b) sits above the canvas on the new HLD judge's page only, priced by the judge's own code so it equals the judge's base cost */}
+              {hldOn && ws.phase === 'ready' && <HldCostMeter slug={slug} design={hld.design} doc={ws.canvas} catalog={catalog} roles={roles} />}
               {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={hldOn ? NO_RUN : run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading, openFile, onRenamed, openLld: lldOffered ? goLld : null, serves: hldOn ? hld.serves : null }} roles={roles} codeParts={lldCodeParts} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
             </div>
             {!lldOffered && tabs.active !== CANVAS && (
