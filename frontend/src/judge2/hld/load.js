@@ -23,7 +23,7 @@ export const loadHldProblem = (slug) => {
 }
 
 // loadHldRunner: what Run for HLD needs, from the same two generated modules as the description. Why a memo per slug and the judge imported here, not at the top
-// of the page: the judge chunk (about 550 KB) is fetched on the first Run only, and a reader who never runs never pays for it; the files are the three public texts
+// of the page: the judge chunk (about 550 KB) is fetched on demand, not with the page (since H9b the cost meter above the canvas asks for it too, meter.js); the files are the three public texts
 // of the problem (never the hidden tests, which the bundle does not contain). A failed load is forgotten so the next Run really retries.
 const runners = new Map()
 export const loadHldRunner = (slug) => {

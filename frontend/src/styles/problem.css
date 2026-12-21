@@ -721,6 +721,12 @@
 .price-total { font-weight: 700; }
 .price-totalrow { border-top-width: 2px; }
 .price-sources a { overflow-wrap: anywhere; }
+/* the HLD cost meter above the canvas (H9b): one quiet line, the per-part breakdown opens below it on hover or keyboard focus, so the canvas keeps its height */
+.hld-meter { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.625rem; padding: 0.25rem 0.75rem; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
+.hld-meter-total { font-variant-numeric: tabular-nums; }
+.hld-meter-label { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.hld-meter-parts { display: none; position: absolute; z-index: 6; top: 100%; left: 0.5rem; width: min(28rem, calc(100% - 1rem)); max-height: 22rem; overflow: auto; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 0.625rem; background: var(--card); box-shadow: var(--shadow-lg); }
+.hld-meter:hover .hld-meter-parts, .hld-meter:focus-within .hld-meter-parts { display: block; }
 
 /* the new HLD judge's description (src/judge2/hld/ProblemDescription.jsx): each endpoint is a bordered card, so a long page of them reads as separate contracts */
 .ep-card { margin: 1rem 0; padding: 0.5rem 0.75rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; }
