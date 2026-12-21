@@ -8,6 +8,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
+import { normalise, toSaveable } from '../../src/canvas/doc.js'
 import { CODE_BLOCKS, FRONT_BLOCKS, SIZE_PROPS, defaultServes, toDesign, zoneNames } from '../../src/judge2/hld/design.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
@@ -15,19 +16,7 @@ const problemDir = path.join(API_DIR, 'content/problems2/url-shortener')
 let judge
 let data
 let catalog
-let futureCatalog
 let endpoints
-
-// Why a second catalog: the canvas has no setting for a load balancer's nodes or a CDN's copies yet (components.json), and the URL shortener's correct drawings need
-// both (three balancer nodes, two CDN copies). The "future" catalog adds them the way the API would, so the round trip proves the converter is ready for them.
-const withFutureProps = (d) => ({
-  ...d,
-  components: d.components.map((c) => {
-    if (c.id === 'load-balancer') return { ...c, props: [{ key: 'nodes', title: 'Nodes', kind: 'int', min: 1, max: 1000, default: 1 }] }
-    if (c.id === 'cdn') return { ...c, props: [...c.props, { key: 'copies', title: 'Copies', kind: 'int', min: 1, max: 1000, default: 1 }] }
-    return c
-  }),
-})
 
 before(async () => {
   if (!hasApi) return
@@ -35,20 +24,19 @@ before(async () => {
   judge = await import(pathToFileURL(path.resolve('src/judge2/hld/vendor/hld-judge.js')).href)
   data = JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8'))
   catalog = buildCatalog(data)
-  futureCatalog = buildCatalog(withFutureProps(data))
   const spec = judge.parseYaml(readFileSync(path.join(problemDir, 'problem.yaml'), 'utf8'), 'problem.yaml')
   endpoints = spec.endpoints.map((e) => ({ key: `${e.method} ${e.path}`, calledById: e.called_by }))
 })
 
 // ---- the canvas of a calibration drawing ----
 
-// The reverse of the converter, for the test only: a drawing becomes a canvas document (parts as nodes, each zone as a zone box, sizes as settings) and the Serves
-// lists the reader would have ticked. Why here and not in the page: the page never turns a drawing into a canvas.
+// The reverse of the converter, for the test only: a drawing becomes a canvas document (parts as nodes, each zone as a zone box, sizes as settings, and each server's or
+// function's Serves list on its node, where the page keeps it). Nothing else carries the lists: a converter that read them from anywhere but the canvas would fail here.
+// Why here and not in the page: the page never turns a drawing into a canvas.
 const canvasOf = (design, cat) => {
   const nodes = []
   const groups = []
   const zoneIds = new Map()
-  const serves = {}
   design.parts.forEach((p, i) => {
     const node = { id: p.id, component: p.kind === 'client' ? 'client' : p.kind, pos: [i * 8, 0, 0] }
     if (p.kind === 'client') node.app = p.caller
@@ -63,10 +51,10 @@ const canvasOf = (design, cat) => {
     const props = {}
     for (const [prop, size] of Object.entries(SIZE_PROPS[block] || {})) if (p.sizes && p.sizes[size] !== undefined) props[prop] = p.sizes[size]
     if (Object.keys(props).length) node.props = props
-    if (p.serves) serves[p.id] = p.serves
+    if (p.serves) node.serves = [...p.serves]
     nodes.push(node)
   })
-  return { doc: { v: 1, nodes, groups, edges: design.arrows.map((a) => ({ ...a })) }, serves }
+  return { v: 1, nodes, groups, edges: design.arrows.map((a) => ({ ...a })) }
 }
 
 const designsIn = (folder) => readdirSync(path.join(problemDir, 'hld/designs', folder)).sort().map((f) => ({ file: `${folder}/${f}`, design: judge.parseYaml(readFileSync(path.join(problemDir, 'hld/designs', folder, f), 'utf8'), f) }))
@@ -98,12 +86,13 @@ test('every size mapping goes to a size its kind reads', { skip: skipNoApi }, ()
 })
 
 // Intent: the component list names every setting the table reads, or says plainly that it is not there yet (so the gap is visible in this test, not in a Run)
-test('the settings the table reads exist on the canvas, except the three the API has not added yet', { skip: skipNoApi }, () => {
+test('every setting the table reads exists on the canvas, among them the balancer\'s nodes and the CDN\'s and function\'s copies', { skip: skipNoApi }, () => {
   const missing = []
   for (const [block, map] of Object.entries(SIZE_PROPS)) {
-    for (const prop of Object.keys(map)) if (!catalog.propsOf(block).some((d) => d.key === prop)) missing.push(`${block}.${prop}`)
+    for (const prop of Object.keys(map)) if (!catalog.propsOf(block).some((d) => d.key === prop && d.kind === 'int')) missing.push(`${block}.${prop}`)
   }
-  assert.deepEqual(missing.sort(), ['cdn.copies', 'function.copies', 'load-balancer.nodes'])
+  assert.deepEqual(missing, [])
+  for (const [block, prop] of [['load-balancer', 'nodes'], ['cdn', 'copies'], ['function', 'copies']]) assert.equal(SIZE_PROPS[block][prop], prop, `${block}.${prop} is a size of the same name`)
 })
 
 // Intent: each calibration drawing, drawn on a canvas and converted back, is judged exactly as the drawing itself is: the same verdict and the same status for every
@@ -111,8 +100,7 @@ test('the settings the table reads exist on the canvas, except the three the API
 test('every calibration drawing is judged the same through the canvas', { skip: skipNoApi }, async () => {
   const statuses = (r) => ({ verdict: r.verdict, tests: r.tests.map((t) => `${t.id}:${t.status}`) })
   for (const { file, design } of [...designsIn('correct'), ...designsIn('wrong')]) {
-    const { doc, serves } = canvasOf(design, futureCatalog)
-    const converted = await run(toDesign(doc, futureCatalog, { serves, endpoints }))
+    const converted = await run(toDesign(canvasOf(design, catalog), catalog, { endpoints }))
     const { expect, why, must_fail: mustFail, ...plain } = design // eslint-disable-line no-unused-vars
     const original = await run(plain)
     assert.deepEqual(statuses(converted), statuses(original), file)
@@ -121,21 +109,25 @@ test('every calibration drawing is judged the same through the canvas', { skip: 
   }
 })
 
-// Intent: a KNOWN GAP, pinned so it is not forgotten: with today's component list a reader cannot set a load balancer's nodes or a CDN's copies, so the URL
-// shortener's correct drawings cannot reach Design Accepted from the canvas (they need three balancer nodes). When the API adds those two settings this test
-// fails, and that is the day to delete it and switch the page's catalog check in test/unit/hld-design.test.mjs to the real one.
-test('KNOWN GAP: without balancer nodes and CDN copies on the canvas the correct drawings do not pass', { skip: skipNoApi }, async () => {
-  const { design } = designsIn('correct').find((d) => d.file.includes('cdn-sql-cache'))
-  const { doc, serves } = canvasOf(design, catalog)
-  const result = await run(toDesign(doc, catalog, { serves, endpoints }))
-  assert.notEqual(result.verdict, 'design_accepted')
+// Intent: H9's gate. Each correct URL shortener drawing, rebuilt as a canvas and nothing more (parts with their settings and Serves lists on the nodes, no side input), saved
+// and read back the way the workspace does, is Design Accepted. Why the save step: a list or size that toSaveable dropped would pass the unsaved canvas and fail a reader.
+test('every correct drawing, built from canvas nodes alone, is Design Accepted', { skip: skipNoApi }, async () => {
+  const correct = designsIn('correct')
+  assert.ok(correct.length > 0, 'the problem has correct drawings')
+  for (const { file, design } of correct) {
+    const saved = normalise(JSON.parse(JSON.stringify(toSaveable(canvasOf(design, catalog), catalog))))
+    const result = await run(toDesign(saved, catalog, { endpoints }))
+    assert.equal(result.verdict, 'design_accepted', `${file}: ${JSON.stringify(result.designErrors)}`)
+    // every size the drawing states (the balancer's nodes, the CDN's and function's copies among them) reached the judge's input as stated
+    const sent = new Map(toDesign(saved, catalog, { endpoints }).parts.map((p) => [p.id, p]))
+    for (const p of design.parts) for (const [size, n] of Object.entries(p.sizes || {})) assert.equal(sent.get(p.id).sizes[size], n, `${file}: ${p.id} ${size}`)
+  }
 })
 
 // Intent: the converted drawing has the judged content and nothing else (no positions, no labels, no ids of the canvas's own invention)
 test('a converted part has only the judge\'s fields', { skip: skipNoApi }, () => {
   const { design } = designsIn('correct')[0]
-  const { doc, serves } = canvasOf(design, futureCatalog)
-  const out = toDesign(doc, futureCatalog, { serves, endpoints })
+  const out = toDesign(canvasOf(design, catalog), catalog, { endpoints })
   for (const p of out.parts) assert.ok(Object.keys(p).every((k) => ['id', 'kind', 'zone', 'sizes', 'caller', 'serves'].includes(k)), JSON.stringify(p))
   assert.deepEqual(out.arrows, design.arrows)
 })
@@ -162,10 +154,16 @@ test('a server starts serving what its callers reach through front parts', { ski
 
 // Intent: the reader's list wins over the starting one even when it is empty, so unticking everything really serves nothing
 test('an own Serves list, even an empty one, replaces the starting list', { skip: skipNoApi }, () => {
-  const doc = { v: 1, nodes: [node('c1', 'client', { app: 'web' }), node('s1', 'server'), node('s2', 'server')], groups: [], edges: [{ from: 'c1', to: 's1' }, { from: 'c1', to: 's2' }] }
-  const out = toDesign(doc, catalog, { serves: { s1: [], s2: ['GET /a', 'GET /gone'] }, endpoints: eps })
+  const doc = {
+    v: 1,
+    nodes: [node('c1', 'client', { app: 'web' }), node('s1', 'server', { serves: [] }), node('s2', 'server', { serves: ['GET /a', 'GET /gone'] }), node('s3', 'server')],
+    groups: [],
+    edges: [{ from: 'c1', to: 's1' }, { from: 'c1', to: 's2' }, { from: 'c1', to: 's3' }],
+  }
+  const out = toDesign(doc, catalog, { endpoints: eps })
   assert.deepEqual(out.parts.find((p) => p.id === 's1').serves, [])
   assert.deepEqual(out.parts.find((p) => p.id === 's2').serves, ['GET /a'], 'an endpoint the problem no longer has is dropped')
+  assert.deepEqual(out.parts.find((p) => p.id === 's3').serves, ['GET /a'], 'a part with no list of its own gets the starting list')
 })
 
 // Intent: only a server or function has a Serves list (the judge refuses it on any other part)
@@ -188,7 +186,53 @@ test('sizes come from the settings, with the card\'s defaults for the ones never
   assert.deepEqual(by.s2.sizes, { copies: 7 })
   assert.deepEqual(by.db.sizes, { replicas: 2 })
   assert.deepEqual(by.k.sizes, { shards: 4 })
-  assert.equal('sizes' in by.lb1, false, 'a balancer has no nodes setting yet, so no size')
+  // the balancer's nodes are a setting of the component list now, so an untouched balancer has the setting's default as its size
+  assert.deepEqual(by.lb1.sizes, { nodes: catalog.propsOf('load-balancer').find((x) => x.key === 'nodes').default })
+})
+
+// A small catalog that has the three settings api #146 added next to the older ones, with the defaults chosen here so the test needs no API checkout: it is the
+// mapping in design.js that is under test, and the real component list is checked against the same table by the test above.
+const intProp = (key, def, max = 1000) => ({ key, title: key, kind: 'int', min: 1, max, default: def })
+const sizeCat = buildCatalog({
+  categories: [{ id: 'x', title: 'X' }],
+  providers: [],
+  components: [
+    { id: 'client', title: 'Client', category: 'x', provider: null, block: null, role: 'source', props: [] },
+    { id: 'load-balancer', title: 'Load balancer', category: 'x', provider: null, block: null, role: 'proxy', props: [intProp('nodes', 2)] },
+    { id: 'cdn', title: 'CDN', category: 'x', provider: null, block: null, role: 'proxy', props: [{ key: 'ttl', title: 'ttl', kind: 'int', min: 1, max: 9, default: 3 }, intProp('copies', 1)] },
+    { id: 'function', title: 'Function', category: 'x', provider: null, block: null, role: 'compute', props: [intProp('copies', 1)] },
+    { id: 'server', title: 'Server', category: 'x', provider: null, block: null, role: 'compute', props: [intProp('instances', 2)] },
+    { id: 'sql-database', title: 'SQL database', category: 'x', provider: null, block: null, role: 'store', props: [intProp('replicas', 0)] },
+    { id: 'old-balancer', title: 'Old balancer', category: 'x', provider: null, block: null, role: 'proxy', props: [] },
+  ],
+})
+
+// Intent: the three sizes the judge's capacity file takes from the new settings reach its input under the judge's names: a balancer's `nodes`, a CDN's and a function's
+// `copies`. An untouched part sends the setting's default (it is not in the saved canvas), a set one wins, and no other setting of the part is sent as a size.
+test('a balancer\'s nodes and a CDN\'s and function\'s copies become sizes', () => {
+  const doc = {
+    v: 1,
+    nodes: [
+      node('lb1', 'load-balancer'), node('lb2', 'load-balancer', { props: { nodes: 5 } }),
+      node('cd1', 'cdn'), node('cd2', 'cdn', { props: { copies: 4, ttl: 9 } }),
+      node('fn1', 'function'), node('fn2', 'function', { props: { copies: 6 } }),
+      node('db', 'sql-database'),
+    ],
+    groups: [],
+    edges: [],
+  }
+  const by = Object.fromEntries(toDesign(doc, sizeCat).parts.map((p) => [p.id, p.sizes]))
+  assert.deepEqual(by, { lb1: { nodes: 2 }, lb2: { nodes: 5 }, cd1: { copies: 1 }, cd2: { copies: 4 }, fn1: { copies: 1 }, fn2: { copies: 6 }, db: { replicas: 0 } })
+})
+
+// Intent: a size is only sent when the canvas's setting is a whole number the kind has; a part whose catalog entry lacks the setting (an older list) sends none, and the
+// judge reads 1, instead of the page inventing a figure
+test('a size the catalog does not carry, or a value that is not whole, is not sent', () => {
+  const doc = { v: 1, nodes: [node('lb1', 'old-balancer'), node('lb2', 'load-balancer', { props: { nodes: 2.5 } }), node('c1', 'client')], groups: [], edges: [] }
+  const parts = toDesign(doc, sizeCat).parts
+  assert.equal('sizes' in parts.find((p) => p.id === 'lb1'), false)
+  assert.equal('sizes' in parts.find((p) => p.id === 'lb2'), false)
+  assert.equal('sizes' in parts.find((p) => p.id === 'c1'), false)
 })
 
 // Intent: a zone box names the zone of what is inside it, at any depth; a part outside every zone is regional (no zone)

@@ -27,18 +27,21 @@ after(async () => server && server.close())
 
 // ---- the switch ----
 
-// Intent: nothing is on until H9 puts a problem in the list, so every problem page is exactly as today
-test('the list of problems that use the new HLD judge is empty for now', () => {
-  assert.deepEqual([...enabled.HLD2_PROBLEMS], [])
-  assert.equal(enabled.hld2Enabled('url-shortener', ''), false)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?early=1'), false)
+// Intent: H9 turns the URL shortener over and nothing else, so every other problem page is exactly as today
+test('only the URL shortener uses the new HLD judge without a query', () => {
+  assert.deepEqual([...enabled.HLD2_PROBLEMS], ['url-shortener'])
+  assert.equal(enabled.hld2Enabled('url-shortener', ''), true)
+  assert.equal(enabled.hld2Enabled('url-shortener', '?early=1'), true)
+  assert.equal(enabled.hld2Enabled('paste-bin', ''), false)
+  assert.equal(enabled.hld2Enabled('paste-bin', '?early=1'), false)
 })
 
+// Why an empty list as the third argument: it is what the preview query alone does, with no problem switched on
 test('?hld2=1 previews the new page, and a problem in the list has it without the query', () => {
-  assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=1'), true)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?early=1&hld2=1'), true)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=0'), false)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=true'), false)
+  assert.equal(enabled.hld2Enabled('paste-bin', '?hld2=1'), true)
+  assert.equal(enabled.hld2Enabled('url-shortener', '?early=1&hld2=1', []), true)
+  assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=0', []), false)
+  assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=true', []), false)
   assert.equal(enabled.hld2Enabled('url-shortener', '', ['url-shortener']), true)
   assert.equal(enabled.hld2Enabled('chat', '', ['url-shortener']), false)
   assert.equal(enabled.hld2Enabled('chat', undefined, ['url-shortener']), false)

@@ -11,8 +11,8 @@ export const FRONT_BLOCKS = Object.freeze(['dns', 'waf', 'load-balancer', 'api-g
 
 // Why this table: the canvas names a part's settings by what the part does ("instances"), the judge names the sizes it counts ("copies", "nodes", "shards",
 // "replicas"). Each row says which setting of which block is which size, and only sizes the kind really reads are listed, because the judge warns about a size
-// that has no effect. Settings that are not on the canvas yet (a load balancer's `nodes`, a CDN's or a function's `copies`) are listed all the same: a part without
-// that setting simply has no size (the judge reads 1), and the day the component list gains it the size flows through with no change here.
+// that has no effect. The component list carries every setting named here (since api #146 also a load balancer's `nodes`, and a CDN's and a function's `copies`), so a
+// part always has its size, from the reader's setting or the setting's default; a setting a catalog does not have (an older list) gives no size and the judge reads 1.
 export const SIZE_PROPS = Object.freeze({
   server: { instances: 'copies' },
   worker: { instances: 'copies' },
