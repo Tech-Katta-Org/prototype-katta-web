@@ -6,7 +6,9 @@ name: Deploy renovate (prototype)
 on:
   push:
     branches: [claude/basic-frontend]
-    paths: ['frontend/**', '.github/workflows/deploy-renovate.yml']
+    # .api-ref too: the hosted build bundles the judges from that API commit, so moving the pin must redeploy, or Run (browser) and Submit (server) could judge
+    # with different code (21-JUDGE-REWRITE.md section 11)
+    paths: ['frontend/**', '.api-ref', '.github/workflows/deploy-renovate.yml']
   workflow_dispatch:
 
 # One deploy at a time and never cancel one that is running: cancelling a wrangler upload half way could leave the Worker
@@ -57,7 +59,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install the API's dependencies
-        # the unit tests load the API's own validators (they need mongoose) to prove the editor saves what the server accepts
+        # the unit tests load the API's own validators (they need mongoose) to prove the editor saves what the server accepts, and the bundle of the HLD judge
+        # resolves its `yaml` parser from here (production dependencies are enough for both)
         working-directory: _api/backend
         run: npm ci --omit=dev
       - name: Install dependencies

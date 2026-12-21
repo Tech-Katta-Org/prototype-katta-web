@@ -2,8 +2,10 @@
 //   src/judge/vendor/judge-core.js    the judge core (backend/judge/core) bundled to one ES module, so Run and Submit use one copy of the judge
 //   src/judge/vendor/components.json  the components lookup data (role, model, defaults, props), which GET /v1/components does not carry
 //   public/pyodide/                   Pyodide, copied from the pinned npm package so it is served from our own origin (FRONTEND.md 12.2)
+//   src/judge2/hld/vendor/hld-judge.js  the HLD judge (backend/judge2/hld/browser.js with what it imports), its own module, never part of judge-core.js (21 section 8)
+//   src/judge2/hld/vendor/problems.js   the public texts of every problem in content/problems2/ (problem.yaml, hld/hld.yaml, hld/tests.visible.yaml) and nothing else
 // Every step throws when its input is missing, so a build against the wrong or missing API checkout fails loudly instead of shipping a Run that cannot judge.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -11,6 +13,8 @@ import { build } from 'vite'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const vendorDir = path.join(root, 'src/judge/vendor')
 const pyodideOut = path.join(root, 'public/pyodide')
+// Why its own folder: the HLD judge is decoupled from the old judge and from the LLD judge (21 section 8), so nothing of it lives under src/judge/
+const hldVendorDir = path.join(root, 'src/judge2/hld/vendor')
 
 // Why these five: pyodide.mjs loads pyodide.asm.mjs and then the wasm, the standard library and the lock file from the same folder; nothing else is read
 const PYODIDE_FILES = ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
@@ -20,7 +24,7 @@ export const apiDir = () => path.resolve(process.env.API_DIR || path.join(root, 
 
 // Why checked first: a missing checkout is the one likely mistake, and "cannot find module" from deep inside a bundler says nothing about it.
 const requireApi = (dir) => {
-  for (const rel of ['backend/judge/core/index.js', 'content/components.json']) {
+  for (const rel of ['backend/judge/core/index.js', 'content/components.json', 'backend/judge2/hld/browser.js', 'content/problems2']) {
     if (!existsSync(path.join(dir, rel))) throw new Error(`judge-bundle: ${rel} not found in ${dir}. Check out prototype-katta-api at the commit in .api-ref and set API_DIR to it.`)
   }
 }
@@ -51,24 +55,84 @@ const bundleCore = async (dir) => {
   for (const [entry, file] of CORE_OUTPUTS) await bundleOne(dir, path.join(root, entry), file)
 }
 
-// One lib build of `entry` into the vendor folder as `file`; throws when the file did not appear, so a broken alias never ships silently
-const bundleOne = async (dir, entry, file) => {
+// One lib build of `entry` into `outDir` as `file`; throws when the file did not appear, so a broken alias never ships silently.
+// Why one alias per call: the old core and the HLD judge are different bundles, and a bundle may only reach the folder named for it, so the HLD build can
+// never resolve a path into backend/judge/ even by a typo (21 section 8).
+const bundleOne = async (dir, entry, file, { alias = { '@katta/judge-core': path.join(dir, 'backend/judge/core') }, outDir = vendorDir } = {}) => {
   await build({
     root,
     configFile: false,
     logLevel: 'warn',
     // Why off: the lib build would otherwise copy public/ (posters, Pyodide) into the vendor folder
     publicDir: false,
-    resolve: { alias: { '@katta/judge-core': path.join(dir, 'backend/judge/core') } },
+    resolve: { alias },
     build: {
       lib: { entry, formats: ['es'], fileName: () => file },
-      outDir: vendorDir,
+      outDir,
       emptyOutDir: false,
       minify: false,
       target: 'es2022',
     },
   })
-  if (!existsSync(path.join(vendorDir, file))) throw new Error(`judge-bundle: ${file} did not bundle`)
+  if (!existsSync(path.join(outDir, file))) throw new Error(`judge-bundle: ${file} did not bundle`)
+}
+
+// The HLD judge's browser entry (frontend/src/judge2/hld/entry.js) bundled with its imports into one ES module of its own.
+// Why '@katta/hld-judge' names backend/judge2/hld only: the judge's CommonJS files reach `yaml` through the API checkout's node_modules (CI installs them), and
+// nothing else of the API is reachable by name.
+// Why built in a private folder and renamed into place: three test files call bundleJudge side by side, and a build writes its file in place, so another
+// file could import a half-written module; a rename is atomic, so a reader sees the old file or the whole new one.
+const bundleHld = async (dir) => {
+  const tmp = path.join(hldVendorDir, `.build-${process.pid}`)
+  try {
+    await bundleOne(dir, path.join(root, 'src/judge2/hld/entry.js'), 'hld-judge.js', {
+      alias: { '@katta/hld-judge': path.join(dir, 'backend/judge2/hld') },
+      outDir: tmp,
+    })
+    renameSync(path.join(tmp, 'hld-judge.js'), path.join(hldVendorDir, 'hld-judge.js'))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+// The only three files of a problem the browser may receive (21 section 3.3, 22 section 8 Environment). A whitelist, not a blacklist: a file added to a
+// problem folder later (a hidden test file, a calibration design, a behaviour model) stays out until someone adds its name here on purpose.
+const PUBLIC_FILES = Object.freeze([
+  ['problemYaml', 'problem.yaml', true],
+  ['hldYaml', 'hld/hld.yaml', true],
+  ['visibleTestsYaml', 'hld/tests.visible.yaml', false],
+])
+
+// Every problem folder of content/problems2/ as { slug: { problemYaml, hldYaml, visibleTestsYaml } }, read once, in slug order so the output never depends on
+// the file system's order. A folder with no problem.yaml is not a problem (the schema file sits beside the folders).
+export const problemsData = (dir) => {
+  const base = path.join(dir, 'content/problems2')
+  const data = {}
+  for (const entry of readdirSync(base, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (!entry.isDirectory() || !existsSync(path.join(base, entry.name, 'problem.yaml'))) continue
+    const files = {}
+    for (const [key, rel, required] of PUBLIC_FILES) {
+      const file = path.join(base, entry.name, rel)
+      if (existsSync(file)) files[key] = readFileSync(file, 'utf8')
+      else if (required) throw new Error(`judge-bundle: ${entry.name}/${rel} is missing in ${base}`)
+      else files[key] = null
+    }
+    data[entry.name] = files
+  }
+  if (!Object.keys(data).length) throw new Error(`judge-bundle: no problem found in ${base}`)
+  return data
+}
+
+// The data as an ES module the page loads on demand. Why a module and not a JSON file: the page imports it lazily with the bundler's own code splitting, so
+// the texts reach the browser only for a problem page that uses the new HLD judge.
+const writeProblems = (dir) => {
+  mkdirSync(hldVendorDir, { recursive: true })
+  const data = problemsData(dir)
+  // Why a temporary file and a rename: see bundleHld (parallel test files must never read a half-written module)
+  const tmp = path.join(hldVendorDir, `.problems-${process.pid}.js`)
+  writeFileSync(tmp, `// GENERATED by dev/judge-bundle.mjs from content/problems2/*: the public texts only. Do not edit, do not commit.\nexport default ${JSON.stringify(data)}\n`)
+  renameSync(tmp, path.join(hldVendorDir, 'problems.js'))
+  return Object.keys(data)
 }
 
 // Pyodide from the npm package pinned in package.json (the version the API pins, JUDGE.md 6). A manifest of the decoded byte sizes lets the worker show an exact progress line
@@ -100,20 +164,23 @@ const copyPyodide = () => {
   writeFileSync(path.join(pyodideOut, 'manifest.json'), JSON.stringify({ files }))
 }
 
-// Runs all three; the result says which API checkout it used.
+// Runs all of it; the result says which API checkout it used and which problems' public texts went in.
 export const bundleJudge = async ({ dir = apiDir() } = {}) => {
   requireApi(dir)
   mkdirSync(vendorDir, { recursive: true })
   writeFileSync(path.join(vendorDir, 'components.json'), JSON.stringify(componentsData(dir)))
   await bundleCore(dir)
+  mkdirSync(hldVendorDir, { recursive: true })
+  await bundleHld(dir)
+  const problems = writeProblems(dir)
   copyPyodide()
-  return { dir }
+  return { dir, problems }
 }
 
 // Run directly (npm run judge:bundle, predev, prebuild): print one line, and fail the process on any error.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   bundleJudge().then(
-    ({ dir }) => console.log(`judge-bundle: core, components and Pyodide ready (API at ${dir})`),
+    ({ dir, problems }) => console.log(`judge-bundle: core, HLD judge (${problems.join(', ')}), components and Pyodide ready (API at ${dir})`),
     (err) => {
       console.error(err.message)
       process.exit(1)
