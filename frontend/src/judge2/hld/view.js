@@ -1,0 +1,74 @@
+// view: the small rules behind the HLD result screen (HldResult.jsx), kept pure so they are unit-tested. They read an HldResult (backend/judge2/hld/verdict/result.js
+// for Run, submit/band.js for Submit) and turn it into the words and marks the screen draws. Nothing here knows the old judge's result format.
+
+// The stages in the judge's order (21 section 6.1) with the words the reader sees. Why a table here: the result carries stage ids, and a wording change is one line.
+export const STAGES = Object.freeze([
+  ['shape', 'Shape'],
+  ['load', 'Load'],
+  ['rush', 'Rush hour'],
+  ['headroom', 'Headroom'],
+  ['one_down', 'One part down'],
+  ['zone_down', 'One zone down'],
+  ['chaos', 'Chaos'],
+])
+
+// Why a tone per verdict: the page's result styles colour the verdict by tone (green accepted, red broken, amber a design that works but does not scale or survive)
+const TONES = Object.freeze({ design_accepted: 'ok', design_error: 'bad', doesnt_scale: 'warn', not_fault_tolerant: 'warn' })
+export const toneOf = (result) => TONES[result && result.verdict] || 'neutral'
+
+// Per stage: 'fail' when a test of it failed, 'pass' when some passed and none failed, 'none' when nothing ran (all skipped, or no test). Why from the tests and not from
+// the verdict: the verdict names only the first failing stage, but the reader should see every stage that broke.
+export const stageStates = (result) => {
+  const state = new Map(STAGES.map(([id]) => [id, 'none']))
+  for (const t of (result && result.tests) || []) {
+    if (!state.has(t.stage)) continue
+    if (t.status === 'fail') state.set(t.stage, 'fail')
+    else if (t.status === 'pass' && state.get(t.stage) === 'none') state.set(t.stage, 'pass')
+  }
+  return state
+}
+
+// "9 of 12 visible tests passed" (Run) or "11 of 17 tests passed" (Submit). A skipped test did not run, so it is in neither number.
+export const countText = (result, submitted) => {
+  const ran = ((result && result.tests) || []).filter((t) => t.status === 'pass' || t.status === 'fail')
+  if (!ran.length) return ''
+  const passed = ran.filter((t) => t.status === 'pass').length
+  return `${passed} of ${ran.length} ${submitted ? '' : 'visible '}tests passed`
+}
+
+// The tests of each stage that has any, in the judge's order. Why grouped by stage: the stage is what the verdict names, so "Doesn't Scale" and the Load rows meet.
+export const groupByStage = (result) => {
+  const tests = (result && result.tests) || []
+  return STAGES.map(([id, title]) => ({ id, title, tests: tests.filter((t) => t.stage === id) })).filter((g) => g.tests.length > 0)
+}
+
+// Why a sentence for a test: a pass needs none; a failed or skipped test says why. A visible test of a Run carries the judge's full text; every other test has only
+// its safe summary (a hidden test never carries more, and Submit's bands drop the numbers of the rest).
+export const whyOf = (test) => {
+  if (test.status === 'pass') return ''
+  return (test.details && test.details.text) || test.summary || ''
+}
+
+// A busy fraction as a percentage. Why a ceiling: a part that gets thousands of times its capacity reads "over 999 %", not "100000 %"
+export const percent = (busy) => (busy > 9.99 ? 'over 999 %' : `${Math.round(busy * 100)} %`)
+
+// The "Headroom" numbers of a Run, when the judge sent them: how far the load can grow before something breaks
+export const headroomText = (result) => {
+  const t = ((result && result.tests) || []).find((x) => x.id === 'H-G09' && x.details && x.details.data)
+  const d = t && t.details.data
+  if (!d || !Number.isFinite(d.breakingMultiplier)) return ''
+  return `The design holds up to about ${Number(d.breakingMultiplier.toFixed(1))} × the peak; the problem asks for ${d.required} ×.`
+}
+
+// Go for LLD (21 section 1, D2): what a tap says. Before a passed Submit for HLD it says to finish the HLD; after one, that the LLD screens are not built yet. While the
+// newest Submit is still being read it says so, and after a failed read it asks to press again (the page also reads again), so a slow or failed read never makes
+// the button claim a pass or a fail it does not know. `latest` is useHld's state: { state: 'idle' | 'loading' | 'ready' | 'error', hldDone }.
+export const FINISH_FIRST = 'Finish the HLD first. LLD opens once Submit for HLD has passed.'
+export const LLD_COMING = 'HLD is done. The LLD screens are coming soon; they are not built yet.'
+export const CHECKING = 'Checking your last Submit for HLD. Press Go for LLD again in a moment.'
+export const CHECK_FAILED = 'Could not check whether your HLD is done. Press Go for LLD again.'
+export const lldNote = (latest) => {
+  if (latest.state === 'loading') return CHECKING
+  if (latest.state === 'error') return CHECK_FAILED
+  return latest.state === 'ready' && latest.hldDone ? LLD_COMING : FINISH_FIRST
+}

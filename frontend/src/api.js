@@ -141,3 +141,9 @@ export const postSubmission = (slug, body) => request('POST', `/v1/me/problems/$
 export const getSubmissions = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/submissions`)
 // one submission: { id, status, createdAt } while queued or running; when done also the verdict, the stored result, canvas and files
 export const getSubmission = (slug, id) => request('GET', `/v1/me/problems/${slugPath(slug)}/submissions/${encodeURIComponent(id)}`)
+
+// ---- Submit for HLD (the new HLD judge, 22-HLD-JUDGE-PLAN.md H7) ----
+// POST judges the drawing sent in the body (not a saved workspace) and answers 200 { submission, hldDone, result } at once; there is no polling.
+export const postHldSubmission = (slug, design) => request('POST', `/v1/me/problems/${slugPath(slug)}/hld/submissions`, { body: { design } })
+// the reader's newest Submit for HLD on one problem and whether HLD is done for it: { hldDone, submission, result } (the last two null before a first Submit)
+export const getHldLatest = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/hld/submissions/latest`)

@@ -9,6 +9,7 @@ import { NodeFields, PatternButtons, makeApply } from './Settings.jsx'
 import { cardProps } from './kit.js'
 import { attachFile, baseOf, cardTitle, detachFile, folderOf, isWritten, renameFile, shareableServiceFiles, suggestName, suggestPath, templateFor } from './files.js'
 import { hasLld } from './lld.js'
+import { ServesList } from '../judge2/hld/ServesList.jsx'
 
 // The Code tab of a part that has a file kind: make the file, share a service file, rename it, open it, or let it go.
 const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, onNotice, openFile, onRenamed }) => {
@@ -147,7 +148,9 @@ const MockDocs = ({ judge }) => {
 }
 
 // `patterns` and `onPattern`: the D5 buttons for this part (canvas/assist.js), shown under the title on every tab
-export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, openLld = null, patterns = [], onPattern = null }) => {
+// `serves` (only when the new HLD judge is on, judge2/hld/useHld.js): the Serves list of a server or function. With it the part has no code to write, so the Code and
+// Mock docs tabs give way to the Serves tab.
+export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, openLld = null, patterns = [], onPattern = null, serves = null }) => {
   const [tab, setTab] = useState('description')
   const node = doc.nodes.find((n) => n.id === nodeId)
   if (!node) return null
@@ -156,11 +159,12 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
   const isSink = catalog.roleOf(node.component) === 'sink'
   const path = typeof node.file === 'string' ? node.file : null
   const copies = path ? doc.nodes.filter((n) => n.file === path).length : 0
+  const hasServes = Boolean(serves && serves.applies(node.component))
   const tabs = [
     { id: 'description', label: 'Description' },
     { id: 'settings', label: 'Settings' },
     // Why no Code tab with LLD: the code is written on the LLD screen, so the card only takes the reader there (openLld), on this part's file
-    ...(kind && !openLld ? [{ id: 'code', label: 'Code' }] : isSink ? [{ id: 'mocks', label: 'Mock docs' }] : []),
+    ...(serves ? (hasServes ? [{ id: 'serves', label: 'Serves' }] : []) : kind && !openLld ? [{ id: 'code', label: 'Code' }] : isSink ? [{ id: 'mocks', label: 'Mock docs' }] : []),
   ]
   const apply = makeApply(onChange, onNotice)
   const clients = judge && Array.isArray(judge.clients) ? judge.clients : []
@@ -175,7 +179,7 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
             {t.label}
           </button>
         ))}
-        {kind && openLld && (
+        {kind && openLld && !serves && (
           <button type="button" className="card-tab card-open" onClick={() => openLld(node.id)}>Open its file</button>
         )}
       </div>
@@ -184,6 +188,7 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
         {tab === 'settings' && <NodeFields doc={doc} node={node} catalog={catalog} apply={apply} onRemove={onRemove} clients={clients} shown={cardProps(catalog, node.component, judge)} judge={judge} />}
         {tab === 'code' && kind && <CodeTab doc={doc} node={node} catalog={catalog} kind={kind} files={files} setFiles={setFiles} judge={judge} onChange={onChange} onNotice={onNotice} openFile={openFile} onRenamed={onRenamed} />}
         {tab === 'mocks' && <MockDocs judge={judge} />}
+        {tab === 'serves' && hasServes && <ServesList endpoints={serves.endpoints} value={serves.valueOf(node.id)} filled={serves.filled(node.id)} onChange={(list) => serves.onChange(node.id, list)} />}
       </div>
     </div>
   )
