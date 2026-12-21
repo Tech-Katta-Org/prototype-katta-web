@@ -23,7 +23,7 @@ Have you ever seen an old record change because a price, a name or an address wa
 Send this to the teammate who stores a foreign key where a snapshot belongs.
 Save it for your next system design interview.
 
-System design in 30 seconds · Part N
+System design in 30 seconds · Part 6
 Full lesson: link in bio
 (An imagined example; Joe's Pizza and the prices are made up.)
 
