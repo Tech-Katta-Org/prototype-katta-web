@@ -54,6 +54,8 @@ import { useWorkspace } from './useWorkspace.js'
 import { WhatIfBar } from './WhatIfBar.jsx'
 import { failableParts, isWhatIf, whatIfJudge, whatIfLabel } from './whatIf.js'
 import { Estimate } from './Estimate.jsx'
+import { hld2Enabled } from '../judge2/hld/enabled.js'
+import { HldDescription } from '../judge2/hld/HldDescription.jsx'
 
 const MAX_ANSWER = 50000
 const STATUS_LABEL = { attempted: 'Attempted', solved: 'Solved' }
@@ -226,6 +228,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // ---- the solution (API-DESIGN 3.1.2) ----
   // `early` is ?early=1 on the page address, read once; `shown` is the reader's "Show anyway" (kept for this problem only, so another problem is locked again)
   const [early] = useState(() => earlyFromSearch(window.location.search))
+  // Whether this problem shows the new HLD judge's description (22-HLD-JUDGE-PLAN.md H8): on by the list in judge2/hld/enabled.js or by ?hld2=1; off, the page is exactly as before.
+  // Why useMemo on the slug: a move to another problem in the same page must read its own switch, not the first problem's.
+  const hld2 = useMemo(() => hld2Enabled(slug, window.location.search), [slug])
   const [shown, setShown] = useState(false)
   // the replacement waiting for the reader's yes: { kind: 'solution' | 'snapshot', design } or null. The design is { canvas, files } as the API stores them.
   const [ask, setAsk] = useState(null)
@@ -710,6 +715,20 @@ const ProblemBody = ({ slug, data, catalog }) => {
       </div>
     </>
   )
+  // The description as it was before the new HLD judge: the goals rail, the estimate, the problem's sections and the functions table. All of it reads the old judge file.
+  const oldDescription = () => (
+    <>
+      <Goals rows={goals} onPart={showPart} onResult={() => (latest && latest.from === 'submit' ? revealResult() : revealConsole())} note={latest && latest.whatIf} />
+      <Estimate judge={judge} doc={ws.canvas} catalog={catalog} roles={roles} />
+      {problem.sections.map((s) => (
+        <section key={s.id}>
+          <h2>{s.title}</h2>
+          <Blocks blocks={s.blocks} />
+        </section>
+      ))}
+      <Contract judge={judge} files={ws.files} servicePaths={servicePaths} paths={paths} onHover={onPathHover} onStop={showPart} />
+    </>
+  )
   const problemPanel = (
     <Panel {...panelProps('problem')} {...(onLld ? { folded: false, isFull: false, className: 'lld-problem' } : null)} title="Problem" tabs={LEFT_TABS} active={leftTab} onTab={setLeftTab}>
       <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={leftTab !== 'description'}>
@@ -719,15 +738,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <p className="chips">
           <DifficultyChip difficulty={problem.difficulty} />
         </p>
-        <Goals rows={goals} onPart={showPart} onResult={() => (latest && latest.from === 'submit' ? revealResult() : revealConsole())} note={latest && latest.whatIf} />
-        <Estimate judge={judge} doc={ws.canvas} catalog={catalog} roles={roles} />
-        {problem.sections.map((s) => (
-          <section key={s.id}>
-            <h2>{s.title}</h2>
-            <Blocks blocks={s.blocks} />
-          </section>
-        ))}
-        <Contract judge={judge} files={ws.files} servicePaths={servicePaths} paths={paths} onHover={onPathHover} onStop={showPart} />
+        {/* WHY a function: the old description is drawn as it always was when the switch is off, and also while the new one loads or when the problem has no problems2 folder */}
+        {hld2 ? <HldDescription slug={slug} fallback={oldDescription} /> : oldDescription()}
         {/* only where there is code to write: a design-only problem has no `katta` to learn */}
         {lldOffered && (
           <Fold title="Code reference">

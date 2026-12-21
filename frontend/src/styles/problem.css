@@ -721,3 +721,18 @@
 .price-total { font-weight: 700; }
 .price-totalrow { border-top-width: 2px; }
 .price-sources a { overflow-wrap: anywhere; }
+
+/* the new HLD judge's description (src/judge2/hld/ProblemDescription.jsx): each endpoint is a bordered card, so a long page of them reads as separate contracts */
+.ep-card { margin: 1rem 0; padding: 0.5rem 0.75rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+.ep-card h3 { margin: 0.25rem 0; }
+.ep-card h4 { margin: 0.875rem 0 0.25rem; font-size: 0.8125rem; color: var(--ink-3); }
+.ep-card p { margin: 0.25rem 0; }
+/* why: a field table has a short name, a short type and a wide details column, unlike the contract table whose first column is the widest */
+.ep-shape th:first-child, .ep-errors th:first-child { width: 28%; }
+.ep-shape th:nth-child(2) { width: 22%; }
+.ep-errors th:nth-child(2) { width: 30%; }
+/* why: the examples keep the page's code block look; a body wider than the panel scrolls inside its own block, never the page */
+.ep-example pre { margin: 0 0 0.375rem; font-family: var(--mono); font-size: 0.75rem; max-width: 100%; }
+/* why: these facts are sentences, not code, so they take the page font (the code screen's endpoint fields are mono) */
+.hld2-facts { margin: 0 0 0.25rem; }
+.hld2-facts dd { font-family: inherit; font-size: 0.8125rem; }
