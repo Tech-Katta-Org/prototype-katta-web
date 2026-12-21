@@ -17,7 +17,9 @@ import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { lineText, loadHldMeter, meterView, money, partText, sourceText, totalText } from '../../src/judge2/hld/meter.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
+// Why the API checkout's own problem files: the meter must agree with the judge on the very texts Run reads, not on a copy
 const problemDir = path.join(API_DIR, 'content/problems2/url-shortener')
+// Why a helper: each test reads several of the problem's files and needs them as plain text, the way the page fetches them
 const text = (rel) => readFileSync(path.join(problemDir, rel), 'utf8')
 let server
 let CostMeterView
