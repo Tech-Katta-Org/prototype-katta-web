@@ -3,22 +3,25 @@
 // (`on` false: no state beyond empty values, no request, no judge download). The rules themselves are pure and tested elsewhere (design.js, view.js, submitText.js).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../../api.js'
+import { setNodeServes } from '../../canvas/doc.js'
 import { CODE_BLOCKS, defaultServes, toDesign } from './design.js'
 import { loadHldRunner } from './load.js'
-import { readServes, writeServes } from './servesStore.js'
+import { clearServes, migrateServes, readServes, servesKey } from './servesStore.js'
 import { submitErrorText } from './submitText.js'
 import { lldNote } from './view.js'
 
-// `doc` is the canvas document, `spec` the problem's description (describe.js, with each endpoint's calledById), `signedIn` and `userId` the reader.
-export const useHld = ({ on, slug, spec, doc, catalog, signedIn, userId }) => {
-  const [servesMap, setServesMap] = useState(() => (on ? readServes(window.localStorage, slug, userId) : {}))
+// `doc` is the canvas document, `spec` the problem's description (describe.js, with each endpoint's calledById), `signedIn` and `userId` the reader. `onEdit` is the page's
+// own way to change the canvas (its undo history and autosave sit behind it), and `ready` is true once the workspace has opened: a Serves list is an edit of the canvas,
+// and an edit before the canvas is loaded would be dropped.
+export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, onEdit }) => {
   const [run, setRun] = useState({ phase: 'idle' })
   const [submit, setSubmit] = useState({ phase: 'idle' })
   const [latest, setLatest] = useState({ state: 'idle' })
   const [note, setNote] = useState('')
+  // Why a ref: the Serves tab's handler must call the page's newest `edit`, not the one of the render that made the card
+  const onEditRef = useRef(onEdit)
+  onEditRef.current = onEdit
   // Why refs: the handlers are called from a button and a shortcut after awaits, when a render's own copies would be stale
-  const servesRef = useRef(servesMap)
-  servesRef.current = servesMap
   const seq = useRef(0)
   const busy = useRef(false)
   const epoch = useRef(0)
@@ -30,24 +33,39 @@ export const useHld = ({ on, slug, spec, doc, catalog, signedIn, userId }) => {
   // The Serves lists the arrows give, then the judge's input. Why the document's three arrays and not the document: a camera move changes the document but not these
   // arrays (doc.js keeps their identity), and it must not rebuild the input or clear a result.
   const starting = useMemo(() => (on ? defaultServes(doc, catalog, endpoints) : null), [on, doc.nodes, doc.edges, catalog, endpoints]) // eslint-disable-line react-hooks/exhaustive-deps
-  const design = useMemo(() => (on ? toDesign(doc, catalog, { serves: servesMap, endpoints, starting }) : null), [on, doc.nodes, doc.groups, doc.edges, catalog, servesMap, endpoints, starting]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (a Serves list is on its node, so a change of it changes `doc.nodes` and rebuilds the input like any other edit)
+  const design = useMemo(() => (on ? toDesign(doc, catalog, { endpoints, starting }) : null), [on, doc.nodes, doc.groups, doc.edges, catalog, endpoints, starting]) // eslint-disable-line react-hooks/exhaustive-deps
   const designRef = useRef(design)
   designRef.current = design
-  const docRef = useRef(doc)
-  docRef.current = doc
 
-  // Another problem or account has its own lists, its own Submit and its own newest result; a late answer of the old one must not land in the new.
-  const first = useRef(true)
+  // Another problem or account has its own Submit and its own newest result; a late answer of the old one must not land in the new.
   useEffect(() => {
     gen.current += 1
     busy.current = false
     setSubmit({ phase: 'idle' })
-    if (first.current) {
-      first.current = false
-      return
-    }
-    setServesMap(on ? readServes(window.localStorage, slug, userId) : {})
   }, [on, slug, userId])
+
+  // The one-time move of the lists an earlier visit kept in this browser (servesStore.js): put on their parts as one edit of the canvas, then forgotten. Why `ready`: on a
+  // canvas that is still loading nothing would move and the browser's copy would be cleared for nothing. Why cleared only when the edit really ran: the page refuses an edit
+  // before it can save one (its updater is then never called), and the lists must survive until a visit when it does. Why `moved`: the move is made once per account and
+  // problem, so a list the reader later unticks on the canvas is never brought back.
+  const moved = useRef('')
+  useEffect(() => {
+    if (!on || !ready) return
+    const key = servesKey(slug, userId)
+    if (moved.current === key) return
+    const map = readServes(window.localStorage, slug, userId)
+    if (Object.keys(map).length) {
+      let ran = false
+      onEditRef.current((d) => {
+        ran = true
+        return migrateServes(d, catalog, map)
+      })
+      if (!ran) return
+    }
+    moved.current = key
+    clearServes(window.localStorage, slug, userId)
+  }, [on, ready, slug, userId, catalog])
 
   // An edit makes a Run's picture and the note about it wrong, so both go (the old page does the same for its overlay).
   useEffect(() => {
@@ -117,22 +135,19 @@ export const useHld = ({ on, slug, spec, doc, catalog, signedIn, userId }) => {
     if (latest.state === 'error') loadLatest()
   }, [latest, loadLatest])
 
-  // The card's Serves tab. Why `filled`: a part with no list of its own shows the starting one and says so. A change is kept in this browser (servesStore.js).
+  // The card's Serves tab. Why `filled`: a part with no list of its own shows the starting one and says so. A change is an edit of the canvas (`node.serves`, doc.js), so it
+  // is saved and synced with the drawing and can be undone. Why the node found by id here: the card asks by id, and the list lives on the node.
   const serves = useMemo(() => {
     if (!on) return null
+    const own = (id) => doc.nodes.find((n) => n.id === id)?.serves
     return {
       endpoints: endpoints.map((e) => ({ key: e.key, title: e.title })),
       applies: (component) => catalog.byId.has(component) && CODE_BLOCKS.includes(catalog.blockOf(component)),
-      valueOf: (id) => (Object.hasOwn(servesMap, id) ? servesMap[id] : (starting && starting.get(id)) || []),
-      filled: (id) => !Object.hasOwn(servesMap, id),
-      onChange: (id, list) => {
-        const next = { ...servesRef.current, [id]: list }
-        servesRef.current = next
-        setServesMap(next)
-        writeServes(window.localStorage, slug, userId, next, new Set(docRef.current.nodes.map((n) => n.id)))
-      },
+      valueOf: (id) => (Array.isArray(own(id)) ? own(id) : (starting && starting.get(id)) || []),
+      filled: (id) => !Array.isArray(own(id)),
+      onChange: (id, list) => onEditRef.current((d) => setNodeServes(d, id, list).doc),
     }
-  }, [on, endpoints, catalog, servesMap, starting, slug, userId])
+  }, [on, endpoints, catalog, doc.nodes, starting])
 
   return { design, run, doRun, submit, doSubmit, submitting: submit.phase === 'waiting', latest, done: latest.state === 'ready' && latest.hldDone, note, goLld, serves }
 }

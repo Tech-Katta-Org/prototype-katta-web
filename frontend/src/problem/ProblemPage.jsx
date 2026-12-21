@@ -287,7 +287,6 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const judgeLoading = judgeQ.loading || (hld2 && hldQ.loading)
   // Why separate: the live path checks, the goals rail and the estimate read the old judge's file; with the new judge they must see none
   const oldJudge = hldOn ? null : judge
-  const hld = useHld({ on: hldOn, slug, spec: hldQ.data, doc: ws.canvas, catalog, signedIn: ws.signedIn, userId })
   // Why moved: a reader who opened the Solution tab in the moment before the new judge's description arrived would otherwise be left on a tab that no longer exists
   useEffect(() => {
     if (hldOn) setLeftTab((t) => (t === 'solution' ? 'description' : t))
@@ -433,6 +432,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
       }, opts),
     [ws.setCanvas], // eslint-disable-line react-hooks/exhaustive-deps
   )
+  // Why here and not with `hldOn` above: the Serves tab and the one-time move of an older list write to the canvas through `edit`, so they are saved, synced and undoable
+  // like any other change of a part, and `edit` is only defined at this point. Nothing above reads `hld`.
+  const hld = useHld({ on: hldOn, ready: ws.phase === 'ready', slug, spec: hldQ.data, doc: ws.canvas, catalog, signedIn: ws.signedIn, userId, onEdit: edit })
   // the current document comes from setCanvas itself (not a render's copy), so two quick undos from a held key never act on the same one
   const step = (fn) =>
     ws.setCanvas((d) => {

@@ -224,6 +224,80 @@ test('toSaveable: exact format 1, key order, no extra fields, dangling reference
   assert.deepEqual(out.view, { target: [1.23, 0, 5.68], dist: 12.35, yaw: 0, pitch: 90 })
 })
 
+// A catalog with the two blocks that may have a Serves list and two that may not, plus a cloud service that fills a server (the real list has the same shapes)
+const servesCat = buildCatalog({
+  categories: [{ id: 'x', title: 'X' }],
+  providers: [{ id: 'aws', title: 'AWS' }],
+  components: [
+    { id: 'client', title: 'Client', category: 'x', provider: null, block: null, role: 'source', props: [] },
+    { id: 'server', title: 'Server', category: 'x', provider: null, block: null, role: 'compute', props: [] },
+    { id: 'function', title: 'Function', category: 'x', provider: null, block: null, role: 'compute', props: [] },
+    { id: 'worker', title: 'Worker', category: 'x', provider: null, block: null, role: 'compute', props: [] },
+    { id: 'sql-database', title: 'SQL database', category: 'x', provider: null, block: null, role: 'store', props: [] },
+    { id: 'aws.ec2', title: 'EC2', category: 'x', provider: 'aws', block: 'server', props: undefined },
+  ],
+})
+const servesDoc = () => ({
+  v: 1,
+  nodes: ['server', 'function', 'worker', 'sql-database', 'client', 'aws.ec2'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i, 0, 0] })),
+  groups: [],
+  edges: [],
+})
+
+// Intent: a Serves list is set on one node and read back unchanged, the other nodes stay the very same objects, and null puts the part back on the starting list (no key)
+test('setNodeServes sets, replaces and clears the list of one part', () => {
+  const doc = servesDoc()
+  const a = d.setNodeServes(doc, 'n1', ['GET /a', 'POST /b']).doc
+  assert.deepEqual(a.nodes[0].serves, ['GET /a', 'POST /b'])
+  assert.equal(a.nodes[1], doc.nodes[1], 'a part that was not edited is the same object')
+  assert.notEqual(a.nodes, doc.nodes, 'the history sees an edit')
+  assert.equal(doc.nodes[0].serves, undefined, 'the old document is not touched')
+  const input = ['GET /a']
+  assert.notEqual(d.setNodeServes(doc, 'n1', input).doc.nodes[0].serves, input, 'the node holds its own copy of the list')
+  assert.deepEqual(d.setNodeServes(a, 'n1', ['GET /a']).doc.nodes[0].serves, ['GET /a'])
+  const cleared = d.setNodeServes(a, 'n1', null).doc.nodes[0]
+  assert.equal(Object.hasOwn(cleared, 'serves'), false, 'cleared means the key is gone, not null')
+})
+
+// Intent: "serves nothing" is an answer of its own, so an empty list is stored, and a list that is not a list of text is refused with a sentence and the same document
+test('setNodeServes keeps an empty list and refuses a bad one', () => {
+  const doc = servesDoc()
+  assert.deepEqual(d.setNodeServes(doc, 'n1', []).doc.nodes[0].serves, [])
+  for (const bad of ['GET /a', undefined, {}, [1], ['GET /a', null]]) {
+    const r = d.setNodeServes(doc, 'n1', bad)
+    assert.equal(r.doc, doc, JSON.stringify(bad))
+    assert.match(r.error, /list of endpoints/)
+  }
+  assert.equal(d.setNodeServes(doc, 'nope', ['GET /a']).doc.nodes.some((n) => n.serves), false, 'an unknown id changes nothing')
+})
+
+// Intent: the saved form keeps a list only on a server or function (the server refuses it elsewhere), including a cloud service that fills one
+test('toSaveable keeps serves on a server or function and drops it everywhere else', () => {
+  let doc = servesDoc()
+  for (const n of doc.nodes) doc = d.setNodeServes(doc, n.id, ['GET /a']).doc
+  const out = d.toSaveable(doc, servesCat)
+  assert.deepEqual(out.nodes.map((n) => [n.component, n.serves]), [['server', ['GET /a']], ['function', ['GET /a']], ['worker', undefined], ['sql-database', undefined], ['client', undefined], ['aws.ec2', ['GET /a']]])
+  assert.deepEqual(Object.keys(out.nodes[0]), ['id', 'component', 'pos', 'serves'], 'last, in the server\'s key order')
+})
+
+// Intent: a stale or hand-edited list loses only its bad entries: wrong shape, too long, repeated, and past the 32 the server accepts; an empty list stays empty
+test('toSaveable cleans a Serves list: valid keys only, distinct, at most 32, empty kept', () => {
+  const doc = servesDoc()
+  const save = (serves) => d.toSaveable({ ...doc, nodes: [{ ...doc.nodes[0], serves }] }, servesCat).nodes[0].serves
+  assert.deepEqual(save(['GET /a', 'GET /a', 'get /b', 'GET a', 'TRACE /x', 'POST /ok_1/{id}-x.y', 5, null, '', 'DELETE /']), ['GET /a', 'POST /ok_1/{id}-x.y', 'DELETE /'])
+  assert.deepEqual(save([]), [], 'an empty list is kept: it means "serves nothing", not "unset"')
+  assert.equal(save(undefined), undefined)
+  assert.equal(save('GET /a'), undefined, 'not a list: dropped')
+  const many = Array.from({ length: 40 }, (_, i) => `GET /r${i}`)
+  assert.deepEqual(save(many), many.slice(0, d.SERVES_MAX))
+  assert.equal(d.SERVES_MAX, 32)
+  const long = `GET /${'a'.repeat(d.SERVES_KEY_MAX)}`
+  assert.deepEqual(save([long, `GET /${'a'.repeat(d.SERVES_KEY_MAX - 5)}`]), [`GET /${'a'.repeat(d.SERVES_KEY_MAX - 5)}`], 'a key over 120 characters is dropped')
+  // saving what came back changes nothing, as for every other field
+  const once = d.toSaveable({ ...doc, nodes: [{ ...doc.nodes[0], serves: ['GET /a', 'GET /a'] }] }, servesCat)
+  assert.equal(JSON.stringify(d.toSaveable(once, servesCat)), JSON.stringify(once))
+})
+
 test('toSaveable output is stable: saving what came back changes nothing', () => {
   const doc = d.setNodeProp(sample(), 'n1', cat.propsOf('client')[0], 4000).doc
   const once = d.toSaveable(doc, cat)
@@ -253,6 +327,8 @@ test('toSaveable passes the real backend validator and is its canonical text (ne
       doc = d.setNodeProp(doc, `n${i + 1}`, def, off).doc
     }
   })
+  // a Serves list on every part: the saved form keeps it on servers and functions only, and the server's validator must accept exactly that (and the canonical text below must match)
+  for (const n of doc.nodes) doc = d.setNodeServes(doc, n.id, ['GET /a', 'POST /items/{id}']).doc
   const r1 = d.addGroup(doc, { kind: 'region', label: 'Mumbai', pos: [0, 0], size: [200, 100] })
   const r2 = d.addGroup(r1.doc, { kind: 'zone', size: [50, 40], pos: [-10, 4] })
   doc = d.setGroupParent(r2.doc, r2.id, r1.id).doc
