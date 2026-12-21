@@ -18,3 +18,4 @@
 | 2026-12-19 | outage-08-google-quota-reel | https://www.instagram.com/reel/DhIulQAAvVK/ | 18144306526727149 |
 | 2026-12-20 | outage-09-aws-dynamodb-dns-reel | https://www.instagram.com/reel/DhK-vE7upnr/ | 18367958050222531 |
 | 2026-12-20 | outage-10-cloudflare-config-reel | https://www.instagram.com/reel/DhLTWAnBA_J/ | 18109306814648496 |
+| 2026-12-21 | request-travels-carousel | https://www.instagram.com/p/DhMh-2TjTVC/ | 18001948914118946 |
