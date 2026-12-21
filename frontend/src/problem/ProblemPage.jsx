@@ -57,7 +57,7 @@ import { Estimate } from './Estimate.jsx'
 import { hld2Enabled } from '../judge2/hld/enabled.js'
 import { HldDescription } from '../judge2/hld/HldDescription.jsx'
 import { HldResultTab, HldRunPane, HldSubmissionsTab } from '../judge2/hld/HldPanes.jsx'
-import { HldCostMeter } from '../judge2/hld/HldCostMeter.jsx'
+import { HldCostMeter, useHldCost } from '../judge2/hld/HldCostMeter.jsx'
 import { callerFile } from '../judge2/hld/describe.js'
 import { loadHldProblem } from '../judge2/hld/load.js'
 import { useHld } from '../judge2/hld/useHld.js'
@@ -439,6 +439,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // Why here and not with `hldOn` above: the Serves tab writes to the canvas through `edit`, so it is saved, synced and undoable like any other change of a part, and `edit`
   // is only defined at this point. Nothing above reads `hld`.
   const hld = useHld({ on: hldOn, ready: ws.phase === 'ready', slug, spec: hldQ.data, doc: ws.canvas, catalog, signedIn: ws.signedIn, userId, onEdit: edit, onMove: moveServes })
+  // The cost meter (H9b): the line above the canvas and the price a hovered part shows, from one priced drawing, on the new HLD judge's page only
+  const cost = useHldCost({ slug, design: hld.design, doc: ws.canvas, catalog, roles, on: hldOn && ws.phase === 'ready' })
   // the current document comes from setCanvas itself (not a render's copy), so two quick undos from a held key never act on the same one
   const step = (fn) =>
     ws.setCanvas((d) => {
@@ -883,8 +885,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? false : tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
               {/* the cost meter (H9b) sits above the canvas on the new HLD judge's page only, priced by the judge's own code so it equals the judge's base cost */}
-              {hldOn && ws.phase === 'ready' && <HldCostMeter slug={slug} design={hld.design} doc={ws.canvas} catalog={catalog} roles={roles} />}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={hldOn ? NO_RUN : run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading, openFile, onRenamed, openLld: lldOffered ? goLld : null, serves: hldOn ? hld.serves : null }} roles={roles} codeParts={lldCodeParts} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
+              <HldCostMeter cost={cost} />
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={hldOn ? NO_RUN : run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading, openFile, onRenamed, openLld: lldOffered ? goLld : null, serves: hldOn ? hld.serves : null }} roles={roles} codeParts={lldCodeParts} seedFit={seedFit} wire={settings.wire} highlight={pathHi} partPrices={hldOn ? cost.prices : null} />}
             </div>
             {!lldOffered && tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
