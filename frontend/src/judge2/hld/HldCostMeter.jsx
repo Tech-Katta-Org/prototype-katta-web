@@ -3,14 +3,19 @@
 // this file only loads and draws.
 import { useEffect, useId, useMemo, useState } from 'react'
 import { partNames } from '../../problem/names.js'
-import { loadHldMeter, lineText, meterView, partText } from './meter.js'
+import { loadHldMeter, lineText, meterView, partPrices, partText } from './meter.js'
 
 // useHldMeter: the meter's load state and the priced drawing. Why priced in a memo on `design`: useHld rebuilds the design only when parts, zones or arrows change (a
 // drop, a delete, a size or an arrow), never on a camera move, so the routes and the sum are worked out once per edit and not on every render.
 // Why `undefined` when pricing throws: a bug in the sum must show "unavailable", not break the canvas under it.
-export const useHldMeter = ({ slug, design }) => {
-  const [state, setState] = useState({ phase: 'loading' })
+// Why `on`: the problem page calls this hook on every problem (hooks cannot be conditional), and only the new HLD judge's page may fetch the judge chunk and the table.
+export const useHldMeter = ({ slug, design, on = true }) => {
+  const [state, setState] = useState({ phase: on ? 'loading' : 'off' })
   useEffect(() => {
+    if (!on) {
+      setState({ phase: 'off' })
+      return undefined
+    }
     let live = true
     setState({ phase: 'loading' })
     loadHldMeter(slug).then(
@@ -20,7 +25,7 @@ export const useHldMeter = ({ slug, design }) => {
     return () => {
       live = false
     }
-  }, [slug])
+  }, [slug, on])
   const priced = useMemo(() => {
     if (state.phase !== 'ready' || !design) return undefined
     try {
@@ -73,12 +78,18 @@ export const CostMeterView = ({ view, nameOf, table }) => {
   )
 }
 
-// The meter for the problem page. `design` is useHld's judge input; `doc`, `catalog` and `roles` name the parts as the rest of the page does (names.js).
+// The meter and the canvas hover for the problem page, from one priced drawing. `design` is useHld's judge input; `doc`, `catalog` and `roles` name the parts as the
+// rest of the page does (names.js). Why one hook for both: the line above the canvas and the price shown on a hovered part must read the same sum.
 // Why the names memo reads only `doc.nodes`: a camera move gives a new document with the same nodes, and the names cannot change then.
-export const HldCostMeter = ({ slug, design, doc, catalog, roles }) => {
-  const { state, priced } = useHldMeter({ slug, design })
-  const nodes = doc.nodes
-  const names = useMemo(() => partNames({ nodes }, catalog, roles), [nodes, catalog, roles])
-  const view = meterView(state, priced)
-  return <CostMeterView view={view} nameOf={(id) => names.get(id) || id} table={state.phase === 'ready' ? state.meter.table : null} />
+export const useHldCost = ({ slug, design, doc, catalog, roles, on }) => {
+  const { state, priced } = useHldMeter({ slug, design, on })
+  const nodes = doc ? doc.nodes : null
+  const names = useMemo(() => (nodes ? partNames({ nodes }, catalog, roles) : new Map()), [nodes, catalog, roles])
+  const nameOf = useMemo(() => (id) => names.get(id) || id, [names])
+  const view = useMemo(() => (state.phase === 'off' ? null : meterView(state, priced)), [state, priced])
+  const prices = useMemo(() => (view ? partPrices(view, nameOf) : new Map()), [view, nameOf])
+  return { view, nameOf, table: state.phase === 'ready' ? state.meter.table : null, prices }
 }
+
+// The meter line above the canvas, from useHldCost's answer
+export const HldCostMeter = ({ cost }) => (cost.view ? <CostMeterView view={cost.view} nameOf={cost.nameOf} table={cost.table} /> : null)
