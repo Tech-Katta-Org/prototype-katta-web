@@ -82,8 +82,3 @@ export const meterView = (state, priced) => {
   const parts = priced.parts.filter((p) => p.status !== 'free')
   return { kind: 'priced', text: totalText(priced), source, parts }
 }
-
-// partPrices(view, nameOf) -> Map of canvas id to "Name: $X / month": the price a part shows when the pointer (or the keyboard) is on it on the canvas, which the owner's
-// brief asks for besides the meter's own breakdown (22 section 10, H9b). Why from the finished view: the hover says exactly what the breakdown says, never a second sum.
-// Why an empty map for any other view: while loading, on an unreadable drawing or a failed sum there is no price per part to show, and the canvas then shows nothing.
-export const partPrices = (view, nameOf) => new Map(view.kind === 'priced' ? view.parts.map((p) => [p.id, `${nameOf(p.id)}: ${partText(p)}`]) : [])
