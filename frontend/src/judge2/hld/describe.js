@@ -123,6 +123,8 @@ const describeEndpoint = (ep, callerName, peak) => ({
   method: ep.method,
   path: ep.path,
   calledBy: (ep.called_by || []).map((id) => callerName.get(id) || id),
+  // Why the ids too: the page names callers for the reader, but the Serves list and the starting canvas need the problem's own caller ids (a client part's `app`)
+  calledById: ep.called_by || [],
   share: percent(ep.traffic_share),
   rps: rate(peak, ep.traffic_share),
   p99Ms: ep.target && ep.target.p99_ms,
@@ -156,3 +158,14 @@ export const describeProblem = (spec) => {
     endpoints: (spec.endpoints || []).map((ep) => describeEndpoint(ep, callerName, peak)),
   }
 }
+
+// The judge-file-shaped stand-in the page's starting canvas reads (problem/kit.js): one caller per entry of the description, each with its title. Why a stand-in and
+// not a second kit: the kit lays one Client part per caller, set to that caller's id, and it only needs callers' ids and titles; `traffic` is present (and empty) so the
+// Client card hides the old per-client request settings, which the new judge ignores (the traffic is the problem's). It has no `http` on a function, so the old code
+// screen never offers itself, and no tests, caps or externals, so nothing of the old judge is consulted.
+export const callerFile = (description) => ({
+  slug: description.slug,
+  clients: description.callers.map((c) => ({ id: c.id, title: c.name })),
+  functions: description.callers.map((c) => ({ name: c.id, client: c.id })),
+  traffic: {},
+})

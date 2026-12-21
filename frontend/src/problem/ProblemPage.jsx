@@ -56,8 +56,14 @@ import { failableParts, isWhatIf, whatIfJudge, whatIfLabel } from './whatIf.js'
 import { Estimate } from './Estimate.jsx'
 import { hld2Enabled } from '../judge2/hld/enabled.js'
 import { HldDescription } from '../judge2/hld/HldDescription.jsx'
+import { HldResultTab, HldRunPane, HldSubmissionsTab } from '../judge2/hld/HldPanes.jsx'
+import { callerFile } from '../judge2/hld/describe.js'
+import { loadHldProblem } from '../judge2/hld/load.js'
+import { useHld } from '../judge2/hld/useHld.js'
 
 const MAX_ANSWER = 50000
+// Why a constant: the canvas draws an old judge's run on its parts; the new HLD judge's result is not drawn there (yet), so it is given one unchanging "nothing" and never re-renders for it
+const NO_RUN = Object.freeze({ phase: 'idle' })
 const STATUS_LABEL = { attempted: 'Attempted', solved: 'Solved' }
 // the judge's Accepted wins over the hand tick in the badge's word (FRONTEND.md 7.3: "Accepted shown everywhere")
 
@@ -205,6 +211,9 @@ const LEFT_TABS = [
   { id: 'result', label: 'Result' },
   { id: 'submissions', label: 'Submissions' },
 ]
+// With the new HLD judge there is no solution tab: the stored solutions are drawings for the old judge, and copying one onto this canvas would hand the reader a design
+// the new judge was never calibrated on
+const LEFT_TABS_HLD = LEFT_TABS.filter((t) => t.id !== 'solution')
 const CONSOLE_TABS = [
   { id: 'testcase', label: 'Testcase' },
   { id: 'result', label: 'Test Result' },
@@ -267,7 +276,22 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // ---- files (FRONTEND.md 6): the judge file (contract, templates), the open file tabs and which files were edited since the last save ----
   // a problem with no judge file yet answers 404; the page then simply has no contract table and empty templates
   const judgeQ = useAsync(() => api.getJudge(slug).then((r) => r.judge, () => null), [slug])
-  const judge = judgeQ.data || null
+  // ---- the new HLD judge (22-HLD-JUDGE-PLAN.md H8): with the switch on and a problems2 folder for the problem, its description stands in for the old judge file ----
+  // `hldQ` is the problem's description (one load per problem, shared with the description slot); `hldOn` is true once it is there. While it loads the page has no judge
+  // file at all, so the starting canvas is never laid from the old judge's callers and then changed. A problem with no problems2 folder (null) or a failed load keeps the old page.
+  const hldQ = useAsync(() => (hld2 ? loadHldProblem(slug) : Promise.resolve(null)), [slug, hld2])
+  const hldOn = hld2 && Boolean(hldQ.data)
+  // Why the stand-in is made once: the kit, the roles and the Client card read it on every render
+  const callers = useMemo(() => (hldOn ? callerFile(hldQ.data) : null), [hldOn, hldQ.data])
+  const judge = hld2 && hldQ.loading ? null : hldOn ? callers : judgeQ.data || null
+  const judgeLoading = judgeQ.loading || (hld2 && hldQ.loading)
+  // Why separate: the live path checks, the goals rail and the estimate read the old judge's file; with the new judge they must see none
+  const oldJudge = hldOn ? null : judge
+  const hld = useHld({ on: hldOn, slug, spec: hldQ.data, doc: ws.canvas, catalog, signedIn: ws.signedIn, userId })
+  // Why moved: a reader who opened the Solution tab in the moment before the new judge's description arrived would otherwise be left on a tab that no longer exists
+  useEffect(() => {
+    if (hldOn) setLeftTab((t) => (t === 'solution' ? 'description' : t))
+  }, [hldOn])
   // ---- the second screen (LLD, lld.js): only a problem whose every function is an endpoint has it; every other problem is exactly as it was ----
   const lldOffered = hasLld(judge)
   const [screenPick, setScreenPick] = useState(() => readScreen(window.localStorage, slug))
@@ -286,14 +310,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const kit = useMemo(() => kitDoc(judge, catalog), [judge, catalog])
   const roles = useMemo(() => roleTitles(judge), [judge])
   // K5: the live Path rows of the contract table, and the route a hovered row lights on the canvas ({ ids, edges } as Sets, or null)
-  const paths = usePathChecks(judge, ws.canvas, catalog, roles)
+  const paths = usePathChecks(oldJudge, ws.canvas, catalog, roles)
   const [pathHi, setPathHi] = useState(null)
   // K6: the latest Run or Submit result for the design on the canvas ({ result, from: 'run' | 'submit' }), null after an edit; the goals rail reads it
   const [latest, setLatest] = useState(null)
   // the design a Submit was sent with, so its result is only shown on the rail while the canvas is still that design
   const submitSent = useRef(null)
   const goalNames = useMemo(() => partNames(ws.canvas, catalog, roles), [ws.canvas, catalog, roles])
-  const goals = useMemo(() => goalsOf({ judge, paths, result: latest && latest.result, names: goalNames, roles }), [judge, paths, latest, goalNames, roles])
+  const goals = useMemo(() => goalsOf({ judge: oldJudge, paths, result: latest && latest.result, names: goalNames, roles }), [oldJudge, paths, latest, goalNames, roles])
   // K7: the console's what-if controls ({ mult, fail }: fail '' for none), read by the next Run; and the parts a reader may fail (no callers, no outside services)
   const [whatIf, setWhatIf] = useState({ mult: 1, fail: '' })
   const failable = useMemo(() => failableParts(ws.canvas, (n) => (catalog ? catalog.roleOf(n.component) : null), goalNames), [ws.canvas, catalog, goalNames])
@@ -340,7 +364,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // the files held by compute parts: what the contract table looks in
   const servicePaths = useMemo(() => partsWithFiles(ws.canvas, catalog).filter((p) => p.kind === 'service' && p.path).map((p) => p.path), [ws.canvas, catalog])
   // ---- the code screen: the file list, Go for LLD and "Add it here" (lld.js) ----
-  const lldCodeParts = lldOffered ? false : settings.code
+  const lldCodeParts = lldOffered || hldOn ? false : settings.code
   // Why not only while onLld: the code screen stays on the page, hidden, while the design screen shows, so its open file, cursor and text are there when the reader comes back
   const lldMounted = lldOffered && ws.phase === 'ready'
   const view = useMemo(() => (lldMounted ? lldView(ws.canvas, catalog, judge, ws.files) : null), [lldMounted, ws.canvas, catalog, judge, ws.files])
@@ -548,7 +572,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
   hldRef.current = progress.hldAccepted
   const submission = useSubmit({
     slug,
-    signedIn: ws.signedIn,
+    // Why not with the new HLD judge: its Submit is not this one, and the old submissions list would be a request for nothing.
+    // It also waits while the HLD description loads: until then hldOn is still false and the list would be asked for once, for nothing
+    signedIn: ws.signedIn && !(hld2 && (hldQ.loading || hldOn)),
     saveNow: ws.saveNow,
     read: () => ({ canvas: toSaveable(canvasRef.current, catalog), files: forSave(filesRef.current, canvasRef.current), fromSolution: fromSolutionRef.current }),
     known: () => acceptedRef.current,
@@ -584,6 +610,15 @@ const ProblemBody = ({ slug, data, catalog }) => {
     submitSent.current = ws.canvas
     revealResult()
     void submission.submit(phase)
+  }
+  // Run and Submit for the new HLD judge (judge2/hld/useHld.js): the same reveal of the console and of the left panel as above, then the hook does the work
+  const doRunHld = () => {
+    revealConsole()
+    void hld.doRun()
+  }
+  const doSubmitHld = () => {
+    revealResult()
+    void hld.doSubmit()
   }
   // Restore this version (FRONTEND.md 7.4): after asking, the stored canvas and files become the current work and are saved. It goes through `edit`, so the canvas can be stepped back.
   const restoreVersion = (s) => {
@@ -704,14 +739,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const consolePanes = (
     <>
       <div className="pane scroll" role="tabpanel" id="pane-console-testcase" aria-labelledby="tab-console-testcase" hidden={shownConsole !== 'testcase'}>
-        <p className="muted small">Run judges the design on the canvas and your code against the problem's visible tests, here in your browser. Your own test cases come later.</p>
+        <p className="muted small">{hldOn ? 'Run judges the design on the canvas against the problem\'s visible tests, here in your browser. Nothing is saved. Submit runs every test on the server.' : 'Run judges the design on the canvas and your code against the problem\'s visible tests, here in your browser. Your own test cases come later.'}</p>
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={shownConsole !== 'result'}>
-        {judge && <WhatIfBar value={whatIf} parts={failable} onChange={setWhatIf} />}
+        {judge && !hldOn && <WhatIfBar value={whatIf} parts={failable} onChange={setWhatIf} />}
         {/* WHY a banner: a what-if result shows in the usual places, so it must say plainly that it is not a normal Run */}
         {run.phase === 'done' && run.whatIf && <p className="what-if-label" role="status" data-testid="what-if-label">{run.whatIf}. Not a Submit: nothing is marked solved.</p>}
         {/* WHY two texts: with the kit only the callers are there, so the first step is to draw what serves them; with no kit (no judge file) the canvas is empty */}
-        {run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} judge={judge} />}
+        {hldOn ? <HldRunPane run={hld.run} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={setSelection} hasParts={kit.nodes.length > 0} /> : run.phase === 'idle' ? <p className="muted small">{kit.nodes.length > 0 ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p> : <TestResult run={run} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} judge={judge} />}
       </div>
     </>
   )
@@ -730,10 +765,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
     </>
   )
   const problemPanel = (
-    <Panel {...panelProps('problem')} {...(onLld ? { folded: false, isFull: false, className: 'lld-problem' } : null)} title="Problem" tabs={LEFT_TABS} active={leftTab} onTab={setLeftTab}>
+    <Panel {...panelProps('problem')} {...(onLld ? { folded: false, isFull: false, className: 'lld-problem' } : null)} title="Problem" tabs={hldOn ? LEFT_TABS_HLD : LEFT_TABS} active={leftTab} onTab={setLeftTab}>
       <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={leftTab !== 'description'}>
         <h1 className="problem-title">
-          <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} />}{hldDone(progress.hldAccepted, progress.accepted, slug) && <HldMark />}
+          <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} />}{(hldDone(progress.hldAccepted, progress.accepted, slug) || (hldOn && hld.done)) && <HldMark />}
         </h1>
         <p className="chips">
           <DifficultyChip difficulty={problem.difficulty} />
@@ -783,10 +818,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-        <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} firstHld={Boolean(judge) && submission.list.rows.length === 0} />
+        {hldOn ? <HldResultTab hld={hld} signedIn={ws.signedIn} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={setSelection} /> : <ResultTab state={submission.state} signedIn={ws.signedIn} doc={ws.canvas} files={ws.files} onSelect={setSelection} onOpenFile={openFile} catalog={catalog} roles={roles} codeParts={lldCodeParts} firstHld={Boolean(judge) && submission.list.rows.length === 0} />}
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
-        <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />
+        {hldOn ? <HldSubmissionsTab hld={hld} signedIn={ws.signedIn} /> : <SubmissionsTab slug={slug} signedIn={ws.signedIn} list={submission.list} catalog={catalog} onRestore={restoreVersion} />}
       </div>
       {/* the footer stays in view under every tab: progress, share and whether the work is safe */}
       <div className="panel-foot">
@@ -807,17 +842,17 @@ const ProblemBody = ({ slug, data, catalog }) => {
         slug={slug}
         nav={nav}
         signedIn={ws.signedIn}
-        canRun={runReady({ opened: ws.phase === 'ready', judgeLoading: judgeQ.loading, seeding: seedMode.current !== 'off', canvas: ws.canvas, files: ws.files, kit })}
-        running={run.phase === 'loading' || run.phase === 'running'}
-        submitting={submission.pending}
-        onRun={doRun}
-        onSubmit={doSubmit}
+        canRun={runReady({ opened: ws.phase === 'ready', judgeLoading, seeding: seedMode.current !== 'off', canvas: ws.canvas, files: ws.files, kit })}
+        running={hldOn ? hld.run.phase === 'running' : run.phase === 'loading' || run.phase === 'running'}
+        submitting={hldOn ? hld.submitting : submission.pending}
+        onRun={hldOn ? doRunHld : doRun}
+        onSubmit={hldOn ? doSubmitHld : doSubmit}
         onSave={() => void ws.saveNow()}
         onUndo={undo}
         onRedo={redo}
         onList={() => setDrawer(true)}
         onResetLayout={lay.reset}
-        lld={lldOffered ? { screen: onLld ? 'lld' : 'hld', onGo: () => goLld(), onBack: () => chooseScreen('hld'), blocked: submitBlocked, note: lldNote } : null}
+        lld={hldOn ? { screen: 'hld', always: true, onGo: hld.goLld, onBack: () => {}, blocked: () => false, note: hld.note } : lldOffered ? { screen: onLld ? 'lld' : 'hld', onGo: () => goLld(), onBack: () => chooseScreen('hld'), blocked: submitBlocked, note: lldNote } : null}
       />
 
       <div className={`split ${narrow ? 'is-narrow' : ''}`} ref={splitRef} hidden={onLld} style={narrow ? undefined : { gridTemplateColumns: t.cols }}>
@@ -841,7 +876,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
           >
             <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={lldOffered ? false : tabs.active !== CANVAS}>
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading: judgeQ.loading, openFile, onRenamed, openLld: lldOffered ? goLld : null }} roles={roles} codeParts={lldCodeParts} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={hldOn ? NO_RUN : run} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, judgeLoading, openFile, onRenamed, openLld: lldOffered ? goLld : null, serves: hldOn ? hld.serves : null }} roles={roles} codeParts={lldCodeParts} seedFit={seedFit} wire={settings.wire} highlight={pathHi} />}
             </div>
             {!lldOffered && tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>

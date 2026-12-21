@@ -1,0 +1,278 @@
+// The new HLD judge's screens (22-HLD-JUDGE-PLAN.md H8 part 2): the result screen for a Run and a Submit, the words of a refused Submit, Go for LLD, the Submit calls
+// against a stubbed fetch, the Serves lists' storage and the starting canvas. The result screen is JSX, so it is loaded through Vite's server-side loader and drawn to
+// static HTML; its inputs are the real judge's results for the URL shortener's calibration drawings (the API checkout is needed, those cases skip without it).
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import react from '@vitejs/plugin-react'
+import { createServer } from 'vite'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import * as api from '../../src/api.js'
+import { bundleJudge } from '../../dev/judge-bundle.mjs'
+import { buildCatalog } from '../../src/canvas/catalog.js'
+import { callerFile, describeProblem } from '../../src/judge2/hld/describe.js'
+import { toDesign } from '../../src/judge2/hld/design.js'
+import { readServes, servesKey, writeServes } from '../../src/judge2/hld/servesStore.js'
+import { SUBMIT_LIMITS_TEXT, submitErrorText } from '../../src/judge2/hld/submitText.js'
+import { CHECKING, CHECK_FAILED, FINISH_FIRST, LLD_COMING, STAGES, countText, groupByStage, headroomText, lldNote, percent, stageStates, toneOf, whyOf } from '../../src/judge2/hld/view.js'
+import { kitDoc } from '../../src/problem/kit.js'
+import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
+
+const problemDir = path.join(API_DIR, 'content/problems2/url-shortener')
+let server
+let HldResult
+let judge
+let catalog
+let spec
+let bandResult
+
+before(async () => {
+  server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
+  ;({ HldResult } = await server.ssrLoadModule('/src/judge2/hld/HldResult.jsx'))
+  if (!hasApi) return
+  await bundleJudge({ dir: API_DIR })
+  judge = await import(pathToFileURL(path.resolve('src/judge2/hld/vendor/hld-judge.js')).href)
+  catalog = buildCatalog(JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8')))
+  spec = describeProblem(judge.parseYaml(readFileSync(path.join(problemDir, 'problem.yaml'), 'utf8'), 'problem.yaml'))
+  // the server's own banding, so the Submit view below is what the route sends
+  bandResult = createRequire(import.meta.url)(path.join(API_DIR, 'backend/judge2/hld/submit/band.js')).bandResult
+})
+after(async () => server && server.close())
+
+// A real Run of a calibration drawing, as the page would send it: the parts get the canvas's own ids (n1, n2, ...), so the judge's sentences name n-ids and the screen
+// must swap them for the reader's names; the canvas has the same parts, labelled the way a reader would
+const runOf = async (file) => {
+  const design = judge.parseYaml(readFileSync(path.join(problemDir, 'hld/designs', file), 'utf8'), file)
+  const id = new Map(design.parts.map((p, i) => [p.id, `n${i + 1}`]))
+  const parts = design.parts.map((p) => ({ ...p, id: id.get(p.id) }))
+  const arrows = design.arrows.map((a) => ({ from: id.get(a.from), to: id.get(a.to) }))
+  const result = await judge.runHld({
+    problemYaml: readFileSync(path.join(problemDir, 'problem.yaml'), 'utf8'),
+    hldYaml: readFileSync(path.join(problemDir, 'hld/hld.yaml'), 'utf8'),
+    visibleTestsYaml: readFileSync(path.join(problemDir, 'hld/tests.visible.yaml'), 'utf8'),
+    design: { parts, arrows },
+  })
+  const doc = { v: 1, nodes: parts.map((p, i) => ({ id: p.id, component: p.kind === 'client' ? 'client' : p.kind, pos: [i, 0, 0], label: p.name })), groups: [], edges: [] }
+  return { result, doc }
+}
+const html = (props) => renderToStaticMarkup(createElement(HldResult, { onSelect() {}, ...props }))
+
+// ---- the result screen ----
+
+// Intent: an accepted Run says so in the verdict colour, shows every stage, the exact busy figures labelled as estimates, and does not claim HLD is done
+test('an accepted Run shows the verdict, the stages and exact estimates', { skip: skipNoApi }, async () => {
+  const { result, doc } = await runOf('correct/cdn-sql-cache.yaml')
+  const h = html({ result, doc, catalog })
+  assert.match(h, /tone-ok/)
+  assert.match(h, />Design Accepted</)
+  assert.match(h, /Run for HLD: the visible tests/)
+  assert.match(h, /Nothing was saved/)
+  assert.match(h, /Estimates from the judge&#x27;s model/)
+  assert.match(h, /12 %/, 'the exact busy share of a server group')
+  assert.match(h, /Submit for HLD to run the hidden ones/)
+  assert.doesNotMatch(h, /HLD is done\./)
+  for (const [, title] of STAGES) assert.match(h, new RegExp(`${title} <span`))
+  assert.match(h, /37 ms against the 100 ms target/)
+})
+
+// Intent: a failed Run names the failing test and why, in the reader's own part names (not the canvas ids), and the part is a button that selects it
+test('a failed Run says why, with the parts by their names', { skip: skipNoApi }, async () => {
+  const { result, doc } = await runOf('wrong/one-cache-node.yaml')
+  const h = html({ result, doc, catalog })
+  assert.match(h, /tone-warn/)
+  assert.match(h, />Not Fault Tolerant</)
+  assert.match(h, /t-failed/)
+  assert.match(h, /Failed: One unit down, A part dies at the peak\./)
+  assert.match(h, /Losing all of Link cache: Link cache is 100000 % busy/, 'the judge says n-ids; the screen says the reader\'s names')
+  assert.doesNotMatch(h, /\bn\d+\b/, 'no canvas id is left in the text')
+  assert.match(h, /<button type="button" class="loc">Link cache<\/button>/, 'the part table names the cache by its canvas label and selects it')
+})
+
+// Intent: a drawing the judge cannot accept lists every problem under "To fix", once (the shape tests do not repeat it), with a button to the part
+test('a Design Error lists what to fix once', { skip: skipNoApi }, async () => {
+  const { result, doc } = await runOf('wrong/marketing-no-arrow.yaml')
+  const h = html({ result, doc, catalog })
+  assert.match(h, /tone-bad/)
+  assert.match(h, /data-testid="hld2-errors"/)
+  assert.match(h, /Marketing tool has no arrow going out of it/)
+  assert.equal((h.match(/has no arrow going out of it, so its requests go nowhere/g) || []).length, 1, 'said once')
+  assert.match(h, /<button type="button" class="loc">/, 'the part is a button')
+  assert.doesNotMatch(h, /At the peak/, 'a drawing that failed to load has no numbers')
+})
+
+// Intent: a Submit shows bands and never the exact figures, says it was saved and that every test ran, and marks the hidden tests
+test('a Submit shows bands, not figures, and says its hidden tests are hidden', { skip: skipNoApi }, async () => {
+  const { result, doc } = await runOf('correct/cdn-sql-cache.yaml')
+  const submitted = bandResult({
+    ...result,
+    mode: 'submit',
+    complete: true,
+    tests: [...result.tests, { id: 'H-G08', title: 'Rush hour', layer: 'generic', shown: 'hidden', stage: 'rush', status: 'pass', verdict: null, summary: 'Rush hour: passed.', details: null }],
+  })
+  const h = html({ result: submitted, submitted: true, doc, catalog })
+  assert.match(h, /Submit for HLD: every test/)
+  assert.match(h, /under 70 %/)
+  assert.doesNotMatch(h, /12 %/, 'no exact busy share')
+  assert.doesNotMatch(h, / ms against /, 'no measured time')
+  assert.match(h, /within the target of 100 ms/)
+  assert.match(h, /Rush hour<\/?[^>]*>?[\s\S]*\(hidden\)/)
+  assert.match(h, /The design passed every test\. HLD is done\./)
+  assert.match(h, /tests passed/)
+  assert.doesNotMatch(h, /visible tests passed/)
+})
+
+// ---- the pure rules ----
+
+// Intent: a stage that failed is marked even when an earlier stage decided the verdict, a stage with nothing run is "not run"
+test('stage states come from the tests, not from the verdict', () => {
+  const r = { tests: [{ stage: 'shape', status: 'pass' }, { stage: 'load', status: 'fail' }, { stage: 'load', status: 'pass' }, { stage: 'chaos', status: 'skip' }] }
+  const s = stageStates(r)
+  assert.equal(s.get('shape'), 'pass')
+  assert.equal(s.get('load'), 'fail')
+  assert.equal(s.get('chaos'), 'none')
+  assert.equal(s.get('rush'), 'none')
+})
+
+test('the count leaves out skipped tests and says visible for a Run only', () => {
+  const r = { tests: [{ status: 'pass' }, { status: 'pass' }, { status: 'fail' }, { status: 'skip' }] }
+  assert.equal(countText(r, false), '2 of 3 visible tests passed')
+  assert.equal(countText(r, true), '2 of 3 tests passed')
+  assert.equal(countText({ tests: [] }, false), '')
+})
+
+test('a test says why only when it did not pass, in the judge\'s own words first', () => {
+  assert.equal(whyOf({ status: 'pass', summary: 'x: passed.' }), '')
+  assert.equal(whyOf({ status: 'fail', summary: 'T: failed. Short.', details: { text: 'Long, with numbers.' } }), 'Long, with numbers.')
+  assert.equal(whyOf({ status: 'fail', summary: 'T: failed. Safe words.', details: null }), 'T: failed. Safe words.')
+  assert.equal(whyOf({ status: 'skip', summary: 'T: skipped. Not run.' }), 'T: skipped. Not run.')
+})
+
+test('tests group by stage in the judge\'s order, and a percentage never prints thousands', () => {
+  const g = groupByStage({ tests: [{ id: 'a', stage: 'chaos' }, { id: 'b', stage: 'shape' }, { id: 'c', stage: 'shape' }] })
+  assert.deepEqual(g.map((x) => [x.id, x.tests.length]), [['shape', 2], ['chaos', 1]])
+  assert.equal(percent(0.1155), '12 %')
+  assert.equal(percent(1000), 'over 999 %')
+})
+
+test('every verdict has a tone, and the headroom line is only for a result that has the numbers', () => {
+  assert.deepEqual(['design_accepted', 'design_error', 'doesnt_scale', 'not_fault_tolerant'].map((verdict) => toneOf({ verdict })), ['ok', 'bad', 'warn', 'warn'])
+  assert.equal(toneOf({ verdict: 'other' }), 'neutral')
+  assert.equal(headroomText({ tests: [] }), '')
+  assert.match(headroomText({ tests: [{ id: 'H-G09', details: { data: { breakingMultiplier: 8.653846154, required: 2 } } }] }), /about 8\.7 × the peak; the problem asks for 2 ×/)
+})
+
+// ---- Go for LLD (D2) ----
+
+// Intent: before a passed Submit for HLD it says "Finish the HLD first", also signed out and while nothing was read; after a pass it says LLD is coming; a slow or failed
+// read never claims either
+test('Go for LLD says to finish the HLD until a Submit has passed', () => {
+  assert.match(FINISH_FIRST, /^Finish the HLD first/)
+  assert.equal(lldNote({ state: 'idle' }), FINISH_FIRST)
+  assert.equal(lldNote({ state: 'ready', hldDone: false }), FINISH_FIRST)
+  assert.equal(lldNote({ state: 'ready', hldDone: true }), LLD_COMING)
+  assert.equal(lldNote({ state: 'loading' }), CHECKING)
+  assert.equal(lldNote({ state: 'error' }), CHECK_FAILED)
+})
+
+// ---- Submit, against a stubbed fetch ----
+
+const stubFetch = (status, body, headers = {}) => {
+  const calls = []
+  api.configure({
+    fetch: async (url, init) => {
+      calls.push({ url, init })
+      return { status, statusText: 'x', json: async () => body, headers: { get: (k) => headers[k] ?? null } }
+    },
+  })
+  return calls
+}
+
+// Intent: Submit sends the drawing (not a saved workspace) as JSON with the cookie, to the route the API serves, and Go for LLD reads the newest from the sibling route
+test('Submit for HLD posts the drawing to its own route and the newest is read from /latest', async () => {
+  const design = { parts: [{ id: 'a', kind: 'client', caller: 'customer' }], arrows: [] }
+  let calls = stubFetch(200, { submission: { id: '1', passed: true }, hldDone: true, result: { verdict: 'design_accepted' } })
+  const res = await api.postHldSubmission('url-shortener', design)
+  assert.equal(res.hldDone, true)
+  assert.equal(calls[0].url, '/v1/me/problems/url-shortener/hld/submissions')
+  assert.equal(calls[0].init.method, 'POST')
+  assert.equal(calls[0].init.credentials, 'include')
+  assert.deepEqual(JSON.parse(calls[0].init.body), { design })
+  calls = stubFetch(200, { hldDone: false, submission: null, result: null })
+  const latest = await api.getHldLatest('url-shortener')
+  assert.equal(calls[0].url, '/v1/me/problems/url-shortener/hld/submissions/latest')
+  assert.equal(calls[0].init.method, 'GET')
+  assert.equal(latest.hldDone, false)
+  api.configure({ fetch: (...a) => globalThis.fetch(...a) })
+})
+
+// Intent: every answer the Submit route can give has its own plain sentence, and the limits are named
+test('each refusal of Submit for HLD is said plainly', async () => {
+  const text = async (status, body, headers) => {
+    stubFetch(status, body, headers)
+    try {
+      await api.postHldSubmission('p', {})
+    } catch (err) {
+      return submitErrorText(err)
+    }
+    return null
+  }
+  assert.match(await text(429, { error: 'submission_pending' }, { 'Retry-After': '2' }), /still being judged.*Try again in 2 seconds/)
+  const limit = await text(429, { error: 'too_many_requests' }, { 'Retry-After': '31' })
+  assert.match(limit, /Too many Submits/)
+  assert.ok(limit.includes(SUBMIT_LIMITS_TEXT))
+  assert.match(limit, /10 a minute and 100 a day/)
+  assert.match(limit, /31 seconds/)
+  assert.match(await text(503, { error: 'judge_busy' }, { 'Retry-After': '5' }), /judge is busy.*5 seconds.*Nothing was submitted/)
+  assert.match(await text(500, { error: 'judge_error' }), /could not finish.*did not count against your limits/)
+  assert.match(await text(401, { error: 'Unauthorized' }), /Sign in again/)
+  assert.match(await text(400, { error: 'design must be an object with parts and arrows' }), /did not accept this drawing: design must be an object/)
+  assert.match(await text(404, { error: 'Problem not found' }), /not available for this problem/)
+  assert.match(submitErrorText({ status: 0, error: 'x' }), /Could not reach the server, so nothing was submitted/)
+  api.configure({ fetch: (...a) => globalThis.fetch(...a) })
+})
+
+// ---- the Serves lists' storage ----
+
+// Intent: a list is kept per problem and account, read back as written, and pruned to the parts that are still on the canvas
+test('Serves lists are kept per account and problem and pruned to live parts', () => {
+  const mem = new Map()
+  const storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) }
+  assert.equal(writeServes(storage, 'p', 'u1', { n1: ['GET /a'], gone: ['GET /a'] }, new Set(['n1'])), true)
+  assert.deepEqual(readServes(storage, 'p', 'u1'), { n1: ['GET /a'] })
+  assert.deepEqual(readServes(storage, 'p', 'u2'), {}, 'another account')
+  assert.deepEqual(readServes(storage, 'q', 'u1'), {}, 'another problem')
+  assert.notEqual(servesKey('p', null), servesKey('p', 'u1'))
+  writeServes(storage, 'p', 'u1', { gone: [] }, new Set(['n1']))
+  assert.equal(mem.size, 0, 'nothing left behind')
+})
+
+// Intent: storage that throws, or holds junk, never breaks the card: the reader just starts from the filled-in lists
+test('Serves storage survives a blocked or corrupt store', () => {
+  const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('full') }, removeItem() { throw new Error('blocked') } }
+  assert.deepEqual(readServes(blocked, 'p', 'u'), {})
+  assert.equal(writeServes(blocked, 'p', 'u', { n1: [] }, new Set(['n1'])), false)
+  const junk = { getItem: () => '{"n1": "not a list", "n2": [1], "n3": ["GET /a", "GET /a"]}' }
+  assert.deepEqual(readServes(junk, 'p', 'u'), { n3: ['GET /a'] })
+  assert.deepEqual(readServes({ getItem: () => 'not json' }, 'p', 'u'), {})
+})
+
+// ---- the starting canvas ----
+
+// Intent: the problem opens with its callers only, one Client per caller of the description, each set to that caller's id (A problem opens with its callers only, 2026-12-19)
+test('the starting canvas has one client per caller of the description', { skip: skipNoApi }, () => {
+  const file = callerFile(spec)
+  assert.deepEqual(file.clients, [{ id: 'customer', title: "Customer's phone" }, { id: 'marketing', title: 'Marketing tool' }])
+  const doc = kitDoc(file, catalog)
+  assert.deepEqual(doc.nodes.map((n) => [n.component, n.app]), [['client', 'customer'], ['client', 'marketing']])
+  assert.equal(doc.edges.length, 0)
+  // the stand-in must never make the old code screen offer itself, and must hide the old per-client traffic settings
+  assert.ok(file.functions.every((f) => !f.http))
+  assert.equal(typeof file.traffic, 'object')
+  // and the starting canvas is judgeable: the judge reads it and names what is missing instead of failing
+  const out = toDesign(doc, catalog, { endpoints: spec.endpoints })
+  assert.deepEqual(out.parts, [{ id: 'n1', kind: 'client', caller: 'customer' }, { id: 'n2', kind: 'client', caller: 'marketing' }])
+})

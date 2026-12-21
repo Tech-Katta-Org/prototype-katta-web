@@ -21,3 +21,21 @@ export const loadHldProblem = (slug) => {
   }))
   return loaded.get(slug)
 }
+
+// loadHldRunner: what Run for HLD needs, from the same two generated modules as the description. Why a memo per slug and the judge imported here, not at the top
+// of the page: the judge chunk (about 550 KB) is fetched on the first Run only, and a reader who never runs never pays for it; the files are the three public texts
+// of the problem (never the hidden tests, which the bundle does not contain). A failed load is forgotten so the next Run really retries.
+const runners = new Map()
+export const loadHldRunner = (slug) => {
+  if (!runners.has(slug)) {
+    runners.set(slug, Promise.all([import('./vendor/problems.js'), import('./vendor/hld-judge.js')]).then(([data, judge]) => {
+      const files = data.default[slug]
+      if (!files) throw new Error(`no problems2 folder for ${slug}`)
+      return { runHld: judge.runHld, files: { problemYaml: files.problemYaml, hldYaml: files.hldYaml, visibleTestsYaml: files.visibleTestsYaml } }
+    }).catch((err) => {
+      runners.delete(slug)
+      throw err
+    }))
+  }
+  return runners.get(slug)
+}
