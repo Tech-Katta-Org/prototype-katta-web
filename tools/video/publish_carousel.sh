@@ -316,20 +316,17 @@ create_parent() {
 # The irreversible part, only reached with --publish: publish, read back the permalink, post the first comment,
 # log. The log is written before a comment failure is reported, so a live post is never left unrecorded.
 publish_and_comment() {
-  local out media info permalink comment_ok=1
+  local out media info permalink
   out="$(graph_post "$IG_USER_ID/media_publish" "creation_id=$PARENT")"
   media="$(json_get "$out" id)"
   [ -n "$media" ] || die "media_publish returned no id: ${out:0:300}"
   info="$(graph_get "$media?fields=permalink,media_product_type,timestamp")"
   permalink="$(json_get "$info" permalink)"
   echo "published: $permalink (media id $media, type $(json_get "$info" media_product_type))"
-  graph_post "$media/comments" "message=$COMMENT" >/dev/null || comment_ok=0
+  # No automated first comment: the owner banned automated comments on 2026-12-17 after Meta
+  # flagged the account, and the reel script already dropped it. POST.md's line is kept as a note only.
   log_published "$permalink" "$media"
-  if [ "$comment_ok" = 1 ]; then
-    echo "first comment posted; logged to $PUBLISHED_LOG"
-  else
-    warn_late "post is live but the first comment failed; post it manually"
-  fi
+  echo "logged to $PUBLISHED_LOG (no first comment, by owner rule)"
 }
 
 main() {
