@@ -1,5 +1,5 @@
 // The new HLD judge's screens (22-HLD-JUDGE-PLAN.md H8 part 2): the result screen for a Run and a Submit, the words of a refused Submit, Go for LLD, the Submit calls
-// against a stubbed fetch, the Serves lists' storage and the starting canvas. The result screen is JSX, so it is loaded through Vite's server-side loader and drawn to
+// against a stubbed fetch, the one-time move of the old Serves lists and the starting canvas. The result screen is JSX, so it is loaded through Vite's server-side loader and drawn to
 // static HTML; its inputs are the real judge's results for the URL shortener's calibration drawings (the API checkout is needed, those cases skip without it).
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,7 +16,7 @@ import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { callerFile, describeProblem } from '../../src/judge2/hld/describe.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
-import { readServes, servesKey, writeServes } from '../../src/judge2/hld/servesStore.js'
+import { clearServes, migrateServes, readServes, servesKey } from '../../src/judge2/hld/servesStore.js'
 import { SUBMIT_LIMITS_TEXT, submitErrorText } from '../../src/judge2/hld/submitText.js'
 import { CHECKING, CHECK_FAILED, FINISH_FIRST, LLD_COMING, STAGES, countText, groupByStage, headroomText, lldNote, percent, stageStates, toneOf, whyOf } from '../../src/judge2/hld/view.js'
 import { kitDoc } from '../../src/problem/kit.js'
@@ -235,29 +235,90 @@ test('each refusal of Submit for HLD is said plainly', async () => {
   api.configure({ fetch: (...a) => globalThis.fetch(...a) })
 })
 
-// ---- the Serves lists' storage ----
+// ---- the Serves lists' one-time move off this browser ----
 
-// Intent: a list is kept per problem and account, read back as written, and pruned to the parts that are still on the canvas
-test('Serves lists are kept per account and problem and pruned to live parts', () => {
+// A catalog with a server, a function, a worker and a database, which is all the move looks at (the real list has the same blocks)
+const moveCat = buildCatalog({
+  categories: [{ id: 'x', title: 'X' }],
+  providers: [{ id: 'aws', title: 'AWS' }],
+  components: [
+    { id: 'server', title: 'Server', category: 'x', provider: null, block: null, role: 'compute', props: [] },
+    { id: 'function', title: 'Function', category: 'x', provider: null, block: null, role: 'compute', props: [] },
+    { id: 'worker', title: 'Worker', category: 'x', provider: null, block: null, role: 'compute', props: [] },
+    { id: 'sql-database', title: 'SQL database', category: 'x', provider: null, block: null, role: 'store', props: [] },
+    { id: 'aws.ec2', title: 'EC2', category: 'x', provider: 'aws', block: 'server', props: undefined },
+  ],
+})
+const memStorage = () => {
   const mem = new Map()
-  const storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) }
-  assert.equal(writeServes(storage, 'p', 'u1', { n1: ['GET /a'], gone: ['GET /a'] }, new Set(['n1'])), true)
-  assert.deepEqual(readServes(storage, 'p', 'u1'), { n1: ['GET /a'] })
-  assert.deepEqual(readServes(storage, 'p', 'u2'), {}, 'another account')
-  assert.deepEqual(readServes(storage, 'q', 'u1'), {}, 'another problem')
-  assert.notEqual(servesKey('p', null), servesKey('p', 'u1'))
-  writeServes(storage, 'p', 'u1', { gone: [] }, new Set(['n1']))
-  assert.equal(mem.size, 0, 'nothing left behind')
+  return { mem, getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) }
+}
+const moveDoc = () => ({
+  v: 1,
+  nodes: [['s1', 'server'], ['f1', 'function'], ['w1', 'worker'], ['db', 'sql-database'], ['e1', 'aws.ec2'], ['x1', 'no-such-part']].map(([id, component]) => ({ id, component, pos: [0, 0, 0] })),
+  groups: [],
+  edges: [],
 })
 
-// Intent: storage that throws, or holds junk, never breaks the card: the reader just starts from the filled-in lists
+// Intent: an older visit's lists are read back as written, per problem and per account, and clearing removes only that key
+test('an older Serves list is read per account and problem, and cleared once moved', () => {
+  const storage = memStorage()
+  const key = servesKey('p', 'u1')
+  storage.setItem(key, JSON.stringify({ n1: ['GET /a'], n2: [] }))
+  assert.deepEqual(readServes(storage, 'p', 'u1'), { n1: ['GET /a'], n2: [] })
+  assert.deepEqual(readServes(storage, 'p', 'u2'), {}, 'another account')
+  assert.deepEqual(readServes(storage, 'q', 'u1'), {}, 'another problem')
+  assert.notEqual(servesKey('p', null), servesKey('p', 'u1'), 'the signed-out draft has its own key')
+  storage.setItem(servesKey('p', 'u2'), '{}')
+  assert.equal(clearServes(storage, 'p', 'u1'), true)
+  assert.deepEqual([...storage.mem.keys()], [servesKey('p', 'u2')], 'only this account and problem is cleared')
+  assert.deepEqual(readServes(storage, 'p', 'u1'), {})
+})
+
+// Intent: storage that throws, or holds junk, never breaks the page: there is just nothing to move (and clearing says it could not)
 test('Serves storage survives a blocked or corrupt store', () => {
   const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('full') }, removeItem() { throw new Error('blocked') } }
   assert.deepEqual(readServes(blocked, 'p', 'u'), {})
-  assert.equal(writeServes(blocked, 'p', 'u', { n1: [] }, new Set(['n1'])), false)
+  assert.equal(clearServes(blocked, 'p', 'u'), false)
   const junk = { getItem: () => '{"n1": "not a list", "n2": [1], "n3": ["GET /a", "GET /a"]}' }
   assert.deepEqual(readServes(junk, 'p', 'u'), { n3: ['GET /a'] })
   assert.deepEqual(readServes({ getItem: () => 'not json' }, 'p', 'u'), {})
+  assert.deepEqual(readServes({ getItem: () => '[1]' }, 'p', 'u'), {})
+})
+
+// Intent: the old lists land on the servers and functions that have them, an empty list included; nothing else is touched, and the input document is not changed
+test('migrateServes puts the old lists on servers and functions, empty lists too', () => {
+  const doc = moveDoc()
+  const out = migrateServes(doc, moveCat, { s1: ['GET /a'], f1: [], e1: ['POST /b'], w1: ['GET /a'], db: ['GET /a'], x1: ['GET /a'], gone: ['GET /a'] })
+  const by = Object.fromEntries(out.nodes.map((n) => [n.id, n.serves]))
+  assert.deepEqual(by, { s1: ['GET /a'], f1: [], w1: undefined, db: undefined, e1: ['POST /b'], x1: undefined })
+  assert.equal(out.nodes.find((n) => n.id === 'w1'), doc.nodes[2], 'a part that gets nothing is the same object')
+  assert.equal(doc.nodes[0].serves, undefined, 'the old document is untouched')
+  assert.equal(out.groups, doc.groups)
+  assert.equal(out.edges, doc.edges)
+  assert.deepEqual(migrateServes(doc, moveCat, { s1: ['GET /a'] }).nodes[0].serves, ['GET /a'])
+})
+
+// Intent: a list the node already has is newer than the browser's copy, so a second move (storage refused to clear, or a second device) never overwrites it
+test('migrateServes never overwrites a list the part already has', () => {
+  const doc = moveDoc()
+  doc.nodes[0] = { ...doc.nodes[0], serves: ['POST /new'] }
+  doc.nodes[1] = { ...doc.nodes[1], serves: [] }
+  const out = migrateServes(doc, moveCat, { s1: ['GET /old'], f1: ['GET /old'] })
+  assert.equal(out, doc, 'nothing moved, so the very same document comes back and the page records no edit')
+  const again = migrateServes(migrateServes(moveDoc(), moveCat, { s1: ['GET /a'] }), moveCat, { s1: ['GET /other'] })
+  assert.deepEqual(again.nodes[0].serves, ['GET /a'], 'moving twice keeps the first')
+})
+
+// Intent: with nothing to move, the same document comes back (no edit, no autosave), and the moved list is its own copy, not the map's array
+test('migrateServes returns the same document when nothing moves', () => {
+  const doc = moveDoc()
+  assert.equal(migrateServes(doc, moveCat, {}), doc)
+  assert.equal(migrateServes(doc, moveCat, { db: ['GET /a'], gone: ['GET /a'] }), doc)
+  const map = { s1: ['GET /a'] }
+  const out = migrateServes(doc, moveCat, map)
+  assert.notEqual(out.nodes[0].serves, map.s1)
+  assert.equal(migrateServes({ ...doc, nodes: [] }, moveCat, map).nodes.length, 0)
 })
 
 // ---- the starting canvas ----

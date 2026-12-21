@@ -81,3 +81,34 @@ test('a view change is not an undo step', () => {
   assert.equal(isEdit(d, setView(d, VIEW).doc), false)
   assert.equal(isEdit(d, moveNode(addNode(d, 'server', [0, 0]).doc, 'n1', [1, 1]).doc), true)
 })
+
+// why: the one-time move of the Serves lists must not touch a canvas whose load has not finished (in the render where the problem or account changed, the new ctx already exists
+// and takes edits, but it holds the local copy and the server's is not in yet); the updater must not even be called, or the caller would think the change ran
+test('a whenLoaded change does nothing until the ctx has loaded, and its updater is not called', () => {
+  const w = workspace()
+  let called = 0
+  const move = (d) => { called += 1; return addNode(d, 'server', [0, 0]).doc }
+  assert.equal(applyCanvasEdit(w.ctx, move, { whenLoaded: true }), null)
+  assert.equal(called, 0)
+  assert.equal(w.ctx.edited.canvas, false)
+  assert.equal(w.ctx.persisted, 0)
+  assert.equal(w.ctx.canvas.nodes.length, 0)
+})
+
+// why: once loaded the move must be a real change (dirty, drafted, saved) or the lists would be lost when the browser's copy is cleared; whenLoaded is not quiet
+test('a whenLoaded change on a loaded ctx is an edit and is saved', async () => {
+  const w = workspace()
+  w.ctx.loaded = true
+  const next = applyCanvasEdit(w.ctx, (d) => addNode(d, 'server', [0, 0]).doc, { whenLoaded: true })
+  assert.equal(next, w.ctx.canvas)
+  assert.equal(w.ctx.edited.canvas, true)
+  assert.equal(w.ctx.persisted, 1)
+  await w.advance(3000)
+  assert.equal(w.sent.length, 1)
+})
+
+// why: an ordinary edit (no whenLoaded) keeps working on a ctx that has no `loaded` flag, as every caller and test before this one does
+test('an ordinary edit does not need the loaded flag', () => {
+  const w = workspace()
+  assert.notEqual(applyCanvasEdit(w.ctx, (d) => addNode(d, 'server', [0, 0]).doc), null)
+})

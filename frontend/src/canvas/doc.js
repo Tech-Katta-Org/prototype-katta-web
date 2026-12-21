@@ -23,6 +23,12 @@ export const LIMITS = {
 // runs toSaveable output through the same patterns
 export const FILE_PATH_REGEX = /^[a-z][a-z0-9_]{0,40}(\/[a-z][a-z0-9_]{0,40})?\.py$/
 export const APP_REGEX = /^[a-z][a-z0-9_]{0,31}$/
+// The HLD judge's Serves list (backend/models/Canvas.js ENDPOINT_KEY_REGEX and its bounds), repeated like the two above; a test runs toSaveable output through the real validator
+export const ENDPOINT_KEY_REGEX = /^(GET|POST|PUT|PATCH|DELETE) \/[A-Za-z0-9_./{}-]*$/
+export const SERVES_MAX = 32
+export const SERVES_KEY_MAX = 120
+// The two blocks whose code ends a request, the only parts the server accepts a Serves list on (the judge's `route: code`)
+const SERVES_BLOCKS = ['server', 'function']
 export const GROUP_KINDS = ['region', 'zone', 'network', 'subnet', 'group']
 export const ID_REGEX = /^[A-Za-z0-9_-]{1,32}$/
 
@@ -212,6 +218,14 @@ export const setNodeApp = (doc, id, app) => {
   return { doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? withoutKey(n, 'app', app) : n)) } }
 }
 
+// Sets which endpoints a server or function answers (the HLD judge's Serves list), kept on the node so it is saved and synced with the canvas. null clears it, which
+// puts the part back on the starting list the page fills in from the arrows. Why an empty list is kept as it is: "serves nothing" is a real answer, not "unset".
+// Why no block check here: toSaveable drops it on any other part, as it does a file or an app, so the editor never has to know which parts may have one.
+export const setNodeServes = (doc, id, list) => {
+  if (list !== null && (!Array.isArray(list) || list.some((k) => typeof k !== 'string'))) return fail(doc, 'A Serves list is a list of endpoints.')
+  return { doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? withoutKey(n, 'serves', list === null ? null : [...list]) : n)) } }
+}
+
 export const setNodeParent = (doc, id, parent) => {
   if (parent && !groupById(doc, parent)) return fail(doc, 'That group does not exist.')
   return { doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? withParent(n, parent) : n)) } }
@@ -365,6 +379,12 @@ export const toSaveable = (doc, catalog) => {
     // that has none, or an app on a non-client, would make the whole canvas a 400)
     if (typeof n.file === 'string' && FILE_PATH_REGEX.test(n.file) && catalog.fileKind && catalog.fileKind(n.component)) out.file = n.file
     if (typeof n.app === 'string' && APP_REGEX.test(n.app) && catalog.blockOf && catalog.blockOf(n.component) === 'client') out.app = n.app
+    // the HLD judge's Serves list, last in the server's key order; only on a server or function (the server refuses it elsewhere), and cut to what the server
+    // accepts (valid, distinct, at most 32), so a stale or hand-edited list loses its bad entries instead of making the whole canvas a 400
+    if (Array.isArray(n.serves) && catalog.blockOf && SERVES_BLOCKS.includes(catalog.blockOf(n.component))) {
+      // an empty list is kept: it says "this part serves nothing", which must not fall back to the starting list
+      out.serves = [...new Set(n.serves.filter((k) => typeof k === 'string' && k.length <= SERVES_KEY_MAX && ENDPOINT_KEY_REGEX.test(k)))].slice(0, SERVES_MAX)
+    }
     nodes.push(out)
   }
 

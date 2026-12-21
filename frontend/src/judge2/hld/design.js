@@ -11,8 +11,8 @@ export const FRONT_BLOCKS = Object.freeze(['dns', 'waf', 'load-balancer', 'api-g
 
 // Why this table: the canvas names a part's settings by what the part does ("instances"), the judge names the sizes it counts ("copies", "nodes", "shards",
 // "replicas"). Each row says which setting of which block is which size, and only sizes the kind really reads are listed, because the judge warns about a size
-// that has no effect. Settings that are not on the canvas yet (a load balancer's `nodes`, a CDN's or a function's `copies`) are listed all the same: a part without
-// that setting simply has no size (the judge reads 1), and the day the component list gains it the size flows through with no change here.
+// that has no effect. The component list carries every setting named here (since api #146 also a load balancer's `nodes`, and a CDN's and a function's `copies`), so a
+// part always has its size, from the reader's setting or the setting's default; a setting a catalog does not have (an older list) gives no size and the judge reads 1.
 export const SIZE_PROPS = Object.freeze({
   server: { instances: 'copies' },
   worker: { instances: 'copies' },
@@ -121,10 +121,10 @@ export const defaultServes = (doc, catalog, endpoints) => {
   return out
 }
 
-// The judge's input for the canvas. `serves` is the reader's own lists (nodeId -> endpoint keys); a code part without an entry gets the starting list above, and an
-// entry (even an empty one) always wins, so a reader who unticks everything really serves nothing. `endpoints` is [{ key, calledById }] from the problem.
-// `starting` is defaultServes' answer when the caller already has it (the page needs it for the cards too), so the walk is made once per edit, not twice.
-export const toDesign = (doc, catalog, { serves = {}, endpoints = [], starting: given = null } = {}) => {
+// The judge's input for the canvas. A server's or function's own Serves list is `node.serves` (it is saved with the canvas); a code part without one gets the starting
+// list above, and an own list (even an empty one) always wins, so a reader who unticks everything really serves nothing. `endpoints` is [{ key, calledById }] from the
+// problem. `starting` is defaultServes' answer when the caller already has it (the page needs it for the cards too), so the walk is made once per edit, not twice.
+export const toDesign = (doc, catalog, { endpoints = [], starting: given = null } = {}) => {
   const groupById = new Map(doc.groups.map((g) => [g.id, g]))
   const zones = zoneNames(doc.groups)
   const known = new Set(endpoints.map((e) => e.key))
@@ -146,7 +146,7 @@ export const toDesign = (doc, catalog, { serves = {}, endpoints = [], starting: 
     const sizes = sizesOf(n, block, catalog)
     if (sizes) part.sizes = sizes
     if (CODE_BLOCKS.includes(block)) {
-      const list = Object.hasOwn(serves, n.id) ? serves[n.id] : starting.get(n.id) || []
+      const list = Array.isArray(n.serves) ? n.serves : starting.get(n.id) || []
       part.serves = known.size ? list.filter((k) => known.has(k)) : [...list]
     }
     parts.push(part)
