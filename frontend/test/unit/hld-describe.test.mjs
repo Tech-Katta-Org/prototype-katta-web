@@ -149,7 +149,7 @@ test('the URL shortener description shows both endpoints in full', { skip: skipN
   const spec = await load.loadHldProblem('url-shortener')
   assert.equal(spec.slug, 'url-shortener')
   const html = renderToStaticMarkup(createElement(ProblemDescription, { spec }))
-  for (const want of ['Zotato', 'Customer&#x27;s phone', 'Marketing tool', 'GET /links/{code}', 'POST /links', '4,000 requests a second', '3,960 a second', '100 ms', '410', 'gone', 'not_found', 'alias_taken',
+  for (const want of ['Uber Eats', 'Customer&#x27;s phone', 'Marketing tool', 'GET /links/{code}', 'POST /links', '4,000 requests a second', '3,960 a second', '100 ms', '410', 'gone', 'not_found', 'alias_taken',
     'expires_in_days', '1 to 365', 'GET /links/abc123', '&quot;url&quot;: &quot;https://zotato.example/offers/flash-sale&quot;', 'Yes: a retried request gives the same answer', 'No: a retried request may do its work a second time', 'Rules']) {
     assert.ok(html.includes(want), `missing "${want}"`)
   }
