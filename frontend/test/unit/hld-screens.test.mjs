@@ -63,12 +63,75 @@ const html = (props) => renderToStaticMarkup(createElement(HldResult, { onSelect
 
 // ---- the result screen ----
 
+// Intent: a result kept while the reader edits names its parts as they were sent. Deleting one must not show its id or renumber the others, and only parts still on
+// the canvas are buttons (an id given to a new part of another kind is not the old part)
+test('a kept result is named from the canvas it was sent with, in the Run, Submit and stored views', { skip: skipNoApi }, async () => {
+  const { HldRunPane, HldResultTab } = await server.ssrLoadModule('/src/judge2/hld/HldPanes.jsx')
+  const { result, doc } = await runOf('correct/cdn-sql-cache.yaml')
+  const node = (id, component) => ({ id, component, pos: [0, 0, 0] })
+  // two unnamed servers, so their names are numbered
+  const servers = doc.nodes.filter((n) => n.component === 'server').map((n) => n.id)
+  assert.ok(servers.length >= 2, 'the drawing has two servers')
+  const sent = { ...doc, nodes: doc.nodes.map((n) => (servers.includes(n.id) ? node(n.id, 'server') : n)) }
+  const live = { ...sent, nodes: sent.nodes.filter((n) => n.id !== servers[0]) }
+  const reused = { ...live, nodes: [...live.nodes, node(servers[0], 'cache')] }
+  const check = (h) => {
+    assert.match(h, />App server 1</)
+    assert.match(h, />App server 2</)
+    assert.doesNotMatch(h, /<button type="button" class="loc">App server 1</, 'the deleted part is not a link')
+    assert.match(h, /<button type="button" class="loc">App server 2</)
+  }
+  const props = { catalog, onSelect() {} }
+  for (const now of [live, reused]) check(renderToStaticMarkup(createElement(HldRunPane, { ...props, run: { phase: 'done', result, doc: sent }, doc: now })))
+  const banded = bandResult(result)
+  check(renderToStaticMarkup(createElement(HldResultTab, { ...props, signedIn: true, doc: live, hld: { submit: { phase: 'done', result: banded, doc: sent } } })))
+  const stored = { submit: { phase: 'idle' }, latest: { state: 'ready', result: banded }, latestDoc: sent }
+  check(renderToStaticMarkup(createElement(HldResultTab, { ...props, signedIn: true, doc: live, hld: stored })))
+  // a stored result first read after the part was gone has no name to keep: it says what the part was, not its id
+  const after = renderToStaticMarkup(createElement(HldResultTab, { ...props, signedIn: true, doc: live, hld: { ...stored, latestDoc: live } }))
+  assert.match(after, />App server \(removed\)</)
+  assert.doesNotMatch(after, new RegExp(`>${servers[0]}<`))
+})
+
+// Intent: a part link pressed while Connect is on must end the tool, or the link pans nothing now and the camera jumps when the tool is left
+test('a new part link switches the Connect tool back to select, once', async () => {
+  const { useTool } = await server.ssrLoadModule('/src/problem/useTool.js')
+  const { useState } = await import('react')
+  const seen = []
+  // one server render plays the steps: choose Connect, then a link arrives, then Connect is chosen again with the same link still held
+  const Steps = () => {
+    const [step, setStep] = useState(0)
+    const [focus, setFocus] = useState(null)
+    const [tool, setTool] = useTool(focus)
+    if (step === 0) {
+      setTool('connect')
+      setStep(1)
+    } else if (step === 1 && tool === 'connect') {
+      seen.push(tool)
+      setFocus({ id: 'n1', n: 1 })
+      setStep(2)
+    } else if (step === 2 && tool === 'select') {
+      seen.push(tool)
+      setTool('connect')
+      setStep(3)
+    } else if (step === 3 && tool === 'connect') {
+      seen.push(tool)
+      setStep(4)
+    }
+    return null
+  }
+  renderToStaticMarkup(createElement(Steps))
+  assert.deepEqual(seen, ['connect', 'select', 'connect'])
+})
+
 // Intent: an accepted Run says so in the verdict colour, shows every stage, the exact busy figures labelled as estimates, and does not claim HLD is done
 test('an accepted Run shows the verdict, the stages and exact estimates', { skip: skipNoApi }, async () => {
   const { result, doc } = await runOf('correct/cdn-sql-cache.yaml')
   const h = html({ result, doc, catalog })
   assert.match(h, /tone-ok/)
-  assert.match(h, />Design Accepted</)
+  // a Run's verdict must not read like a Submit's (B6)
+  assert.match(h, />Visible tests passed</)
+  assert.doesNotMatch(h, />Design Accepted</)
   assert.match(h, /Run for HLD: the visible tests/)
   assert.match(h, /Nothing was saved/)
   assert.match(h, /Estimates from the judge&#x27;s model/)
@@ -87,7 +150,8 @@ test('a failed Run says why, with the parts by their names', { skip: skipNoApi }
   assert.match(h, />Not Fault Tolerant</)
   assert.match(h, /t-failed/)
   assert.match(h, /Failed: One unit down, A part dies at the peak\./)
-  assert.match(h, /Losing all of Link cache: Link cache is 100000 % busy/, 'the judge says n-ids; the screen says the reader\'s names')
+  assert.match(h, /<li>Losing all of Link cache: Nothing is left to do the work of Link cache;/, 'the judge says n-ids; the screen says the reader\'s names, one weak part a line')
+  assert.doesNotMatch(h, /100000 %/, 'a part that is gone is not a percentage')
   assert.doesNotMatch(h, /\bn\d+\b/, 'no canvas id is left in the text')
   assert.match(h, /<button type="button" class="loc">Link cache<\/button>/, 'the part table names the cache by its canvas label and selects it')
 })

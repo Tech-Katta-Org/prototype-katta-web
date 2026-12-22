@@ -1,0 +1,31 @@
+// unitText: what one unit of a part can do, in words, for the part card ("One node: about 5,000 reads a second (estimate)"). The numbers are the judge's
+// (entry.js unitRates); this file only words them. Pure, so the sentences are unit-tested.
+
+// Why a table per block: a "unit" is what the card's size setting counts (an instance, a node, a partition), or the whole service where there is nothing to add.
+// A block not listed says "One of these".
+const UNIT = Object.freeze({
+  server: 'One instance', worker: 'One instance', 'realtime-gateway': 'One instance', function: 'One copy', cdn: 'One copy',
+  'load-balancer': 'One node', cache: 'One node', 'sql-database': 'One node', 'document-database': 'One node', 'wide-column-database': 'One node', 'search-engine': 'One node',
+  'key-value-store': 'One partition', 'event-stream': 'One partition',
+  queue: 'The whole queue', pubsub: 'The whole topic', 'api-gateway': 'The whole account', 'object-storage': 'One bucket', dns: 'One zone',
+})
+
+// Why a table: the judge's limit names are not words ("reads_per_second"); each says what is counted
+const COUNTED = Object.freeze({
+  reads_per_second: 'reads', writes_per_second: 'writes', requests_per_second: 'requests', queries_per_second: 'queries', ops_per_second: 'operations',
+  messages_per_second: 'messages', publish_messages_per_second: 'published messages', read_records_per_second: 'records read', write_records_per_second: 'records written',
+})
+
+const phrase = (rate) => `about ${rate.value.toLocaleString('en-US')} ${COUNTED[rate.name] || rate.name.replace(/_per_second$/, '').replace(/_/g, ' ')} a second${rate.estimate ? ' (estimate)' : ''}`
+
+// The card's line for a block, or '' when the judge has no rate for it. Why the second sentence: a limit of scope "shard" is the primary's alone, so copies of
+// the data (replicas) never raise it and a reader must add shards instead.
+export const unitLine = (block, rates) => {
+  if (!rates || !rates.length) return ''
+  const own = rates.filter((r) => r.scope !== 'shard')
+  const primary = rates.filter((r) => r.scope === 'shard')
+  const lines = []
+  if (own.length) lines.push(`${UNIT[block] || 'One of these'}: ${own.map(phrase).join(', ')}.`)
+  if (primary.length) lines.push(`Only the primary writes (one per shard): ${primary.map(phrase).join(', ')}.`)
+  return lines.join(' ')
+}

@@ -113,8 +113,12 @@ export const exampleTexts = (endpoint, example) => {
 // Requests a second at the peak for a share of the traffic: whole requests, never below one for an endpoint that has any share
 const rate = (peak, share) => (share > 0 ? Math.max(1, Math.round(peak * share)) : 0)
 
-// The share as a percentage that keeps one decimal only when it needs it ("99 %", "0.5 %")
-const percent = (share) => `${Number((share * 100).toFixed(1))} %`
+// The share as a percentage that keeps one decimal only when it needs it ("99 %", "0.5 %"). Why two figures below 0.1 %: a few hot rows among crores must
+// not read as "0 %"
+const percent = (share) => {
+  const v = share * 100
+  return `${v > 0 && v < 0.1 ? Number(v.toPrecision(2)) : Number(v.toFixed(1))} %`
+}
 
 // One endpoint as the page needs it
 const describeEndpoint = (ep, callerName, peak) => ({
@@ -151,7 +155,8 @@ export const describeProblem = (spec) => {
       horizonDays: spec.data && spec.data.horizon_days,
       entities: ((spec.data && spec.data.entities) || []).map((e) => ({ name: e.name, recordBytes: e.record_bytes, initialRecords: e.initial_records, growthPerDay: e.growth_per_day, note: e.note || '' })),
     },
-    skew: spec.key_skew ? { topPercent: percent(spec.key_skew.top_fraction), shareText: percent(spec.key_skew.top_share), note: spec.key_skew.note || '' } : null,
+    // `even`: the "popular" keys take no more than their own share, so there is nothing hot to say (100 % of keys taking 100 % is no skew)
+    skew: spec.key_skew ? { topPercent: percent(spec.key_skew.top_fraction), shareText: percent(spec.key_skew.top_share), even: spec.key_skew.top_share <= spec.key_skew.top_fraction, note: spec.key_skew.note || '' } : null,
     targets: spec.targets ? { maxErrorPercent: percent(spec.targets.max_error_rate), recoverWithinS: spec.targets.recover_within_s } : null,
     caps: spec.caps || null,
     rules: spec.rules || [],
@@ -162,10 +167,14 @@ export const describeProblem = (spec) => {
 // The judge-file-shaped stand-in the page's starting canvas reads (problem/kit.js): one caller per entry of the description, each with its title. Why a stand-in and
 // not a second kit: the kit lays one Client part per caller, set to that caller's id, and it only needs callers' ids and titles; `traffic` is present (and empty) so the
 // Client card hides the old per-client request settings, which the new judge ignores (the traffic is the problem's). It has no `http` on a function, so the old code
-// screen never offers itself, and no tests, caps or externals, so nothing of the old judge is consulted.
+// screen never offers itself, and no tests or externals, so nothing of the old judge is consulted.
+// `sizeCaps` (the problem's caps in the judge's size names) and `unitRates` are for the part card; `caps` names the two the copy and replica buttons ask by.
 export const callerFile = (description) => ({
   slug: description.slug,
   clients: description.callers.map((c) => ({ id: c.id, title: c.name })),
   functions: description.callers.map((c) => ({ name: c.id, client: c.id })),
   traffic: {},
+  sizeCaps: description.caps || null,
+  unitRates: description.unitRates || null,
+  caps: description.caps ? { instances: description.caps.copies, replicas: description.caps.replicas } : null,
 })

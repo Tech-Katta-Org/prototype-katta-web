@@ -58,8 +58,9 @@ export const HldMark = ({ old = false }) => <span className="hld-mark" title="Th
 // statusOf's answer ('solved' | 'attempted' | 'todo'). Why drawn as SVG and not text glyphs: the half-circle character is missing from many fonts and fell back to a sliver, and an SVG
 // is the same size and weight everywhere. Why `accepted` and `started` only change the words: the judge's Accepted is a solved problem (the same tick) and work held on this device is an
 // attempt (the same half ring), and a reader or a screen reader is told which kind it is.
-export const StatusMark = ({ status, accepted = false, started = false }) => {
-  const label = status === 'solved' ? (accepted ? 'Accepted (old judge)' : 'Solved') : status === 'attempted' ? (started ? 'Started on this device' : 'Attempted') : 'Not started'
+// `words` replaces the words where the caller knows better what was passed (an HLD pass is not the whole problem solved)
+export const StatusMark = ({ status, accepted = false, started = false, words = '' }) => {
+  const label = words || (status === 'solved' ? (accepted ? 'Accepted (old judge)' : 'Solved') : status === 'attempted' ? (started ? 'Started on this device' : 'Attempted') : 'Not started')
   return (
     <span className={`pmark pmark-${status}`} role="img" aria-label={label} title={label}>
       <svg viewBox="0 0 20 20" style={{ width: '1.125rem', height: '1.125rem' }} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

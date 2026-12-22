@@ -8,10 +8,10 @@ import { useContent } from '../content.jsx'
 import { useProgress } from '../progress.jsx'
 import { useAsync } from '../hooks.js'
 import { Link } from '../router.js'
-import { relativeTime } from '../dashboard.js'
+import { recentPasses, relativeTime } from '../dashboard.js'
 import { requestSignIn } from '../shell/AccountControl.jsx'
 import { PLACES, problemTally, sectionTallies } from '../shell/places.js'
-import { Loading, ErrorBox, EmptyState, DifficultyChip } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState, DifficultyChip, HldMark } from '../ui.jsx'
 import { Heatmap } from '../profile/Heatmap.jsx'
 import { SolvedRing } from '../profile/SolvedRing.jsx'
 import { browserTimeZone, joinedText, totalsText, yearOptions } from '../profile/heatmap.js'
@@ -105,32 +105,37 @@ const CalendarPanel = ({ activity, year, setYear, options }) => {
   )
 }
 
-const RecentPanel = ({ stats }) => (
-  <section className="pf-card" aria-label="Recent accepted submissions (old judge)">
-    {/* every row here is from the old judge: the HLD judge's submissions are not in this list */}
-    <h2 className="mono sect-h">Recent accepted (old judge)</h2>
-    {stats.loading && !stats.data && <Loading what="Loading recent submissions" rows={3} />}
-    {stats.error && <ErrorBox error={stats.error} onRetry={stats.retry} />}
-    {stats.data && stats.data.recent.length === 0 && (
-      <EmptyState title="No accepted submissions yet.">
-        <Link to="/problems">Pick a problem</Link> and your accepted designs will be listed here.
-      </EmptyState>
-    )}
-    {stats.data && stats.data.recent.length > 0 && (
-      <ul className="pf-recent">
-        {stats.data.recent.map((r) => (
-          <li key={r.id}>
-            <Link to={`/problems/${encodeURIComponent(r.problem.slug)}`} className="pf-row">
-              <span className="pf-recent-t">{r.problem.title}</span>
-              <DifficultyChip difficulty={r.problem.difficulty} />
-              <time className="muted small" dateTime={r.at}>{relativeTime(r.at)}</time>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    )}
-  </section>
-)
+// Both judges' passes in one list (dashboard.js recentPasses), each row saying which: "HLD done" is this judge's, the other words are the old one's
+const RecentPanel = ({ stats }) => {
+  const { problems } = useContent()
+  const { progress } = useProgress()
+  const rows = useMemo(() => recentPasses(stats.data && stats.data.recent, progress.hldPassed, problems.data, 10), [stats.data, progress.hldPassed, problems.data])
+  return (
+    <section className="pf-card" aria-label="Recent passes">
+      <h2 className="mono sect-h">Recent passes</h2>
+      {stats.loading && !stats.data && <Loading what="Loading recent submissions" rows={3} />}
+      {stats.error && <ErrorBox error={stats.error} onRetry={stats.retry} />}
+      {stats.data && rows.length === 0 && (
+        <EmptyState title="Nothing passed yet.">
+          <Link to="/problems">Pick a problem</Link> and press Submit for HLD; the problems you pass are listed here.
+        </EmptyState>
+      )}
+      {rows.length > 0 && (
+        <ul className="pf-recent">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <Link to={`/problems/${encodeURIComponent(r.problem.slug)}`} className="pf-row">
+                <span className="pf-recent-t">{r.problem.title} {r.old ? <span className="muted small">Accepted (old judge)</span> : <HldMark />}</span>
+                <DifficultyChip difficulty={r.problem.difficulty} />
+                <time className="muted small" dateTime={r.at}>{relativeTime(r.at)}</time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 const ProfileBody = ({ user }) => {
   // the browser's zone is read once: the API groups the days by it, so the map shows the reader's own days

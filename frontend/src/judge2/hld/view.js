@@ -16,14 +16,26 @@ export const STAGES = Object.freeze([
 const TONES = Object.freeze({ design_accepted: 'ok', design_error: 'bad', doesnt_scale: 'warn', not_fault_tolerant: 'warn' })
 export const toneOf = (result) => TONES[result && result.verdict] || 'neutral'
 
+// Each stage's own test of the generic list (backend/judge2/hld/tests/generic.yaml): the one the stage is named for. Rush hour's and the lost zone's are hidden.
+const MAIN_TEST = Object.freeze({ load: 'H-G06', rush: 'H-G08', headroom: 'H-G09', one_down: 'H-G12', zone_down: 'H-G13', chaos: 'H-G14' })
+const HIDDEN_STAGES = Object.freeze(['rush', 'zone_down'])
+
 // Per stage: 'fail' when a test of it failed, 'pass' when some passed and none failed, 'none' when nothing ran (all skipped, or no test). Why from the tests and not from
-// the verdict: the verdict names only the first failing stage, but the reader should see every stage that broke.
+// the verdict: the verdict names only the first failing stage, but the reader should see every stage that broke. A stage whose own test did not run is not a
+// pass, whatever smaller test of it did; and in a Run the two stages whose own test is hidden read 'later' (they run on Submit).
 export const stageStates = (result) => {
   const state = new Map(STAGES.map(([id]) => [id, 'none']))
   for (const t of (result && result.tests) || []) {
     if (!state.has(t.stage)) continue
     if (t.status === 'fail') state.set(t.stage, 'fail')
     else if (t.status === 'pass' && state.get(t.stage) === 'none') state.set(t.stage, 'pass')
+  }
+  const tests = (result && result.tests) || []
+  for (const [stage, id] of Object.entries(MAIN_TEST)) {
+    if (state.get(stage) === 'fail') continue
+    const main = tests.find((t) => t.id === id)
+    if (main && main.status === 'skip') state.set(stage, 'none')
+    else if (!main && result && result.mode === 'run' && HIDDEN_STAGES.includes(stage)) state.set(stage, 'later')
   }
   return state
 }

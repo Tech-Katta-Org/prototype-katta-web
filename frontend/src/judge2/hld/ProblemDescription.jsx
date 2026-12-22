@@ -88,6 +88,21 @@ const Endpoint = ({ ep }) => (
   </section>
 )
 
+// The targets a design is judged on, said before the first Run so no test is a surprise. Why from `judged` (entry.js judgedTargets): the numbers are the judge's
+// own, and a test the problem skips is not listed.
+const Judged = ({ judged }) => (
+  <section data-testid="hld2-judged">
+    <h2>What your design is judged on</h2>
+    <ul>
+      <li>The peak: no part over its limit, and every endpoint within its speed target.</li>
+      {judged.headroom && <li>Headroom: it must hold {judged.headroom} × the peak before anything breaks.</li>}
+      {judged.busyDay && <li>A busier day: Submit also tries {judged.busy ? `${judged.busy} × the peak` : 'well above the peak'}.</li>}
+      {judged.partDown && <li>One part lost: with any one copy, node or replica gone (the whole part if it has only one), it must still carry the peak.</li>}
+      {judged.zoneDown && <li>One zone lost: Submit also takes a whole zone away.</li>}
+    </ul>
+  </section>
+)
+
 // The whole description in reading order: story, callers, traffic and data, rules, then the endpoints (21 section 2, step 1)
 export const ProblemDescription = ({ spec }) => (
   <div data-testid="hld2-description">
@@ -118,7 +133,7 @@ export const ProblemDescription = ({ spec }) => (
         {spec.skew && (
           <>
             <dt>Hot keys</dt>
-            <dd>The most popular {spec.skew.topPercent} of keys take {spec.skew.shareText} of the reads{spec.skew.note ? `. ${spec.skew.note}` : ''}</dd>
+            <dd>{spec.skew.even ? 'No key is far more popular than the others' : `The most popular ${spec.skew.topPercent} of keys take ${spec.skew.shareText} of the reads`}{spec.skew.note ? `. ${spec.skew.note}` : '.'}</dd>
           </>
         )}
         {spec.targets && (
@@ -135,6 +150,7 @@ export const ProblemDescription = ({ spec }) => (
         )}
       </dl>
     </section>
+    {spec.judged && <Judged judged={spec.judged} />}
     {spec.rules.length > 0 && (
       <section>
         <h2>Rules</h2>

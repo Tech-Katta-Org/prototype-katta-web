@@ -5,8 +5,10 @@ import * as ops from '../canvas/doc.js'
 import { movedPos, partName, textAlternative } from './canvasKeys.js'
 
 // `highlight` is the part the keyboard is on (drawn as selected by the canvas without opening its card); `onEnter` selects it for real, which opens the card.
-export const KeyboardParts = ({ doc, catalog, highlight, onHighlight, onChange, onEnter, onNotice }) => {
+export const KeyboardParts = ({ doc: drawing, catalog, names = null, highlight, onHighlight, onChange, onEnter, onNotice }) => {
   const titleOf = (id) => (catalog.byId.get(id) ? catalog.byId.get(id).title : id)
+  // the spoken names are the ones the canvas draws ("App server 1"): an unlabelled part takes its numbered name here only, never in the saved drawing
+  const doc = names ? { ...drawing, nodes: drawing.nodes.map((n) => (n.label ? n : { ...n, label: names.get(n.id) })) } : drawing
   const alt = textAlternative(doc, titleOf)
 
   const onKeyDown = (e, node) => {
