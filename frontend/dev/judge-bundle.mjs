@@ -4,9 +4,13 @@
 //   public/pyodide/                   Pyodide, copied from the pinned npm package so it is served from our own origin (FRONTEND.md 12.2)
 //   src/judge2/hld/vendor/hld-judge.js  the HLD judge (backend/judge2/hld/browser.js with what it imports), its own module, never part of judge-core.js (21 section 8)
 //   src/judge2/hld/vendor/problems.js   the public texts of every problem in content/problems2/ (problem.yaml, hld/hld.yaml, hld/tests.visible.yaml) and nothing else
+//   src/judge2/lld/vendor/lld-judge.js     the LLD judge (backend/judge2/lld/browser.js with what it imports), loaded only by the code screen's worker
+//   src/judge2/lld/vendor/lld-runtime.js   its Python runtime, the files runtime/files.js lists
+//   src/judge2/lld/vendor/lld-problems.js  the public data of every problem that has an lld/ folder, and nothing else
 // Every step throws when its input is missing, so a build against the wrong or missing API checkout fails loudly instead of shipping a Run that cannot judge.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
@@ -15,6 +19,9 @@ const vendorDir = path.join(root, 'src/judge/vendor')
 const pyodideOut = path.join(root, 'public/pyodide')
 // Why its own folder: the HLD judge is decoupled from the old judge and from the LLD judge (21 section 8), so nothing of it lives under src/judge/
 const hldVendorDir = path.join(root, 'src/judge2/hld/vendor')
+// Why apart from the HLD's: the two new judges share no code either
+const lldDir = path.join(root, 'src/judge2/lld')
+const lldVendorDir = path.join(lldDir, 'vendor')
 
 // Why these five: pyodide.mjs loads pyodide.asm.mjs and then the wasm, the standard library and the lock file from the same folder; nothing else is read
 const PYODIDE_FILES = ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
@@ -24,7 +31,7 @@ export const apiDir = () => path.resolve(process.env.API_DIR || path.join(root, 
 
 // Why checked first: a missing checkout is the one likely mistake, and "cannot find module" from deep inside a bundler says nothing about it.
 const requireApi = (dir) => {
-  for (const rel of ['backend/judge/core/index.js', 'content/components.json', 'backend/judge2/hld/browser.js', 'content/problems2']) {
+  for (const rel of ['backend/judge/core/index.js', 'content/components.json', 'backend/judge2/hld/browser.js', 'backend/judge2/lld/browser.js', 'content/problems2']) {
     if (!existsSync(path.join(dir, rel))) throw new Error(`judge-bundle: ${rel} not found in ${dir}. Check out prototype-katta-api at the commit in .api-ref and set API_DIR to it.`)
   }
 }
@@ -58,7 +65,7 @@ const bundleCore = async (dir) => {
 // One lib build of `entry` into `outDir` as `file`; throws when the file did not appear, so a broken alias never ships silently.
 // Why one alias per call: the old core and the HLD judge are different bundles, and a bundle may only reach the folder named for it, so the HLD build can
 // never resolve a path into backend/judge/ even by a typo (21 section 8).
-const bundleOne = async (dir, entry, file, { alias = { '@katta/judge-core': path.join(dir, 'backend/judge/core') }, outDir = vendorDir } = {}) => {
+const bundleOne = async (dir, entry, file, { alias = { '@katta/judge-core': path.join(dir, 'backend/judge/core') }, outDir = vendorDir, define } = {}) => {
   await build({
     root,
     configFile: false,
@@ -66,6 +73,7 @@ const bundleOne = async (dir, entry, file, { alias = { '@katta/judge-core': path
     // Why off: the lib build would otherwise copy public/ (posters, Pyodide) into the vendor folder
     publicDir: false,
     resolve: { alias },
+    ...(define ? { define } : {}),
     build: {
       lib: { entry, formats: ['es'], fileName: () => file },
       outDir,
@@ -135,6 +143,73 @@ const writeProblems = (dir) => {
   return Object.keys(data)
 }
 
+// The LLD judge's browser entry bundled into one ES module of its own.
+// Why the three stand-ins: the judge is the server's own CommonJS, which asks for `fs`, `path` and (in Node only) `pyodide`; the browser has none of them, so
+// each name is pointed at a small module in src/judge2/lld/shims/. `__dirname` only forms the names those stand-ins answer to.
+// Built in a private folder and renamed into place for the same reason as the HLD judge (bundleHld).
+const bundleLld = async (dir) => {
+  const tmp = path.join(lldVendorDir, `.build-${process.pid}`)
+  const shim = (name) => path.join(lldDir, 'shims', `${name}.js`)
+  try {
+    await bundleOne(dir, path.join(lldDir, 'entry.js'), 'lld-judge.js', {
+      alias: [
+        { find: '@katta/lld-judge', replacement: path.join(dir, 'backend/judge2/lld') },
+        { find: /^(node:)?fs$/, replacement: shim('fs') },
+        { find: /^(node:)?path$/, replacement: shim('path') },
+        { find: /^pyodide$/, replacement: shim('pyodide') },
+      ],
+      define: { __dirname: JSON.stringify('/judge2/lld/load') },
+      outDir: tmp,
+    })
+    renameSync(path.join(tmp, 'lld-judge.js'), path.join(lldVendorDir, 'lld-judge.js'))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+// Why a temporary file and a rename: parallel test files must never read a half-written module
+const writeModule = (file, note, value) => {
+  const tmp = path.join(lldVendorDir, `.${file}-${process.pid}`)
+  writeFileSync(tmp, `// GENERATED by dev/judge-bundle.mjs: ${note}. Do not edit, do not commit.\nexport default ${JSON.stringify(value)}\n`)
+  renameSync(tmp, path.join(lldVendorDir, file))
+}
+
+// The judge's Python files, from the one list the server installs from (runtime/files.js), so the browser never runs a file the server does not
+export const lldRuntime = (dir) => {
+  const { RUNTIME_FILES, runtimeFilePath } = createRequire(import.meta.url)(path.join(dir, 'backend/judge2/lld/runtime/files.js'))
+  return Object.fromEntries(RUNTIME_FILES.map((rel) => [rel, readFileSync(runtimeFilePath(rel), 'utf8')]))
+}
+
+// The public data of every problem with an lld/ folder: { slug: { problem, lld, visible } }. A whitelist of three files, as for the HLD: the hidden tests,
+// the behaviour model, the reference solutions and the calibration drawings are never read.
+// Why parsed here and not shipped as text: two keys name the wrong designs each test is calibrated against (`generic.catches` in lld.yaml, `catches` on a
+// test), and comments explain answers; parsing drops both.
+export const lldProblemsData = (dir) => {
+  const base = path.join(dir, 'content/problems2')
+  // Why the API's own parser: the judge reads these files with it, and the frontend has no YAML parser of its own
+  const YAML = createRequire(path.join(dir, 'backend/package.json'))('yaml')
+  const read = (file) => YAML.parse(readFileSync(file, 'utf8'))
+  const data = {}
+  for (const entry of readdirSync(base, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const at = path.join(base, entry.name)
+    if (!entry.isDirectory() || !existsSync(path.join(at, 'lld/lld.yaml'))) continue
+    const lld = read(path.join(at, 'lld/lld.yaml'))
+    if (lld.generic) delete lld.generic.catches
+    const visible = (read(path.join(at, 'lld/tests.visible.yaml')) || []).map(({ catches, ...row }) => row)
+    data[entry.name] = { problem: read(path.join(at, 'problem.yaml')), lld, visible }
+  }
+  return data
+}
+
+const writeLld = async (dir) => {
+  mkdirSync(lldVendorDir, { recursive: true })
+  const problems = lldProblemsData(dir)
+  writeModule('lld-problems.js', 'the public data of the problems with an lld/ folder', problems)
+  writeModule('lld-runtime.js', 'the Python files of judge2/lld/runtime', lldRuntime(dir))
+  await bundleLld(dir)
+  return Object.keys(problems)
+}
+
 // Pyodide from the npm package pinned in package.json (the version the API pins, JUDGE.md 6). A manifest of the decoded byte sizes lets the worker show an exact progress line
 // (the host may compress the files, so the response's Content-Length is not their real size).
 // Why a "current?" check before copying: three test files each call bundleJudge in parallel (node --test runs files side by side), and the copy below deletes the
@@ -173,14 +248,15 @@ export const bundleJudge = async ({ dir = apiDir() } = {}) => {
   mkdirSync(hldVendorDir, { recursive: true })
   await bundleHld(dir)
   const problems = writeProblems(dir)
+  const lldProblems = await writeLld(dir)
   copyPyodide()
-  return { dir, problems }
+  return { dir, problems, lldProblems }
 }
 
 // Run directly (npm run judge:bundle, predev, prebuild): print one line, and fail the process on any error.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   bundleJudge().then(
-    ({ dir, problems }) => console.log(`judge-bundle: core, HLD judge (${problems.join(', ')}), components and Pyodide ready (API at ${dir})`),
+    ({ dir, problems, lldProblems }) => console.log(`judge-bundle: core, HLD judge (${problems.join(', ')}), LLD judge (${lldProblems.join(', ')}), components and Pyodide ready (API at ${dir})`),
     (err) => {
       console.error(err.message)
       process.exit(1)

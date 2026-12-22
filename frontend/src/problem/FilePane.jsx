@@ -20,13 +20,23 @@ const Editor = lazy(() => import('./Editor.jsx'))
 // takes its place with the same props: the text is the page's, so nothing typed is lost.
 const MonacoEditor = lazy(() => import('./MonacoEditor.jsx').catch(() => ({ default: Editor })))
 
-// `monaco`: the LLD screen asks for Monaco; the Solution tab and "Code each part" files keep CodeMirror. `plainLanguage`: the code screen shows the language as a word
-export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, monaco = false, plainLanguage = false, calls = null }) => {
+// The editor of one file, whichever fits: Monaco when asked for on a laptop without Vim, else CodeMirror. Why exported: the new judge's code screen
+// (judge2/lld/LldScreen.jsx) uses the same two editors through this one lazy boundary. The other props are Editor.jsx's.
+export const CodeEditor = ({ monaco = false, ...props }) => {
   // the reader's editor font size and keys (Settings, F6)
   const { settings } = useSettings()
   // a phone gets CodeMirror (Monaco has no mobile support), and so does Vim on a laptop (its keys are a CodeMirror package)
   const phone = usePhone()
   const Pane = pickEditor({ wantsMonaco: monaco, phone, vim: settings.keys === 'vim' }) === 'monaco' ? MonacoEditor : Editor
+  return (
+    <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
+      <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} {...props} />
+    </Suspense>
+  )
+}
+
+// `monaco`: the LLD screen asks for Monaco; the Solution tab and "Code each part" files keep CodeMirror. `plainLanguage`: the code screen shows the language as a word
+export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, jump, onEdited, monaco = false, plainLanguage = false, calls = null }) => {
   const text = Object.hasOwn(files.files, path) ? files.files[path] : ''
   const [cursor, setCursor] = useState({ line: 1, col: 1 })
   const [notice, setNotice] = useState(null)
@@ -123,9 +133,7 @@ export const FilePane = ({ path, files, setFiles, doc, catalog, judge, status, j
         </div>
       )}
       <div className="file-editor">
-        <Suspense fallback={<p className="muted small file-loading" role="status">Loading the editor…</p>}>
-          <Pane fontSize={settings.fontSize} vim={settings.keys === 'vim'} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} focusSignal={focusSignal} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
-        </Suspense>
+        <CodeEditor monaco={monaco} value={text} onChange={change} onCursor={setCursor} diagnostics={diagnostics} completionRef={completionRef} focusSignal={focusSignal} jump={jump && jump.path === path ? jump : null} label={`Code of ${path}`} />
       </div>
       <div className="file-status small" data-testid="file-status">
         <span>Ln {cursor.line}, Col {cursor.col}</span>

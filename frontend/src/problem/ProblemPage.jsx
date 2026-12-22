@@ -1,9 +1,10 @@
 // ProblemPage: the LeetCode-style page (FRONTEND.md 4): a top bar and three panels, the problem on the left, the design top right and the console
 // bottom right. It owns the page-level state (selection, drawer, tabs); useLayout owns where the panels are, the workspace hook owns the drawing and the
 // answer, useHld owns Run and Submit, and the canvas components own their gestures.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { STATUS_TEXT } from '../autosave.js'
+import { keepIds } from '../canvas/doc.js'
 import * as hist from '../canvas/history.js'
 import { selectionExists } from '../canvas/scene3d.js'
 import { useAuth } from '../auth.jsx'
@@ -35,8 +36,16 @@ import { HldCostMeter, useHldCost } from '../judge2/hld/HldCostMeter.jsx'
 import { callerFile } from '../judge2/hld/describe.js'
 import { loadHldProblem } from '../judge2/hld/load.js'
 import { useHld } from '../judge2/hld/useHld.js'
+import { loadLldData } from '../judge2/lld/data.js'
+import { designNote, drawingHash, readPassed, rememberPassed } from '../judge2/lld/gate.js'
+import { codeIds, displayName } from '../judge2/lld/paths.js'
+
+// The LLD code screen, fetched the first time "Go for LLD" opens it, so the problem page does not pay for it (21-JUDGE-REWRITE.md section 12)
+const LldScreen = lazy(() => import('../judge2/lld/LldScreen.jsx'))
 
 const MAX_ANSWER = 50000
+// Why: undo and redo do nothing on the code screen
+const NOOP = () => {}
 // Why a constant: the canvas can draw a run on its parts, but the HLD judge's result is not drawn there, so it is given one unchanging "nothing" and never re-renders for it
 const NO_RUN = Object.freeze({ phase: 'idle' })
 // Why: until the description loads there is no Serves list, and without this the part card would offer the old code and mock tabs instead
@@ -155,7 +164,8 @@ const ConflictDialog = ({ conflict, localFiles, onChoose }) => (
       <ul className="conflict-list">
         {Object.entries(conflict).map(([name, c]) => {
           const when = savedAt(c.updatedAt)
-          const differ = name === 'files' ? filesDiffer(localFiles, c.value) : []
+          // the code screen's files are shown by the names the reader knows them by (judge2/lld/paths.js)
+          const differ = name === 'files' ? filesDiffer(localFiles, c.value).map(displayName) : []
           return (
             <li key={name}>
               Your {HALF_NAME[name]}{when ? `: the saved copy is from ${when}` : ''}
@@ -299,6 +309,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
     })
   const undo = () => step(hist.undo)
   const redo = () => step(hist.redo)
+  // A removed part's id is not given to the next part while its code is saved (doc.js keepIds). Why during render: it must hold before the next click
+  keepIds(useMemo(() => codeIds(ws.files), [ws.files.files])) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => keepIds(new Set()), [])
   const splitRef = useRef(null)
   const rightRef = useRef(null)
   const mark = progress.problems[slug] && progress.problems[slug].status
@@ -331,8 +344,48 @@ const ProblemBody = ({ slug, data, catalog }) => {
   useEffect(() => {
     if (hld.submit.phase === 'done' && hld.submit.result?.verdict === 'design_accepted') setLocal('hldPassed', slug, new Date().toISOString())
   }, [hld.submit]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Run and Submit (judge2/hld/useHld.js): the page brings the panel that will answer into view, then the hook does the work
+  // ---- the LLD code screen (judge2/lld; 21-JUDGE-REWRITE.md section 2, steps 10 and 11) ----
+  // `code` is set the first time the screen opens and stays, so going back to the drawing keeps the open file, the last result and the loaded Python.
+  // Why its slug: after moving to another problem the old problem's screen must not show
+  const [code, setCode] = useState(null)
+  const [onCode, setOnCode] = useState(false)
+  const [codeState, setCodeState] = useState({ runnable: false, running: false })
+  const [codeNote, setCodeNote] = useState('')
+  const codeActions = useRef(null)
+  const codeOpen = onCode && code?.slug === slug
+  useEffect(() => {
+    setOnCode(false)
+    setCodeNote('')
+  }, [slug, userId])
+  // the note describes one tap on one design
+  useEffect(() => setCodeNote(''), [hld.design])
+  // A Submit for HLD that passed here is remembered, so "Go for LLD" can tell when the drawing has changed since (judge2/lld/gate.js)
+  useEffect(() => {
+    const s = hld.submit
+    if (s.phase === 'done' && s.submission?.passed) rememberPassed(window.localStorage, slug, userId, { hash: drawingHash(JSON.parse(s.sent)), submissionId: s.submission.id })
+  }, [hld.submit]) // eslint-disable-line react-hooks/exhaustive-deps
+  // "Go for LLD". Until the HLD has passed, and for a problem with no code part yet, useHld says why; else the drawing must be the one that passed
+  const goLld = async () => {
+    const { latest } = hld
+    if (latest.state !== 'ready' || !latest.hldDone) return hld.goLld()
+    setCodeNote('')
+    let data
+    try {
+      data = await loadLldData(slug)
+    } catch {
+      return setCodeNote('The code screen could not load. Check your connection and try again.')
+    }
+    if (!data) return hld.goLld()
+    // Why the drawing may be missing: the description has not loaded yet, and the screen needs it
+    if (!hld.design || ws.phase !== 'ready') return setCodeNote('Still opening your design. Try again in a moment.')
+    const why = designNote({ drawing: hld.design, passed: readPassed(window.localStorage, slug, userId), submission: latest.submission })
+    if (why) return setCodeNote(why)
+    setCode({ slug, data })
+    return setOnCode(true)
+  }
+  // Run and Submit (judge2/hld/useHld.js): the page brings the panel that will answer into view, then the hook does the work. On the code screen Run is its own
   const doRun = () => {
+    if (codeOpen) return codeActions.current?.run()
     revealConsole()
     void hld.doRun()
   }
@@ -497,20 +550,36 @@ const ProblemBody = ({ slug, data, catalog }) => {
         nav={nav}
         signedIn={ws.signedIn}
         loaded={Boolean(spec)}
-        canRun={Boolean(spec) && runReady({ opened: ws.phase === 'ready', judgeLoading: false, seeding: seedMode.current !== 'off', canvas: ws.canvas, files: ws.files, kit })}
-        running={hld.run.phase === 'running'}
-        submitting={hld.submitting}
+        canRun={codeOpen ? codeState.runnable : Boolean(spec) && runReady({ opened: ws.phase === 'ready', judgeLoading: false, seeding: seedMode.current !== 'off', canvas: ws.canvas, files: ws.files, kit })}
+        running={codeOpen ? codeState.running : hld.run.phase === 'running'}
+        submitting={!codeOpen && hld.submitting}
         onRun={doRun}
         onSubmit={doSubmit}
         onSave={() => void ws.saveNow()}
-        onUndo={undo}
-        onRedo={redo}
+        // on the code screen the canvas is out of sight, so Ctrl+Z outside the editor must not change it
+        onUndo={codeOpen ? NOOP : undo}
+        onRedo={codeOpen ? NOOP : redo}
         onList={() => setDrawer(true)}
         onResetLayout={lay.reset}
-        lld={{ screen: 'hld', always: Boolean(spec), onGo: hld.goLld, onBack: () => {}, blocked: () => false, note: hld.note }}
+        // L12b: Submit for LLD goes here: `blocked` becomes false and onSubmit sends the files; until then the button says why it does nothing
+        lld={{
+          screen: codeOpen ? 'lld' : 'hld',
+          always: Boolean(spec),
+          onGo: () => void goLld(),
+          onBack: () => {
+            setCodeNote('')
+            setOnCode(false)
+          },
+          blocked: () => {
+            if (codeOpen) setCodeNote('Submit for LLD is not built yet. Run checks the visible tests.')
+            return codeOpen
+          },
+          note: codeNote || (codeOpen ? '' : hld.note),
+        }}
       />
 
-      <div className={`split ${narrow ? 'is-narrow' : ''}`} ref={splitRef} style={narrow ? undefined : { gridTemplateColumns: t.cols }}>
+      {/* Why hidden and not removed: the canvas keeps its camera and selection while the reader is on the code screen */}
+      <div className={`split ${narrow ? 'is-narrow' : ''}`} ref={splitRef} hidden={codeOpen} style={narrow ? undefined : { gridTemplateColumns: t.cols }}>
         {problemPanel}
 
         <Divider axis="h" boxRef={splitRef} value={layout.h} onChange={lay.setH} label="Resize the problem panel" disabled={narrow || !canDragH(layout, full)} hidden={Boolean(full)} />
@@ -549,6 +618,26 @@ const ProblemBody = ({ slug, data, catalog }) => {
           </Panel>
         </div>
       </div>
+
+      {code?.slug === slug && spec && (
+        <Suspense fallback={<Loading what="Opening the code screen" />}>
+          <LldScreen
+            key={slug}
+            hidden={!codeOpen}
+            data={code.data}
+            design={hld.design}
+            doc={ws.canvas}
+            catalog={catalog}
+            files={ws.files}
+            setFiles={ws.setFiles}
+            status={{ state: ws.status.state, message: ws.status.message }}
+            ready={ws.phase === 'ready'}
+            description={<HldDescription spec={spec} error={hldQ.error} onRetry={hldQ.retry} />}
+            actions={codeActions}
+            onState={setCodeState}
+          />
+        </Suspense>
+      )}
 
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}
       {ws.conflict && <ConflictDialog conflict={ws.conflict} localFiles={ws.files} onChoose={(choice) => {

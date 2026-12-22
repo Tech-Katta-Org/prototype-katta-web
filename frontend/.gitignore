@@ -11,3 +11,4 @@ src/judge/vendor/
 public/pyodide/
 # The HLD judge and the public texts of content/problems2/ are bundled the same way (dev/judge-bundle.mjs), so they are generated and not committed either
 src/judge2/hld/vendor/
+src/judge2/lld/vendor/

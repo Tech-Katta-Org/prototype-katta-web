@@ -14,9 +14,9 @@ test('which editor: Monaco only on the LLD screen, on a laptop, without Vim', ()
 
 test('the screens that ask for Monaco are the LLD screen only, and Monaco is reached through one lazy import', () => {
   const read = (f) => readFileSync(new URL(`../../src/problem/${f}`, import.meta.url), 'utf8')
-  assert.match(read('LldScreen.jsx'), /<FilePane [^>]*\bmonaco\b/)
-  assert.doesNotMatch(read('ProblemPage.jsx'), /<FilePane [^>]*\bmonaco\b/)
-  const importers = ['FilePane.jsx', 'LldScreen.jsx', 'ProblemPage.jsx', 'Editor.jsx'].filter((f) => /monaco-editor|monacoCore/.test(read(f)))
+  assert.match(read('../judge2/lld/LldScreen.jsx'), /<CodeEditor [^>]*\bmonaco\b/)
+  assert.doesNotMatch(read('ProblemPage.jsx'), /<(FilePane|CodeEditor) [^>]*\bmonaco\b/)
+  const importers = ['FilePane.jsx', '../judge2/lld/LldScreen.jsx', 'ProblemPage.jsx', 'Editor.jsx'].filter((f) => /monaco-editor|monacoCore/.test(read(f)))
   assert.deepEqual(importers, [])
   assert.match(read('FilePane.jsx'), /lazy\(\(\) => import\('\.\/MonacoEditor\.jsx'\)/)
 })

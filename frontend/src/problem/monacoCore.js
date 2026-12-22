@@ -5,6 +5,9 @@
 import * as monaco from 'monaco-editor/editor/editor.api.js'
 // Python colours, from Monaco's own tokenizer (its code is loaded on first use as a small chunk of its own)
 import 'monaco-editor/languages/definitions/python/register.js'
+// the new judge's code screen has one settings or schema file per part too (21-JUDGE-REWRITE.md section 4)
+import 'monaco-editor/languages/definitions/yaml/register.js'
+import 'monaco-editor/languages/definitions/sql/register.js'
 // the editor itself and its core keys
 import 'monaco-editor/editor/browser/coreCommands.js'
 import 'monaco-editor/editor/browser/widget/codeEditor/codeEditorWidget.js'

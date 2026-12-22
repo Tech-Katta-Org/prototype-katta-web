@@ -14,6 +14,8 @@ export const FILE_LIMITS = {
 }
 // A file is `name.py` or `folder/name.py`: one folder at most, the same rule as the API's (models/Workspace.js FILE_PATH_REGEX)
 export const PATH_REGEX = /^[a-z][a-z0-9_]{0,40}(\/[a-z][a-z0-9_]{0,40})?\.py$/
+// The new LLD judge's saved files (judge2/lld/paths.js), the API's LLD_PATH_REGEX: kept when files are read, never made by the old screen's rules
+export const LLD_PATH_REGEX = /^lld\/[a-z0-9]{1,14}\/[a-z][a-z0-9_]{0,40}\.(py|yaml|sql|cql)$/
 export const PATH_RULE = 'A file name is lower case letters, digits and _, starts with a letter and ends in .py. It may sit in one folder, as folder/name.py.'
 
 // the document of a problem nobody has written code for yet
@@ -38,7 +40,7 @@ export const normaliseFiles = (raw) => {
   const out = emptyFiles()
   if (!raw || typeof raw !== 'object') return out
   if (raw.files && typeof raw.files === 'object') {
-    for (const [path, text] of Object.entries(raw.files)) if (PATH_REGEX.test(path) && typeof text === 'string') out.files[path] = text
+    for (const [path, text] of Object.entries(raw.files)) if ((PATH_REGEX.test(path) || LLD_PATH_REGEX.test(path)) && typeof text === 'string') out.files[path] = text
   }
   if (raw.notes && typeof raw.notes === 'object') {
     for (const [id, text] of Object.entries(raw.notes)) if (typeof text === 'string') out.notes[id] = text

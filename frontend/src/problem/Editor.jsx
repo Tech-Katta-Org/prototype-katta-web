@@ -65,8 +65,9 @@ const toLint = (doc, d) => {
 //   jump                        { line, n }: moves the cursor to a line when `n` changes
 //   fontSize                    the reader's editor font size in design px (Settings); drawn as rem, so it grows with the page on a wide screen
 //   vim                         true for Vim keys (Settings); its code is a separate chunk, fetched only when this is first true
+//   syntax                      'python' (the default), 'yaml' or 'sql'; read once at mount, so the page keys the editor by file
 //   readOnly                    true shows the text with its syntax colours and lets it be selected and copied but never changed (the Solution tab); read once at mount, so the page keys the editor by file
-export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, vim = false, readOnly = false }) {
+export default function Editor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, vim = false, readOnly = false, syntax = 'python' }) {
   const host = useRef(null)
   const viewRef = useRef(null)
   const callbacks = useRef({ onChange, onCursor })
@@ -97,7 +98,8 @@ export default function Editor({ value, onChange, onCursor, diagnostics, complet
         closeBrackets(),
         highlightActiveLine(),
         highlightSelectionMatches(),
-        language.of(python()),
+        // plain text for the .yaml and .sql files of the code screen: only Python's grammar is installed
+        language.of(syntax === 'python' ? python() : []),
         syntaxHighlighting(classHighlighter),
         lintGutter(),
         autocompletion({ override: [(ctx) => (completionRef.current ? completionRef.current(ctx) : null)], activateOnTyping: true }),

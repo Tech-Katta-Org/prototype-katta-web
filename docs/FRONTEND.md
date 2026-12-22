@@ -609,20 +609,16 @@ CodeMirror 6, with:
   files of our own site under the base path. Completion still has one rule set (`completions.js`), reached through `contextBefore`/`toSuggestions`. Ctrl/Cmd + Enter is unbound inside
   Monaco so Submit fires once; Ctrl + M lets Tab leave the editor.
 
-### 6.4 The LLD screen (problems whose functions are endpoints)
+### 6.4 The LLD code screen (the new LLD judge, `src/judge2/lld/`)
 
-A problem whose judge file gives every function an `http` block (method, path, status, errors) has a second screen. The HLD screen is the canvas, with Run, Submit and **Go for LLD**; the LLD screen is a file list and a code editor, with **Back to HLD**, Run and Submit for LLD. For these problems "Code each part" has no effect, the buttons go by screen, the Functions table reads **Endpoints**, and a part card's Code tab is **Open its file**. Every other problem is unchanged.
+It replaced the old judge's code screen (`21-JUDGE-REWRITE.md` section 2, steps 10 and 11, is the flow). Only problems with an `lld/` folder have it.
 
-- Go for LLD (`problem/lld.js` `planFiles`) gives each part that takes code a file, and puts each endpoint ready and empty (decorator, signature, docstring) in the server the HLD judge pictured serving it (a port of `core/hld.js`, pinned by a test against the core). A file the reader edited is never rewritten: a new endpoint is offered with "Add it here". Files whose part is gone are listed under "Unused files" with their code kept.
-- Submit for LLD names an endpoint with no body and sends nothing. The open screen is remembered per problem in `tk-screen:<slug>`. On a phone the file list is a dropdown over the editor. The editor stays behind `FilePane`'s one lazy boundary, for the Monaco swap.
-
-### 6.4 The LLD screen (problems whose functions are endpoints)
-
-A problem whose judge file gives every function an `http` block (method, path, status, errors) has a second screen. The HLD screen is the canvas, with Run, Submit and **Go for LLD**; the LLD screen is a file list and a code editor, with **Back to HLD**, Run and Submit for LLD. For these problems "Code each part" has no effect, the buttons go by screen, the Functions table reads **Endpoints**, and a part card's Code tab is **Open its file**. Every other problem is unchanged.
-
-- Go for LLD (`problem/lld.js` `planFiles`) gives each part that takes code a file, and puts each endpoint ready and empty (decorator, signature, docstring) in the server the HLD judge pictured serving it (a port of `core/hld.js`, pinned by a test against the core). A file the reader edited is never rewritten: a new endpoint is offered with "Add it here". Files whose part is gone are listed under "Unused files" with their code kept.
-- Submit for LLD names an endpoint with no body and sends nothing. The open screen is remembered per problem in `tk-screen:<slug>`. The editor stays behind `FilePane`'s one lazy boundary, for the Monaco swap.
-- Layout (`LldLayout.jsx`, rules in `lldLayout.js`, stored in `tk-lld-layout`, apart from the HLD screen's `tk-layout`): a strip with **Files** and **Problem** (pressing the open one closes the sidebar), a sidebar of 15 rem (Problem about 24 rem; each view keeps its own width, resizable by mouse and arrow keys), then file tabs, a line with the file and "can call: ..." (read from the arrows by `wiring.js`'s rule), the editor, and a bottom panel (Testcase, Test Result, Errors; its tab row is always there, a Run opens it). Files is an accessible tree (`FileTree.jsx`); parts with no code are left out. The Problem view and the panel's panes are the page's own elements, made once in `ProblemPage` and shown in one place. The code screen stays mounted, hidden, while the design screen shows, so the open tab, cursor and text survive HLD and LLD. At 768 px and less the sidebar is a drawer and the panel a sheet.
+- **Go for LLD** opens it when Submit for HLD has passed for the drawing on the canvas (`gate.js`). The server says only that the HLD passed, so this browser remembers a hash of each drawing that passed here; a pass made elsewhere opens the screen.
+- **Files** (`model.js`, `paths.js`): one per part, from a template for its kind (`templates.js`), and the read-only `main.py`. They are saved through the usual workspace save as `lld/<node>/<name>.<ext>` (a removed part's file stays, and its id is not given to another part), a folder the API keeps for this judge and never gives to the old one. Files of removed parts are under "Unused files", code saved for the old judge under "Old files"; both are kept and read only.
+- **Run** (`worker.js`, `runner.js`): the judge and Pyodide run in a Web Worker, fetched only when the screen opens. Stop or a 30 s limit ends the worker and starts a fresh one.
+- **Result** (`LldResult.jsx`): verdict, stages, visible tests with their requests, paths, logs and the reader's traceback lines; build and wiring errors are also marked in the editor.
+- **Layout** (`LldScreen.jsx`; sizes in `lldLayout.js`, stored in `tk-lld-layout`): Files and Problem sidebar, the editor under the file's name, kind and sizes, and a bottom panel (Test Result, Errors, Send a request). On a phone the sidebar is a drawer and the panel a sheet.
+- Submit for LLD and "Send a request" are not built yet.
 
 ## 7. Run, Submit and results
 

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildLookup } from '../../src/judge/lookup.js'
-import { prefetchPyodide } from '../../src/judge/pyodide.js'
+import { prefetchPyodide } from '../../src/pyodideLoad.js'
 
 const data = {
   blocks: [{ id: 'cache', title: 'Cache', block: 'cache', role: 'cache', props: [{ key: 'nodes', default: 1 }], defaults: { nodes: 1 }, model: { capacity: 1 } }],
