@@ -9,14 +9,17 @@ import { pathToFileURL } from 'node:url'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { normalise, toSaveable } from '../../src/canvas/doc.js'
+import { HLD2_PROBLEMS } from '../../src/judge2/hld/enabled.js'
 import { CODE_BLOCKS, FRONT_BLOCKS, SIZE_PROPS, defaultServes, toDesign, zoneNames } from '../../src/judge2/hld/design.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
-const problemDir = path.join(API_DIR, 'content/problems2/url-shortener')
+// Why a function of the slug: the round trip runs for every problem in the switch list, so a problem cannot be switched on with a drawing the canvas cannot express
+const dirOf = (slug) => path.join(API_DIR, 'content/problems2', slug)
 let judge
 let data
 let catalog
-let endpoints
+// slug -> the problem's endpoints as the page hands them to the converter
+const endpointsOf = new Map()
 
 before(async () => {
   if (!hasApi) return
@@ -24,8 +27,10 @@ before(async () => {
   judge = await import(pathToFileURL(path.resolve('src/judge2/hld/vendor/hld-judge.js')).href)
   data = JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8'))
   catalog = buildCatalog(data)
-  const spec = judge.parseYaml(readFileSync(path.join(problemDir, 'problem.yaml'), 'utf8'), 'problem.yaml')
-  endpoints = spec.endpoints.map((e) => ({ key: `${e.method} ${e.path}`, calledById: e.called_by }))
+  for (const slug of HLD2_PROBLEMS) {
+    const spec = judge.parseYaml(readFileSync(path.join(dirOf(slug), 'problem.yaml'), 'utf8'), 'problem.yaml')
+    endpointsOf.set(slug, spec.endpoints.map((e) => ({ key: `${e.method} ${e.path}`, calledById: e.called_by })))
+  }
 })
 
 // ---- the canvas of a calibration drawing ----
@@ -57,12 +62,12 @@ const canvasOf = (design, cat) => {
   return { v: 1, nodes, groups, edges: design.arrows.map((a) => ({ ...a })) }
 }
 
-const designsIn = (folder) => readdirSync(path.join(problemDir, 'hld/designs', folder)).sort().map((f) => ({ file: `${folder}/${f}`, design: judge.parseYaml(readFileSync(path.join(problemDir, 'hld/designs', folder, f), 'utf8'), f) }))
+const designsIn = (slug, folder) => readdirSync(path.join(dirOf(slug), 'hld/designs', folder)).sort().map((f) => ({ file: `${slug}: ${folder}/${f}`, design: judge.parseYaml(readFileSync(path.join(dirOf(slug), 'hld/designs', folder, f), 'utf8'), f) }))
 
-const run = (design) => judge.runHld({
-  problemYaml: readFileSync(path.join(problemDir, 'problem.yaml'), 'utf8'),
-  hldYaml: readFileSync(path.join(problemDir, 'hld/hld.yaml'), 'utf8'),
-  visibleTestsYaml: readFileSync(path.join(problemDir, 'hld/tests.visible.yaml'), 'utf8'),
+const run = (slug, design) => judge.runHld({
+  problemYaml: readFileSync(path.join(dirOf(slug), 'problem.yaml'), 'utf8'),
+  hldYaml: readFileSync(path.join(dirOf(slug), 'hld/hld.yaml'), 'utf8'),
+  visibleTestsYaml: readFileSync(path.join(dirOf(slug), 'hld/tests.visible.yaml'), 'utf8'),
   design,
 })
 
@@ -95,39 +100,42 @@ test('every setting the table reads exists on the canvas, among them the balance
   for (const [block, prop] of [['load-balancer', 'nodes'], ['cdn', 'copies'], ['function', 'copies']]) assert.equal(SIZE_PROPS[block][prop], prop, `${block}.${prop} is a size of the same name`)
 })
 
-// Intent: each calibration drawing, drawn on a canvas and converted back, is judged exactly as the drawing itself is: the same verdict and the same status for every
-// visible test. Why both and not only the expected verdicts: a hidden test (H-G13) is not in a Run, so comparing with the original is what proves nothing was lost.
-test('every calibration drawing is judged the same through the canvas', { skip: skipNoApi }, async () => {
-  const statuses = (r) => ({ verdict: r.verdict, tests: r.tests.map((t) => `${t.id}:${t.status}`) })
-  for (const { file, design } of [...designsIn('correct'), ...designsIn('wrong')]) {
-    const converted = await run(toDesign(canvasOf(design, catalog), catalog, { endpoints }))
-    const { expect, why, must_fail: mustFail, ...plain } = design // eslint-disable-line no-unused-vars
-    const original = await run(plain)
-    assert.deepEqual(statuses(converted), statuses(original), file)
-    // a wrong drawing may fail only in a hidden test, which a Run does not have; so only a correct one is held to a verdict
-    if (expect === 'correct') assert.equal(converted.verdict, 'design_accepted', `${file}: ${JSON.stringify(converted.designErrors)}`)
-  }
-})
+// Why one test per problem and not one loop inside a test: a failure then names the problem in the test's own title
+for (const slug of HLD2_PROBLEMS) {
+  // Intent: each calibration drawing, drawn on a canvas and converted back, is judged exactly as the drawing itself is: the same verdict and the same status for every
+  // visible test. Why both and not only the expected verdicts: a hidden test (H-G13) is not in a Run, so comparing with the original is what proves nothing was lost.
+  test(`${slug}: every calibration drawing is judged the same through the canvas`, { skip: skipNoApi }, async () => {
+    const statuses = (r) => ({ verdict: r.verdict, tests: r.tests.map((t) => `${t.id}:${t.status}`) })
+    for (const { file, design } of [...designsIn(slug, 'correct'), ...designsIn(slug, 'wrong')]) {
+      const converted = await run(slug, toDesign(canvasOf(design, catalog), catalog, { endpoints: endpointsOf.get(slug) }))
+      const { expect, why, must_fail: mustFail, ...plain } = design // eslint-disable-line no-unused-vars
+      const original = await run(slug, plain)
+      assert.deepEqual(statuses(converted), statuses(original), file)
+      // a wrong drawing may fail only in a hidden test, which a Run does not have; so only a correct one is held to a verdict
+      if (expect === 'correct') assert.equal(converted.verdict, 'design_accepted', `${file}: ${JSON.stringify(converted.designErrors)}`)
+    }
+  })
 
-// Intent: H9's gate. Each correct URL shortener drawing, rebuilt as a canvas and nothing more (parts with their settings and Serves lists on the nodes, no side input), saved
-// and read back the way the workspace does, is Design Accepted. Why the save step: a list or size that toSaveable dropped would pass the unsaved canvas and fail a reader.
-test('every correct drawing, built from canvas nodes alone, is Design Accepted', { skip: skipNoApi }, async () => {
-  const correct = designsIn('correct')
-  assert.ok(correct.length > 0, 'the problem has correct drawings')
-  for (const { file, design } of correct) {
-    const saved = normalise(JSON.parse(JSON.stringify(toSaveable(canvasOf(design, catalog), catalog))))
-    const result = await run(toDesign(saved, catalog, { endpoints }))
-    assert.equal(result.verdict, 'design_accepted', `${file}: ${JSON.stringify(result.designErrors)}`)
-    // every size the drawing states (the balancer's nodes, the CDN's and function's copies among them) reached the judge's input as stated
-    const sent = new Map(toDesign(saved, catalog, { endpoints }).parts.map((p) => [p.id, p]))
-    for (const p of design.parts) for (const [size, n] of Object.entries(p.sizes || {})) assert.equal(sent.get(p.id).sizes[size], n, `${file}: ${p.id} ${size}`)
-  }
-})
+  // Intent: the gate for switching a problem on (H9, H10). Each correct drawing, rebuilt as a canvas and nothing more (parts with their settings and Serves lists on the nodes, no side input), saved
+  // and read back the way the workspace does, is Design Accepted. Why the save step: a list or size that toSaveable dropped would pass the unsaved canvas and fail a reader.
+  test(`${slug}: every correct drawing, built from canvas nodes alone, is Design Accepted`, { skip: skipNoApi }, async () => {
+    const correct = designsIn(slug, 'correct')
+    assert.ok(correct.length > 0, 'the problem has correct drawings')
+    for (const { file, design } of correct) {
+      const saved = normalise(JSON.parse(JSON.stringify(toSaveable(canvasOf(design, catalog), catalog))))
+      const result = await run(slug, toDesign(saved, catalog, { endpoints: endpointsOf.get(slug) }))
+      assert.equal(result.verdict, 'design_accepted', `${file}: ${JSON.stringify(result.designErrors)}`)
+      // every size the drawing states (the balancer's nodes, the CDN's and function's copies among them) reached the judge's input as stated
+      const sent = new Map(toDesign(saved, catalog, { endpoints: endpointsOf.get(slug) }).parts.map((p) => [p.id, p]))
+      for (const p of design.parts) for (const [size, n] of Object.entries(p.sizes || {})) assert.equal(sent.get(p.id).sizes[size], n, `${file}: ${p.id} ${size}`)
+    }
+  })
+}
 
 // Intent: the converted drawing has the judged content and nothing else (no positions, no labels, no ids of the canvas's own invention)
 test('a converted part has only the judge\'s fields', { skip: skipNoApi }, () => {
-  const { design } = designsIn('correct')[0]
-  const out = toDesign(canvasOf(design, catalog), catalog, { endpoints })
+  const { design } = designsIn('url-shortener', 'correct')[0]
+  const out = toDesign(canvasOf(design, catalog), catalog, { endpoints: endpointsOf.get('url-shortener') })
   for (const p of out.parts) assert.ok(Object.keys(p).every((k) => ['id', 'kind', 'zone', 'sizes', 'caller', 'serves'].includes(k)), JSON.stringify(p))
   assert.deepEqual(out.arrows, design.arrows)
 })
@@ -276,7 +284,7 @@ test('odd canvases still convert, and the judge is left to name what is wrong', 
 test('an empty canvas converts to an empty drawing', { skip: skipNoApi }, async () => {
   const out = toDesign({ v: 1, nodes: [], groups: [], edges: [] }, catalog, { endpoints: eps })
   assert.deepEqual(out, { parts: [], arrows: [] })
-  const result = await run(out)
+  const result = await run('url-shortener', out)
   assert.equal(result.verdict, 'design_error')
 })
 
