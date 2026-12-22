@@ -45,6 +45,7 @@ test('the limits and the path pattern are the server\'s (needs API_DIR)', { skip
   assert.equal(f.FILE_LIMITS.noteBytes, w.MAX_NOTE_BYTES)
   assert.equal(f.FILE_LIMITS.notesBytes, w.MAX_NOTES_TOTAL_BYTES)
   assert.equal(f.PATH_REGEX.source, w.FILE_PATH_REGEX.source)
+  assert.equal(f.LLD_PATH_REGEX.source, w.LLD_PATH_REGEX.source)
   assert.equal(d.FILE_PATH_REGEX.source, w.FILE_PATH_REGEX.source)
 })
 

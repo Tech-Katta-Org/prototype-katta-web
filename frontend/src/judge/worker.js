@@ -12,7 +12,7 @@ import { judgeDesign, createInProcessHost, PYODIDE_OPTIONS, ScenarioRunner, tryE
 import { watchTraces } from './traces.js'
 import components from './vendor/components.json'
 import { buildLookup } from './lookup.js'
-import { prefetchPyodide } from './pyodide.js'
+import { prefetchPyodide } from '../pyodideLoad.js'
 
 // Why watched once at load: Run is the only caller of this worker, so every test it judges is recorded for the Trace tab; the server's judge never loads this file, so a Submit has no traces
 const traces = watchTraces(ScenarioRunner)

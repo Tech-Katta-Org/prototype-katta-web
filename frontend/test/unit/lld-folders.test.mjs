@@ -1,5 +1,5 @@
-// Folders on the LLD screen (API JUDGE.md 3.4), the per-endpoint results of a Run (5.8) and the rules of "Try an endpoint" (5.9). Every rule here is pure code, so
-// nothing needs a browser. Intent: new code goes into a folder per part; code written before stays exactly where it is; and what the tab sends is what the core reads.
+// Folders on the LLD screen (API JUDGE.md 3.4), and the per-endpoint results of a Run (5.8). Every rule here is pure code, so
+// nothing needs a browser. Intent: new code goes into a folder per part; code written before stays exactly where it is; and a session's steps reach the worker.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -11,7 +11,6 @@ import { PATH_REGEX, addHelper, baseOf, emptyFiles, entryFileFor, folderOf, isHe
 import { lldView, locate, planFiles } from '../../src/problem/lld.js'
 import { allFiles, flattenTree, treeNodes } from '../../src/problem/lldLayout.js'
 import { endpointMark, endpointStates, fileState, incompleteTitle, stagesOf, toneOf, verdictTitle } from '../../src/problem/result.js'
-import { MAX_STEPS, addStep, defaultOf, exampleArgs, exampleText, flushStep, isDuration, kindOf, moveStep, newestFirst, parseArgs, requestStep, restartStep, routeLabels, statusTone, stepTitle, stopErrors, touchedText } from '../../src/problem/tryEndpoint.js'
 import { createRunner } from '../../src/judge/client.js'
 import { endpointsOf } from '../../src/problem/lld.js'
 import { API_DIR, skipNoApi } from '../helpers.mjs'
@@ -286,100 +285,6 @@ test('Incomplete is told in plain words and is neither red nor green', () => {
   assert.deepEqual(stagesOf(result), ['pass', 'pass', 'none', 'none'])
 })
 
-// ---- the example request ----
-
-test('the example request is the problem\'s own visible call, else a default of each type', () => {
-  const [open, create] = endpointsOf(judge)
-  // create_link has a visible call with all values written out; the hidden one is never used
-  assert.deepEqual(exampleArgs(create, judge), { url: 'https://zotato.example/a', alias: '', expires_in_s: 0 })
-  // open_link's only call uses an earlier answer ("$l.code"), so it falls back to the type
-  assert.deepEqual(exampleArgs(open, judge), { code: '' })
-  assert.equal(exampleText(open, judge), '{\n  "code": ""\n}')
-  const bare = { ...judge, correctness: undefined }
-  assert.deepEqual(exampleArgs(create, bare), { url: '', alias: '', expires_in_s: 0 })
-})
-
-test('a default of a type: text, numbers, flags, lists, and a record of the problem', () => {
-  const types = { Link: { code: 'str', n: 'int' }, Tree: { child: 'Tree' } }
-  assert.equal(defaultOf('str', types), '')
-  assert.equal(defaultOf('int', types), 0)
-  assert.equal(defaultOf('number', types), 0)
-  assert.equal(defaultOf('bool', types), false)
-  assert.deepEqual(defaultOf('list[str]', types), [])
-  assert.deepEqual(defaultOf('dict', types), {})
-  assert.deepEqual(defaultOf('Link', types), { code: '', n: 0 })
-  // a type that holds itself stops
-  assert.ok(defaultOf('Tree', types) !== undefined)
-  assert.equal(defaultOf('Nope', types), null)
-})
-
-test('what the reader typed is an object or a plain reason', () => {
-  assert.deepEqual(parseArgs('{"code": "abc"}'), { args: { code: 'abc' } })
-  assert.deepEqual(parseArgs('{}'), { args: {} })
-  assert.match(parseArgs('{"code": ').error, /not valid JSON/)
-  assert.match(parseArgs('[1]').error, /must be an object/)
-  assert.match(parseArgs('"x"').error, /must be an object/)
-  assert.match(parseArgs('null').error, /must be an object/)
-})
-
-// ---- the session ----
-
-test('a session is a list of steps in the core\'s shape, and the list has a limit', () => {
-  assert.deepEqual(requestStep('open_link', { code: 'a' }), { request: { endpoint: 'open_link', args: { code: 'a' } } })
-  assert.deepEqual(moveStep(' 2h '), { advance: '2h' })
-  assert.deepEqual(flushStep(), { fault: 'flush_caches' })
-  assert.deepEqual(restartStep(), { restart: true })
-  let steps = []
-  for (let i = 0; i < MAX_STEPS; i += 1) steps = addStep(steps, flushStep()).steps
-  assert.equal(steps.length, MAX_STEPS)
-  assert.match(addStep(steps, flushStep()).error, /at most 50 steps/)
-  // adding never changes the list it was given
-  const one = [flushStep()]
-  addStep(one, restartStep())
-  assert.equal(one.length, 1)
-})
-
-test('times the core reads, and the words for each step', () => {
-  for (const ok of ['30s', '10m', '2h', '1d', '500ms', '1.5h', ' 2h ']) assert.equal(isDuration(ok), true, ok)
-  for (const bad of ['', '2', 'h', '2 hours', '-1h', '1w', 'abc']) assert.equal(isDuration(bad), false, bad)
-  const eps = endpointsOf(judge)
-  assert.equal(stepTitle(requestStep('create_link', {}), eps), 'POST /links')
-  assert.equal(stepTitle(requestStep('gone', {}), eps), 'gone')
-  assert.equal(stepTitle(moveStep('1h'), eps), 'Move the clock by 1h')
-  assert.equal(stepTitle(flushStep(), eps), 'Empty the caches')
-  assert.equal(stepTitle(restartStep(), eps), 'Restart the servers')
-  assert.deepEqual([requestStep('a', {}), moveStep('1h'), flushStep(), restartStep()].map(kindOf), ['request', 'advance', 'fault', 'restart'])
-})
-
-test('the newest answer is first, and the older ones follow it', () => {
-  const steps = [requestStep('a', {}), moveStep('1h'), requestStep('b', {})]
-  const out = newestFirst(steps, [{ status: 200 }, { ok: true }, { status: 404 }])
-  assert.deepEqual(out.map((x) => x.n), [3, 2, 1])
-  assert.equal(out[0].answer.status, 404)
-  // a short list of answers leaves none, not a crash
-  assert.equal(newestFirst(steps, [{ status: 200 }])[0].answer, null)
-  assert.deepEqual(newestFirst([], null), [])
-})
-
-test('an answer: its colour class, its route through the design and what it touched', () => {
-  assert.deepEqual([200, 201, 301, 404, 410, 422, 500, 501].map(statusTone), ['ok', 'ok', 'info', 'warn', 'warn', 'warn', 'bad', 'bad'])
-  assert.equal(statusTone(undefined), 'muted')
-  const names = new Map([['n1', "Customer's phone"], ['n2', 'Link server']])
-  assert.equal(routeLabels(['n1', 'n2', 'n9'], names), "Customer's phone → Link server → n9")
-  assert.equal(routeLabels([], names), '')
-  assert.equal(routeLabels(undefined, names), '')
-  assert.equal(touchedText({ reads: 1, writes: 0, cacheHits: 2, cacheMisses: 1 }), '1 read, 2 cache hits, 1 cache miss')
-  assert.equal(touchedText({ reads: 2, writes: 3, cacheHits: 0, cacheMisses: 2 }), '2 reads, 3 writes, 2 cache misses')
-  assert.equal(touchedText({ reads: 0, writes: 0, cacheHits: 0, cacheMisses: 0 }), 'touched no store or cache')
-})
-
-test('a compile or wiring stop is shown as errors with their file and line', () => {
-  const stop = { ok: false, stage: 'compile', errors: [{ message: 'bad', file: 'link_server/routes.py', line: 7, code: 'x' }, { message: 'no file' }] }
-  assert.deepEqual(stopErrors(stop), [{ message: 'bad', file: 'link_server/routes.py', line: 7, parts: [] }, { message: 'no file', file: null, line: 0, parts: [] }])
-  assert.deepEqual(stopErrors({ ok: true, steps: [] }), [])
-  assert.deepEqual(stopErrors(null), [])
-})
-
 // ---- the worker side of the tab ----
 
 test('Try sends the steps to a fresh worker with the "try" message and ends it, as a Run does', async () => {
@@ -390,7 +295,7 @@ test('Try sends the steps to a fresh worker with the "try" message and ends it, 
     return w
   }
   const runner = createRunner({ makeWorker, eager: () => false })
-  const steps = [requestStep('open_link', { code: 'a' })]
+  const steps = [{ request: { endpoint: 'open_link', args: { code: 'a' } } }]
   const p = runner.tryRun({ judge: {}, canvas: {}, files: {}, steps })
   made[0].say({ t: 'ready' })
   await new Promise((r) => setImmediate(r))

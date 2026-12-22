@@ -1,0 +1,191 @@
+// model: the LLD code screen's files and the judge's input, as pure functions (21-JUDGE-REWRITE.md section 4; 23-LLD-JUDGE-PLAN.md section 4).
+// One file per part of the drawing; code of a removed part is kept as "Unused files"; anything else in the workspace was written for the old judge and is
+// kept as "Old files". Nothing is ever converted or deleted here. The stored names are paths.js's.
+import { byteSize, FILE_LIMITS } from '../../problem/files.js'
+import { displayName, nodeKey, parsePath } from './paths.js'
+import { templateOf } from './templates.js'
+
+// The kinds the judge simulates: the canvas block -> the file's extension. Why a closed table: a block with no simulator has no file and is left out of
+// a Run, with its name shown.
+export const BLOCKS = Object.freeze({
+  server: 'py',
+  function: 'py',
+  worker: 'py',
+  scheduler: 'yaml',
+  'sql-database': 'sql',
+  'wide-column-database': 'cql',
+  'key-value-store': 'yaml',
+  'document-database': 'yaml',
+  'object-storage': 'yaml',
+  'search-engine': 'yaml',
+  cache: 'yaml',
+  queue: 'yaml',
+  pubsub: 'yaml',
+  'event-stream': 'yaml',
+  'load-balancer': 'yaml',
+  'api-gateway': 'yaml',
+  cdn: 'yaml',
+  waf: 'yaml',
+  dns: 'yaml',
+  'external-service': 'yaml',
+})
+
+// Why these: a part's file name is also a Python module name, so it must not hide a module the reader imports, nor be main.py, the front door
+const RESERVED = new Set(['main', 'katta', 'json', 're', 'math', 'time', 'datetime', 'string', 'secrets', 'random', 'uuid', 'hashlib', 'collections', 'typing',
+  'dataclasses', 'enum', 'decimal', 'logging', 'itertools', 'functools', 'bisect', 'heapq', 'base64', 'urllib', 'redis', 'operator', 'copy', 'client'])
+
+// "Links DB!" -> "links_db": lower case ASCII words joined by `_`, starting with a letter, unique among `taken`.
+// Why from the label: it is the name the reader gave the part, and it becomes the name the code calls (`sql("links_db")`)
+export const stemFor = (label, block, taken) => {
+  const clean = (text) => String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+  const fallback = clean(block)
+  let stem = clean(label)
+  if (!/^[a-z]/.test(stem)) stem = stem ? `${fallback}_${stem}` : fallback
+  stem = stem.slice(0, 30).replace(/_+$/, '')
+  let out = stem
+  for (let n = 2; taken.has(out) || RESERVED.has(out); n += 1) out = `${stem}_${n}`
+  return out
+}
+
+// The parts of the canvas with their files, and the workspace's other files by group. `blockOf(component)` is the catalog's. Cheap (one pass over the
+// nodes and one over the paths), so the screen may call it whenever the files change.
+export const planFiles = (doc, blockOf, files) => {
+  const paths = Object.keys(files.files).sort()
+  // keyed by folder and extension, so a part is only ever given a file of its own language
+  const byPart = new Map()
+  for (const path of paths) {
+    const p = parsePath(path)
+    if (p && !p.retired && !byPart.has(`${p.key}.${p.ext}`)) byPart.set(`${p.key}.${p.ext}`, path)
+  }
+  const parts = []
+  const skipped = []
+  const used = new Set()
+  for (const node of doc.nodes) {
+    const block = blockOf(node.component)
+    if (!block || block === 'client') continue
+    const ext = BLOCKS[block]
+    if (!ext) {
+      skipped.push({ node, block })
+      continue
+    }
+    const path = byPart.get(`${nodeKey(node.id)}.${ext}`) ?? null
+    if (path) used.add(path)
+    const at = path ? parsePath(path) : null
+    parts.push({ node, block, path, stem: at?.stem ?? null, name: at?.name ?? null })
+  }
+  const unused = []
+  const old = []
+  for (const path of paths) {
+    if (used.has(path)) continue
+    if (parsePath(path)) unused.push(path)
+    else old.push(path)
+  }
+  return { parts, skipped, unused, old }
+}
+
+// What a new file starts from needs to know: the parts this one has arrows to and from, and the endpoints it serves (the drawing's Serves list)
+const contextOf = (part, parts, byId, drawing, problem) => {
+  const near = (from, to) => drawing.arrows.filter((a) => a[from] === part.node.id && byId.has(a[to])).map((a) => byId.get(a[to]))
+  const servesOf = new Map(drawing.parts.map((p) => [p.id, p.serves]))
+  return {
+    stem: part.stem,
+    block: part.block,
+    problem,
+    serves: servesOf.get(part.node.id) || [],
+    servesOf: (stem) => servesOf.get(parts.find((p) => p.stem === stem)?.node.id) || [],
+    outgoing: near('from', 'to'),
+    incoming: near('to', 'from'),
+  }
+}
+
+// The starting text of one part's file, from the drawing as it is now (also what "Reset to template" writes)
+export const startingText = (plan, nodeId, drawing, problem) => {
+  const parts = plan.parts.map((p) => ({ ...p }))
+  const byId = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, { stem: p.stem, block: p.block }]))
+  return templateOf(contextOf(parts.find((p) => p.node.id === nodeId), parts, byId, drawing, problem))
+}
+
+// The workspace's files with a file for every part that has none, made from the template of its kind. The same object when nothing is missing, so the
+// workspace is not marked changed. Why all at once: a template names the other parts, so their names are chosen first, then the texts are written.
+export const ensureFiles = (files, doc, blockOf, drawing, problem) => {
+  const plan = planFiles(doc, blockOf, files)
+  const missing = plan.parts.filter((p) => !p.path)
+  if (!missing.length) return files
+  const taken = new Set(plan.parts.map((p) => p.stem).filter(Boolean))
+  for (const part of missing) {
+    part.stem = stemFor(part.node.label, part.block, taken)
+    taken.add(part.stem)
+  }
+  const next = { ...files.files }
+  for (const part of missing) {
+    next[`lld/${nodeKey(part.node.id)}/${part.stem}.${BLOCKS[part.block]}`] = startingText(plan, part.node.id, drawing, problem)
+  }
+  return { ...files, files: next }
+}
+
+// The judge's `source` and `trigger` settings, which the reader draws as an arrow rather than typing (24-FORMATS.md sections 11 and 12)
+const SOURCES = new Set(['queue', 'event-stream'])
+const TRIGGER = { queue: 'queue', pubsub: 'pubsub', scheduler: 'schedule' }
+const settingsOf = (part, sizes, incoming) => {
+  const feed = incoming.find((p) => SOURCES.has(p.block))
+  if (part.block === 'worker') return feed ? { source: feed.stem } : {}
+  if (part.block === 'event-stream') return sizes?.shards ? { partitions: sizes.shards } : {}
+  if (part.block !== 'function') return {}
+  const by = incoming.find((p) => TRIGGER[p.block])
+  const limit = part.node.props?.maxConcurrency
+  return {
+    ...(by ? { trigger: TRIGGER[by.block] } : {}),
+    ...(feed && feed.block === 'event-stream' ? { source: feed.stem } : {}),
+    ...(Number.isInteger(limit) ? { max_concurrency: limit } : {}),
+  }
+}
+
+// The judge's input for the design: the HLD drawing (parts with sizes and zones, arrows), each part renamed to the name its file carries and given that
+// file (build/canvas.js). `plan` must have a file for every part (ensureFiles). Returns { canvas, files, paths } where `paths` maps the judge's file name
+// back to the stored path, so an error can open the right file. A part with no simulator is left out, with its arrows.
+export const judgeInput = (plan, drawing, files) => {
+  const byId = new Map(plan.parts.filter((p) => p.path).map((p) => [p.node.id, p]))
+  const idOf = new Map()
+  const parts = []
+  const out = {}
+  const paths = {}
+  const into = new Map()
+  for (const a of drawing.arrows) {
+    if (!byId.has(a.to) || !byId.has(a.from)) continue
+    if (!into.has(a.to)) into.set(a.to, [])
+    into.get(a.to).push(byId.get(a.from))
+  }
+  for (const p of drawing.parts) {
+    if (p.kind === 'client') {
+      idOf.set(p.id, `client_${p.id}`)
+      parts.push({ id: `client_${p.id}`, kind: 'client', caller: p.caller ?? null })
+      continue
+    }
+    const part = byId.get(p.id)
+    if (!part) continue
+    idOf.set(p.id, part.stem)
+    const settings = settingsOf(part, p.sizes, into.get(p.id) || [])
+    parts.push({ id: part.stem, kind: part.block, file: part.name, ...(p.sizes ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
+    out[part.name] = files.files[part.path]
+    paths[part.name] = part.path
+  }
+  const arrows = drawing.arrows.filter((a) => idOf.has(a.from) && idOf.has(a.to)).map((a) => ({ from: idOf.get(a.from), to: idOf.get(a.to) }))
+  return { canvas: { parts, arrows }, files: out, paths }
+}
+
+// "16 copies · zone a": what the canvas says about one part, shown above its file (sizes are set there, never in a file)
+export const sizeLine = (drawing, nodeId) => {
+  const part = drawing.parts.find((p) => p.id === nodeId)
+  if (!part) return ''
+  const words = Object.entries(part.sizes || {}).map(([k, v]) => `${v} ${v === 1 ? k.replace(/ies$/, 'y').replace(/s$/, '') : k}`)
+  if (part.zone) words.push(`zone ${part.zone.replace(/^zone-/, '')}`)
+  return words.join(' · ')
+}
+
+// The first of the server's limits the workspace breaks, in words, or null. Why shown on this screen: a save the server refuses would lose the code silently
+export const saveProblem = (files) => {
+  const paths = Object.keys(files.files)
+  if (paths.length > FILE_LIMITS.files) return `Too many files to save (${paths.length} of ${FILE_LIMITS.files}). Remove parts from the design, or use Start over.`
+  const big = paths.find((p) => byteSize(files.files[p]) > FILE_LIMITS.fileBytes)
+  return big ? `${displayName(big)} is over ${FILE_LIMITS.fileBytes / 1024} KB and will not save.` : null
+}

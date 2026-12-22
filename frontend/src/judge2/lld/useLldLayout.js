@@ -1,6 +1,6 @@
 // useLldLayout: connects lldLayout.js's rules to the reader: the stored value (tk-lld-layout) and its actions. It holds no rules of its own.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DEFAULT_LLD_LAYOUT, LLD_LAYOUT_KEY, parseLldLayout, serializeLldLayout, setPanelHeight, setPanelOpen, setWidth, toggleView } from './lldLayout.js'
+import { DEFAULT_LLD_LAYOUT, LLD_LAYOUT_KEY, parseLldLayout, serializeLldLayout, setPanelHeight, setPanelOpen, setWidth, toggleView } from '../../problem/lldLayout.js'
 
 // localStorage can throw (private mode); the layout then simply lasts for the visit.
 const store = () => {

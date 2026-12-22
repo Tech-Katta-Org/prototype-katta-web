@@ -23,7 +23,7 @@ const applyTheme = (host) => {
 }
 
 // props: the same as Editor.jsx. `vim` is not used here (FilePane picks CodeMirror when Vim is on, because the Vim package exists only there).
-export default function MonacoEditor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, readOnly = false }) {
+export default function MonacoEditor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, readOnly = false, syntax = 'python' }) {
   const host = useRef(null)
   const edRef = useRef(null)
   const callbacks = useRef({ onChange, onCursor })
@@ -38,13 +38,14 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     const el = host.current
     const css = getComputedStyle(el)
     applyTheme(el)
-    const model = monaco.editor.createModel(value, 'python', monaco.Uri.parse(`inmemory://katta/${(mounts += 1)}.py`))
+    // Why the language also in the address: the code screen opens .yaml and .sql files too
+    const model = monaco.editor.createModel(value, syntax, monaco.Uri.parse(`inmemory://katta/${(mounts += 1)}.${syntax === 'python' ? 'py' : syntax}`))
     // The font size is the reader's setting drawn as rem (so it grows with the page); Monaco wants pixels, so it is read back from the host's computed size.
     const px = () => parseFloat(getComputedStyle(el).fontSize) || 13
     const ed = monaco.editor.create(el, {
       model,
       theme: 'katta',
-      language: 'python',
+      language: syntax,
       fontFamily: css.getPropertyValue('--mono') || 'monospace',
       fontSize: px(),
       lineHeight: Math.round(px() * 1.55),

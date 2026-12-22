@@ -358,7 +358,7 @@
 .file-status .warn { color: var(--warn); }
 
 /* ---------- the LLD screen (FRONTEND.md 13): the file list beside the editor; on a phone the list is a dropdown over the editor ---------- */
-/* ---------- the code screen (LldLayout.jsx, FileTree.jsx; FRONTEND.md 6.4) ----------
+/* ---------- the code screen (judge2/lld/LldScreen.jsx; FRONTEND.md 6.4) ----------
    why one block: the layout is its own screen, so it lives apart from the panels of the design screen and does not touch their rules */
 .lld-shell { flex: 1; min-height: 0; min-width: 0; margin: 0 0.5rem 0.5rem; position: relative; display: flex; overflow: hidden; background: var(--glass-hl), var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); border-radius: 0.5rem; }
 /* the strip: two labelled buttons, one above the other */
@@ -454,7 +454,7 @@
 .lld-newfile form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
 .lld-newfile input { flex: 1 1 6rem; min-width: 0; height: 1.75rem; font-family: var(--mono); font-size: 0.8125rem; }
 .lld-newfile .error { margin: 0.25rem 0 0; }
-/* "Try an endpoint": the form on top, the controls under it, then the answers with the newest first. Everything wraps, so nothing moves sideways on a phone. */
+/* "Send a request" (L12b; no screen uses these yet, kept from the old "Try an endpoint" tab): the form on top, the controls under it, then the answers with the newest first. Everything wraps, so nothing moves sideways on a phone. */
 .try { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; font-size: 0.8125rem; }
 .try-form { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: 0 0.75rem; align-items: start; }
 .try-form .field { margin: 0; min-width: 0; }
@@ -487,6 +487,26 @@
   .try-request { order: 2; }
   .try-actions { order: 3; margin-top: 0; }
 }
+/* the LLD judge's code screen (judge2/lld): the file list by group, the open file's header and the Run's result */
+.lld2-group h4 { margin: 0.5rem 0.625rem 0.25rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.lld2-group ul { list-style: none; margin: 0; padding: 0; }
+.lld2-file { display: flex; align-items: baseline; gap: 0.375rem; width: 100%; min-height: 1.875rem; padding: 0.25rem 0.625rem; border: 0; border-left: 2px solid transparent; background: none; color: var(--ink); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
+.lld2-file:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.lld2-file.on { background: var(--accent-soft); border-left-color: var(--accent); }
+/* why wraps and never cut: a file's name is what the reader's code calls, so it must be readable in full */
+.lld2-file .lld-name { overflow-wrap: anywhere; }
+.lld2-kind { margin-left: auto; font-size: 0.75rem; color: var(--ink-3); text-align: right; }
+.lld2-skipped { padding: 0 0.625rem; }
+.lld2-problem { display: block; overflow: auto; padding: 0.625rem 0.75rem; }
+.lld2-head { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.375rem 0.75rem; background: var(--sunken); border-bottom: 1px solid var(--line); }
+.lld2-name { font-weight: 600; overflow-wrap: anywhere; }
+.lld2-facts { flex: 1 1 12rem; }
+.lld2-result code { font-size: 0.8125rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.lld2-result summary { cursor: pointer; overflow-wrap: anywhere; }
+.lld2-result p { margin: 0.25rem 0; }
+.lld2-test { padding-left: 1.125rem; }
+.lld2-steps { margin: 0; padding-left: 1.25rem; }
+.lld2-logs { margin: 0.25rem 0; max-height: 10rem; overflow: auto; font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunken); padding: 0.375rem 0.5rem; border-radius: 0.375rem; }
 /* phones (768 px and less): the editor fills the screen, the sidebar is a drawer over it and the bottom panel a sheet over the editor. Keep 768 in step with PHONE_MAX */
 @media (max-width: 768px) {
   .lld-shell { flex-direction: column; margin: 0; border-radius: 0; border-left: 0; border-right: 0; }

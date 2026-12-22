@@ -1,0 +1,74 @@
+// useLld: the code screen's state: the part files, the worker that runs the judge, Run and Stop, and main.py. The rules are in model.js, paths.js, view.js
+// and runner.js, which are tested without a browser.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ensureFiles, judgeInput, planFiles } from './model.js'
+import { createLldRunner } from './runner.js'
+
+// Why here and not in runner.js: `new URL(..., import.meta.url)` is what makes the build give the worker a file of its own
+const makeWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+
+// `design` is the HLD drawing of the canvas (useHld), `doc` the canvas document, `data` the problem's public code data (data.js). `visible` is false while the
+// reader is back on the design screen; `ready` once the workspace of this problem has opened.
+export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, ready }) => {
+  const [load, setLoad] = useState({ state: 'loading', pct: 0 })
+  const [run, setRun] = useState({ phase: 'idle' })
+  const runner = useRef(null)
+  // Why refs: Run is called from a button and a shortcut, and must read the newest files, not a render's copy
+  const latest = useRef(null)
+  latest.current = { design, doc, files }
+  // Why: the answer of a stopped or older Run must not replace a newer one's
+  const seq = useRef(0)
+  const blockOf = catalog.blockOf
+
+  // One worker for this visit of the problem; leaving it ends the worker and its Python
+  useEffect(() => {
+    const made = createLldRunner({ makeWorker, boot: { t: 'boot', base: `${import.meta.env.BASE_URL}pyodide/`, data }, onLoad: setLoad })
+    runner.current = made
+    return () => made.dispose()
+  }, [data])
+
+  // A file for every part that has none yet. Why only while the screen is shown: a part added on the design screen gets its file when the reader comes to the
+  // code, from the drawing as it is then. setFiles does nothing when ensureFiles returns the same object.
+  useEffect(() => {
+    if (!visible || !ready) return
+    setFiles((f) => ensureFiles(f, doc, blockOf, design, data.problem))
+  }, [visible, ready, doc.nodes, design, files.files, data, blockOf, setFiles]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The files by group, once per change of the parts or the files
+  const plan = useMemo(() => planFiles(doc, blockOf, files), [doc.nodes, files.files, blockOf]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The judge's input of the design as it is now; null until every part has its file
+  const inputNow = useCallback(() => {
+    const now = latest.current
+    const p = planFiles(now.doc, blockOf, now.files)
+    return p.parts.every((part) => part.path) ? judgeInput(p, now.design, now.files) : null
+  }, [blockOf])
+
+  const doRun = useCallback(() => {
+    const input = inputNow()
+    if (!input || !runner.current) return
+    const my = ++seq.current
+    setRun({ phase: 'running' })
+    runner.current.call({ t: 'run', canvas: input.canvas, files: input.files }).then(
+      (result) => my === seq.current && setRun({ phase: 'done', result, sent: input }),
+      (err) => my === seq.current && setRun({ phase: err.kind, message: err.message }),
+    )
+  }, [inputNow])
+
+  const stop = useCallback(() => runner.current?.stop(), [])
+
+  // main.py is made from the problem and the arrows out of the clients, so it is asked for again only when the drawing changes
+  const [mainPy, setMainPy] = useState(null)
+  const drawingKey = useMemo(() => JSON.stringify(design), [design])
+  const askMain = useCallback(() => {
+    const input = inputNow()
+    if (!input || !runner.current) return
+    setMainPy((m) => (m?.key === drawingKey ? m : { key: drawingKey, text: null, error: null }))
+    runner.current.call({ t: 'main', canvas: input.canvas }).then(
+      (r) => setMainPy({ key: drawingKey, text: r.ok ? r.text : null, error: r.ok ? null : r.error?.message || 'main.py could not be made' }),
+      () => setMainPy(null),
+    )
+  }, [inputNow, drawingKey])
+
+  return { load, run, doRun, stop, plan, mainPy, askMain, drawingKey }
+}
