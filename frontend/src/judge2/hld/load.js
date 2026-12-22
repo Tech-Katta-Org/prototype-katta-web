@@ -12,7 +12,8 @@ const build = async (slug) => {
   const [data, judge] = await Promise.all([import('./vendor/problems.js'), import('./vendor/hld-judge.js')])
   const files = data.default[slug]
   if (!files) throw new Error(`no problems2 folder for ${slug}`)
-  return describeProblem(judge.parseYaml(files.problemYaml, `${slug}/problem.yaml`))
+  // Why here and once per problem: the targets and the unit rates come from the judge chunk, which this load already fetches
+  return { ...describeProblem(judge.parseYaml(files.problemYaml, `${slug}/problem.yaml`)), judged: await judge.judgedTargets(files), unitRates: judge.unitRates() }
 }
 
 export const loadHldProblem = (slug) => {

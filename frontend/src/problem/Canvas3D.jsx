@@ -2,7 +2,7 @@
 // and turns pointer, wheel, drop and touch events on the host into the same pure edits the 2D editor makes (canvas/doc.js). It renders null; the host element belongs to CanvasTab.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
-import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
+import { CLEAR_PAD, clearanceShift, fitMove, freeArea } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
 import { pinchStep } from '../canvas/gestures.js'
@@ -30,15 +30,19 @@ const PART_ABOVE = 24
 const PART_BELOW = 96
 // the least time between two hover picks, in ms: a pick casts a ray at every model, and the handles only need to follow the mouse, not every pixel of it
 const HOVER_EVERY = 40
+// the room a fit keeps round the outermost parts, in pixels at the design size: their name labels sit above and beside the models
+const FIT_MARGIN = 40
+// how many drawn frames a fit may take to correct itself: the projection is not linear, so one correction can fall a little short
+const FIT_PASSES = 3
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null, names = null, cover = null, panTo = 0 }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
     if (!drag) return doc
     return (drag.kind === 'node' ? ops.moveNode(doc, drag.id, drag.pos) : ops.moveGroup(doc, drag.id, drag.pos)).doc
   }, [doc, drag])
-  const system = useMemo(() => toSystem(shown, catalog, roles), [shown.nodes, shown.edges, shown.groups, catalog, roles]) // eslint-disable-line react-hooks/exhaustive-deps
+  const system = useMemo(() => toSystem(shown, catalog, roles, names), [shown.nodes, shown.edges, shown.groups, catalog, roles, names]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the scene follows the document ----
   // the connect overlay's re-measure, set by its `watch` below
@@ -55,8 +59,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   const overlay = drawnOverlay(run && run.phase === 'done' ? run.overlay : null, traffic)
   useEffect(() => {
     const states = toStates(doc, overlay)
-    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, overlay, codeLeft, roles), speed: traffic && !reducedMotion() ? TRAFFIC_SPEED : 0 })
-  }, [world, doc.nodes, catalog, run, traffic, codeLeft, roles]) // eslint-disable-line react-hooks/exhaustive-deps
+    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, overlay, codeLeft, roles, names), speed: traffic && !reducedMotion() ? TRAFFIC_SPEED : 0 })
+  }, [world, doc.nodes, catalog, run, traffic, codeLeft, roles, names]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     world.setOverlay({ missing: (overlay && overlay.missing) || [] })
   }, [world, run, system]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,15 +104,53 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     }, VIEW_COMMIT_MS)
   }
   useEffect(() => () => clearTimeout(viewTimer.current), [])
+  // Zooms out and pans until every part is inside the area the card leaves free. Why after a drawn frame: only the engine knows where a part is on the screen, and only
+  // once it has drawn with the new camera. `commit` keeps the result in the document; `quiet` as for commitView.
+  const settling = useRef(null)
+  const stopSettling = () => {
+    if (settling.current) settling.current()
+    settling.current = null
+  }
+  const settle = (covered, quiet) => {
+    stopSettling()
+    let passes = FIT_PASSES
+    let moved = false
+    const box = { x0: 0, y0: 0, x1: 0, y1: 0 }
+    settling.current = world.onFrame(() => {
+      const host = hostRef.current
+      const all = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+      for (const n of docRef.current.nodes) {
+        if (!world.boundsOf(n.id, box)) continue
+        all.x0 = Math.min(all.x0, box.x0)
+        all.y0 = Math.min(all.y0, box.y0)
+        all.x1 = Math.max(all.x1, box.x1)
+        all.y1 = Math.max(all.y1, box.y1)
+      }
+      const size = host ? { w: host.clientWidth, h: host.clientHeight } : null
+      const move = size && size.w && all.x1 > all.x0 ? fitMove(all, freeArea(covered, size), size, FIT_MARGIN * uiScale()) : null
+      if (!move || passes === 0) {
+        stopSettling()
+        if (moved) commitView(quiet)
+        return
+      }
+      passes -= 1
+      moved = true
+      world.setCamera(panCamera(zoomCamera(camNow(), move.factor), move.dx, move.dy, size), { instant: true })
+    })
+  }
+  useEffect(() => () => stopSettling(), [world]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ready) return
     if (applied.current && doc.view === committed.current) return
+    const first = !applied.current
     applied.current = true
     committed.current = doc.view
     const saved = cameraFromView(doc.view)
     const framed = doc.nodes.length ? world.frame(FRAME_PAD) : { t: [0, 0], dist: 20 }
     // phoneSy 0.5: the landing shifts the scene down on a phone to leave room for its words; the canvas has none
     world.setCamera({ ...(saved || { ...framed, ...DEFAULT_ANGLE }), phoneSy: 0.5 }, { instant: true })
+    // after a load the whole drawing is on screen, though the saved view was made on another size of window or with a card open
+    if (first && doc.nodes.length) settle(cover, true)
   }, [ready, doc.view, world]) // eslint-disable-line react-hooks/exhaustive-deps
   // "Fit to screen" (toolbar, and the page when it lays the starting design): frame every part, at the angle the reader has. `fitQuiet`: the page's own fit is
   // committed quietly (opening a problem is not an edit). Why the last token is kept and `ready` is a dependency: a fit asked for while the 3D view was still
@@ -124,8 +166,9 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     }
     const cur = camNow()
     const f = doc.nodes.length || doc.groups.length ? world.frame(FRAME_PAD) : { t: [0, 0], dist: 20 }
-    world.setCamera({ ...cur, t: f.t, dist: f.dist })
+    world.setCamera({ ...cur, t: f.t, dist: f.dist }, { instant: true })
     commitView(!!fitQuiet)
+    settle(cover, !!fitQuiet)
   }, [fitToken, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The part card floats over the drawing; when it opens (or changes size) the selected part is moved out from under it by panning the camera. The new view is kept in the
@@ -155,10 +198,23 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     commitView(true)
   }, [clearToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A part link in a result: the selected part goes to the middle of what the card leaves free. Why from the document's position and not the screen's: the panel may
+  // only just have come back to view, and this needs no drawn frame. Declared after the clearance pan, so it has the last word.
+  useEffect(() => {
+    const host = hostRef.current
+    const n = panTo && selection && selection.type === 'node' ? doc.nodes.find((x) => x.id === selection.id) : null
+    if (!ready || !n || !host) return
+    const size = { w: host.clientWidth, h: host.clientHeight }
+    const area = freeArea(cover, size)
+    stopSettling()
+    world.setCamera(panCamera({ ...camNow(), t: [n.pos[0] * S3, n.pos[2] * S3] }, area.x + area.w / 2 - size.w / 2, area.y + area.h / 2 - size.h / 2, size))
+    commitView(true)
+  }, [panTo]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- pointer gestures on the host ----
   // the latest props for the native listeners below, which are added once and so would otherwise see the first render's
   const live = useRef({})
-  live.current = { doc, onChange, catalog, onSelect, onNotice, tool, onPressPart, drag: setDrag, link, onAddPart, wire, dropEdge: setDropEdge }
+  live.current = { doc, onChange, catalog, onSelect, onNotice, tool, onPressPart, drag: setDrag, link, onAddPart, wire, dropEdge: setDropEdge, stopSettling }
   useEffect(() => {
     const host = hostRef.current
     if (!host) return undefined
@@ -173,6 +229,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
 
     const down = (e) => {
       if (!world.ready) return
+      live.current.stopSettling()
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       host.setPointerCapture(e.pointerId)
       const L = live.current
@@ -302,6 +359,7 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     // the wheel zooms about the centre; a non-passive listener so the page does not scroll too
     const wheel = (e) => {
       e.preventDefault()
+      live.current.stopSettling()
       world.setCamera(zoomCamera(camNow(), Math.exp(e.deltaY * 0.0015)), { instant: true })
       commitView()
     }

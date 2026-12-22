@@ -44,6 +44,9 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
   const design = useMemo(() => (on ? toDesign(doc, catalog, { endpoints, starting }) : null), [on, doc.nodes, doc.groups, doc.edges, catalog, endpoints, starting]) // eslint-disable-line react-hooks/exhaustive-deps
   const designRef = useRef(design)
   designRef.current = design
+  // The judged content as one string, once per change: a result is out of date only when this differs from what was sent (moving or renaming a part does not,
+  // and undoing back to the sent design makes it current again)
+  const designKey = useMemo(() => JSON.stringify(design), [design])
 
   // Another problem or account has its own Submit and its own newest result; a late answer of the old one must not land in the new.
   useEffect(() => {
@@ -51,6 +54,12 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
     busy.current = false
     setSubmit({ phase: 'idle' })
   }, [slug, userId])
+
+  // A Run belongs to its problem: moving to another drops it, and an answer still on its way
+  useEffect(() => {
+    seq.current += 1
+    setRun({ phase: 'idle' })
+  }, [slug])
 
   // The one-time move of the lists an earlier visit kept in this browser (servesStore.js): put on their parts as one change of the canvas, then forgotten. Why `onMove` and not
   // `onEdit`: the move is not something the reader did, so it must not be an undo step (Ctrl+Z would take the lists off the canvas, and the browser's copy is gone by then); it is
@@ -87,10 +96,8 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
     onMoveRef.current((d) => migrateCallers(d, slug, callerIds), { quiet: (next) => isKit(next, kit) })
   }, [on, ready, slug, userId, doc.nodes, callerIds, kit]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // An edit makes a Run's picture and the note about it wrong, so both go.
+  // An edit makes the Go for LLD note old, so it goes. A Run's result stays (the reader edits while reading it) and says the design changed (`runStale`).
   useEffect(() => {
-    seq.current += 1
-    setRun((r) => (r.phase === 'idle' ? r : { phase: 'idle' }))
     setNote('')
   }, [design])
 
@@ -121,8 +128,9 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
     setRun({ phase: 'running' })
     try {
       const { runHld, files } = await loadHldRunner(slug)
-      const result = await runHld({ ...files, design: designRef.current })
-      if (my === seq.current) setRun({ phase: 'done', result })
+      const sent = designRef.current
+      const result = await runHld({ ...files, design: sent })
+      if (my === seq.current) setRun({ phase: 'done', sent: JSON.stringify(sent), result })
     } catch (err) {
       if (my === seq.current) setRun({ phase: 'error', error: err })
     }
@@ -140,7 +148,7 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
       if (my !== gen.current) return
       epoch.current += 1
       const hldDone = res.hldDone === true
-      setSubmit({ phase: 'done', sent, result: res.result, submission: res.submission, hldDone })
+      setSubmit({ phase: 'done', sent: JSON.stringify(sent), result: res.result, submission: res.submission, hldDone })
       setLatest({ state: 'ready', hldDone, submission: res.submission || null, result: res.result })
     } catch (err) {
       if (my === gen.current) setSubmit({ phase: 'error', message: submitErrorText(err) })
@@ -170,5 +178,8 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
     }
   }, [on, endpoints, catalog, doc.nodes, starting])
 
-  return { design, run, doRun, submit, doSubmit, submitting: submit.phase === 'waiting', latest, done: latest.state === 'ready' && latest.hldDone, note, goLld, serves }
+  const runStale = run.phase === 'done' && run.sent !== designKey
+  const submitStale = submit.phase === 'done' && submit.sent !== designKey
+
+  return { design, runStale, submitStale, run, doRun, submit, doSubmit, submitting: submit.phase === 'waiting', latest, done: latest.state === 'ready' && latest.hldDone, note, goLld, serves }
 }

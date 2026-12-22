@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { CardClose } from './CardClose.jsx'
-import { limitsFor } from './caps.js'
+import { limitsFor, sizeCapFor } from './caps.js'
+import { partNames } from './names.js'
 
 // A number box that lets the person type freely: the draft text is kept while typing and only a valid value inside the
 // range is committed, so typing "5" on the way to "50" with min 10 does not snap to 10 mid-word. Blur restores the stored value.
@@ -44,7 +45,7 @@ const ParentSelect = ({ doc, value, onChange, exclude = new Set(), label }) => (
   </label>
 )
 
-const PropControl = ({ def, node, onSet, judge }) => {
+const PropControl = ({ def, node, onSet, judge, block }) => {
   const current = node.props && Object.hasOwn(node.props, def.key) ? node.props[def.key] : def.default
   if (def.kind === 'bool') {
     return (
@@ -55,16 +56,20 @@ const PropControl = ({ def, node, onSet, judge }) => {
       </label>
     )
   }
-  // the problem's cap lowers the top of the range (caps.js), so the box never takes a number the judge would only cut down
-  const { min, max, hint } = limitsFor(def, judge)
+  // the problem's cap lowers the top of the range (caps.js), so the box never takes a number the judge would only cut down. A size of the HLD judge says the
+  // problem's own range; the old judge's caps keep their hint line.
+  const cap = sizeCapFor(judge, block, def.key)
+  const sized = cap !== null
+  const { min, max, hint } = sized ? { min: def.min, max: Math.max(def.min, Math.min(def.max, cap)), hint: '' } : limitsFor(def, judge?.sizeCaps ? null : judge)
   return (
     <label className="field">
       <span>
         {def.title}
-        {def.unit && <span className="muted small"> ({def.unit})</span>}
+        {/* a unit the title already says ("Nodes (nodes)", "Read replicas (replicas)") is not said twice */}
+        {def.unit && !def.title.toLowerCase().includes(def.unit.toLowerCase()) && <span className="muted small"> ({def.unit})</span>}
       </span>
       <NumberField value={current} min={min} max={max} step={def.kind === 'int' ? 1 : 0.01} onCommit={(v) => onSet(def, v)} label={def.title} />
-      <span className="muted small">default {def.default}, range {min} to {max}</span>
+      <span className="muted small">default {def.default}, {sized ? <span data-testid="cap-hint">{min} to {max} in this problem</span> : `range ${min} to ${max}`}</span>
       {hint && <span className="muted small" data-testid="cap-hint">{hint}</span>}
     </label>
   )
@@ -105,7 +110,7 @@ export const NodeFields = ({ doc, node, catalog, apply, onRemove, clients, shown
       )}
       <ParentSelect doc={doc} value={node.parent} label="Parent group" onChange={(v) => apply((d) => ops.setNodeParent(d, node.id, v))} />
       {defs.map((def) => (
-        <PropControl key={def.key} def={def} node={node} judge={judge} onSet={(d, v) => apply((doc2) => ops.setNodeProp(doc2, node.id, d, v))} />
+        <PropControl key={def.key} def={def} node={node} judge={judge} block={catalog.blockOf(node.component)} onSet={(d, v) => apply((doc2) => ops.setNodeProp(doc2, node.id, d, v))} />
       ))}
       <button className="btn danger" onClick={onRemove}>Delete part</button>
     </>
@@ -124,17 +129,19 @@ export const PatternButtons = ({ patterns, onPattern }) =>
   ) : null
 
 // The panel for an arrow or a group. A part has the richer part card (PartCard.jsx), so this returns nothing for one.
-export const Settings = ({ doc, selection, catalog, onChange, onRemove, onNotice, onClose, patterns = [], onPattern = null }) => {
+export const Settings = ({ doc, selection, catalog, roles = null, onChange, onRemove, onNotice, onClose, patterns = [], onPattern = null }) => {
   if (!selection || selection.type === 'node') return null
   const apply = makeApply(onChange, onNotice)
 
   if (selection.type === 'edge') {
     const edge = doc.edges.find((e) => e.from === selection.from && e.to === selection.to)
     if (!edge) return null
+    // the parts by the names the canvas and the results use: the ids ("n4") mean nothing to a reader
+    const names = partNames(doc, catalog, roles)
     return (
       <div className="settings" data-testid="settings">
         {onClose && <CardClose onClose={onClose} />}
-        <h4>Arrow {edge.from} → {edge.to}</h4>
+        <h4>Arrow {names.get(edge.from) || edge.from} → {names.get(edge.to) || edge.to}</h4>
         <PatternButtons patterns={patterns} onPattern={onPattern} />
         <label className="field">
           Label

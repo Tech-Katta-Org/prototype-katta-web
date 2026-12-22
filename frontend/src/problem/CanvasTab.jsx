@@ -13,6 +13,7 @@ import { KeyboardParts } from './KeyboardParts.jsx'
 import { useLink } from './ConnectHandles.jsx'
 import { PartCard } from './PartCard.jsx'
 import { codeLeft as findCodeLeft } from './files.js'
+import { partNames } from './names.js'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
 import { usePhone } from './usePhone.js'
@@ -69,11 +70,17 @@ const useCardRect = (stageRef, selKey, open, phone) => {
 // `roles` (client id -> title, kit.js roleTitles) names role-set Clients in both views (K1); `codeParts` is the reader's "Code each part" (K3)
 // `wire` is the reader's "Connect new parts for me" (D2, D3): on, a new part goes in the middle of the arrow it lands on, or is wired to its neighbour
 // `partPrices` (new HLD judge only, H9b) is a Map of part id to "Name: $X / month" from the cost meter; the part under the pointer, or the one the keyboard is on, shows its line.
-export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false, seedFit = 0, wire = true, highlight = null, partPrices = null }) => {
+// `focus` ({ id, n }) is a part link pressed in a result: once the part's card is measured, the views pan to that part; `n` tells two presses of one link apart
+export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: setSelection, history, fileApi, roles = null, codeParts = false, seedFit = 0, wire = true, highlight = null, partPrices = null, focus = null }) => {
   // the 3D world is made once with the tab and lives as long as it: it starts at once (the reader came to draw) and the 2D editor shows only when 3D is off or cannot run (FRONTEND.md 5.3)
   const hostRef = useRef(null)
   // the problem's judge file, whose caps limit the copy and replica buttons (null before it loads or for a free canvas: then nothing is capped)
   const judge = fileApi ? fileApi.judge || null : null
+  // the names the results use ("App server 1"), worked out once per change of the parts and handed to both views and the card
+  const names = useMemo(() => partNames(doc, catalog, roles), [doc.nodes, catalog, roles]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Why the HLD judge's own cap and count: it limits the parts drawn (callers are given, not drawn); without one, the canvas's own limit of everything
+  const partsCap = judge?.sizeCaps?.parts ?? null
+  const drawn = partsCap === null ? doc.nodes.length : doc.nodes.filter((n) => catalog.blockOf(n.component) !== 'client').length
   const { world, view } = useLazyWorld(hostRef, { start: 'now', label: 'Your design in 3D', still: true, arrows: true })
   // Why here: both views draw the same "code left" tag (#143), so the set is worked out once from the canvas and the files and handed to each. Why nothing while the
   // judge file loads: until its templates arrive a saved template would count as written, and tags appearing a moment later read as a glitch. Why the id string:
@@ -292,6 +299,16 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
     if (pressed.current) waiting.current = true
     else setClearToken((n) => n + 1)
   }, [clear])
+  // the card as measured for this selection, whatever is selected: fits and pans keep clear of it
+  const cover = cardOpen && cardRect && cardRect.key === selKey ? cardRect : null
+  // Why wait for the card's measure: a link pressed in a maximised result brings the canvas back first, and only then has it a size
+  const [panTo, setPanTo] = useState(0)
+  const panned = useRef(null)
+  useEffect(() => {
+    if (!focus || panned.current === focus || !clear || !clear.stageW || selection.id !== focus.id) return
+    panned.current = focus
+    setPanTo((n) => n + 1)
+  }, [focus, clear, selection])
   const chooseTool = (t) => {
     conn.current = connectTool.idle()
     setTool(t)
@@ -321,12 +338,12 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
             <Icon name="connect" size={14} />
             Connect
           </button>
-          {/* disabled with a reason until a Run has load figures; a disabled button does not show a tooltip in every browser, so the title sits on a wrapper that does */}
-          <span title={canTraffic ? 'Traffic: requests moving along the arrows, parts coloured by load' : 'Run first'}>
-            <button type="button" className={`btn sm ${traffic ? 'primary' : ''}`} aria-pressed={traffic} disabled={!canTraffic} onClick={() => setTrafficChoice((v) => !v)}>
+          {/* shown only when a Run has load figures to draw: a judge that gives none never offers a button that cannot work */}
+          {canTraffic && (
+            <button type="button" className={`btn sm ${traffic ? 'primary' : ''}`} aria-pressed={traffic} onClick={() => setTrafficChoice((v) => !v)} title="Traffic: requests moving along the arrows, parts coloured by load">
               Traffic
             </button>
-          </span>
+          )}
           <AddGroup onAdd={addGroup} />
           <span className="grow" />
           <button type="button" className="icon-btn sm" onClick={history.undo} disabled={!history.canUndo} aria-label="Undo" title="Undo (Ctrl/Cmd + Z)"><Icon name="undo" size={16} /></button>
@@ -335,7 +352,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
         </div>
         {/* the counts and the hint on their own thin line, so the buttons above keep one row at any width */}
         <div className="canvas-meta muted small">
-          <span>{doc.nodes.length}/{ops.LIMITS.nodes} parts · {doc.edges.length}/{ops.LIMITS.edges} arrows · {doc.groups.length}/{ops.LIMITS.groups} groups</span>
+          <span><span className={partsCap !== null && drawn > partsCap ? 'error' : undefined} data-testid="part-count">{drawn}/{partsCap ?? ops.LIMITS.nodes} parts</span> · {doc.edges.length}/{ops.LIMITS.edges} arrows · {doc.groups.length}/{ops.LIMITS.groups} groups</span>
           {notice && <span className="error small" role="alert">{notice}</span>}
           {/* what an assisted add or pattern did (D2, D3, D5), with its Undo, so nothing is drawn behind the reader's back */}
           {assistNote && (
@@ -348,18 +365,18 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
         </div>
         {/* the settings float over the drawing only (not the run results below it), so a long issue is never covered */}
         <div className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onStagePointerDown} onDrop={(e) => e.currentTarget.focus({ preventScroll: true })} aria-label="Canvas" ref={stageRef}>
-          <KeyboardParts doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
+          <KeyboardParts names={names} doc={doc} catalog={catalog} highlight={kbPart} onHighlight={setKbPart} onChange={onChange} onEnter={openFromKeyboard} onNotice={setNotice} />
           {/* the 3D host is always mounted (the world owns the canvas inside it) and is only hidden while the flat view is showing */}
           <div className="canvas3d" ref={hostRef} hidden={flat} data-testid="canvas3d" />
-          {world && <Canvas3D world={world} hostRef={hostRef} highlight={highlight} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {world && <Canvas3D world={world} hostRef={hostRef} highlight={highlight} ready={view.status === 'on'} doc={doc} codeLeft={codeLeft} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} names={names} cover={cover} panTo={panTo} />}
           {!flat && view.status !== 'on' && <p className="canvas-loading muted small" role="status">Loading 3D…</p>}
           {/* the hovered part's monthly price from the cost meter (H9b): a quiet chip in the bottom-left corner, clear of the keyboard's part button at the top-left */}
           {priceText && <p className="canvas-part-price small" role="status" data-testid="canvas-part-price">{priceText} <span className="hld-meter-label">estimate</span></p>}
-          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} highlight={highlight} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} />}
+          {flat && <CanvasEditor doc={doc} codeLeft={codeLeft} highlight={highlight} roles={roles} onAddPart={addPart} wire={wire} onChange={onChange} catalog={catalog} selection={shown} onSelect={(s) => { setSelection(s); setNotice(null) }} run={run.phase === 'done' ? run.overlay : null} onNotice={setNotice} tool={tool} onPressPart={pressPart} fitToken={fitToken} fitQuiet={fit.quiet} fitIfOutside={fit.ifOutside} traffic={traffic} clear={clear} clearToken={clearToken} link={link} touch={touch} names={names} cover={cover} panTo={panTo} />}
           {/* a part opens its card (Description, Settings, Code), an arrow or a group the plain settings. They stay closed while the Connect tool is on: its waiting part is shown selected, and the panel would cover the parts on the right that the second press needs */}
           {selection && tool !== 'connect' && (selection.type === 'node'
-            ? <PartCard key={selection.id} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} {...fileApi} />
-            : <Settings doc={doc} selection={selection} catalog={catalog} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} />)}
+            ? <PartCard key={selection.id} name={names.get(selection.id)} doc={doc} nodeId={selection.id} catalog={catalog} onChange={onChange} onNotice={setNotice} onRemove={removeSelection} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} {...fileApi} />
+            : <Settings doc={doc} selection={selection} catalog={catalog} roles={roles} onChange={onChange} onRemove={removeSelection} onNotice={setNotice} onClose={() => setSelection(null)} patterns={patterns} onPattern={runPattern} />)}
         </div>
       </div>
     </div>

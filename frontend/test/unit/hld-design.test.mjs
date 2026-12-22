@@ -93,7 +93,7 @@ test('the code and front kinds are the ones the judge routes by', { skip: skipNo
 // Intent: a size is only sent for a kind that reads it (the judge warns about a size with no effect), and every target is a size the judge knows
 test('every size mapping goes to a size its kind reads', { skip: skipNoApi }, () => {
   const cap = judge.parseYaml(readFileSync(path.join(API_DIR, 'backend/judge2/hld/capacity.yaml'), 'utf8'), 'capacity.yaml')
-  const reads = { one: [], copies: ['copies'], nodes: ['nodes'], shards: ['shards'], one_plus_replicas: ['replicas'], search_units: ['replicas', 'shards'] }
+  const reads = { one: [], copies: ['copies'], nodes: ['nodes'], shards: ['shards'], shards_with_replicas: ['replicas', 'shards'], search_units: ['replicas', 'shards'] }
   for (const [block, map] of Object.entries(SIZE_PROPS)) {
     const kind = Object.values(cap.kinds).find((k) => k.canvas_kind === block)
     assert.ok(kind, `${block} has a capacity row`)
@@ -236,6 +236,15 @@ test('sizes come from the settings, with the card\'s defaults for the ones never
   assert.deepEqual(by.k.sizes, { shards: 4 })
   // the balancer's nodes are a setting of the component list now, so an untouched balancer has the setting's default as its size
   assert.deepEqual(by.lb1.sizes, { nodes: catalog.propsOf('load-balancer').find((x) => x.key === 'nodes').default })
+})
+
+// Intent: the canvas offers "Shards" on a SQL and a document database, so the judge must get them; one shard is left out, as before shards counted
+test('a split database sends its shards, a database in one piece sends none', { skip: skipNoApi }, () => {
+  const doc = { v: 1, nodes: [node('a', 'sql-database', { props: { shards: 5, replicas: 1 } }), node('b', 'document-database', { props: { shards: 3 } }), node('c', 'sql-database')], groups: [], edges: [] }
+  const by = Object.fromEntries(toDesign(doc, catalog).parts.map((p) => [p.id, p]))
+  assert.deepEqual(by.a.sizes, { shards: 5, replicas: 1 })
+  assert.equal(by.b.sizes.shards, 3)
+  assert.equal(by.c.sizes.shards, undefined)
 })
 
 // A small catalog that has the three settings api #146 added next to the older ones, with the defaults chosen here so the test needs no API checkout: it is the

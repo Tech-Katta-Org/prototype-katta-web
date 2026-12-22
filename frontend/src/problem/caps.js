@@ -2,6 +2,8 @@
 // judges (JUDGE.md 8.3.1), so a setting above the cap changes nothing but the judge's note. The settings box shows the cap up front instead, so a reader does not
 // find "1 replica at most" only in a hint after a Submit. Pure, so the rule is a unit test.
 
+import { SIZE_PROPS } from '../judge2/hld/design.js'
+
 // The settings a problem's caps clamp, each by the key a block declares for it. The same six the judge reads (judge/core/scale.js CAPPED).
 export const CAPPED_SETTINGS = Object.freeze(['instances', 'maxInstances', 'replicas', 'shards', 'nodes', 'partitions'])
 
@@ -9,6 +11,14 @@ export const CAPPED_SETTINGS = Object.freeze(['instances', 'maxInstances', 'repl
 export const capFor = (judge, key) => {
   if (!CAPPED_SETTINGS.includes(key) || !judge || !judge.caps || typeof judge.caps !== 'object') return null
   const v = judge.caps[key]
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null
+}
+
+// The HLD judge's caps are by the judge's size names (copies, replicas, nodes, shards), and which size a setting is depends on the part's block (a wide-column
+// store's "nodes" are shards, a cache's are nodes). The cap for this setting of this block, or null when there is none.
+export const sizeCapFor = (judge, block, key) => {
+  const size = SIZE_PROPS[block]?.[key]
+  const v = size ? judge?.sizeCaps?.[size] : undefined
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null
 }
 

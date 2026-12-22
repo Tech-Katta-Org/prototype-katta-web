@@ -9,8 +9,9 @@ import { STAGES, countText, groupByStage, headroomText, percent, stageStates, to
 // Why marks as well as colour: a test's state must read without colour (the same rule as the old result's marks)
 const MARK = { pass: '✓', fail: '✗', skip: '·' }
 const WORD = { pass: 'passed', fail: 'failed', skip: 'skipped' }
-const STAGE_MARK = { pass: '✓', fail: '✗', none: '·' }
-const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
+const STAGE_MARK = { pass: '✓', fail: '✗', none: '·', later: 'on Submit' }
+// Why nothing for 'later': its mark is already words
+const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run', later: '' }
 
 // A part named by the judge, as a button that selects it on the canvas; a part that has since been deleted is plain text.
 const PartLink = ({ id, name, live, onSelect }) =>
@@ -35,18 +36,22 @@ const messageOf = (result, submitted) => {
 // shown: the list already says it, with a button to the part.
 const TestRow = ({ test, say, quiet }) => {
   const why = quiet && test.status === 'fail' ? '' : whyOf(test)
+  // "One unit down" can name many weak parts: one line each, not one long paragraph
+  const lines = test.status === 'fail' ? (test.details?.data?.weak || []).map((w) => w.line).filter(Boolean) : []
   return (
     <li className={`t-${test.status === 'fail' ? 'failed' : test.status}`}>
       <span aria-hidden="true">{MARK[test.status]}</span> {test.title}
       {test.shown === 'hidden' && <span className="muted small"> (hidden)</span>}
       <span className="sr-only"> {WORD[test.status]}</span>
-      {why && <div className="small hld2-why">{say(why)}</div>}
+      {lines.length > 0
+        ? <ul className="small hld2-why hld2-weak">{lines.map((line) => <li key={line}>{say(line)}</li>)}</ul>
+        : why && <div className="small hld2-why">{say(why)}</div>}
     </li>
   )
 }
 
 // The parts at the peak: a Run knows each part's busy share, a Submit has only its band (the figure would say what the hidden load does).
-const PartsTable = ({ parts, submitted, nameOf, live, onSelect }) => (
+const PartsTable = ({ parts, submitted, nameOf, kindOf, live, onSelect }) => (
   <table className="figs" aria-label="Parts at the peak">
     <thead>
       <tr><th scope="col">Part</th><th scope="col">Size</th><th scope="col">Busy</th></tr>
@@ -54,7 +59,11 @@ const PartsTable = ({ parts, submitted, nameOf, live, onSelect }) => (
     <tbody>
       {parts.map((p) => (
         <tr key={p.id} className={p.over ? 'hot' : ''}>
-          <td><PartLink id={p.id} name={nameOf(p.id)} live={live.has(p.id)} onSelect={onSelect} /> <span className="muted small">{p.kind}</span></td>
+          <td>
+            <PartLink id={p.id} name={nameOf(p.id)} live={live.has(p.id)} onSelect={onSelect} />
+            {/* what the part is, only when its name does not already say it ("App server 1" is an App server) */}
+            {!nameOf(p.id).startsWith(kindOf(p)) && <span className="muted small"> {kindOf(p)}</span>}
+          </td>
           <td>{p.units} {p.units === 1 ? 'unit' : 'units'}</td>
           <td>{submitted ? p.band : percent(p.busy)}{p.over && <span> ✗<span className="sr-only"> over 100 %</span></span>}</td>
         </tr>
@@ -85,6 +94,9 @@ export const HldResult = ({ result, submitted = false, doc, catalog = null, role
   const table = useMemo(() => nameTable(names, roles), [names, roles])
   const live = useMemo(() => new Set(doc.nodes.map((n) => n.id)), [doc])
   const nameOf = (id) => names.get(id) || id
+  // the catalog's title of the part ("SQL database"), else the judge's kind with spaces
+  const byNode = useMemo(() => new Map(doc.nodes.map((n) => [n.id, catalog?.byId.get(n.component)?.title])), [doc, catalog])
+  const kindOf = (p) => byNode.get(p.id) || String(p.kind).replace(/[_-]/g, ' ')
   const say = (t) => plainText(t, table)
   const stages = stageStates(result)
   const groups = groupByStage(result)
@@ -96,7 +108,8 @@ export const HldResult = ({ result, submitted = false, doc, catalog = null, role
   return (
     <div className="result hld2-result" data-testid="hld2-result">
       <header className={`verdict tone-${toneOf(result)}`}>
-        <h3 data-testid="verdict">{result.verdictTitle}</h3>
+        {/* a Run passes the visible tests only, so it must not wear the words of a Submit's verdict */}
+        <h3 data-testid="verdict">{!submitted && result.verdict === 'design_accepted' ? 'Visible tests passed' : result.verdictTitle}</h3>
         {count && <span className="count">{count}</span>}
       </header>
       {message && <p className="msg" data-testid="verdict-message">{message}</p>}
@@ -141,7 +154,7 @@ export const HldResult = ({ result, submitted = false, doc, catalog = null, role
         <section className="scale" data-testid="hld2-peak">
           <h4>At the peak</h4>
           <p className="small muted">{submitted ? 'Bands of how busy each part is.' : 'Estimates from the judge\'s model, exact for this Run. Submit shows bands.'}</p>
-          <PartsTable parts={result.parts} submitted={submitted} nameOf={nameOf} live={live} onSelect={onSelect} />
+          <PartsTable parts={result.parts} submitted={submitted} nameOf={nameOf} kindOf={kindOf} live={live} onSelect={onSelect} />
           {result.endpoints.length > 0 && <EndpointsList endpoints={result.endpoints} submitted={submitted} />}
         </section>
       )}

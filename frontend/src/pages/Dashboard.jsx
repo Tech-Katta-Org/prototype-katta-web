@@ -7,9 +7,9 @@ import { SECTIONS, lessonPath } from '../learn/sections.js'
 import { splitTitle } from '../learn/order.js'
 import { startedSlugs } from '../problem/local.js'
 import { prefetchProblemPage } from '../problem/lazy.js'
-import { continueItem, dailyProblem, hasAnyProgress, nextToRead, nextToSolve, progressLine, relativeTime, startHere } from '../dashboard.js'
+import { continueItem, dailyProblem, hasAnyProgress, nextToRead, nextToSolve, progressLine, recentPasses, relativeTime, startHere } from '../dashboard.js'
 import { statusOf } from '../problemList.js'
-import { Loading, ErrorBox, EmptyState, StatusMark, DifficultyChip } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState, StatusMark, DifficultyChip, HldMark } from '../ui.jsx'
 import { PathCards } from '../side/PathCards.jsx'
 import { SideColumn } from '../side/SideColumn.jsx'
 import { useSideData } from '../side/useSideData.js'
@@ -61,8 +61,8 @@ const ContinueCard = ({ item }) => {
 }
 
 // "Today's problem": the same pick for everyone all day (dashboard.js dailyProblem), with the reader's own status mark
-const TodayCard = ({ problem, status, accepted }) => (
-  <Feature to={problemPath(problem)} kicker="Today's problem" title={problem.title} line={(problem.topics || []).join(' · ')} extra={<span className="feature-meta"><StatusMark status={status} accepted={accepted} /><DifficultyChip difficulty={problem.difficulty} /></span>} cta="Solve it" onPointerEnter={prefetchProblemPage} />
+const TodayCard = ({ problem, status, accepted, hld }) => (
+  <Feature to={problemPath(problem)} kicker="Today's problem" title={problem.title} line={(problem.topics || []).join(' · ')} extra={<span className="feature-meta"><StatusMark status={status} accepted={accepted} />{hld && <HldMark />}<DifficultyChip difficulty={problem.difficulty} /></span>} cta="Solve it" onPointerEnter={prefetchProblemPage} />
 )
 
 // /home (FRONTEND.md 3.4): a feed in the pattern of a problem site's home page. Main column: continue where you left off and today's problem, study paths with progress bars, up next,
@@ -86,7 +86,7 @@ export const Dashboard = () => {
   // the date is read once per visit: a page left open past midnight keeps yesterday's pick until it is reopened, which beats the card changing under the reader
   const today = useMemo(() => dailyProblem(problems.data), [problems.data])
   const ready = articles.data && problems.data
-  const recent = side.stats.data ? side.stats.data.recent.slice(0, 5) : []
+  const recent = recentPasses(side.stats.data && side.stats.data.recent, progress.hldPassed, problems.data, 5)
 
   return (
     <div className="page dash">
@@ -102,7 +102,7 @@ export const Dashboard = () => {
           <>
             <section className="dash-feature" aria-label="Continue and today's problem">
               <ContinueCard item={left} />
-              {today && <TodayCard problem={today} status={statusOf(today.slug, progress.problems, started)} accepted={Boolean(progress.accepted[today.slug])} />}
+              {today && <TodayCard problem={today} status={statusOf(today.slug, progress.problems, started)} accepted={Boolean(progress.accepted[today.slug])} hld={Boolean(progress.hldPassed[today.slug])} />}
             </section>
 
             <section aria-label="Study paths">
@@ -148,14 +148,14 @@ export const Dashboard = () => {
             <h2 className="mono sect-h">Recent activity</h2>
             {side.stats.loading && !side.stats.data && <Loading what="Loading recent activity" rows={3} />}
             {side.stats.error && <ErrorBox error={side.stats.error} onRetry={side.stats.retry} />}
-            {side.stats.data && recent.length === 0 && <EmptyState title="No accepted submissions yet.">Open a problem and press Submit; your accepted designs will be listed here.</EmptyState>}
+            {side.stats.data && recent.length === 0 && <EmptyState title="Nothing passed yet.">Open a problem and press Submit for HLD; the problems you pass are listed here.</EmptyState>}
             {recent.length > 0 && (
               <ul className="ra-list">
                 {recent.map((r) => (
-                  <li key={r.id}>
+                  <li key={r.key}>
                     <Link to={problemPath(r.problem)} className="ra-row" onPointerEnter={prefetchProblemPage}>
-                      <StatusMark status="solved" accepted />
-                      <span className="ra-t">{r.problem.title}</span>
+                      <StatusMark status="solved" accepted={r.old} words={r.old ? '' : 'HLD done'} />
+                      <span className="ra-t">{r.problem.title} {!r.old && <HldMark />}</span>
                       <DifficultyChip difficulty={r.problem.difficulty} />
                       <time className="muted small" dateTime={r.at}>{relativeTime(r.at)}</time>
                     </Link>

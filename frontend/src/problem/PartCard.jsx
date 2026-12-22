@@ -10,6 +10,7 @@ import { cardProps } from './kit.js'
 import { attachFile, baseOf, cardTitle, detachFile, folderOf, isWritten, renameFile, shareableServiceFiles, suggestName, suggestPath, templateFor } from './files.js'
 import { hasLld } from './lld.js'
 import { ServesList } from '../judge2/hld/ServesList.jsx'
+import { unitLine } from '../judge2/hld/unitText.js'
 
 // The Code tab of a part that has a file kind: make the file, share a service file, rename it, open it, or let it go.
 const CodeTab = ({ doc, node, catalog, kind, files, setFiles, judge, onChange, onNotice, openFile, onRenamed }) => {
@@ -150,7 +151,7 @@ const MockDocs = ({ judge }) => {
 // `patterns` and `onPattern`: the D5 buttons for this part (canvas/assist.js), shown under the title on every tab
 // `serves` (judge2/hld/useHld.js; the problem page always passes one): the Serves list of a server or function. With it the part has no code to write, so the Code and
 // Mock docs tabs give way to the Serves tab.
-export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, openLld = null, patterns = [], onPattern = null, serves = null }) => {
+export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, openLld = null, patterns = [], onPattern = null, serves = null, name = '' }) => {
   const [tab, setTab] = useState('description')
   const node = doc.nodes.find((n) => n.id === nodeId)
   if (!node) return null
@@ -168,10 +169,15 @@ export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, o
   ]
   const apply = makeApply(onChange, onNotice)
   const clients = judge && Array.isArray(judge.clients) ? judge.clients : []
+  // Why the numbered name: the canvas and the results call the second unnamed server "App server 2", so its card must too
+  const title = cardTitle(node.label || !name ? node : { ...node, label: name }, comp ? comp.title : node.component, copies, path)
+  // what one unit can do, so a reader sizes the part before a Run says it is too small
+  const rate = unitLine(comp ? catalog.blockOf(node.component) : null, judge?.unitRates?.[comp ? catalog.blockOf(node.component) : ''])
   return (
     <div className="settings part-panel" data-testid="part-card">
       {onClose && <CardClose onClose={onClose} />}
-      <h4 title={cardTitle(node, comp ? comp.title : node.component, copies, path)}>{cardTitle(node, comp ? comp.title : node.component, copies, path)}</h4>
+      <h4 title={title}>{title}</h4>
+      {rate && <p className="muted small part-rate" data-testid="part-rate">{rate}</p>}
       <PatternButtons patterns={patterns} onPattern={onPattern} />
       <div className="card-tabs" role="tablist" aria-label="Part card">
         {tabs.map((t) => (

@@ -20,14 +20,18 @@ export const SIZE_PROPS = Object.freeze({
   cdn: { copies: 'copies' },
   'load-balancer': { nodes: 'nodes' },
   'realtime-gateway': { instances: 'nodes' },
-  'sql-database': { replicas: 'replicas' },
-  'document-database': { replicas: 'replicas' },
+  'sql-database': { shards: 'shards', replicas: 'replicas' },
+  'document-database': { shards: 'shards', replicas: 'replicas' },
   'key-value-store': { partitions: 'shards' },
   'wide-column-database': { nodes: 'shards' },
   'event-stream': { partitions: 'shards' },
   'search-engine': { nodes: 'shards', replicas: 'replicas' },
   cache: { nodes: 'nodes' },
 })
+
+// Why 1 shard is left out for these two: a database in one piece is what the judge reads when the size is missing, so a drawing saved before shards counted keeps the
+// same judged input (and the server's drawing hash) as before.
+const SPLIT_BLOCKS = Object.freeze(['sql-database', 'document-database'])
 
 // Why a slug of the label: a reader who writes "Zone A" on a zone box sees "zone-a" in the judge's sentences about losing it, which is the name they gave
 const slug = (text) => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
@@ -73,7 +77,7 @@ const sizesOf = (node, block, catalog) => {
     const def = defs.find((d) => d.key === prop)
     if (!def) continue
     const value = node.props && Object.hasOwn(node.props, prop) ? node.props[prop] : def.default
-    if (Number.isInteger(value)) out[size] = value
+    if (Number.isInteger(value) && !(size === 'shards' && value === 1 && SPLIT_BLOCKS.includes(block))) out[size] = value
   }
   return Object.keys(out).length ? out : null
 }

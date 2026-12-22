@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
 import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, nodeAt, panBy, partInView, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
-import { CLEAR_PAD, clearanceShift } from '../canvas/clearance.js'
+import { CLEAR_PAD, clearanceShift, freeArea } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { pinchStep } from '../canvas/gestures.js'
 import { kindOfComponent, titleOf } from '../canvas/scene3d.js'
@@ -54,7 +54,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null, names = null, cover = null, panTo = 0 }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -79,12 +79,21 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     return () => ro.disconnect()
   }, [])
 
+  // The view that shows every part in what the open card leaves free: fitted to that area's size, then moved to its middle
+  const fitArea = () => {
+    const area = freeArea(cover, size)
+    return panBy(fitView(doc, area), area.x + area.w / 2 - size.w / 2, area.y + area.h / 2 - size.h / 2)
+  }
+
   // ---- camera: starts at the saved view, else fits the drawing; follows a document that changed from outside ----
   useEffect(() => {
     if (!size.w) return
     if (view === null || doc.view !== committedView.current) {
       committedView.current = doc.view
-      setViewState(viewFromDoc(doc.view) || fitView(doc, size))
+      const saved = viewFromDoc(doc.view)
+      // after a load the whole drawing is on screen: a saved view made on a larger window (or with a card open) that would cut a part off gives way to the fit
+      const whole = saved && (view !== null || doc.nodes.every((n) => partInView(saved, size, n.pos, 0)))
+      setViewState(whole ? saved : fitArea())
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc.view, size.w > 0])
@@ -121,7 +130,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     // a part just added asks for a fit only when it landed outside what the reader can see (`fitIfOutside` is its id); inside, the reader's own view is left alone
     const added = fitIfOutside && doc.nodes.find((n) => n.id === fitIfOutside)
     if (fitIfOutside && (!added || partInView(view, size, added.pos))) return
-    setView(fitView(doc, size), !!fitQuiet)
+    setView(fitArea(), !!fitQuiet)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitToken, size.w > 0])
 
@@ -145,6 +154,15 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     if (dx || dy) setView(panBy(view, dx, dy), true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearToken])
+
+  // A part link in a result: the selected part goes to the middle of what the card leaves free. Declared after the clearance pan, so it has the last word.
+  useEffect(() => {
+    const n = panTo && view && selection && selection.type === 'node' ? doc.nodes.find((x) => x.id === selection.id) : null
+    if (!n) return
+    const area = freeArea(cover, size)
+    setView(panBy({ ...view, target: [n.pos[0], view.target[1], n.pos[2]] }, area.x + area.w / 2 - size.w / 2, area.y + area.h / 2 - size.h / 2), true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panTo])
 
   // ---- the document as drawn: a move in progress is previewed here and only committed when the pointer is released ----
   const shown = useMemo(() => {
@@ -441,7 +459,7 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
             const sim = run && run.nodes[n.id]
             const client = run && run.clients[n.id]
             // the same name as the 3D label (a Client with a role shows the role's title), so the two views never disagree
-            const title = titleOf(n, catalog, roles)
+            const title = names?.get(n.id) || titleOf(n, catalog, roles)
             const named = title !== (comp ? comp.title : n.component)
             const sub = named ? (comp ? comp.title : n.component) : comp && comp.provider ? catalog.providerTitle.get(comp.provider) : ''
             // up to two lines of name inside the box (a long one ends in an ellipsis), and the other lines placed around them

@@ -54,6 +54,27 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   const [assisted, setAssisted] = useState(false)
   const [open, setOpen] = useState(false)
   const [problem, setProblem] = useState('')
+  const wrap = useRef(null)
+  // An open menu closes on Escape and on a press anywhere else, as every menu does. Why capture: the canvas stops some presses before they bubble, and Escape
+  // here must not also leave a full-size panel
+  useEffect(() => {
+    if (!open) return undefined
+    const away = (e) => {
+      if (wrap.current && !wrap.current.contains(e.target)) setOpen(false)
+    }
+    const escape = (e) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setOpen(false)
+      wrap.current?.querySelector('button')?.focus()
+    }
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', escape, true)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('keydown', escape, true)
+    }
+  }, [open])
 
   // WHY reset on slug or user change: the mark of the previous problem or account must never show on the next one while its answer is on the way
   const badgeUser = user ? user.id : null
@@ -101,7 +122,7 @@ const ProgressBadge = ({ slug, refreshKey }) => {
     }
   }
   return (
-    <span className="menu-wrap">
+    <span className="menu-wrap" ref={wrap}>
       <button className={`badge ${accepted ? (assisted ? 'badge-assisted' : 'badge-solved') : status ? `badge-${status}` : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
         {accepted ? (assisted ? 'Solved with solution (old judge)' : 'Accepted (old judge)') : STATUS_LABEL[status] || 'Not started'} ▾
       </button>
@@ -195,7 +216,7 @@ const CONSOLE_TABS = [
 const ProblemBody = ({ slug, data, catalog }) => {
   const { problem, nav, links } = data
   const { user } = useAuth()
-  const { progress } = useProgress()
+  const { progress, setLocal } = useProgress()
   const ws = useWorkspace({ slug, user, catalog })
   const lay = useLayout()
   const [leftTab, setLeftTab] = useState('description')
@@ -297,6 +318,19 @@ const ProblemBody = ({ slug, data, catalog }) => {
     if (!lay.narrow && lay.layout.folded.problem) lay.fold('problem')
     if (lay.full && lay.full !== 'problem') lay.toggleFullSize(lay.full)
   }
+  // A part link in a result: a maximised result gives the canvas back, the canvas is brought to view, and the part is selected and panned to (CanvasTab `focus`)
+  const [focus, setFocus] = useState(null)
+  const focusPart = (target) => {
+    if (lay.full && lay.full !== 'design') lay.toggleFullSize(lay.full)
+    if (!lay.narrow && lay.layout.folded.design) lay.fold('design')
+    setTabs((s) => selectTab(s, CANVAS))
+    setSelection(target)
+    setFocus((f) => ({ id: target.id, n: (f ? f.n : 0) + 1 }))
+  }
+  // A Submit that passed marks the lists at once, with no second read of the progress
+  useEffect(() => {
+    if (hld.submit.phase === 'done' && hld.submit.result?.verdict === 'design_accepted') setLocal('hldPassed', slug, new Date().toISOString())
+  }, [hld.submit]) // eslint-disable-line react-hooks/exhaustive-deps
   // Run and Submit (judge2/hld/useHld.js): the page brings the panel that will answer into view, then the hook does the work
   const doRun = () => {
     revealConsole()
@@ -391,7 +425,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <p className="muted small">Run judges the design on the canvas against the problem's visible tests, here in your browser. Nothing is saved. Submit runs every test on the server.</p>
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
-        <HldRunPane run={hld.run} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={setSelection} hasParts={kit.nodes.length > 0} />
+        <HldRunPane run={hld.run} stale={hld.runStale} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={focusPart} hasParts={kit.nodes.length > 0} />
       </div>
     </>
   )
@@ -438,7 +472,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
-        <HldResultTab hld={hld} signedIn={ws.signedIn} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={setSelection} />
+        <HldResultTab hld={hld} signedIn={ws.signedIn} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={focusPart} judged={spec?.judged} />
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
         <HldSubmissionsTab hld={hld} signedIn={ws.signedIn} />
@@ -499,7 +533,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
               {/* the cost meter (H9b) sits above the canvas, priced by the judge's own code so it equals the judge's base cost */}
               <HldCostMeter cost={cost} />
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={NO_RUN} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, openFile, onRenamed, serves: hld.serves || NO_SERVES }} roles={roles} seedFit={seedFit} wire={settings.wire} partPrices={cost.prices} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={NO_RUN} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, openFile, onRenamed, serves: hld.serves || NO_SERVES }} roles={roles} seedFit={seedFit} wire={settings.wire} partPrices={cost.prices} focus={focus} />}
             </div>
             {tabs.active !== CANVAS && (
               <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
