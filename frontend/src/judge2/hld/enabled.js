@@ -5,7 +5,10 @@
 // The slugs that use the new HLD judge, in the order they moved (H9, then one per H10 PR). Why a slug may be added only after its API PR: the build bundles each problem
 // from the API commit in .api-ref, and hld-design.test.mjs holds every slug here to its correct drawings being Design Accepted from the canvas alone. H11 removes the
 // switch when the old HLD path is off for every problem.
-export const HLD2_PROBLEMS = Object.freeze(['url-shortener', 'paste-bin'])
+export const HLD2_PROBLEMS = Object.freeze([
+  'url-shortener', 'paste-bin', 'rate-limiter', 'news-feed', 'notification-sender', 'image-serving', 'leaderboard', 'ticket-booking', 'chat-message-store', 'ind-vs-pak-live-score',
+  'order-status-updates', 'restaurant-search',
+])
 
 // `?hld2=1` on the page address previews the new page for any problem that has a problems2 folder, without touching the list.
 // Why a query and not a menu entry: it is for the owners and for testing, as `?early=1` is for the solution timer; and a bad or missing query reads as off.
