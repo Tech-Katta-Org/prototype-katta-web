@@ -1,0 +1,142 @@
+{
+  "title": "Database indexing: one order history among 400 million rows",
+  "voice": {
+    "name": "Ava - Clear Warm Educator (American)",
+    "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+    "model": "eleven_v4"
+  },
+  "scenes": [
+    {
+      "id": "s00-open",
+      "heading": "Database indexing",
+      "narration": "Priya is in New York. It is seven thirty in the evening, and she taps My orders in the Zotato app. In a blink, her last twenty orders are on the screen. They were found among four hundred million rows. This video shows how it works, what it costs, and what changes when the table is huge, busy, or split.",
+      "visuals": [
+        "Phone mock-up centre-left: the Zotato app, a thumb taps 'My orders' (tap ripple); the clock reads '7:30 pm', 'New York'.",
+        "The list '#9101 · on its way' and 19 more rows slide in; a small timer reads '< 1 s'. Behind the phone a huge grid of tiny squares labelled '400,000,000 rows' fills the background, with one thin highlight line.",
+        "Title card: 'Database indexing' / 'one order history among 400 million rows'. Small Tech Katta wordmark."
+      ]
+    },
+    {
+      "id": "s01-scan",
+      "heading": "1. One question, 400 million rows",
+      "narration": "Her phone asks for the orders of customer seventy-seven, newest first, and stops after twenty. The table holds about four hundred million rows, and Priya has placed a hundred and forty of them. Rows live in pages of eight kilobytes, about a hundred to a page, and her orders are scattered across all of them. With nothing else to go on, the database reads every page: about three point seven million pages, about thirty gigabytes. At two gigabytes a second, that is about fifteen seconds for one tap. An index fixes this. It is a second structure next to the table: some columns kept sorted, each with a pointer to its row. In the interview, start from the query, and do the sums that rule out a scan.",
+      "visuals": [
+        "Code card: 'SELECT id, status, total_cents, created_at FROM orders WHERE customer_id = 77 ORDER BY created_at DESC LIMIT 20;' with 'customer_id = 77', 'ORDER BY created_at DESC' and 'LIMIT 20' lighting as spoken.",
+        "Big counters: '400,000,000 rows' and 'Priya: 140' (140 lilac dots among a vast grid of grey dots, scattered across every page).",
+        "Figure ix-scan, driven step by step: '8 kB page · ≈ 100 rows' -> '3.7 M pages' -> '≈ 30 GB' -> '2 GB / s' -> '≈ 15 s' with a stopwatch filling up in alert red.",
+        "A sorted strip of keys with pointers ('77 -> row'); label 'Index = sorted copy + pointers'. Casa Verde's pickup shelf as a small picture: bags in order of order number, Leo reaching slot '9101'.",
+        "Tip card: 'Start from the query. Do the sums.'"
+      ]
+    },
+    {
+      "id": "s02-btree",
+      "heading": "2. The B-tree: wide and shallow",
+      "narration": "Almost every database builds its default index as a B-tree: sorted pages with signposts on top. A page holds a few hundred keys, say two hundred fifty, so the tree is wide and shallow. Three levels cover fifteen million keys, and four cover about four billion. So four hundred million orders need four levels, and four page reads. The top levels stay in memory, and the leaf takes about a tenth of a millisecond. The leaves are linked, so a range just reads along them. A full leaf splits in two, and the tree stays balanced. Primary keys already have an index: Kenji in support types order ninety-one oh one, and it is found. In the interview, name the B-tree as the default: a few hundred keys a page, so four levels hold billions.",
+      "visuals": [
+        "Figure ix-btree-find: root -> signpost -> signpost -> leaf, one page lighting per step; labels 'root', 'signposts', 'leaf: 77'. Big counter: '4 page reads'.",
+        "Sum on screen: '250 × 250 × 250 ≈ 15 M keys' (3 levels), '4 levels ≈ 4 billion'; a bar marks '400,000,000 orders' between them. The top levels shade as 'in memory'; the leaf reads '≈ 0.1 ms'.",
+        "Figure ix-range: the search lands on the first key, then an arrow walks along the linked leaves; label 'orders 7 pm to 8 pm'.",
+        "Figure ix-btree-split: a full leaf splits into two half-full pages and the parent gains one signpost; label 'wider, almost never taller'.",
+        "Kenji's search box: '9101' -> found by the 'primary key' index; chips 'PRIMARY KEY' and 'UNIQUE: indexed for free'.",
+        "Tip card: 'B-tree: a few hundred keys a page.'"
+      ]
+    },
+    {
+      "id": "s03-column-order",
+      "heading": "3. Column order is the design",
+      "narration": "Priya's query filters on customer id and sorts by time. An index on customer id alone finds her hundred and forty orders, but the database must still sort them, and throw away a hundred and twenty. So Zotato builds one index on two columns: customer id, then created at. It is sorted by customer, and by time within each customer. The database jumps to the end of her block, reads backwards, and stops after twenty. But column order decides what an index can answer. This one cannot find all orders since seven in the evening, because those are spread through every customer's block. So put the equals columns first, and the sort or range column last. In the interview, say what your index can't serve, like all orders since seven.",
+      "visuals": [
+        "Code card: 'CREATE INDEX orders_customer_created ON orders (customer_id, created_at);'.",
+        "Figure ix-composite: entries sorted by customer, then by time; customer 77's block highlighted, an arrow jumps to its end and reads backwards, 20 entries light up ('1 jump, 20 steps').",
+        "Single-index comparison: 'customer_id only: fetch 140, sort, drop 120' in alert red, against 'both columns: read 20' in green.",
+        "Same figure, new question 'all orders since 7 pm': matching entries glow scattered through every customer's block, a red cross; label 'spread through every block'.",
+        "Rule chip: '= columns first · sort or range column last'.",
+        "Tip card: 'Equality first. Range or sort last.'"
+      ]
+    },
+    {
+      "id": "s04-partial-covering",
+      "heading": "4. Partial and covering indexes",
+      "narration": "Sofia runs Casa Verde, restaurant forty-two. Her tablet asks every few seconds for its live orders: placed, cooking or ready. An index on restaurant id and status finds them. But most of Casa Verde's orders were delivered long ago, so a partial index keeps only the live ones. It is small, and delivered orders never touch it. Back to Priya. Each of her twenty index entries still points to a table page. A covering index also carries the columns the screen shows. You add them with INCLUDE: the id, the status and the total. Then the index alone answers the query, an index-only scan. One condition: the database checks a small record, the visibility map, to be sure a page holds only rows everyone can see. On old orders, nearly all do. In the interview, offer a covering index for the hottest read, and a partial index for a small slice.",
+      "visuals": [
+        "Casa Verde's tablet mock-up: 'Casa Verde · restaurant 42' with three live rows (placed, cooking, ready); beside it, an index strip of restaurant 42's entries sorted by status, the three live statuses as three short runs.",
+        "Partial index card: 'WHERE status IN (placed, cooking, ready)'; a long strip of 'delivered' entries is struck out and the small live strip is kept. Chips: 'small', 'stays in memory', 'delivered updates skip it'.",
+        "Figure ix-covering: left, 20 index entries each sending an arrow to a table page ('+ 20 table pages'); right, 'INCLUDE (id, status, total_cents)' and the leaf holds everything: 'index-only scan'.",
+        "A small 'visibility map' grid of table pages, almost all ticked 'all-visible' (green), a few not.",
+        "Tip card: 'Covering for hot reads. Partial for small slices.'"
+      ]
+    },
+    {
+      "id": "s05-plans",
+      "heading": "5. When the database ignores the index",
+      "narration": "A query names columns, never indexes. The planner estimates the cost of every way to answer it, and picks the cheapest. To see its choice, put EXPLAIN in front of the query. EXPLAIN ANALYZE also runs it. Plans to know: sequential scan, index scan, index-only scan and bitmap scan. What decides is selectivity: the share of the table a query returns. Orders cooking right now are tens of thousands of rows out of four hundred million, so an index wins. Orders delivered are nearly the whole table, so the planner reads the table and ignores the index. An index also goes unused when the query skips its first column, wraps the column in a function, or meets stale statistics. ANALYZE refreshes them. In the interview, say you would check the plan with EXPLAIN ANALYZE, not assume.",
+      "visuals": [
+        "Code card: 'EXPLAIN SELECT …' with the plan text beneath: 'Limit -> Index Only Scan Backward using orders_customer_created, Index Cond: (customer_id = 77)'; the words 'Index Only Scan Backward' glow.",
+        "Four plan chips, one lighting at a time: 'Sequential scan: every page', 'Index scan', 'Index-only scan', 'Bitmap scan: sort locations, read pages once'.",
+        "Figure ix-plan: two cost lines against 'share of the table returned'; the index line starts far lower and crosses the flat sequential line; label 'the planner switches'.",
+        "Two cards: 'cooking now: tens of thousands of 400,000,000 rows -> index' (green) and 'delivered: nearly all rows -> sequential scan' (grey, 'rightly').",
+        "Checklist of reasons: 'skips the first column', 'column wrapped in a function', 'too much of the table', 'stale statistics: ANALYZE'.",
+        "Tip card: 'Check the plan. Never assume.'"
+      ]
+    },
+    {
+      "id": "s06-cost",
+      "heading": "6. What every index costs",
+      "narration": "An index is a copy, so every write pays for it. Priya places order ninety-one oh one. The database writes the row, and an entry into every index: the primary key, customer id and created at, and restaurant id and status. One insert becomes four writes. Virginia takes about twelve orders a second, so that is an easy load. At thousands of writes a second, each index hurts. The customer id and created at index is about twelve gigabytes, next to a table of about thirty. And adding one is work: CREATE INDEX CONCURRENTLY builds without blocking writes, but takes longer. So keep only the indexes that queries use. The database counts scans per index, so an unused one is easy to find. In the interview, count the indexes on a write-heavy table, and say what each costs per write.",
+      "visuals": [
+        "Figure ix-cost: order #9101 arrives; one arrow to the table, then three more to 'primary key', '(customer_id, created_at)', '(restaurant_id, status)'. Big counter: '1 insert = 4 writes'; then 'with 8 indexes: 9 writes'.",
+        "Two bars: 'index ≈ 12 GB' next to 'table ≈ 30 GB'; a memory box that the two compete to fit into.",
+        "Two chips: 'normal CREATE INDEX: blocks writes' (red) and 'CREATE INDEX CONCURRENTLY: no block, slower' (green).",
+        "A list of indexes with scan counts; one row reads 'unused index · 0 scans' and is crossed out: 'drop it'.",
+        "Tip card: 'Count the writes each index adds.'"
+      ]
+    },
+    {
+      "id": "s07-lsm",
+      "heading": "7. When writes pour in",
+      "narration": "Leo is one of fifty thousand riders on shift in Virginia. His app sends his location every four seconds. That is twelve thousand five hundred writes a second. A B-tree would put each ping into a page on disk, one small random write after another. So Zotato keeps the pings in Cassandra, which uses an L S M tree. A write is appended to a log on disk, so it survives a crash, and added to a sorted table in memory. A full table is written out as one sorted file, and compaction later merges the files. The price is on the read: a key may be in any file. Each file keeps a Bloom filter, which says this key is definitely not here, or it might be. A hash index jumps to one key, but answers only equals. In the interview, for a heavy write stream, propose an L S M store, and name the read cost.",
+      "visuals": [
+        "Sum on screen: '50,000 riders ÷ 4 s = 12,500 writes / s'; a map of Virginia with a swarm of pings.",
+        "Figure ix-lsm-write, driven from the voice: ping -> 'log (append)' and 'memtable (memory)', the full memtable flushes to a 'sorted file', then compaction merges files into one. Label 'Cassandra'.",
+        "Figure ix-lsm-read: the read checks the memtable, then each file's Bloom filter; 'definitely not here' filters grey out, one file stays lit.",
+        "Figure ix-hash: key '7f3a…' -> hash -> one bucket in one step; 'tokens starting with 7f' gets a red cross: 'equality only'.",
+        "Comparison table B-tree / LSM tree / hash (rows: best at, a write, a read), one row lighting at a time.",
+        "Tip card: 'Heavy writes: LSM. Name the read cost.'"
+      ]
+    },
+    {
+      "id": "s08-places-words",
+      "heading": "8. Indexes for places and words",
+      "narration": "Some questions cannot be answered by one sorted list. Restaurants near Priya is about two numbers at once. Dishes with margherita is about a word inside a value. First, places. A B-tree on latitude finds a band north and south of Priya, but the band runs around the whole planet, and almost all of it is far away. A spatial index groups boxes that are close together, so a search reads only the groups near Priya. The Nearby search lesson goes deeper. Now, words. A B-tree on dish names cannot find margherita, because the word can be anywhere in the name. An inverted index turns the data around: for each word, the list of dishes that contain it. A search reads one short list, not every menu. In the interview, name the index that fits: spatial for near me, inverted for words.",
+      "visuals": [
+        "Two question cards: 'Restaurants near Priya' (two numbers at once) and 'Dishes with \"margherita\"' (a word inside a value).",
+        "Figure ix-geo-band: a world map with a thin latitude band around the whole globe, Priya's dot in it, nearly all of the band far away (grey); then the spatial index boxes closing in on a small cluster around her. Chips: 'bounding boxes', 'close boxes grouped'.",
+        "A small 'Nearby search' lesson link card.",
+        "Figure ix-inverted: a word list on the left ('margherita', 'pesto', 'pizza') each pointing to short lists of dishes; the 'margherita' list glows: 'one short list, not every menu'.",
+        "Tip card: 'Near me: spatial. Words: inverted.'"
+      ]
+    },
+    {
+      "id": "s09-sharded",
+      "heading": "9. When the table is split",
+      "narration": "Now shard Virginia's orders by restaurant id. Casa Verde's live orders are one shard and one index lookup. Priya's history is harder. Her hundred and forty orders come from dozens of restaurants, so they sit on every shard. With a local index, the Orders service must ask every shard and merge the answers. A global index is kept apart, sharded by customer id, so her history is one lookup again. The price is the write: each new order touches two shards. There are two routes. Update the index in the same transaction: never behind, but slower. Or update it a moment later, as DynamoDB does: the index is briefly behind. Zotato takes the second route. Priya's history can be a few seconds behind, while Casa Verde's live orders stay exact. In the interview, say which queries must ask every shard, and what a global index costs.",
+      "visuals": [
+        "Figure ix-gsi, step by step: orders in shards by restaurant (Casa Verde on one); 'live orders: 1 shard, 1 lookup' in green.",
+        "Local index: Priya's query fans out to every shard ('ask all shards, merge'), the slowest shard sets the time (alert red).",
+        "Global index, sharded by customer: all of Priya's entries sit on one shard, 'her history: 1 lookup'; a new order sends two arrows: 'the order's shard' and 'the index's shard'.",
+        "Two route cards: 'same transaction: never behind · 2 shards · slower' and 'a moment later: order stays on its shard · index briefly behind'; the second is ticked 'Zotato'.",
+        "A small timeline: 'Priya's history: a few seconds behind, fine' and 'Casa Verde live orders: exact, own shard'.",
+        "Tip card: 'Know which queries ask every shard.'"
+      ]
+    },
+    {
+      "id": "s10-recap",
+      "heading": "Putting it together",
+      "narration": "Let's put it together. Start from the query. Put the equality columns first, and the range or sort column last. Check the plan with EXPLAIN ANALYZE. Count what each index costs on every write. For heavy writes, think L S M tree. On a sharded table, know where each index lives. The full lesson, with every figure, is at tech dot katta dot cc.",
+      "visuals": [
+        "Checklist card, each line ticking as spoken: 'start from the query' · 'equality first, range last' · 'check the plan' · 'count the write cost' · 'LSM for heavy writes' · 'know where a sharded index lives'.",
+        "End card: tech.katta.cc, 'Database indexing: one order history among 400 million rows', Tech Katta wordmark."
+      ]
+    }
+  ]
+}

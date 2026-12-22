@@ -1,0 +1,100 @@
+{
+ "title": "Your index is there, the database isn't using it (Instagram reel, Database indexing)",
+ "voice": {
+  "name": "Ava - Clear Warm Educator (American)",
+  "voice_id": "Qm3vYqvY6yNUsbo2dIyn",
+  "model": "eleven_v4"
+ },
+ "format": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "holdAfterVoice": 1.6
+ },
+ "narration": "Your index is there. The database isn't using it. Priya opens My orders. Zotato indexed customer id, then created at. So her latest twenty orders are one jump and twenty steps. Now ask for every order since seven p m. Those orders are spread through every customer's block, so the index can't find them. The database reads the whole table: four hundred million rows. The fix: put the equality columns first, and the sort or range column last. In a system design interview, say which queries your index can't serve. The full lesson is at tech dot katta dot cc.",
+ "captions": [
+  "Your index is there.",
+  "The database",
+  "isn't using it.",
+  "Priya opens",
+  "My orders.",
+  "Zotato indexed",
+  "customer id,",
+  "then created at.",
+  "So her latest",
+  "20 orders",
+  "are one jump",
+  "and 20 steps.",
+  "Now ask for",
+  "every order",
+  "since 7 pm.",
+  "Those orders are",
+  "spread through",
+  "every customer's block,",
+  "so the index",
+  "can't find them.",
+  "The database",
+  "reads the whole table:",
+  "400 million rows.",
+  "The fix:",
+  "put the equality",
+  "columns first,",
+  "and the sort",
+  "or range column last.",
+  "In a system",
+  "design interview,",
+  "say which queries",
+  "your index",
+  "can't serve.",
+  "The full lesson",
+  "is at",
+  "tech.katta.cc."
+ ],
+ "beats": [
+  {
+   "at": "0.0",
+   "words": "Your index is there. The database isn't using it.",
+   "visual": "Hook: 104 px white text, 'isn't using it.' in lilac, on frame 1; slow scale 1.04 to 1, pulsing lilac glow; card 'Index exists / Not used'; Tech Katta wordmark. No captions."
+  },
+  {
+   "at": "3.1",
+   "words": "Priya opens My orders.",
+   "visual": "Phone mock-up (sky): 7:30 pm, New York, Zotato, 'My orders' tapped."
+  },
+  {
+   "at": "4.9",
+   "words": "Zotato indexed customer id, then created at.",
+   "visual": "STEP 01 OF 03 'One index, two columns': code card CREATE INDEX ON orders (customer_id, created_at); the two columns light as spoken."
+  },
+  {
+   "at": "8.4",
+   "words": "So her latest 20 orders are one jump and 20 steps.",
+   "visual": "STEP 02 OF 03 'Her orders sit together': index list in customer blocks 75-78, 77 lit lilac, a jump arrow to its end, 20 entries light backwards; running number counts to 20."
+  },
+  {
+   "at": "12.0",
+   "words": "Now ask for every order since 7 pm. ... so the index can't find them.",
+   "visual": "STEP 03 OF 03 'Since 7 pm? Useless.': the same list, matching entries scattered through every block in red."
+  },
+  {
+   "at": "20.4",
+   "words": "The database reads the whole table: 400 million rows.",
+   "visual": "The whole list sweeps; running number counts to 400,000,000 in alert red; '≈ 15 s'."
+  },
+  {
+   "at": "23.4",
+   "words": "The fix: put the equality columns first, and the sort or range column last.",
+   "visual": "THE FIX '= first, range last': '= columns' and 'sort / range' chips trade places into FIRST and LAST; running number back to 20 in green."
+  },
+  {
+   "at": "28.3",
+   "words": "In a system design interview, say which queries your index can't serve.",
+   "visual": "IN THE INTERVIEW tip card, lilac edge: the index, one customer's orders (served), every order since 7 pm (not served)."
+  },
+  {
+   "at": "32.5",
+   "words": "The full lesson is at tech dot katta dot cc.",
+   "visual": "End card: wordmark, tech.katta.cc fitted to 940 px lit part by part, 'THE FULL LESSON' / 'Database indexing', 'link in bio' pill; held to 37.2 s."
+  }
+ ]
+}
