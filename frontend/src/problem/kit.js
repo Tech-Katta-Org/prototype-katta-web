@@ -54,8 +54,8 @@ export const kitDoc = (judge, catalog) => {
 const edgeKey = (doc) => doc.edges.map((e) => `${e.from}>${e.to}`).sort().join(',')
 
 // Whether a canvas is still the kit, untouched in every way that matters: the same parts (id, component, role), no labels, settings, files or groups, and the
-// kit's arrows exactly (none added, none removed). Why positions are not compared: moving the starting parts is not a design the reader would lose, so
-// "Copy to Canvas" over it needs no question.
+// kit's arrows exactly (none added, none removed). Why positions are not compared: moving the starting parts is not a design of the reader's own, so
+// renaming old caller ids on it (useHld) is not saved.
 export const isKit = (canvas, kit) => {
   if (!canvas || !kit || kit.nodes.length === 0) return false
   if (canvas.groups.length > 0 || canvas.nodes.length !== kit.nodes.length || canvas.edges.length !== kit.edges.length) return false

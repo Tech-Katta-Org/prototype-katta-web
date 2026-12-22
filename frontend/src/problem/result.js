@@ -133,7 +133,7 @@ export const percent = (busy) => `${Math.round(busy * 100)} %`
 // The scale tests of a result, by kind, so the console shows the peak load, the stress score and the failure tests in their own blocks
 export const scaleBlocks = (result, group = null) => {
   const tests = ((result && result.scale && result.scale.tests) || []).filter((t) => group === null || groupOf(t) === group)
-  // Why chaos with failure: both end as Not Fault Tolerant and both are told by a title, a status and the judge's sentence; the series of a chaos test is drawn by the Metrics tab
+  // Why chaos with failure: both end as Not Fault Tolerant and both are told by a title, a status and the judge's sentence
   return { load: tests.filter((t) => t.kind === 'load'), stress: tests.filter((t) => t.kind === 'stress'), failure: tests.filter((t) => t.kind === 'failure' || t.kind === 'chaos') }
 }
 

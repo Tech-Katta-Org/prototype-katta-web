@@ -1,4 +1,4 @@
-// The new HLD judge's problem page (22-HLD-JUDGE-PLAN.md H8): the switch, the description built from problem.yaml, and its drawing as static HTML.
+// The problem page's description (22-HLD-JUDGE-PLAN.md H8): built from problem.yaml, its drawing as static HTML, and what the slot shows while it loads or fails.
 // Why the vite loader: the description component is .jsx. The real problem.yaml of the URL shortener comes from the generated vendor modules, so those cases
 // need the API checkout (they skip without it, like the bundle tests); the pure cases use small hand-made objects.
 import test, { before, after } from 'node:test'
@@ -12,44 +12,18 @@ import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
 let server
 let describe
-let enabled
 let ProblemDescription
 let load
+let HldDescription
 before(async () => {
   if (hasApi) await bundleJudge({ dir: API_DIR })
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
   describe = await server.ssrLoadModule('/src/judge2/hld/describe.js')
-  enabled = await server.ssrLoadModule('/src/judge2/hld/enabled.js')
   ProblemDescription = (await server.ssrLoadModule('/src/judge2/hld/ProblemDescription.jsx')).ProblemDescription
   load = await server.ssrLoadModule('/src/judge2/hld/load.js')
+  HldDescription = (await server.ssrLoadModule('/src/judge2/hld/HldDescription.jsx')).HldDescription
 })
 after(async () => server && server.close())
-
-// ---- the switch ----
-
-// Intent: a problem in the switch list has the new judge on a plain visit, and one that is not in it stays on the old judge until its own PR adds it.
-// Why a made-up slug for "not in it": every real problem ends up in the list, so naming one here would break the test of the PR that moves it.
-test('only the listed problems use the new HLD judge without a query', () => {
-  assert.ok(enabled.HLD2_PROBLEMS.includes('url-shortener'))
-  assert.equal(new Set(enabled.HLD2_PROBLEMS).size, enabled.HLD2_PROBLEMS.length, 'no slug is listed twice')
-  for (const slug of enabled.HLD2_PROBLEMS) {
-    assert.equal(enabled.hld2Enabled(slug, ''), true, slug)
-    assert.equal(enabled.hld2Enabled(slug, '?early=1'), true, slug)
-  }
-  assert.equal(enabled.hld2Enabled('not-moved-yet', ''), false)
-  assert.equal(enabled.hld2Enabled('not-moved-yet', '?early=1'), false)
-})
-
-// Why an empty list as the third argument: it is what the preview query alone does, with no problem switched on
-test('?hld2=1 previews the new page, and a problem in the list has it without the query', () => {
-  assert.equal(enabled.hld2Enabled('not-moved-yet', '?hld2=1'), true)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?early=1&hld2=1', []), true)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=0', []), false)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=true', []), false)
-  assert.equal(enabled.hld2Enabled('url-shortener', '', ['url-shortener']), true)
-  assert.equal(enabled.hld2Enabled('chat', '', ['url-shortener']), false)
-  assert.equal(enabled.hld2Enabled('chat', undefined, ['url-shortener']), false)
-})
 
 // ---- the story ----
 
@@ -163,9 +137,26 @@ test('the URL shortener description shows both endpoints in full', { skip: skipN
   assert.equal(spec.endpoints.reduce((n, e) => n + e.examples.length, 0), 6)
 })
 
-// Intent: the YAML is parsed once per problem; a second ask gets the same answer, and a problem with no problems2 folder is null (the page keeps its old description)
-test('loadHldProblem parses once per problem and answers null for an unknown one', { skip: skipNoApi }, async () => {
+// Intent: the YAML is parsed once per problem; a second ask gets the same answer, and a problem with no problems2 folder is an error (there is nothing else to show)
+test('loadHldProblem parses once per problem and fails for an unknown one', { skip: skipNoApi }, async () => {
   const first = load.loadHldProblem('url-shortener')
   assert.equal(load.loadHldProblem('url-shortener'), first)
-  assert.equal(await load.loadHldProblem('no-such-problem'), null)
+  await assert.rejects(load.loadHldProblem('no-such-problem'), /no problems2 folder/)
+  // a failure is forgotten, so Retry really asks again
+  const again = load.loadHldProblem('no-such-problem')
+  await assert.rejects(again)
+  assert.notEqual(load.loadHldProblem('no-such-problem'), again)
+  await assert.rejects(load.loadHldProblem('no-such-problem'))
+})
+
+// Intent: a failed load shows a plain error with a Retry and nothing of any other description; before that it says it is loading
+test('the description slot says loading, then the description, or a plain error with a Retry', () => {
+  const slot = (props) => renderToStaticMarkup(createElement(HldDescription, { spec: null, error: null, onRetry() {}, ...props }))
+  assert.match(slot({}), /Opening the description/)
+  const failed = slot({ error: new TypeError('Failed to fetch dynamically imported module') })
+  assert.match(failed, /role="alert"/)
+  assert.match(failed, /The problem could not be loaded\./)
+  assert.match(failed, />Retry</)
+  assert.doesNotMatch(failed, /dynamically imported|Opening the description/)
+  assert.match(slot({ spec: describe.describeProblem(small) }), /data-testid="hld2-description"/)
 })

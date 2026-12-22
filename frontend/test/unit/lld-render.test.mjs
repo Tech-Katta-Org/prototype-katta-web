@@ -1,5 +1,5 @@
-// The LLD screen's pieces as static HTML (no browser): the Endpoints table replaces the Functions table only for a problem with http, and the file list says
-// "not written", "written", "not connected", "no code needed" and "Unused files" in words. Why the vite loader: the pieces are .jsx.
+// The LLD screen's pieces (no browser): a route counts as its function being written, and the file list says "not written", "written", "not connected" and
+// "Unused files" in words. Why the vite loader: the file list is .jsx.
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import react from '@vitejs/plugin-react'
@@ -9,36 +9,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { contractStatus } from '../../src/problem/files.js'
 
 let server
-let Contract
 let FileTree
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
-  Contract = (await server.ssrLoadModule('/src/problem/Contract.jsx')).Contract
   FileTree = (await server.ssrLoadModule('/src/problem/FileTree.jsx')).FileTree
 })
 after(async () => server && server.close())
 
-const fn = { name: 'create_link', client: 'a', params: ['url: str'], returns: 'Link', share: 0.5, latencyMs: 200, http: { method: 'POST', path: '/links', status: 200, errors: [{ code: 'alias_taken', status: 409 }] } }
-const judge = { types: { Link: { code: 'str', url: 'str' } }, clients: [{ id: 'a', title: 'App' }], functions: [fn] }
-
-test('a problem with endpoints reads Endpoints, with method, path, request, response and errors', () => {
-  const html = renderToStaticMarkup(createElement(Contract, { judge, files: { files: {} }, servicePaths: [] }))
-  assert.match(html, /<h2>Endpoints<\/h2>/)
-  assert.match(html, /POST \/links/)
-  assert.match(html, /url: str/)
-  assert.match(html, /Link \(code: str, url: str\)/)
-  assert.match(html, /409 alias_taken/)
-  assert.match(html, /50%/)
-  assert.match(html, /200 ms/)
-})
-
-test('a problem without http keeps its Functions table exactly', () => {
-  const plain = { ...judge, functions: [{ ...fn, http: undefined }] }
-  const html = renderToStaticMarkup(createElement(Contract, { judge: plain, files: { files: {} }, servicePaths: [] }))
-  assert.match(html, /<h2>Functions to build<\/h2>/)
-  assert.match(html, /create_link\(url: str\)/)
-  assert.doesNotMatch(html, /Endpoints/)
-})
+const judge = { functions: [{ name: 'create_link', client: 'a', params: ['url: str'], http: { method: 'POST', path: '/links' } }] }
 
 test('a route-served function is not a missing function', () => {
   const files = { files: { 'api.py': 'from katta import app\n\n@app.post("/links")\ndef make(url: str):\n    return url\n' } }

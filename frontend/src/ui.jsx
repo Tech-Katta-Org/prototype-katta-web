@@ -42,23 +42,24 @@ export const TopicChips = ({ topics }) => topics.map((t) => (
 ))
 // the tick used in lists and the drawer: a check for solved or read, a dot for attempted, blank space when there is none
 const TICK_MARK = { solved: '✓', read: '✓', attempted: '●' }
-// `accepted` only changes the hover word and the spoken one: an Accepted problem is a solved one, and the lists say which kind
+// `accepted` only changes the hover word and the spoken one: an Accepted problem is a solved one, and the lists say which kind. Every stored Accepted is the old judge's, so the words say so.
 export const Tick = ({ status, accepted = false }) =>
   status ? (
-    <span className={`tick tick-${status}`} title={accepted ? 'accepted' : status} aria-label={accepted ? 'Accepted' : undefined}>{TICK_MARK[status] || '✓'}</span>
+    <span className={`tick tick-${status}`} title={accepted ? 'accepted (old judge)' : status} aria-label={accepted ? 'Accepted (old judge)' : undefined}>{TICK_MARK[status] || '✓'}</span>
   ) : (
     <span className="tick" />
   )
 
 // Why a word and not only a colour: the design half of a problem is done (Design Accepted), shown beside the status until the whole problem is Accepted. A screen reader reads the same words.
-export const HldMark = () => <span className="hld-mark" title="The design passed; the code is not done yet">HLD done</span>
+// Why `old`: a stored mark came from the old judge, which checked other things, so it must not read as a pass of the judge the page has now
+export const HldMark = ({ old = false }) => <span className="hld-mark" title="The design passed; the code is not done yet">{old ? 'HLD done (old judge)' : 'HLD done'}</span>
 
 // The problem status icon of the lists (problems list, dashboard): a tick in a ring for solved, a half-filled ring for attempted, an empty ring for nothing. `status` is
 // statusOf's answer ('solved' | 'attempted' | 'todo'). Why drawn as SVG and not text glyphs: the half-circle character is missing from many fonts and fell back to a sliver, and an SVG
 // is the same size and weight everywhere. Why `accepted` and `started` only change the words: the judge's Accepted is a solved problem (the same tick) and work held on this device is an
 // attempt (the same half ring), and a reader or a screen reader is told which kind it is.
 export const StatusMark = ({ status, accepted = false, started = false }) => {
-  const label = status === 'solved' ? (accepted ? 'Accepted' : 'Solved') : status === 'attempted' ? (started ? 'Started on this device' : 'Attempted') : 'Not started'
+  const label = status === 'solved' ? (accepted ? 'Accepted (old judge)' : 'Solved') : status === 'attempted' ? (started ? 'Started on this device' : 'Attempted') : 'Not started'
   return (
     <span className={`pmark pmark-${status}`} role="img" aria-label={label} title={label}>
       <svg viewBox="0 0 20 20" style={{ width: '1.125rem', height: '1.125rem' }} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

@@ -106,8 +106,9 @@ const CalendarPanel = ({ activity, year, setYear, options }) => {
 }
 
 const RecentPanel = ({ stats }) => (
-  <section className="pf-card" aria-label="Recent accepted submissions">
-    <h2 className="mono sect-h">Recent accepted</h2>
+  <section className="pf-card" aria-label="Recent accepted submissions (old judge)">
+    {/* every row here is from the old judge: the HLD judge's submissions are not in this list */}
+    <h2 className="mono sect-h">Recent accepted (old judge)</h2>
     {stats.loading && !stats.data && <Loading what="Loading recent submissions" rows={3} />}
     {stats.error && <ErrorBox error={stats.error} onRetry={stats.retry} />}
     {stats.data && stats.data.recent.length === 0 && (

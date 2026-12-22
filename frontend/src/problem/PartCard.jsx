@@ -148,7 +148,7 @@ const MockDocs = ({ judge }) => {
 }
 
 // `patterns` and `onPattern`: the D5 buttons for this part (canvas/assist.js), shown under the title on every tab
-// `serves` (only when the new HLD judge is on, judge2/hld/useHld.js): the Serves list of a server or function. With it the part has no code to write, so the Code and
+// `serves` (judge2/hld/useHld.js; the problem page always passes one): the Serves list of a server or function. With it the part has no code to write, so the Code and
 // Mock docs tabs give way to the Serves tab.
 export const PartCard = ({ doc, nodeId, catalog, onChange, onNotice, onRemove, onClose, files, setFiles, judge, openFile, onRenamed, openLld = null, patterns = [], onPattern = null, serves = null }) => {
   const [tab, setTab] = useState('description')

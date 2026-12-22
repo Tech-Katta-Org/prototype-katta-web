@@ -1,5 +1,5 @@
 // The problem kit (K1): the starting design is one Client per caller, set to its role, in a column on the left; it is laid only on a starting design, and the
-// Solution tab treats it as the starting design. The judge file is the real order-status one (test/fixtures), so a change to its callers shows up here.
+// page treats a moved kit as still the starting design. The judge file is the real order-status one (test/fixtures), so a change to its callers shows up here.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -8,7 +8,6 @@ import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { emptyFiles } from '../../src/problem/files.js'
-import { designDiffers } from '../../src/problem/solution.js'
 import { KIT_X, TRAFFIC_PROPS, callersOf, cardProps, isKit, kitDoc, roleTitles, runReady, shouldSeed } from '../../src/problem/kit.js'
 import { wiredDoc } from '../wired-design.mjs'
 import { API_DIR, fixtureCatalog as cat, fixtureData, skipNoApi } from '../helpers.mjs'
@@ -67,16 +66,14 @@ test('shouldSeed only on a starting design', () => {
   assert.equal(shouldSeed(d.emptyDoc(), emptyFiles(), { nodes: [] }), false, 'no kit to lay')
 })
 
-// Intent: Copy to Canvas over the bare kit (moved or not) asks nothing, but over a kit with an arrow, a label or another part it asks, as over any design
-test('the kit counts as the starting design for Copy to Canvas', () => {
+// Intent: a moved kit is still the kit (useHld then renames old caller ids without saving), but an arrow, a label, another part or a changed role makes it the reader's design
+test('moving the starting clients keeps the kit; any other change does not', () => {
   const kit = kitDoc(judge, chainCat)
-  assert.equal(designDiffers(kit, emptyFiles(), kit), false)
+  assert.equal(isKit(kit, kit), true)
   assert.equal(isKit(d.moveNode(kit, 'n1', [-30, 9]).doc, kit), true, 'moving the starting clients loses nothing')
-  assert.equal(designDiffers(kit, emptyFiles()), true, 'without the kit to compare, parts are a design')
-  assert.equal(designDiffers(d.setNodeLabel(kit, 'n1', 'Phones').doc, emptyFiles(), kit), true)
-  assert.equal(designDiffers(d.addNode(kit, 'cache', [0, 0]).doc, emptyFiles(), kit), true)
-  assert.equal(designDiffers(d.setNodeApp(kit, 'n1', null).doc, emptyFiles(), kit), true)
-  assert.equal(designDiffers(kit, { files: {}, notes: { n1: 'mine' } }, kit), true)
+  assert.equal(isKit(d.setNodeLabel(kit, 'n1', 'Phones').doc, kit), false)
+  assert.equal(isKit(d.addNode(kit, 'cache', [0, 0]).doc, kit), false)
+  assert.equal(isKit(d.setNodeApp(kit, 'n1', null).doc, kit), false)
   assert.equal(isKit(d.connect(kit, 'n1', 'n2').doc, kit), false, 'an arrow is the reader\'s design')
 })
 

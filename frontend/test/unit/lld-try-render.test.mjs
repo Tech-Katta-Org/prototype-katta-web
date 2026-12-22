@@ -1,6 +1,5 @@
-// The new pieces of the code screen as static HTML: the per-endpoint results in the Test Result tab, the marks and the New file button in the tree, and the
-// "Try an endpoint" tab. Intent: each state is told in words as well as a mark, Not finished is not red, and the tab's first sight holds the picker, the example
-// request and the controls. Why the vite loader: the pieces are .jsx.
+// The pieces of the code screen as static HTML: the marks and the New file button in the tree, and the "Try an endpoint" tab. Intent: each state is told in words
+// as well as a mark, and the tab's first sight holds the picker, the example request and the controls. Why the vite loader: the pieces are .jsx.
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import react from '@vitejs/plugin-react'
@@ -9,12 +8,10 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 let server
-let TestResult
 let FileTree
 let TryEndpoint
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
-  TestResult = (await server.ssrLoadModule('/src/problem/TestResult.jsx')).TestResult
   FileTree = (await server.ssrLoadModule('/src/problem/FileTree.jsx')).FileTree
   TryEndpoint = (await server.ssrLoadModule('/src/problem/TryEndpoint.jsx')).TryEndpoint
 })
@@ -23,31 +20,6 @@ after(async () => server && server.close())
 const node = (id) => ({ id, component: 'server', pos: [0, 0, 0] })
 const doc = { nodes: [node('n1')], edges: [] }
 const catalog = { roleOf: () => 'compute', blockOf: () => 'server', fileKind: () => 'service', byId: new Map([['server', { title: 'Server' }]]) }
-
-test('Incomplete reads "Not finished", is not red, and lists every endpoint with its state in words', () => {
-  const result = {
-    verdict: 'Incomplete', stage: 'run', message: 'GET /links/{code} is not written yet', passed: 2, total: 2, results: [], hints: [],
-    endpoints: [
-      { name: 'open_link', method: 'GET', path: '/links/{code}', state: 'not_written', passed: 0, total: 3 },
-      { name: 'create_link', method: 'POST', path: '/links', state: 'passed', passed: 2, total: 2 },
-      { name: 'x', method: 'DELETE', path: '/x', state: 'failed', passed: 0, total: 1 },
-    ],
-  }
-  const h = renderToStaticMarkup(createElement(TestResult, { run: { phase: 'done', result }, doc, files: { files: {} }, onSelect() {}, onOpenFile() {} }))
-  assert.match(h, /tone-neutral/)
-  assert.doesNotMatch(h, /tone-bad/)
-  assert.match(h, /Not finished: 2 endpoints to write|Not finished: write GET \/links\/\{code\}/)
-  assert.match(h, /data-testid="endpoint-results"/)
-  assert.match(h, /not written/)
-  assert.match(h, /passed · 2 \/ 2/)
-  assert.match(h, /failed · 0 \/ 1/)
-})
-
-test('an error that names a file in a folder opens that file at its line', () => {
-  const result = { verdict: 'Compile Error', stage: 'compile', passed: 0, total: 0, results: [], hints: [], errors: [{ code: 'x', message: 'bad', file: 'link_server/routes.py', line: 7 }] }
-  const h = renderToStaticMarkup(createElement(TestResult, { run: { phase: 'done', result }, doc, files: { files: { 'link_server/routes.py': 'x' } }, onSelect() {}, onOpenFile() {} }))
-  assert.match(h, /<button[^>]*class="loc"[^>]*>link_server\/routes\.py:7<\/button>/)
-})
 
 test('the tree marks an endpoint and its file after a Run, and offers New file on a part\'s folder', () => {
   const ep = (name, path, method = 'GET') => ({ name, method, path, errors: [] })
