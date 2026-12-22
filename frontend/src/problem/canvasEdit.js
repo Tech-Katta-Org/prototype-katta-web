@@ -3,6 +3,7 @@
 // Apply `updater` (a function of the current document, or the new document) to ctx.canvas and return the new document, or null when nothing changed.
 // `quiet` marks a camera move the app made on its own (the auto-pan that clears the part card): the document takes it, but it is not an edit by the person, so it
 // must not mark the canvas edited, rewrite the local draft or tell the saver (which would call the design changed, since the camera is part of the saved text and start an autosave).
+// It may also be a function of the new document, for a change whose quietness depends on what it produced (useHld's caller rename of the untouched starting kit).
 // Why not skipping the update altogether: the new view still has to be the document's, or the next render would snap the camera back; it rides along with the next real edit.
 // `whenLoaded` is for a change the app makes by itself that must land on the server's canvas and not on the local one before it: nothing happens (the updater is not even called)
 // until the load of THIS ctx has finished (`ctx.loaded`, set where the workspace turns ready). Why here and not in the caller: a caller's own idea of "ready" comes from a
@@ -14,7 +15,7 @@ export const applyCanvasEdit = (ctx, updater, { quiet = false, whenLoaded = fals
   const next = typeof updater === 'function' ? updater(ctx.canvas) : updater
   if (next === ctx.canvas) return null
   ctx.canvas = next
-  if (quiet) return next
+  if (typeof quiet === 'function' ? quiet(next) : quiet) return next
   ctx.edited.canvas = true
   ctx.persist()
   if (ctx.saver) ctx.saver.edit('canvas', next)

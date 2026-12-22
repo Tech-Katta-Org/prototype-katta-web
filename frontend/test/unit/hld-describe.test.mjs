@@ -27,18 +27,22 @@ after(async () => server && server.close())
 
 // ---- the switch ----
 
-// Intent: H9 turns the URL shortener over and nothing else, so every other problem page is exactly as today
-test('only the URL shortener uses the new HLD judge without a query', () => {
-  assert.deepEqual([...enabled.HLD2_PROBLEMS], ['url-shortener'])
-  assert.equal(enabled.hld2Enabled('url-shortener', ''), true)
-  assert.equal(enabled.hld2Enabled('url-shortener', '?early=1'), true)
-  assert.equal(enabled.hld2Enabled('paste-bin', ''), false)
-  assert.equal(enabled.hld2Enabled('paste-bin', '?early=1'), false)
+// Intent: a problem in the switch list has the new judge on a plain visit, and one that is not in it stays on the old judge until its own PR adds it.
+// Why a made-up slug for "not in it": every real problem ends up in the list, so naming one here would break the test of the PR that moves it.
+test('only the listed problems use the new HLD judge without a query', () => {
+  assert.ok(enabled.HLD2_PROBLEMS.includes('url-shortener'))
+  assert.equal(new Set(enabled.HLD2_PROBLEMS).size, enabled.HLD2_PROBLEMS.length, 'no slug is listed twice')
+  for (const slug of enabled.HLD2_PROBLEMS) {
+    assert.equal(enabled.hld2Enabled(slug, ''), true, slug)
+    assert.equal(enabled.hld2Enabled(slug, '?early=1'), true, slug)
+  }
+  assert.equal(enabled.hld2Enabled('not-moved-yet', ''), false)
+  assert.equal(enabled.hld2Enabled('not-moved-yet', '?early=1'), false)
 })
 
 // Why an empty list as the third argument: it is what the preview query alone does, with no problem switched on
 test('?hld2=1 previews the new page, and a problem in the list has it without the query', () => {
-  assert.equal(enabled.hld2Enabled('paste-bin', '?hld2=1'), true)
+  assert.equal(enabled.hld2Enabled('not-moved-yet', '?hld2=1'), true)
   assert.equal(enabled.hld2Enabled('url-shortener', '?early=1&hld2=1', []), true)
   assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=0', []), false)
   assert.equal(enabled.hld2Enabled('url-shortener', '?hld2=true', []), false)
