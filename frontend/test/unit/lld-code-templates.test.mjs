@@ -58,6 +58,23 @@ test('a design with one part of every simulated kind builds and wires from its s
   assert.equal(judge.mainPyText({ problem: data.problem, canvas: input.canvas, runtime }).ok, true)
 })
 
+// Why: a part may be labelled after what it is, or with a word Python or the judge owns; its file and the files that call it must still build
+test('the starting files build when parts are labelled with Python words and the judge\'s own names', { skip: skipNoApi }, async () => {
+  const kinds = Object.keys(BLOCKS)
+  const id = (b) => `n${kinds.indexOf(b) + 3}`
+  const arrows = [['n1', id('load-balancer')], ['n2', id('load-balancer')], [id('load-balancer'), id('server')],
+    ...kinds.filter((b) => !['server', 'load-balancer', 'worker', 'scheduler', 'cdn', 'waf', 'dns'].includes(b)).map((b) => [id('server'), id(b)]),
+    [id('queue'), id('worker')], [id('queue'), id('function')], [id('scheduler'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
+  const words = ['Queue', 'Router', 'Class', 'SQL', 'Redis', 'Stream', 'Topic', 'KV', 'Docs', 'Blob', 'Search', 'CQL', 'HTTP', 'Handler', 'List', 'Str', 'Json',
+    'Katta', 'Import', 'Return', 'True', 'Null', 'Logging', 'Requests', 'Types', 'IO']
+  // why three turns: each word then names parts of different kinds, the ones that call and the ones that are called
+  for (let turn = 0; turn < 3; turn += 1) {
+    const list = kinds.map((b, i) => [id(b), b, words[(i + turn * 9) % words.length], b === 'event-stream' ? { shards: 6 } : null])
+    const result = await run(build(list, arrows))
+    assert.deepEqual(result.errors, [], `turn ${turn}`)
+  }
+})
+
 // Why: the names the screen gives the parts are what the reader's code calls, so a solution must be judged as it is when pasted into these files
 test('a reference solution pasted into the files of its drawing is Accepted', { skip: skipNoApi }, async () => {
   const dir = path.join(API_DIR, 'content/problems2/url-shortener/lld/designs/correct/sql-cache-aside')

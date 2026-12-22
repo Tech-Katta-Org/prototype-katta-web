@@ -15,7 +15,7 @@ export const FILE_LIMITS = {
 // A file is `name.py` or `folder/name.py`: one folder at most, the same rule as the API's (models/Workspace.js FILE_PATH_REGEX)
 export const PATH_REGEX = /^[a-z][a-z0-9_]{0,40}(\/[a-z][a-z0-9_]{0,40})?\.py$/
 // The new LLD judge's saved files (judge2/lld/paths.js), the API's LLD_PATH_REGEX: kept when files are read, never made by the old screen's rules
-export const LLD_PATH_REGEX = /^lld\/([a-z0-9]{1,14}|old_[a-z0-9]{1,14}_[0-9]{1,3})\/[a-z][a-z0-9_]{0,40}\.(py|yaml|sql|cql)$/
+export const LLD_PATH_REGEX = /^lld\/[a-z0-9]{1,14}\/[a-z][a-z0-9_]{0,40}\.(py|yaml|sql|cql)$/
 export const PATH_RULE = 'A file name is lower case letters, digits and _, starts with a letter and ends in .py. It may sit in one folder, as folder/name.py.'
 
 // the document of a problem nobody has written code for yet

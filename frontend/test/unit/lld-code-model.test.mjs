@@ -1,9 +1,13 @@
 // The code screen's rules (src/judge2/lld): how files are named and kept, the judge's input, the "Go for LLD" gate, the result's shapes and the worker's limits.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
 import { ensureFiles, judgeInput, planFiles, saveProblem, sizeLine, stemFor } from '../../src/judge2/lld/model.js'
-import { displayName, parsePath, retireFiles } from '../../src/judge2/lld/paths.js'
+import { codeIds, displayName } from '../../src/judge2/lld/paths.js'
+import { addNode, keepIds } from '../../src/canvas/doc.js'
+import * as hist from '../../src/canvas/history.js'
+import { MAIN, mainAnswer, mainFailure, wantsMain } from '../../src/judge2/lld/mainpy.js'
 import { DESIGN_CHANGED, designNote, drawingHash, readPassed, rememberPassed } from '../../src/judge2/lld/gate.js'
 import { countText, sortedTests, stageStates, stepsOf } from '../../src/judge2/lld/view.js'
 import { createLldRunner } from '../../src/judge2/lld/runner.js'
@@ -49,16 +53,30 @@ test('a renamed part keeps its file; a removed part\'s file is "unused"; the old
   assert.equal(files.files['order_service.py'], 'old code')
 })
 
-// Why: the canvas gives a removed part's id to the next part, which must not open the removed part's code
-test('a new part on a reused id gets a new file and the old one stays, unused', () => {
+// Why: a reader's code must never be lost or shown as another part's: delete a part, add one, undo twice
+test('a removed part\'s id is not given out while its code is saved, so undo finds the code where it was', () => {
   const files = made()
-  const moved = retireFiles(files, ['n2'])
-  const paths = Object.keys(moved.files)
-  for (const path of paths) assert.match(path, LLD_PATH_REGEX)
-  assert.equal(paths.filter((p) => parsePath(p).retired).length, 1)
-  const again = ensureFiles(moved, doc, blockOf, drawing, problem)
-  assert.deepEqual(planFiles(doc, blockOf, again).unused.map(displayName), ['link_server.py'])
-  assert.equal(retireFiles(files, ['n9']), files)
+  const start = { ...doc, groups: [], edges: [] }
+  const removed = { ...start, nodes: start.nodes.filter((n) => n.id !== 'n2') }
+  let history = hist.record(hist.emptyHistory(), start)
+  keepIds(codeIds(files))
+  const added = addNode(removed, 'server', [0, 0])
+  keepIds(new Set())
+  assert.equal(added.id, 'n5')
+  history = hist.record(history, removed)
+  const withNew = ensureFiles(files, added.doc, blockOf, drawing, problem)
+  // the new part has a file of its own, and the removed one's waits, unused
+  assert.deepEqual(planFiles(added.doc, blockOf, withNew).unused, ['lld/n2/link_server.py'])
+  const once = hist.undo(history, added.doc)
+  const twice = hist.undo(once.history, once.doc)
+  const plan = planFiles(twice.doc, blockOf, withNew)
+  assert.equal(plan.parts.find((p) => p.node.id === 'n2').path, 'lld/n2/link_server.py')
+  assert.equal(withNew.files['lld/n2/link_server.py'], files.files['lld/n2/link_server.py'])
+})
+
+// Why: the rule above holds only if the problem page tells the canvas which ids have code
+test('the problem page keeps the ids with code', () => {
+  assert.match(readFileSync(new URL('../../src/problem/ProblemPage.jsx', import.meta.url), 'utf8'), /keepIds\(useMemo\(\(\) => codeIds\(ws\.files\)/)
 })
 
 test('a part\'s name in code comes from its label, is unique and never hides a module or main.py', () => {
@@ -66,6 +84,10 @@ test('a part\'s name in code comes from its label, is unique and never hides a m
   assert.equal(stemFor('main', 'server', new Set()), 'main_2')
   assert.equal(stemFor('9 lives', 'server', new Set()), 'server_9_lives')
   assert.equal(stemFor('', 'cache', new Set(['cache'])), 'cache_2')
+  // a Python word, a name the starting text defines or a client of katta would give a file that does not build
+  for (const word of ['class', 'router', 'sql', 'redis', 'queue', 'stream', 'topic', 'kv', 'docs', 'cql', 'blob', 'search', 'http', 'list', 'str']) {
+    assert.equal(stemFor(word, 'server', new Set()), `${word}_2`, word)
+  }
 })
 
 test('the judge gets the drawing with each part under its file\'s name, its sizes and zone, and without parts that have no simulator', () => {
@@ -89,6 +111,42 @@ test('a worker reads the queue with an arrow to it, and a function is triggered 
   const parts = judgeInput(planFiles(d, blockOf, files), w, files).canvas.parts
   assert.deepEqual(parts.find((p) => p.id === 'writer').settings, { source: 'jobs' })
   assert.deepEqual(parts.find((p) => p.id === 'on_tick').settings, { trigger: 'schedule' })
+})
+
+// Why: without a source the judge has no event mapping for the function and never runs it
+test('a queue-fed function is told which queue it reads', () => {
+  const d = { nodes: [node('a', 'queue', 'jobs'), node('b', 'function', 'on_job')] }
+  const w = { parts: [{ id: 'a', kind: 'queue' }, { id: 'b', kind: 'function' }], arrows: [{ from: 'a', to: 'b' }] }
+  const files = ensureFiles(empty, d, blockOf, w, problem)
+  assert.deepEqual(judgeInput(planFiles(d, blockOf, files), w, files).canvas.parts.find((p) => p.id === 'on_job').settings, { trigger: 'queue', source: 'jobs' })
+})
+
+// ---- main.py ----
+
+// Why: a part added on the design screen has no file yet when the screen comes back, so main.py cannot be asked for at that moment
+test('main.py is asked for again once every part has its file', () => {
+  assert.equal(MAIN, 'main.py')
+  const held = mainAnswer({ ok: true, text: 'old' }, 'one part')
+  const now = { shown: true, main: held, key: 'two parts' }
+  assert.equal(wantsMain({ ...now, complete: false }), false)
+  assert.equal(wantsMain({ ...now, complete: true }), true)
+  assert.equal(wantsMain({ ...now, complete: true, shown: false }), false)
+  assert.equal(wantsMain({ ...now, complete: true, key: 'one part' }), false)
+})
+
+test('after Stop or the time limit main.py is asked again; a failure is shown and not asked in a loop', async () => {
+  const workers = []
+  const runner = createLldRunner({ makeWorker: () => { const w = { postMessage() {}, terminate() {} }; workers.push(w); return w }, boot: { t: 'boot' } })
+  const asked = runner.call({ t: 'main' }).then(() => null, (err) => mainFailure(err, 'k'))
+  runner.stop()
+  const after = await asked
+  assert.equal(after, null)
+  assert.equal(wantsMain({ shown: true, complete: true, main: after, key: 'k' }), true)
+  assert.equal(mainFailure({ kind: 'timeout' }, 'k'), null)
+  const broken = mainFailure({ kind: 'load', message: 'no Python' }, 'k')
+  assert.match(broken.error, /no Python/)
+  assert.equal(wantsMain({ shown: true, complete: true, main: broken, key: 'k' }), false)
+  runner.dispose()
 })
 
 test('a file over the server\'s size limit is named before a save drops it', () => {

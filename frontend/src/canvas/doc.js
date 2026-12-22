@@ -49,10 +49,17 @@ const fail = (doc, error) => ({ doc, error })
 
 // the lowest unused number after the prefix (n1, n2, ...): short and stable, and ids are shared by nodes and groups
 // because the server requires one id space for both
+// Ids no new part may take although no part has them now. Why: a removed part's code is saved under its id (judge2/lld/paths.js); giving the id to the
+// next part would show that code as the new part's, and undo could not put both back. The problem page sets it; kept here so every way of adding obeys it
+let kept = new Set()
+export const keepIds = (ids) => {
+  kept = ids
+}
+
 export const nextId = (doc, prefix) => {
   const used = new Set([...doc.nodes.map((n) => n.id), ...doc.groups.map((g) => g.id)])
   let i = 1
-  while (used.has(`${prefix}${i}`)) i += 1
+  while (used.has(`${prefix}${i}`) || kept.has(`${prefix}${i}`)) i += 1
   return `${prefix}${i}`
 }
 

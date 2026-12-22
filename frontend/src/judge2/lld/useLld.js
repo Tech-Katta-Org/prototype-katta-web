@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ensureFiles, judgeInput, planFiles } from './model.js'
 import { createLldRunner } from './runner.js'
+import { MAIN, mainAnswer, mainFailure, wantsMain } from './mainpy.js'
 
 // Why here and not in runner.js: `new URL(..., import.meta.url)` is what makes the build give the worker a file of its own
 const makeWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
 
 // `design` is the HLD drawing of the canvas (useHld), `doc` the canvas document, `data` the problem's public code data (data.js). `visible` is false while the
 // reader is back on the design screen; `ready` once the workspace of this problem has opened.
-export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, ready }) => {
+export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, ready, chosen }) => {
   const [load, setLoad] = useState({ state: 'loading', pct: 0 })
   const [run, setRun] = useState({ phase: 'idle' })
   const runner = useRef(null)
@@ -57,18 +58,28 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
 
   const stop = useCallback(() => runner.current?.stop(), [])
 
-  // main.py is made from the problem and the arrows out of the clients, so it is asked for again only when the drawing changes
+  // The open file: the one chosen, while it still exists; else the first code file, which is where the work starts, else main.py
+  const first = plan.parts.find((p) => p.path && p.block === 'server') || plan.parts.find((p) => p.path && p.name.endsWith('.py')) || plan.parts.find((p) => p.path)
+  const active = chosen === MAIN || (chosen && Object.hasOwn(files.files, chosen)) ? chosen : (first?.path ?? MAIN)
+
+  // main.py is made from the problem and the arrows out of the clients, so it is asked for when the drawing changes, once every new part has its file,
+  // and again when a Stop took the worker away (mainpy.js)
   const [mainPy, setMainPy] = useState(null)
   const drawingKey = useMemo(() => JSON.stringify(design), [design])
-  const askMain = useCallback(() => {
-    const input = inputNow()
+  const due = wantsMain({ shown: visible && active === MAIN, complete: plan.parts.every((part) => part.path), main: mainPy, key: drawingKey })
+  useEffect(() => {
+    const input = due ? inputNow() : null
     if (!input || !runner.current) return
-    setMainPy((m) => (m?.key === drawingKey ? m : { key: drawingKey, text: null, error: null }))
+    setMainPy({ key: drawingKey, text: null, error: null })
     runner.current.call({ t: 'main', canvas: input.canvas }).then(
-      (r) => setMainPy({ key: drawingKey, text: r.ok ? r.text : null, error: r.ok ? null : r.error?.message || 'main.py could not be made' }),
-      () => setMainPy(null),
+      (reply) => setMainPy(mainAnswer(reply, drawingKey)),
+      (err) => setMainPy(mainFailure(err, drawingKey)),
     )
-  }, [inputNow, drawingKey])
+  }, [due, drawingKey, inputNow])
+  // Why dropped on leaving: opening main.py again is how a reader retries after a failure
+  useEffect(() => {
+    if (active !== MAIN) setMainPy((m) => (m?.error ? null : m))
+  }, [active])
 
-  return { load, run, doRun, stop, plan, mainPy, askMain, drawingKey }
+  return { load, run, doRun, stop, plan, active, mainPy, drawingKey }
 }

@@ -9,12 +9,12 @@ import { stripControl } from '../../problem/files.js'
 import { PANEL, SIDE, nudgeSize } from '../../problem/lldLayout.js'
 import { usePhone } from '../../problem/usePhone.js'
 import { saveProblem, sizeLine, startingText } from './model.js'
+import { MAIN } from './mainpy.js'
 import { displayName, parsePath } from './paths.js'
 import { LldResult } from './LldResult.jsx'
 import { useLld } from './useLld.js'
 import { useLldLayout } from './useLldLayout.js'
 
-const MAIN = 'main.py'
 const VIEW_LABEL = { files: 'Files', problem: 'Problem' }
 const PANEL_TABS = [['result', 'Test Result'], ['errors', 'Errors'], ['send', 'Send a request']]
 const SYNTAX = { yaml: 'yaml', sql: 'sql', cql: 'sql' }
@@ -83,25 +83,18 @@ const Files = ({ title, rows, active, onOpen }) =>
 export default function LldScreen({ data, design, doc, catalog, files, setFiles, status, ready, hidden, description, actions, onState }) {
   const phone = usePhone()
   const lay = useLldLayout()
-  const { load, run, doRun, stop, plan, mainPy, askMain, drawingKey } = useLld({ data, design, doc, catalog, files, setFiles, visible: !hidden, ready })
   const [chosen, setChosen] = useState(null)
+  const { load, run, doRun, stop, plan, active, mainPy, drawingKey } = useLld({ data, design, doc, catalog, files, setFiles, visible: !hidden, ready, chosen })
   const [tab, setTab] = useState('result')
   const [drawer, setDrawer] = useState(false)
   const [jump, setJump] = useState(null)
   const [resets, setResets] = useState(0)
 
-  // The open file: the one chosen, while it still exists; else the first code file, which is where the work starts
-  const first = plan.parts.find((p) => p.path && p.block === 'server') || plan.parts.find((p) => p.path && p.name.endsWith('.py')) || plan.parts.find((p) => p.path)
-  const active = chosen === MAIN || (chosen && Object.hasOwn(files.files, chosen)) ? chosen : (first?.path ?? MAIN)
   const part = plan.parts.find((p) => p.path === active)
   const readOnly = !part
   const code = active === MAIN ? (mainPy?.text ?? mainPy?.error ?? '# Making main.py…') : (files.files[active] ?? '')
   const ext = active === MAIN ? 'py' : (parsePath(active)?.ext ?? 'py')
   const name = active === MAIN ? MAIN : displayName(active)
-
-  useEffect(() => {
-    if (!hidden && active === MAIN) askMain()
-  }, [hidden, active, drawingKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const result = run.phase === 'done' ? run.result : null
   // Where each file name the judge used is stored

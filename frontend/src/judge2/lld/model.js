@@ -30,9 +30,18 @@ export const BLOCKS = Object.freeze({
   'external-service': 'yaml',
 })
 
-// Why these: a part's file name is also a Python module name, so it must not hide a module the reader imports, nor be main.py, the front door
-const RESERVED = new Set(['main', 'katta', 'json', 're', 'math', 'time', 'datetime', 'string', 'secrets', 'random', 'uuid', 'hashlib', 'collections', 'typing',
-  'dataclasses', 'enum', 'decimal', 'logging', 'itertools', 'functools', 'bisect', 'heapq', 'base64', 'urllib', 'redis', 'operator', 'copy', 'client'])
+// Names a part's file may not have. Its name is a Python module name and, in the files of the parts that call it, a variable; the starting text must build
+const RESERVED = new Set([
+  // the front door, and the modules the judge lets code import (a file of that name would hide the module)
+  'main', 'katta', 'abc', 'base64', 'bisect', 'collections', 'copy', 'dataclasses', 'datetime', 'decimal', 'enum', 'functools', 'hashlib', 'heapq', 'hmac',
+  'itertools', 'json', 'logging', 'math', 'operator', 'random', 're', 'secrets', 'string', 'time', 'typing', 'urllib', 'uuid',
+  // the clients of katta, and the names the starting text itself defines
+  'sql', 'redis', 'kv', 'docs', 'cql', 'blob', 'search', 'queue', 'topic', 'stream', 'http', 'httpx', 'client', 'router', 'handler', 'on_message', 'body',
+  // Python's words, the types the starting text writes, and the words YAML reads as something else
+  'and', 'as', 'assert', 'async', 'await', 'break', 'case', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'false', 'finally', 'for', 'from',
+  'global', 'if', 'import', 'in', 'is', 'lambda', 'match', 'none', 'nonlocal', 'not', 'null', 'or', 'pass', 'raise', 'return', 'true', 'try', 'type',
+  'while', 'with', 'yield', 'str', 'int', 'float', 'bool', 'dict', 'list',
+])
 
 // "Links DB!" -> "links_db": lower case ASCII words joined by `_`, starting with a letter, unique among `taken`.
 // Why from the label: it is the name the reader gave the part, and it becomes the name the code calls (`sql("links_db")`)
@@ -55,7 +64,7 @@ export const planFiles = (doc, blockOf, files) => {
   const byPart = new Map()
   for (const path of paths) {
     const p = parsePath(path)
-    if (p && !p.retired && !byPart.has(`${p.key}.${p.ext}`)) byPart.set(`${p.key}.${p.ext}`, path)
+    if (p && !byPart.has(`${p.key}.${p.ext}`)) byPart.set(`${p.key}.${p.ext}`, path)
   }
   const parts = []
   const skipped = []
@@ -135,7 +144,8 @@ const settingsOf = (part, sizes, incoming) => {
   const limit = part.node.props?.maxConcurrency
   return {
     ...(by ? { trigger: TRIGGER[by.block] } : {}),
-    ...(feed && feed.block === 'event-stream' ? { source: feed.stem } : {}),
+    // the queue or stream it reads: without it the judge never invokes it
+    ...(feed ? { source: feed.stem } : {}),
     ...(Number.isInteger(limit) ? { max_concurrency: limit } : {}),
   }
 }

@@ -4,6 +4,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { STATUS_TEXT } from '../autosave.js'
+import { keepIds } from '../canvas/doc.js'
 import * as hist from '../canvas/history.js'
 import { selectionExists } from '../canvas/scene3d.js'
 import { useAuth } from '../auth.jsx'
@@ -37,7 +38,7 @@ import { loadHldProblem } from '../judge2/hld/load.js'
 import { useHld } from '../judge2/hld/useHld.js'
 import { loadLldData } from '../judge2/lld/data.js'
 import { designNote, drawingHash, readPassed, rememberPassed } from '../judge2/lld/gate.js'
-import { displayName, retireFiles } from '../judge2/lld/paths.js'
+import { codeIds, displayName } from '../judge2/lld/paths.js'
 
 // The LLD code screen, fetched the first time "Go for LLD" opens it, so the problem page does not pay for it (21-JUDGE-REWRITE.md section 12)
 const LldScreen = lazy(() => import('../judge2/lld/LldScreen.jsx'))
@@ -275,18 +276,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
   const history = useRef(hist.emptyHistory())
   const [, bump] = useState(0)
-  // Ids of parts added since the code files were last looked at. Why: the canvas gives a removed part's id to the next one, which must get a new code file
-  const added = useRef([])
   // `opts` is passed through to setCanvas ({ quiet: true } for the auto-pan's camera move, which is not an edit and so never dirties the document)
   const edit = useCallback(
     (updater, opts) =>
       ws.setCanvas((d) => {
         const next = typeof updater === 'function' ? updater(d) : updater
-        // only an edit that adds a part pays for the comparison; a drag keeps the count
-        if (next.nodes.length > d.nodes.length) {
-          const had = new Set(d.nodes.map((n) => n.id))
-          added.current.push(...next.nodes.filter((n) => !had.has(n.id)).map((n) => n.id))
-        }
         if (next !== d && hist.isEdit(d, next)) {
           history.current = hist.record(history.current, d)
           bump((n) => n + 1)
@@ -315,13 +309,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
     })
   const undo = () => step(hist.undo)
   const redo = () => step(hist.redo)
-  // Why after the edit and not inside it: an updater must not change a second piece of state. setFiles does nothing when no file has to move
-  useEffect(() => {
-    if (!added.current.length) return
-    const ids = added.current
-    added.current = []
-    ws.setFiles((f) => retireFiles(f, ids))
-  }, [ws.canvas.nodes]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A removed part's id is not given to the next part while its code is saved (doc.js keepIds). Why during render: it must hold before the next click
+  keepIds(useMemo(() => codeIds(ws.files), [ws.files.files])) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => keepIds(new Set()), [])
   const splitRef = useRef(null)
   const rightRef = useRef(null)
   const mark = progress.problems[slug] && progress.problems[slug].status
