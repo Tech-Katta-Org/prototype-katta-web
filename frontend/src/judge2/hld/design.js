@@ -25,7 +25,7 @@ export const SIZE_PROPS = Object.freeze({
   'key-value-store': { partitions: 'shards' },
   'wide-column-database': { nodes: 'shards' },
   'event-stream': { partitions: 'shards' },
-  'search-engine': { nodes: 'shards' },
+  'search-engine': { nodes: 'shards', replicas: 'replicas' },
   cache: { nodes: 'nodes' },
 })
 
