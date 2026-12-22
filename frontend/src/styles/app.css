@@ -223,3 +223,5 @@ th { background: var(--card); }
 
 /* "HLD done": the design half passed; an outlined word in the info colour, so it reads as less than Solved (green) and is never colour alone */
 .hld-mark { display: inline-block; margin-left: 0.5rem; padding: 0.0625rem 0.5rem; border: 1px solid var(--info, var(--sky)); border-radius: 62.5rem; color: var(--info, var(--sky)); font-size: 0.75rem; font-weight: 600; vertical-align: middle; white-space: nowrap; }
+/* Solved, the LLD judge's mark, beside "HLD done": the same shape, the colour of a pass */
+.solved-mark { border-color: var(--ok); color: var(--ok); }

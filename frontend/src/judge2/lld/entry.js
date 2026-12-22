@@ -4,4 +4,4 @@
 // first, so the judge finds Buffer
 import './shims/buffer.js'
 
-export { runBrowser, mainPyText, createBrowserRuntime, PYODIDE_ENV } from '@katta/lld-judge/browser.js'
+export { runBrowser, sendBrowser, mainPyText, createBrowserRuntime, PYODIDE_ENV } from '@katta/lld-judge/browser.js'

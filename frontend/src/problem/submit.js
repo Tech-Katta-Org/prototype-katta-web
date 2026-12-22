@@ -17,3 +17,11 @@ export const mergeAccepted = (ticks, accepted) => {
   for (const [slug, at] of Object.entries(accepted)) out[slug] = { ...(out[slug] || {}), status: 'solved', at: (out[slug] && out[slug].at) || at, accepted: true }
   return out
 }
+
+// A problem Solved on the LLD judge reads as solved in every list too, without the old judge's `accepted` flag, whose words would name the wrong judge
+export const mergeSolved = (ticks, passed) => {
+  if (!Object.keys(passed).length) return ticks
+  const out = { ...ticks }
+  for (const [slug, at] of Object.entries(passed)) out[slug] = { ...(out[slug] || {}), status: 'solved', at: (out[slug] && out[slug].at) || at }
+  return out
+}

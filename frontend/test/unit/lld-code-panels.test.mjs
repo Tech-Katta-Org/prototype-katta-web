@@ -1,0 +1,75 @@
+// The Submit tab and the "Send a request" panel (judge2/lld/SubmitPanel.jsx, SendPanel.jsx), drawn to static HTML through Vite's server-side loader.
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import react from '@vitejs/plugin-react'
+import { createServer } from 'vite'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+let server
+let SubmitPanel
+let SendPanel
+let Files
+before(async () => {
+  server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
+  ;({ SubmitPanel } = await server.ssrLoadModule('/src/judge2/lld/SubmitPanel.jsx'))
+  ;({ SendPanel } = await server.ssrLoadModule('/src/judge2/lld/SendPanel.jsx'))
+  ;({ Files } = await server.ssrLoadModule('/src/judge2/lld/FileList.jsx'))
+})
+after(async () => server && server.close())
+
+const view = (submit, more = {}) => renderToStaticMarkup(createElement(SubmitPanel, { submit: { phase: 'idle', ...submit }, signedIn: true, stale: false, names: new Map(), canOpen: () => true, onOpen: () => {}, ...more }))
+
+// Why: every state of a Submit has words: what it does, where it is, why it was refused
+test('the Submit tab says what Submit does, where it is and why it was refused', () => {
+  assert.match(view({}, { signedIn: false }), /Sign in to submit/)
+  assert.match(view({}), /10 a minute and 100 a day/)
+  assert.match(view({ phase: 'waiting', submission: { status: 'queued' } }), /Waiting in line/)
+  assert.match(view({ phase: 'waiting', submission: { status: 'running' } }), /running your design/)
+  assert.match(view({ phase: 'error', message: 'The judge is busy' }), /role="alert"[^>]*>The judge is busy/)
+  assert.match(view({ phase: 'idle', solved: true }), /Solved/)
+})
+
+// Why (21 section 7.4): of a hidden test only the title is shown; visible ones as on Run
+test('a Submit result lists hidden tests by title only', () => {
+  const result = {
+    verdict: 'Wrong Answer', stage: 'behaviour', errors: [], endpoints: {}, parts: {},
+    results: [
+      { id: 'v', title: 'A new link opens', visibility: 'visible', status: 'pass', stage: 'behaviour' },
+      { id: 'h', title: 'Two creates at once', summary: 'SECRET', visibility: 'hidden', status: 'fail', details: { reason: 'SECRET' } },
+    ],
+  }
+  const html = view({ phase: 'done', result, submission: {}, from: 'earlier', match: 'unknown' }, { stale: true })
+  assert.match(html, /Wrong Answer/)
+  assert.match(html, /Hidden tests/)
+  assert.match(html, /Two creates at once/)
+  assert.doesNotMatch(html, /SECRET/)
+  assert.match(html, /A hidden test failed/)
+  assert.match(html, /may not match your files now/)
+  assert.match(html, /after this Submit/)
+  assert.doesNotMatch(html, /aria-label="Stages"/)
+})
+
+const ENDPOINT = { title: 'Open a link', method: 'GET', path: '/links/{code}' }
+const send = (replies) => ({ endpoints: [ENDPOINT], picked: 'GET /links/{code}', text: '{}', replies, kept: { current: null }, note: '', busy: false })
+const draw = (replies) => renderToStaticMarkup(createElement(SendPanel, { send: send(replies), files: { files: {} }, canvas: '', names: new Map(), canOpen: () => true, onOpen: () => {}, onSend: () => {} }))
+const SENT = { canvas: '', files: {}, paths: {} }
+
+// Why (21 section 5): the answer, whether it fits the description, the path part by part and what the code printed
+test('a reply shows the status, the path, the logs and the error line; a build error its file', () => {
+  const trace = { response: { status_code: 500, body: { detail: 'Internal Server Error' } }, error: { kind: 'KeyError', message: 'x', file: 'link_server.py', line: 6 }, logs: ['looking'], hops: [{ part: 'main.py', copy: 1, operation: 'GET /links/a', outcome: 'ok' }] }
+  const html = draw([{ n: 1, request: { method: 'GET', path: '/links/a' }, sent: SENT, reply: { ok: true, trace, background: [], problems: ['the description lists no 500 answer for this request'] } }])
+  for (const part of [/try-status bad">500/, /main\.py/, /looking/, /link_server\.py line 6/, /Does not match the description/]) assert.match(html, part)
+  const broken = draw([{ n: 2, request: { method: 'GET', path: '/links/a' }, sent: SENT, reply: { ok: false, stage: 'build', errors: [{ file: 'link_server.py', line: 2, message: 'invalid syntax' }] } }])
+  assert.match(broken, /a file does not build/)
+  assert.match(broken, /link_server\.py line 2/)
+})
+
+// Why: a refused drawing is said on the tab before any press, and only unused and old files get a Delete, as a real button a keyboard reaches
+test('the Submit tab says a refusal before the press, and a removable file has a Delete button', () => {
+  assert.match(view({}, { refusal: 'Two clients differ' }), /data-testid="lld-submit-refusal">Two clients differ\./)
+  const rows = [{ id: 'lld/n9/a.py', name: 'a.py' }]
+  const list = (more) => renderToStaticMarkup(createElement(Files, { title: 'Unused files', rows, active: null, onOpen: () => {}, ...more }))
+  assert.match(list({ onDelete: () => {} }), /<button type="button"[^>]*aria-label="Delete a\.py"/)
+  assert.doesNotMatch(list({}), /Delete/)
+})

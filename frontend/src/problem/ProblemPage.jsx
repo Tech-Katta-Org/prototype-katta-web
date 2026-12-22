@@ -12,7 +12,7 @@ import { errorText, loadCatalog, problemLabel, useAsync } from '../hooks.js'
 import { Link } from '../router.js'
 import { lessonPath, sectionById } from '../learn/sections.js'
 import { useProgress } from '../progress.jsx'
-import { DifficultyChip, ErrorBox, HldMark, Loading, Tick, TopicChips } from '../ui.jsx'
+import { DifficultyChip, ErrorBox, HldMark, LldMark, Loading, Tick, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { filesDiffer } from './files.js'
@@ -37,8 +37,9 @@ import { callerFile } from '../judge2/hld/describe.js'
 import { loadHldProblem } from '../judge2/hld/load.js'
 import { useHld } from '../judge2/hld/useHld.js'
 import { loadLldData } from '../judge2/lld/data.js'
-import { designNote, drawingHash, readPassed, rememberPassed } from '../judge2/lld/gate.js'
+import { askGate, designNote, drawingHash, readPassed, rememberPassed } from '../judge2/lld/gate.js'
 import { codeIds, displayName } from '../judge2/lld/paths.js'
+import { solvedTime } from '../judge2/lld/submit.js'
 
 // The LLD code screen, fetched the first time "Go for LLD" opens it, so the problem page does not pay for it (21-JUDGE-REWRITE.md section 12)
 const LldScreen = lazy(() => import('../judge2/lld/LldScreen.jsx'))
@@ -349,7 +350,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
   // Why its slug: after moving to another problem the old problem's screen must not show
   const [code, setCode] = useState(null)
   const [onCode, setOnCode] = useState(false)
-  const [codeState, setCodeState] = useState({ runnable: false, running: false })
+  const [codeState, setCodeState] = useState({ runnable: false, running: false, submitting: false })
   const [codeNote, setCodeNote] = useState('')
   const codeActions = useRef(null)
   const codeOpen = onCode && code?.slug === slug
@@ -364,10 +365,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
     const s = hld.submit
     if (s.phase === 'done' && s.submission?.passed) rememberPassed(window.localStorage, slug, userId, { hash: drawingHash(JSON.parse(s.sent)), submissionId: s.submission.id })
   }, [hld.submit]) // eslint-disable-line react-hooks/exhaustive-deps
-  // "Go for LLD". Until the HLD has passed, and for a problem with no code part yet, useHld says why; else the drawing must be the one that passed
-  const goLld = async () => {
+  // "Go for LLD". The server says whether this drawing passed Submit for HLD (gate.js), so a pass on another device counts and an old one does not.
+  // Signed out, and for a problem with no code part yet, useHld says why. Why one at a time: each tap would ask the server again
+  const going = useRef(false)
+  const openCode = async () => {
     const { latest } = hld
-    if (latest.state !== 'ready' || !latest.hldDone) return hld.goLld()
+    if (!ws.signedIn) return hld.goLld()
     setCodeNote('')
     let data
     try {
@@ -377,12 +380,37 @@ const ProblemBody = ({ slug, data, catalog }) => {
     }
     if (!data) return hld.goLld()
     // Why the drawing may be missing: the description has not loaded yet, and the screen needs it
-    if (!hld.design || ws.phase !== 'ready') return setCodeNote('Still opening your design. Try again in a moment.')
-    const why = designNote({ drawing: hld.design, passed: readPassed(window.localStorage, slug, userId), submission: latest.submission })
-    if (why) return setCodeNote(why)
+    const drawing = hld.design
+    if (!drawing || ws.phase !== 'ready') return setCodeNote('Still opening your design. Try again in a moment.')
+    const gate = await askGate(api.postLldGate, slug, drawing)
+    if (gate && !gate.open) return setCodeNote(gate.note)
+    if (gate) {
+      // kept for a later visit when the server cannot be asked
+      rememberPassed(window.localStorage, slug, userId, { hash: drawingHash(drawing), submissionId: latest.submission?.id })
+    } else {
+      // the server could not say (offline, a limit, a Submit in the line): go by what this browser and the newest HLD Submit show
+      if (latest.state !== 'ready' || !latest.hldDone) return hld.goLld()
+      const why = designNote({ drawing, passed: readPassed(window.localStorage, slug, userId), submission: latest.submission })
+      if (why) return setCodeNote(why)
+    }
     setCode({ slug, data })
     return setOnCode(true)
   }
+  const goLld = async () => {
+    if (going.current) return
+    going.current = true
+    try {
+      await openCode()
+    } finally {
+      going.current = false
+    }
+  }
+  // Solved, once the LLD judge says so: the lists and this page show it with no second read of the progress
+  const onSolved = useCallback((at) => {
+    const time = solvedTime(progress.lldPassed[slug], at)
+    // Why not without a time: setLocal with nothing would remove the mark
+    if (time) setLocal('lldPassed', slug, time)
+  }, [progress.lldPassed, setLocal, slug])
   // Run and Submit (judge2/hld/useHld.js): the page brings the panel that will answer into view, then the hook does the work. On the code screen Run is its own
   const doRun = () => {
     if (codeOpen) return codeActions.current?.run()
@@ -390,6 +418,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
     void hld.doRun()
   }
   const doSubmit = () => {
+    if (codeOpen) return codeActions.current?.submit()
     revealResult()
     void hld.doSubmit()
   }
@@ -488,7 +517,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <h1 className="problem-title">
           <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} accepted={Boolean(progress.accepted[slug])} />}
           {/* a pass of this judge's Submit shows unmarked; a stored mark is the old judge's and says so */}
-          {hld.done ? <HldMark /> : hldDone(progress.hldAccepted, progress.accepted, slug) && <HldMark old />}
+          {hld.done ? <HldMark solved={Boolean(progress.lldPassed[slug])} /> : hldDone(progress.hldAccepted, progress.accepted, slug) && <HldMark old />}
+          {progress.lldPassed[slug] && <LldMark />}
         </h1>
         <p className="chips">
           <DifficultyChip difficulty={problem.difficulty} />
@@ -552,7 +582,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         loaded={Boolean(spec)}
         canRun={codeOpen ? codeState.runnable : Boolean(spec) && runReady({ opened: ws.phase === 'ready', judgeLoading: false, seeding: seedMode.current !== 'off', canvas: ws.canvas, files: ws.files, kit })}
         running={codeOpen ? codeState.running : hld.run.phase === 'running'}
-        submitting={!codeOpen && hld.submitting}
+        submitting={codeOpen ? codeState.submitting : hld.submitting}
         onRun={doRun}
         onSubmit={doSubmit}
         onSave={() => void ws.saveNow()}
@@ -561,7 +591,6 @@ const ProblemBody = ({ slug, data, catalog }) => {
         onRedo={codeOpen ? NOOP : redo}
         onList={() => setDrawer(true)}
         onResetLayout={lay.reset}
-        // L12b: Submit for LLD goes here: `blocked` becomes false and onSubmit sends the files; until then the button says why it does nothing
         lld={{
           screen: codeOpen ? 'lld' : 'hld',
           always: Boolean(spec),
@@ -570,10 +599,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
             setCodeNote('')
             setOnCode(false)
           },
-          blocked: () => {
-            if (codeOpen) setCodeNote('Submit for LLD is not built yet. Run checks the visible tests.')
-            return codeOpen
-          },
+          // Why never blocked: an empty handler may still be submitted; its tests then fail with their reason
+          blocked: () => false,
           note: codeNote || (codeOpen ? '' : hld.note),
         }}
       />
@@ -623,6 +650,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <Suspense fallback={<Loading what="Opening the code screen" />}>
           <LldScreen
             key={slug}
+            slug={slug}
+            signedIn={ws.signedIn}
+            userId={userId}
+            save={ws.saveNow}
+            onSolved={onSolved}
             hidden={!codeOpen}
             data={code.data}
             design={hld.design}

@@ -1,6 +1,7 @@
 // model: the LLD code screen's files and the judge's input, as pure functions (21-JUDGE-REWRITE.md section 4; 23-LLD-JUDGE-PLAN.md section 4).
 // One file per part of the drawing; code of a removed part is kept as "Unused files"; anything else in the workspace was written for the old judge and is
-// kept as "Old files". Nothing is ever converted or deleted here. The stored names are paths.js's.
+// kept as "Old files". Nothing is ever converted here, and a file is
+// deleted only when the reader asks for it (deleteFile). The stored names are paths.js's.
 import { byteSize, FILE_LIMITS } from '../../problem/files.js'
 import { displayName, nodeKey, parsePath } from './paths.js'
 import { templateOf } from './templates.js'
@@ -136,11 +137,13 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem) => {
 const SOURCES = new Set(['queue', 'event-stream'])
 const TRIGGER = { queue: 'queue', pubsub: 'pubsub', scheduler: 'schedule' }
 const settingsOf = (part, sizes, incoming) => {
-  const feed = incoming.find((p) => SOURCES.has(p.block))
+  // Why a queue first for a function: it is the one feed that is both its trigger and its source (as the API's drawing.js)
+  const queue = part.block === 'function' ? incoming.find((p) => p.block === 'queue') : null
+  const feed = queue || incoming.find((p) => SOURCES.has(p.block))
   if (part.block === 'worker') return feed ? { source: feed.stem } : {}
   if (part.block === 'event-stream') return sizes?.shards ? { partitions: sizes.shards } : {}
   if (part.block !== 'function') return {}
-  const by = incoming.find((p) => TRIGGER[p.block])
+  const by = queue || incoming.find((p) => TRIGGER[p.block])
   const limit = part.node.props?.maxConcurrency
   return {
     ...(by ? { trigger: TRIGGER[by.block] } : {}),
@@ -150,22 +153,44 @@ const settingsOf = (part, sizes, incoming) => {
   }
 }
 
+// Why by code unit: the HLD gate's hash sorts parts and arrows, so the judged canvas must follow an order the drawing alone fixes (the API's drawing.js)
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+const byPartId = (a, b) => byText(a.id, b.id)
+const byEnds = (a, b) => byText(a.from, b.from) || byText(a.to, b.to)
+
+// Why: main.py lets a caller enter at one part. The API refuses such a Submit (drawing.js callerProblem), so the page says the same words first
+export const callerProblem = ({ parts, arrows }) => {
+  const enters = new Map()
+  for (const c of parts) {
+    if (c.kind !== 'client' || !c.caller) continue
+    const at = JSON.stringify(arrows.filter((a) => a.from === c.id).map((a) => a.to).sort(byText))
+    // Why skipped: a copy with no arrow sends nothing, so it chooses no entry
+    if (at === '[]') continue
+    if (enters.has(c.caller) && enters.get(c.caller) !== at) return `Two clients of the caller "${c.caller}" have arrows to different parts. A caller enters your design at one part, so point both at the same part`
+    enters.set(c.caller, at)
+  }
+  return null
+}
+
 // The judge's input for the design: the HLD drawing (parts with sizes and zones, arrows), each part renamed to the name its file carries and given that
-// file (build/canvas.js). `plan` must have a file for every part (ensureFiles). Returns { canvas, files, paths } where `paths` maps the judge's file name
-// back to the stored path, so an error can open the right file. A part with no simulator is left out, with its arrows.
+// file (build/canvas.js). `plan` must have a file for every part (ensureFiles). Returns { canvas, files, paths, names } where `paths` maps the judge's file name
+// back to the stored path, so an error can open the right file, and `names` each drawing part's id to the name its file carries, which is all Submit sends of the canvas (submit.js; the server builds the same canvas from the drawing). A part with no simulator is left out, with its arrows.
 export const judgeInput = (plan, drawing, files) => {
   const byId = new Map(plan.parts.filter((p) => p.path).map((p) => [p.node.id, p]))
   const idOf = new Map()
   const parts = []
   const out = {}
   const paths = {}
+  const names = {}
   const into = new Map()
-  for (const a of drawing.arrows) {
+  // Why once each: the hash counts an arrow drawn twice once
+  const drawn = [...new Map(drawing.arrows.map((a) => [JSON.stringify([a.from, a.to]), a])).values()].sort(byEnds)
+  for (const a of drawn) {
     if (!byId.has(a.to) || !byId.has(a.from)) continue
     if (!into.has(a.to)) into.set(a.to, [])
     into.get(a.to).push(byId.get(a.from))
   }
-  for (const p of drawing.parts) {
+  for (const p of [...drawing.parts].sort(byPartId)) {
     if (p.kind === 'client') {
       idOf.set(p.id, `client_${p.id}`)
       parts.push({ id: `client_${p.id}`, kind: 'client', caller: p.caller ?? null })
@@ -174,13 +199,14 @@ export const judgeInput = (plan, drawing, files) => {
     const part = byId.get(p.id)
     if (!part) continue
     idOf.set(p.id, part.stem)
+    names[p.id] = part.stem
     const settings = settingsOf(part, p.sizes, into.get(p.id) || [])
-    parts.push({ id: part.stem, kind: part.block, file: part.name, ...(p.sizes ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
+    parts.push({ id: part.stem, kind: part.block, file: part.name, ...(Object.keys(p.sizes || {}).length ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
     out[part.name] = files.files[part.path]
     paths[part.name] = part.path
   }
-  const arrows = drawing.arrows.filter((a) => idOf.has(a.from) && idOf.has(a.to)).map((a) => ({ from: idOf.get(a.from), to: idOf.get(a.to) }))
-  return { canvas: { parts, arrows }, files: out, paths }
+  const arrows = drawn.filter((a) => idOf.has(a.from) && idOf.has(a.to)).map((a) => ({ from: idOf.get(a.from), to: idOf.get(a.to) }))
+  return { canvas: { parts, arrows }, files: out, paths, names }
 }
 
 // "16 copies · zone a": what the canvas says about one part, shown above its file (sizes are set there, never in a file)
@@ -192,10 +218,27 @@ export const sizeLine = (drawing, nodeId) => {
   return words.join(' · ')
 }
 
-// The first of the server's limits the workspace breaks, in words, or null. Why shown on this screen: a save the server refuses would lose the code silently
+// The first of the server's limits the workspace breaks, in words, or null. Why shown on this screen: a save the server refuses would lose the code silently.
+// The advice names only what frees room: unused and old files are saved too, and the reader can delete them
 export const saveProblem = (files) => {
   const paths = Object.keys(files.files)
-  if (paths.length > FILE_LIMITS.files) return `Too many files to save (${paths.length} of ${FILE_LIMITS.files}). Remove parts from the design, or use Start over.`
+  if (paths.length > FILE_LIMITS.files) return `Too many files to save (${paths.length} of ${FILE_LIMITS.files}). Delete files under Unused files or Old files.`
   const big = paths.find((p) => byteSize(files.files[p]) > FILE_LIMITS.fileBytes)
   return big ? `${displayName(big)} is over ${FILE_LIMITS.fileBytes / 1024} KB and will not save.` : null
+}
+
+// Why only the files being sent: an unused or old file is not judged, so it must not block a Submit. A drawing the server would refuse comes first
+export const submitProblem = (input) => callerProblem(input.canvas) || saveProblem({ files: input.files })
+
+// Why these words: deleting cannot be undone, so the question says so before it happens
+export const deleteQuestion = (name) => `Delete ${name}? The code is gone for good.`
+
+// The workspace without one unused or old file. Why the note goes with the last file of a part that left the drawing: its id may then be given to a
+// new part (paths.js codeIds), which must not inherit anything
+export const deleteFile = (files, path, doc) => {
+  const { [path]: gone, ...rest } = files.files
+  const key = parsePath(path)?.key
+  const kept = !key || Object.keys(rest).some((p) => parsePath(p)?.key === key) || doc.nodes.some((n) => nodeKey(n.id) === key)
+  const notes = kept ? files.notes : Object.fromEntries(Object.entries(files.notes || {}).filter(([id]) => nodeKey(id) !== key))
+  return { ...files, files: rest, notes }
 }
