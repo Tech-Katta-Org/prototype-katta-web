@@ -2,8 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
-import { ensureFiles, judgeInput, planFiles, saveProblem, sizeLine, stemFor } from '../../src/judge2/lld/model.js'
+import { filesFingerprint, LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
+import { planLoad } from '../../src/autosave.js'
+import { deleteFile, deleteQuestion, ensureFiles, judgeInput, planFiles, saveProblem, sizeLine, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
 import { codeIds, displayName } from '../../src/judge2/lld/paths.js'
 import { addNode, keepIds } from '../../src/canvas/doc.js'
 import * as hist from '../../src/canvas/history.js'
@@ -154,6 +155,37 @@ test('a file over the server\'s size limit is named before a save drops it', () 
   assert.equal(saveProblem(files), null)
   const path = Object.keys(files.files)[0]
   assert.match(saveProblem({ ...files, files: { ...files.files, [path]: 'x'.repeat(21 * 1024) } }), /link_server\.py is over/)
+})
+
+// Why: unused and old files are saved but never sent, so they may block a save (which deleting one frees) and never a Submit
+test('files that are not sent do not block Submit, and the advice for too many files is to delete some', () => {
+  const extra = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`old_${i}.py`, 'x']))
+  const files = { language: 'python', files: { ...extra, 'huge.py': 'x'.repeat(21 * 1024) }, notes: {} }
+  assert.match(saveProblem(files), /Delete files under Unused files or Old files/)
+  const input = { canvas: { parts: [], arrows: [] }, files: { 'link_server.py': 'x' } }
+  assert.equal(submitProblem(input), null)
+  assert.match(submitProblem({ ...input, files: { 'link_server.py': 'x'.repeat(21 * 1024) } }), /link_server\.py is over/)
+})
+
+// Why: a deleted file must not return through the next save or the draft on this device, and its part id is free only when nothing of it is left
+test('a deleted file stays deleted, and its part id is reused only when nothing of it remains', () => {
+  const files = { language: 'python', files: { 'lld/n9/a.py': 'a', 'lld/n9/b.yaml': 'b', 'main_old.py': 'o' }, notes: { n9: 'about it' } }
+  const doc = { nodes: [], groups: [], edges: [] }
+  const one = deleteFile(files, 'lld/n9/a.py', doc)
+  assert.deepEqual(one.notes, { n9: 'about it' })
+  assert.equal(codeIds(one).has('n9'), true)
+  const none = deleteFile(deleteFile(one, 'lld/n9/b.yaml', doc), 'main_old.py', doc)
+  assert.deepEqual([none.files, none.notes, codeIds(none).has('n9')], [{}, {}, false])
+  // Why a part still on the canvas keeps its note: only its stray file was deleted
+  assert.deepEqual(deleteFile({ ...files, files: { 'lld/n9/b.yaml': 'b' } }, 'lld/n9/b.yaml', { nodes: [{ id: 'n9' }] }).notes, { n9: 'about it' })
+  // the draft written after the delete wins over the server's older copy, so the next save removes it there too
+  const plan = planLoad({
+    local: { value: { files: normaliseFiles(JSON.parse(JSON.stringify(none))) }, edited: { files: true }, versions: { files: 3 }, bases: { files: filesFingerprint(files) } },
+    server: { files: { value: files, version: 3, empty: false } },
+    serializers: { files: filesFingerprint },
+  })
+  assert.deepEqual([plan.files.action, plan.files.init.value.files], ['save-local', {}])
+  assert.match(deleteQuestion('a.py'), /gone for good/)
 })
 
 const storage = () => {

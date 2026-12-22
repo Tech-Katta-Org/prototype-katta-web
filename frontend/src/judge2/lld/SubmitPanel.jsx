@@ -11,7 +11,7 @@ const when = (iso) => {
 }
 
 // Why the mark sits above every state: a later failed Submit does not take "Solved" away, and the reader should see that
-export const SubmitPanel = ({ submit, signedIn, stale, names, canOpen, onOpen }) => {
+export const SubmitPanel = ({ submit, refusal, signedIn, stale, names, canOpen, onOpen }) => {
   if (!signedIn) return <p className="muted small" data-testid="lld-submit-signin">Sign in to submit. Run works without an account.</p>
   const { phase, submission, result } = submit
   const at = when(submission?.createdAt)
@@ -24,6 +24,8 @@ export const SubmitPanel = ({ submit, signedIn, stale, names, canOpen, onOpen })
           A pass marks the problem Solved. {SUBMIT_LIMITS_TEXT}
         </p>
       )}
+      {/* Why before any press: the server would refuse this drawing, so the reader is told while they can still fix it */}
+      {refusal && phase !== 'error' && <p className="error" data-testid="lld-submit-refusal">{refusal}.</p>}
       <div role="status">
         {phase === 'sending' && <Loading what="Saving and sending your files" />}
         {phase === 'waiting' && (

@@ -97,6 +97,9 @@ export const pollSubmission = ({ read, onRow, onFail, doc = document, setTimer =
   return stop
 }
 
+// The time the lists show for Solved. Why the kept one wins and "now" is never made up: opening an old result must not make an old solve look new
+export const solvedTime = (kept, at) => kept || at || null
+
 const keyOf = (slug, userId) => `tk-lld-submit:${userId}:${slug}`
 
 // The print of what the newest Submit from this browser sent, so it can still be marked after a reload (the server keeps no code of a finished one)

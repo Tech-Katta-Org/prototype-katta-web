@@ -9,10 +9,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 let server
 let SubmitPanel
 let SendPanel
+let Files
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
   ;({ SubmitPanel } = await server.ssrLoadModule('/src/judge2/lld/SubmitPanel.jsx'))
   ;({ SendPanel } = await server.ssrLoadModule('/src/judge2/lld/SendPanel.jsx'))
+  ;({ Files } = await server.ssrLoadModule('/src/judge2/lld/FileList.jsx'))
 })
 after(async () => server && server.close())
 
@@ -61,4 +63,13 @@ test('a reply shows the status, the path, the logs and the error line; a build e
   const broken = draw([{ n: 2, request: { method: 'GET', path: '/links/a' }, sent: SENT, reply: { ok: false, stage: 'build', errors: [{ file: 'link_server.py', line: 2, message: 'invalid syntax' }] } }])
   assert.match(broken, /a file does not build/)
   assert.match(broken, /link_server\.py line 2/)
+})
+
+// Why: a refused drawing is said on the tab before any press, and only unused and old files get a Delete, as a real button a keyboard reaches
+test('the Submit tab says a refusal before the press, and a removable file has a Delete button', () => {
+  assert.match(view({}, { refusal: 'Two clients differ' }), /data-testid="lld-submit-refusal">Two clients differ\./)
+  const rows = [{ id: 'lld/n9/a.py', name: 'a.py' }]
+  const list = (more) => renderToStaticMarkup(createElement(Files, { title: 'Unused files', rows, active: null, onOpen: () => {}, ...more }))
+  assert.match(list({ onDelete: () => {} }), /<button type="button"[^>]*aria-label="Delete a\.py"/)
+  assert.doesNotMatch(list({}), /Delete/)
 })

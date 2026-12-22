@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { recentPasses } from '../../src/dashboard.js'
 import { askGate, DESIGN_CHANGED, FINISH_HLD } from '../../src/judge2/lld/gate.js'
 import { isStale, printOf, sentOf } from '../../src/judge2/lld/sent.js'
-import { afterReload, MAX_FAILS, pollSubmission, rememberSubmit, submitBody, submitErrorText, WAITS_MS, waitText } from '../../src/judge2/lld/submit.js'
+import { afterReload, MAX_FAILS, pollSubmission, rememberSubmit, solvedTime, submitBody, submitErrorText, WAITS_MS, waitText } from '../../src/judge2/lld/submit.js'
 import { errorsOf, messageOf, verdictTitle } from '../../src/judge2/lld/view.js'
 import { mergeSolved } from '../../src/problem/submit.js'
 
@@ -166,4 +166,11 @@ test('Solved joins the recent list and the ticks', () => {
   const ticks = { b: { status: 'attempted', at: 't' } }
   assert.equal(mergeSolved(ticks, {}), ticks)
   assert.deepEqual(mergeSolved(ticks, { a: 'x', b: 'y' }), { a: { status: 'solved', at: 'x' }, b: { status: 'solved', at: 't' } })
+})
+
+// Why: the page also reads an old result, and writing "now" then showed an old solve as solved just now
+test('the Solved time is the one already kept, else the server\'s, and never made up', () => {
+  assert.equal(solvedTime('2026-01-02T00:00:00Z', '2026-05-05T00:00:00Z'), '2026-01-02T00:00:00Z')
+  assert.equal(solvedTime(undefined, '2026-05-05T00:00:00Z'), '2026-05-05T00:00:00Z')
+  assert.equal(solvedTime(undefined, null), null)
 })

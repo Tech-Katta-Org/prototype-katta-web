@@ -39,6 +39,7 @@ import { useHld } from '../judge2/hld/useHld.js'
 import { loadLldData } from '../judge2/lld/data.js'
 import { askGate, designNote, drawingHash, readPassed, rememberPassed } from '../judge2/lld/gate.js'
 import { codeIds, displayName } from '../judge2/lld/paths.js'
+import { solvedTime } from '../judge2/lld/submit.js'
 
 // The LLD code screen, fetched the first time "Go for LLD" opens it, so the problem page does not pay for it (21-JUDGE-REWRITE.md section 12)
 const LldScreen = lazy(() => import('../judge2/lld/LldScreen.jsx'))
@@ -405,7 +406,11 @@ const ProblemBody = ({ slug, data, catalog }) => {
     }
   }
   // Solved, once the LLD judge says so: the lists and this page show it with no second read of the progress
-  const onSolved = useCallback(() => setLocal('lldPassed', slug, new Date().toISOString()), [setLocal, slug])
+  const onSolved = useCallback((at) => {
+    const time = solvedTime(progress.lldPassed[slug], at)
+    // Why not without a time: setLocal with nothing would remove the mark
+    if (time) setLocal('lldPassed', slug, time)
+  }, [progress.lldPassed, setLocal, slug])
   // Run and Submit (judge2/hld/useHld.js): the page brings the panel that will answer into view, then the hook does the work. On the code screen Run is its own
   const doRun = () => {
     if (codeOpen) return codeActions.current?.run()

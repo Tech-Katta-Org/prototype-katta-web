@@ -1,7 +1,7 @@
 // useLldSubmit: Submit for LLD: save, send, wait for the verdict, and the newest result again after a reload. The rules are in submit.js.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../../api.js'
-import { saveProblem } from './model.js'
+import { submitProblem } from './model.js'
 import { afterReload, pollSubmission, rememberSubmit, submitBody, submitErrorText } from './submit.js'
 import { isStale, sentOf } from './sent.js'
 
@@ -10,7 +10,7 @@ const SAVE_WAIT_MS = 4000
 const IDLE = { phase: 'idle' }
 
 // `save` flushes the workspace to the server; `inputNow` gives the judge's input of the design as it is now; `latest` is a ref to the newest drawing,
-// files and canvas text; `ready` once every part has its file, which is when a stored result can be compared with the design; onSolved() marks the lists
+// files and canvas text; `ready` once every part has its file, which is when a stored result can be compared with the design; onSolved(at) marks the lists, `at` the server's time of the pass or null
 export const useLldSubmit = ({ slug, signedIn, userId, save, inputNow, latest, ready, onSolved }) => {
   // { phase: 'idle' | 'sending' | 'waiting' | 'done' | 'error', submission, result, sent, from, message }
   const [state, setState] = useState(IDLE)
@@ -22,9 +22,10 @@ export const useLldSubmit = ({ slug, signedIn, userId, save, inputNow, latest, r
   const solvedRef = useRef(onSolved)
   solvedRef.current = onSolved
 
-  const markSolved = useCallback(() => {
+  // Why the time comes from the caller: only the server knows when an earlier pass happened
+  const markSolved = useCallback((at) => {
     setSolved(true)
-    solvedRef.current?.()
+    solvedRef.current?.(at)
   }, [])
 
   // Follows one queued or running Submit to its verdict. `more` is kept on the state: what was sent, or what is known about it
@@ -39,7 +40,7 @@ export const useLldSubmit = ({ slug, signedIn, userId, save, inputNow, latest, r
         if (my !== gen.current) return
         const done = answer.submission.status === 'done'
         if (done) busy.current = false
-        if (done && answer.submission.passed) markSolved()
+        if (done && answer.submission.passed) markSolved(answer.submission.finishedAt)
         setState({ phase: done ? 'done' : 'waiting', submission: answer.submission, result: answer.result, ...more })
       },
       onFail: (err) => {
@@ -61,8 +62,9 @@ export const useLldSubmit = ({ slug, signedIn, userId, save, inputNow, latest, r
     }
     // Why not over a Submit made meanwhile: that one is newer than this read
     if (my !== gen.current || busy.current) return
-    if (answer.solved) markSolved()
     const { submission, result } = answer
+    // Why only a passed row's time: a newer failed Submit does not say when the problem was solved
+    if (answer.solved) markSolved(submission?.passed ? submission.finishedAt : null)
     if (!submission) return
     const more = { from: 'earlier' }
     if (submission.status !== 'done') follow(submission, more)
@@ -94,8 +96,9 @@ export const useLldSubmit = ({ slug, signedIn, userId, save, inputNow, latest, r
   const submit = useCallback(async () => {
     if (busy.current || !signedIn) return
     const input = inputNow()
-    const tooBig = saveProblem(latest.current.files)
-    if (!input || tooBig) return setState({ phase: 'error', message: tooBig ? `${tooBig} Nothing was submitted.` : 'Your files are still being made. Submit again in a moment.' })
+    if (!input) return setState({ phase: 'error', message: 'Your files are still being made. Submit again in a moment.' })
+    const problem = submitProblem(input)
+    if (problem) return setState({ phase: 'error', message: `${problem.replace(/\.$/, '')}. Nothing was submitted.` })
     busy.current = true
     const my = gen.current
     stopPoll.current?.()

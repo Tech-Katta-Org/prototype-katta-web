@@ -8,7 +8,8 @@ import { CodeEditor } from '../../problem/FilePane.jsx'
 import { stripControl } from '../../problem/files.js'
 import { PANEL, SIDE, nudgeSize } from '../../problem/lldLayout.js'
 import { usePhone } from '../../problem/usePhone.js'
-import { saveProblem, sizeLine, startingText } from './model.js'
+import { callerProblem, deleteFile, deleteQuestion, saveProblem, sizeLine, startingText } from './model.js'
+import { Files } from './FileList.jsx'
 import { MAIN } from './mainpy.js'
 import { displayName, parsePath } from './paths.js'
 import { LldResult } from './LldResult.jsx'
@@ -64,25 +65,6 @@ const Handle = ({ axis, label, value, limits, onChange }) => {
     <div className={`lld-handle lld-handle-${axis}`} role="separator" aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'} aria-label={label} aria-valuenow={Math.round(value * 10) / 10} aria-valuemin={limits.min} aria-valuemax={limits.max} tabIndex={0} onPointerDown={onDown} onKeyDown={onKey} />
   )
 }
-
-// One group of files in the sidebar: a heading and a button per file
-const Files = ({ title, rows, active, onOpen }) =>
-  rows.length > 0 && (
-    <section className="lld2-group" aria-label={title}>
-      <h4>{title}</h4>
-      <ul>
-        {rows.map((r) => (
-          <li key={r.id}>
-            <button type="button" className={`lld2-file ${active === r.id ? 'on' : ''}`} aria-current={active === r.id ? 'true' : undefined} onClick={() => onOpen(r.id)}>
-              <span className="lld-name">{r.name}</span>
-              {r.kind && <span className="lld2-kind">{r.kind}</span>}
-              {r.bad && <span className="tab-dot error" role="img" aria-label="Has an error" />}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
 
 // `data` the problem's public code data, `design` the HLD drawing of the canvas, `description` the problem's description (drawn by the page), `actions` a ref
 // the page's Run and Submit buttons call through, `onState` tells the page whether they can be pressed, `save` flushes the workspace to the server and
@@ -143,6 +125,8 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   const sendOld = useMemo(() => isStale(newest?.sent, files, canvasKey), [newest, files.files, canvasKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const old = { run: runOld, submit: submitOld, send: sendOld }
   const limit = saveProblem(files)
+  // Why from the judged canvas: the reader is told on the Submit tab before pressing, in the server's words
+  const refusal = useMemo(() => (canvasKey ? callerProblem(JSON.parse(canvasKey)) : null), [canvasKey])
   // The judge's caller ids in the problem's own words
   const names = useMemo(() => new Map(design.parts.filter((p) => p.caller).map((p) => [`client_${p.id}`, data.problem.callers.find((c) => c.id === p.caller)?.name || 'a client'])), [design, data])
 
@@ -185,6 +169,11 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
     const text = startingText(plan, part.node.id, design, data.problem)
     setFiles((f) => ({ ...f, files: { ...f.files, [active]: text } }))
     setResets((n) => n + 1)
+  }
+
+  // Why confirmed first: the file is removed from the saved workspace and this device, with no undo
+  const remove = (path, label) => {
+    if (window.confirm(deleteQuestion(label))) setFiles((f) => deleteFile(f, path, doc))
   }
 
   const sideOpen = phone ? drawer : lay.layout.open
@@ -236,8 +225,8 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
         <div className="lld-side-body" hidden={view !== 'files'}>
           <Files title="Your parts" rows={partRows} active={active} onOpen={open} />
           {plan.skipped.length > 0 && <p className="small muted lld2-skipped">Not simulated yet, so Run leaves them out: {plan.skipped.map((s) => s.node.label || kindName(s.node.component)).join(', ')}.</p>}
-          <Files title="Unused files" rows={rows(plan.unused)} active={active} onOpen={open} />
-          <Files title="Old files" rows={rows(plan.old)} active={active} onOpen={open} />
+          <Files title="Unused files" rows={rows(plan.unused)} active={active} onOpen={open} onDelete={remove} />
+          <Files title="Old files" rows={rows(plan.old)} active={active} onOpen={open} onDelete={remove} />
         </div>
         <div className="lld-side-body lld-side-problem lld2-problem" hidden={view !== 'problem'}>{description}</div>
         {!phone && <Handle axis="x" label={`Resize the ${VIEW_LABEL[view].toLowerCase()} sidebar`} value={lay.layout.widths[view]} limits={SIDE[view]} onChange={(rem) => lay.resize(view, rem)} />}
@@ -296,7 +285,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
               {result && <LldResult result={result} names={names} canOpen={canOpen} onOpen={openFile} />}
             </div>
             <div className="pane scroll" role="tabpanel" id="lld2-pane-submit" aria-labelledby="lld2-tab-submit" hidden={tab !== 'submit'}>
-              <SubmitPanel submit={submit} signedIn={signedIn} stale={submitOld} names={names} canOpen={canOpen} onOpen={openFile} />
+              <SubmitPanel submit={submit} refusal={refusal} signedIn={signedIn} stale={submitOld} names={names} canOpen={canOpen} onOpen={openFile} />
             </div>
             <div className="pane scroll" role="tabpanel" id="lld2-pane-errors" aria-labelledby="lld2-tab-errors" hidden={tab !== 'errors'}>
               {groups.length === 0 && <p className="muted small">{result || submit.result ? 'No errors were found in your files.' : 'Run to check your files.'}</p>}
