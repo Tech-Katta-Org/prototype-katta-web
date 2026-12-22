@@ -10,11 +10,19 @@ import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { normalise, toSaveable } from '../../src/canvas/doc.js'
 import { OLD_CALLERS, migrateCallers } from '../../src/judge2/hld/callerMove.js'
-import { HLD2_PROBLEMS } from '../../src/judge2/hld/enabled.js'
 import { CODE_BLOCKS, FRONT_BLOCKS, SIZE_PROPS, defaultServes, toDesign, zoneNames } from '../../src/judge2/hld/design.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
-// Why a function of the slug: the round trip runs for every problem in the switch list, so a problem cannot be switched on with a drawing the canvas cannot express
+// Why listed by name too: the tests below run over what the build bundled, so a problem that lost its new files would otherwise just drop out unnoticed
+const ALL_PROBLEMS = [
+  'url-shortener', 'paste-bin', 'rate-limiter', 'news-feed', 'notification-sender', 'image-serving', 'leaderboard', 'ticket-booking', 'chat-message-store', 'ind-vs-pak-live-score',
+  'order-status-updates', 'restaurant-search',
+]
+// Why bundled here and not in before(): a test per problem is declared below, so the list must be there first. Without the API checkout those tests skip, by name.
+if (hasApi) await bundleJudge({ dir: API_DIR })
+// every problem the page can open: each must have a drawing the canvas can express
+const PROBLEMS = hasApi ? Object.keys((await import(pathToFileURL(path.resolve('src/judge2/hld/vendor/problems.js')).href)).default) : ALL_PROBLEMS
+// Why a function of the slug: the round trip runs for every bundled problem
 const dirOf = (slug) => path.join(API_DIR, 'content/problems2', slug)
 let judge
 let data
@@ -26,11 +34,10 @@ const callersOf = new Map()
 
 before(async () => {
   if (!hasApi) return
-  await bundleJudge({ dir: API_DIR })
   judge = await import(pathToFileURL(path.resolve('src/judge2/hld/vendor/hld-judge.js')).href)
   data = JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8'))
   catalog = buildCatalog(data)
-  for (const slug of HLD2_PROBLEMS) {
+  for (const slug of PROBLEMS) {
     const spec = judge.parseYaml(readFileSync(path.join(dirOf(slug), 'problem.yaml'), 'utf8'), 'problem.yaml')
     callersOf.set(slug, spec.callers.map((c) => c.id))
     endpointsOf.set(slug, spec.endpoints.map((e) => ({ key: `${e.method} ${e.path}`, calledById: e.called_by })))
@@ -105,7 +112,12 @@ test('every setting the table reads exists on the canvas, among them the balance
 })
 
 // Why one test per problem and not one loop inside a test: a failure then names the problem in the test's own title
-for (const slug of HLD2_PROBLEMS) {
+// Why: every problem page uses the new judge and has no other one to fall back to, so a problem without its new files would be a page that cannot Run
+test('all twelve problems are bundled for the new judge', { skip: skipNoApi }, () => {
+  assert.deepEqual(ALL_PROBLEMS.filter((s) => !PROBLEMS.includes(s)), [])
+})
+
+for (const slug of PROBLEMS) {
   // Intent: each calibration drawing, drawn on a canvas and converted back, is judged exactly as the drawing itself is: the same verdict and the same status for every
   // visible test. Why both and not only the expected verdicts: a hidden test (H-G13) is not in a Run, so comparing with the original is what proves nothing was lost.
   test(`${slug}: every calibration drawing is judged the same through the canvas`, { skip: skipNoApi }, async () => {
@@ -120,7 +132,7 @@ for (const slug of HLD2_PROBLEMS) {
     }
   })
 
-  // Intent: the gate for switching a problem on (H9, H10). Each correct drawing, rebuilt as a canvas and nothing more (parts with their settings and Serves lists on the nodes, no side input), saved
+  // Intent: the gate for a problem on the page (H9, H10). Each correct drawing, rebuilt as a canvas and nothing more (parts with their settings and Serves lists on the nodes, no side input), saved
   // and read back the way the workspace does, is Design Accepted. Why the save step: a list or size that toSaveable dropped would pass the unsaved canvas and fail a reader.
   test(`${slug}: every correct drawing, built from canvas nodes alone, is Design Accepted`, { skip: skipNoApi }, async () => {
     const correct = designsIn(slug, 'correct')

@@ -1,6 +1,6 @@
 // HldResult: the screen of the HLD judge's own result format (22-HLD-JUDGE-PLAN.md section 3): the verdict, the stages, every test with its mark and why, the parts and
 // endpoints at the peak. It draws a Run (exact figures, labelled as estimates) and a Submit (bands only) from the same data, with the page's existing result styles.
-// Why its own component and not the old TestResult: that one reads the old judge's result (scale tests, endpoints of the code screen, Python traces), and the two
+// Why it knows nothing of the old judge's result (scale tests, endpoints of the code screen, Python traces): the two
 // judges share no code (21 section 8). Only plain pieces are shared: the page's names for parts (names.js) and its CSS.
 import { useMemo } from 'react'
 import { nameTable, partNames, plainText } from '../../problem/names.js'

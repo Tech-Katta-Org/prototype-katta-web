@@ -1,6 +1,6 @@
 // useHld: everything the problem page needs to run the new HLD judge: the judge's input made from the canvas, Run in the browser, Submit to the server, the reader's
-// newest Submit (for "Go for LLD"), and the Serves lists. It is one hook so the page adds one line for it and a page with the switch off mounts none of it
-// (`on` false: no state beyond empty values, no request, no judge download). The rules themselves are pure and tested elsewhere (design.js, view.js, submitText.js).
+// newest Submit (for "Go for LLD"), and the Serves lists. It is one hook so the page adds one line for it. `on` is false until the problem's description has
+// loaded: no design is made and the canvas is not touched before then. The rules themselves are pure and tested elsewhere (design.js, view.js, submitText.js).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../../api.js'
 import { setNodeServes } from '../../canvas/doc.js'
@@ -50,7 +50,7 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
     gen.current += 1
     busy.current = false
     setSubmit({ phase: 'idle' })
-  }, [on, slug, userId])
+  }, [slug, userId])
 
   // The one-time move of the lists an earlier visit kept in this browser (servesStore.js): put on their parts as one change of the canvas, then forgotten. Why `onMove` and not
   // `onEdit`: the move is not something the reader did, so it must not be an undo step (Ctrl+Z would take the lists off the canvas, and the browser's copy is gone by then); it is
@@ -87,7 +87,7 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
     onMoveRef.current((d) => migrateCallers(d, slug, callerIds), { quiet: (next) => isKit(next, kit) })
   }, [on, ready, slug, userId, doc.nodes, callerIds, kit]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // An edit makes a Run's picture and the note about it wrong, so both go (the old page does the same for its overlay).
+  // An edit makes a Run's picture and the note about it wrong, so both go.
   useEffect(() => {
     seq.current += 1
     setRun((r) => (r.phase === 'idle' ? r : { phase: 'idle' }))
@@ -96,6 +96,7 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
 
   // The reader's newest Submit, read once per problem and account: it says whether HLD is done (Go for LLD) and fills the Result tab after a reload.
   // Why `epoch`: a Submit that finishes while this read is out is newer than the read, so the read must not overwrite it.
+  // Why not waiting for `on`: the read needs no description, so the Submissions tab and the done mark still work when the description fails to load.
   const loadLatest = useCallback(() => {
     const mine = ++epoch.current
     const my = gen.current
@@ -106,13 +107,13 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, use
     )
   }, [slug])
   useEffect(() => {
-    if (!on || !signedIn) {
+    if (!signedIn) {
       epoch.current += 1
       setLatest({ state: 'idle' })
       return
     }
     loadLatest()
-  }, [on, signedIn, userId, loadLatest])
+  }, [signedIn, userId, loadLatest])
 
   // Run for HLD: the visible tests, in this browser, nothing saved, no sign-in. The judge chunk is fetched here, on the first press (load.js).
   const doRun = useCallback(async () => {

@@ -29,7 +29,7 @@ const problems = [{ slug: 'p1' }, { slug: 'p2' }]
 test('StatusMark names each status and draws a tick only for solved', () => {
   const html = (props) => renderToStaticMarkup(createElement(ui.StatusMark, props))
   assert.match(html({ status: 'solved' }), /aria-label="Solved"[\s\S]*<path d="M6\.4/)
-  assert.match(html({ status: 'solved', accepted: true }), /aria-label="Accepted"/)
+  assert.match(html({ status: 'solved', accepted: true }), /aria-label="Accepted \(old judge\)"/)
   assert.match(html({ status: 'attempted', started: true }), /aria-label="Started on this device"/)
   assert.match(html({ status: 'attempted' }), /aria-label="Attempted"/)
   assert.doesNotMatch(html({ status: 'todo' }), /<path/)

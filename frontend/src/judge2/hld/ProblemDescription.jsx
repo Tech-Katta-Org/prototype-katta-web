@@ -1,4 +1,4 @@
-// ProblemDescription: the problem page's description when the new HLD judge is on for the problem (21-JUDGE-REWRITE.md sections 2 and 3): the story, the callers,
+// ProblemDescription: the problem page's description (21-JUDGE-REWRITE.md sections 2 and 3): the story, the callers,
 // the traffic, the speed targets and every endpoint with its request, response, errors and examples, all read from the problem's problems2 `problem.yaml`.
 // It reuses the page's own styles (the contract table, the endpoint fact lines, the code block) and draws no verdicts, so it belongs to neither judge.
 // Props: `spec` is describeProblem's result (describe.js), made once per problem by load.js.

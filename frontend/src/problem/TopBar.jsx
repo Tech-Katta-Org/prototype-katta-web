@@ -20,7 +20,7 @@ import { useSettings } from './useSettings.js'
 const goTo = (p) => p && navigate(`/problems/${encodeURIComponent(p.slug)}`)
 const keysOf = (action) => SHORTCUTS.find((s) => s.action === action).keys
 
-export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun, onSubmit, onSave, onUndo, onRedo, onList, onResetLayout, lld = null }) => {
+export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun, onSubmit, onSave, onUndo, onRedo, onList, onResetLayout, loaded = true, lld = null }) => {
   const { progress } = useProgress()
   const [shuffling, setShuffling] = useState(false)
   const { settings } = useSettings()
@@ -35,10 +35,13 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
   // Signed out, Submit is the way into sign-in (the work stays on this device and follows the reader after sign-in); signed in it judges. Never while one is pending: the button is
   // disabled then, and this guard stops the Ctrl/Cmd + Enter shortcut, which would otherwise bypass the disabled button.
   const submit = () => {
+    // Why: with no problem description there is nothing to judge against, signed in or out, and the shortcut would otherwise pass the disabled button
+    if (!loaded) return
     // Why before sign-in: an empty endpoint stops the submit either way, so a signed-out reader hears that first and is not sent to sign in for nothing
     if (lld && lld.blocked()) return
     if (!signedIn) requestSignIn()
-    else if (!submitting) onSubmit(phase)
+    // Why canRun too: the shortcut must send nothing the disabled button would not (an unopened workspace has no drawing)
+    else if (!submitting && canRun) onSubmit(phase)
   }
 
   // ⤮: the list is the shared once-per-visit fetch, so the first press may wait for it and later ones do not
@@ -104,7 +107,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
           {/* Why two words: a narrow desktop bar has no room for the full name, so it shows the short one; the full name stays the accessible one */}
           <span className="lbl-full">Run for {phase.toUpperCase()}</span><span className="lbl-short" aria-hidden="true">{names.runShort}</span>
         </button>
-        <button type="button" className="btn sm submit" onClick={submit} disabled={signedIn && (submitting || !canRun)} aria-label={submitting ? 'Judging' : names.submit} title={signedIn ? `${names.submit} (${keysOf('submit')})` : `Sign in to submit (${keysOf('submit')})`}>
+        <button type="button" className="btn sm submit" onClick={submit} disabled={!loaded || (signedIn && (submitting || !canRun))} aria-label={submitting ? 'Judging' : names.submit} title={signedIn ? `${names.submit} (${keysOf('submit')})` : `Sign in to submit (${keysOf('submit')})`}>
           <Icon name="upload" size={14} />
           {submitting ? 'Judging' : <><span className="lbl-full">Submit for {phase.toUpperCase()}</span><span className="lbl-short" aria-hidden="true">{names.submitShort}</span></>}
         </button>

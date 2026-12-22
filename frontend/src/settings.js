@@ -1,4 +1,4 @@
-// settings: the reader's page preferences as pure rules (FRONTEND.md 8): editor font size, editor keys, the timer, 3D quality and "Code each part", kept together in localStorage under
+// settings: the reader's page preferences as pure rules (FRONTEND.md 8): editor font size, editor keys, the timer and 3D quality, kept together in localStorage under
 // tk-settings. The theme keeps its own key (tk-theme, theme.js) because index.html reads it before any bundle loads. No React and no DOM at import time, so the
 // unit tests run these under plain Node, and world.js (the lazy 3D chunk) can import the quality rule without pulling in the page.
 
@@ -14,8 +14,7 @@ export const QUALITIES = Object.freeze(['auto', 'full', 'light', 'lighter', 'low
 const LEVEL = Object.freeze({ full: 0, light: 1, lighter: 2, lowest: 3 })
 
 // Why 13 and off: 13 px is what the editor was built at; the timer is off because most readers do not want it (owner question 3 of FRONTEND.md 12 is open, and off is the recommended answer)
-// Why `code` is off: the judge now judges the design alone (HLD), so asking for code on every part by default only adds "Code left" tags and to-do lists a
-// design-first reader does not need (owner's K3); a reader who wants to write the code turns it on
+// Why `code` is still here with no control for it: a reader's stored choice is kept until the LLD screens decide what to do with it (L15); off is the default
 // Why `wire` is on: "Connect new parts for me" (D2, D3) is the one-gesture way to improve the starting design the owner asked for; a reader who wants to draw
 // every arrow by hand turns it off
 export const DEFAULTS = Object.freeze({ fontSize: 13, keys: 'default', timer: false, quality: 'auto', code: false, wire: true })

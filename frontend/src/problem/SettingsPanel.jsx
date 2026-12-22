@@ -1,4 +1,4 @@
-// SettingsPanel: the page's settings (FRONTEND.md 8): editor font size, editor keys, the timer, 3D quality, "Code each part" and the shortcut list. Each control writes at once (there is
+// SettingsPanel: the page's settings (FRONTEND.md 8): editor font size, editor keys, the timer, 3D quality and the shortcut list. Each control writes at once (there is
 // no Save button to forget), and the values live in tk-settings (settings.js). The theme is not here: the top bar's switch is the site's one theme control
 // (owner, 2026-12-19: "there should be one switch to theme colours").
 // Not to be confused with Settings.jsx, which edits one arrow or group on the canvas.
@@ -41,12 +41,6 @@ export const SettingsPanel = ({ onClose }) => {
           <input type="checkbox" checked={settings.timer} onChange={(e) => update({ timer: e.target.checked })} />
           Show a timer in the top bar
         </label>
-        {/* K3: the page is design-first; this brings back the per-part code to-dos for a reader who wants to write the code too */}
-        <label className="field inline">
-          <input type="checkbox" checked={settings.code} onChange={(e) => update({ code: e.target.checked })} />
-          Code each part
-        </label>
-        <span className="muted small">Off: the judge checks your design alone. On: parts without code get a "Code left" tag and results list them.</span>
         {/* D2, D3: on, a part dropped on an arrow goes in its middle and a part dropped elsewhere is wired to its neighbour; off, every arrow is the reader's */}
         <label className="field inline">
           <input type="checkbox" checked={settings.wire} onChange={(e) => update({ wire: e.target.checked })} />
