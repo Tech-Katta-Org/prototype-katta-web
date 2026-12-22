@@ -5,7 +5,7 @@ import { useContent } from '../content.jsx'
 import { useProgress } from '../progress.jsx'
 import { startedSlugs } from '../problem/local.js'
 import { prefetchProblemPage } from '../problem/lazy.js'
-import { Loading, ErrorBox, EmptyState, HldMark, StatusMark } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState, HldMark, LldMark, StatusMark } from '../ui.jsx'
 import { hldDone } from '../problem/submit.js'
 import { PathCards } from '../side/PathCards.jsx'
 import { SideColumn } from '../side/SideColumn.jsx'
@@ -203,7 +203,7 @@ export const Problems = () => {
                         {/* hover and focus start loading the problem page's code, so the click lands on a page that is mostly there */}
                         <Link className="pt-row" to={`/problems/${encodeURIComponent(p.slug)}`} onPointerEnter={prefetchProblemPage} onFocus={prefetchProblemPage}>
                           <StatusMark status={st} accepted={Boolean(progress.accepted[p.slug])} started={st === 'attempted' && !serverTick} />
-                          <span className="pt-title"><span className="mono pt-n">{p.number}.</span><b>{p.title}</b>{progress.hldPassed[p.slug] ? <HldMark /> : hldDone(progress.hldAccepted, progress.accepted, p.slug) && <HldMark old />}</span>
+                          <span className="pt-title"><span className="mono pt-n">{p.number}.</span><b>{p.title}</b>{progress.hldPassed[p.slug] ? <HldMark solved={Boolean(progress.lldPassed[p.slug])} /> : hldDone(progress.hldAccepted, progress.accepted, p.slug) && <HldMark old />}{progress.lldPassed[p.slug] && <LldMark />}</span>
                           {/* the topics fade in on hover or focus (CSS); a phone has no hover and no room, so they are not drawn there */}
                           <span className="pt-topics">{(p.topics || []).map((t) => <span className="chip" key={t}>{t}</span>)}</span>
                           {/* a dash, not 0.0%, before anyone has submitted; the title says what the figure is for a screen reader */}

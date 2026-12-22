@@ -11,7 +11,7 @@ import { Link } from '../router.js'
 import { recentPasses, relativeTime } from '../dashboard.js'
 import { requestSignIn } from '../shell/AccountControl.jsx'
 import { PLACES, problemTally, sectionTallies } from '../shell/places.js'
-import { Loading, ErrorBox, EmptyState, DifficultyChip, HldMark } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState, DifficultyChip, HldMark, LldMark } from '../ui.jsx'
 import { Heatmap } from '../profile/Heatmap.jsx'
 import { SolvedRing } from '../profile/SolvedRing.jsx'
 import { browserTimeZone, joinedText, totalsText, yearOptions } from '../profile/heatmap.js'
@@ -109,7 +109,7 @@ const CalendarPanel = ({ activity, year, setYear, options }) => {
 const RecentPanel = ({ stats }) => {
   const { problems } = useContent()
   const { progress } = useProgress()
-  const rows = useMemo(() => recentPasses(stats.data && stats.data.recent, progress.hldPassed, problems.data, 10), [stats.data, progress.hldPassed, problems.data])
+  const rows = useMemo(() => recentPasses(stats.data && stats.data.recent, progress.hldPassed, problems.data, 10, progress.lldPassed), [stats.data, progress.hldPassed, progress.lldPassed, problems.data])
   return (
     <section className="pf-card" aria-label="Recent passes">
       <h2 className="mono sect-h">Recent passes</h2>
@@ -125,7 +125,7 @@ const RecentPanel = ({ stats }) => {
           {rows.map((r) => (
             <li key={r.key}>
               <Link to={`/problems/${encodeURIComponent(r.problem.slug)}`} className="pf-row">
-                <span className="pf-recent-t">{r.problem.title} {r.old ? <span className="muted small">Accepted (old judge)</span> : <HldMark />}</span>
+                <span className="pf-recent-t">{r.problem.title} {r.old ? <span className="muted small">Accepted (old judge)</span> : (!r.solved || r.hld) && <HldMark solved={r.solved} />}{r.solved && <LldMark />}</span>
                 <DifficultyChip difficulty={r.problem.difficulty} />
                 <time className="muted small" dateTime={r.at}>{relativeTime(r.at)}</time>
               </Link>

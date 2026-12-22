@@ -151,14 +151,15 @@ const settingsOf = (part, sizes, incoming) => {
 }
 
 // The judge's input for the design: the HLD drawing (parts with sizes and zones, arrows), each part renamed to the name its file carries and given that
-// file (build/canvas.js). `plan` must have a file for every part (ensureFiles). Returns { canvas, files, paths } where `paths` maps the judge's file name
-// back to the stored path, so an error can open the right file. A part with no simulator is left out, with its arrows.
+// file (build/canvas.js). `plan` must have a file for every part (ensureFiles). Returns { canvas, files, paths, names } where `paths` maps the judge's file name
+// back to the stored path, so an error can open the right file, and `names` each drawing part's id to the name its file carries, which is all Submit sends of the canvas (submit.js; the server builds the same canvas from the drawing). A part with no simulator is left out, with its arrows.
 export const judgeInput = (plan, drawing, files) => {
   const byId = new Map(plan.parts.filter((p) => p.path).map((p) => [p.node.id, p]))
   const idOf = new Map()
   const parts = []
   const out = {}
   const paths = {}
+  const names = {}
   const into = new Map()
   for (const a of drawing.arrows) {
     if (!byId.has(a.to) || !byId.has(a.from)) continue
@@ -174,13 +175,14 @@ export const judgeInput = (plan, drawing, files) => {
     const part = byId.get(p.id)
     if (!part) continue
     idOf.set(p.id, part.stem)
+    names[p.id] = part.stem
     const settings = settingsOf(part, p.sizes, into.get(p.id) || [])
     parts.push({ id: part.stem, kind: part.block, file: part.name, ...(p.sizes ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
     out[part.name] = files.files[part.path]
     paths[part.name] = part.path
   }
   const arrows = drawing.arrows.filter((a) => idOf.has(a.from) && idOf.has(a.to)).map((a) => ({ from: idOf.get(a.from), to: idOf.get(a.to) }))
-  return { canvas: { parts, arrows }, files: out, paths }
+  return { canvas: { parts, arrows }, files: out, paths, names }
 }
 
 // "16 copies · zone a": what the canvas says about one part, shown above its file (sizes are set there, never in a file)

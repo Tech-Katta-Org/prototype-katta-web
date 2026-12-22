@@ -1,10 +1,11 @@
-// gate: whether "Go for LLD" may open the code screen for the drawing on the canvas (21 section 2, step 10). The server's Submit for LLD checks the same
-// thing itself (backend/judge2/lld/gate/hldGate.js); this is the page's part, for the screen.
-// Why the page remembers the passed drawings: the server tells the page that the HLD passed, not for which drawing. So each Submit for HLD that passed in
-// this browser is remembered as a short hash of what the judge read (positions and labels are not part of it, as on the server).
+// gate: whether "Go for LLD" may open the code screen for the drawing on the canvas (21 section 2, step 10). The server decides (askGate): it holds the
+// drawings that passed. The server's Submit for LLD checks the same thing itself (backend/judge2/lld/gate/hldGate.js).
+// Why the page also remembers the passed drawings: when the server cannot be asked (offline, a limit, a Submit still in the line) the page falls back to
+// what it saw pass in this browser, as a short hash of what the judge read (positions and labels are not part of it, as on the server).
 import { hashText } from './paths.js'
 
 export const DESIGN_CHANGED = 'Your design changed: Submit for HLD again'
+export const FINISH_HLD = 'Finish the HLD first'
 // Why bounded: the server keeps the newest 20 passed drawings of a problem (gates/hldPassed.js)
 const KEEP = 20
 
@@ -49,4 +50,16 @@ export const designNote = ({ drawing, passed, submission }) => {
   if (passed.some((x) => x.h === hash)) return null
   if (submission?.passed && !passed.some((x) => x.id === submission.id)) return null
   return passed.length ? DESIGN_CHANGED : null
+}
+
+// Asks the server whether this drawing may open the code screen: { open: true }, { open: false, note }, or null when it could not say (offline, a limit).
+// Why the server: it holds the drawings that passed Submit for HLD, from any device; asking queues and counts nothing. `post` is api.postLldGate.
+export const askGate = async (post, slug, drawing) => {
+  try {
+    const answer = await post(slug, drawing)
+    if (answer.open) return { open: true }
+    return { open: false, note: answer.reason === 'no_record' ? FINISH_HLD : answer.reason === 'design_changed' ? DESIGN_CHANGED : answer.message || DESIGN_CHANGED }
+  } catch {
+    return null
+  }
 }

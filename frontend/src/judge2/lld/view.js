@@ -18,14 +18,18 @@ export const stageStates = (result) => {
   return out
 }
 
-export const verdictTitle = (result) => (result.verdict === 'Accepted' ? 'Visible tests passed' : result.verdict)
+export const verdictTitle = (result, submitted = false) => (result.verdict !== 'Accepted' ? result.verdict : submitted ? 'Accepted' : 'Visible tests passed')
 export const toneOf = (result) => (result.verdict === 'Accepted' ? 'ok' : result.verdict === 'Incomplete' ? 'warn' : 'bad')
 
-export const messageOf = (result) => {
-  if (result.verdict === 'Accepted') return 'Submit for LLD runs the hidden tests too.'
+// `submitted`: the result of a Submit, which ran every test on the server; otherwise a Run's
+export const messageOf = (result, submitted = false) => {
+  const again = submitted ? 'Submit' : 'Run'
+  if (result.verdict === 'Accepted') return submitted ? 'Solved. Every test passed, the hidden ones and the full race test included.' : 'Submit for LLD also runs the hidden tests and the full race test.'
+  if (result.verdict === 'Judge Error') return 'The judge could not finish this Submit. This says nothing about your code. Submit again.'
   if (result.verdict === 'Incomplete') return 'Nothing that ran failed. Write the empty handlers, then Run again.'
-  if (result.stage === 'build') return 'A file does not build. Fix what is listed below, then Run again.'
+  if (result.stage === 'build') return `A file does not build. Fix what is listed below, then ${again} again.`
   if (result.stage === 'wiring') return 'The code and the drawing do not match. See below.'
+  if (submitted && !result.results.some((t) => t.status === 'fail' && t.visibility === 'visible')) return 'A hidden test failed. Only its title is shown.'
   return 'A visible test failed. Open it to see the request, the path and the answer.'
 }
 
@@ -59,6 +63,19 @@ export const bodyText = (body) => {
   if (body === undefined || body === null || body === '') return ''
   const text = typeof body === 'string' ? body : JSON.stringify(body)
   return text.length > 400 ? `${text.slice(0, 400)}…` : text
+}
+
+// Build and wiring errors, then the reader's own traceback lines from failed tests, each place once: [{ file, line, column, message }]
+export const errorsOf = (result) => {
+  if (!result) return []
+  const seen = new Map()
+  const add = (e, message) => {
+    const key = `${e.file}:${e.line}:${message}`
+    if (e.file && !seen.has(key)) seen.set(key, { file: e.file, line: e.line, column: e.column || 0, message })
+  }
+  for (const e of result.errors || []) add(e, e.message)
+  for (const t of result.results || []) if (t.details?.error) add(t.details.error, `${t.details.error.kind}: ${t.details.error.message}`)
+  return [...seen.values()]
 }
 
 // The judge's words with the page's names: a caller's app is `client_n1` to the judge and "Customer's phone" to the reader

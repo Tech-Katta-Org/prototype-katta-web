@@ -1,8 +1,9 @@
 // useLld: the code screen's state: the part files, the worker that runs the judge, Run and Stop, and main.py. The rules are in model.js, paths.js, view.js
-// and runner.js, which are tested without a browser.
+// and runner.js, which are tested without a browser. Submit is useLldSubmit.js and "Send a request" useLldSend.js; each keeps its own result.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ensureFiles, judgeInput, planFiles } from './model.js'
 import { createLldRunner } from './runner.js'
+import { sentOf } from './sent.js'
 import { MAIN, mainAnswer, mainFailure, wantsMain } from './mainpy.js'
 
 // Why here and not in runner.js: `new URL(..., import.meta.url)` is what makes the build give the worker a file of its own
@@ -38,6 +39,15 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // The files by group, once per change of the parts or the files
   const plan = useMemo(() => planFiles(doc, blockOf, files), [doc.nodes, files.files, blockOf]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The canvas as the judge reads it, as text: what a result is compared with besides the files (sent.js). Why keyed on the parts' paths and not on the
+  // files: typing changes no part, so this is not made again on a keystroke
+  const pathsKey = plan.parts.map((p) => p.path).join('|')
+  const canvasKey = useMemo(
+    () => (design && plan.parts.every((p) => p.path) ? JSON.stringify(judgeInput(plan, design, files).canvas) : ''),
+    [doc.nodes, design, pathsKey], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  latest.current.canvas = canvasKey
+
   // The judge's input of the design as it is now; null until every part has its file
   const inputNow = useCallback(() => {
     const now = latest.current
@@ -51,12 +61,14 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
     const my = ++seq.current
     setRun({ phase: 'running' })
     runner.current.call({ t: 'run', canvas: input.canvas, files: input.files }).then(
-      (result) => my === seq.current && setRun({ phase: 'done', result, sent: input }),
+      (result) => my === seq.current && setRun({ phase: 'done', result, sent: sentOf(input) }),
       (err) => my === seq.current && setRun({ phase: err.kind, message: err.message }),
     )
   }, [inputNow])
 
   const stop = useCallback(() => runner.current?.stop(), [])
+  // One message to the worker, for "Send a request"
+  const call = useCallback((message) => (runner.current ? runner.current.call(message) : Promise.reject(Object.assign(new Error(), { kind: 'stopped' }))), [])
 
   // The open file: the one chosen, while it still exists; else the first code file, which is where the work starts, else main.py
   const first = plan.parts.find((p) => p.path && p.block === 'server') || plan.parts.find((p) => p.path && p.name.endsWith('.py')) || plan.parts.find((p) => p.path)
@@ -81,5 +93,5 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
     if (active !== MAIN) setMainPy((m) => (m?.error ? null : m))
   }, [active])
 
-  return { load, run, doRun, stop, plan, active, mainPy, drawingKey }
+  return { load, run, doRun, stop, call, inputNow, latest, canvasKey, plan, active, mainPy, drawingKey }
 }

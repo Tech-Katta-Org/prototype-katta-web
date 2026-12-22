@@ -96,14 +96,18 @@ export const continueItem = (learn, readMap, problems, problemMap, started) => {
   return null
 }
 
-// What the reader has passed lately, newest first: the old judge's recent Accepted (profile stats) and this judge's HLD passes (progress `hldPassed`, { slug: time }),
-// each marked with the judge it is from. Why one list: the reader asks what they passed, not which judge they pressed. A passed slug the list of problems no longer
-// holds is left out, since it has no page to link to.
-export const recentPasses = (oldRecent, hldPassed, problems, n) => {
+// What the reader has passed lately, newest first: the old judge's recent Accepted (profile stats) and the new judges' passes (progress `hldPassed` and
+// `lldPassed`, { slug: time }), each marked with what was passed. Why one list: the reader asks what they passed, not which judge they pressed. A problem that
+// is Solved is one row at the time it was solved, which also says "HLD done". A passed slug the list of problems no longer holds is left out, since it has no
+// page to link to.
+export const recentPasses = (oldRecent, hldPassed, problems, n, lldPassed = {}) => {
   const bySlug = new Map((problems || []).map((p) => [p.slug, p]))
   const rows = (oldRecent || []).map((r) => ({ key: `old-${r.id}`, at: r.at, problem: r.problem, old: true }))
   for (const [slug, at] of Object.entries(hldPassed || {})) {
-    if (bySlug.has(slug)) rows.push({ key: `hld-${slug}`, at, problem: bySlug.get(slug), old: false })
+    if (bySlug.has(slug) && !lldPassed[slug]) rows.push({ key: `hld-${slug}`, at, problem: bySlug.get(slug), old: false })
+  }
+  for (const [slug, at] of Object.entries(lldPassed)) {
+    if (bySlug.has(slug)) rows.push({ key: `lld-${slug}`, at, problem: bySlug.get(slug), old: false, solved: true, hld: Boolean(hldPassed?.[slug]) })
   }
   return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, n)
 }

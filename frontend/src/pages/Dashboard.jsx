@@ -9,7 +9,7 @@ import { startedSlugs } from '../problem/local.js'
 import { prefetchProblemPage } from '../problem/lazy.js'
 import { continueItem, dailyProblem, hasAnyProgress, nextToRead, nextToSolve, progressLine, recentPasses, relativeTime, startHere } from '../dashboard.js'
 import { statusOf } from '../problemList.js'
-import { Loading, ErrorBox, EmptyState, StatusMark, DifficultyChip, HldMark } from '../ui.jsx'
+import { Loading, ErrorBox, EmptyState, StatusMark, DifficultyChip, HldMark, LldMark } from '../ui.jsx'
 import { PathCards } from '../side/PathCards.jsx'
 import { SideColumn } from '../side/SideColumn.jsx'
 import { useSideData } from '../side/useSideData.js'
@@ -61,8 +61,8 @@ const ContinueCard = ({ item }) => {
 }
 
 // "Today's problem": the same pick for everyone all day (dashboard.js dailyProblem), with the reader's own status mark
-const TodayCard = ({ problem, status, accepted, hld }) => (
-  <Feature to={problemPath(problem)} kicker="Today's problem" title={problem.title} line={(problem.topics || []).join(' · ')} extra={<span className="feature-meta"><StatusMark status={status} accepted={accepted} />{hld && <HldMark />}<DifficultyChip difficulty={problem.difficulty} /></span>} cta="Solve it" onPointerEnter={prefetchProblemPage} />
+const TodayCard = ({ problem, status, accepted, hld, solved }) => (
+  <Feature to={problemPath(problem)} kicker="Today's problem" title={problem.title} line={(problem.topics || []).join(' · ')} extra={<span className="feature-meta"><StatusMark status={status} accepted={accepted} />{hld && <HldMark solved={solved} />}{solved && <LldMark />}<DifficultyChip difficulty={problem.difficulty} /></span>} cta="Solve it" onPointerEnter={prefetchProblemPage} />
 )
 
 // /home (FRONTEND.md 3.4): a feed in the pattern of a problem site's home page. Main column: continue where you left off and today's problem, study paths with progress bars, up next,
@@ -86,7 +86,7 @@ export const Dashboard = () => {
   // the date is read once per visit: a page left open past midnight keeps yesterday's pick until it is reopened, which beats the card changing under the reader
   const today = useMemo(() => dailyProblem(problems.data), [problems.data])
   const ready = articles.data && problems.data
-  const recent = recentPasses(side.stats.data && side.stats.data.recent, progress.hldPassed, problems.data, 5)
+  const recent = recentPasses(side.stats.data && side.stats.data.recent, progress.hldPassed, problems.data, 5, progress.lldPassed)
 
   return (
     <div className="page dash">
@@ -102,7 +102,7 @@ export const Dashboard = () => {
           <>
             <section className="dash-feature" aria-label="Continue and today's problem">
               <ContinueCard item={left} />
-              {today && <TodayCard problem={today} status={statusOf(today.slug, progress.problems, started)} accepted={Boolean(progress.accepted[today.slug])} hld={Boolean(progress.hldPassed[today.slug])} />}
+              {today && <TodayCard problem={today} status={statusOf(today.slug, progress.problems, started)} accepted={Boolean(progress.accepted[today.slug])} hld={Boolean(progress.hldPassed[today.slug])} solved={Boolean(progress.lldPassed[today.slug])} />}
             </section>
 
             <section aria-label="Study paths">
@@ -154,8 +154,8 @@ export const Dashboard = () => {
                 {recent.map((r) => (
                   <li key={r.key}>
                     <Link to={problemPath(r.problem)} className="ra-row" onPointerEnter={prefetchProblemPage}>
-                      <StatusMark status="solved" accepted={r.old} words={r.old ? '' : 'HLD done'} />
-                      <span className="ra-t">{r.problem.title} {!r.old && <HldMark />}</span>
+                      <StatusMark status="solved" accepted={r.old} words={r.old || r.solved ? '' : 'HLD done'} />
+                      <span className="ra-t">{r.problem.title} {!r.old && (!r.solved || r.hld) && <HldMark solved={r.solved} />}{r.solved && <LldMark />}</span>
                       <DifficultyChip difficulty={r.problem.difficulty} />
                       <time className="muted small" dateTime={r.at}>{relativeTime(r.at)}</time>
                     </Link>

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as api from './api.js'
 import { useAuth } from './auth.jsx'
-import { acceptedMap, mergeAccepted } from './problem/submit.js'
+import { acceptedMap, mergeAccepted, mergeSolved } from './problem/submit.js'
 
 const ProgressContext = createContext(null)
 export const useProgress = () => useContext(ProgressContext)
@@ -11,7 +11,8 @@ export const useProgress = () => useContext(ProgressContext)
 // `accepted` is the old judge's record ({ slug: time }, JUDGE.md 9.2), kept apart from the ticks so that unticking Solved never removes it
 // `hldAccepted` is the same for the design half ({ slug: time }). Both are read only: the HLD judge's passes are not in them, so every mark from them says "old judge"
 // `hldPassed` is the HLD judge's own record ({ slug: time of the pass }), the one mark that does not say "old judge"
-const EMPTY = { articles: {}, problems: {}, accepted: {}, hldAccepted: {}, hldPassed: {} }
+// `lldPassed` is the same for the LLD judge: the problem is Solved
+const EMPTY = { articles: {}, problems: {}, accepted: {}, hldAccepted: {}, hldPassed: {}, lldPassed: {} }
 
 export const ProgressProvider = ({ children }) => {
   const { user } = useAuth()
@@ -25,7 +26,7 @@ export const ProgressProvider = ({ children }) => {
     }
     let current = true
     api.getProgress().then(
-      (p) => current && setProgress({ articles: p.articles || {}, problems: p.problems || {}, accepted: acceptedMap(p.accepted), hldAccepted: acceptedMap(p.hldAccepted), hldPassed: acceptedMap(p.hldPassed) }),
+      (p) => current && setProgress({ articles: p.articles || {}, problems: p.problems || {}, accepted: acceptedMap(p.accepted), hldAccepted: acceptedMap(p.hldAccepted), hldPassed: acceptedMap(p.hldPassed), lldPassed: acceptedMap(p.lldPassed) }),
       () => {}, // ticks are a convenience: a failure leaves the lists without ticks rather than blocking them
     )
     return () => {
@@ -46,7 +47,7 @@ export const ProgressProvider = ({ children }) => {
   // Why a merged `problems`: every consumer already reads problems[slug].status, and an Accepted problem is solved there (the server ticks it too); the raw
   // ticks stay in `ticks` for the one place that edits them. Memoised so the lists do not redraw on a change they do not read.
   const value = useMemo(
-    () => ({ progress: { articles: progress.articles, problems: mergeAccepted(progress.problems, progress.accepted), accepted: progress.accepted, hldAccepted: progress.hldAccepted, hldPassed: progress.hldPassed }, setLocal }),
+    () => ({ progress: { articles: progress.articles, problems: mergeSolved(mergeAccepted(progress.problems, progress.accepted), progress.lldPassed), accepted: progress.accepted, hldAccepted: progress.hldAccepted, hldPassed: progress.hldPassed, lldPassed: progress.lldPassed }, setLocal }),
     [progress, setLocal],
   )
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>

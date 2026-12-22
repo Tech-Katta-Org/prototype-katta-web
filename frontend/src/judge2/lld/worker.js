@@ -5,9 +5,10 @@
 //
 // In:  { t: 'boot', base, data }            load Python; `data` is the problem's public data { problem, lld, visible }
 //      { t: 'run', id, canvas, files }      Run: the visible tests
+//      { t: 'send', id, canvas, files, endpoint, send, reset }   one request of the reader's own through main.py
 //      { t: 'main', id, canvas }            the read-only main.py of this design
 // Out: { t: 'progress', pct }, { t: 'ready' }, { t: 'failed', message }, { t: 'started', id }, { t: 'done', id, value }, { t: 'error', id, message }
-import { createBrowserRuntime, mainPyText, PYODIDE_ENV, runBrowser } from './vendor/lld-judge.js'
+import { createBrowserRuntime, mainPyText, PYODIDE_ENV, runBrowser, sendBrowser } from './vendor/lld-judge.js'
 import runtimeFiles from './vendor/lld-runtime.js'
 import { prefetchPyodide } from '../../pyodideLoad.js'
 
@@ -42,7 +43,9 @@ self.onmessage = async (e) => {
     const runtime = await booted
     // Why told: the page's time limit starts here, so the download never counts against the reader's code
     postMessage({ t: 'started', id: m.id })
-    const value = m.t === 'run' ? await runBrowser({ data, canvas: m.canvas, files: m.files, runtime }) : mainPyText({ problem: data.problem, canvas: m.canvas, runtime })
+    const value = m.t === 'run' ? await runBrowser({ data, canvas: m.canvas, files: m.files, runtime })
+      : m.t === 'send' ? await sendBrowser({ data, canvas: m.canvas, files: m.files, runtime, endpoint: m.endpoint, send: m.send, reset: m.reset })
+        : mainPyText({ problem: data.problem, canvas: m.canvas, runtime })
     postMessage({ t: 'done', id: m.id, value })
   } catch (err) {
     postMessage({ t: 'error', id: m.id, message: messageOf(err) })
