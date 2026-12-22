@@ -1,6 +1,5 @@
 // notes: the comments at the top of each part's file (owner, 2026-12-22). Their words come from the API (vendor/lld-page.js drawingNotes, held against the
-// real runtime by its test); this file puts them in a file, keeps an untouched file in step with the drawing, offers them to an edited one and keeps them
-// away from the judge. Pure.
+// real runtime by its test); this file puts them in a file, keeps an untouched file in step with the drawing and offers them to an edited one. Pure.
 import { hashText, parsePath } from './paths.js'
 
 // The comment mark of each file type. Why "#region" right after it: Monaco folds a Python file's note on these
@@ -45,17 +44,17 @@ export const addNotes = (text, lines, path) => {
   return `${text.slice(0, end.index)}${[mark, ...lines.map((l) => `${mark} ${l}`)].join('\n')}\n${text.slice(end.index)}`
 }
 
-// The text as the judge gets it: the comment lines of a note block emptied. Why emptied and not removed: every line number in an error still matches the
-// editor. Why comment lines only: nothing that could run is ever taken away, so a note can never change a verdict or count against the judge's size limit
-export const blankNotes = (text) => {
-  if (!text.includes('region Notes')) return text
-  let inside = false
-  return text.split('\n').map((line) => {
-    if (OPEN.test(line)) inside = true
-    if (!inside || !/^(?:#|--)/.test(line)) return line
-    if (END.test(line)) inside = false
-    return ''
-  }).join('\n')
+// The text with its note's lines emptied, to tell whether a result is old: a note written again changes nothing that ran. The judge gets the file as the
+// editor shows it, never this. Why only a whole block from the first line, every line a comment of one mark: anything else could be the reader's code or
+// a string in it, and is compared as it is. The line count is kept, as errors point at lines
+export const withoutNotes = (text) => {
+  if (!OPEN.test(text)) return text
+  const mark = text.startsWith('#') ? '#' : '--'
+  const lines = text.split('\n')
+  for (let i = 1; i < lines.length && lines[i].startsWith(mark); i += 1) {
+    if (END.test(lines[i])) return [...lines.slice(0, i + 1).fill(''), ...lines.slice(i + 1)].join('\n')
+  }
+  return text
 }
 
 // Autocomplete from the very notes the reader sees: after `name.` the calls shown on that opened part, elsewhere the imports and openers. Why from

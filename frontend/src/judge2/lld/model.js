@@ -4,7 +4,7 @@
 // deleted only when the reader asks for it (deleteFile). The stored names are paths.js's.
 import { byteSize, FILE_LIMITS } from '../../problem/files.js'
 import { displayName, nodeKey, parsePath } from './paths.js'
-import { blankNotes, startingFile, untouched } from './notes.js'
+import { startingFile, untouched } from './notes.js'
 import { innerName, templateOf } from './templates.js'
 
 // The kinds the judge simulates: the canvas block -> the file's extension. Why a closed table: a block with no simulator has no file and is left out of
@@ -113,7 +113,8 @@ const contextOf = (part, parts, byId, drawing, problem) => {
 const noteGraph = (parts, drawing, problem) => {
   const nameOf = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, p.stem]))
   const servesOf = new Map(drawing.parts.map((p) => [p.id, p.serves]))
-  const list = parts.filter((p) => p.stem).map((p) => ({ stem: p.stem, block: p.block, name: innerName(p), serves: servesOf.get(p.node.id) || [] }))
+  // `id`: the judge picks a worker's or function's feed by drawing part id (api notes.js)
+  const list = parts.filter((p) => p.stem).map((p) => ({ id: p.node.id, stem: p.stem, block: p.block, name: innerName(p), serves: servesOf.get(p.node.id) || [] }))
   for (const p of drawing.parts) {
     if (p.kind !== 'client') continue
     nameOf.set(p.id, `client:${p.id}`)
@@ -152,7 +153,8 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes) => {
 }
 
 // The workspace after the drawing changed: a file the reader never edited is written again from the drawing as it is now; an edited one is left alone. The
-// same object when nothing changes. Why the plain starting code also counts as untouched: files made before the notes existed have none
+// same object when nothing changes. Why only a file whose note still carries its print: without a note, a reader who removed it cannot be told from a file made
+// before notes existed, and the reader's edit wins (those are offered the notes by the button)
 export const followDrawing = (files, doc, blockOf, drawing, problem, notes) => {
   const plan = planFiles(doc, blockOf, files)
   const parts = plan.parts.filter((p) => p.path)
@@ -160,8 +162,7 @@ export const followDrawing = (files, doc, blockOf, drawing, problem, notes) => {
   const next = {}
   for (const part of parts) {
     const text = files.files[part.path]
-    const body = starting.bodyOf(part.node.id)
-    if (!untouched(text) && text !== body) continue
+    if (!untouched(text)) continue
     const fresh = starting.textOf(part.node.id)
     if (fresh !== text) next[part.path] = fresh
   }
@@ -208,14 +209,13 @@ export const callerProblem = ({ parts, arrows }) => {
 }
 
 // The judge's input for the design: the HLD drawing (parts with sizes and zones, arrows), each part renamed to the name its file carries and given that
-// file (build/canvas.js). `plan` must have a file for every part (ensureFiles). Returns { canvas, files, raw, paths, names } where `paths` maps the judge's file name
+// file (build/canvas.js). `plan` must have a file for every part (ensureFiles). Returns { canvas, files, paths, names } where `paths` maps the judge's file name
 // back to the stored path, so an error can open the right file, and `names` each drawing part's id to the name its file carries, which is all Submit sends of the canvas (submit.js; the server builds the same canvas from the drawing). A part with no simulator is left out, with its arrows.
 export const judgeInput = (plan, drawing, files) => {
   const byId = new Map(plan.parts.filter((p) => p.path).map((p) => [p.node.id, p]))
   const idOf = new Map()
   const parts = []
   const out = {}
-  const raw = {}
   const paths = {}
   const names = {}
   const into = new Map()
@@ -238,13 +238,11 @@ export const judgeInput = (plan, drawing, files) => {
     names[p.id] = part.stem
     const settings = settingsOf(part, p.sizes, into.get(p.id) || [])
     parts.push({ id: part.stem, kind: part.block, file: part.name, ...(Object.keys(p.sizes || {}).length ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
-    // Why both: the judge gets the file with its note emptied; `raw` is what the screen compares later, to tell whether a result is old
-    raw[part.name] = files.files[part.path]
-    out[part.name] = blankNotes(raw[part.name])
+    out[part.name] = files.files[part.path]
     paths[part.name] = part.path
   }
   const arrows = drawn.filter((a) => idOf.has(a.from) && idOf.has(a.to)).map((a) => ({ from: idOf.get(a.from), to: idOf.get(a.to) }))
-  return { canvas: { parts, arrows }, files: out, raw, paths, names }
+  return { canvas: { parts, arrows }, files: out, paths, names }
 }
 
 // "16 copies · zone a": what the canvas says about one part, shown above its file (sizes are set there, never in a file)

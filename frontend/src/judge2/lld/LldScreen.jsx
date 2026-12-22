@@ -98,7 +98,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
     () => (part && design ? headerOf({ part, plan, doc, drawing: design, catalog }) : null),
     [part?.path, design, doc.nodes, doc.groups, catalog], // eslint-disable-line react-hooks/exhaustive-deps
   )
-  // Connected parts an edited code file has no note for, each offered as a button; an untouched file already follows the drawing
+  // Connected parts a code file has no note for, each offered as a button; an untouched file already follows the drawing
   const offers = useMemo(() => (part && ext === 'py' && starting ? missingNotes(code, starting.noteOf(part.node.id).parts) : []), [code, starting, part?.path]) // eslint-disable-line react-hooks/exhaustive-deps
   const differs = part ? limitLine(part, code, catalog) : null
   // Autocomplete of the calls the open file's notes show (notes.js). Why a ref: the editor asks it when a key is pressed, not on a render
@@ -267,7 +267,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
         {differs && <p className="small lld2-differs" data-testid="lld-differs">{differs}</p>}
         {offers.length > 0 && (
           <div className="lld2-offers small" data-testid="lld-offers">
-            <span>Connected since you edited this file:</span>
+            <span>This file has no notes for:</span>
             {offers.map((o) => (
               <button key={o.stem} type="button" className="btn sm" onClick={() => setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], o.lines, active) } }))}>Add the notes for {o.stem}</button>
             ))}

@@ -9,7 +9,7 @@ import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { headerOf, limitLine } from '../../src/judge2/lld/header.js'
 import { BLOCKS, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
-import { addNotes, blankNotes, completionsFrom, missingNotes, startingFile, untouched } from '../../src/judge2/lld/notes.js'
+import { addNotes, completionsFrom, missingNotes, startingFile, untouched, withoutNotes } from '../../src/judge2/lld/notes.js'
 import { contextBefore } from '../../src/problem/monacoBits.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
 import { isStale, printOf } from '../../src/judge2/lld/sent.js'
@@ -50,7 +50,7 @@ const textOf = (files, stem) => files.files[Object.keys(files.files).find((p) =>
 
 const BASE = [['n2', 'server', 'web'], ['n3', 'sql-database', 'db']]
 
-test('every file starts with its note as comments in its own style, and the judge gets those lines empty', { skip: skipNoApi }, () => {
+test('every file starts with its note as comments in its own style, and they can be told from the code', { skip: skipNoApi }, () => {
   const doc = canvas([...BASE, ['n4', 'cache', 'hot']], [['n2', 'n3'], ['n2', 'n4']])
   const { drawing, files } = made(doc)
   assert.match(textOf(files, 'web'), /^#region Notes:.*\n# db: SQL database\n/)
@@ -59,24 +59,27 @@ test('every file starts with its note as comments in its own style, and the judg
   assert.match(textOf(files, 'hot'), /^#region Notes:/)
   for (const text of Object.values(files.files)) {
     assert.ok(untouched(text), text)
-    const blank = blankNotes(text)
-    // the same lines, in the same places; only the comment lines of the note are gone
+    const blank = withoutNotes(text)
+    // the same lines, in the same places; only the comment lines of the note are emptied
     assert.equal(blank.split('\n').length, text.split('\n').length)
     assert.ok(!blank.includes('region'), blank)
     blank.split('\n').forEach((line, i) => line && assert.equal(line, text.split('\n')[i]))
   }
-  const plan = planFiles(doc, catalog.blockOf, files)
-  const input = judgeInput(plan, drawing, files)
-  assert.equal(input.files['web.py'], blankNotes(textOf(files, 'web')))
-  assert.equal(input.raw['web.py'], textOf(files, 'web'))
 })
 
-test('a note never makes a file count against the judge\'s size limit or change what runs', () => {
-  const text = startingFile(['x'.repeat(30000)], 'a = 1\n', 'py')
-  assert.ok(blankNotes(text).length < 100)
-  // a line of code inside the block is kept: only comments are ever emptied
-  assert.equal(blankNotes('#region Notes: x\nb = 2\n#endregion\n# mine'), '\nb = 2\n\n# mine')
-  assert.equal(blankNotes('# mine\na = 1'), '# mine\na = 1')
+// Why as shown (review): the judge was given the file with note lines emptied, and with the block's end line deleted that emptied `#` and `--` lines of the
+// reader's own strings, so it ran other code than the editor showed
+test('the judge gets every file exactly as the editor shows it', { skip: skipNoApi }, () => {
+  const doc = canvas(BASE, [['n2', 'n3']])
+  const { drawing, files } = made(doc)
+  const cut = (stem, more) => `${textOf(files, stem).replace(/\n(?:#|--)endregion[^\n]*/, '')}\n${more}`
+  const mine = { web: cut('web', 'text = """\n# not a comment\n"""\n'), db: cut('db', "INSERT INTO t VALUES ('a\n-- not a comment');\n") }
+  const edited = { ...files, files: Object.fromEntries(Object.entries(files.files).map(([p, text]) => [p, mine[p.split('/').pop().split('.')[0]] ?? text])) }
+  const input = judgeInput(planFiles(doc, catalog.blockOf, edited), drawing, edited)
+  assert.equal(input.files['web.py'], mine.web)
+  assert.equal(input.files['db.sql'], mine.db)
+  // nor is a broken or foreign block ignored when asking whether a result is old
+  for (const text of [mine.web, mine.db, '#region Notes: x\n--y\n#endregion', '#region Notes: x\nb = 2\n#endregion', 'a = 1\n#region Notes: x\n#endregion']) assert.equal(withoutNotes(text), text)
 })
 
 test('an untouched file follows the drawing; an edited one is left alone and offered the note', { skip: skipNoApi }, () => {
@@ -110,12 +113,20 @@ test('an untouched file follows the drawing; an edited one is left alone and off
   assert.match(addNotes('mine = 1\n', offers[0].lines, path), /^#region Notes:[\s\S]*\nmine = 1\n$/)
 })
 
-test('a file made before the notes existed counts as untouched when it is still the starting code', { skip: skipNoApi }, () => {
+// Why (review): a file without its note block is the reader's edit as much as any other, and the block came back each time the drawing changed
+test('a reader who removes the notes keeps them removed, and is offered them by the button', { skip: skipNoApi }, () => {
   const doc = canvas(BASE, [['n2', 'n3']])
-  const { drawing } = made(doc)
-  const old = { ...empty, files: ensureFiles(empty, doc, catalog.blockOf, drawing, data.problem).files }
-  assert.ok(!textOf(old, 'web').includes('region'))
-  assert.match(textOf(followDrawing(old, doc, catalog.blockOf, drawing, data.problem, notes), 'web'), /^#region Notes:/)
+  const { drawing, files } = made(doc)
+  const bare = ensureFiles(empty, doc, catalog.blockOf, drawing, data.problem)
+  assert.ok(!textOf(bare, 'web').includes('region'))
+  assert.equal(followDrawing(bare, doc, catalog.blockOf, drawing, data.problem, notes), bare)
+  // the same for a file that had its block cut out, code untouched
+  const path = Object.keys(files.files).find((p) => p.endsWith('web.py'))
+  const removed = { ...files, files: { ...files.files, [path]: files.files[path].replace(/^#region[\s\S]*?#endregion[^\n]*\n\n/, '') } }
+  assert.equal(removed.files[path], textOf(bare, 'web'))
+  assert.equal(followDrawing(removed, doc, catalog.blockOf, drawing, data.problem, notes), removed)
+  const plan = planFiles(doc, catalog.blockOf, removed)
+  assert.deepEqual(missingNotes(removed.files[path], startingTexts(plan.parts, drawing, data.problem, notes).noteOf('n2').parts).map((o) => o.stem), ['db'])
 })
 
 // Why a run of the real judge: the notes must not turn a starting design into a Compile Error, and a setting from the design must build
@@ -204,4 +215,13 @@ test('a result stays current when only a note was rewritten', () => {
   assert.equal(printOf(sent), printOf({ ...sent, files: { 'a.py': now.files.p } }))
   assert.equal(isStale(sent, { files: { p: file('old words').replace('x = 1', 'x = 2') } }, 'c'), true)
   assert.equal(isStale(sent, { files: {} }, 'c'), true)
+})
+
+// Why: the notes pick a worker's feed by drawing part id, so the page must hand the ids over
+test('a worker with two feeds is told about the one the judge reads', { skip: skipNoApi }, () => {
+  const doc = canvas([...BASE, ['n4', 'worker', 'w'], ['n5', 'event-stream', 'zlog'], ['n6', 'queue', 'ajobs']], [['n2', 'n5'], ['n2', 'n6'], ['n5', 'n4'], ['n6', 'n4']])
+  const { drawing, files } = made(doc)
+  const input = judgeInput(planFiles(doc, catalog.blockOf, files), drawing, files)
+  assert.equal(input.canvas.parts.find((p) => p.id === 'w').settings.source, 'zlog')
+  assert.match(textOf(files, 'w'), /on_message runs once for each record of zlog\./)
 })
