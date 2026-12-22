@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { completionInfo, completionSource } from '../../src/problem/completions.js'
-import { contextBefore, pickEditor, themeFromVars, toHex, toMarkers, toSuggestions } from '../../src/problem/monacoBits.js'
+import { contextBefore, pickEditor, replaceText, themeFromVars, toHex, toMarkers, toSuggestions } from '../../src/problem/monacoBits.js'
 
 test('which editor: Monaco only on the LLD screen, on a laptop, without Vim', () => {
   assert.equal(pickEditor({ wantsMonaco: true, phone: false, vim: false }), 'monaco')
@@ -77,4 +77,16 @@ test('the theme takes the site colours, follows dark, and leaves unreadable slot
   assert.ok(!('editorError.foreground' in light.colors))
   assert.equal(themeFromVars(vars, true).base, 'vs-dark')
   assert.ok(light.rules.some((r) => r.token === 'comment' && r.fontStyle === 'italic'))
+})
+
+// Why (first-user test): main.py is read only, Monaco drops an edit on a read-only editor, and the screen stayed on "Making main.py..." after the text came
+test('text from the page reaches a read-only editor as well as a writable one', () => {
+  for (const readOnly of [false, true]) {
+    let text = '# Making main.py...'
+    const model = { getFullModelRange: () => null, setValue: (v) => { text = v } }
+    // as Monaco's editor: executeEdits is refused, with false, while the editor is read only
+    const ed = { pushUndoStop: () => {}, executeEdits: (_, [edit]) => !readOnly && ((text = edit.text), true) }
+    replaceText(ed, model, 'the file')
+    assert.equal(text, 'the file', `read only: ${readOnly}`)
+  }
 })

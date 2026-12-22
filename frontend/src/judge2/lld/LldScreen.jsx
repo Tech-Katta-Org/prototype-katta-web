@@ -8,8 +8,11 @@ import { CodeEditor } from '../../problem/FilePane.jsx'
 import { stripControl } from '../../problem/files.js'
 import { PANEL, SIDE, nudgeSize } from '../../problem/lldLayout.js'
 import { usePhone } from '../../problem/usePhone.js'
-import { callerProblem, deleteFile, deleteQuestion, saveProblem, sizeLine, startingText } from './model.js'
+import { callerProblem, deleteFile, deleteQuestion, saveProblem } from './model.js'
 import { Files } from './FileList.jsx'
+import { headerOf, limitLine } from './header.js'
+import { addNotes, completionsFrom, missingNotes } from './notes.js'
+import { SettingsStrip } from './SettingsStrip.jsx'
 import { MAIN } from './mainpy.js'
 import { displayName, parsePath } from './paths.js'
 import { LldResult } from './LldResult.jsx'
@@ -68,12 +71,12 @@ const Handle = ({ axis, label, value, limits, onChange }) => {
 
 // `data` the problem's public code data, `design` the HLD drawing of the canvas, `description` the problem's description (drawn by the page), `actions` a ref
 // the page's Run and Submit buttons call through, `onState` tells the page whether they can be pressed, `save` flushes the workspace to the server and
-// `onSolved` marks the problem in the lists
-export default function LldScreen({ slug, data, design, doc, catalog, files, setFiles, status, ready, hidden, description, actions, onState, signedIn, userId, save, onSolved }) {
+// `onSolved` marks the problem in the lists, `onShowPart(nodeId)` goes back to the design with that part selected
+export default function LldScreen({ slug, data, design, doc, catalog, files, setFiles, status, ready, hidden, description, actions, onState, signedIn, userId, save, onSolved, onShowPart }) {
   const phone = usePhone()
   const lay = useLldLayout()
   const [chosen, setChosen] = useState(null)
-  const { load, run, doRun, stop, call, inputNow, latest, canvasKey, plan, active, mainPy, drawingKey } = useLld({ data, design, doc, catalog, files, setFiles, visible: !hidden, ready, chosen })
+  const { load, run, doRun, stop, call, inputNow, latest, canvasKey, plan, active, mainPy, drawingKey, starting } = useLld({ data, design, doc, catalog, files, setFiles, visible: !hidden, ready, chosen })
   // Why only with every file made: a stored result and a sent request are compared with the whole design
   const complete = ready && plan.parts.every((p) => p.path)
   const submit = useLldSubmit({ slug, signedIn, userId, save, inputNow, latest, ready: complete && canvasKey !== '', onSolved })
@@ -82,12 +85,25 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   const [drawer, setDrawer] = useState(false)
   const [jump, setJump] = useState(null)
   const [resets, setResets] = useState(0)
+  // Why closed on a phone at first: the code needs the room, and the one line still names the sizes
+  const [settingsOpen, setSettingsOpen] = useState(!phone)
 
   const part = plan.parts.find((p) => p.path === active)
   const readOnly = !part
   const code = active === MAIN ? (mainPy?.text ?? mainPy?.error ?? '# Making main.py…') : (files.files[active] ?? '')
   const ext = active === MAIN ? 'py' : (parsePath(active)?.ext ?? 'py')
   const name = active === MAIN ? MAIN : displayName(active)
+  // The settings of the open part and what it is wired to, read from the drawing each time it changes, never from the file
+  const header = useMemo(
+    () => (part && design ? headerOf({ part, plan, doc, drawing: design, catalog }) : null),
+    [part?.path, design, doc.nodes, doc.groups, catalog], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  // Connected parts a code file has no note for, each offered as a button; an untouched file already follows the drawing
+  const offers = useMemo(() => (part && ext === 'py' && starting ? missingNotes(code, starting.noteOf(part.node.id).parts) : []), [code, starting, part?.path]) // eslint-disable-line react-hooks/exhaustive-deps
+  const differs = part ? limitLine(part, code, catalog) : null
+  // Autocomplete of the calls the open file's notes show (notes.js). Why a ref: the editor asks it when a key is pressed, not on a render
+  const completion = useRef(null)
+  completion.current = useMemo(() => (part && ext === 'py' && starting ? completionsFrom(starting.noteOf(part.node.id).lines) : null), [starting, part?.path, ext]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const result = run.phase === 'done' ? run.result : null
   // Where each file name the judge used is stored. Why the plan first: a part keeps its name, so a result read after a reload opens its files too
@@ -127,6 +143,12 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   const limit = saveProblem(files)
   // Why from the judged canvas: the reader is told on the Submit tab before pressing, in the server's words
   const refusal = useMemo(() => (canvasKey ? callerProblem(JSON.parse(canvasKey)) : null), [canvasKey])
+  // So a failed test can name the test its requests came from
+  const titles = useMemo(() => new Map(data.visible.map((t) => [t.id, t.title])), [data])
+  // Why stale: after a fix the count still showed until the next Run, as if the fix had not worked
+  const staleErrors = groups.length > 0 && groups.every(([id]) => old[id])
+  // A tab with only its hint: on a phone it must not take half the screen from the editor
+  const emptyTab = (tab === 'result' && run.phase === 'idle') || (tab === 'errors' && groups.length === 0)
   // The judge's caller ids in the problem's own words
   const names = useMemo(() => new Map(design.parts.filter((p) => p.caller).map((p) => [`client_${p.id}`, data.problem.callers.find((c) => c.id === p.caller)?.name || 'a client'])), [design, data])
 
@@ -166,7 +188,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   }
   const reset = () => {
     if (!part || !window.confirm(`Replace ${name} with its starting text? Your changes to this file are lost.`)) return
-    const text = startingText(plan, part.node.id, design, data.problem)
+    const text = starting.textOf(part.node.id)
     setFiles((f) => ({ ...f, files: { ...f.files, [active]: text } }))
     setResets((n) => n + 1)
   }
@@ -201,7 +223,6 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
     ...plan.parts.filter((p) => p.path).map((p) => ({ id: p.path, name: p.name, kind: kindName(p.node.component), bad: bad.has(p.path) })),
     { id: MAIN, name: MAIN, kind: 'read only', bad: bad.has(MAIN) },
   ]
-  const line = part ? sizeLine(design, part.node.id) : ''
 
   return (
     <div className={`lld-shell lld2 ${phone ? 'is-phone' : ''}`} hidden={hidden} data-testid="lld2">
@@ -236,16 +257,26 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
         <div className="lld2-head" data-testid="lld-file-head">
           <span className="lld-name lld2-name">{name}</span>
           <span className="small muted lld2-facts">
-            {part && <>{kindName(part.node.component)}{line && ` · ${line}`}. Sizes are set on the canvas.</>}
+            {part && kindName(part.node.component)}
             {active === MAIN && 'The front door, made from your drawing. Read only.'}
             {!part && active !== MAIN && (parsePath(active) ? 'Its part is not in the design. Kept, not run. Read only.' : 'Written for the old judge. Kept, not run. Read only.')}
           </span>
-          {part && <button type="button" className="btn ghost sm" onClick={reset}>Reset to template</button>}
+          {part && <button type="button" className="btn ghost sm" onClick={reset} disabled={!starting}>Reset to template</button>}
         </div>
+        {header && <SettingsStrip header={header} mark={ext === 'sql' || ext === 'cql' ? '--' : '#'} stem={part.stem} open={settingsOpen} onToggle={() => setSettingsOpen((v) => !v)} onShow={() => onShowPart(part.node.id)} />}
+        {differs && <p className="small lld2-differs" data-testid="lld-differs">{differs}</p>}
+        {offers.length > 0 && (
+          <div className="lld2-offers small" data-testid="lld-offers">
+            <span>This file has no notes for:</span>
+            {offers.map((o) => (
+              <button key={o.stem} type="button" className="btn sm" onClick={() => setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], o.lines, active) } }))}>Add the notes for {o.stem}</button>
+            ))}
+          </div>
+        )}
         <div className="lld-editor">
           <div className="file-pane">
             <div className="file-editor">
-              <CodeEditor key={active} monaco syntax={SYNTAX[ext] || 'python'} readOnly={readOnly} value={code} onChange={change} onCursor={() => {}} diagnostics={diagnostics} completionRef={NO_COMPLETIONS} focusSignal={resets} jump={jump && jump.path === active ? jump : null} label={`Code of ${name}`} />
+              <CodeEditor key={active} monaco syntax={SYNTAX[ext] || 'python'} readOnly={readOnly} value={code} onChange={change} onCursor={() => {}} diagnostics={diagnostics} completionRef={completion} focusSignal={resets} jump={jump && jump.path === active ? jump : null} label={`Code of ${name}`} />
             </div>
             <div className="file-status small" data-testid="lld-status">
               <span className={`save save-${status.state}`}>{STATUS_TEXT[status.state]}{status.message ? `: ${status.message}` : ''}</span>
@@ -261,7 +292,11 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
             {PANEL_TABS.map(([id, label]) => (
               <button key={id} type="button" role="tab" id={`lld2-tab-${id}`} aria-selected={panelOpen && tab === id} aria-controls={`lld2-pane-${id}`} className={`tab ${panelOpen && tab === id ? 'on' : ''}`} onClick={() => pickTab(id)}>
                 {label}
-                {id === 'errors' && errorCount > 0 && <span className="lld-count error">{errorCount}</span>}
+                {id === 'errors' && errorCount > 0 && (
+                  <span className={`lld-count ${staleErrors ? 'old' : 'error'}`} title={staleErrors ? 'From before your last edit' : undefined}>
+                    {errorCount}{staleErrors && <span className="sr-only"> from before your last edit</span>}
+                  </span>
+                )}
               </button>
             ))}
             <span className="lld-grow" />
@@ -270,7 +305,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
               <Icon name={panelOpen ? 'collapse' : 'expand'} size={16} />
             </button>
           </div>
-          <div className="lld-panel-body" hidden={!panelOpen} style={phone ? undefined : { height: `${lay.layout.panel.h}rem` }}>
+          <div className={`lld-panel-body${emptyTab ? ' is-empty' : ''}`} hidden={!panelOpen} style={phone ? undefined : { height: `${lay.layout.panel.h}rem` }}>
             <div className="pane scroll" role="tabpanel" id="lld2-pane-result" aria-labelledby="lld2-tab-result" hidden={tab !== 'result'}>
               <p className="muted small" role="status" data-testid="lld-run-status">
                 {loading}
@@ -282,10 +317,10 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
               {(run.phase === 'error' || run.phase === 'load') && run.message && <p className="small muted">{run.message.slice(0, 300)}</p>}
               {run.phase === 'idle' && <p className="muted small">Run checks your code and drawing against the visible tests, here in your browser. Nothing is judged on the server. Hidden tests and the full race test run on Submit.</p>}
               {runOld && <p className="note small" data-testid="lld-run-stale">You changed your files or drawing after this Run. Run again to judge them.</p>}
-              {result && <LldResult result={result} names={names} canOpen={canOpen} onOpen={openFile} />}
+              {result && <LldResult result={result} names={names} canOpen={canOpen} onOpen={openFile} demands={data.demands} titles={titles} />}
             </div>
             <div className="pane scroll" role="tabpanel" id="lld2-pane-submit" aria-labelledby="lld2-tab-submit" hidden={tab !== 'submit'}>
-              <SubmitPanel submit={submit} refusal={refusal} signedIn={signedIn} stale={submitOld} names={names} canOpen={canOpen} onOpen={openFile} />
+              <SubmitPanel submit={submit} refusal={refusal} signedIn={signedIn} stale={submitOld} names={names} canOpen={canOpen} onOpen={openFile} demands={data.demands} titles={titles} />
             </div>
             <div className="pane scroll" role="tabpanel" id="lld2-pane-errors" aria-labelledby="lld2-tab-errors" hidden={tab !== 'errors'}>
               {groups.length === 0 && <p className="muted small">{result || submit.result ? 'No errors were found in your files.' : 'Run to check your files.'}</p>}
@@ -316,6 +351,3 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
     </div>
   )
 }
-
-// Why: the old screen's completions know the old judge's calls, not this one's, so the editors are given none
-const NO_COMPLETIONS = { current: null }

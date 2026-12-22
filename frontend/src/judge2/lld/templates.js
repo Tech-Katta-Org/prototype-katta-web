@@ -11,7 +11,9 @@ const COMPUTE = new Set(['server', 'function'])
 
 // The name a call uses for the thing inside a part (a table, a topic, a bucket): the part's own name. Why a bucket differs: real bucket names are 3 to 63
 // letters, digits and hyphens, never `_`, and the judge refuses any other
-const innerName = (p) => {
+export const innerName = (p) => {
+  // Why the longer name: a key-value table's name is 3 characters or more
+  if (p.block === 'key-value-store' && p.stem.length < 3) return `${p.stem}_table`
   if (p.block !== 'object-storage') return p.stem
   const name = p.stem.replace(/_/g, '-')
   return name.length < 3 ? `${name}-files` : name
@@ -22,7 +24,8 @@ const clients = (outgoing) => {
   const made = outgoing
     .map((p) => ({ stem: p.stem, name: innerName(p), call: CLIENT[p.block] || (CALLABLE.has(p.block) ? 'http' : null) }))
     .filter((p) => p.call)
-  return { names: [...new Set(made.map((p) => p.call))], lines: made.map((p) => `${p.stem} = ${p.call}("${p.name}")`) }
+  // Why docs picks the collection: docs("x") is the database when a part is called x, and only its collection x has the calls (api notes.js)
+  return { names: [...new Set(made.map((p) => p.call))], lines: made.map((p) => `${p.stem} = ${p.call}("${p.name}")${p.call === 'docs' ? `["${p.name}"]` : ''}`) }
 }
 
 const PY_TYPE = { string: 'str', integer: 'int', number: 'float', boolean: 'bool', object: 'dict', list: 'list' }
@@ -144,14 +147,15 @@ const KINDS = {
     return yaml(stem, 'topics and who receives each message.', ['topics:', `  ${stem}:`, ...(to.length ? ['    subscriptions:', ...to.map((p) => `      - to: ${p.stem}`)] : ['    subscriptions: []'])])
   },
   'event-stream': ({ stem }) => yaml(stem, 'stream topics. Partitions are set on the canvas.', ['topics:', `  ${stem}:`, '    retention_hours: 24']),
-  'key-value-store': ({ stem }) => yaml(stem, 'key-value tables. Partitions are set on the canvas.', ['tables:', `  ${stem}:`, '    partition_key: {name: id, type: S}', '    # sort_key: {name: created_at, type: N}', '    # ttl_attribute: expires_at']),
+  'key-value-store': ({ stem }) => yaml(stem, 'key-value tables. Partitions are set on the canvas.', ['tables:', `  ${innerName({ stem, block: 'key-value-store' })}:`, '    partition_key: {name: id, type: S}', '    # sort_key: {name: created_at, type: N}', '    # ttl_attribute: expires_at']),
   'document-database': ({ stem }) => yaml(stem, 'collections and their indexes.', ['collections:', `  ${stem}: {}`, '  # items:', '  #   indexes:', '  #     - keys: {user: 1, created: -1}']),
   'object-storage': ({ stem }) => yaml(stem, 'buckets.', ['buckets:', `  ${innerName({ stem, block: 'object-storage' })}:`, '    versioning: false']),
   'search-engine': ({ stem }) => yaml(stem, 'search indexes. Nodes and replicas are set on the canvas.', ['indexes:', `  ${stem}:`, '    fields:', '      name: {type: text}']),
   scheduler: ({ stem, outgoing }) => yaml(stem, 'when to call what (cron, UTC).', [
     'schedules: {}', '# schedules:', '#   nightly:', '#     cron: "0 3 * * *"', `#     target: ${outgoing[0]?.stem || 'a_part_with_an_arrow'}`, '#     payload: {job: nightly}',
   ]),
-  'external-service': ({ stem }) => yaml(stem, 'an outside service the judge plays. List the calls your code makes to it.', ['outside_service:', `  name: ${stem}`, '  endpoints:', '    - route: "GET /status"', '      success: { status: 200, body: { status: string } }']),
+  // Why the rate limit from the drawing: it is the one choice of the design this file has a setting for, so the file starts from it
+  'external-service': ({ stem, props }) => yaml(stem, 'an outside service the judge plays. List the calls your code makes to it.', ['outside_service:', `  name: ${stem}`, '  endpoints:', '    - route: "GET /status"', '      success: { status: 200, body: { status: string } }', ...(props?.rateLimit > 0 ? [`  rate_limit: { requests_per_second: ${props.rateLimit} }`] : [])]),
   'load-balancer': balancer,
   'api-gateway': gateway,
   cdn: ({ stem, outgoing }) => {
@@ -165,5 +169,5 @@ const KINDS = {
   },
 }
 
-// ctx: { stem, block, problem (problem.yaml), serves, servesOf(stem), outgoing, incoming: [{ stem, block }] }
+// ctx: { stem, block, problem (problem.yaml), serves, servesOf(stem), outgoing, incoming: [{ stem, block }], props (the part's settings in the drawing) }
 export const templateOf = (ctx) => KINDS[ctx.block](ctx)

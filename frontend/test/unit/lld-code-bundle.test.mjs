@@ -31,8 +31,9 @@ const outputs = () => readdirSync(vendor).filter((f) => !f.startsWith('.')).sort
 const LINE = 48
 const linesOf = (file) => readFileSync(file, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l.length >= LINE && !/^(from|import) /.test(l))
 
-test('the vendor folder holds only the three generated modules', { skip: skipNoApi }, () => {
-  assert.deepEqual(outputs(), ['lld-judge.js', 'lld-problems.js', 'lld-runtime.js'])
+test('the vendor folder holds only the four generated modules', { skip: skipNoApi }, () => {
+  // lld-page.js: the notes at the top of each code file, built from the API's one source (page-entry.js)
+  assert.deepEqual(outputs(), ['lld-judge.js', 'lld-page.js', 'lld-problems.js', 'lld-runtime.js'])
 })
 
 test('no hidden test, model, solution or drawing of any problem is in what the browser gets', { skip: skipNoApi }, () => {
@@ -49,12 +50,12 @@ test('no hidden test, model, solution or drawing of any problem is in what the b
 })
 
 // Why on the data too: it is written from parsed YAML, so no line of a file would be found in it
-test('the problem data is the three public files of each problem with a code part, without the calibration notes', { skip: skipNoApi }, async () => {
+test('the problem data is made from the three public files of each problem with a code part, without the calibration notes', { skip: skipNoApi }, async () => {
   const data = await load('lld-problems.js')
   const YAML = createRequire(path.join(API_DIR, 'backend/package.json'))('yaml')
   assert.ok(data['url-shortener'])
   for (const [slug, p] of Object.entries(data)) {
-    assert.deepEqual(Object.keys(p).sort(), ['lld', 'problem', 'visible'])
+    assert.deepEqual(Object.keys(p).sort(), ['demands', 'lld', 'problem', 'visible'])
     assert.equal(p.lld.generic?.catches, undefined)
     assert.ok(p.visible.every((row) => !('catches' in row)))
     const hidden = YAML.parse(readFileSync(path.join(problemsDir, slug, 'lld/tests.hidden.yaml'), 'utf8')) || []

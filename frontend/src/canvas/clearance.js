@@ -53,3 +53,14 @@ export const fitMove = (box, area, stage, margin) => {
   const dy = area.y + area.h / 2 - (stage.h / 2 + ((box.y0 + box.y1) / 2 - stage.h / 2) / factor)
   return { factor, dx, dy }
 }
+
+// How much smaller the picture may get to keep every part in sight beside an opening card. Why a limit: past this the names on the parts are too small to read,
+// so only the selected part is kept clear then
+export const MAX_SHRINK = 1.6
+
+// The move that keeps the whole drawing beside the card (as fitMove), or null when it is all in sight already or could only fit by shrinking too far. Why:
+// opening a part's panel moved that one part clear and pushed others off the other edge
+export const keepAllMove = (box, covered, stage, margin) => {
+  const move = fitMove(box, freeArea(covered, stage), stage, margin)
+  return move && move.factor <= MAX_SHRINK ? move : null
+}

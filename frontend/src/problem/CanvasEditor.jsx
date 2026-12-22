@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
 import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, nodeAt, panBy, partInView, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
-import { CLEAR_PAD, clearanceShift, freeArea } from '../canvas/clearance.js'
+import { CLEAR_PAD, clearanceShift, freeArea, keepAllMove } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { pinchStep } from '../canvas/gestures.js'
 import { kindOfComponent, titleOf } from '../canvas/scene3d.js'
@@ -134,24 +134,32 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitToken, size.w > 0])
 
-  // The part card floats over the drawing; when it opens (or changes size) the selected part, handle included, is moved out from under it by panning the view.
-  // That pan is the app's own, so it is committed quietly: it must not mark the design changed or start an autosave.
+  // The part card floats over the drawing; when it opens (or changes size) every part is kept beside it if they can be without getting too small to read, and
+  // the selected part, handle included, is moved out from under it in any case.
+  // That move is the app's own, so it is committed quietly: it must not mark the design changed or start an autosave.
   // Why here and not in CSS: only the editor knows where the part is on screen, and a pan keeps the document's positions untouched.
   useEffect(() => {
     if (!clear || !clearToken || !view || !selection || selection.type !== 'node') return
     const n = doc.nodes.find((x) => x.id === selection.id)
     if (!n) return
-    const px = pxPerUnit(view.dist)
-    const sx = size.w / 2 + (n.pos[0] - view.target[0]) * px
-    const sy = size.h / 2 + (n.pos[2] - view.target[2]) * px
+    const margin = CLEAR_PAD * uiScale()
+    const at = (v, p) => [size.w / 2 + (p[0] - v.target[0]) * pxPerUnit(v.dist), size.h / 2 + (p[2] - v.target[2]) * pxPerUnit(v.dist)]
+    // every part's box on the screen, as one
+    const points = doc.nodes.map((x) => at(view, x.pos))
+    const [bw, bh] = [(NODE_W / 2) * pxPerUnit(view.dist), (NODE_H / 2) * pxPerUnit(view.dist)]
+    const all = { x0: Math.min(...points.map((p) => p[0])) - bw, x1: Math.max(...points.map((p) => p[0])) + bw, y0: Math.min(...points.map((p) => p[1])) - bh, y1: Math.max(...points.map((p) => p[1])) + bh }
+    const keep = keepAllMove(all, clear, size, margin)
+    const next = keep ? panBy(zoomAt(view, size, size.w / 2, size.h / 2, keep.factor), keep.dx, keep.dy) : view
+    const px = pxPerUnit(next.dist)
+    const [sx, sy] = at(next, n.pos)
     // why the larger of the two: a handle sits HANDLE_OFFSET px outside the box and its hit area is 24 px (44 on touch) on screen whatever the zoom, so at a far zoom it reaches past
     // HANDLE_R and must still clear the card (all four sides carry one)
     const reach = Math.max(HANDLE_R * px, HANDLE_OFFSET + hitSize(touch) / 2)
     const hw = (NODE_W / 2) * px + reach
     const hh = (NODE_H / 2) * px + reach
     // why times the scale: the margin is a distance on the screen, and the screen is drawn bigger on a wide window
-    const [dx, dy] = clearanceShift({ x0: sx - hw, x1: sx + hw, y0: sy - hh, y1: sy + hh }, clear, size, CLEAR_PAD * uiScale())
-    if (dx || dy) setView(panBy(view, dx, dy), true)
+    const [dx, dy] = clearanceShift({ x0: sx - hw, x1: sx + hw, y0: sy - hh, y1: sy + hh }, clear, size, margin)
+    if (keep || dx || dy) setView(panBy(next, dx, dy), true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearToken])
 

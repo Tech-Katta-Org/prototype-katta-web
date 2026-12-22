@@ -2,7 +2,7 @@
 // and turns pointer, wheel, drop and touch events on the host into the same pure edits the 2D editor makes (canvas/doc.js). It renders null; the host element belongs to CanvasTab.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
-import { CLEAR_PAD, clearanceShift, fitMove, freeArea } from '../canvas/clearance.js'
+import { CLEAR_PAD, clearanceShift, fitMove, freeArea, keepAllMove } from '../canvas/clearance.js'
 import { uiScale } from '../scale.js'
 import { DEFAULT_ANGLE, S3, cameraFromView, edgeAt, groupHeaderAt, orbitCamera, panCamera, toDocXZ, toLabels, toSelected, toStates, toSystem, viewFromCamera, zoomCamera } from '../canvas/scene3d.js'
 import { pinchStep } from '../canvas/gestures.js'
@@ -111,21 +111,26 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     if (settling.current) settling.current()
     settling.current = null
   }
+  // every part's box on the screen, as one; Infinity and -Infinity until the engine has drawn them
+  const allBounds = () => {
+    const box = { x0: 0, y0: 0, x1: 0, y1: 0 }
+    const all = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+    for (const n of docRef.current.nodes) {
+      if (!world.boundsOf(n.id, box)) continue
+      all.x0 = Math.min(all.x0, box.x0)
+      all.y0 = Math.min(all.y0, box.y0)
+      all.x1 = Math.max(all.x1, box.x1)
+      all.y1 = Math.max(all.y1, box.y1)
+    }
+    return all
+  }
   const settle = (covered, quiet) => {
     stopSettling()
     let passes = FIT_PASSES
     let moved = false
-    const box = { x0: 0, y0: 0, x1: 0, y1: 0 }
     settling.current = world.onFrame(() => {
       const host = hostRef.current
-      const all = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
-      for (const n of docRef.current.nodes) {
-        if (!world.boundsOf(n.id, box)) continue
-        all.x0 = Math.min(all.x0, box.x0)
-        all.y0 = Math.min(all.y0, box.y0)
-        all.x1 = Math.max(all.x1, box.x1)
-        all.y1 = Math.max(all.y1, box.y1)
-      }
+      const all = allBounds()
       const size = host ? { w: host.clientWidth, h: host.clientHeight } : null
       const move = size && size.w && all.x1 > all.x0 ? fitMove(all, freeArea(covered, size), size, FIT_MARGIN * uiScale()) : null
       if (!move || passes === 0) {
@@ -180,6 +185,9 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
     const host = hostRef.current
     if (!at || !host) return
     const size = { w: host.clientWidth, h: host.clientHeight }
+    // every part beside the card when they can be without getting too small; else only the selected one is moved clear, below
+    const all = allBounds()
+    if (all.x1 > all.x0 && keepAllMove(all, clear, size, FIT_MARGIN * uiScale())) return settle(clear, true)
     // why times the scale: these three are how big a part looks on screen at the design size; on a wide screen the canvas is bigger, so the same framing draws the part bigger too
     const u = uiScale()
     const box = { x0: at[0] - PART_HALF_W * u, x1: at[0] + PART_HALF_W * u, y0: at[1] - PART_ABOVE * u, y1: at[1] + PART_BELOW * u }

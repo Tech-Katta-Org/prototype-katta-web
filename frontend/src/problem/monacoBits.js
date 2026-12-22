@@ -19,6 +19,16 @@ export const KEEP_TEXT_AS_WRITTEN = Object.freeze({ autoIndent: 'keep', autoInde
 export const blockInsertOptions = (during) => ({ autoIndent: during ? 'none' : KEEP_TEXT_AS_WRITTEN.autoIndent, emptySelectionClipboard: !during })
 export const isInsertedBlock = (text) => typeof text === 'string' && text.length > 1 && text.includes('\n')
 
+// The page's new text put into the editor as one edit, so Undo brings the old one back. Why the second way: Monaco does nothing and answers false on a
+// read-only editor, which left main.py on "Making main.py..." after its text had arrived, until the file was opened again. A read-only file has no undo to keep
+export const replaceText = (ed, model, value) => {
+  // an undo stop on each side, so one Undo undoes exactly this replacement and not the typing before it
+  ed.pushUndoStop()
+  const done = ed.executeEdits('page', [{ range: model.getFullModelRange(), text: value }])
+  ed.pushUndoStop()
+  if (!done) model.setValue(value)
+}
+
 // Where a diagnostic of the page ({ line, col, end, message, severity }) sits, in Monaco's 1-based lines and columns. `lines` are the text lines; a stale
 // diagnostic (the text changed since it was computed) is clamped or dropped so setModelMarkers is never given a range outside the text.
 export const toMarker = (lines, d) => {

@@ -7,7 +7,7 @@ import { askGate, DESIGN_CHANGED, FINISH_HLD } from '../../src/judge2/lld/gate.j
 import { isStale, printOf, sentOf } from '../../src/judge2/lld/sent.js'
 import { afterReload, MAX_FAILS, pollSubmission, rememberSubmit, solvedTime, submitBody, submitErrorText, WAITS_MS, waitText } from '../../src/judge2/lld/submit.js'
 import { errorsOf, messageOf, verdictTitle } from '../../src/judge2/lld/view.js'
-import { mergeSolved } from '../../src/problem/submit.js'
+import { badgeOf, mergeSolved } from '../../src/problem/submit.js'
 
 const INPUT = { canvas: { parts: [{ id: 'client_n1', kind: 'client' }, { id: 'link_server', kind: 'server', file: 'link_server.py' }], arrows: [] }, files: { 'link_server.py': 'x = 1' }, paths: { 'link_server.py': 'lld/n2/link_server.py' }, names: { n2: 'link_server' } }
 
@@ -173,4 +173,13 @@ test('the Solved time is the one already kept, else the server\'s, and never mad
   assert.equal(solvedTime('2026-01-02T00:00:00Z', '2026-05-05T00:00:00Z'), '2026-01-02T00:00:00Z')
   assert.equal(solvedTime(undefined, '2026-05-05T00:00:00Z'), '2026-05-05T00:00:00Z')
   assert.equal(solvedTime(undefined, null), null)
+})
+
+// Why (first-user test): the chip said "Attempted" on a Solved problem and offered a hand "Solved"
+test('the progress chip follows the judges, and a hand mark shows only before any pass', () => {
+  assert.deepEqual(badgeOf({ solved: true, tick: 'attempted', hld: true }), { text: 'Solved', tone: 'badge-solved', judged: true })
+  assert.equal(badgeOf({ hld: true, tick: 'attempted' }).text, 'HLD passed')
+  assert.equal(badgeOf({ accepted: true, tick: 'attempted' }).text, 'Accepted (old judge)')
+  assert.deepEqual(badgeOf({ tick: 'attempted' }), { text: 'Attempted', tone: 'badge-attempted', judged: false })
+  assert.equal(badgeOf({ tick: null }).text, 'Not started')
 })

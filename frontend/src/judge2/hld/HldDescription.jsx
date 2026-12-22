@@ -5,7 +5,7 @@ import { Loading } from '../../ui.jsx'
 import { ProblemDescription } from './ProblemDescription.jsx'
 
 // `spec` is describeProblem's result for this problem (null until it is there), `error` a failed load, `onRetry` loads it again
-export const HldDescription = ({ spec, error, onRetry }) => {
+export const HldDescription = ({ spec, error, onRetry, demands = null }) => {
   if (error) {
     return (
       <div className="state error-box" role="alert">
@@ -14,5 +14,5 @@ export const HldDescription = ({ spec, error, onRetry }) => {
       </div>
     )
   }
-  return spec ? <ProblemDescription spec={spec} /> : <Loading what="Opening the description" rows={5} />
+  return spec ? <ProblemDescription spec={spec} demands={demands} /> : <Loading what="Opening the description" rows={5} />
 }

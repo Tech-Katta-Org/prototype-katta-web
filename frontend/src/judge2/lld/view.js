@@ -21,6 +21,17 @@ export const stageStates = (result) => {
 export const verdictTitle = (result, submitted = false) => (result.verdict !== 'Accepted' ? result.verdict : submitted ? 'Accepted' : 'Visible tests passed')
 export const toneOf = (result) => (result.verdict === 'Accepted' ? 'ok' : result.verdict === 'Incomplete' ? 'warn' : 'bad')
 
+// Why a cap: a design that fails everything must not turn the headline into a page
+const NAMED = 4
+
+// "Failed: a, b and 3 more. " from the failed tests' titles, or '' when none has a title
+const failedNames = (failed) => {
+  const titles = [...new Set(failed.map((t) => t.title).filter(Boolean))]
+  if (!titles.length) return ''
+  const rest = titles.length - NAMED
+  return `Failed: ${titles.slice(0, NAMED).join(', ')}${rest > 0 ? ` and ${rest} more` : ''}. `
+}
+
 // `submitted`: the result of a Submit, which ran every test on the server; otherwise a Run's
 export const messageOf = (result, submitted = false) => {
   const again = submitted ? 'Submit' : 'Run'
@@ -29,8 +40,10 @@ export const messageOf = (result, submitted = false) => {
   if (result.verdict === 'Incomplete') return 'Nothing that ran failed. Write the empty handlers, then Run again.'
   if (result.stage === 'build') return `A file does not build. Fix what is listed below, then ${again} again.`
   if (result.stage === 'wiring') return 'The code and the drawing do not match. See below.'
-  if (submitted && !result.results.some((t) => t.status === 'fail' && t.visibility === 'visible')) return 'A hidden test failed. Only its title is shown.'
-  return 'A visible test failed. Open it to see the request, the path and the answer.'
+  const failed = result.results.filter((t) => t.status === 'fail')
+  const names = failedNames(failed)
+  if (submitted && !failed.some((t) => t.visibility === 'visible')) return `${names}A hidden test failed. Only its title is shown.`
+  return `${names || 'A visible test failed. '}Open a failed test to see the request, the path and the answer.`
 }
 
 // "42 of 45 tests passed", counting only the tests that ran
@@ -80,3 +93,16 @@ export const errorsOf = (result) => {
 
 // The judge's words with the page's names: a caller's app is `client_n1` to the judge and "Customer's phone" to the reader
 export const plainWords = (text, names) => String(text || '').replace(/client_[a-zA-Z0-9_]+/g, (id) => names.get(id) || id)
+
+// Where a failed test's requests came from, in words. The judge names a test by its id ("set-up of L-S-tb-02"), which means nothing to a reader;
+// `titles` maps the visible tests' ids to their titles
+export const sourceWords = (source, titles) => {
+  const test = /^(set-up of )?(L-[A-Z0-9]+(?:-[a-z0-9]+)*)$/.exec(source)
+  if (test) {
+    const title = titles?.get(test[2])
+    const named = title ? `the test "${title}"` : 'another test'
+    return test[1] ? `The requests before it come from ${named}.` : `Made from ${named}.`
+  }
+  const limit = /^(\w+) breaks its limit$/.exec(source)
+  return limit ? `This request breaks the limit on ${limit[1]} on purpose.` : `From the ${source}.`
+}

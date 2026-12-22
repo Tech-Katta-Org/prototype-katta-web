@@ -1,5 +1,4 @@
-// HldPanes: the three places the page shows the HLD judge's answers: the console's Test Result pane (a Run), the left panel's Result tab (a Submit) and its Submissions tab
-// (the newest Submit). Each only chooses what to say for the state the useHld hook is in and hands a finished result to HldResult, so the wording of waiting, failing and
+// HldPanes: the two places the page shows the HLD judge's answers: the console's Test Result pane (a Run) and the left panel's Result tab (a Submit). Each only chooses what to say for the state the useHld hook is in and hands a finished result to HldResult, so the wording of waiting, failing and
 // "not yet" lives in one file. Props `doc`, `catalog`, `roles`, `onSelect` are the canvas and its part naming, as for HldResult.
 // Why a result is named from the canvas it was sent with (`run.doc`, `submit.doc`, `latestDoc`): deleting a part afterwards must not turn its name into an id or
 // renumber the others. The live `doc` only says which parts can still be selected.
@@ -63,24 +62,5 @@ export const HldResultTab = ({ hld, signedIn, doc, catalog, roles, onSelect, jud
       <p className="muted">Submit your design to see the judge's verdict here.</p>
       <p className="muted small" data-testid="submit-extra">Submit also runs the hidden tests, such as {judged?.busy ? `${judged.busy} × the peak` : 'a day well above the peak'} and a whole zone going down, and shows the numbers as bands. {SUBMIT_LIMITS_TEXT}</p>
     </>
-  )
-}
-
-// The Submissions tab. Why only the newest: the Submit routes keep a history but give out the newest alone (GET .../hld/submissions/latest), so the tab says so.
-export const HldSubmissionsTab = ({ hld, signedIn }) => {
-  if (!signedIn) return <p className="muted">Sign in to see your submissions.</p>
-  const l = hld.latest
-  if (l.state === 'loading' || l.state === 'idle') return <Loading what="Reading your submissions" />
-  if (l.state === 'error') return <p className="error" role="alert">Could not read your submissions.</p>
-  if (!l.submission) return <p className="muted">No Submit for HLD yet.</p>
-  const passed = l.submission.passed === true
-  return (
-    <div data-testid="hld2-submissions">
-      <p>
-        <span className={passed ? 'ok-text' : 'error'}>{passed ? '✓' : '✗'}</span> {l.result ? l.result.verdictTitle : l.submission.verdict}{' '}
-        <span className="muted small">{when(l.submission.createdAt)}</span>
-      </p>
-      <p className="muted small">Only your newest Submit for HLD is listed here.</p>
-    </div>
   )
 }

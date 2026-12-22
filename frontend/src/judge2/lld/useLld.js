@@ -1,7 +1,9 @@
 // useLld: the code screen's state: the part files, the worker that runs the judge, Run and Stop, and main.py. The rules are in model.js, paths.js, view.js
 // and runner.js, which are tested without a browser. Submit is useLldSubmit.js and "Send a request" useLldSend.js; each keeps its own result.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ensureFiles, judgeInput, planFiles } from './model.js'
+import { ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from './model.js'
+// the words of the notes at the top of each file, from the API's own source (page-entry.js)
+import { drawingNotes } from './vendor/lld-page.js'
 import { createLldRunner } from './runner.js'
 import { sentOf } from './sent.js'
 import { MAIN, mainAnswer, mainFailure, wantsMain } from './mainpy.js'
@@ -33,8 +35,15 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // code, from the drawing as it is then. setFiles does nothing when ensureFiles returns the same object.
   useEffect(() => {
     if (!visible || !ready) return
-    setFiles((f) => ensureFiles(f, doc, blockOf, design, data.problem))
+    setFiles((f) => ensureFiles(f, doc, blockOf, design, data.problem, drawingNotes))
   }, [visible, ready, doc.nodes, design, files.files, data, blockOf, setFiles]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A file the reader never edited follows the drawing: a new arrow brings its note and its client. Why not keyed on the files: only a change of the drawing
+  // can make a generated file differ, and this must not run on a keystroke
+  useEffect(() => {
+    if (!visible || !ready || !design) return
+    setFiles((f) => followDrawing(f, doc, blockOf, design, data.problem, drawingNotes))
+  }, [visible, ready, doc.nodes, design, data, blockOf, setFiles])
 
   // The files by group, once per change of the parts or the files
   const plan = useMemo(() => planFiles(doc, blockOf, files), [doc.nodes, files.files, blockOf]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -47,6 +56,12 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
     [doc.nodes, design, pathsKey], // eslint-disable-line react-hooks/exhaustive-deps
   )
   latest.current.canvas = canvasKey
+
+  // What each part's file starts from, and its note: for "Reset to template" and "Add the notes". Why keyed like canvasKey: typing changes neither
+  const starting = useMemo(
+    () => (design && plan.parts.every((p) => p.path) ? startingTexts(plan.parts, design, data.problem, drawingNotes) : null),
+    [doc.nodes, design, pathsKey, data], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   // The judge's input of the design as it is now; null until every part has its file
   const inputNow = useCallback(() => {
@@ -93,5 +108,5 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
     if (active !== MAIN) setMainPy((m) => (m?.error ? null : m))
   }, [active])
 
-  return { load, run, doRun, stop, call, inputNow, latest, canvasKey, plan, active, mainPy, drawingKey }
+  return { load, run, doRun, stop, call, inputNow, latest, canvasKey, plan, active, mainPy, drawingKey, starting }
 }

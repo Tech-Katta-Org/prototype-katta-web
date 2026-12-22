@@ -1,7 +1,7 @@
 // clearance: the rule that keeps a selected part (and its connect handle) out from under the part card (FRONTEND.md 4.1, 6.1). Pure geometry, no browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CLEAR_PAD, clearanceShift } from '../../src/canvas/clearance.js'
+import { CLEAR_PAD, MAX_SHRINK, clearanceShift, keepAllMove } from '../../src/canvas/clearance.js'
 
 const stage = { w: 600, h: 400 }
 // the desktop card: a 300 px column on the right, full height
@@ -59,4 +59,14 @@ test('no card, or an empty one, means no move', () => {
 // why: a card that is neither a full-height column nor a full-width sheet (a small popover) is not something the rule knows how to dodge, so it must not guess
 test('a card that is neither a column nor a sheet is ignored', () => {
   assert.deepEqual(clearanceShift(box(250, 100, 340, 160), { x: 300, y: 50, w: 200, h: 100 }, stage), [0, 0])
+})
+
+// Why (first-user test): opening a part's panel moved that part clear and pushed others out of sight. All of them are kept when a small shrink can do it
+test('the whole drawing is kept beside the card unless it would have to shrink too far', () => {
+  const stage = { w: 600, h: 400 }
+  const column = { x: 300, y: 0, w: 300, h: 400 }
+  const move = keepAllMove({ x0: 100, y0: 100, x1: 460, y1: 300 }, column, stage, 16)
+  assert.ok(move.factor >= 1 && move.factor <= MAX_SHRINK)
+  assert.equal(keepAllMove({ x0: 20, y0: 100, x1: 250, y1: 300 }, column, stage, 16), null, 'already in sight')
+  assert.equal(keepAllMove({ x0: -400, y0: 100, x1: 900, y1: 300 }, column, stage, 16), null, 'too wide to keep readable')
 })

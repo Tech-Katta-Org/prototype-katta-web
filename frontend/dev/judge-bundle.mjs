@@ -167,6 +167,17 @@ const bundleLld = async (dir) => {
   }
 }
 
+// The page's own small bundle (src/judge2/lld/page-entry.js): a second one, so the problem page never loads the judge to word a note or a rule
+const bundleLldPage = async (dir) => {
+  const tmp = path.join(lldVendorDir, `.build-page-${process.pid}`)
+  try {
+    await bundleOne(dir, path.join(lldDir, 'page-entry.js'), 'lld-page.js', { alias: { '@katta/lld-judge': path.join(dir, 'backend/judge2/lld') }, outDir: tmp })
+    renameSync(path.join(tmp, 'lld-page.js'), path.join(lldVendorDir, 'lld-page.js'))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
 // Why a temporary file and a rename: parallel test files must never read a half-written module
 const writeModule = (file, note, value) => {
   const tmp = path.join(lldVendorDir, `.${file}-${process.pid}`)
@@ -180,14 +191,17 @@ export const lldRuntime = (dir) => {
   return Object.fromEntries(RUNTIME_FILES.map((rel) => [rel, readFileSync(runtimeFilePath(rel), 'utf8')]))
 }
 
-// The public data of every problem with an lld/ folder: { slug: { problem, lld, visible } }. A whitelist of three files, as for the HLD: the hidden tests,
-// the behaviour model, the reference solutions and the calibration drawings are never read.
+// The public data of every problem with an lld/ folder: { slug: { problem, lld, visible, demands } }. A whitelist of three files, as for the HLD: the hidden
+// tests, the behaviour model, the reference solutions and the calibration drawings are never read. `demands` is what the generic tests ask of every design, in
+// words (api judge2/lld/demands.js).
 // Why parsed here and not shipped as text: two keys name the wrong designs each test is calibrated against (`generic.catches` in lld.yaml, `catches` on a
 // test), and comments explain answers; parsing drops both.
 export const lldProblemsData = (dir) => {
   const base = path.join(dir, 'content/problems2')
   // Why the API's own parser: the judge reads these files with it, and the frontend has no YAML parser of its own
-  const YAML = createRequire(path.join(dir, 'backend/package.json'))('yaml')
+  const apiRequire = createRequire(path.join(dir, 'backend/package.json'))
+  const YAML = apiRequire('yaml')
+  const { demandsFor } = apiRequire('./judge2/lld/demands.js')
   const read = (file) => YAML.parse(readFileSync(file, 'utf8'))
   const data = {}
   for (const entry of readdirSync(base, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
@@ -196,7 +210,8 @@ export const lldProblemsData = (dir) => {
     const lld = read(path.join(at, 'lld/lld.yaml'))
     if (lld.generic) delete lld.generic.catches
     const visible = (read(path.join(at, 'lld/tests.visible.yaml')) || []).map(({ catches, ...row }) => row)
-    data[entry.name] = { problem: read(path.join(at, 'problem.yaml')), lld, visible }
+    const problem = read(path.join(at, 'problem.yaml'))
+    data[entry.name] = { problem, lld, visible, demands: demandsFor(lld, problem) }
   }
   return data
 }
@@ -207,6 +222,7 @@ const writeLld = async (dir) => {
   writeModule('lld-problems.js', 'the public data of the problems with an lld/ folder', problems)
   writeModule('lld-runtime.js', 'the Python files of judge2/lld/runtime', lldRuntime(dir))
   await bundleLld(dir)
+  await bundleLldPage(dir)
   return Object.keys(problems)
 }
 

@@ -147,6 +147,8 @@ export const getSubmission = (slug, id) => request('GET', `/v1/me/problems/${slu
 export const postHldSubmission = (slug, design) => request('POST', `/v1/me/problems/${slugPath(slug)}/hld/submissions`, { body: { design } })
 // the reader's newest Submit for HLD on one problem and whether HLD is done for it: { hldDone, submission, result } (the last two null before a first Submit)
 export const getHldLatest = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/hld/submissions/latest`)
+// the reader's past Submits for HLD on one problem, newest first: { submissions: [{ id, createdAt, verdict, title, passed, ran, ok, failed }] }
+export const getHldSubmissions = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/hld/submissions`)
 // ---- Submit for LLD (the new LLD judge, 23-LLD-JUDGE-PLAN.md) ----
 // Whether this drawing passed Submit for HLD: { open } or { open: false, reason, message }; asking queues and counts nothing
 export const postLldGate = (slug, drawing) => request('POST', `/v1/me/problems/${slugPath(slug)}/lld/gate`, { body: { drawing } })
@@ -155,6 +157,8 @@ export const postLldSubmission = (slug, body) => request('POST', `/v1/me/problem
 export const getLldSubmission = (slug, id) => request('GET', `/v1/me/problems/${slugPath(slug)}/lld/submissions/${encodeURIComponent(id)}`)
 // the reader's newest Submit for LLD on one problem and whether it is Solved: { solved, submission, result } (the last two null before a first Submit)
 export const getLldLatest = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/lld/submissions/latest`)
+// the reader's past Submits for LLD, newest first: the same rows without `title`, with `status` while one is still waiting
+export const getLldSubmissions = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/lld/submissions`)
 // the HLD price table (H9b): public, the same for everyone, served with an ETag. Why a call of its own: the cost meter above the canvas prices the drawing with the
 // table the server's judge uses, so the meter and the judge's base cost read one table (22 section 10, H9b)
 export const getHldPrices = () => request('GET', '/v1/hld/prices')

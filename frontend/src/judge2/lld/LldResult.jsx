@@ -1,7 +1,8 @@
 // LldResult: what a Run or a Submit found: verdict, stages, the errors of build and wiring, the endpoints not written yet, every visible test with its
 // requests, and on a Submit the hidden tests by title only (21 section 7.4). It only draws: the words come from view.js.
 import { useMemo } from 'react'
-import { bodyText, countText, errorLine, messageOf, plainWords, sortedTests, stageStates, STAGES, stepsOf, toneOf, verdictTitle } from './view.js'
+import { ruleOf } from '../Demands.jsx'
+import { bodyText, countText, errorLine, messageOf, plainWords, sortedTests, sourceWords, stageStates, STAGES, stepsOf, toneOf, verdictTitle } from './view.js'
 
 const STAGE_MARK = { pass: '✓', fail: '✗', none: '·' }
 const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -29,7 +30,7 @@ const Step = ({ step, failed, say }) => (
   </li>
 )
 
-const Test = ({ test, open, canOpen, onOpen, say }) => {
+const Test = ({ test, open, canOpen, onOpen, say, titles }) => {
   // Why built here: only a test on screen needs its steps
   const steps = useMemo(() => stepsOf(test), [test])
   const d = test.details
@@ -45,7 +46,7 @@ const Test = ({ test, open, canOpen, onOpen, say }) => {
           {d && (
             <>
               <p>{d.step !== undefined && d.request ? `Step ${d.step + 1}: ` : ''}{say(d.reason)}</p>
-              {d.source && <p className="small muted">From the {say(d.source)}.</p>}
+              {d.source && <p className="small muted">{sourceWords(say(d.source), titles)}</p>}
               {d.request && <p className="lld2-answer"><span className="muted">Request</span> <code>{d.request.method} {d.request.path}</code> <code>{bodyText(d.request.body)}</code></p>}
               {d.expected && <Answer word="Expected" value={d.expected} />}
               {d.actual && <Answer word="Actual" value={d.actual} />}
@@ -73,14 +74,39 @@ const Test = ({ test, open, canOpen, onOpen, say }) => {
   )
 }
 
+const statusWord = (status) => (status === 'pass' ? 'Passed:' : status === 'fail' ? 'Failed:' : 'Not run:')
+
+// A hidden test: its title and whether it passed, nothing else (21 section 7.4). The title opens onto the rule it checks, which the page states anyway
+const Hidden = ({ test, rule }) => (
+  <li className={`t-${test.status === 'fail' ? 'failed' : test.status}`}>
+    <details open={test.status === 'fail' || undefined}>
+      <summary>
+        <span aria-hidden="true">{TEST_MARK[test.status]}</span>
+        <span className="sr-only">{statusWord(test.status)}</span> {test.title}
+      </summary>
+      <p className="lld2-test small muted">{rule || "One of this problem's own rules: see Rules and the endpoints in the description."}</p>
+    </details>
+  </li>
+)
+
 // `names` maps the judge's caller ids to the problem's names; `canOpen(file)` says whether a judge file name is one of the reader's files (or main.py);
-// `submitted` for a Submit's result. Why no stages there: a hidden test says nothing about its stage, so a stage row could show a tick where one failed
-export const LldResult = ({ result, names, canOpen, onOpen, submitted = false }) => {
+// `submitted` for a Submit's result. Why no stages there: a hidden test says nothing about its stage, so a stage row could show a tick where one failed.
+// `demands`: what each generic test asks (Demands.jsx); `titles`: the visible tests' titles by id
+export const LldResult = ({ result, names, canOpen, onOpen, submitted = false, demands = null, titles = null }) => {
   const say = (text) => plainWords(text, names)
   const stages = stageStates(result)
   const count = countText(result)
-  const tests = useMemo(() => sortedTests(result.results.filter((t) => t.visibility !== 'hidden')), [result])
-  const hidden = useMemo(() => sortedTests(result.results.filter((t) => t.visibility === 'hidden')), [result])
+  // Failed tests first, visible then hidden, then the rest: the reader opens the result to see what went wrong
+  const groups = useMemo(() => {
+    const all = sortedTests(result.results)
+    const of = (hidden, failed) => all.filter((t) => (t.visibility === 'hidden') === hidden && (t.status === 'fail') === failed)
+    return [
+      { title: 'Visible tests that failed', hidden: false, list: of(false, true) },
+      { title: 'Hidden tests that failed', hidden: true, list: of(true, true) },
+      { title: 'Visible tests', hidden: false, list: of(false, false) },
+      { title: 'Hidden tests', hidden: true, list: of(true, false) },
+    ].filter((g) => g.list.length > 0)
+  }, [result])
   const notWritten = result.notWritten || []
   return (
     <div className="result lld2-result" data-testid={submitted ? 'lld-submit-result' : 'lld-result'}>
@@ -114,28 +140,17 @@ export const LldResult = ({ result, names, canOpen, onOpen, submitted = false })
         </section>
       )}
 
-      {tests.length > 0 && (
-        <section>
-          <h4>Visible tests</h4>
-          <ul className="tests">
-            {/* the first failed test starts open, so its request and answer are in view without a press */}
-            {tests.map((t, i) => <Test key={`${t.id}-${i}`} test={t} open={i === 0 && t.status === 'fail'} canOpen={canOpen} onOpen={onOpen} say={say} />)}
+      {groups.map((g) => (
+        <section key={g.title}>
+          <h4>{g.title}</h4>
+          <ul className="tests" data-testid={g.hidden ? 'lld-hidden' : undefined}>
+            {g.list.map((t, i) => (g.hidden
+              ? <Hidden key={`${t.id}-${i}`} test={t} rule={ruleOf(demands, t.id)} />
+              // the first failed test starts open, so its request and answer are in view without a press
+              : <Test key={`${t.id}-${i}`} test={t} open={i === 0 && t.status === 'fail'} canOpen={canOpen} onOpen={onOpen} say={say} titles={titles} />))}
           </ul>
         </section>
-      )}
-      {hidden.length > 0 && (
-        <section>
-          <h4>Hidden tests</h4>
-          <ul className="tests" data-testid="lld-hidden">
-            {hidden.map((t, i) => (
-              <li key={`${t.id}-${i}`} className={`t-${t.status === 'fail' ? 'failed' : t.status}`}>
-                <span aria-hidden="true">{TEST_MARK[t.status]}</span>
-                <span className="sr-only">{t.status === 'pass' ? 'Passed:' : t.status === 'fail' ? 'Failed:' : 'Not run:'}</span> {t.title}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      ))}
       {!submitted && <p className="small muted">Hidden tests and the full race test run on Submit.</p>}
     </div>
   )
