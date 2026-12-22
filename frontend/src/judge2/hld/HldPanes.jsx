@@ -1,6 +1,8 @@
 // HldPanes: the three places the page shows the HLD judge's answers: the console's Test Result pane (a Run), the left panel's Result tab (a Submit) and its Submissions tab
 // (the newest Submit). Each only chooses what to say for the state the useHld hook is in and hands a finished result to HldResult, so the wording of waiting, failing and
 // "not yet" lives in one file. Props `doc`, `catalog`, `roles`, `onSelect` are the canvas and its part naming, as for HldResult.
+// Why a result is named from the canvas it was sent with (`run.doc`, `submit.doc`, `latestDoc`): deleting a part afterwards must not turn its name into an id or
+// renumber the others. The live `doc` only says which parts can still be selected.
 import { Loading } from '../../ui.jsx'
 import { HldResult } from './HldResult.jsx'
 import { SUBMIT_LIMITS_TEXT } from './submitText.js'
@@ -21,7 +23,7 @@ export const HldRunPane = ({ run, stale = false, doc, catalog, roles, onSelect, 
   return (
     <>
       {stale && <p className="note small hld2-stale" data-testid="run-stale">You changed the design since this Run. Run again to judge the new one.</p>}
-      <HldResult result={run.result} doc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
+      <HldResult result={run.result} doc={run.doc ?? doc} liveDoc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
     </>
   )
 }
@@ -43,7 +45,7 @@ export const HldResultTab = ({ hld, signedIn, doc, catalog, roles, onSelect, jud
     return (
       <>
         {hld.submitStale && <p className="note small" data-testid="submit-stale">You changed the design after this Submit. The result below is for the design you sent.</p>}
-        <HldResult result={s.result} submitted doc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
+        <HldResult result={s.result} submitted doc={s.doc ?? doc} liveDoc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
       </>
     )
   }
@@ -52,7 +54,7 @@ export const HldResultTab = ({ hld, signedIn, doc, catalog, roles, onSelect, jud
     return (
       <>
         <p className="muted small" data-testid="submit-last">Your last Submit for HLD{l.submission && when(l.submission.createdAt) ? `, ${when(l.submission.createdAt)}` : ''}.</p>
-        <HldResult result={l.result} submitted doc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
+        <HldResult result={l.result} submitted doc={hld.latestDoc ?? doc} liveDoc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
       </>
     )
   }

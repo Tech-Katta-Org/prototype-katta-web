@@ -89,10 +89,20 @@ const EndpointsList = ({ endpoints, submitted }) => (
 )
 
 // `submitted`: this is a stored or just-returned Submit (bands, hidden tests). `doc`, `catalog`, `roles` name the parts the way the canvas does; `onSelect` selects one.
-export const HldResult = ({ result, submitted = false, doc, catalog = null, roles = null, onSelect = null }) => {
-  const names = useMemo(() => partNames(doc, catalog, roles), [doc, catalog, roles])
+// `doc` is the canvas the result is about, `liveDoc` the one on screen now.
+export const HldResult = ({ result, submitted = false, doc, liveDoc = doc, catalog = null, roles = null, onSelect = null }) => {
+  const names = useMemo(() => {
+    const out = partNames(doc, catalog, roles)
+    // a stored result read back after a part was deleted has no name for it: what it was says more than its id
+    for (const p of result.parts) if (!out.has(p.id)) out.set(p.id, `${catalog?.byId.get(p.kind)?.title || String(p.kind).replace(/[_-]/g, ' ')} (removed)`)
+    return out
+  }, [doc, catalog, roles, result])
   const table = useMemo(() => nameTable(names, roles), [names, roles])
-  const live = useMemo(() => new Set(doc.nodes.map((n) => n.id)), [doc])
+  // a part can be selected while it is still on the canvas. Why the component is compared too: the editor gives a deleted part's id to the next one added
+  const live = useMemo(() => {
+    const was = new Map(doc.nodes.map((n) => [n.id, n.component]))
+    return new Set(liveDoc.nodes.filter((n) => was.get(n.id) === n.component).map((n) => n.id))
+  }, [doc, liveDoc])
   const nameOf = (id) => names.get(id) || id
   // the catalog's title of the part ("SQL database"), else the judge's kind with spaces
   const byNode = useMemo(() => new Map(doc.nodes.map((n) => [n.id, catalog?.byId.get(n.component)?.title])), [doc, catalog])

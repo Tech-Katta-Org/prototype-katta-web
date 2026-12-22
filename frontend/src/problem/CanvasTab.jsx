@@ -14,6 +14,7 @@ import { useLink } from './ConnectHandles.jsx'
 import { PartCard } from './PartCard.jsx'
 import { codeLeft as findCodeLeft } from './files.js'
 import { partNames } from './names.js'
+import { useTool } from './useTool.js'
 import { Settings } from './Settings.jsx'
 import { Sidebar } from './Sidebar.jsx'
 import { usePhone } from './usePhone.js'
@@ -89,7 +90,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   const leftKey = codeParts && fileApi && !fileApi.judgeLoading ? [...findCodeLeft(doc, catalog, fileApi.files, fileApi.judge)].sort().join('\u0000') : ''
   const codeLeft = useMemo(() => new Set(leftKey ? leftKey.split('\u0000') : []), [leftKey])
   const flat = view.status === 'flat'
-  const [tool, setTool] = useState('select')
+  const [tool, setTool] = useTool(focus)
   // The Traffic view (FRONTEND.md 5.5) needs the load figures of the last Run's scale step, and they go when an edit clears the run, so the button is only live while they are there.
   // The choice itself is kept, so Traffic comes back by itself after the next Run that has figures.
   const [trafficChoice, setTrafficChoice] = useState(false)
