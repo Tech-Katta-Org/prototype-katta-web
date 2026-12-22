@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../../api.js'
 import { setNodeServes } from '../../canvas/doc.js'
+import { isKit } from '../../problem/kit.js'
+import { migrateCallers } from './callerMove.js'
 import { CODE_BLOCKS, defaultServes, toDesign } from './design.js'
 import { loadHldRunner } from './load.js'
 import { clearServes, migrateServes, readServes, servesKey } from './servesStore.js'
@@ -12,9 +14,10 @@ import { lldNote } from './view.js'
 
 // `doc` is the canvas document, `spec` the problem's description (describe.js, with each endpoint's calledById), `signedIn` and `userId` the reader. `onEdit` is the page's
 // own way to change the canvas (its undo history and autosave sit behind it). `onMove` is the page's way to make the one-time move of older lists: it changes the canvas and
-// saves it like an edit but leaves no undo step, and it does nothing until the workspace of this problem and account has finished loading. `ready` is true once the workspace
-// has opened; it only says when to look again, as `onMove` itself decides whether the move may happen.
-export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, onEdit, onMove }) => {
+// saves it like an edit but leaves no undo step, and it does nothing until the workspace of this problem and account has finished loading; `{ quiet }` (canvasEdit.js) leaves it
+// unsaved. `ready` is true once the workspace has opened; it only says when to look again, as `onMove` itself decides whether the move may happen. `kit` is the problem's
+// starting canvas (kit.js).
+export const useHld = ({ on, ready, slug, spec, doc, catalog, kit, signedIn, userId, onEdit, onMove }) => {
   const [run, setRun] = useState({ phase: 'idle' })
   const [submit, setSubmit] = useState({ phase: 'idle' })
   const [latest, setLatest] = useState({ state: 'idle' })
@@ -72,6 +75,17 @@ export const useHld = ({ on, ready, slug, spec, doc, catalog, signedIn, userId, 
     moved.current = key
     clearServes(window.localStorage, slug, userId)
   }, [on, ready, slug, userId, catalog])
+
+  // The rename of the caller ids an older drawing holds (callerMove.js), through `onMove` for the same reasons as the lists above. Why not once, like them: it keeps no copy
+  // that could bring back something the reader removed, and an old id can arrive again after the first look (an undo of an edit made before this problem's description had
+  // loaded, the server's copy read after an offline start, "use the server's copy" on a conflict). Why `quiet` for the untouched starting kit: opening a problem is not
+  // working on it, so it must not be saved (the server would tick it attempted); the new ids are saved with the first real edit, and renamed again next visit until then.
+  // Why a function: it is asked about the very document the rename was made on, not this render's copy.
+  const callerIds = useMemo(() => (spec ? spec.callers.map((c) => c.id) : []), [spec])
+  useEffect(() => {
+    if (!on || !ready || migrateCallers(doc, slug, callerIds) === doc) return
+    onMoveRef.current((d) => migrateCallers(d, slug, callerIds), { quiet: (next) => isKit(next, kit) })
+  }, [on, ready, slug, userId, doc.nodes, callerIds, kit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // An edit makes a Run's picture and the note about it wrong, so both go (the old page does the same for its overlay).
   useEffect(() => {

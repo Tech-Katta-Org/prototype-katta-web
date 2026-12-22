@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { normalise, toSaveable } from '../../src/canvas/doc.js'
+import { OLD_CALLERS, migrateCallers } from '../../src/judge2/hld/callerMove.js'
 import { HLD2_PROBLEMS } from '../../src/judge2/hld/enabled.js'
 import { CODE_BLOCKS, FRONT_BLOCKS, SIZE_PROPS, defaultServes, toDesign, zoneNames } from '../../src/judge2/hld/design.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
@@ -20,6 +21,8 @@ let data
 let catalog
 // slug -> the problem's endpoints as the page hands them to the converter
 const endpointsOf = new Map()
+// slug -> the caller ids of its problem.yaml
+const callersOf = new Map()
 
 before(async () => {
   if (!hasApi) return
@@ -29,6 +32,7 @@ before(async () => {
   catalog = buildCatalog(data)
   for (const slug of HLD2_PROBLEMS) {
     const spec = judge.parseYaml(readFileSync(path.join(dirOf(slug), 'problem.yaml'), 'utf8'), 'problem.yaml')
+    callersOf.set(slug, spec.callers.map((c) => c.id))
     endpointsOf.set(slug, spec.endpoints.map((e) => ({ key: `${e.method} ${e.path}`, calledById: e.called_by })))
   }
 })
@@ -128,6 +132,30 @@ for (const slug of HLD2_PROBLEMS) {
       // every size the drawing states (the balancer's nodes, the CDN's and function's copies among them) reached the judge's input as stated
       const sent = new Map(toDesign(saved, catalog, { endpoints: endpointsOf.get(slug) }).parts.map((p) => [p.id, p]))
       for (const p of design.parts) for (const [size, n] of Object.entries(p.sizes || {})) assert.equal(sent.get(p.id).sizes[size], n, `${file}: ${p.id} ${size}`)
+    }
+  })
+}
+
+// Why per slug of the table: a returning reader's drawing has the old judge's caller ids and, being older than the new page, no Serves lists. After the rename it must
+// pass: the lists then come from the arrows alone, which works only if the Client parts match the problem's callers.
+for (const [slug, table] of Object.entries(OLD_CALLERS)) {
+  test(`${slug}: a correct drawing with the old caller ids is Design Accepted after the rename`, { skip: skipNoApi }, async () => {
+    const callers = callersOf.get(slug)
+    // why: a target the problem.yaml does not name would leave the reader's parts unmatched
+    for (const target of Object.values(table)) assert.ok(callers.includes(target), `${target} is a caller of ${slug}`)
+    const oldIdOf = new Map(Object.entries(table).map(([from, to]) => [to, from]))
+    for (const { file, design } of designsIn(slug, 'correct')) {
+      const old = canvasOf(design, catalog)
+      for (const n of old.nodes) {
+        if (n.app) n.app = oldIdOf.get(n.app)
+        delete n.serves
+      }
+      const saved = normalise(JSON.parse(JSON.stringify(toSaveable(old, catalog))))
+      const opts = { endpoints: endpointsOf.get(slug) }
+      // why: without the rename it must fail, or this test would prove nothing
+      assert.equal((await run(slug, toDesign(saved, catalog, opts))).verdict, 'design_error', `${file}: without the rename`)
+      const result = await run(slug, toDesign(migrateCallers(saved, slug, callers), catalog, opts))
+      assert.equal(result.verdict, 'design_accepted', `${file}: ${JSON.stringify(result.designErrors)}`)
     }
   })
 }
