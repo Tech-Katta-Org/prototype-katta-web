@@ -4,6 +4,7 @@
 // Props: `spec` is describeProblem's result (describe.js), made once per problem by load.js.
 import { Fragment } from 'react'
 import { Blocks, inline } from '../../Blocks.jsx'
+import { DemandList } from '../Demands.jsx'
 
 // A number with thousands separators ("4,000"). Why a fixed locale: the same text for every reader, and the same in tests.
 const num = (n) => (Number.isFinite(n) ? n.toLocaleString('en-US') : '')
@@ -104,7 +105,7 @@ const Judged = ({ judged }) => (
 )
 
 // The whole description in reading order: story, callers, traffic and data, rules, then the endpoints (21 section 2, step 1)
-export const ProblemDescription = ({ spec }) => (
+export const ProblemDescription = ({ spec, demands = null }) => (
   <div data-testid="hld2-description">
     <section>
       <h2>The story</h2>
@@ -151,6 +152,14 @@ export const ProblemDescription = ({ spec }) => (
       </dl>
     </section>
     {spec.judged && <Judged judged={spec.judged} />}
+    {/* only a problem with a code part: what its code tests ask of every design (../Demands.jsx) */}
+    {demands && (
+      <section>
+        <h2>Every design must also...</h2>
+        <p className="muted small">Submit for LLD checks these too, some with hidden tests.</p>
+        <DemandList demands={demands} />
+      </section>
+    )}
     {spec.rules.length > 0 && (
       <section>
         <h2>Rules</h2>

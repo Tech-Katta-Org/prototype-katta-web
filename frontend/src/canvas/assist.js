@@ -110,7 +110,8 @@ const nameOf = (doc, catalog, id, roles) => {
 }
 
 // The note shown after an assisted edit: the arrows drawn for the reader, by name. Why every arrow is named: the reader must see what changed to trust it.
-const noteFor = (doc, catalog, edges, roles, lead = 'Connected') => (edges.length ? `${lead} ${edges.map(([f, t]) => `${nameOf(doc, catalog, f, roles)} → ${nameOf(doc, catalog, t, roles)}`).join(', ')}` : '')
+// Why "for you": "Connected A → B" alone did not say the page had drawn it
+const noteFor = (doc, catalog, edges, roles, lead = 'Connected') => (edges.length ? `${lead} ${edges.map(([f, t]) => `${nameOf(doc, catalog, f, roles)} → ${nameOf(doc, catalog, t, roles)}`).join(', ')} for you` : '')
 
 // Adds each arrow that is not there yet and returns the document and the arrows actually drawn. Why skip a refused one: a duplicate arrow is already the
 // wiring wanted, and a limit leaves the rest of the edit standing.

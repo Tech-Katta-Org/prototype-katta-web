@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react'
 import { completionSource } from './completions.js'
 import monaco from './monacoCore.js'
-import { KEEP_TEXT_AS_WRITTEN, blockInsertOptions, contextBefore, isInsertedBlock, themeFromVars, toMarkers, toSuggestions } from './monacoBits.js'
+import { KEEP_TEXT_AS_WRITTEN, blockInsertOptions, contextBefore, isInsertedBlock, replaceText, themeFromVars, toMarkers, toSuggestions } from './monacoBits.js'
 import { rem } from '../scale.js'
 
 // one model address per mount, so two files (or a file opened twice) never share a model and an undo history
@@ -164,10 +164,7 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
       ed.focus()
     }
     const at = Math.min(model.getOffsetAt(ed.getPosition()), value.length)
-    // an undo stop on each side, so one Undo undoes exactly this replacement and not the typing before it
-    ed.pushUndoStop()
-    ed.executeEdits('page', [{ range: model.getFullModelRange(), text: value }])
-    ed.pushUndoStop()
+    replaceText(ed, model, value)
     ed.setPosition(model.getPositionAt(at))
     refocus()
   }, [value])

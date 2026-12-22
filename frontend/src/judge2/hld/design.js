@@ -3,31 +3,15 @@
 // It reads the canvas document and the catalog only; nothing of the old judge (21-JUDGE-REWRITE.md section 8) and nothing positional: moving or relabelling a
 // part never changes the judged input (the server's drawing hash covers the same content).
 
-// Why a table of two kinds and not a lookup in the judge's capacity file: the page must not load the 176 KB table to draw a card. These are the two kinds the judge
-// calls `route: code` (a request ends in their code, so only they have a Serves list) and the five it calls `route: front` (a request passes through them to a
-// server). test/unit/hld-design.test.mjs compares both lists with the API's capacity.yaml, so a change there fails the build instead of drifting here.
-export const CODE_BLOCKS = Object.freeze(['server', 'function'])
-export const FRONT_BLOCKS = Object.freeze(['dns', 'waf', 'load-balancer', 'api-gateway', 'cdn'])
+// Both screens read these two tables, so they live outside either; re-exported for the HLD's own users
+import { CODE_BLOCKS, SIZE_PROPS } from '../sizes.js'
 
-// Why this table: the canvas names a part's settings by what the part does ("instances"), the judge names the sizes it counts ("copies", "nodes", "shards",
-// "replicas"). Each row says which setting of which block is which size, and only sizes the kind really reads are listed, because the judge warns about a size
-// that has no effect. The component list carries every setting named here (since api #146 also a load balancer's `nodes`, and a CDN's and a function's `copies`), so a
-// part always has its size, from the reader's setting or the setting's default; a setting a catalog does not have (an older list) gives no size and the judge reads 1.
-export const SIZE_PROPS = Object.freeze({
-  server: { instances: 'copies' },
-  worker: { instances: 'copies' },
-  function: { copies: 'copies' },
-  cdn: { copies: 'copies' },
-  'load-balancer': { nodes: 'nodes' },
-  'realtime-gateway': { instances: 'nodes' },
-  'sql-database': { shards: 'shards', replicas: 'replicas' },
-  'document-database': { shards: 'shards', replicas: 'replicas' },
-  'key-value-store': { partitions: 'shards' },
-  'wide-column-database': { nodes: 'shards' },
-  'event-stream': { partitions: 'shards' },
-  'search-engine': { nodes: 'shards', replicas: 'replicas' },
-  cache: { nodes: 'nodes' },
-})
+export { CODE_BLOCKS, SIZE_PROPS }
+
+// Why a table of two kinds and not a lookup in the judge's capacity file: the page must not load the 176 KB table to draw a card. These are the two kinds the judge
+// calls `route: code` (a request ends in their code, so only they have a Serves list; ../sizes.js) and the five it calls `route: front` (a request passes through
+// them to a server). test/unit/hld-design.test.mjs compares both lists with the API's capacity.yaml, so a change there fails the build instead of drifting here.
+export const FRONT_BLOCKS = Object.freeze(['dns', 'waf', 'load-balancer', 'api-gateway', 'cdn'])
 
 // Why 1 shard is left out for these two: a database in one piece is what the judge reads when the size is missing, so a drawing saved before shards counted keeps the
 // same judged input (and the server's drawing hash) as before.

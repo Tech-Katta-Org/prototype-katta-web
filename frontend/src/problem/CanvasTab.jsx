@@ -355,6 +355,12 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
         <div className="canvas-meta muted small">
           <span><span className={partsCap !== null && drawn > partsCap ? 'error' : undefined} data-testid="part-count">{drawn}/{partsCap ?? ops.LIMITS.nodes} parts</span> · {doc.edges.length}/{ops.LIMITS.edges} arrows · {doc.groups.length}/{ops.LIMITS.groups} groups</span>
           {notice && <span className="error small" role="alert">{notice}</span>}
+          {/* what the Connect tool is waiting for: the button alone did not say what to press */}
+          {tool === 'connect' && (
+            <span className="connect-how small" role="status" data-testid="connect-how">
+              {conn.current.from ? `Now press the part that ${names.get(conn.current.from) || 'this part'} calls (press it again to cancel).` : 'Press the part that calls, then the part it calls.'}
+            </span>
+          )}
           {/* what an assisted add or pattern did (D2, D3, D5), with its Undo, so nothing is drawn behind the reader's back */}
           {assistNote && (
             <span className="assist-note small" role="status" data-testid="assist-note">
@@ -362,7 +368,7 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
               <button type="button" className="btn ghost sm" onClick={undoAssist} title={assistNote.arrows ? 'Remove the arrows drawn for you (the part stays)' : 'Undo this change'}>Undo</button>
             </span>
           )}
-          <span className="hint">{flat ? 'Drag a component in · drag from a dot on a part to connect · Delete removes' : 'Drag a component in · drag from a dot on a part to connect · right-drag to orbit · Delete removes'}</span>
+          {tool !== 'connect' && <span className="hint">{flat ? 'Drag a component in · drag from a dot on a part to connect · Delete removes' : 'Drag a component in · drag from a dot on a part to connect · right-drag to orbit · Delete removes'}</span>}
         </div>
         {/* the settings float over the drawing only (not the run results below it), so a long issue is never covered */}
         <div className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onStagePointerDown} onDrop={(e) => e.currentTarget.focus({ preventScroll: true })} aria-label="Canvas" ref={stageRef}>

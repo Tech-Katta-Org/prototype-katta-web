@@ -73,3 +73,25 @@ test('the Submit tab says a refusal before the press, and a removable file has a
   assert.match(list({ onDelete: () => {} }), /<button type="button"[^>]*aria-label="Delete a\.py"/)
   assert.doesNotMatch(list({}), /Delete/)
 })
+
+// Why (first-user test): the headline did not say what failed, failed tests were below passed ones, hidden titles led nowhere, and a test id was shown
+test('a result names the failed tests, shows them first, and leads each hidden title to its rule', async () => {
+  const { LldResult } = await server.ssrLoadModule('/src/judge2/lld/LldResult.jsx')
+  const hidden = (id, title, status) => ({ id, title, visibility: 'hidden', status })
+  const result = {
+    verdict: 'Wrong Answer', stage: 'behaviour', errors: [], endpoints: {}, parts: {},
+    results: [
+      { id: 'L-S-x-01', title: 'A seat can be held', visibility: 'visible', status: 'pass', stage: 'behaviour' },
+      { id: 'L-S-x-02', title: 'A held seat shows', visibility: 'visible', status: 'fail', stage: 'behaviour', details: { reason: 'no', source: 'set-up of L-S-x-01' } },
+      hidden('L-G05', 'Every copy gives the same answers', 'fail'),
+      hidden('L-S-x-09', 'Two people, one seat', 'fail'),
+    ],
+  }
+  const html = renderToStaticMarkup(createElement(LldResult, { result, submitted: true, names: new Map(), canOpen: () => true, onOpen: () => {}, demands: [{ tests: ['L-G05'], text: 'Give the same answers from every copy.' }], titles: new Map([['L-S-x-01', 'A seat can be held']]) }))
+  assert.match(html, /Failed: A held seat shows, Every copy gives the same answers, Two people, one seat\./)
+  assert.ok(html.indexOf('A held seat shows') < html.indexOf('>Visible tests<'), 'failed tests come first')
+  assert.match(html, /Give the same answers from every copy\./)
+  assert.match(html, /own rules/)
+  assert.match(html, /come from the test (&quot;|")A seat can be held/)
+  assert.doesNotMatch(html, /L-S-x-01/)
+})

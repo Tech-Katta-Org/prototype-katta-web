@@ -25,3 +25,12 @@ export const mergeSolved = (ticks, passed) => {
   for (const [slug, at] of Object.entries(passed)) out[slug] = { ...(out[slug] || {}), status: 'solved', at: (out[slug] && out[slug].at) || at }
   return out
 }
+
+// The word on a problem's progress chip. Why the judges first: a Solved problem said "Attempted", and a hand-set "Solved" could say what no Submit had.
+// `judged`: a judge's pass says it, so the chip has no menu. `tick`: the stored hand mark, shown only where no judge has passed anything
+export const badgeOf = ({ solved, hld, accepted, assisted, tick }) => {
+  if (solved) return { text: 'Solved', tone: 'badge-solved', judged: true }
+  if (accepted) return assisted ? { text: 'Solved with solution (old judge)', tone: 'badge-assisted', judged: false } : { text: 'Accepted (old judge)', tone: 'badge-solved', judged: false }
+  if (hld) return { text: 'HLD passed', tone: 'badge-attempted', judged: true }
+  return { text: tick === 'solved' ? 'Solved' : tick === 'attempted' ? 'Attempted' : 'Not started', tone: tick ? `badge-${tick}` : '', judged: false }
+}

@@ -22,7 +22,7 @@ import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
 import { Panel } from './Panel.jsx'
-import { hldDone } from './submit.js'
+import { badgeOf, hldDone } from './submit.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
 import { kitDoc, roleTitles, runReady, shouldSeed, startOverNote } from './kit.js'
@@ -31,7 +31,8 @@ import { clearSnapshot } from './solution.js'
 import { useLayout } from './useLayout.js'
 import { useWorkspace } from './useWorkspace.js'
 import { HldDescription } from '../judge2/hld/HldDescription.jsx'
-import { HldResultTab, HldRunPane, HldSubmissionsTab } from '../judge2/hld/HldPanes.jsx'
+import { HldResultTab, HldRunPane } from '../judge2/hld/HldPanes.jsx'
+import { SubmissionsTab } from '../judge2/SubmissionsTab.jsx'
 import { HldCostMeter, useHldCost } from '../judge2/hld/HldCostMeter.jsx'
 import { callerFile } from '../judge2/hld/describe.js'
 import { loadHldProblem } from '../judge2/hld/load.js'
@@ -51,11 +52,8 @@ const NOOP = () => {}
 const NO_RUN = Object.freeze({ phase: 'idle' })
 // Why: until the description loads there is no Serves list, and without this the part card would offer the old code and mock tabs instead
 const NO_SERVES = Object.freeze({ applies: () => false })
-const STATUS_LABEL = { attempted: 'Attempted', solved: 'Solved' }
-// a stored Accepted wins over the hand tick in the badge's word (FRONTEND.md 7.3: "Accepted shown everywhere"); every stored one is the old judge's, and says so
-
-// The badge with its menu (Attempted / Solved / clear). The status comes from the one-problem progress route, and the
-// shared progress copy is updated too so the lists tick without a refetch.
+// The progress chip (submit.js badgeOf): what the judges passed; before any pass, the hand mark with its menu (Attempted / clear). That mark comes from the
+// one-problem progress route, and the shared progress copy is updated too so the lists tick without a refetch.
 const ProgressBadge = ({ slug, refreshKey }) => {
   const { user } = useAuth()
   const { progress, setLocal } = useProgress()
@@ -113,7 +111,8 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   }, [slug, user, refreshKey])
 
   if (!user) return <span className="badge muted" title="Sign in to track progress">Not tracked</span>
-  const accepted = Boolean(progress.accepted[slug])
+  const badge = badgeOf({ solved: Boolean(progress.lldPassed[slug]), hld: Boolean(progress.hldPassed[slug]), accepted: Boolean(progress.accepted[slug]), assisted, tick: status })
+  if (badge.judged) return <span className={`badge ${badge.tone}`} data-testid="progress-badge">{badge.text}</span>
 
   const choose = async (next) => {
     setOpen(false)
@@ -133,13 +132,12 @@ const ProgressBadge = ({ slug, refreshKey }) => {
   }
   return (
     <span className="menu-wrap" ref={wrap}>
-      <button className={`badge ${accepted ? (assisted ? 'badge-assisted' : 'badge-solved') : status ? `badge-${status}` : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-        {accepted ? (assisted ? 'Solved with solution (old judge)' : 'Accepted (old judge)') : STATUS_LABEL[status] || 'Not started'} ▾
+      <button className={`badge ${badge.tone}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} data-testid="progress-badge">
+        {badge.text} ▾
       </button>
       {open && (
         <div className="menu" role="menu">
           <button role="menuitem" onClick={() => choose('attempted')}>Attempted</button>
-          <button role="menuitem" onClick={() => choose('solved')}>Solved</button>
           <button role="menuitem" onClick={() => choose(null)}>Clear</button>
         </div>
       )}
@@ -211,7 +209,7 @@ const Fold = ({ title, children }) => (
   </details>
 )
 
-// Result is where Submit shows its progress and verdict (FRONTEND.md 7.3); Submissions says what the newest one was (7.4).
+// Result is where Submit shows its progress and verdict (FRONTEND.md 7.3); Submissions lists the past ones of both judges (7.4).
 // Why no Solution tab: the stored solutions were calibrated on the old judge only, so copying one would hand the reader a design this judge never checked
 const LEFT_TABS = [
   { id: 'description', label: 'Description' },
@@ -241,6 +239,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const hldQ = useAsync(() => loadHldProblem(slug), [slug])
   // Why the slug check: for a moment after moving to another problem the last answer is still the old problem's
   const spec = hldQ.data && hldQ.data.slug === slug ? hldQ.data : null
+  // What the code tests ask of every design, for the description: from the code part's public data, loaded apart from the judge. A problem with no code
+  // part has none, and a failed load leaves the description as it was
+  const demandsQ = useAsync(() => loadLldData(slug).then((d) => ({ slug, list: d?.demands ?? null })), [slug])
+  const demands = demandsQ.data?.slug === slug ? demandsQ.data.list : null
   // Why made once: the kit, the roles and the Client card read it on every render. Null until loaded, so the starting canvas is never laid from half a description
   const judge = useMemo(() => (spec ? callerFile(spec) : null), [spec])
   // ---- the problem kit (K1): one Client per caller, already set to its role, is the starting design ----
@@ -365,6 +367,14 @@ const ProblemBody = ({ slug, data, catalog }) => {
     const s = hld.submit
     if (s.phase === 'done' && s.submission?.passed) rememberPassed(window.localStorage, slug, userId, { hash: drawingHash(JSON.parse(s.sent)), submissionId: s.submission.id })
   }, [hld.submit]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Why "Go for LLD" is locked for the drawing on screen, or '' (gate.js): it looked open after a passed drawing was edited. Only said when this
+  // browser saw a pass; a press still asks the server, and the passed drawing put back opens it again. After the effect above, so a new pass is known
+  const [locked, setLocked] = useState('')
+  useEffect(() => {
+    const { latest, design } = hld
+    const known = ws.signedIn && design && latest.state === 'ready' && latest.hldDone
+    setLocked((known && designNote({ drawing: design, passed: readPassed(window.localStorage, slug, userId), submission: latest.submission })) || '')
+  }, [hld.design, hld.latest, hld.submit, ws.signedIn, slug, userId]) // eslint-disable-line react-hooks/exhaustive-deps
   // "Go for LLD". The server says whether this drawing passed Submit for HLD (gate.js), so a pass on another device counts and an old one does not.
   // Signed out, and for a problem with no code part yet, useHld says why. Why one at a time: each tap would ask the server again
   const going = useRef(false)
@@ -523,7 +533,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <p className="chips">
           <DifficultyChip difficulty={problem.difficulty} />
         </p>
-        <HldDescription spec={spec} error={hldQ.error} onRetry={hldQ.retry} />
+        <HldDescription spec={spec} error={hldQ.error} onRetry={hldQ.retry} demands={demands} />
         {problem.topics.length > 0 && (
           <Fold title="Topics">
             <TopicChips topics={problem.topics} />
@@ -558,7 +568,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <HldResultTab hld={hld} signedIn={ws.signedIn} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={focusPart} judged={spec?.judged} />
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
-        <HldSubmissionsTab hld={hld} signedIn={ws.signedIn} />
+        <SubmissionsTab slug={slug} signedIn={ws.signedIn} userId={userId} open={leftTab === 'submissions' && !codeOpen} stamp={hld.latest.submission?.id} />
       </div>
       {/* the footer stays in view under every tab: progress, share and whether the work is safe */}
       <div className="panel-foot">
@@ -601,7 +611,8 @@ const ProblemBody = ({ slug, data, catalog }) => {
           },
           // Why never blocked: an empty handler may still be submitted; its tests then fail with their reason
           blocked: () => false,
-          note: codeNote || (codeOpen ? '' : hld.note),
+          locked,
+          note: codeNote || (codeOpen ? '' : hld.note || (locked && `Go for LLD is locked. ${locked}.`)),
         }}
       />
 
@@ -664,9 +675,13 @@ const ProblemBody = ({ slug, data, catalog }) => {
             setFiles={ws.setFiles}
             status={{ state: ws.status.state, message: ws.status.message }}
             ready={ws.phase === 'ready'}
-            description={<HldDescription spec={spec} error={hldQ.error} onRetry={hldQ.retry} />}
+            description={<HldDescription spec={spec} error={hldQ.error} onRetry={hldQ.retry} demands={demands} />}
             actions={codeActions}
             onState={setCodeState}
+            onShowPart={(id) => {
+              setOnCode(false)
+              focusPart({ type: 'node', id })
+            }}
           />
         </Suspense>
       )}

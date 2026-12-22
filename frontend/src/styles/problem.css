@@ -232,6 +232,8 @@
 .canvas-meta { display: flex; align-items: center; gap: 0.75rem; padding: 0.1875rem 0.625rem; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
 .canvas-meta .hint { margin-left: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @container (max-width: 40rem) { .canvas-meta .hint { display: none; } }
+/* a note or an instruction must be read whole, so the line wraps for it instead of cutting it off */
+.canvas-meta:has(.assist-note, .connect-how) { flex-wrap: wrap; white-space: normal; }
 .canvas-toolbar .grow { flex: 1; }
 .canvas-toolbar { gap: 0.5rem; }
 .canvas-toolbar .icon-btn.sm { border-color: transparent; }
@@ -403,6 +405,8 @@
 .lld-count { margin-left: 0.375rem; padding: 0 0.375rem; border: 1px solid currentColor; border-radius: 62.5rem; font-size: 0.6875rem; }
 .lld-count.error { color: var(--alert); }
 .lld-count.warn { color: var(--warn); }
+/* errors from before the last edit: not red, as they may be fixed already */
+.lld-count.old { color: var(--ink-3); border-style: dashed; }
 .lld-errors { list-style: none; margin: 0; padding: 0; }
 .lld-error { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.75rem; width: 100%; padding: 0.375rem 0.25rem; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
 .lld-error:hover { background: var(--sunken); }
@@ -503,6 +507,20 @@
 .lld2-head { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.375rem 0.75rem; background: var(--sunken); border-bottom: 1px solid var(--line); }
 .lld2-name { font-weight: 600; overflow-wrap: anywhere; }
 .lld2-facts { flex: 1 1 12rem; }
+/* the part's settings from the design, above its file: locked, muted like a comment. Why a capped height: a server with many settings must not push the code away */
+.lld2-settings { flex: none; border-bottom: 1px solid var(--line); background: var(--sunken); font-size: 0.8125rem; }
+.lld2-settings summary { cursor: pointer; padding: 0.25rem 0.75rem; overflow-wrap: anywhere; }
+.lld2-settings-word { font-weight: 600; }
+.lld2-settings-body { max-height: 11rem; overflow: auto; padding: 0 0.75rem 0.25rem; }
+.lld2-settings pre { margin: 0 0 0.25rem; padding: 0; border: 0; background: none; font-family: var(--mono); font-size: 0.75rem; line-height: 1.5; color: var(--ink-3); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.lld2-settings p { margin: 0; }
+.lld2-settings .link { border: 0; background: none; padding: 0; color: var(--accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }
+.lld2-differs { flex: none; margin: 0; padding: 0.25rem 0.75rem; color: var(--warn); border-bottom: 1px solid var(--line); }
+.lld2-offers { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; padding: 0.25rem 0.75rem; border-bottom: 1px solid var(--line); }
+/* "Every design must also..." on the Submit tab */
+.lld2-demands { margin: 0.25rem 0.75rem; }
+.lld2-demands summary { cursor: pointer; font-weight: 600; }
+.lld2-demands ul { margin: 0.25rem 0; padding-left: 1.25rem; }
 .lld2-result code { font-size: 0.8125rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .lld2-result summary { cursor: pointer; overflow-wrap: anywhere; }
 .lld2-result p { margin: 0.25rem 0; }
@@ -533,6 +551,8 @@
   .lld-strip-btn { flex-direction: row; gap: 0.375rem; min-height: 2.5rem; padding: 0 0.75rem; font-size: 0.8125rem; }
   .lld-side { position: absolute; z-index: 41; top: 0; bottom: 0; left: 0; width: min(22rem, 88%); max-width: none; border-right: 1px solid var(--line-2); box-shadow: var(--shadow-lg); }
   .lld-panel-body { position: absolute; z-index: 6; bottom: 100%; left: 0; right: 0; height: min(55vh, 24rem); max-height: none; background: var(--card); box-shadow: 0 -0.5rem 1.5rem rgba(0, 0, 0, 0.18); }
+  /* nothing to show yet: a short strip in the page's flow, so the editor keeps the room */
+  .lld-panel-body.is-empty { position: static; height: auto; max-height: 5rem; box-shadow: none; }
 }
 
 /* the colours of the syntax classes (@lezer/highlight's classHighlighter) follow the theme through the tokens, so dark needs no second set */
@@ -649,3 +669,15 @@
 .result .t-skip { color: var(--ink-3); }
 .serves { border: 0; margin: 0; padding: 0; }
 .serves .field { margin: 0.375rem 0; }
+
+/* past Submits (judge2/SubmissionsTab.jsx) */
+.submissions { list-style: none; margin: 0; padding: 0; }
+.submissions li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.submissions p { margin: 0; }
+/* "Go for LLD" for a drawing changed since it passed: looks shut, still answers a press (the server decides) */
+.go-lld.locked { opacity: 0.55; border-style: dashed; }
+/* on a phone the offers stay one line, so the editor keeps its height */
+@media (max-width: 768px) {
+  .lld2-offers { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+  .lld2-offers > * { flex: none; }
+}

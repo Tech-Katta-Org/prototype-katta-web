@@ -113,7 +113,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
         </button>
         {/* Why `always` for the new HLD judge: Go for LLD is shown from the start and answers "Finish the HLD first" itself (21 section 1, D2), so it is never greyed out */}
         {lld && lld.screen === 'hld' && (
-          <button type="button" className="btn sm go-lld" onClick={lld.onGo} disabled={!lld.always && !canRun}>
+          <button type="button" className={`btn sm go-lld${lld.locked ? ' locked' : ''}`} onClick={lld.onGo} disabled={!lld.always && !canRun} title={lld.locked || undefined}>
             Go for LLD
             <Icon name="next" size={14} />
           </button>
