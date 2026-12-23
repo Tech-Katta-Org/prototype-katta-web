@@ -134,6 +134,10 @@ const appFile = ({ stem, outgoing, cloud }) => {
 
 const yaml = (stem, first, lines) => `# ${stem}.yaml: ${first}\n${lines.join('\n')}\n`
 
+// Why its own head: `#` is no comment in SQL or CQL, so a table file headed by it would not build
+const TABLES = { 'sql-database': 'sql', 'wide-column-database': 'cql' }
+const cloudSettings = ({ stem, block, cloud: { settings } }) => (TABLES[block] ? `-- ${stem}.${TABLES[block]}: ${settings.about}\n${settings.lines.join('\n')}\n` : yaml(stem, settings.about, settings.lines))
+
 // How a settings file names a part it sends to. Why the queue's own name: a queue is looked up by it, and a part with a second queue has no other
 const targetName = (p) => (p.block === 'queue' ? p.name : p.stem)
 
@@ -220,6 +224,6 @@ const KINDS = {
 // cloud (drawingNotes(..).start(stem), absent without the notes), props (the part's settings in the drawing) }
 export const templateOf = (ctx) => {
   if (ctx.cloud?.app) return appFile(ctx)
-  if (ctx.cloud?.settings) return yaml(ctx.stem, ctx.cloud.settings.about, ctx.cloud.settings.lines)
+  if (ctx.cloud?.settings) return cloudSettings(ctx)
   return KINDS[ctx.block](ctx)
 }
