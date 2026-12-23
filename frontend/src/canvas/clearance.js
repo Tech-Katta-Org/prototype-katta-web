@@ -55,12 +55,14 @@ export const fitMove = (box, area, stage, margin) => {
 }
 
 // How much smaller the picture may get to keep every part in sight beside an opening card. Why a limit: past this the names on the parts are too small to read,
-// so only the selected part is kept clear then
-export const MAX_SHRINK = 1.6
+// so only the selected part is kept clear then. Why 2.5: a settings panel takes about half of a laptop's canvas, so a design that filled it needs about 2
+export const MAX_SHRINK = 2.5
 
 // The move that keeps the whole drawing beside the card (as fitMove), or null when it is all in sight already or could only fit by shrinking too far. Why:
 // opening a part's panel moved that one part clear and pushed others off the other edge
 export const keepAllMove = (box, covered, stage, margin) => {
+  // Why first: a card that hides nothing must not move a picture the reader has placed
+  if (!covered || box.x1 <= covered.x || box.x0 >= covered.x + covered.w || box.y1 <= covered.y || box.y0 >= covered.y + covered.h) return null
   const move = fitMove(box, freeArea(covered, stage), stage, margin)
   return move && move.factor <= MAX_SHRINK ? move : null
 }

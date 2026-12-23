@@ -82,6 +82,26 @@ export const addNode = (doc, component, pos) => {
 // is bounded so a canvas packed with 200 parts still answers (it then falls back to `around`).
 const CELL_X = 8
 const CELL_Z = 5
+// half a part's size plus a little, so an arrow that only grazes a new part's edge still counts
+const HALF_X = 3.5
+const HALF_Z = 2
+// whether the line from a to b passes through a part placed at (x, z): the line is cut to the part's span across, then down
+const crosses = ([ax, az], [bx, bz], x, z) => {
+  let from = 0
+  let to = 1
+  for (const [a, d, mid, half] of [[ax, bx - ax, x, HALF_X], [az, bz - az, z, HALF_Z]]) {
+    if (d === 0) {
+      if (Math.abs(a - mid) >= half) return false
+      continue
+    }
+    const near = (mid - half - a) / d
+    const far = (mid + half - a) / d
+    from = Math.max(from, Math.min(near, far))
+    to = Math.min(to, Math.max(near, far))
+  }
+  return from < to
+}
+
 export const freeSpot = (doc, around = [0, 0]) => {
   const free = (x, z) => doc.nodes.every((n) => Math.abs(n.pos[0] - x) >= CELL_X || Math.abs(n.pos[2] - z) >= CELL_Z)
   const cx = Math.round(around[0] / CELL_X) * CELL_X
@@ -91,7 +111,17 @@ export const freeSpot = (doc, around = [0, 0]) => {
   for (let i = -ring; i <= ring; i += 1) for (let j = -ring; j <= ring; j += 1) cells.push([cx + i * CELL_X, cz + j * CELL_Z, i * i + j * j])
   // nearest first; ties keep the grid's own order, so the result is the same every time
   cells.sort((a, b) => a[2] - b[2])
-  const hit = cells.find(([x, z]) => free(x, z))
+  // Why both shapes: the flat view draws an arrow straight, the 3D view across then down, and a part on either reads as wired into it
+  const at = new Map(doc.nodes.map((n) => [n.id, [n.pos[0], n.pos[2]]]))
+  const lines = doc.edges.flatMap((e) => {
+    const a = at.get(e.from)
+    const b = at.get(e.to)
+    if (!a || !b) return []
+    const corner = [b[0], a[1]]
+    return [[a, b], [a, corner], [corner, b]]
+  })
+  // Why a second choice: on a canvas full of arrows, a part on one is still better than a part on a part
+  const hit = cells.find(([x, z]) => free(x, z) && !lines.some(([a, b]) => crosses(a, b, x, z))) ?? cells.find(([x, z]) => free(x, z))
   return hit ? [snap(hit[0]), snap(hit[1])] : [snap(around[0]), snap(around[1])]
 }
 

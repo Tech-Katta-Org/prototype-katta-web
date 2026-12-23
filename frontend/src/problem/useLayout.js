@@ -55,7 +55,8 @@ export const useLayout = () => {
   // Esc leaves full size (spec 4.1). Only while a panel is full, so Esc keeps its other jobs (closing the drawer, a card) the rest of the time.
   useEffect(() => {
     if (!full) return undefined
-    const onKey = (e) => e.key === 'Escape' && setFull(null)
+    // Why the check: the canvas uses the first Esc to close its panel or drop its selection, and only the next one leaves full size
+    const onKey = (e) => e.key === 'Escape' && !e.defaultPrevented && setFull(null)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [full])

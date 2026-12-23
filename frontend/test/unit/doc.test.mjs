@@ -41,6 +41,15 @@ test('freeSpot gives each part added without a pointer its own cell, nearest the
   assert.deepEqual(d.freeSpot(d.emptyDoc(), [40, 25]), [40, 25])
 })
 
+// Why (first-user test): a part added from the list landed on an arrow and read as wired into it
+test('freeSpot keeps a new part off the arrows, straight or bent', () => {
+  const nodes = [{ id: 'n1', component: 'client', pos: [-16, 0, 0] }, { id: 'n2', component: 'client', pos: [16, 0, 10] }]
+  const doc = { ...d.emptyDoc(), nodes, edges: [{ from: 'n1', to: 'n2' }] }
+  // (0, 5) is on the straight line, (0, 0) on the bent one; neither is on a part
+  for (const around of [[0, 5], [0, 0]]) assert.notDeepEqual(d.freeSpot(doc, around), around)
+  assert.deepEqual(d.freeSpot({ ...doc, edges: [] }, [0, 5]), [0, 5])
+})
+
 test('freeSpot falls back to the camera when no cell is free, so a packed canvas still answers', () => {
   let doc = d.emptyDoc()
   const nodes = []
