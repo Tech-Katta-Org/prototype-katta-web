@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { filesFingerprint, LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
 import { planLoad } from '../../src/autosave.js'
-import { deleteFile, deleteQuestion, ensureFiles, followDrawing, judgeInput, planFiles, readOnlyFile, saveProblem, sizeLine, startingTexts, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
+import { deleteFile, deleteQuestion, ensureFiles, followDrawing, genericShapes, judgeInput, planFiles, readOnlyFile, saveProblem, sizeLine, startingTexts, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
+import { startingFile } from '../../src/judge2/lld/notes.js'
 import { fromProblemLine, headerOf, limitLine } from '../../src/judge2/lld/header.js'
 import { codeIds, displayName } from '../../src/judge2/lld/paths.js'
 import { addNode, keepIds } from '../../src/canvas/doc.js'
@@ -342,4 +343,21 @@ test('the settings strip leaves the rate of the problem\'s service to its file',
   const strip = (p) => headerOf({ part: p, plan, doc, drawing: outDrawing, catalog }).other
   assert.deepEqual(strip(plan.parts[1]), ['Rate limit: set by the problem, see the file'])
   assert.match(strip({ ...plan.parts[1], fixed: undefined })[0], /: none /)
+})
+
+// Why: what keeps a cloud part generic is code the reader wrote without the library; a made-up cloud shows the rule names none
+test('a cloud part keeps the generic shape only while edited code next to it, or its own, lacks the import', () => {
+  const part = (id, block, component) => ({ node: { id, component }, block, path: `${id}.x` })
+  const parts = [part('api', 'server', 'server'), part('box', 'queue', 'acme.queue'), part('fn', 'function', 'acme.fn'), part('db', 'sql-database', 'server')]
+  const arrows = [{ from: 'api', to: 'box' }, { from: 'box', to: 'fn' }, { from: 'api', to: 'db' }]
+  const libraryOf = (c) => (c.startsWith('acme.') ? 'katta.acme' : null)
+  const kept = (api, fn = startingFile(['n'], 'x = 1', 'py')) => [...genericShapes(parts, arrows, { 'api.x': api, 'fn.x': fn, 'box.x': 'mine', 'db.x': 'mine' }, libraryOf)].sort()
+  assert.deepEqual(kept(startingFile(['n'], 'x = 1', 'py')), [])
+  // a note naming the library is a comment, not an import
+  assert.deepEqual(kept('# from katta.acme import Q\nfrom katta import queue\n'), ['box'])
+  for (const line of ['from katta.acme import Q', 'from katta.acme.sub import Q', 'import katta.acme', 'from katta import http, acme']) assert.deepEqual(kept(`${line}\n`), [], line)
+  assert.deepEqual(kept('from katta.acmex import Q\n'), ['box'])
+  // the function's own plain handler keeps it generic, and the queue that feeds it
+  assert.deepEqual(kept('from katta.acme import Q\n', 'def handler(event): pass\n'), ['box', 'fn'])
+  assert.equal(genericShapes(parts, arrows, { 'api.x': 'mine' }, undefined).size, 0)
 })

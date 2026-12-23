@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
-import { BLOCKS, ensureFiles, judgeInput, planFiles } from '../../src/judge2/lld/model.js'
+import { BLOCKS, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
 import { parsePath } from '../../src/judge2/lld/paths.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
@@ -87,8 +87,9 @@ test('a reference solution pasted into the files of its drawing is Accepted', { 
 
 // ---- parts drawn as Azure services -------------------------------------------------------------------------------
 
-// The reader's files and the judge's input of a drawing with real component ids, the notes included, as the page makes them
-const cloudBuild = async (list, arrows) => {
+// The reader's files and the judge's input of a drawing with real component ids, the notes included, as the page makes them. `saved` is a workspace made
+// earlier: it follows the drawing, as when the reader comes back to the code
+const cloudBuild = async (list, arrows, saved = empty) => {
   const notes = (await load('lld-page.js')).drawingNotes
   const { components } = JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8'))
   const blocks = new Map(components.map((c) => [c.id, c.block || c.id]))
@@ -99,11 +100,26 @@ const cloudBuild = async (list, arrows) => {
     parts: parts.map(([id, kind, , serves]) => (kind === 'client' ? { id, kind, caller: id === 'n1' ? 'customer' : 'marketing' } : { id, kind, ...(serves ? { serves } : {}), ...(block(kind) === 'event-stream' ? { sizes: { shards: 2 } } : {}) })),
     arrows: arrows.map(([from, to]) => ({ from, to })),
   }
-  const files = ensureFiles(empty, { nodes }, block, drawing, data.problem, notes)
-  const input = () => judgeInput(planFiles({ nodes }, block, files), drawing, files)
-  const file = (name) => Object.keys(files.files).find((p) => p.endsWith(`/${name}`))
-  return { files, input, file, text: (name) => files.files[file(name)] }
+  const made = { files: ensureFiles(saved, { nodes }, block, drawing, data.problem, notes) }
+  made.follow = () => { made.files = followDrawing(made.files, { nodes }, block, drawing, data.problem, notes) }
+  made.input = () => judgeInput(planFiles({ nodes }, block, made.files), drawing, made.files)
+  made.starting = () => startingTexts(planFiles({ nodes }, block, made.files).parts, drawing, data.problem, notes, made.files.files)
+  made.file = (name) => Object.keys(made.files.files).find((p) => p.endsWith(`/${name}`))
+  made.text = (name) => made.files.files[made.file(name)]
+  made.follow()
+  return made
 }
+
+// Why written into the files: the starting lines must work as they are, with only the reader's code added
+const fill = (made, name, at, body) => {
+  const before = made.text(name)
+  const out = before.replace(at, body)
+  assert.notEqual(out, before, `${name}: ${at}`)
+  made.files = { ...made.files, files: { ...made.files.files, [made.file(name)]: out } }
+}
+const lines = (list) => `$1${list.map((l) => `    ${l}`).join('\n')}`
+// One request at the design as it is now, with the problem's first caller of the endpoint
+const send = (made, method, at, body) => judge.sendBrowser({ data, canvas: made.input().canvas, files: made.input().files, runtime, endpoint: `${method} ${at}`, send: { method, path: at.replace('{code}', 'abcd'), caller: data.problem.endpoints.find((e) => e.method === method && e.path === at).called_by[0], ...(body ? { body } : {}) } })
 
 const AZURE = [
   ['n3', 'azure.app-service', 'Link API', EPS], ['n4', 'azure.blob-storage', 'Images'], ['n5', 'azure.table-storage', 'Link counts'],
@@ -143,27 +159,20 @@ test('the starting files of every Azure service build, run and call their part',
   assert.equal(result.verdict, 'Incomplete')
   assert.deepEqual(result.notWritten, EPS)
 
-  // Why written into the files: the starting lines must work as they are, with only the reader's calls added
-  const fill = (name, at, body) => {
-    const before = made.text(name)
-    const out = before.replace(at, body)
-    assert.notEqual(out, before, `${name}: ${at}`)
-    made.files.files[made.file(name)] = out
-  }
-  fill('link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, `$1${[
+  // only the reader's calls are added to the starting lines
+  fill(made, 'link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, lines([
     'images.upload_blob("a1.txt", b"x", overwrite=True)', 'link_counts.upsert_entity({"PartitionKey": "a", "RowKey": "1"})',
     'click_jobs.send_message("hi")', 'mail_jobs.send_message("hi")', 'bus_jobs.send_messages(ServiceBusMessage("hi"))', 'bus_orders.send_messages(ServiceBusMessage("hi"))',
     'click_log.send_event(EventData("hi"))', 'audit_log.send_event(EventData("hi"))',
     'link_news.send(EventGridEvent(subject="s", event_type="t", data={}, data_version="1.0"))',
     'link_docs.upsert_item({"id": "a1"})', 'link_index.upload_documents([{"id": "a1", "name": "x"}])', 'return {"code": "abcd", "short_url": "x"}',
-  ].map((l) => `    ${l}`).join('\n')}`)
-  for (const name of ['clicks.py', 'bus_reader.py', 'log_reader.py']) fill(name, '    pass', '    print("got", type(msg).__name__)')
+  ]))
+  for (const name of ['clicks.py', 'bus_reader.py', 'log_reader.py']) fill(made, name, '    pass', '    print("got", type(msg).__name__)')
   made.files.files[made.file('handlers.py')] = made.text('handlers.py').replace(/^def (on_\w+)(.*)\n {4}pass$/gm, (all, name, rest) => `def ${name}${rest}\n    print("ran ${name}")`)
-  const send = (method, at, body) => judge.sendBrowser({ data, canvas: made.input().canvas, files: made.input().files, runtime, endpoint: `${method} ${at}`, send: { method, path: at.replace('{code}', 'abcd'), caller: data.problem.endpoints.find((e) => e.method === method && e.path === at).called_by[0], ...(body ? { body } : {}) } })
-  const first = await send('POST', '/links', { url: 'https://example.com/a' })
+  const first = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
   assert.equal(first.ok, true, JSON.stringify(first.errors))
   assert.equal(first.trace.error, null, JSON.stringify(first.trace.error))
-  const later = await send('GET', '/links/{code}')
+  const later = await send(made, 'GET', '/links/{code}')
   const background = [...first.background, ...later.background]
   assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
   const said = background.flatMap((d) => d.logs || []).join('\n')
@@ -181,4 +190,54 @@ test('parts with no library start with katta\'s clients, on Azure and elsewhere'
   // a generic queue has no Azure trigger, so the function keeps the plain handler, which builds
   assert.match(made.text('consumer.py'), /def handler\(event, context=None\):/)
   assert.deepEqual((await run(made.input())).errors, [])
+})
+
+// Why: code written before the libraries opens its parts by katta's clients and their old names, and it must keep working though the reader touched nothing
+test('old generic code on Azure parts keeps building and running; the cloud shape comes once that code imports the library', { skip: skipNoApi }, async () => {
+  const list = (table, queue, cosmos, functions) => [
+    ['n3', 'azure.app-service', 'Link API', EPS], ['n4', table, 'Link counts'], ['n5', queue, 'Click jobs'], ['n6', cosmos, 'Link docs'], ['n7', 'worker', 'Clicks'],
+    ['n8', functions, 'Nightly'], ['n9', 'scheduler', 'Clock'],
+  ]
+  const arrows = [['n1', 'n3'], ['n2', 'n3'], ['n3', 'n4'], ['n3', 'n5'], ['n3', 'n6'], ['n5', 'n7'], ['n9', 'n8']]
+  const old = await cloudBuild(list('key-value-store', 'queue', 'document-database', 'function'), arrows)
+  fill(old, 'link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, lines([
+    'link_counts.put_item(Item={"id": "a1", "n": 1})', 'link_counts.get_item(Key={"id": "a1"})["Item"]["n"]', 'click_jobs.send_message(MessageBody="hi")',
+    'link_docs.insert_one({"_id": "a1", "name": "x"})', 'return {"code": "abcd", "short_url": "x"}',
+  ]))
+  fill(old, 'clicks.py', '    pass', '    print(msg["Body"])')
+  fill(old, 'nightly.py', '    pass', '    print("ran")')
+
+  const drawn = list('azure.table-storage', 'azure.queue-storage', 'azure.cosmos-db', 'azure.functions')
+  const now = await cloudBuild(drawn, arrows, old.files)
+  // the old names and shapes stay, in the files and in the notes offered to the edited code
+  assert.deepEqual(now.files.files, old.files.files)
+  assert.match(now.starting().noteOf('n3').parts.link_counts.join('\n'), /link_counts = kv\("link_counts"\)/)
+  // the edited handler is not a function app, so no schedule starts firing it
+  assert.match(now.text('clock.yaml'), /^schedules: \{\}/m)
+  const result = await run(now.input())
+  assert.deepEqual(result.errors, [])
+  const sent = await send(now, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.trace.error, null, JSON.stringify(sent.trace.error))
+  // the worker's turn comes while a later request runs
+  const background = [...sent.background, ...(await send(now, 'GET', '/links/{code}')).background]
+  assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
+  assert.ok(background.flatMap((d) => d.logs || []).join('\n').includes('hi'))
+
+  // Why one file first: the queue's other code (the worker) still reads it the generic way, so only the table and the container change
+  fill(now, 'link_api.py', /^from katta import/m, 'from katta.azure import TableClient\nfrom katta import')
+  now.follow()
+  assert.match(now.text('link_counts.yaml'), /linkCounts:\n {4}partition_key: \{name: PartitionKey/)
+  assert.match(now.text('link_docs.yaml'), /partition_key: \/id/)
+  assert.match(now.text('click_jobs.yaml'), /^ {2}click_jobs:/m)
+  fill(now, 'clicks.py', 'def on_message', 'from katta.azure import QueueClient\n\n\ndef on_message')
+  now.follow()
+  assert.match(now.text('click_jobs.yaml'), /^ {2}click-jobs:/m)
+
+  // a workspace made now starts in the Azure shape
+  const fresh = await cloudBuild(drawn, arrows)
+  assert.match(fresh.text('link_counts.yaml'), /linkCounts:/)
+  assert.match(fresh.text('click_jobs.yaml'), /^ {2}click-jobs:/m)
+  assert.match(fresh.text('link_docs.yaml'), /partition_key: \/id/)
+  assert.match(fresh.text('link_api.py'), /^link_counts = TableClient\(/m)
+  assert.match(fresh.text('nightly.py'), /app = func\.FunctionApp\(/)
 })

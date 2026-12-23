@@ -119,12 +119,13 @@ const contextOf = (part, parts, byId, drawing, problem) => {
 }
 
 // The drawing in the words the notes need: every part with a name (a client keeps its id), what a call to it names and what it serves, and the arrows
-const noteGraph = (parts, drawing, problem) => {
+const noteGraph = (parts, drawing, problem, generic) => {
   const nameOf = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, p.stem]))
   const servesOf = new Map(drawing.parts.map((p) => [p.id, p.serves]))
   // `id`: the judge picks a worker's or function's feed by drawing part id (api notes.js)
-  // `component`: which cloud service the part is drawn as, so its note and starting file use that service's library
-  const list = parts.filter((p) => p.stem).map((p) => ({ id: p.node.id, stem: p.stem, block: p.block, component: p.node.component, name: innerName(p), serves: servesOf.get(p.node.id) || [] }))
+  // `component`: which cloud service the part is drawn as, so its note and starting file use that service's library. Left out for a part that keeps the
+  // generic shape: the notes then treat it as the generic part of its kind everywhere (its file, its name, its neighbours' notes and code)
+  const list = parts.filter((p) => p.stem).map((p) => ({ id: p.node.id, stem: p.stem, block: p.block, component: generic.has(p.node.id) ? undefined : p.node.component, name: innerName(p), serves: servesOf.get(p.node.id) || [] }))
   for (const p of drawing.parts) {
     if (p.kind !== 'client') continue
     nameOf.set(p.id, `client:${p.id}`)
@@ -134,13 +135,52 @@ const noteGraph = (parts, drawing, problem) => {
   return { parts: list, arrows, endpoints: problem.endpoints || [] }
 }
 
+// Whether a Python text imports a library module ("katta.azure"). Why only at the start of a line: the notes name the library in comments
+const importsLibrary = (text, module) => {
+  const dot = module.lastIndexOf('.')
+  const [from, last] = [module.slice(0, dot), module.slice(dot + 1)]
+  const path = module.replaceAll('.', '\\.')
+  return new RegExp(`^[ \\t]*(?:from[ \\t]+${path}\\b|import[ \\t]+${path}\\b|from[ \\t]+${from}[ \\t]+import\\b[^#\\n]*\\b${last}\\b)`, 'm').test(text)
+}
+
+// The node ids of the cloud parts that keep the generic shape: those whose own code, or code with an arrow to or from them, the reader has edited and it does
+// not import their cloud's library. Why: that code may open the part by the generic client and its old name, and the cloud shape would break it without the
+// reader touching anything. `texts` are the workspace's files; `libraryOf(component)` is the library's module, or null (from the API's table)
+export const genericShapes = (parts, arrows, texts, libraryOf) => {
+  const kept = new Set()
+  if (!libraryOf) return kept
+  const byId = new Map(parts.map((p) => [p.node.id, p]))
+  // Why remembered: a code file next to many cloud parts is hashed once, and this runs as the reader types
+  const edited = new Map()
+  const editedCode = (p) => {
+    if (!edited.has(p)) {
+      const text = BLOCKS[p.block] === 'py' && p.path ? texts[p.path] : undefined
+      edited.set(p, text !== undefined && !untouched(text) ? text : null)
+    }
+    return edited.get(p)
+  }
+  const look = (id, codeId) => {
+    const part = byId.get(id)
+    const module = part && !kept.has(id) && libraryOf(part.node.component)
+    const code = module && byId.has(codeId) ? editedCode(byId.get(codeId)) : null
+    if (code !== null && !importsLibrary(code, module)) kept.add(id)
+  }
+  // Why its own file too: a function part's plain handler is such code, and the parts that feed it must not start calling it as a cloud app
+  for (const p of parts) look(p.node.id, p.node.id)
+  for (const a of arrows) {
+    look(a.from, a.to)
+    look(a.to, a.from)
+  }
+  return kept
+}
+
 // Why one rule: main.py, unused and old files, and a file the problem supplies must never take the reader's typing or a reset
 export const readOnlyFile = (part) => !part || Boolean(part.fixed)
 
 // Every part's starting text from the drawing as it is now: its note (`notes` is the API's drawingNotes; none without it) and its starting code. Built once
-// for a whole drawing: { textOf(nodeId), noteOf(nodeId), bodyOf(nodeId) }.
-export const startingTexts = (parts, drawing, problem, notes) => {
-  const note = notes ? notes(noteGraph(parts, drawing, problem)) : null
+// for a whole drawing: { textOf(nodeId), noteOf(nodeId), bodyOf(nodeId) }. `texts` are the workspace's files, which decide each cloud part's shape.
+export const startingTexts = (parts, drawing, problem, notes, texts = {}) => {
+  const note = notes ? notes(noteGraph(parts, drawing, problem, genericShapes(parts, drawing.arrows, texts, notes.libraryOf))) : null
   // Why from the note: a cloud service's naming rules decide what its file declares and what calls name
   const byId = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, { stem: p.stem, block: p.block, name: note?.nameOf(p.stem) ?? innerName(p) }]))
   const part = (nodeId) => parts.find((p) => p.node.id === nodeId)
@@ -163,7 +203,7 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes, outsid
     part.stem = stemFor(part.node.label, part.block, taken)
     taken.add(part.stem)
   }
-  const starting = startingTexts(plan.parts, drawing, problem, notes)
+  const starting = startingTexts(plan.parts, drawing, problem, notes, files.files)
   const next = { ...files.files }
   for (const part of replaced) next[part.path] = part.fixed
   for (const part of missing) next[`lld/${nodeKey(part.node.id)}/${part.stem}.${BLOCKS[part.block]}`] = starting.textOf(part.node.id)
@@ -176,7 +216,7 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes, outsid
 export const followDrawing = (files, doc, blockOf, drawing, problem, notes, outsideFile) => {
   const plan = planFiles(doc, blockOf, files, outsideFile)
   const parts = plan.parts.filter((p) => p.path)
-  const starting = startingTexts(plan.parts, drawing, problem, notes)
+  const starting = startingTexts(plan.parts, drawing, problem, notes, files.files)
   const next = {}
   for (const part of parts) {
     const text = files.files[part.path]

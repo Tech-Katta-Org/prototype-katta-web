@@ -1,7 +1,7 @@
 // useLld: the code screen's state: the part files, the worker that runs the judge, Run and Stop, and main.py. The rules are in model.js, paths.js, view.js
 // and runner.js, which are tested without a browser. Submit is useLldSubmit.js and "Send a request" useLldSend.js; each keeps its own result.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from './model.js'
+import { ensureFiles, followDrawing, genericShapes, judgeInput, planFiles, startingTexts } from './model.js'
 // the words of the notes at the top of each file, from the API's own source (page-entry.js)
 import { drawingNotes } from './vendor/lld-page.js'
 import { createLldRunner } from './runner.js'
@@ -40,15 +40,22 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
     setFiles((f) => ensureFiles(f, doc, blockOf, design, data.problem, drawingNotes, outsideFile))
   }, [visible, ready, doc.nodes, design, files.files, data, blockOf, setFiles]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A file the reader never edited follows the drawing: a new arrow brings its note and its client. Why not keyed on the files: only a change of the drawing
-  // can make a generated file differ, and this must not run on a keystroke
+  // The files by group, once per change of the parts or the files
+  const plan = useMemo(() => planFiles(doc, blockOf, files, outsideFile), [doc.nodes, files.files, blockOf, outsideFile]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which cloud parts keep the generic shape (model.js genericShapes), as text: it changes when an edited file starts or stops importing a library, so the
+  // notes and the untouched files must follow then too, and only then
+  const shapeKey = useMemo(
+    () => (design ? [...genericShapes(plan.parts, design.arrows, files.files, drawingNotes.libraryOf)].sort().join('|') : ''),
+    [plan, design], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  // A file the reader never edited follows the drawing: a new arrow brings its note and its client. Why not keyed on the files: only a change of the drawing,
+  // or of a part's shape, can make a generated file differ, and this must not run on a keystroke
   useEffect(() => {
     if (!visible || !ready || !design) return
     setFiles((f) => followDrawing(f, doc, blockOf, design, data.problem, drawingNotes, outsideFile))
-  }, [visible, ready, doc.nodes, design, data, blockOf, setFiles])
-
-  // The files by group, once per change of the parts or the files
-  const plan = useMemo(() => planFiles(doc, blockOf, files, outsideFile), [doc.nodes, files.files, blockOf, outsideFile]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visible, ready, doc.nodes, design, shapeKey, data, blockOf, setFiles])
 
   // The canvas as the judge reads it, as text: what a result is compared with besides the files (sent.js). Why keyed on the parts' paths and not on the
   // files: typing changes no part, so this is not made again on a keystroke
@@ -59,10 +66,10 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   )
   latest.current.canvas = canvasKey
 
-  // What each part's file starts from, and its note: for "Reset to template" and "Add the notes". Why keyed like canvasKey: typing changes neither
+  // What each part's file starts from, and its note: for "Reset to template" and "Add the notes". Why keyed like canvasKey and the shapes: other typing changes neither
   const starting = useMemo(
-    () => (design && plan.parts.every((p) => p.path) ? startingTexts(plan.parts, design, data.problem, drawingNotes) : null),
-    [doc.nodes, design, pathsKey, data], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (design && plan.parts.every((p) => p.path) ? startingTexts(plan.parts, design, data.problem, drawingNotes, files.files) : null),
+    [doc.nodes, design, pathsKey, shapeKey, data], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // The judge's input of the design as it is now; null until every part has its file
