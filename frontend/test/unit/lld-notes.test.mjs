@@ -13,6 +13,7 @@ import { addNotes, completionsFrom, missingNotes, startingFile, untouched, witho
 import { contextBefore } from '../../src/problem/monacoBits.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
 import { isStale, printOf } from '../../src/judge2/lld/sent.js'
+import { afterReload, rememberSubmit } from '../../src/judge2/lld/submit.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
 const vendor = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/judge2/lld/vendor')
@@ -204,6 +205,64 @@ test('completion offers the calls the notes show, after a dot for that part and 
   assert.deepEqual(ask('x = sq').options.map((o) => o.label), ['sql', 'OperationalError'])
   assert.equal(ask('x = '), null)
   assert.equal(ask('x = ', true).from, 4)
+})
+
+// Why on the bundled data: the names and methods offered are the ones the API generates from its operation lists
+test('completion offers a cloud library\'s names after its import, and a class\'s methods on a variable made from it', { skip: skipNoApi }, async () => {
+  const { sdkCalls } = await load('lld-page.js')
+  const text = [
+    'from katta.azure import BlobServiceClient, CosmosClient, ServiceBusClient, functions as func',
+    'images = BlobServiceClient("https://a#b", credential=DefaultAzureCredential()).get_container_client("images")',
+    'docs_db = CosmosClient("u", credential=key()).get_database_client("db")',
+    'orders = docs_db.get_container_client("orders")   # a comment with a ( bracket',
+    'one = images.get_blob_client(',
+    '    "a.txt")',
+    'data = images.download_blob("a.txt")',
+    'app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)',
+    'with ServiceBusClient.from_connection_string("c").get_queue_receiver("q") as receiver:',
+  ].join('\n')
+  const source = completionsFrom(['images.upload_blob("a", b"")'], { sdk: sdkCalls, text: () => text })
+  const offered = (line) => source(contextBefore(line, false))?.options.map((o) => o.label)
+  assert.ok(offered('from katta.azure import ').includes('BlobServiceClient'))
+  assert.ok(offered('from katta.azure import BlobServiceClient, Cos').includes('CosmosClient'))
+  assert.equal(source(contextBefore('from katta.azure import Cos', false)).from, 24)
+  // the notes' own calls stay first, each once
+  assert.equal(offered('    images.')[0], 'upload_blob')
+  assert.equal(offered('    images.').filter((n) => n === 'upload_blob').length, 1)
+  for (const [line, name] of [['images.li', 'list_blobs'], ['orders.', 'read_item'], ['docs_db.', 'get_container_client'], ['one.', 'stage_block'], ['receiver.', 'complete_message'], ['@app.', 'queue_trigger']]) {
+    assert.ok(offered(line)?.includes(name), `${line} offers ${name}`)
+  }
+  // what a call returns that is not a client is not guessed at
+  assert.equal(offered('data.'), undefined)
+  assert.equal(offered('other.'), undefined)
+})
+
+// Why: a part drawn as a cloud service must not turn an earlier result old, and another service in its place must
+test('a print kept before the canvas carried components still matches; another service does not', () => {
+  const canvas = (component) => JSON.stringify({ parts: [{ id: 'q', kind: 'queue', ...(component ? { component } : {}), file: 'q.yaml' }], arrows: [] })
+  const sent = (component) => ({ canvas: canvas(component), files: { 'q.yaml': 'queues: {}' } })
+  assert.equal(printOf(sent('azure.service-bus')), printOf(sent(null)))
+  const store = new Map()
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+  rememberSubmit(storage, 's', 'u', { id: 'a', sent: sent('azure.service-bus') })
+  assert.equal(afterReload(storage, 's', 'u', 'a', sent('azure.service-bus')), 'same')
+  assert.equal(afterReload(storage, 's', 'u', 'a', sent('azure.queue-storage')), 'changed')
+  store.set('tk-lld-submit:u:s', JSON.stringify({ id: 'a', print: printOf(sent(null)) }))
+  assert.equal(afterReload(storage, 's', 'u', 'a', sent('azure.service-bus')), 'same')
+})
+
+// Why: a part swapped for a cloud service rewrites the files the reader never edited, and only those
+test('a part redrawn as an Azure service changes the untouched files and leaves an edited one', { skip: skipNoApi }, () => {
+  const generic = made(canvas([...BASE, ['n4', 'queue', 'jobs']], [['n2', 'n3'], ['n2', 'n4']]))
+  const azure = canvas([['n2', 'server', 'web'], ['n3', 'sql-database', 'db'], ['n4', 'azure.queue-storage', 'jobs']], [['n2', 'n3'], ['n2', 'n4']])
+  const drawing = toDesign(azure, catalog, { endpoints: [] })
+  const follow = (files) => followDrawing(files, azure, catalog.blockOf, drawing, data.problem, notes)
+  const next = follow(generic.files)
+  assert.match(textOf(next, 'web'), /^jobs = QueueClient\(/m)
+  assert.match(textOf(next, 'jobs'), /^queues:/m)
+  const path = Object.keys(generic.files.files).find((p) => p.endsWith('/web.py'))
+  const edited = { ...generic.files, files: { ...generic.files.files, [path]: `${generic.files.files[path]}\nx = 1\n` } }
+  assert.equal(follow(edited).files[path], edited.files[path])
 })
 
 // Why (seen in the browser): a note written again in other words marked the last Submit as out of date though nothing judged had changed

@@ -1,4 +1,6 @@
 // templates: what a new file starts from, by the kind of its part (21-JUDGE-REWRITE.md section 4; formats in 24-FORMATS.md). Pure.
+// What differs for a part drawn as a cloud service comes in as `cloud` (the API's drawingNotes(..).start, from judge2/lld/cloud/starter.js): no cloud is
+// named here, so another cloud needs no change in this file.
 // Why every template builds as it is: a reader's first Run must report their own work, never a mistake in our starting text
 // (test/unit/lld-code-templates.test.mjs builds each one with the real judge).
 
@@ -19,13 +21,22 @@ export const innerName = (p) => {
   return name.length < 3 ? `${name}-files` : name
 }
 
-// The imports and one client per connected part. Why the variable is the part's name: one glance ties each call to a box on the canvas
-const clients = (outgoing) => {
-  const made = outgoing
-    .map((p) => ({ stem: p.stem, name: innerName(p), call: CLIENT[p.block] || (CALLABLE.has(p.block) ? 'http' : null) }))
-    .filter((p) => p.call)
+// The client of one connected part by the generic katta client, or null when code cannot call it
+const generic = (p) => {
+  const call = CLIENT[p.block] || (CALLABLE.has(p.block) ? 'http' : null)
   // Why docs picks the collection: docs("x") is the database when a part is called x, and only its collection x has the calls (api notes.js)
-  return { names: [...new Set(made.map((p) => p.call))], lines: made.map((p) => `${p.stem} = ${p.call}("${p.name}")${p.call === 'docs' ? `["${p.name}"]` : ''}`) }
+  return call && { module: 'katta', names: [call], line: `${p.stem} = ${call}("${p.name}")${call === 'docs' ? `["${p.name}"]` : ''}` }
+}
+
+// One client per connected part: its cloud library's where it has one, else katta's. Why the variable is the part's name: one glance ties each call to a
+// box on the canvas
+const clients = (outgoing, cloud) => outgoing.map((p) => cloud?.clients[p.stem] ?? generic(p)).filter(Boolean)
+
+// `from X import a, b`, one line a module, katta's first. Why merged: a file may call generic and cloud parts
+const imports = (made, katta = []) => {
+  const modules = new Map([['katta', [...katta]]])
+  for (const { module, names } of made) modules.set(module, [...(modules.get(module) || []), ...names])
+  return [...modules].filter(([, names]) => names.length).map(([module, names]) => `from ${module} import ${[...new Set(names)].join(', ')}`)
 }
 
 const PY_TYPE = { string: 'str', integer: 'int', number: 'float', boolean: 'bool', object: 'dict', list: 'list' }
@@ -34,6 +45,12 @@ const typed = (name, shape) => `${name}: ${PY_TYPE[shape?.type] || 'str'}${shape
 const handlerName = (e) => String(e.title || `${e.method} ${e.path}`).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^(\d)/, '_$1')
 // "CreateLinkBody" for the request body of "Create a link"
 const modelName = (e) => `${handlerName(e).split('_').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('')}Body`
+
+// The line above a handler: what its endpoint answers
+const summary = (e) => {
+  const errors = (e.errors || []).map((x) => `${x.status} ${x.code}`).join(', ')
+  return `# ${e.method} ${e.path}: answers ${e.response?.status ?? 200}${errors ? `, or ${errors}` : ''}.`
+}
 
 // One empty route handler, with the parameters main.py will have checked. Why `pass`: an empty handler is "not written", never a wrong answer
 const route = (e) => {
@@ -46,9 +63,8 @@ const route = (e) => {
   query.sort((a, b) => Number(a.includes('=')) - Number(b.includes('=')))
   params.push(...query)
   const status = e.response?.status && e.response.status !== 200 ? `, status_code=${e.response.status}` : ''
-  const errors = (e.errors || []).map((x) => `${x.status} ${x.code}`).join(', ')
   return [
-    `# ${e.method} ${e.path}: answers ${e.response?.status ?? 200}${errors ? `, or ${errors}` : ''}.`,
+    summary(e),
     `@router.${e.method.toLowerCase()}("${e.path}"${status})`,
     `def ${handlerName(e)}(${params.join(', ')}):`,
     '    pass',
@@ -63,32 +79,63 @@ const bodyModel = (e) => {
   return [`# The body of ${e.method} ${e.path}, checked before your code runs.`, `class ${modelName(e)}(BaseModel):`, ...fields.map(([n, s]) => `    ${typed(n, s)}`)].join('\n')
 }
 
-const server = ({ stem, outgoing, serves, problem }) => {
+const server = ({ stem, outgoing, serves, problem, cloud }) => {
   const endpoints = (problem.endpoints || []).filter((e) => serves.includes(`${e.method} ${e.path}`))
-  const { names, lines } = clients(outgoing)
+  const made = clients(outgoing, cloud)
   const models = endpoints.map(bodyModel).filter(Boolean)
-  const imports = ['APIRouter', ...(models.length ? ['BaseModel'] : []), 'HTTPException', ...names]
   const head = [
     `# ${stem}.py: the handlers this server runs. Copies are set on the canvas.`,
     '# A refusal is: raise HTTPException(404, detail={"error": "not_found"})',
-    `from katta import ${imports.join(', ')}`,
+    ...imports(made, ['APIRouter', ...(models.length ? ['BaseModel'] : []), 'HTTPException']),
     '',
     'router = APIRouter()',
-    ...lines,
+    ...made.map((c) => c.line),
   ].join('\n')
   const rest = [...models, ...endpoints.map(route)]
   if (!endpoints.length) rest.push('# This server serves no endpoint yet (the Serves list on the canvas).')
   return `${[head, ...rest].join('\n\n\n')}\n`
 }
 
-// A function or a worker: one handler the runtime calls
-const handlerFile = (first, signature) => ({ stem, outgoing }) => {
-  const { names, lines } = clients(outgoing)
-  const head = [`# ${stem}.py: ${first}`, ...(names.length ? [`from katta import ${names.join(', ')}`, '', ...lines] : [])].join('\n')
-  return `${head}\n\n\n${signature}\n    pass\n`
+// A function or a worker: one handler the runtime calls. Why the message class is imported: a worker reading a cloud queue is handed that library's
+// message only when its file imports the library
+const handlerFile = (first, signature) => ({ stem, outgoing, cloud }) => {
+  const made = clients(outgoing, cloud)
+  const message = cloud?.worker
+  const lines = imports(message ? [...made, { module: message.module, names: [message.type] }] : made)
+  const head = [`# ${stem}.py: ${first}`, ...lines, ...(made.length ? ['', ...made.map((c) => c.line)] : [])].join('\n')
+  return `${head}\n\n\n${signature(message)}\n    pass\n`
+}
+
+// A function part drawn as a cloud's function app: one declared function per route and feed, the app as `cloud.app` says it
+const appFile = ({ stem, outgoing, cloud }) => {
+  const { app } = cloud
+  const made = clients(outgoing, cloud)
+  // Why the clients before the app: a part called "app" must not take the app's place
+  const head = [`# ${stem}.py: the functions of this app. One runs for each route or feed it has.`, ...imports(made), app.imports, '', ...made.map((c) => c.line), app.setup].join('\n')
+  const taken = new Set()
+  // Why numbered: an app refuses two functions of one name
+  const unique = (name) => {
+    let out = name
+    for (let n = 2; taken.has(out); n += 1) out = `${name}_${n}`
+    taken.add(out)
+    return out
+  }
+  // Why one shape for routes, feeds and the timer: the row says the decorator and what is handed, this writes the empty function
+  const one = (f) => [
+    ...(f.endpoint ? [summary(f.endpoint)] : []),
+    f.decorator,
+    `def ${unique(f.endpoint ? handlerName(f.endpoint) : f.name)}(${f.param})${f.returns ? ` -> ${f.returns}` : ''}:`,
+    '    pass',
+  ].join('\n')
+  const functions = [...app.routes, ...app.feeds, ...(app.timer ? [app.timer] : [])].map(one)
+  if (!functions.length) functions.push('# Nothing calls this app yet: draw an arrow to it on the canvas.')
+  return `${[head, ...functions].join('\n\n\n')}\n`
 }
 
 const yaml = (stem, first, lines) => `# ${stem}.yaml: ${first}\n${lines.join('\n')}\n`
+
+// How a settings file names a part it sends to. Why the queue's own name: a queue is looked up by it, and a part with a second queue has no other
+const targetName = (p) => (p.block === 'queue' ? p.name : p.stem)
 
 // The first connected part that serves the endpoint, else the first connected part
 const targetFor = (parts, key, servesOf) => (parts.find((p) => servesOf(p.stem).includes(key)) || parts[0])?.stem
@@ -124,8 +171,8 @@ const gateway = ({ stem, outgoing, problem, servesOf }) => {
 
 const KINDS = {
   server,
-  function: handlerFile('this function runs once for each event. Its limits are set on the canvas.', 'def handler(event, context=None):'),
-  worker: handlerFile('called for each message. Return to delete it; raise to get it again.', 'def on_message(msg):'),
+  function: handlerFile('this function runs once for each event. Its limits are set on the canvas.', () => 'def handler(event, context=None):'),
+  worker: handlerFile('called for each message. Return to delete it; raise to get it again.', (message) => `def on_message(msg${message ? `: ${message.type}` : ''}):`),
   'sql-database': ({ stem }) => [
     `-- ${stem}.sql: the tables of this database. Write CREATE TABLE and CREATE INDEX only.`,
     '-- Tables start empty. Replicas and shards are set on the canvas.',
@@ -141,18 +188,18 @@ const KINDS = {
     '-- CREATE TABLE messages (room_id text, sent_at timestamp, body text, PRIMARY KEY (room_id, sent_at));',
   ].join('\n') + '\n',
   cache: ({ stem }) => yaml(stem, 'cache settings. Nodes are set on the canvas.', ['maxmemory: 1gb', '# allkeys-lru evicts any key; volatile-lru only keys that expire.', 'maxmemory-policy: allkeys-lru']),
-  queue: ({ stem }) => yaml(stem, 'queue settings. The visibility timeout must be longer than your slowest handler.', ['queues:', `  ${stem}:`, '    visibility_timeout_seconds: 30', '    dead_letter:', `      queue: ${stem}_dlq`, '      max_receive_count: 3', `  ${stem}_dlq: {}`]),
-  pubsub: ({ stem, outgoing }) => {
+  queue: ({ stem, name }) => yaml(stem, 'queue settings. The visibility timeout must be longer than your slowest handler.', ['queues:', `  ${name}:`, '    visibility_timeout_seconds: 30', '    dead_letter:', `      queue: ${name}_dlq`, '      max_receive_count: 3', `  ${name}_dlq: {}`]),
+  pubsub: ({ stem, name, outgoing }) => {
     const to = outgoing.filter((p) => p.block === 'queue' || p.block === 'function')
-    return yaml(stem, 'topics and who receives each message.', ['topics:', `  ${stem}:`, ...(to.length ? ['    subscriptions:', ...to.map((p) => `      - to: ${p.stem}`)] : ['    subscriptions: []'])])
+    return yaml(stem, 'topics and who receives each message.', ['topics:', `  ${name}:`, ...(to.length ? ['    subscriptions:', ...to.map((p) => `      - to: ${targetName(p)}`)] : ['    subscriptions: []'])])
   },
-  'event-stream': ({ stem }) => yaml(stem, 'stream topics. Partitions are set on the canvas.', ['topics:', `  ${stem}:`, '    retention_hours: 24']),
-  'key-value-store': ({ stem }) => yaml(stem, 'key-value tables. Partitions are set on the canvas.', ['tables:', `  ${innerName({ stem, block: 'key-value-store' })}:`, '    partition_key: {name: id, type: S}', '    # sort_key: {name: created_at, type: N}', '    # ttl_attribute: expires_at']),
-  'document-database': ({ stem }) => yaml(stem, 'collections and their indexes.', ['collections:', `  ${stem}: {}`, '  # items:', '  #   indexes:', '  #     - keys: {user: 1, created: -1}']),
-  'object-storage': ({ stem }) => yaml(stem, 'buckets.', ['buckets:', `  ${innerName({ stem, block: 'object-storage' })}:`, '    versioning: false']),
-  'search-engine': ({ stem }) => yaml(stem, 'search indexes. Nodes and replicas are set on the canvas.', ['indexes:', `  ${stem}:`, '    fields:', '      name: {type: text}']),
+  'event-stream': ({ stem, name }) => yaml(stem, 'stream topics. Partitions are set on the canvas.', ['topics:', `  ${name}:`, '    retention_hours: 24']),
+  'key-value-store': ({ stem, name }) => yaml(stem, 'key-value tables. Partitions are set on the canvas.', ['tables:', `  ${name}:`, '    partition_key: {name: id, type: S}', '    # sort_key: {name: created_at, type: N}', '    # ttl_attribute: expires_at']),
+  'document-database': ({ stem, name }) => yaml(stem, 'collections and their indexes.', ['collections:', `  ${name}: {}`, '  # items:', '  #   indexes:', '  #     - keys: {user: 1, created: -1}']),
+  'object-storage': ({ stem, name }) => yaml(stem, 'buckets.', ['buckets:', `  ${name}:`, '    versioning: false']),
+  'search-engine': ({ stem, name }) => yaml(stem, 'search indexes. Nodes and replicas are set on the canvas.', ['indexes:', `  ${name}:`, '    fields:', '      name: {type: text}']),
   scheduler: ({ stem, outgoing }) => yaml(stem, 'when to call what (cron, UTC).', [
-    'schedules: {}', '# schedules:', '#   nightly:', '#     cron: "0 3 * * *"', `#     target: ${outgoing[0]?.stem || 'a_part_with_an_arrow'}`, '#     payload: {job: nightly}',
+    'schedules: {}', '# schedules:', '#   nightly:', '#     cron: "0 3 * * *"', `#     target: ${outgoing[0] ? targetName(outgoing[0]) : 'a_part_with_an_arrow'}`, '#     payload: {job: nightly}',
   ]),
   // Why the rate limit from the drawing: it is the one choice of the design this file has a setting for, so the file starts from it
   'external-service': ({ stem, props }) => yaml(stem, 'an outside service the judge plays. List the calls your code makes to it.', ['outside_service:', `  name: ${stem}`, '  endpoints:', '    - route: "GET /status"', '      success: { status: 200, body: { status: string } }', ...(props?.rateLimit > 0 ? [`  rate_limit: { requests_per_second: ${props.rateLimit} }`] : [])]),
@@ -169,5 +216,10 @@ const KINDS = {
   },
 }
 
-// ctx: { stem, block, problem (problem.yaml), serves, servesOf(stem), outgoing, incoming: [{ stem, block }], props (the part's settings in the drawing) }
-export const templateOf = (ctx) => KINDS[ctx.block](ctx)
+// ctx: { stem, name (what a call names inside it), block, problem (problem.yaml), serves, servesOf(stem), outgoing, incoming: [{ stem, block, name }],
+// cloud (drawingNotes(..).start(stem), absent without the notes), props (the part's settings in the drawing) }
+export const templateOf = (ctx) => {
+  if (ctx.cloud?.app) return appFile(ctx)
+  if (ctx.cloud?.settings) return yaml(ctx.stem, ctx.cloud.settings.about, ctx.cloud.settings.lines)
+  return KINDS[ctx.block](ctx)
+}

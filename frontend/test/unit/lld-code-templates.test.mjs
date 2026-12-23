@@ -84,3 +84,101 @@ test('a reference solution pasted into the files of its drawing is Accepted', { 
   assert.deepEqual(result.results.filter((t) => t.status === 'fail').map((t) => t.summary), [])
   assert.equal(result.verdict, 'Accepted')
 })
+
+// ---- parts drawn as Azure services -------------------------------------------------------------------------------
+
+// The reader's files and the judge's input of a drawing with real component ids, the notes included, as the page makes them
+const cloudBuild = async (list, arrows) => {
+  const notes = (await load('lld-page.js')).drawingNotes
+  const { components } = JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8'))
+  const blocks = new Map(components.map((c) => [c.id, c.block || c.id]))
+  const block = (component) => blocks.get(component)
+  const parts = [['n1', 'client', 'phone'], ['n2', 'client', 'marketing'], ...list]
+  const nodes = parts.map(([id, component, label]) => ({ id, component, label }))
+  const drawing = {
+    parts: parts.map(([id, kind, , serves]) => (kind === 'client' ? { id, kind, caller: id === 'n1' ? 'customer' : 'marketing' } : { id, kind, ...(serves ? { serves } : {}), ...(block(kind) === 'event-stream' ? { sizes: { shards: 2 } } : {}) })),
+    arrows: arrows.map(([from, to]) => ({ from, to })),
+  }
+  const files = ensureFiles(empty, { nodes }, block, drawing, data.problem, notes)
+  const input = () => judgeInput(planFiles({ nodes }, block, files), drawing, files)
+  const file = (name) => Object.keys(files.files).find((p) => p.endsWith(`/${name}`))
+  return { files, input, file, text: (name) => files.files[file(name)] }
+}
+
+const AZURE = [
+  ['n3', 'azure.app-service', 'Link API', EPS], ['n4', 'azure.blob-storage', 'Images'], ['n5', 'azure.table-storage', 'Link counts'],
+  ['n6', 'azure.queue-storage', 'Click jobs'], ['n7', 'azure.queue-storage', 'Mail jobs'], ['n8', 'azure.service-bus', 'Bus jobs'], ['n9', 'azure.service-bus', 'Bus orders'],
+  ['n10', 'azure.event-hubs', 'Click log'], ['n11', 'azure.event-hubs', 'Audit log'], ['n12', 'azure.event-grid', 'Link news'],
+  ['n13', 'azure.cosmos-db', 'Link docs'], ['n14', 'azure.ai-search', 'Link index'],
+  ['n15', 'worker', 'Clicks'], ['n16', 'worker', 'Bus reader'], ['n17', 'worker', 'Log reader'],
+  ['n18', 'azure.functions', 'Handlers'], ['n19', 'scheduler', 'Clock'], ['n20', 'azure.functions', 'Web app'],
+]
+const AZURE_ARROWS = [
+  // POST /links is marketing's (the server with the calls), GET is the customer's (the app)
+  ['n2', 'n3'], ['n1', 'n20'], ...['n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n11', 'n12', 'n13', 'n14'].map((to) => ['n3', to]),
+  ['n6', 'n15'], ['n8', 'n16'], ['n10', 'n17'], ['n7', 'n18'], ['n9', 'n18'], ['n11', 'n18'], ['n12', 'n18'], ['n19', 'n18'],
+]
+
+test('the starting files of every Azure service build, run and call their part', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(AZURE, AZURE_ARROWS)
+  // each part opened with its library's client, under the part's name
+  for (const line of [
+    'images = BlobServiceClient(', 'link_counts = TableClient(', 'click_jobs = QueueClient(', 'bus_jobs = ServiceBusClient(', 'click_log = EventHubProducerClient(',
+    'link_news = EventGridPublisherClient(', 'link_docs = CosmosClient(', 'link_index = SearchClient(',
+  ]) assert.ok(made.text('link_api.py').includes(`\n${line}`), line)
+  assert.doesNotMatch(made.text('link_api.py'), /^from katta import .*(blob|kv|queue|stream|topic|docs|search)/m)
+  // the queue a function reads is sent base64, as its trigger expects; the one a worker reads is not
+  assert.match(made.text('link_api.py'), /^mail_jobs = QueueClient\(.*TextBase64EncodePolicy\(\)/m)
+  assert.doesNotMatch(made.text('link_api.py'), /^click_jobs = .*Base64/m)
+  assert.match(made.text('clicks.py'), /def on_message\(msg: QueueMessage\):/)
+  assert.match(made.text('handlers.py'), /app = func\.FunctionApp\(/)
+  for (const name of ['on_mail_jobs', 'on_bus_orders', 'on_audit_log', 'on_event', 'on_schedule']) assert.ok(made.text('handlers.py').includes(`def ${name}(`), name)
+  assert.match(made.text('link_counts.yaml'), /linkCounts:\n {4}partition_key: \{name: PartitionKey/)
+  assert.match(made.text('click_jobs.yaml'), /^ {2}click-jobs:/m)
+  assert.match(made.text('link_docs.yaml'), /partition_key: \/id/)
+  assert.match(made.text('link_index.yaml'), /key: id/)
+
+  const result = await run(made.input())
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.verdict, 'Incomplete')
+  assert.deepEqual(result.notWritten, EPS)
+
+  // Why written into the files: the starting lines must work as they are, with only the reader's calls added
+  const fill = (name, at, body) => {
+    const before = made.text(name)
+    const out = before.replace(at, body)
+    assert.notEqual(out, before, `${name}: ${at}`)
+    made.files.files[made.file(name)] = out
+  }
+  fill('link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, `$1${[
+    'images.upload_blob("a1.txt", b"x", overwrite=True)', 'link_counts.upsert_entity({"PartitionKey": "a", "RowKey": "1"})',
+    'click_jobs.send_message("hi")', 'mail_jobs.send_message("hi")', 'bus_jobs.send_messages(ServiceBusMessage("hi"))', 'bus_orders.send_messages(ServiceBusMessage("hi"))',
+    'click_log.send_event(EventData("hi"))', 'audit_log.send_event(EventData("hi"))',
+    'link_news.send(EventGridEvent(subject="s", event_type="t", data={}, data_version="1.0"))',
+    'link_docs.upsert_item({"id": "a1"})', 'link_index.upload_documents([{"id": "a1", "name": "x"}])', 'return {"code": "abcd", "short_url": "x"}',
+  ].map((l) => `    ${l}`).join('\n')}`)
+  for (const name of ['clicks.py', 'bus_reader.py', 'log_reader.py']) fill(name, '    pass', '    print("got", type(msg).__name__)')
+  made.files.files[made.file('handlers.py')] = made.text('handlers.py').replace(/^def (on_\w+)(.*)\n {4}pass$/gm, (all, name, rest) => `def ${name}${rest}\n    print("ran ${name}")`)
+  const send = (method, at, body) => judge.sendBrowser({ data, canvas: made.input().canvas, files: made.input().files, runtime, endpoint: `${method} ${at}`, send: { method, path: at.replace('{code}', 'abcd'), caller: data.problem.endpoints.find((e) => e.method === method && e.path === at).called_by[0], ...(body ? { body } : {}) } })
+  const first = await send('POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(first.ok, true, JSON.stringify(first.errors))
+  assert.equal(first.trace.error, null, JSON.stringify(first.trace.error))
+  const later = await send('GET', '/links/{code}')
+  const background = [...first.background, ...later.background]
+  assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
+  const said = background.flatMap((d) => d.logs || []).join('\n')
+  for (const word of ['got QueueMessage', 'got ServiceBusReceivedMessage', 'got EventData', 'ran on_mail_jobs', 'ran on_bus_orders', 'ran on_audit_log', 'ran on_event']) assert.ok(said.includes(word), `${word} in:\n${said}`)
+})
+
+// Why: another cloud's parts and the generic ones must start as before
+test('parts with no library start with katta\'s clients, on Azure and elsewhere', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(
+    [['n3', 'azure.app-service', 'API', EPS], ['n4', 'azure.managed-redis', 'Hot'], ['n5', 'azure.database-postgresql', 'Rows'], ['n6', 'aws.s3', 'Files'], ['n7', 'queue', 'Jobs'], ['n8', 'azure.functions', 'Consumer']],
+    [['n1', 'n3'], ['n2', 'n3'], ['n3', 'n4'], ['n3', 'n5'], ['n3', 'n6'], ['n3', 'n7'], ['n7', 'n8']],
+  )
+  assert.match(made.text('api.py'), /^from katta import APIRouter, BaseModel, HTTPException, redis, sql, blob, queue$/m)
+  assert.doesNotMatch(made.text('api.py'), /katta\.azure/)
+  // a generic queue has no Azure trigger, so the function keeps the plain handler, which builds
+  assert.match(made.text('consumer.py'), /def handler\(event, context=None\):/)
+  assert.deepEqual((await run(made.input())).errors, [])
+})
