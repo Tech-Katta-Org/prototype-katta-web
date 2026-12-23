@@ -85,13 +85,16 @@ test('a result names the failed tests, shows them first, and leads each hidden t
       { id: 'L-S-x-02', title: 'A held seat shows', visibility: 'visible', status: 'fail', stage: 'behaviour', details: { reason: 'no', source: 'set-up of L-S-x-01' } },
       hidden('L-G05', 'Every copy gives the same answers', 'fail'),
       hidden('L-S-x-09', 'Two people, one seat', 'fail'),
+      { ...hidden('L-S-x-10', 'A seat is sold once', 'fail'), why: 'The problem says a seat is never sold twice.', endpoints: ['POST /bookings'] },
     ],
   }
   const html = renderToStaticMarkup(createElement(LldResult, { result, submitted: true, names: new Map(), canOpen: () => true, onOpen: () => {}, demands: [{ tests: ['L-G05'], text: 'Give the same answers from every copy.' }], titles: new Map([['L-S-x-01', 'A seat can be held']]) }))
-  assert.match(html, /Failed: A held seat shows, Every copy gives the same answers, Two people, one seat\./)
+  assert.match(html, /Failed: A held seat shows, Every copy gives the same answers, Two people, one seat/)
   assert.ok(html.indexOf('A held seat shows') < html.indexOf('>Visible tests<'), 'failed tests come first')
   assert.match(html, /Give the same answers from every copy\./)
+  // the last line stays for a result stored before a hidden test carried its rule
   assert.match(html, /own rules/)
+  assert.match(html, /never sold twice\.<\/p><p[^>]*>Endpoints: POST \/bookings/)
   assert.match(html, /come from the test (&quot;|")A seat can be held/)
   assert.doesNotMatch(html, /L-S-x-01/)
 })

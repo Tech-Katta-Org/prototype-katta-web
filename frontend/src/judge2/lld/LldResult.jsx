@@ -76,7 +76,8 @@ const Test = ({ test, open, canOpen, onOpen, say, titles }) => {
 
 const statusWord = (status) => (status === 'pass' ? 'Passed:' : status === 'fail' ? 'Failed:' : 'Not run:')
 
-// A hidden test: its title and whether it passed, nothing else (21 section 7.4). The title opens onto the rule it checks, which the page states anyway
+// A hidden test: its title and whether it passed, nothing of what it sent (21 section 7.4). The title opens onto the rule it checks: a failed one brings its own
+// (`why`, with the endpoints), else the generic test's words; the last line is for results stored before `why`
 const Hidden = ({ test, rule }) => (
   <li className={`t-${test.status === 'fail' ? 'failed' : test.status}`}>
     <details open={test.status === 'fail' || undefined}>
@@ -84,7 +85,8 @@ const Hidden = ({ test, rule }) => (
         <span aria-hidden="true">{TEST_MARK[test.status]}</span>
         <span className="sr-only">{statusWord(test.status)}</span> {test.title}
       </summary>
-      <p className="lld2-test small muted">{rule || "One of this problem's own rules: see Rules and the endpoints in the description."}</p>
+      <p className="lld2-test small muted">{test.why || rule || "One of this problem's own rules: see Rules and the endpoints in the description."}</p>
+      {test.endpoints?.length > 0 && <p className="lld2-test small muted">Endpoints: {test.endpoints.join(', ')}</p>}
     </details>
   </li>
 )
