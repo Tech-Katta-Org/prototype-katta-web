@@ -193,7 +193,7 @@ test('parts with no library start with katta\'s clients, on Azure and elsewhere'
 })
 
 // Why: code written before the libraries opens its parts by katta's clients and their old names, and it must keep working though the reader touched nothing
-test('old generic code on Azure parts keeps building and running; the cloud shape comes once that code imports the library', { skip: skipNoApi }, async () => {
+test('old generic code on Azure parts keeps building and running; the cloud shape comes to a part whose own file says so', { skip: skipNoApi }, async () => {
   const list = (table, queue, cosmos, functions) => [
     ['n3', 'azure.app-service', 'Link API', EPS], ['n4', table, 'Link counts'], ['n5', queue, 'Click jobs'], ['n6', cosmos, 'Link docs'], ['n7', 'worker', 'Clicks'],
     ['n8', functions, 'Nightly'], ['n9', 'scheduler', 'Clock'],
@@ -223,15 +223,12 @@ test('old generic code on Azure parts keeps building and running; the cloud shap
   assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
   assert.ok(background.flatMap((d) => d.logs || []).join('\n').includes('hi'))
 
-  // Why one file first: the queue's other code (the worker) still reads it the generic way, so only the table and the container change
+  // an import changes no part's shape: each reads it from its own file, so a part moves over when the reader writes the service's name and keys there
   fill(now, 'link_api.py', /^from katta import/m, 'from katta.azure import TableClient\nfrom katta import')
   now.follow()
-  assert.match(now.text('link_counts.yaml'), /linkCounts:\n {4}partition_key: \{name: PartitionKey/)
-  assert.match(now.text('link_docs.yaml'), /partition_key: \/id/)
-  assert.match(now.text('click_jobs.yaml'), /^ {2}click_jobs:/m)
-  fill(now, 'clicks.py', 'def on_message', 'from katta.azure import QueueClient\n\n\ndef on_message')
-  now.follow()
-  assert.match(now.text('click_jobs.yaml'), /^ {2}click-jobs:/m)
+  assert.equal(now.text('link_counts.yaml'), old.text('link_counts.yaml'))
+  now.files.files[now.file('link_counts.yaml')] = 'tables:\n  linkCounts:\n    partition_key: {name: PartitionKey, type: S}\n    sort_key: {name: RowKey, type: S}\n'
+  assert.match(now.starting().noteOf('n3').parts.link_counts.join('\n'), /link_counts = TableClient\(.*"linkCounts"/)
 
   // a workspace made now starts in the Azure shape
   const fresh = await cloudBuild(drawn, arrows)
@@ -262,4 +259,116 @@ test('an edited table or queue file keeps its old name in the untouched code, an
     assert.ok(fresh.text('link_api.py').includes(`"${cloudName}"`), cloudName)
     assert.deepEqual((await run(fresh.input())).errors, [], azure)
   }
+})
+
+// ---- which shape a cloud part has: what its own file says when the reader edited it or a neighbour (api notes.js) ----
+
+// The reader's own change to one file, after which the untouched ones follow as the page makes them
+const edit = (made, name, text) => { made.files = { ...made.files, files: { ...made.files.files, [made.file(name)]: text } }; made.follow() }
+const mine = (made, name) => edit(made, name, `${made.text(name)}# mine\n`)
+// One link made with the design as it is now: nothing may fail, in the request or in what runs on its own after it
+const createLink = async (made) => {
+  const first = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(first.ok, true, JSON.stringify(first.errors))
+  assert.equal(first.trace.error, null, JSON.stringify(first.trace.error))
+  const later = await send(made, 'GET', '/links/{code}')
+  const background = [...first.background, ...later.background]
+  assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
+  return background.flatMap((d) => d.logs || []).join('\n')
+}
+const onCreate = (made, body) => fill(made, 'link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, lines([...body, 'return {"code": "abcd", "short_url": "x"}']))
+const API = ['n3', 'azure.app-service', 'Link API', EPS]
+const CALLERS = [['n1', 'n3'], ['n2', 'n3']]
+
+// Why: the shape is read back from a file, so every file the page makes must read as the shape it was made in
+test('an edit next to a starting file changes nothing in it', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(AZURE, AZURE_ARROWS)
+  const before = made.files.files
+  const touched = ['link_api.py', 'web_app.py', 'clicks.py', 'bus_reader.py', 'log_reader.py', 'handlers.py', 'clock.yaml']
+  for (const name of touched) mine(made, name)
+  for (const [path, text] of Object.entries(before)) if (!touched.includes(path.split('/').pop())) assert.equal(made.files.files[path], text, path)
+})
+
+test('an arrow from older edited code without the library keeps an untouched table in the shape its file has', { skip: skipNoApi }, async () => {
+  const list = [API, ['n4', 'azure.table-storage', 'Links table'], ['n5', 'azure.app-service', 'Old API']]
+  const made = await cloudBuild(list, [...CALLERS, ['n3', 'n4']])
+  onCreate(made, ['links_table.upsert_entity({"PartitionKey": "a", "RowKey": "1"})'])
+  mine(made, 'old_api.py')
+  const later = await cloudBuild(list, [...CALLERS, ['n3', 'n4'], ['n5', 'n4']], made.files)
+  assert.match(later.text('links_table.yaml'), /linksTable:\n {4}partition_key: \{name: PartitionKey/)
+  await createLink(later)
+})
+
+test('an edited scheduler file that names no one gives no Azure function a timer it cannot have', { skip: skipNoApi }, async () => {
+  const list = (functions) => [API, ['n4', functions, 'Nightly'], ['n5', 'scheduler', 'Clock']]
+  const arrows = [...CALLERS, ['n5', 'n4']]
+  // an untouched function next to it keeps the shape it has
+  const old = await cloudBuild(list('function'), arrows)
+  mine(old, 'clock.yaml')
+  const now = await cloudBuild(list('azure.functions'), arrows, old.files)
+  assert.equal(now.text('nightly.py'), old.text('nightly.py'))
+  assert.deepEqual((await run(now.input())).errors, [])
+  // a new function fed by it starts from the plain handler
+  const before = await cloudBuild([API, ['n5', 'scheduler', 'Clock']], CALLERS)
+  mine(before, 'clock.yaml')
+  const added = await cloudBuild(list('azure.functions'), arrows, before.files)
+  assert.match(added.text('nightly.py'), /def handler\(event, context=None\):/)
+  assert.deepEqual((await run(added.input())).errors, [])
+  // one the edited file does name starts as the app, with its timer
+  const named = await cloudBuild([API, ['n5', 'scheduler', 'Clock']], CALLERS)
+  edit(named, 'clock.yaml', 'schedules:\n  nightly: {cron: "0 3 * * *", target: nightly}\n')
+  const timed = await cloudBuild(list('azure.functions'), arrows, named.files)
+  assert.match(timed.text('nightly.py'), /@app\.timer_trigger\(/)
+  assert.deepEqual((await run(timed.input())).errors, [])
+})
+
+test('an edited topic or schedule that names a queue keeps the queue it names', { skip: skipNoApi }, async () => {
+  const list = (queue) => [API, ['n4', queue, 'Click jobs'], ['n5', 'pubsub', 'News'], ['n6', 'scheduler', 'Clock']]
+  const arrows = [...CALLERS, ['n3', 'n5'], ['n5', 'n4'], ['n6', 'n4']]
+  const old = await cloudBuild(list('queue'), arrows)
+  assert.match(old.text('news.yaml'), /- to: click_jobs$/m)
+  mine(old, 'news.yaml')
+  edit(old, 'clock.yaml', 'schedules:\n  nightly: {cron: "0 3 * * *", target: click_jobs}\n')
+  const now = await cloudBuild(list('azure.queue-storage'), arrows, old.files)
+  assert.equal(now.text('click_jobs.yaml'), old.text('click_jobs.yaml'))
+  onCreate(now, ['news.publish(Message="hi")'])
+  await createLink(now)
+})
+
+test('a library imported for another part leaves the table that edited code opens with kv as it is', { skip: skipNoApi }, async () => {
+  const list = (table) => [API, ['n4', table, 'Links table'], ['n5', 'azure.blob-storage', 'Images']]
+  const arrows = [...CALLERS, ['n3', 'n4'], ['n3', 'n5']]
+  const old = await cloudBuild(list('key-value-store'), arrows)
+  fill(old, 'link_api.py', /^from katta import/m, 'from katta.azure import BlobServiceClient\nfrom katta import')
+  onCreate(old, ['links_table.put_item(Item={"id": "a1"})'])
+  const now = await cloudBuild(list('azure.table-storage'), arrows, old.files)
+  assert.equal(now.text('links_table.yaml'), old.text('links_table.yaml'))
+  await createLink(now)
+})
+
+test('an edited table file with other keys is opened with katta\'s client, under the name it declares', { skip: skipNoApi }, async () => {
+  const list = [API, ['n4', 'azure.table-storage', 'Link counts']]
+  const made = await cloudBuild(list, [...CALLERS, ['n3', 'n4']])
+  edit(made, 'link_counts.yaml', 'tables:\n  linkCounts:\n    partition_key: {name: id, type: S}\n')
+  assert.match(made.text('link_api.py'), /^link_counts = kv\("linkCounts"\)$/m)
+  onCreate(made, ['link_counts.put_item(Item={"id": "a1"})'])
+  await createLink(made)
+})
+
+test('an edited function app stays one when an arrow from a generic stream is added, and its queue keeps base64 and -poison', { skip: skipNoApi }, async () => {
+  const list = [API, ['n4', 'azure.queue-storage', 'Click jobs'], ['n5', 'azure.functions', 'Consumer'], ['n6', 'event-stream', 'Log']]
+  const arrows = [...CALLERS, ['n3', 'n4'], ['n4', 'n5']]
+  const made = await cloudBuild(list, arrows)
+  fill(made, 'consumer.py', '    pass', '    print(msg.get_body().decode())')
+  const now = await cloudBuild(list, [...arrows, ['n6', 'n5']], made.files)
+  assert.match(now.text('link_api.py'), /^click_jobs = QueueClient\(.*TextBase64EncodePolicy\(\)/m)
+  assert.match(now.text('click_jobs.yaml'), /click-jobs-poison/)
+  onCreate(now, ['click_jobs.send_message("hi")'])
+  // No Azure trigger reads a generic stream, so the judge refuses the new arrow itself and nothing else. The files made with it then run without it
+  const said = (await run(now.input())).errors.map((e) => e.message)
+  assert.equal(said.length, 1, said.join('\n'))
+  assert.match(said[0], /the arrow from log to consumer/)
+  const input = now.input()
+  input.canvas.arrows = input.canvas.arrows.filter((x) => x.from !== 'log')
+  assert.match(await createLink({ input: () => input }), /hi/)
 })

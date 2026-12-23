@@ -1,7 +1,7 @@
 // useLld: the code screen's state: the part files, the worker that runs the judge, Run and Stop, and main.py. The rules are in model.js, paths.js, view.js
 // and runner.js, which are tested without a browser. Submit is useLldSubmit.js and "Send a request" useLldSend.js; each keeps its own result.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ensureFiles, followDrawing, genericShapes, judgeInput, planFiles, startingTexts } from './model.js'
+import { ensureFiles, followDrawing, judgeInput, planFiles, shapeKeyOf, startingTexts } from './model.js'
 // the words of the notes at the top of each file, from the API's own source (page-entry.js)
 import { drawingNotes } from './vendor/lld-page.js'
 import { createLldRunner } from './runner.js'
@@ -43,10 +43,9 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // The files by group, once per change of the parts or the files
   const plan = useMemo(() => planFiles(doc, blockOf, files, outsideFile), [doc.nodes, files.files, blockOf, outsideFile]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Which cloud parts keep the generic shape (model.js genericShapes), as text: it changes when an edited file starts or stops importing a library or declaring a cloud name, so the
-  // notes and the untouched files must follow then too, and only then
+  // Which shape each cloud part has (model.js shapeKeyOf): an edit can change it, and the notes and the untouched files must follow then too, and only then
   const shapeKey = useMemo(
-    () => (design ? [...genericShapes(plan.parts, design.arrows, files.files, drawingNotes)].sort().join('|') : ''),
+    () => (design ? shapeKeyOf(plan.parts, design, data.problem, drawingNotes, files.files) : ''),
     [plan, design], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
