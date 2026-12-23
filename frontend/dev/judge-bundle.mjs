@@ -5,6 +5,7 @@
 //   src/judge2/lld/vendor/lld-judge.js     the LLD judge (backend/judge2/lld/browser.js with what it imports), loaded only by the code screen's worker
 //   src/judge2/lld/vendor/lld-runtime.js   its Python runtime, the files runtime/files.js lists
 //   src/judge2/lld/vendor/lld-problems.js  the public data of every problem that has an lld/ folder, and nothing else
+//   src/solution/vendor/<slug>.js, index.js  the one reference solution of each problem with lld/solution.yaml, and the map that loads each on demand
 // Every step throws when its input is missing, so a build against the wrong or missing API checkout fails loudly instead of shipping a Run that cannot judge.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -19,6 +20,8 @@ const hldVendorDir = path.join(root, 'src/judge2/hld/vendor')
 // Why apart from the HLD's: the two new judges share no code either
 const lldDir = path.join(root, 'src/judge2/lld')
 const lldVendorDir = path.join(lldDir, 'vendor')
+// Why outside judge2/: the reference solutions are what the Solution tab shows, not part of any judge
+const solutionVendorDir = path.join(root, 'src/solution/vendor')
 
 // Why these five: pyodide.mjs loads pyodide.asm.mjs and then the wasm, the standard library and the lock file from the same folder; nothing else is read
 const PYODIDE_FILES = ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
@@ -196,6 +199,61 @@ const writeLld = async (dir) => {
   return Object.keys(problems)
 }
 
+// Why temporary file then rename: see bundleHld
+const writeAtomic = (outDir, file, text) => {
+  const tmp = path.join(outDir, `.${file}-${process.pid}`)
+  writeFileSync(tmp, text)
+  renameSync(tmp, path.join(outDir, file))
+}
+
+// The only fields of a part of the drawing that ship. Why a whitelist: a field added to the loader later stays out until someone names it here
+const PART_FIELDS = ['id', 'kind', 'caller', 'sizes', 'settings', 'zone', 'component']
+
+// What one problem's Solution tab gets: the five public texts, the drawing and the files of the ONE design solution.yaml names. Never its README, its
+// drawing.yaml, its folder name, the calibration's expected verdicts or another design.
+const solutionOf = (dir, base, slug) => {
+  const apiRequire = createRequire(path.join(dir, 'backend/package.json'))
+  const YAML = apiRequire('yaml')
+  // Why the API's own loader: the calibration judges a design through it, so the reader sees the code that passes
+  const { loadDesigns } = apiRequire('./judge2/lld/calibrate/designs.js')
+  const lld = path.join(base, slug, 'lld')
+  const { design: name, title, summary, how, why, tradeoffs } = YAML.parse(readFileSync(path.join(lld, 'solution.yaml'), 'utf8'))
+  const designs = loadDesigns(slug, { root: base })
+  // Why checked against the list: a typo, or a path such as ../wrong/x, must fail the build and never ship another folder
+  if (!designs.listed('correct').includes(name)) throw new Error(`judge-bundle: ${slug}/lld/solution.yaml names "${name}", which is not in designs/correct`)
+  if (![title, summary].every((t) => typeof t === 'string') || ![how, why, tradeoffs].every(Array.isArray)) throw new Error(`judge-bundle: ${slug}/lld/solution.yaml needs title, summary, how, why and tradeoffs`)
+  const { canvas, files } = designs.design(`correct/${name}`)
+  // Why by the part and not by the text: a design holds only a placeholder comment for an outside service, in any wording; the real text is the problem's
+  // own, as the code screen shows it
+  for (const part of canvas.parts) {
+    const file = `${part.id}.yaml`
+    if (part.kind !== 'external-service' || !(file in files)) continue
+    files[file] = YAML.parse(readFileSync(path.join(lld, 'lld.yaml'), 'utf8')).outside_service?.file
+    if (typeof files[file] !== 'string') throw new Error(`judge-bundle: ${slug}/lld/lld.yaml has no outside_service.file for ${file}`)
+  }
+  const parts = canvas.parts.map((p) => Object.fromEntries(PART_FIELDS.filter((k) => p[k] !== undefined).map((k) => [k, p[k]])))
+  const arrows = canvas.arrows.map(({ from, to }) => ({ from, to }))
+  return { title, summary, how, why, tradeoffs, canvas: { parts, arrows }, files }
+}
+
+// One module per problem with lld/solution.yaml, so a page downloads only its own, and an index.js that maps slug -> loader. A problem without the file is
+// left out (an API commit from before the solutions has none, and the page then has no Solution tab). `base` and `outDir` are parameters for the tests.
+export const writeSolutions = (dir, { base = path.join(dir, 'content/problems2'), outDir = solutionVendorDir } = {}) => {
+  mkdirSync(outDir, { recursive: true })
+  const slugs = readdirSync(base, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(path.join(base, e.name, 'lld/solution.yaml')))
+    .map((e) => e.name)
+    .sort()
+  const note = '// GENERATED by dev/judge-bundle.mjs from content/problems2/*/lld: the reference solutions. Do not edit, do not commit.\n'
+  for (const slug of slugs) writeAtomic(outDir, `${slug}.js`, `${note}export default ${JSON.stringify(solutionOf(dir, base, slug))}\n`)
+  const rows = slugs.map((s) => `  ${JSON.stringify(s)}: () => import(${JSON.stringify(`./${s}.js`)}),\n`).join('')
+  writeAtomic(outDir, 'index.js', `${note}export default {\n${rows}}\n`)
+  // Why removed: a solution withdrawn upstream must not stay in the next build. Dot files are a parallel run's half-written ones
+  const wanted = new Set(['index.js', ...slugs.map((s) => `${s}.js`)])
+  for (const f of readdirSync(outDir)) if (!f.startsWith('.') && !wanted.has(f)) rmSync(path.join(outDir, f), { force: true })
+  return slugs
+}
+
 // Pyodide from the npm package pinned in package.json (the version the API pins, JUDGE.md 6). A manifest of the decoded byte sizes lets the worker show an exact progress line
 // (the host may compress the files, so the response's Content-Length is not their real size).
 // Why a "current?" check before copying: three test files each call bundleJudge in parallel (node --test runs files side by side), and the copy below deletes the
@@ -232,14 +290,15 @@ export const bundleJudge = async ({ dir = apiDir() } = {}) => {
   await bundleHld(dir)
   const problems = writeProblems(dir)
   const lldProblems = await writeLld(dir)
+  const solutions = writeSolutions(dir)
   copyPyodide()
-  return { dir, problems, lldProblems }
+  return { dir, problems, lldProblems, solutions }
 }
 
 // Run directly (npm run judge:bundle, predev, prebuild): print one line, and fail the process on any error.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   bundleJudge().then(
-    ({ dir, problems, lldProblems }) => console.log(`judge-bundle: HLD judge (${problems.join(', ')}), LLD judge (${lldProblems.join(', ')}) and Pyodide ready (API at ${dir})`),
+    ({ dir, problems, lldProblems, solutions }) => console.log(`judge-bundle: HLD judge (${problems.join(', ')}), LLD judge (${lldProblems.join(', ')}), ${solutions.length} reference solutions and Pyodide ready (API at ${dir})`),
     (err) => {
       console.error(err.message)
       process.exit(1)

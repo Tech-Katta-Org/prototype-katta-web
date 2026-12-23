@@ -38,6 +38,8 @@ import { loadLldData } from '../judge2/lld/data.js'
 import { askGate, designNote, drawingHash, readPassed, rememberPassed } from '../judge2/lld/gate.js'
 import { codeIds, displayName } from '../judge2/lld/paths.js'
 import { solvedTime } from '../judge2/lld/submit.js'
+import { SolutionTab } from '../solution/SolutionTab.jsx'
+import solutions from '../solution/vendor/index.js'
 
 // The LLD code screen, fetched the first time "Go for LLD" opens it, so the problem page does not pay for it (21-JUDGE-REWRITE.md section 12)
 const LldScreen = lazy(() => import('../judge2/lld/LldScreen.jsx'))
@@ -209,11 +211,13 @@ const Fold = ({ title, children }) => (
 )
 
 // Result is where Submit shows its progress and verdict (FRONTEND.md 7.3); Submissions lists the past ones of both judges (7.4).
-// Why no Solution tab: the stored solutions were calibrated on the old judge only, so copying one would hand the reader a design this judge never checked
+// Why the Solution tab is back: each problem now has one reference design of the new judges (content/problems2/*/lld/solution.yaml), checked by their
+// calibration. It is shown only for a problem that has one, and nothing copies it to the reader's canvas.
 const LEFT_TABS = [
   { id: 'description', label: 'Description' },
   { id: 'answer', label: 'Answer' },
   { id: 'result', label: 'Result' },
+  { id: 'solution', label: 'Solution' },
   { id: 'submissions', label: 'Submissions' },
 ]
 const CONSOLE_TABS = [
@@ -492,9 +496,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
       </div>
     </>
   )
+  // Why a fallback and not a state change: moving to a problem with no solution while on that tab shows the description, not an empty panel
+  const loadSolution = Object.hasOwn(solutions, slug) ? solutions[slug] : null
+  const shownTab = leftTab === 'solution' && !loadSolution ? 'description' : leftTab
   const problemPanel = (
-    <Panel {...panelProps('problem')} title="Problem" tabs={LEFT_TABS} active={leftTab} onTab={setLeftTab}>
-      <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={leftTab !== 'description'}>
+    <Panel {...panelProps('problem')} title="Problem" tabs={loadSolution ? LEFT_TABS : LEFT_TABS.filter((t) => t.id !== 'solution')} active={shownTab} onTab={setLeftTab}>
+      <div className="pane scroll" role="tabpanel" id="pane-problem-description" aria-labelledby="tab-problem-description" hidden={shownTab !== 'description'}>
         <h1 className="problem-title">
           <span className="problem-no">{problemLabel(problem.number)}</span> {problem.title} {mark && <Tick status={mark} accepted={Boolean(progress.accepted[slug])} />}
           {/* a pass of this judge's Submit shows unmarked; a stored mark is the old judge's and says so */}
@@ -531,15 +538,21 @@ const ProblemBody = ({ slug, data, catalog }) => {
           </Fold>
         )}
       </div>
-      <div className="pane answer" role="tabpanel" id="pane-problem-answer" aria-labelledby="tab-problem-answer" hidden={leftTab !== 'answer'}>
+      <div className="pane answer" role="tabpanel" id="pane-problem-answer" aria-labelledby="tab-problem-answer" hidden={shownTab !== 'answer'}>
         <textarea aria-label="Your answer" placeholder="Write your design here" value={ws.answer} maxLength={MAX_ANSWER} onChange={(e) => ws.setAnswer(e.target.value)} />
         <div className="muted small counter">{ws.answer.length.toLocaleString()} / {MAX_ANSWER.toLocaleString()}</div>
       </div>
-      <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={leftTab !== 'result'}>
+      <div className="pane scroll" role="tabpanel" id="pane-problem-result" aria-labelledby="tab-problem-result" hidden={shownTab !== 'result'}>
         <HldResultTab hld={hld} signedIn={ws.signedIn} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={focusPart} judged={spec?.judged} />
       </div>
-      <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={leftTab !== 'submissions'}>
-        <SubmissionsTab slug={slug} signedIn={ws.signedIn} userId={userId} open={leftTab === 'submissions' && !codeOpen} stamp={hld.latest.submission?.id} />
+      {/* mounted while hidden, so switching tabs does not rebuild the drawing; keyed so another problem starts covered */}
+      {loadSolution && (
+        <div className="pane scroll" role="tabpanel" id="pane-problem-solution" aria-labelledby="tab-problem-solution" hidden={shownTab !== 'solution'}>
+          <SolutionTab key={slug} slug={slug} load={loadSolution} catalog={catalog} />
+        </div>
+      )}
+      <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={shownTab !== 'submissions'}>
+        <SubmissionsTab slug={slug} signedIn={ws.signedIn} userId={userId} open={shownTab === 'submissions' && !codeOpen} stamp={hld.latest.submission?.id} />
       </div>
       {/* the footer stays in view under every tab: progress, share and whether the work is safe */}
       <div className="panel-foot">
