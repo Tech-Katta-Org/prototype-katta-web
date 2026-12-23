@@ -57,21 +57,79 @@ export const withoutNotes = (text) => {
   return text
 }
 
+// The class a chain such as `BlobServiceClient().get_container_client()` makes, or null when it is not one the library's lists tell
+const classOfChain = (chain, classes, { methods, makes }) => {
+  let type = null
+  for (const [i, step] of chain.split('.').entries()) {
+    const name = /^\w+/.exec(step)?.[0]
+    if (!name) return null
+    if (i === 0 && classes.has(name)) type = classes.get(name)
+    else if (!type) type = Object.hasOwn(methods, name) ? name : null
+    else if (name !== 'from_connection_string') type = makes[`${type}.${name}`] ?? null
+  }
+  return type
+}
+
+// The class of each variable the file makes from a cloud library's class. Why read from the text: no Python runs while the reader types. Strings and comments
+// go first and every bracket becomes one mark, so a call reads as a chain of names however its arguments are written
+export const classesOf = (text, library) => {
+  let code = text.replace(/("|')(?:\\.|(?!\1)[^\\\n])*\1|#[^\n]*/g, '')
+  for (let before = ''; before !== code; ) {
+    before = code
+    code = code.replace(/\([^()]*\)|\[[^[\]]*\]/g, '·')
+  }
+  const classes = new Map()
+  // `name = chain` and `with chain as name`, in the file's order, so a variable made from another is known
+  for (const m of code.matchAll(/^[ \t]*(\w+)[ \t]*=[ \t]*([\w.·]+)|\bwith[ \t]+([\w.·]+)[ \t]+as[ \t]+(\w+)/gm)) {
+    const type = classOfChain(m[2] ?? m[3], classes, library)
+    if (type) classes.set(m[1] ?? m[4], type)
+  }
+  return classes
+}
+
+// The libraries' names and methods as one lookup, and their importable names by module. Why once: they change only with a new build
+const readSdk = (sdk) => {
+  const methods = {}
+  const makes = {}
+  const names = new Map()
+  for (const [module, library] of Object.entries(sdk)) {
+    names.set(module, library.names.split(' '))
+    for (const [cls, list] of Object.entries(library.methods)) methods[cls] = list.split(' ')
+    Object.assign(makes, library.makes)
+  }
+  return { methods, makes, names }
+}
+// Why cached by the object: every opened file asks for the same lookup; the empty one stands in when the build gave no library
+const EMPTY_SDK = {}
+const sdkCache = new WeakMap()
+// Why by the first letter: the list shows classes and functions with different icons
+const kindOf = (label) => ({ label, type: /^[A-Z]/.test(label) ? 'class' : 'function' })
+
 // Autocomplete from the very notes the reader sees: after `name.` the calls shown on that opened part, elsewhere the imports and openers. Why from
-// the notes: one source, so the list cannot offer what the page does not say works. Returns a source in the editors' shape ({ from, options })
-export const completionsFrom = (lines) => {
+// the notes: one source, so the list cannot offer what the page does not say works. A cloud library adds (`sdk`, from the API) its names after
+// `from katta.<cloud> import` and, on a variable made from one of its classes, that class's methods; `text()` is the file as it is now.
+// Returns a source in the editors' shape ({ from, options })
+export const completionsFrom = (lines, { sdk = EMPTY_SDK, text = () => '' } = {}) => {
+  if (!sdkCache.has(sdk)) sdkCache.set(sdk, readSdk(sdk))
+  const library = sdkCache.get(sdk)
   const calls = new Map()
   const words = new Set()
   for (const line of lines) {
     for (const [, on, name] of line.matchAll(/\b([a-z_]\w*)\.([a-z_]\w*)\(/gi)) calls.set(on, (calls.get(on) || new Set()).add(name))
-    for (const name of /^\s*from katta import (.+)$/.exec(line)?.[1].split(', ') || []) words.add(name)
+    for (const name of /^\s*from katta(?:\.\w+)? import (.+)$/.exec(line)?.[1].split(', ') || []) words.add(name)
   }
-  const options = [...words].map((label) => ({ label, type: /^[A-Z]/.test(label) ? 'class' : 'function' }))
+  const options = [...words].map(kindOf)
   return (context) => {
+    const importing = context.matchBefore(/\bfrom[ \t]+katta\.\w+[ \t]+import[ \t(][\w \t,(]*/)
+    const names = importing && library.names.get(/katta\.\w+/.exec(importing.text)[0])
+    if (names) return { from: context.matchBefore(/\w*/).from, options: names.map(kindOf) }
     const dot = context.matchBefore(/\b\w+\.\w*/)
     if (dot) {
       const on = dot.text.slice(0, dot.text.indexOf('.'))
-      return calls.has(on) ? { from: dot.from + on.length + 1, options: [...calls.get(on)].map((label) => ({ label, type: 'function', detail: on })) } : null
+      // Why the file read only here: after a dot, not on every key
+      const type = library.names.size ? classesOf(text(), library).get(on) : null
+      const found = [...new Set([...(calls.get(on) || []), ...((type && library.methods[type]) || [])])]
+      return found.length ? { from: dot.from + on.length + 1, options: found.map((label) => ({ label, type: 'function', detail: on })) } : null
     }
     const word = context.matchBefore(/\w*/)
     return word && (word.text || context.explicit) && options.length ? { from: word.from, options } : null

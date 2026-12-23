@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { filesFingerprint, LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
 import { planLoad } from '../../src/autosave.js'
 import { deleteFile, deleteQuestion, ensureFiles, followDrawing, judgeInput, planFiles, readOnlyFile, saveProblem, sizeLine, startingTexts, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
+import { startingFile } from '../../src/judge2/lld/notes.js'
 import { fromProblemLine, headerOf, limitLine } from '../../src/judge2/lld/header.js'
 import { codeIds, displayName } from '../../src/judge2/lld/paths.js'
 import { addNode, keepIds } from '../../src/canvas/doc.js'
@@ -86,8 +87,10 @@ test('a part\'s name in code comes from its label, is unique and never hides a m
   assert.equal(stemFor('main', 'server', new Set()), 'main_2')
   assert.equal(stemFor('9 lives', 'server', new Set()), 'server_9_lives')
   assert.equal(stemFor('', 'cache', new Set(['cache'])), 'cache_2')
+  // some services allow no `_`, so two names must differ without it too
+  assert.equal(stemFor('links2', 'key-value-store', new Set(['links_2'])), 'links2_2')
   // a Python word, a name the starting text defines or a client of katta would give a file that does not build
-  for (const word of ['class', 'router', 'sql', 'redis', 'queue', 'stream', 'topic', 'kv', 'docs', 'cql', 'blob', 'search', 'http', 'list', 'str']) {
+  for (const word of ['class', 'router', 'sql', 'redis', 'queue', 'stream', 'topic', 'kv', 'docs', 'cql', 'blob', 'search', 'http', 'list', 'str', 'func', 'exceptions']) {
     assert.equal(stemFor(word, 'server', new Set()), `${word}_2`, word)
   }
 })
@@ -97,8 +100,9 @@ test('the judge gets the drawing with each part under its file\'s name, its size
   const input = judgeInput(planFiles(doc, blockOf, files), drawing, files)
   assert.deepEqual(input.canvas.parts, [
     { id: 'client_n1', kind: 'client', caller: 'phone' },
-    { id: 'link_server', kind: 'server', file: 'link_server.py', sizes: { copies: 2 } },
-    { id: 'links_db', kind: 'sql-database', file: 'links_db.sql', sizes: { replicas: 1 }, zone: 'zone-a' },
+    // Why the component: it says which cloud a part is, which the judge's cloud libraries read
+    { id: 'link_server', kind: 'server', component: 'server', file: 'link_server.py', sizes: { copies: 2 } },
+    { id: 'links_db', kind: 'sql-database', component: 'sql-database', file: 'links_db.sql', sizes: { replicas: 1 }, zone: 'zone-a' },
   ])
   assert.deepEqual(input.canvas.arrows, [{ from: 'client_n1', to: 'link_server' }, { from: 'link_server', to: 'links_db' }])
   assert.deepEqual(Object.keys(input.files), ['link_server.py', 'links_db.sql'])

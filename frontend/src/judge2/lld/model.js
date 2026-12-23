@@ -39,6 +39,8 @@ const RESERVED = new Set([
   'itertools', 'json', 'logging', 'math', 'operator', 'random', 're', 'secrets', 'string', 'time', 'typing', 'urllib', 'uuid',
   // the clients of katta, and the names the starting text itself defines
   'sql', 'redis', 'kv', 'docs', 'cql', 'blob', 'search', 'queue', 'topic', 'stream', 'http', 'httpx', 'client', 'router', 'handler', 'on_message', 'body',
+  // the modules of the cloud libraries' code that a variable must not hide (`from katta.azure import functions as func`)
+  'func', 'functions', 'exceptions',
   // Python's words, the types the starting text writes, and the words YAML reads as something else
   'and', 'as', 'assert', 'async', 'await', 'break', 'case', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'false', 'finally', 'for', 'from',
   'global', 'if', 'import', 'in', 'is', 'lambda', 'match', 'none', 'nonlocal', 'not', 'null', 'or', 'pass', 'raise', 'return', 'true', 'try', 'type',
@@ -46,6 +48,7 @@ const RESERVED = new Set([
 ])
 
 // "Links DB!" -> "links_db": lower case ASCII words joined by `_`, starting with a letter, unique among `taken`.
+// Why unique without `_` too: some services allow no `_` in a name, so "links_2" and "links2" would be one table
 // Why from the label: it is the name the reader gave the part, and it becomes the name the code calls (`sql("links_db")`)
 export const stemFor = (label, block, taken) => {
   const clean = (text) => String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
@@ -53,8 +56,10 @@ export const stemFor = (label, block, taken) => {
   let stem = clean(label)
   if (!/^[a-z]/.test(stem)) stem = stem ? `${fallback}_${stem}` : fallback
   stem = stem.slice(0, 30).replace(/_+$/, '')
+  const squash = (name) => name.replace(/_/g, '')
+  const used = new Set([...taken].map(squash))
   let out = stem
-  for (let n = 2; taken.has(out) || RESERVED.has(out); n += 1) out = `${stem}_${n}`
+  for (let n = 2; used.has(squash(out)) || RESERVED.has(out); n += 1) out = `${stem}_${n}`
   return out
 }
 
@@ -96,12 +101,14 @@ export const planFiles = (doc, blockOf, files, outsideFile) => {
   return { parts, skipped, unused, old }
 }
 
-// What a new file starts from needs to know: the parts this one has arrows to and from, and the endpoints it serves (the drawing's Serves list)
+// What a new file starts from needs to know: the parts this one has arrows to and from (with what a call names inside each), and the endpoints it serves
+// (the drawing's Serves list)
 const contextOf = (part, parts, byId, drawing, problem) => {
   const near = (from, to) => drawing.arrows.filter((a) => a[from] === part.node.id && byId.has(a[to])).map((a) => byId.get(a[to]))
   const servesOf = new Map(drawing.parts.map((p) => [p.id, p.serves]))
   return {
     stem: part.stem,
+    name: byId.get(part.node.id).name,
     block: part.block,
     problem,
     serves: servesOf.get(part.node.id) || [],
@@ -111,12 +118,19 @@ const contextOf = (part, parts, byId, drawing, problem) => {
   }
 }
 
-// The drawing in the words the notes need: every part with a name (a client keeps its id), what a call to it names and what it serves, and the arrows
-const noteGraph = (parts, drawing, problem) => {
+// The drawing in the words the notes need: every part with a name (a client keeps its id), what a call to it names and what it serves, its file and
+// whether the reader edited it, and the arrows. From those the notes decide each cloud part's shape (api notes.js), here and nowhere else
+const noteGraph = (parts, drawing, problem, texts) => {
   const nameOf = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, p.stem]))
   const servesOf = new Map(drawing.parts.map((p) => [p.id, p.serves]))
   // `id`: the judge picks a worker's or function's feed by drawing part id (api notes.js)
-  const list = parts.filter((p) => p.stem).map((p) => ({ id: p.node.id, stem: p.stem, block: p.block, name: innerName(p), serves: servesOf.get(p.node.id) || [] }))
+  // `component`: which cloud service the part is drawn as, so its note and starting file use that service's library
+  const list = parts.filter((p) => p.stem).map((p) => {
+    const text = p.path ? texts[p.path] : undefined
+    // Why never a fixed file: the problem wrote it, not the reader
+    const edited = text !== undefined && !p.fixed && !untouched(text)
+    return { id: p.node.id, stem: p.stem, block: p.block, component: p.node.component, name: innerName(p), serves: servesOf.get(p.node.id) || [], text, edited }
+  })
   for (const p of drawing.parts) {
     if (p.kind !== 'client') continue
     nameOf.set(p.id, `client:${p.id}`)
@@ -126,16 +140,21 @@ const noteGraph = (parts, drawing, problem) => {
   return { parts: list, arrows, endpoints: problem.endpoints || [] }
 }
 
+// Text that changes when a cloud part's shape does (an edit can do that with no change of the drawing), so the screen knows when to make the notes and
+// the untouched files again
+export const shapeKeyOf = (parts, drawing, problem, notes, texts) => (notes ? notes(noteGraph(parts, drawing, problem, texts)).shape : '')
+
 // Why one rule: main.py, unused and old files, and a file the problem supplies must never take the reader's typing or a reset
 export const readOnlyFile = (part) => !part || Boolean(part.fixed)
 
 // Every part's starting text from the drawing as it is now: its note (`notes` is the API's drawingNotes; none without it) and its starting code. Built once
-// for a whole drawing: { textOf(nodeId), noteOf(nodeId), bodyOf(nodeId) }.
-export const startingTexts = (parts, drawing, problem, notes) => {
-  const byId = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, { stem: p.stem, block: p.block }]))
-  const note = notes ? notes(noteGraph(parts, drawing, problem)) : null
+// for a whole drawing: { textOf(nodeId), noteOf(nodeId), bodyOf(nodeId) }. `texts` are the workspace's files, which decide each cloud part's shape.
+export const startingTexts = (parts, drawing, problem, notes, texts = {}) => {
+  const note = notes ? notes(noteGraph(parts, drawing, problem, texts)) : null
+  // Why from the note: a cloud service's naming rules decide what its file declares and what calls name
+  const byId = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, { stem: p.stem, block: p.block, name: note?.nameOf(p.stem) ?? innerName(p) }]))
   const part = (nodeId) => parts.find((p) => p.node.id === nodeId)
-  const bodyOf = (nodeId) => templateOf({ ...contextOf(part(nodeId), parts, byId, drawing, problem), props: part(nodeId).node.props })
+  const bodyOf = (nodeId) => templateOf({ ...contextOf(part(nodeId), parts, byId, drawing, problem), cloud: note?.start(part(nodeId).stem), props: part(nodeId).node.props })
   const noteOf = (nodeId) => (note ? note.of(part(nodeId).stem) : { lines: [], parts: {} })
   // Why the problem's text bare, with no note: it must read exactly as what the judge runs
   return { bodyOf, noteOf, textOf: (nodeId) => part(nodeId).fixed ?? startingFile(noteOf(nodeId).lines, bodyOf(nodeId), BLOCKS[part(nodeId).block]) }
@@ -154,7 +173,7 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes, outsid
     part.stem = stemFor(part.node.label, part.block, taken)
     taken.add(part.stem)
   }
-  const starting = startingTexts(plan.parts, drawing, problem, notes)
+  const starting = startingTexts(plan.parts, drawing, problem, notes, files.files)
   const next = { ...files.files }
   for (const part of replaced) next[part.path] = part.fixed
   for (const part of missing) next[`lld/${nodeKey(part.node.id)}/${part.stem}.${BLOCKS[part.block]}`] = starting.textOf(part.node.id)
@@ -167,7 +186,7 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes, outsid
 export const followDrawing = (files, doc, blockOf, drawing, problem, notes, outsideFile) => {
   const plan = planFiles(doc, blockOf, files, outsideFile)
   const parts = plan.parts.filter((p) => p.path)
-  const starting = startingTexts(plan.parts, drawing, problem, notes)
+  const starting = startingTexts(plan.parts, drawing, problem, notes, files.files)
   const next = {}
   for (const part of parts) {
     const text = files.files[part.path]
@@ -247,7 +266,8 @@ export const judgeInput = (plan, drawing, files) => {
     idOf.set(p.id, part.stem)
     names[p.id] = part.stem
     const settings = settingsOf(part, p.sizes, into.get(p.id) || [])
-    parts.push({ id: part.stem, kind: part.block, file: part.name, ...(Object.keys(p.sizes || {}).length ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
+    // Why the component: it says which cloud the part is, which only the cloud libraries read (the server's canvas carries it too)
+    parts.push({ id: part.stem, kind: part.block, component: p.kind, file: part.name, ...(Object.keys(p.sizes || {}).length ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
     // Why not the workspace's text: a saved result is compared before an old draft has been written over
     out[part.name] = part.fixed ?? files.files[part.path]
     paths[part.name] = part.path

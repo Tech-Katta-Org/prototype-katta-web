@@ -1,6 +1,6 @@
 // submit: the pure rules of Submit for LLD (21-JUDGE-REWRITE.md section 11; backend/judge2/lld/submit): what is sent, what each refusal says, how the
 // page waits for the verdict, and what the browser remembers to mark an old result. useLldSubmit.js holds the state.
-import { printOf } from './sent.js'
+import { cloudsOf, printOf } from './sent.js'
 
 // The route's own limits (submit/limits.js), repeated because the browser cannot load the API's files
 export const SUBMIT_LIMITS_TEXT = 'Submit for LLD allows 10 a minute and 100 a day.'
@@ -105,7 +105,7 @@ const keyOf = (slug, userId) => `tk-lld-submit:${userId}:${slug}`
 // The print of what the newest Submit from this browser sent, so it can still be marked after a reload (the server keeps no code of a finished one)
 export const rememberSubmit = (storage, slug, userId, { id, sent }) => {
   try {
-    storage.setItem(keyOf(slug, userId), JSON.stringify({ id, print: printOf(sent) }))
+    storage.setItem(keyOf(slug, userId), JSON.stringify({ id, print: printOf(sent), clouds: cloudsOf(sent) }))
   } catch {
     /* quota or blocked: after a reload the result just says it may not match */
   }
@@ -116,7 +116,8 @@ export const afterReload = (storage, slug, userId, id, now) => {
   try {
     const kept = JSON.parse(storage.getItem(keyOf(slug, userId)))
     if (!kept || kept.id !== id || !now) return 'unknown'
-    return kept.print === printOf(now) ? 'same' : 'changed'
+    // Why `clouds` may be missing: a Submit remembered before it was kept says nothing about them
+    return kept.print === printOf(now) && (!kept.clouds || kept.clouds === cloudsOf(now)) ? 'same' : 'changed'
   } catch {
     return 'unknown'
   }

@@ -15,5 +15,9 @@ export const isStale = (sent, files, canvas) =>
   Boolean(sent) && (sent.canvas !== canvas || Object.entries(sent.files).some(([name, text]) => !sameCode(files.files[sent.paths[name]], text)))
 
 // A short print of a judging's input, kept in the browser so a Submit can still be marked after a reload. Why the names are sorted: the order the parts
-// were drawn in is not a change
-export const printOf = (sent) => hashText(JSON.stringify([sent.canvas, Object.keys(sent.files).sort().map((n) => [n, withoutNotes(sent.files[n] ?? '')])]))
+// were drawn in is not a change. Why without the components: prints kept before the canvas carried them must still match; cloudsOf holds them apart
+const COMPONENT = /,"component":"[^"]*"/g
+export const printOf = (sent) => hashText(JSON.stringify([sent.canvas.replace(COMPONENT, ''), Object.keys(sent.files).sort().map((n) => [n, withoutNotes(sent.files[n] ?? '')])]))
+
+// A short print of which cloud service each part is, kept beside printOf: swapping a queue for another cloud's changes what runs
+export const cloudsOf = (sent) => hashText(String(sent.canvas.match(COMPONENT)))

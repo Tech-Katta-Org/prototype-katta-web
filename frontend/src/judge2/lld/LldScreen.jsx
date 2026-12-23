@@ -12,6 +12,7 @@ import { callerProblem, deleteFile, deleteQuestion, readOnlyFile, saveProblem } 
 import { Files } from './FileList.jsx'
 import { fromProblemLine, headerOf, limitLine } from './header.js'
 import { addNotes, completionsFrom, missingNotes } from './notes.js'
+import { sdkCalls } from './vendor/lld-page.js'
 import { SettingsStrip } from './SettingsStrip.jsx'
 import { MAIN } from './mainpy.js'
 import { displayName, parsePath } from './paths.js'
@@ -102,9 +103,12 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   // Connected parts a code file has no note for, each offered as a button; an untouched file already follows the drawing
   const offers = useMemo(() => (part && ext === 'py' && starting ? missingNotes(code, starting.noteOf(part.node.id).parts) : []), [code, starting, part?.path]) // eslint-disable-line react-hooks/exhaustive-deps
   const differs = part ? limitLine(part, code, catalog, data.lld.outside_service?.requests_per_second) : null
-  // Autocomplete of the calls the open file's notes show (notes.js). Why a ref: the editor asks it when a key is pressed, not on a render
+  // Autocomplete of the calls the open file's notes show, and of the cloud libraries (notes.js). Why refs: the editor asks when a key is pressed, not on a
+  // render, and must see the text as it is then
   const completion = useRef(null)
-  completion.current = useMemo(() => (part && ext === 'py' && starting ? completionsFrom(starting.noteOf(part.node.id).lines) : null), [starting, part?.path, ext]) // eslint-disable-line react-hooks/exhaustive-deps
+  const openText = useRef(code)
+  openText.current = code
+  completion.current = useMemo(() => (part && ext === 'py' && starting ? completionsFrom(starting.noteOf(part.node.id).lines, { sdk: sdkCalls, text: () => openText.current }) : null), [starting, part?.path, ext]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const result = run.phase === 'done' ? run.result : null
   // Where each file name the judge used is stored. Why the plan first: a part keeps its name, so a result read after a reload opens its files too
