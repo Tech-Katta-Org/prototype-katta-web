@@ -89,7 +89,8 @@ export const partText = (part) => {
 export const lineText = (line, row) => {
   const def = row ? row.lines.find((l) => l.id === line.id) : null
   const unit = def ? def.unit : line.id
-  if (line.status === 'not_counted') return `${unit} at ${unitPrice(line.usd)}: not counted${def && def.why ? ` (${def.why})` : ''}`
+  // Why no price when there is none: a text message costs what its country charges, so the table gives no number
+  if (line.status === 'not_counted') return `${unit}${line.usd === null ? '' : ` at ${unitPrice(line.usd)}`}: not counted${def && def.why ? ` (${def.why})` : ''}`
   if (line.status === 'not_read') return `${unit}: price not read yet`
   return `${amount(line.quantity)} × ${unit} at ${unitPrice(line.usd)} = ${money(line.monthly)}`
 }

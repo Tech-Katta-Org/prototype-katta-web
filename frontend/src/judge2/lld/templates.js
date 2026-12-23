@@ -254,5 +254,6 @@ const KINDS = {
 export const templateOf = (ctx) => {
   if (ctx.cloud?.app) return appFile(ctx)
   if (ctx.cloud?.settings) return cloudSettings(ctx)
-  return KINDS[ctx.block](ctx)
+  // Why the bare head: a kind with no template here gets its text from the API's notes; without them it must still be a file that builds
+  return KINDS[ctx.block]?.(ctx) ?? `# ${ctx.stem}.yaml\n`
 }

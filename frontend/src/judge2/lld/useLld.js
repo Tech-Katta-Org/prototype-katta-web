@@ -3,10 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ensureFiles, followDrawing, judgeInput, planFiles, shapeKeyOf, startingTexts } from './model.js'
 // the words of the notes at the top of each file, from the API's own source (page-entry.js)
-import { drawingNotes } from './vendor/lld-page.js'
+import { codeKinds, drawingNotes } from './vendor/lld-page.js'
+import { addKinds } from './kinds.js'
 import { createLldRunner } from './runner.js'
 import { sentOf } from './sent.js'
 import { MAIN, mainAnswer, mainFailure, wantsMain } from './mainpy.js'
+
+// Why when this module loads: every plan of the files must already know the kinds
+addKinds(codeKinds)
 
 // Why here and not in runner.js: `new URL(..., import.meta.url)` is what makes the build give the worker a file of its own
 const makeWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })

@@ -1,5 +1,6 @@
 // send: the pure rules of the "Send a request" panel (21-JUDGE-REWRITE.md section 5): the request the reader edits, the request main.py gets, and what
 // a reply shows. SendPanel.jsx only draws; useLldSend.js holds the state.
+import { WORDS } from './kinds.js'
 
 // What the reader typed into the request box: { args } for a JSON object, else { error } in plain words. Why checked here: a typo must not start Python
 export const parseArgs = (text) => {
@@ -60,7 +61,7 @@ export const buildSend = (endpoint, text) => {
 export const pathRows = (trace) =>
   (trace?.hops || []).map((hop) => ({
     part: hop.part === 'main.py' ? hop.part : `${hop.part}#${hop.copy}`,
-    operation: hop.operation,
+    operation: WORDS.get(hop.operation) ?? hop.operation,
     outcome: hop.outcome,
     sql: hop.detail?.sql || null,
     failed: Boolean(trace.error) && hop.outcome === trace.error.kind,
