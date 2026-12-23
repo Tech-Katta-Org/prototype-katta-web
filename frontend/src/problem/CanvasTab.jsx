@@ -154,6 +154,23 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
     e.preventDefault()
     removeSelection()
   }
+  // In full size, Esc must first close the panel or deselect. Why on the window, before the others: the focus is often outside the canvas (on the full size
+  // button), and marking the key handled is what tells useLayout to stay in full size. Why only while the canvas shows: a hidden selection must not eat Esc
+  useEffect(() => {
+    if (!selection) return undefined
+    const onKey = (e) => {
+      const stage = stageRef.current
+      if (e.key !== 'Escape' || e.isComposing || !stage?.offsetParent) return
+      // Why only from the canvas, the bare page or the full size button: Esc in a search box, a menu or a dialog closes that, and the selection must stay
+      if (e.target !== document.body && !stage.contains(e.target) && !e.target.closest?.('.panel-full')) return
+      e.preventDefault()
+      setSelection(null)
+      // Why: the panel that may have held the focus is gone, and Delete must still reach the canvas
+      stage.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [selection, setSelection])
   // The area takes focus when the canvas is pressed so the keys above reach it; a press on a field inside it (the settings
   // panel) keeps its own focus
   const onStagePointerDown = (e) => {

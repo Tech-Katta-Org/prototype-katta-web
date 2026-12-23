@@ -69,4 +69,7 @@ test('the whole drawing is kept beside the card unless it would have to shrink t
   assert.ok(move.factor >= 1 && move.factor <= MAX_SHRINK)
   assert.equal(keepAllMove({ x0: 20, y0: 100, x1: 250, y1: 300 }, column, stage, 16), null, 'already in sight')
   assert.equal(keepAllMove({ x0: -400, y0: 100, x1: 900, y1: 300 }, column, stage, 16), null, 'too wide to keep readable')
+  // Why (first-user test): a part near the stage's edge made the picture jump although the card covered nothing
+  assert.equal(keepAllMove({ x0: 2, y0: 2, x1: 250, y1: 300 }, column, stage, 16), null, 'nothing is under the card')
+  assert.ok(keepAllMove({ x0: 20, y0: 100, x1: 580, y1: 300 }, column, stage, 16), 'a design that filled the canvas is still kept whole beside a half-width card')
 })

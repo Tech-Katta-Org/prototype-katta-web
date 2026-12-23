@@ -401,3 +401,13 @@ test('the starting canvas has one client per caller of the description', { skip:
   const out = toDesign(doc, catalog, { endpoints: spec.endpoints })
   assert.deepEqual(out.parts, [{ id: 'n1', kind: 'client', caller: 'customer' }, { id: 'n2', kind: 'client', caller: 'marketing' }])
 })
+
+// Why (first-user test): after a Submit the Run's pane still told the reader to Submit
+test('a Run says to Submit only until this design has been submitted', () => {
+  const result = { verdict: 'design_accepted', verdictTitle: 'Design Accepted', tests: [], parts: [], endpoints: [] }
+  const doc = { nodes: [], edges: [], groups: [] }
+  assert.match(html({ result, doc }), /Submit for HLD to run the hidden ones/)
+  const after = html({ result, doc, sentSince: true })
+  assert.match(after, /The design passed the visible tests\./)
+  assert.doesNotMatch(after, /Submit for HLD to run/)
+})

@@ -23,9 +23,11 @@ const PartLink = ({ id, name, live, onSelect }) =>
 
 // The sentence under the verdict. Why its own words for an accepted design: a Run passes only the visible tests, so it must not say "HLD is done" (21 section 11).
 // Why a short line for a failure: the reasons are in the tests and in "To fix" below, and saying them here too would print the same long sentence twice.
-const messageOf = (result, submitted) => {
+const messageOf = (result, submitted, sentSince) => {
   if (result.verdict === 'design_accepted') {
-    return submitted ? 'The design passed every test. HLD is done.' : 'The design passed the visible tests. Submit for HLD to run the hidden ones and mark HLD done.'
+    if (submitted) return 'The design passed every test. HLD is done.'
+    // Why nothing about Submit once this design was submitted: the advice would be stale beside the Submit's answer
+    return `The design passed the visible tests.${sentSince ? '' : ' Submit for HLD to run the hidden ones and mark HLD done.'}`
   }
   if (result.designErrors && result.designErrors.length > 0) return 'The judge cannot work with this drawing yet. Fix what is listed under "To fix", then run again.'
   const failed = result.tests.filter((t) => t.status === 'fail').map((t) => t.title)
@@ -90,7 +92,8 @@ const EndpointsList = ({ endpoints, submitted }) => (
 
 // `submitted`: this is a stored or just-returned Submit (bands, hidden tests). `doc`, `catalog`, `roles` name the parts the way the canvas does; `onSelect` selects one.
 // `doc` is the canvas the result is about, `liveDoc` the one on screen now.
-export const HldResult = ({ result, submitted = false, doc, liveDoc = doc, catalog = null, roles = null, onSelect = null }) => {
+// `sentSince`: for a Run, this very design has been submitted and judged.
+export const HldResult = ({ result, submitted = false, sentSince = false, doc, liveDoc = doc, catalog = null, roles = null, onSelect = null }) => {
   const names = useMemo(() => {
     const out = partNames(doc, catalog, roles)
     // a stored result read back after a part was deleted has no name for it: what it was says more than its id
@@ -112,7 +115,7 @@ export const HldResult = ({ result, submitted = false, doc, liveDoc = doc, catal
   const groups = groupByStage(result)
   const errors = result.designErrors || []
   const warnings = result.warnings || []
-  const message = messageOf(result, submitted)
+  const message = messageOf(result, submitted, sentSince)
   const headroom = !submitted ? headroomText(result) : ''
   const count = countText(result, submitted)
   return (

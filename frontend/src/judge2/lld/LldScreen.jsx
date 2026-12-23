@@ -275,7 +275,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
           <div className="lld2-offers small" data-testid="lld-offers">
             <span>This file has no notes for:</span>
             {offers.map((o) => (
-              <button key={o.stem} type="button" className="btn sm" onClick={() => setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], o.lines, active) } }))}>Add the notes for {o.stem}</button>
+              <button key={o.stem} type="button" className="btn sm" onClick={() => setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], o.lines, active, o.stem) } }))}>Add the notes for {o.stem}</button>
             ))}
           </div>
         )}

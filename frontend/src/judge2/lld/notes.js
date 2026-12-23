@@ -4,22 +4,28 @@ import { hashText, parsePath } from './paths.js'
 
 // The comment mark of each file type. Why "#region" right after it: Monaco folds a Python file's note on these
 const MARK = Object.freeze({ py: '#', yaml: '#', sql: '--', cql: '--' })
-const TITLE = 'Notes: this file follows your drawing until you edit it'
-const END = /^(?:#|--)endregion(?: \[([0-9a-z]+)\])?$/m
+// Why this title: a reader must see the block is reference text, not their code. Why at most three names: the folded line must stay one short line
+const titleOf = (names) => {
+  const how = names.length ? `how to call ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}. Follows` : 'follows'
+  return `Notes: ${how} your drawing until you edit this file`
+}
+// Why "unedited" in the print: it reads as a mark the site keeps, not as noise. Why optional: files made before the word must still be recognised
+const END = /^(?:#|--)endregion(?: \[(?:unedited )?([0-9a-z]+)\])?$/m
 const OPEN = /^(?:#|--)region Notes/
 
 // The note's lines as one comment block of the file's own style
-const region = (lines, ext) => {
+const region = (lines, ext, names) => {
   const mark = MARK[ext]
-  return [`${mark}region ${TITLE}`, ...lines.map((l) => (l ? `${mark} ${l}` : mark)), `${mark}endregion`].join('\n')
+  return [`${mark}region ${titleOf(names)}`, ...lines.map((l) => (l ? `${mark} ${l}` : mark)), `${mark}endregion`].join('\n')
 }
 
 // A starting file: the note, then the starting code. Why the print at the end of the note: it tells an untouched file from an edited one after a reload,
 // with nothing stored beside the file
-export const startingFile = (lines, body, ext) => {
+// `names`: the connected parts the note says how to call
+export const startingFile = (lines, body, ext, names = []) => {
   if (!lines.length) return body
-  const text = `${region(lines, ext)}\n\n${body}`
-  return text.replace(END, (end) => `${end} [${hashText(text)}]`)
+  const text = `${region(lines, ext, names)}\n\n${body}`
+  return text.replace(END, (end) => `${end} [unedited ${hashText(text)}]`)
 }
 
 // The last line of the note block a file starts with, or 0. Why: the editor opens with the note folded, so the reader first sees the functions to write
@@ -32,7 +38,8 @@ export const notesEnd = (text) => {
 // Whether a file is still exactly as it was generated, so the drawing may rewrite it
 export const untouched = (text) => {
   const print = END.exec(text)?.[1]
-  return Boolean(print) && hashText(text.replace(` [${print}]`, '')) === print
+  // Why the whole bracket goes, whatever word it has: the print covers the text as it was before the bracket was added
+  return Boolean(print) && hashText(text.replace(END, (end) => end.replace(/ \[.*$/, ''))) === print
 }
 
 // The connected parts an edited code file has no note for: [{ stem, lines }]. Why by the note's first words and not the whole note: a note the reader
@@ -43,10 +50,10 @@ export const missingNotes = (text, parts) =>
     .map(([stem, lines]) => ({ stem, lines }))
 
 // "Add the notes for <part>": inside the file's note block when it has one, else as a new block at the top. Why nothing else moves: the reader's code is theirs
-export const addNotes = (text, lines, path) => {
+export const addNotes = (text, lines, path, stem) => {
   const { ext } = parsePath(path)
   const end = END.exec(text)
-  if (!end) return `${region(lines, ext)}\n\n${text}`
+  if (!end) return `${region(lines, ext, stem ? [stem] : [])}\n\n${text}`
   const mark = MARK[ext]
   return `${text.slice(0, end.index)}${[mark, ...lines.map((l) => `${mark} ${l}`)].join('\n')}\n${text.slice(end.index)}`
 }

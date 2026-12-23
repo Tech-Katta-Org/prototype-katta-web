@@ -488,7 +488,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
         <p className="muted small">Run judges the design on the canvas against the problem's visible tests, here in your browser. Nothing is saved. Submit runs every test on the server.</p>
       </div>
       <div className="pane scroll" role="tabpanel" id="pane-console-result" aria-labelledby="tab-console-result" hidden={consoleTab !== 'result'}>
-        <HldRunPane run={hld.run} stale={hld.runStale} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={focusPart} hasParts={kit.nodes.length > 0} />
+        <HldRunPane run={hld.run} stale={hld.runStale} sentSince={hld.submit.phase === 'done' && hld.submit.sent === hld.run.sent} doc={ws.canvas} catalog={catalog} roles={roles} onSelect={focusPart} hasParts={kit.nodes.length > 0} />
       </div>
     </>
   )

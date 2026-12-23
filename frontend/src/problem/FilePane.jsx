@@ -7,7 +7,7 @@ import { useSettings } from './useSettings.js'
 const Editor = lazy(() => import('./Editor.jsx'))
 // Monaco is a chunk of its own (about 1 MB) fetched only when a laptop opens the LLD screen. If it cannot load (offline, a blocked file), the CodeMirror editor
 // takes its place with the same props: the text is the page's, so nothing typed is lost.
-const MonacoEditor = lazy(() => import('./MonacoEditor.jsx').catch(() => ({ default: Editor })))
+const MonacoEditor = lazy(() => import('./MonacoEditor.jsx').catch(() => import('./Editor.jsx')))
 
 // The editor of one file, whichever fits: Monaco when asked for on a laptop without Vim, else CodeMirror. The other props are Editor.jsx's.
 export const CodeEditor = ({ monaco = false, ...props }) => {

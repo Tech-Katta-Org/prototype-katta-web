@@ -32,6 +32,8 @@ const PART_BELOW = 96
 const HOVER_EVERY = 40
 // the room a fit keeps round the outermost parts, in pixels at the design size: their name labels sit above and beside the models
 const FIT_MARGIN = 40
+// how far a part's name reaches past its model on each side, beyond the fit's margin, in pixels at the design size
+const NAME_SPILL = 44
 // how many drawn frames a fit may take to correct itself: the projection is not linear, so one correction can fall a little short
 const FIT_PASSES = 3
 
@@ -122,6 +124,9 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
       all.x1 = Math.max(all.x1, box.x1)
       all.y1 = Math.max(all.y1, box.y1)
     }
+    // Why wider at the two ends: a part's name is wider than its model, and a fit to the models alone left names cut off at the edge or under the card
+    all.x0 -= NAME_SPILL * uiScale()
+    all.x1 += NAME_SPILL * uiScale()
     return all
   }
   const settle = (covered, quiet) => {
