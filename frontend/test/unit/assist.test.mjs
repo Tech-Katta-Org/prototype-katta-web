@@ -1,16 +1,13 @@
 // Assisted editing (D2 drop on an arrow, D3 auto-wire, D5 one-click patterns): the rules in canvas/assist.js, on a plain wired design (wired-design.mjs) of the
-// order-status judge file, so a change to the judge shows up here. The last test runs every pattern through the real judge core (needs API_DIR):
-// help that turns a working design into a Design Error is the one thing these rules must never do.
+// order-status problem's callers (a judge-file shaped fixture).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { addPart, applyPattern, autoWirePairs, copiesOf, edgeNear2d, insertMode, kindOf, patternsFor } from '../../src/canvas/assist.js'
 import { wiredDoc } from '../wired-design.mjs'
-import { API_DIR, fixtureData, skipNoApi } from '../helpers.mjs'
+import { fixtureData } from '../helpers.mjs'
 
 const judge = JSON.parse(readFileSync(new URL('../fixtures/judge-order-status.json', import.meta.url), 'utf8')).judge
 
@@ -227,46 +224,4 @@ test('Add a cache and Add a queue', () => {
   // the new worker reaches what the worker already there reaches (the judge plays every worker with one handler profile)
   for (const e of kit.edges.filter((x) => x.from === WK)) assert.ok(has(q.doc, w.id, e.to))
   assert.ok(applyPattern(kit, cat, { type: 'edge', from: LB, to: SRV }, 'queue').error, 'a pattern that does not fit is refused')
-})
-
-// Intent: assisted help must never turn a working baseline into a Design Error, on any judged problem, and must stay a canvas the server accepts
-test('every assisted edit keeps the baseline judged without a Design Error (needs API_DIR)', { skip: skipNoApi }, async () => {
-  const require = createRequire(path.join(API_DIR, 'backend/package.json'))
-  const { loadComponents } = require(path.join(API_DIR, 'backend/services/componentStore.js'))
-  const { judgeDesign } = require(path.join(API_DIR, 'backend/judge/core/index.js'))
-  const { validateCanvas } = require(path.join(API_DIR, 'backend/models/Canvas.js'))
-  const loaded = loadComponents(path.join(API_DIR, 'content/components.json'))
-  const real = buildCatalog(loaded.data)
-  const judges = path.join(API_DIR, 'content/judges')
-  const slugs = readdirSync(path.join(API_DIR, 'content/problems')).filter((f) => f.endsWith('.json') && existsSync(path.join(judges, f)))
-  const bad = []
-  for (const f of slugs) {
-    const j = JSON.parse(readFileSync(path.join(judges, f), 'utf8'))
-    const base = wiredDoc(j, real)
-    const of = (c) => (base.nodes.find((n) => n.component === c) || {}).id
-    const [srv, db] = [of('server'), of('sql-database')]
-    if (!srv || !db) continue
-    const edits = {
-      'copy server': applyPattern(base, real, { type: 'node', id: srv }, 'copy'),
-      'copy database': applyPattern(base, real, { type: 'node', id: db }, 'copy'),
-      'cache on database': applyPattern(base, real, { type: 'node', id: db }, 'cache'),
-      'cache on arrow': applyPattern(base, real, { type: 'edge', from: srv, to: db }, 'cache'),
-      'queue on arrow': applyPattern(base, real, { type: 'edge', from: srv, to: db }, 'queue'),
-      'new server': addPart(base, real, 'server', { pos: [10, -12] }),
-      'new cache': addPart(base, real, 'cache', { pos: [20, -12] }),
-      'cache dropped on arrow': addPart(base, real, 'cache', { pos: [15, -6], edge: { from: srv, to: db } }),
-    }
-    for (const [name, r] of Object.entries(edits)) {
-      if (r.error) {
-        bad.push(`${f} ${name}: ${r.error}`)
-        continue
-      }
-      const canvas = d.toSaveable(r.doc, real)
-      const v = validateCanvas(canvas, loaded.lookup)
-      if (v.error) bad.push(`${f} ${name}: refused (${v.error})`)
-      const out = await judgeDesign(null, { judge: j, canvas, files: { language: 'python', files: {}, notes: {} }, mode: 'run', lookup: loaded.lookup })
-      if (out.verdict === 'Design Error') bad.push(`${f} ${name}: ${out.message}`)
-    }
-  }
-  assert.deepEqual(bad, [])
 })

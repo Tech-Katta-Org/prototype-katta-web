@@ -1,8 +1,6 @@
 // judge-bundle: builds what the browser's Run needs from the API checkout at the commit in .api-ref (FRONTEND.md 2):
-//   src/judge/vendor/judge-core.js    the judge core (backend/judge/core) bundled to one ES module, so Run and Submit use one copy of the judge
-//   src/judge/vendor/components.json  the components lookup data (role, model, defaults, props), which GET /v1/components does not carry
 //   public/pyodide/                   Pyodide, copied from the pinned npm package so it is served from our own origin (FRONTEND.md 12.2)
-//   src/judge2/hld/vendor/hld-judge.js  the HLD judge (backend/judge2/hld/browser.js with what it imports), its own module, never part of judge-core.js (21 section 8)
+//   src/judge2/hld/vendor/hld-judge.js  the HLD judge (backend/judge2/hld/browser.js with what it imports), its own module (21 section 8)
 //   src/judge2/hld/vendor/problems.js   the public texts of every problem in content/problems2/ (problem.yaml, hld/hld.yaml, hld/tests.visible.yaml) and nothing else
 //   src/judge2/lld/vendor/lld-judge.js     the LLD judge (backend/judge2/lld/browser.js with what it imports), loaded only by the code screen's worker
 //   src/judge2/lld/vendor/lld-runtime.js   its Python runtime, the files runtime/files.js lists
@@ -15,9 +13,8 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const vendorDir = path.join(root, 'src/judge/vendor')
 const pyodideOut = path.join(root, 'public/pyodide')
-// Why its own folder: the HLD judge is decoupled from the old judge and from the LLD judge (21 section 8), so nothing of it lives under src/judge/
+// Why its own folder: the HLD judge is decoupled from the LLD judge (21 section 8)
 const hldVendorDir = path.join(root, 'src/judge2/hld/vendor')
 // Why apart from the HLD's: the two new judges share no code either
 const lldDir = path.join(root, 'src/judge2/lld')
@@ -31,41 +28,14 @@ export const apiDir = () => path.resolve(process.env.API_DIR || path.join(root, 
 
 // Why checked first: a missing checkout is the one likely mistake, and "cannot find module" from deep inside a bundler says nothing about it.
 const requireApi = (dir) => {
-  for (const rel of ['backend/judge/core/index.js', 'content/components.json', 'backend/judge2/hld/browser.js', 'backend/judge2/lld/browser.js', 'content/problems2']) {
+  for (const rel of ['backend/judge2/hld/browser.js', 'backend/judge2/lld/browser.js', 'content/problems2']) {
     if (!existsSync(path.join(dir, rel))) throw new Error(`judge-bundle: ${rel} not found in ${dir}. Check out prototype-katta-api at the commit in .api-ref and set API_DIR to it.`)
   }
 }
 
-// The same lookup the API builds in services/componentStore.js, as data: each block with its capacity model and settings, and each cloud service as a
-// reference to its block. The worker expands it (src/judge/lookup.js), so a service does not repeat its block's settings in the file.
-// Why not import the API's own builder: it needs the API's node_modules (mongoose) and the frontend build must not.
-export const componentsData = (dir) => {
-  const { components } = JSON.parse(readFileSync(path.join(dir, 'content/components.json'), 'utf8'))
-  if (!Array.isArray(components) || !components.length) throw new Error('judge-bundle: content/components.json has no components')
-  const blocks = components
-    .filter((c) => c.provider === null)
-    .map((c) => ({ id: c.id, title: c.title, block: c.id, role: c.role, props: c.props, defaults: Object.fromEntries(c.props.map((p) => [p.key, p.default])), model: c.model }))
-  const services = components.filter((c) => c.provider !== null).map((c) => [c.id, c.title, c.block])
-  return { blocks, services }
-}
-
-// The judge core is CommonJS (the server loads it with require), so it is bundled once here into an ES module the worker can import in dev and in the build.
-// Why the alias: the entry file names the core by a stable path, whatever the checkout's location.
-// Why two outputs: judge-core.js is the whole judge for the worker; judge-static.js is only the design-only wiring rules (the HLD judge's layout and
-// profiles), which the page itself loads for the live path checks (K5) without pulling Pyodide's host or the runner onto the page's thread.
-const CORE_OUTPUTS = Object.freeze([
-  ['src/judge/core-entry.js', 'judge-core.js'],
-  ['src/judge/static-entry.js', 'judge-static.js'],
-])
-
-const bundleCore = async (dir) => {
-  for (const [entry, file] of CORE_OUTPUTS) await bundleOne(dir, path.join(root, entry), file)
-}
-
 // One lib build of `entry` into `outDir` as `file`; throws when the file did not appear, so a broken alias never ships silently.
-// Why one alias per call: the old core and the HLD judge are different bundles, and a bundle may only reach the folder named for it, so the HLD build can
-// never resolve a path into backend/judge/ even by a typo (21 section 8).
-const bundleOne = async (dir, entry, file, { alias = { '@katta/judge-core': path.join(dir, 'backend/judge/core') }, outDir = vendorDir, define } = {}) => {
+// Why one alias per call: a bundle may only reach the folder named for it, so one judge's build can never resolve a path into the other's (21 section 8).
+const bundleOne = async (entry, file, { alias, outDir, define }) => {
   await build({
     root,
     configFile: false,
@@ -93,7 +63,7 @@ const bundleOne = async (dir, entry, file, { alias = { '@katta/judge-core': path
 const bundleHld = async (dir) => {
   const tmp = path.join(hldVendorDir, `.build-${process.pid}`)
   try {
-    await bundleOne(dir, path.join(root, 'src/judge2/hld/entry.js'), 'hld-judge.js', {
+    await bundleOne(path.join(root, 'src/judge2/hld/entry.js'), 'hld-judge.js', {
       alias: { '@katta/hld-judge': path.join(dir, 'backend/judge2/hld') },
       outDir: tmp,
     })
@@ -151,7 +121,7 @@ const bundleLld = async (dir) => {
   const tmp = path.join(lldVendorDir, `.build-${process.pid}`)
   const shim = (name) => path.join(lldDir, 'shims', `${name}.js`)
   try {
-    await bundleOne(dir, path.join(lldDir, 'entry.js'), 'lld-judge.js', {
+    await bundleOne(path.join(lldDir, 'entry.js'), 'lld-judge.js', {
       alias: [
         { find: '@katta/lld-judge', replacement: path.join(dir, 'backend/judge2/lld') },
         { find: /^(node:)?fs$/, replacement: shim('fs') },
@@ -171,7 +141,7 @@ const bundleLld = async (dir) => {
 const bundleLldPage = async (dir) => {
   const tmp = path.join(lldVendorDir, `.build-page-${process.pid}`)
   try {
-    await bundleOne(dir, path.join(lldDir, 'page-entry.js'), 'lld-page.js', { alias: { '@katta/lld-judge': path.join(dir, 'backend/judge2/lld') }, outDir: tmp })
+    await bundleOne(path.join(lldDir, 'page-entry.js'), 'lld-page.js', { alias: { '@katta/lld-judge': path.join(dir, 'backend/judge2/lld') }, outDir: tmp })
     renameSync(path.join(tmp, 'lld-page.js'), path.join(lldVendorDir, 'lld-page.js'))
   } finally {
     rmSync(tmp, { recursive: true, force: true })
@@ -258,9 +228,6 @@ const copyPyodide = () => {
 // Runs all of it; the result says which API checkout it used and which problems' public texts went in.
 export const bundleJudge = async ({ dir = apiDir() } = {}) => {
   requireApi(dir)
-  mkdirSync(vendorDir, { recursive: true })
-  writeFileSync(path.join(vendorDir, 'components.json'), JSON.stringify(componentsData(dir)))
-  await bundleCore(dir)
   mkdirSync(hldVendorDir, { recursive: true })
   await bundleHld(dir)
   const problems = writeProblems(dir)
@@ -272,7 +239,7 @@ export const bundleJudge = async ({ dir = apiDir() } = {}) => {
 // Run directly (npm run judge:bundle, predev, prebuild): print one line, and fail the process on any error.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   bundleJudge().then(
-    ({ dir, problems, lldProblems }) => console.log(`judge-bundle: core, HLD judge (${problems.join(', ')}), LLD judge (${lldProblems.join(', ')}), components and Pyodide ready (API at ${dir})`),
+    ({ dir, problems, lldProblems }) => console.log(`judge-bundle: HLD judge (${problems.join(', ')}), LLD judge (${lldProblems.join(', ')}) and Pyodide ready (API at ${dir})`),
     (err) => {
       console.error(err.message)
       process.exit(1)

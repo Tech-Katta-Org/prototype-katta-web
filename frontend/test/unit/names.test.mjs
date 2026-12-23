@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as d from '../../src/canvas/doc.js'
-import { hldStems, nameTable, partNames, partsOf, plainText } from '../../src/problem/names.js'
+import { nameTable, partNames, partsOf, plainText } from '../../src/problem/names.js'
 import { fixtureCatalog as cat, fixtureCatalog as fixtureCat } from '../helpers.mjs'
 
 const roles = new Map([['customer_app', 'Customer app'], ['courier_app', 'Courier app']])
@@ -47,25 +47,4 @@ test('partsOf reads both shapes of an error', () => {
   assert.deepEqual(partsOf({ part: 'n2' }), ['n2'])
   assert.deepEqual(partsOf({ parts: ['n1', null, 'n3'] }), ['n1', 'n3'])
   assert.deepEqual(partsOf({ message: 'x' }), [])
-})
-
-// Intent: the design judge's messages name a part with no file by the judge's own file name (hld_1); the reader never sees it, and no "(n4)" either
-test('hld_ file names and ids never reach the reader', () => {
-  const doc = design()
-  // the fixture's parts take no files, so the stand-in catalog says which kinds do: the caches
-  const cat = { ...fixtureCat, fileKind: (c) => (c === 'cache' ? 'cache' : null) }
-  // the judge numbers the parts that take code in canvas order; the client takes none
-  const stems = hldStems(doc, cat)
-  const names = partNames(doc, cat, roles)
-  assert.ok(stems.size >= 1)
-  for (const [stem, id] of stems) assert.equal(names.get(stem), names.get(id))
-  const table = nameTable(names, roles)
-  const [first] = [...stems.keys()]
-  const said = plainText(`${first} has no second unit; one zone down: ${first}.py is alone`, table)
-  assert.doesNotMatch(said, /hld_\d/)
-  assert.doesNotMatch(said, /\(n\d+\)/)
-  // a part that already has a file keeps its file, and a taken name is skipped, as the judge does
-  const withFile = { ...doc, nodes: doc.nodes.map((n) => (n.id === 'n2' ? { ...n, file: 'hld_1.py' } : n)) }
-  assert.ok(![...hldStems(withFile, cat).values()].includes('n2'))
-  assert.equal(hldStems(doc, null).size, 0)
 })

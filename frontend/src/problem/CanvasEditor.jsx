@@ -54,7 +54,7 @@ const TrafficDots = ({ line, tone }) => {
   ))
 }
 
-export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null, names = null, cover = null, panTo = 0 }) => {
+export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, roles, onAddPart, wire = false, highlight = null, names = null, cover = null, panTo = 0 }) => {
   // with Traffic on, the parts wear the colour of their load instead of the verdict's failure colours (one choice for both views, in result.js)
   run = drawnOverlay(run, traffic)
   // under reduced motion the load colours stay and the dots do not move, so none are drawn
@@ -484,13 +484,6 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
                 {titleLines.map((t, i) => <text key={i} className="node-title" y={at.title[i]} textAnchor="middle" pointerEvents="none" aria-hidden="true">{t}</text>)}
                 <text className="node-sub" y={at.sub} textAnchor="middle" pointerEvents="none" aria-hidden="true">{fitLines(sub || '', SUB_EM, 1)[0]}</text>
                 {line3 && <text className="node-run" y={at.run} textAnchor="middle" pointerEvents="none">{line3}</text>}
-                {/* the "code left" tag (#143): straddles the box's top edge at the right, clear of the title and of the side handles, and lets clicks through to the part */}
-                {codeLeft && codeLeft.has(n.id) && (
-                  <g className="code-left" transform={`translate(${NODE_W / 2 - 1.25} ${-NODE_H / 2})`} pointerEvents="none" data-testid="code-left">
-                    <rect className="code-left-box" x="-1.1" y="-0.32" width="2.2" height="0.64" rx="0.32" />
-                    <text className="code-left-text" y="0.17" textAnchor="middle">Code left</text>
-                  </g>
-                )}
               </g>
             )
           })}

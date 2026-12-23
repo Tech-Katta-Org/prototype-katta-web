@@ -1,29 +1,7 @@
-// The pieces of the worker that can be tested without Pyodide: the components lookup and the progress of the download.
+// The piece of the worker's loading that can be tested without Pyodide: the progress of the download (src/pyodideLoad.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildLookup } from '../../src/judge/lookup.js'
 import { prefetchPyodide } from '../../src/pyodideLoad.js'
-
-const data = {
-  blocks: [{ id: 'cache', title: 'Cache', block: 'cache', role: 'cache', props: [{ key: 'nodes', default: 1 }], defaults: { nodes: 1 }, model: { capacity: 1 } }],
-  services: [['aws.elasticache', 'Amazon ElastiCache', 'cache']],
-}
-
-// Intent: the scale stage reads propsByKey as a Map and a service gets its block's settings under its own id, exactly as the API's lookup does
-test('buildLookup gives a block its Map of settings and a service its block', () => {
-  const lookup = buildLookup(data)
-  assert.ok(lookup.get('cache').propsByKey instanceof Map)
-  const svc = lookup.get('aws.elasticache')
-  assert.equal(svc.id, 'aws.elasticache')
-  assert.equal(svc.title, 'Amazon ElastiCache')
-  assert.equal(svc.block, 'cache')
-  assert.equal(svc.propsByKey.get('nodes').default, 1)
-})
-
-// Intent: a components file and a build that disagree must fail at start, not as a confusing verdict in the middle of a Run
-test('buildLookup refuses a service whose block is unknown', () => {
-  assert.throws(() => buildLookup({ blocks: [], services: [['x.y', 'Y', 'nope']] }), /unknown block/)
-})
 
 const body = (chunks) => {
   let i = 0

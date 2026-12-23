@@ -52,7 +52,7 @@ export const toMarkers = (text, diagnostics) => {
   return diagnostics.map((d) => toMarker(lines, d)).filter(Boolean)
 }
 
-// What completions.js's source reads of CodeMirror's CompletionContext (matchBefore and explicit), over the text of the cursor's line before the cursor.
+// What a completion source reads of CodeMirror's CompletionContext (matchBefore and explicit), over the text of the cursor's line before the cursor.
 export const contextBefore = (before, explicit) => ({
   explicit,
   matchBefore: (re) => {

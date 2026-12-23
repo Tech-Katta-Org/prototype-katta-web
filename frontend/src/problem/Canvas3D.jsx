@@ -35,7 +35,7 @@ const FIT_MARGIN = 40
 // how many drawn frames a fit may take to correct itself: the projection is not linear, so one correction can fall a little short
 const FIT_PASSES = 3
 
-export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, codeLeft, roles, onAddPart, wire = false, highlight = null, names = null, cover = null, panTo = 0 }) => {
+export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, selection, onSelect, run, onNotice, tool, onPressPart, fitToken, fitQuiet, fitIfOutside = null, traffic, clear, clearToken, link, touch, roles, onAddPart, wire = false, highlight = null, names = null, cover = null, panTo = 0 }) => {
   const [drag, setDrag] = useState(null)
   // the document as drawn: a move in progress is previewed here and only committed on release, so one drag is one undo step
   const shown = useMemo(() => {
@@ -59,8 +59,8 @@ export const Canvas3D = ({ world, hostRef, ready, doc, onChange, catalog, select
   const overlay = drawnOverlay(run && run.phase === 'done' ? run.overlay : null, traffic)
   useEffect(() => {
     const states = toStates(doc, overlay)
-    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, overlay, codeLeft, roles, names), speed: traffic && !reducedMotion() ? TRAFFIC_SPEED : 0 })
-  }, [world, doc.nodes, catalog, run, traffic, codeLeft, roles, names]) // eslint-disable-line react-hooks/exhaustive-deps
+    world.setState({ parts: states.parts, paths: states.paths, labels: toLabels(doc, catalog, overlay, roles, names), speed: traffic && !reducedMotion() ? TRAFFIC_SPEED : 0 })
+  }, [world, doc.nodes, catalog, run, traffic, roles, names]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     world.setOverlay({ missing: (overlay && overlay.missing) || [] })
   }, [world, run, system]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -3,13 +3,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import * as d from '../../src/canvas/doc.js'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { emptyFiles } from '../../src/problem/files.js'
 import { KIT_X, TRAFFIC_PROPS, callersOf, cardProps, isKit, kitDoc, roleTitles, runReady, shouldSeed } from '../../src/problem/kit.js'
-import { wiredDoc } from '../wired-design.mjs'
 import { API_DIR, fixtureCatalog as cat, fixtureData, skipNoApi } from '../helpers.mjs'
 
 const judge = JSON.parse(readFileSync(new URL('../fixtures/judge-order-status.json', import.meta.url), 'utf8')).judge
@@ -87,28 +86,6 @@ test('the kit passes the real backend validator (needs API_DIR)', { skip: skipNo
   const saveable = d.toSaveable(kitDoc(judge, real), real)
   assert.equal(saveable.nodes.length, 2, 'the two callers')
   assert.equal(validateCanvas(saveable, loaded.lookup).error, undefined)
-})
-
-// Intent: the plain wired design the other tests stand on (wired-design.mjs) is judged on its size, not refused as a Design Error, for every judged problem.
-// Why judgeDesign and not judgeHld: it is the door Run uses. Why no Python host: the design-only path returns before the host is touched.
-test('the wired test design passes the design-only wiring checks of every judged problem (needs API_DIR)', { skip: skipNoApi }, async () => {
-  const require = createRequire(path.join(API_DIR, 'backend/package.json'))
-  const { loadComponents } = require(path.join(API_DIR, 'backend/services/componentStore.js'))
-  const { judgeDesign } = require(path.join(API_DIR, 'backend/judge/core/index.js'))
-  const loaded = loadComponents(path.join(API_DIR, 'content/components.json'))
-  const real = buildCatalog(loaded.data)
-  const judges = path.join(API_DIR, 'content/judges')
-  const slugs = readdirSync(path.join(API_DIR, 'content/problems')).filter((f) => f.endsWith('.json') && existsSync(path.join(judges, f)))
-  assert.ok(slugs.length > 0, 'some problem has a judge file')
-  const bad = []
-  for (const f of slugs) {
-    const j = JSON.parse(readFileSync(path.join(judges, f), 'utf8'))
-    const canvas = d.toSaveable(wiredDoc(j, real), real)
-    const r = await judgeDesign(null, { judge: j, canvas, files: { language: 'python', files: {}, notes: {} }, mode: 'run', lookup: loaded.lookup })
-    assert.equal(r.hld, true, `${f}: judged on the design alone`)
-    if (r.verdict === 'Design Error') bad.push(`${f}: ${r.message}`)
-  }
-  assert.deepEqual(bad, [])
 })
 
 // Intent (D4): on a judged page the Client card leaves out the two traffic settings the judge never reads; every other part, and a page with no judge file,

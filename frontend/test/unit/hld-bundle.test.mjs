@@ -94,15 +94,6 @@ test('no hidden test file and no calibration design reaches the vendor output', 
   }
 })
 
-// Intent: the two judges stay decoupled (21 section 8): the HLD bundle is its own module with none of the old judge in it, and the old bundle has none of the HLD judge
-test('the HLD bundle is separate from the old judge core', { skip: skipNoApi }, () => {
-  const hld = readFileSync(path.join(hldVendor, 'hld-judge.js'), 'utf8')
-  const core = readFileSync(path.join(frontend, 'src/judge/vendor/judge-core.js'), 'utf8')
-  assert.match(hld, /export \{[^}]*\brunHld\b/)
-  assert.doesNotMatch(hld, /createInProcessHost|ScenarioRunner|PYODIDE_OPTIONS|loadPyodide/, 'no old judge host or runner in the HLD bundle')
-  assert.doesNotMatch(core, /\brunHld\b|judge2/, 'no HLD judge in the old bundle')
-})
-
 // The files a CommonJS file names with require('./x') or require('../x'), resolved to the files they mean
 const requiresOf = (file) => {
   const out = []
@@ -146,7 +137,7 @@ test('the HLD browser entry imports nothing from the old judge or the LLD judge'
   assert.deepEqual([...outside].sort(), ['yaml'])
 })
 
-// Intent: our own HLD browser code obeys the same rule: it imports nothing of src/judge/ (the old judge) and nothing named lld
+// Intent: our own HLD browser code obeys the same rule: it imports nothing of src/judge/ (the old judge, gone) and nothing named lld
 test('the HLD frontend code imports nothing from the old judge or the LLD screens', () => {
   const dir = path.join(frontend, 'src/judge2/hld')
   const files = walk(dir).filter((f) => /\.jsx?$/.test(f) && !f.includes(`${path.sep}vendor${path.sep}`))

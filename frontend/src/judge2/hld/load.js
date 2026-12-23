@@ -7,11 +7,11 @@ import { describeProblem } from './describe.js'
 const loaded = new Map()
 
 // The description of `slug` as describeProblem returns it. Why it throws when problems2 has no such problem: there is no other judge to fall back to, so the
-// page shows the failure with a Retry and keeps Run and Submit off.
+// page says so and keeps Run and Submit off. `noJudge` tells that apart from a failed load, which a Retry can mend.
 const build = async (slug) => {
   const [data, judge] = await Promise.all([import('./vendor/problems.js'), import('./vendor/hld-judge.js')])
   const files = data.default[slug]
-  if (!files) throw new Error(`no problems2 folder for ${slug}`)
+  if (!files) throw Object.assign(new Error(`no problems2 folder for ${slug}`), { noJudge: true })
   // Why here and once per problem: the targets and the unit rates come from the judge chunk, which this load already fetches
   return { ...describeProblem(judge.parseYaml(files.problemYaml, `${slug}/problem.yaml`)), judged: await judge.judgedTargets(files), unitRates: judge.unitRates() }
 }

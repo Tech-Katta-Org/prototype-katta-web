@@ -1,14 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { completionInfo, completionSource } from '../../src/problem/completions.js'
 import { contextBefore, pickEditor, replaceText, themeFromVars, toHex, toMarkers, toSuggestions } from '../../src/problem/monacoBits.js'
 
 test('which editor: Monaco only on the LLD screen, on a laptop, without Vim', () => {
   assert.equal(pickEditor({ wantsMonaco: true, phone: false, vim: false }), 'monaco')
   assert.equal(pickEditor({ wantsMonaco: true, phone: true, vim: false }), 'codemirror')
   assert.equal(pickEditor({ wantsMonaco: true, phone: false, vim: true }), 'codemirror')
-  // the Solution tab and "Code each part" files never ask for it
+  // a caller that does not ask for Monaco gets CodeMirror
   assert.equal(pickEditor({ wantsMonaco: false, phone: false, vim: false }), 'codemirror')
 })
 
@@ -33,19 +32,10 @@ test('a diagnostic becomes a one-based marker, clamped to the text', () => {
   assert.deepEqual(toMarkers('abc', [{ line: 5, col: 0, end: 1, message: 'gone', severity: 'error' }, { line: 0, col: 0, end: 1, message: 'zero', severity: 'error' }]), [])
 })
 
-const info = completionInfo({ judge: { types: { Status: {} }, functions: [{ name: 'get_status' }], externals: [{ name: 'push', doc: 'send(id)' }] }, parts: [{ kind: 'schema', path: 'orders_db.py' }], defined: ['helper'] })
-
-test('the one completion source answers a Monaco-style line context', () => {
-  const r = completionSource(info, contextBefore('    raise HTTPE', false))
-  assert.equal(r.from, '    raise '.length)
-  assert.ok(r.options.some((o) => o.label === 'HTTPException'))
-  assert.equal(completionSource(info, contextBefore('    ', false)), null)
-  const s = completionSource(info, contextBefore('x = db("or', false))
-  assert.deepEqual(s.options.map((o) => o.label), ['orders_db'])
-})
 
 test('source results become Monaco suggestions over the typed word, in the source order', () => {
-  const r = completionSource(info, contextBefore('    raise HTTPE', false))
+  // why a literal result: the shape a page's completion source returns (judge2/lld/notes.js); the two options fix the order
+  const r = { from: '    raise '.length, options: [{ label: 'HTTPException', type: 'class', detail: 'katta' }, { label: 'def', type: 'keyword' }] }
   const items = toSuggestions(r, 7, '    raise HTTPE'.length + 1)
   const http = items.find((i) => i.insertText === 'HTTPException')
   assert.deepEqual(http.range, { startLineNumber: 7, endLineNumber: 7, startColumn: 11, endColumn: 16 })

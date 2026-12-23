@@ -55,26 +55,13 @@ export const startHarness = async ({ port = 4000 } = {}) => {
     const { loadSolutions } = require(path.join(backend, 'services/solutionStore.js'))
     solutionStore = loadSolutions(solutionsDir, problemStore, componentStore.lookup)
   }
-  // WHY opt-in (JUDGE_SOCKET): Submit needs a judge-runner on a Unix socket (API's judge/runner/main.js); without one the
-  // harness stays as it was, with no submissions routes, so the contract test and plain page work need nothing extra
-  let judgeStore, submissionQueue
-  if (process.env.JUDGE_SOCKET) {
-    const { loadJudges } = require(path.join(backend, 'services/judgeStore.js'))
-    const { createJudgeQueue } = require(path.join(backend, 'services/judgeQueue.js'))
-    judgeStore = loadJudges(path.join(content, 'judges'), problemStore)
-    submissionQueue = createJudgeQueue({ instances: [process.env.JUDGE_SOCKET], judgeStore, lookup: componentStore.lookup })
-  }
-
   const mongod = await MongoMemoryServer.create()
   await mongoose.connect(mongod.getUri(), { dbName: 'techkatta_harness' })
   // the unique indexes behind the 409 and the one-tick-per-slug rules must exist before the first request
   await Promise.all([User.init(), Session.init(), Workspace.init(), Progress.init(), PendingDeletion.init(), Submission.init()])
 
-  if (submissionQueue) await submissionQueue.start()
   const app = createApp({
-    judgeStore,
     solutionStore,
-    submissionQueue,
     store,
     problemStore,
     siteStore,
@@ -93,7 +80,6 @@ export const startHarness = async ({ port = 4000 } = {}) => {
   const url = `http://localhost:${server.address().port}`
   const close = async () => {
     await new Promise((resolve) => server.close(resolve))
-    if (submissionQueue) submissionQueue.stop()
     await mongoose.disconnect()
     await mongod.stop()
   }

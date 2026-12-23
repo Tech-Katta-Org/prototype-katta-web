@@ -705,8 +705,7 @@ export function createWorld(canvas, overlay, { reduced = false, still = false, l
       const useNew = mix >= 0.8, useOld = fromLabels && mix <= 0.2;
       const l = useNew || !fromLabels ? labels[id] : useOld ? fromLabels[id] : null;
       const st = useNew || !fromLabels ? p.state : p.prev;
-      // why: l[3] marks a part whose code is still to write (#143, toLabels); the tag rides in the same pill so it moves and hides with the name
-      if (l) { const html = `<i class="led ${l[1] || ''}" style="${l[1] ? '' : `background:var(--k-${p.def.kind})`}"></i><b title="${escHtml(l[2] ?? p.def.name)}">${escHtml(l[2] ?? p.def.name)}</b>${l[0] ? ` <span class="v ${l[1] || ''}">${l[0]}</span>` : ''}${l[3] ? ' <span class="code-left">Code left</span>' : ''}`; if (p.pill._h !== html) { p.pill.innerHTML = html; p.pill._h = html; } }
+      if (l) { const html = `<i class="led ${l[1] || ''}" style="${l[1] ? '' : `background:var(--k-${p.def.kind})`}"></i><b title="${escHtml(l[2] ?? p.def.name)}">${escHtml(l[2] ?? p.def.name)}</b>${l[0] ? ` <span class="v ${l[1] || ''}">${l[0]}</span>` : ''}`; if (p.pill._h !== html) { p.pill.innerHTML = html; p.pill._h = html; } }
       place(p.pill, p.g.position.x, p.top + 0.45 + p.rise + (p.layers.length ? p.explode * 1.2 : 0), p.g.position.z, !!l && st !== 'hidden' && st !== 'dim' && p.vis > 0.6 && (p.reveal ?? 1) > 0.95);
     }
 
