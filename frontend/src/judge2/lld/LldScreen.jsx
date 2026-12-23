@@ -8,9 +8,9 @@ import { CodeEditor } from '../../problem/FilePane.jsx'
 import { stripControl } from '../../problem/files.js'
 import { PANEL, SIDE, nudgeSize } from '../../problem/lldLayout.js'
 import { usePhone } from '../../problem/usePhone.js'
-import { callerProblem, deleteFile, deleteQuestion, saveProblem } from './model.js'
+import { callerProblem, deleteFile, deleteQuestion, readOnlyFile, saveProblem } from './model.js'
 import { Files } from './FileList.jsx'
-import { headerOf, limitLine } from './header.js'
+import { fromProblemLine, headerOf, limitLine } from './header.js'
 import { addNotes, completionsFrom, missingNotes } from './notes.js'
 import { SettingsStrip } from './SettingsStrip.jsx'
 import { MAIN } from './mainpy.js'
@@ -89,8 +89,9 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   const [settingsOpen, setSettingsOpen] = useState(!phone)
 
   const part = plan.parts.find((p) => p.path === active)
-  const readOnly = !part
-  const code = active === MAIN ? (mainPy?.text ?? mainPy?.error ?? '# Making main.py…') : (files.files[active] ?? '')
+  const readOnly = readOnlyFile(part)
+  // Why `fixed` first: an old draft must not flash in the editor before it is written over
+  const code = active === MAIN ? (mainPy?.text ?? mainPy?.error ?? '# Making main.py…') : (part?.fixed ?? files.files[active] ?? '')
   const ext = active === MAIN ? 'py' : (parsePath(active)?.ext ?? 'py')
   const name = active === MAIN ? MAIN : displayName(active)
   // The settings of the open part and what it is wired to, read from the drawing each time it changes, never from the file
@@ -100,7 +101,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   )
   // Connected parts a code file has no note for, each offered as a button; an untouched file already follows the drawing
   const offers = useMemo(() => (part && ext === 'py' && starting ? missingNotes(code, starting.noteOf(part.node.id).parts) : []), [code, starting, part?.path]) // eslint-disable-line react-hooks/exhaustive-deps
-  const differs = part ? limitLine(part, code, catalog) : null
+  const differs = part ? limitLine(part, code, catalog, data.lld.outside_service?.requests_per_second) : null
   // Autocomplete of the calls the open file's notes show (notes.js). Why a ref: the editor asks it when a key is pressed, not on a render
   const completion = useRef(null)
   completion.current = useMemo(() => (part && ext === 'py' && starting ? completionsFrom(starting.noteOf(part.node.id).lines) : null), [starting, part?.path, ext]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -187,7 +188,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
     setFiles((f) => (f.files[active] === undefined || f.files[active] === clean ? f : { ...f, files: { ...f.files, [active]: clean } }))
   }
   const reset = () => {
-    if (!part || !window.confirm(`Replace ${name} with its starting text? Your changes to this file are lost.`)) return
+    if (readOnly || !window.confirm(`Replace ${name} with its starting text? Your changes to this file are lost.`)) return
     const text = starting.textOf(part.node.id)
     setFiles((f) => ({ ...f, files: { ...f.files, [active]: text } }))
     setResets((n) => n + 1)
@@ -220,7 +221,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   const kindName = (component) => catalog.byId.get(component)?.title || component
   const rows = (paths) => paths.map((p) => ({ id: p, name: displayName(p), bad: bad.has(p) }))
   const partRows = [
-    ...plan.parts.filter((p) => p.path).map((p) => ({ id: p.path, name: p.name, kind: kindName(p.node.component), bad: bad.has(p.path) })),
+    ...plan.parts.filter((p) => p.path).map((p) => ({ id: p.path, name: p.name, kind: p.fixed ? 'read only' : kindName(p.node.component), bad: bad.has(p.path) })),
     { id: MAIN, name: MAIN, kind: 'read only', bad: bad.has(MAIN) },
   ]
 
@@ -258,10 +259,11 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
           <span className="lld-name lld2-name">{name}</span>
           <span className="small muted lld2-facts">
             {part && kindName(part.node.component)}
+            {fromProblemLine(part) && ` · ${fromProblemLine(part)}`}
             {active === MAIN && 'The front door, made from your drawing. Read only.'}
             {!part && active !== MAIN && (parsePath(active) ? 'Its part is not in the design. Kept, not run. Read only.' : 'Written for the old judge. Kept, not run. Read only.')}
           </span>
-          {part && <button type="button" className="btn ghost sm" onClick={reset} disabled={!starting}>Reset to template</button>}
+          {!readOnly && <button type="button" className="btn ghost sm" onClick={reset} disabled={!starting}>Reset to template</button>}
         </div>
         {header && <SettingsStrip header={header} mark={ext === 'sql' || ext === 'cql' ? '--' : '#'} stem={part.stem} open={settingsOpen} onToggle={() => setSettingsOpen((v) => !v)} onShow={() => onShowPart(part.node.id)} />}
         {differs && <p className="small lld2-differs" data-testid="lld-differs">{differs}</p>}

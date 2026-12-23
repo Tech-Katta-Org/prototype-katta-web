@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { filesFingerprint, LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
 import { planLoad } from '../../src/autosave.js'
-import { deleteFile, deleteQuestion, ensureFiles, judgeInput, planFiles, saveProblem, sizeLine, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
+import { deleteFile, deleteQuestion, ensureFiles, followDrawing, judgeInput, planFiles, readOnlyFile, saveProblem, sizeLine, startingTexts, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
+import { fromProblemLine, limitLine } from '../../src/judge2/lld/header.js'
 import { codeIds, displayName } from '../../src/judge2/lld/paths.js'
 import { addNode, keepIds } from '../../src/canvas/doc.js'
 import * as hist from '../../src/canvas/history.js'
@@ -274,4 +275,58 @@ test('a worker that cannot load Python fails the Run, and the next Run tries aga
   assert.equal(workers.length, 2)
   runner.dispose()
   assert.equal(workers[1].ended, true)
+})
+
+// Why two services: the problem's one text must reach every stand-in the reader draws, as the API judge does it
+const outDoc = { nodes: [node('n2', 'server', 'web'), node('n5', 'external-service', 'push'), node('n6', 'external-service', 'mail')] }
+const outDrawing = { parts: [{ id: 'n2', kind: 'server' }, { id: 'n5', kind: 'external-service' }, { id: 'n6', kind: 'external-service' }], arrows: [{ from: 'n2', to: 'n5' }, { from: 'n2', to: 'n6' }] }
+const PROVIDED = 'outside_service:\n  name: push_service\n'
+const outMade = (files, outsideFile) => ensureFiles(files, outDoc, blockOf, outDrawing, problem, undefined, outsideFile)
+
+// Why: the judge runs the problem's text whatever is sent, so a saved draft shown or sent would mislead the reader
+test('the problem\'s outside service file wins over a saved draft, on every such part', () => {
+  const draft = outMade(empty)
+  draft.files['lld/n5/push.yaml'] = 'outside_service: { name: mine }\n'
+  // the second part has no file yet, the first an edited one
+  delete draft.files['lld/n6/mail.yaml']
+  const files = outMade(draft, PROVIDED)
+  assert.deepEqual([files.files['lld/n5/push.yaml'], files.files['lld/n6/mail.yaml']], [PROVIDED, PROVIDED])
+  assert.equal(files.files['lld/n2/web.py'], draft.files['lld/n2/web.py'])
+  // nothing left to do must not dirty the workspace on every change of the files
+  assert.equal(outMade(files, PROVIDED), files)
+  assert.equal(followDrawing(files, outDoc, blockOf, outDrawing, problem, undefined, PROVIDED), files)
+  assert.equal(followDrawing(draft, outDoc, blockOf, outDrawing, problem, undefined, PROVIDED).files['lld/n5/push.yaml'], PROVIDED)
+  // sent before the draft is written over, it is still the problem's text
+  const plan = planFiles(outDoc, blockOf, { ...draft, files: files.files }, PROVIDED)
+  const input = judgeInput(plan, outDrawing, { files: { ...files.files, 'lld/n5/push.yaml': 'mine' } })
+  assert.deepEqual([input.files['push.yaml'], input.files['mail.yaml']], [PROVIDED, PROVIDED])
+  const starting = startingTexts(plan.parts, outDrawing, problem)
+  assert.equal(starting.textOf('n5'), PROVIDED)
+})
+
+// Why: typing or "Reset to template" in a file the judge ignores would look like a change that counts
+test('the problem\'s file is read only and says so; no line claims the judge uses it for the rate', () => {
+  const plan = planFiles(outDoc, blockOf, outMade(empty, PROVIDED), PROVIDED)
+  const [web, push, mail] = plan.parts
+  assert.deepEqual([web, push, mail].map(readOnlyFile), [false, true, true])
+  assert.equal(readOnlyFile(undefined), true)
+  assert.equal(fromProblemLine(push), 'From the problem, read only. Read it to see how to call the service.')
+  assert.equal(fromProblemLine(web), null)
+  const catalog = { propsOf: () => [{ key: 'rateLimit', default: 10 }] }
+  assert.equal(limitLine(push, PROVIDED, catalog, 20000), null)
+})
+
+// Why: most problems set no file, and their readers still write it
+test('without the problem\'s file the outside service file is the reader\'s, as before', () => {
+  const files = outMade(empty)
+  assert.match(files.files['lld/n5/push.yaml'], /GET \/status/)
+  files.files['lld/n5/push.yaml'] = 'edited'
+  assert.equal(outMade(files), files)
+  const push = planFiles(outDoc, blockOf, files).parts[1]
+  assert.equal(readOnlyFile(push), false)
+  assert.equal(fromProblemLine(push), null)
+  const catalog = { propsOf: () => [{ key: 'rateLimit', default: 10 }] }
+  assert.match(limitLine(push, 'edited', catalog), /The code judge uses the file/)
+  // a rate set by the problem alone: the file is editable, but the claim about it would be false
+  assert.equal(limitLine(push, 'edited', catalog, 20000), null)
 })

@@ -67,9 +67,14 @@ export const headerOf = ({ part, plan, doc, drawing, catalog }) => {
   return { summary: sizeLine(drawing, node.id) || component?.title || block, judged, other, wired }
 }
 
-// The one place a file and the design can disagree: an outside service's rate limit, which only the file sets for the code judge. One line, or null
-export const limitLine = (part, text, catalog) => {
-  if (part.block !== 'external-service') return null
+// Why said above the file: a reader who cannot type in it must know it is not broken, and what it is for
+export const fromProblemLine = (part) => (part?.fixed ? 'From the problem, read only. Read it to see how to call the service.' : null)
+
+// The one place a file and the design can disagree: an outside service's rate limit, which only the file sets for the code judge. One line, or null.
+// `problemRate` is lld.yaml's outside_service.requests_per_second. Why silent then, or with the problem's own file: the judge takes the rate from the problem,
+// so "uses the file" would send the reader to change something that changes nothing
+export const limitLine = (part, text, catalog, problemRate) => {
+  if (part.block !== 'external-service' || part.fixed || problemRate) return null
   const def = catalog.propsOf(part.node.component).find((d) => d.key === 'rateLimit')
   const designed = def ? valueOf(part.node, def) : 0
   if (!designed) return null

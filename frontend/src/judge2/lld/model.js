@@ -58,9 +58,9 @@ export const stemFor = (label, block, taken) => {
   return out
 }
 
-// The parts of the canvas with their files, and the workspace's other files by group. `blockOf(component)` is the catalog's. Cheap (one pass over the
+// The parts of the canvas with their files, and the workspace's other files by group. `blockOf(component)` is the catalog's. `outsideFile` is the problem's own text of an outside service (lld.yaml outside_service.file): such a part carries it as `fixed`. Cheap (one pass over the
 // nodes and one over the paths), so the screen may call it whenever the files change.
-export const planFiles = (doc, blockOf, files) => {
+export const planFiles = (doc, blockOf, files, outsideFile) => {
   const paths = Object.keys(files.files).sort()
   // keyed by folder and extension, so a part is only ever given a file of its own language
   const byPart = new Map()
@@ -82,7 +82,9 @@ export const planFiles = (doc, blockOf, files) => {
     const path = byPart.get(`${nodeKey(node.id)}.${ext}`) ?? null
     if (path) used.add(path)
     const at = path ? parsePath(path) : null
-    parts.push({ node, block, path, stem: at?.stem ?? null, name: at?.name ?? null })
+    // Why marked here: every reader of the plan (editor, judge's input, starting text) must agree that the service is not the reader's to design
+    const fixed = block === 'external-service' ? outsideFile : null
+    parts.push({ node, block, path, stem: at?.stem ?? null, name: at?.name ?? null, ...(fixed ? { fixed } : {}) })
   }
   const unused = []
   const old = []
@@ -124,6 +126,9 @@ const noteGraph = (parts, drawing, problem) => {
   return { parts: list, arrows, endpoints: problem.endpoints || [] }
 }
 
+// Why one rule: main.py, unused and old files, and a file the problem supplies must never take the reader's typing or a reset
+export const readOnlyFile = (part) => !part || Boolean(part.fixed)
+
 // Every part's starting text from the drawing as it is now: its note (`notes` is the API's drawingNotes; none without it) and its starting code. Built once
 // for a whole drawing: { textOf(nodeId), noteOf(nodeId), bodyOf(nodeId) }.
 export const startingTexts = (parts, drawing, problem, notes) => {
@@ -132,15 +137,18 @@ export const startingTexts = (parts, drawing, problem, notes) => {
   const part = (nodeId) => parts.find((p) => p.node.id === nodeId)
   const bodyOf = (nodeId) => templateOf({ ...contextOf(part(nodeId), parts, byId, drawing, problem), props: part(nodeId).node.props })
   const noteOf = (nodeId) => (note ? note.of(part(nodeId).stem) : { lines: [], parts: {} })
-  return { bodyOf, noteOf, textOf: (nodeId) => startingFile(noteOf(nodeId).lines, bodyOf(nodeId), BLOCKS[part(nodeId).block]) }
+  // Why the problem's text bare, with no note: it must read exactly as what the judge runs
+  return { bodyOf, noteOf, textOf: (nodeId) => part(nodeId).fixed ?? startingFile(noteOf(nodeId).lines, bodyOf(nodeId), BLOCKS[part(nodeId).block]) }
 }
 
 // The workspace's files with a file for every part that has none, made from the template of its kind. The same object when nothing is missing, so the
 // workspace is not marked changed. Why all at once: a template names the other parts, so their names are chosen first, then the texts are written.
-export const ensureFiles = (files, doc, blockOf, drawing, problem, notes) => {
-  const plan = planFiles(doc, blockOf, files)
+export const ensureFiles = (files, doc, blockOf, drawing, problem, notes, outsideFile) => {
+  const plan = planFiles(doc, blockOf, files, outsideFile)
   const missing = plan.parts.filter((p) => !p.path)
-  if (!missing.length) return files
+  // Why over a saved draft: an older save may hold the reader's own version, which the judge ignores, so the screen must not show it
+  const replaced = plan.parts.filter((p) => p.path && p.fixed && files.files[p.path] !== p.fixed)
+  if (!missing.length && !replaced.length) return files
   const taken = new Set(plan.parts.map((p) => p.stem).filter(Boolean))
   for (const part of missing) {
     part.stem = stemFor(part.node.label, part.block, taken)
@@ -148,6 +156,7 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes) => {
   }
   const starting = startingTexts(plan.parts, drawing, problem, notes)
   const next = { ...files.files }
+  for (const part of replaced) next[part.path] = part.fixed
   for (const part of missing) next[`lld/${nodeKey(part.node.id)}/${part.stem}.${BLOCKS[part.block]}`] = starting.textOf(part.node.id)
   return { ...files, files: next }
 }
@@ -155,14 +164,15 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes) => {
 // The workspace after the drawing changed: a file the reader never edited is written again from the drawing as it is now; an edited one is left alone. The
 // same object when nothing changes. Why only a file whose note still carries its print: without a note, a reader who removed it cannot be told from a file made
 // before notes existed, and the reader's edit wins (those are offered the notes by the button)
-export const followDrawing = (files, doc, blockOf, drawing, problem, notes) => {
-  const plan = planFiles(doc, blockOf, files)
+export const followDrawing = (files, doc, blockOf, drawing, problem, notes, outsideFile) => {
+  const plan = planFiles(doc, blockOf, files, outsideFile)
   const parts = plan.parts.filter((p) => p.path)
   const starting = startingTexts(plan.parts, drawing, problem, notes)
   const next = {}
   for (const part of parts) {
     const text = files.files[part.path]
-    if (!untouched(text)) continue
+    // Why a fixed file passes: it has no reader's edit to protect, and it must never go back to the drawing's template
+    if (!part.fixed && !untouched(text)) continue
     const fresh = starting.textOf(part.node.id)
     if (fresh !== text) next[part.path] = fresh
   }
@@ -238,7 +248,8 @@ export const judgeInput = (plan, drawing, files) => {
     names[p.id] = part.stem
     const settings = settingsOf(part, p.sizes, into.get(p.id) || [])
     parts.push({ id: part.stem, kind: part.block, file: part.name, ...(Object.keys(p.sizes || {}).length ? { sizes: p.sizes } : {}), ...(p.zone ? { zone: p.zone } : {}), ...(Object.keys(settings).length ? { settings } : {}) })
-    out[part.name] = files.files[part.path]
+    // Why not the workspace's text: a saved result is compared before an old draft has been written over
+    out[part.name] = part.fixed ?? files.files[part.path]
     paths[part.name] = part.path
   }
   const arrows = drawn.filter((a) => idOf.has(a.from) && idOf.has(a.to)).map((a) => ({ from: idOf.get(a.from), to: idOf.get(a.to) }))
