@@ -10,6 +10,7 @@ import { buildCatalog } from '../../src/canvas/catalog.js'
 import { headerOf, limitLine } from '../../src/judge2/lld/header.js'
 import { BLOCKS, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
 import { addNotes, completionsFrom, missingNotes, notesEnd, startingFile, untouched, withoutNotes } from '../../src/judge2/lld/notes.js'
+import { hashText } from '../../src/judge2/lld/paths.js'
 import { contextBefore } from '../../src/problem/monacoBits.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
 import { isStale, printOf } from '../../src/judge2/lld/sent.js'
@@ -54,7 +55,9 @@ const BASE = [['n2', 'server', 'web'], ['n3', 'sql-database', 'db']]
 test('every file starts with its note as comments in its own style, and they can be told from the code', { skip: skipNoApi }, () => {
   const doc = canvas([...BASE, ['n4', 'cache', 'hot']], [['n2', 'n3'], ['n2', 'n4']])
   const { drawing, files } = made(doc)
-  assert.match(textOf(files, 'web'), /^#region Notes:.*\n# db: SQL database\n/)
+  assert.match(textOf(files, 'web'), /^#region Notes: how to call db, hot\. Follows your drawing until you edit this file\n# db: SQL database\n/)
+  assert.match(textOf(files, 'db'), /^--region Notes: follows your drawing until you edit this file\n/)
+  assert.match(textOf(files, 'web'), /\n#endregion \[unedited [0-9a-z]+\]\n/)
   assert.match(textOf(files, 'db'), /^--region Notes:.*\n-- db\.sql: /)
   assert.match(textOf(files, 'db'), /-- Used by: web\.py, as sql\("db"\)/)
   assert.match(textOf(files, 'hot'), /^#region Notes:/)
@@ -175,8 +178,8 @@ test('every setting of every kind\'s panel is shown in its file\'s locked lines,
     const after = headerOf({ part: planFiles(changed, catalog.blockOf, files).parts[0], plan, doc: changed, drawing: redrawn, catalog })
     assert.notDeepEqual([after.judged, after.other], [header.judged, header.other], block)
     const followed = followDrawing(files, changed, catalog.blockOf, redrawn, data.problem, notes)
-    // only an outside service starts from a choice of the design; every other file is the same text
-    if (block !== 'external-service') assert.equal(followed, files, block)
+    // only an outside service starts from a choice of the design, and a database's note speaks of its shards and replicas; every other file is the same text
+    if (!['external-service', 'sql-database', 'document-database'].includes(block)) assert.equal(followed, files, block)
   }
   assert.ok(Object.keys(table).length === Object.keys(BLOCKS).length)
 })
@@ -188,6 +191,9 @@ test('the lines name the provider and the wired parts with their sizes, and say 
   const of = (stem) => headerOf({ part: plan.parts.find((p) => p.stem === stem), plan, doc, drawing, catalog })
   assert.ok(of('web').wired.includes('Arrow to db: SQL database, 2 shards, 2 replicas'))
   assert.ok(of('db').wired.includes('Arrow from web: App server, 3 copies'))
+  // Why: the most it grows to means nothing until autoscale is on
+  assert.ok(!of('web').judged.concat(of('web').other).some((l) => l.startsWith('Max instances')))
+  assert.match(textOf(files, 'web'), /Shards: each row[\s\S]*Replicas: they serve reads/)
   assert.ok(of('hot').judged.some((l) => l.startsWith('Provider: AWS')))
   assert.ok(of('hot').other.some((l) => l.includes('assumed in the HLD')))
   const pay = plan.parts.find((p) => p.stem === 'pay')
@@ -283,6 +289,17 @@ test('a worker with two feeds is told about the one the judge reads', { skip: sk
   const input = judgeInput(planFiles(doc, catalog.blockOf, files), drawing, files)
   assert.equal(input.canvas.parts.find((p) => p.id === 'w').settings.source, 'zlog')
   assert.match(textOf(files, 'w'), /on_message runs once for each record of zlog\./)
+})
+
+// Why: files saved before the new title and print must still follow the drawing and still fold
+test('a note made with the old title and print is still untouched, and folds', () => {
+  const bare = '#region Notes: this file follows your drawing until you edit it\n# a: b\n#endregion\n\nx = 1\n'
+  const old = bare.replace('#endregion', `#endregion [${hashText(bare)}]`)
+  assert.ok(untouched(old))
+  assert.equal(untouched(`${old}y = 2\n`), false)
+  assert.equal(notesEnd(old), 3)
+  // Why: a long list must stay a short folded line
+  assert.match(startingFile(['x'], 'b', 'py', ['a', 'b', 'c', 'd']), /^#region Notes: how to call a, b, c and more\./)
 })
 
 // Why: the editor folds exactly the note; folding a line of the reader's code would hide it

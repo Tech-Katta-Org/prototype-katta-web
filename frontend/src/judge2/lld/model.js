@@ -123,13 +123,15 @@ const contextOf = (part, parts, byId, drawing, problem) => {
 const noteGraph = (parts, drawing, problem, texts) => {
   const nameOf = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, p.stem]))
   const servesOf = new Map(drawing.parts.map((p) => [p.id, p.serves]))
+  // Why sizes: a database with shards or replicas gets a line on how they behave
+  const sizesOf = new Map(drawing.parts.map((p) => [p.id, p.sizes]))
   // `id`: the judge picks a worker's or function's feed by drawing part id (api notes.js)
   // `component`: which cloud service the part is drawn as, so its note and starting file use that service's library
   const list = parts.filter((p) => p.stem).map((p) => {
     const text = p.path ? texts[p.path] : undefined
     // Why never a fixed file: the problem wrote it, not the reader
     const edited = text !== undefined && !p.fixed && !untouched(text)
-    return { id: p.node.id, stem: p.stem, block: p.block, component: p.node.component, name: innerName(p), serves: servesOf.get(p.node.id) || [], text, edited }
+    return { id: p.node.id, stem: p.stem, block: p.block, component: p.node.component, name: innerName(p), serves: servesOf.get(p.node.id) || [], sizes: sizesOf.get(p.node.id), text, edited }
   })
   for (const p of drawing.parts) {
     if (p.kind !== 'client') continue
@@ -157,7 +159,12 @@ export const startingTexts = (parts, drawing, problem, notes, texts = {}) => {
   const bodyOf = (nodeId) => templateOf({ ...contextOf(part(nodeId), parts, byId, drawing, problem), cloud: note?.start(part(nodeId).stem), props: part(nodeId).node.props })
   const noteOf = (nodeId) => (note ? note.of(part(nodeId).stem) : { lines: [], parts: {} })
   // Why the problem's text bare, with no note: it must read exactly as what the judge runs
-  return { bodyOf, noteOf, textOf: (nodeId) => part(nodeId).fixed ?? startingFile(noteOf(nodeId).lines, bodyOf(nodeId), BLOCKS[part(nodeId).block]) }
+  const textOf = (nodeId) => {
+    if (part(nodeId).fixed !== undefined && part(nodeId).fixed !== null) return part(nodeId).fixed
+    const { lines, parts: connected } = noteOf(nodeId)
+    return startingFile(lines, bodyOf(nodeId), BLOCKS[part(nodeId).block], Object.keys(connected))
+  }
+  return { bodyOf, noteOf, textOf }
 }
 
 // The workspace's files with a file for every part that has none, made from the template of its kind. The same object when nothing is missing, so the
