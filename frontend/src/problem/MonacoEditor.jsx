@@ -63,6 +63,8 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
       folding: true,
       contextmenu: false,
       readOnly,
+      // a file that is only read sits in a page that scrolls: at the file's end the wheel goes on to the page instead of stopping there
+      ...(readOnly ? { scrollbar: { alwaysConsumeMouseWheel: false } } : {}),
       // the list is the page's (completionRef) alone: Monaco's own "words in this file" would add noise next to it
       wordBasedSuggestions: 'off',
       // strings too, because db("...") and call("...") complete the other parts' file names inside quotes
