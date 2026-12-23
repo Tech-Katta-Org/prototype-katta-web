@@ -110,7 +110,8 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     // false once unmounted: what finishes later must not touch a disposed editor
     let live = true
     // Why by a selection and not the language's own `#region` marker: Python folds on it, but the SQL and CQL files have notes too and their languages do not
-    if (foldTo > 1 && foldTo < model.getLineCount()) {
+    // Why not when the file opens at a line (a click on an error): the jump owns the cursor and the scroll, and its line may be in the notes
+    if (!(jump && jump.line) && foldTo > 1 && foldTo < model.getLineCount()) {
       ed.setSelection(new monaco.Selection(1, 1, foldTo, model.getLineMaxColumn(foldTo)))
       Promise.resolve(ed.getAction('editor.createFoldingRangeFromSelection')?.run()).then(() => {
         if (!live) return
