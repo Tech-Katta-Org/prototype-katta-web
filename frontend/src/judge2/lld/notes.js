@@ -22,6 +22,13 @@ export const startingFile = (lines, body, ext) => {
   return text.replace(END, (end) => `${end} [${hashText(text)}]`)
 }
 
+// The last line of the note block a file starts with, or 0. Why: the editor opens with the note folded, so the reader first sees the functions to write
+export const notesEnd = (text) => {
+  if (!OPEN.test(text)) return 0
+  const end = END.exec(text)
+  return end ? text.slice(0, end.index).split('\n').length : 0
+}
+
 // Whether a file is still exactly as it was generated, so the drawing may rewrite it
 export const untouched = (text) => {
   const print = END.exec(text)?.[1]

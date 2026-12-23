@@ -21,8 +21,8 @@ const applyTheme = (host) => {
   monaco.editor.setTheme('katta')
 }
 
-// props: the same as Editor.jsx. `vim` is not used here (FilePane picks CodeMirror when Vim is on, because the Vim package exists only there).
-export default function MonacoEditor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, readOnly = false, syntax = 'python' }) {
+// props: the same as Editor.jsx, and foldTo: the lines 1 to foldTo open folded (a file's notes), one click from open. `vim` is not used here (FilePane picks CodeMirror when Vim is on, because the Vim package exists only there).
+export default function MonacoEditor({ value, onChange, onCursor, diagnostics, completionRef, jump, label, focusSignal = 0, fontSize = 13, readOnly = false, syntax = 'python', foldTo = 0 }) {
   const host = useRef(null)
   const edRef = useRef(null)
   const callbacks = useRef({ onChange, onCursor })
@@ -107,6 +107,17 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     })
     const cur = ed.onDidChangeCursorPosition((e) => callbacks.current.onCursor({ line: e.position.lineNumber, col: e.position.column }))
     callbacks.current.onCursor({ line: 1, col: 1 })
+    // false once unmounted: what finishes later must not touch a disposed editor
+    let live = true
+    // Why by a selection and not the language's own `#region` marker: Python folds on it, but the SQL and CQL files have notes too and their languages do not
+    if (foldTo > 1 && foldTo < model.getLineCount()) {
+      ed.setSelection(new monaco.Selection(1, 1, foldTo, model.getLineMaxColumn(foldTo)))
+      Promise.resolve(ed.getAction('editor.createFoldingRangeFromSelection')?.run()).then(() => {
+        if (!live) return
+        ed.setPosition({ lineNumber: Math.min(foldTo + 2, model.getLineCount()), column: 1 })
+        ed.setScrollTop(0)
+      })
+    }
 
     // The page's root font size follows the window width, so the size is read again when the box resizes (the host's computed font size is in rem)
     let last = px()
@@ -122,7 +133,6 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     const themeWatch = new MutationObserver(() => applyTheme(el))
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     // Monaco measures the letters once, so it measures again when the page's own mono font has arrived
-    let live = true
     document.fonts?.ready.then(() => live && monaco.editor.remeasureFonts())
 
     return () => {

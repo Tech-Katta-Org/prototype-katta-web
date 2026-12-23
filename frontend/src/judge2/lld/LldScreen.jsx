@@ -11,7 +11,7 @@ import { usePhone } from '../../problem/usePhone.js'
 import { callerProblem, deleteFile, deleteQuestion, readOnlyFile, saveProblem } from './model.js'
 import { Files } from './FileList.jsx'
 import { fromProblemLine, headerOf, limitLine } from './header.js'
-import { addNotes, completionsFrom, missingNotes } from './notes.js'
+import { addNotes, completionsFrom, missingNotes, notesEnd } from './notes.js'
 import { sdkCalls } from './vendor/lld-page.js'
 import { SettingsStrip } from './SettingsStrip.jsx'
 import { MAIN } from './mainpy.js'
@@ -282,7 +282,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
         <div className="lld-editor">
           <div className="file-pane">
             <div className="file-editor">
-              <CodeEditor key={active} monaco syntax={SYNTAX[ext] || 'python'} readOnly={readOnly} value={code} onChange={change} onCursor={() => {}} diagnostics={diagnostics} completionRef={completion} focusSignal={resets} jump={jump && jump.path === active ? jump : null} label={`Code of ${name}`} />
+              <CodeEditor key={active} monaco foldTo={notesEnd(code || '')} syntax={SYNTAX[ext] || 'python'} readOnly={readOnly} value={code} onChange={change} onCursor={() => {}} diagnostics={diagnostics} completionRef={completion} focusSignal={resets} jump={jump && jump.path === active ? jump : null} label={`Code of ${name}`} />
             </div>
             <div className="file-status small" data-testid="lld-status">
               <span className={`save save-${status.state}`}>{STATUS_TEXT[status.state]}{status.message ? `: ${status.message}` : ''}</span>
