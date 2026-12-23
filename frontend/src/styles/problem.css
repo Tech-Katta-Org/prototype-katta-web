@@ -499,8 +499,8 @@
 .lld2-file { display: flex; align-items: baseline; gap: 0.375rem; width: 100%; min-height: 1.875rem; padding: 0.25rem 0.625rem; border: 0; border-left: 2px solid transparent; background: none; color: var(--ink); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
 .lld2-file:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .lld2-file.on { background: var(--accent-soft); border-left-color: var(--accent); }
-/* why wraps and never cut: a file's name is what the reader's code calls, so it must be readable in full */
-.lld2-file .lld-name { overflow-wrap: anywhere; }
+/* why wraps and never cut: a file's name is what the reader's code calls, so it must be readable in full. Why no shrinking: the kind beside it gives way first, or "worker.py" breaks before its last letter */
+.lld2-file .lld-name { flex-shrink: 0; max-width: 100%; overflow-wrap: anywhere; }
 .lld2-kind { margin-left: auto; font-size: 0.75rem; color: var(--ink-3); text-align: right; }
 .lld2-skipped { padding: 0 0.625rem; }
 .lld2-problem { display: block; overflow: auto; padding: 0.625rem 0.75rem; }

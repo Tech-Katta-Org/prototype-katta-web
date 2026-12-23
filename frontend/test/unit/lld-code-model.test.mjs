@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { filesFingerprint, LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
 import { planLoad } from '../../src/autosave.js'
 import { deleteFile, deleteQuestion, ensureFiles, followDrawing, judgeInput, planFiles, readOnlyFile, saveProblem, sizeLine, startingTexts, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
-import { fromProblemLine, limitLine } from '../../src/judge2/lld/header.js'
+import { fromProblemLine, headerOf, limitLine } from '../../src/judge2/lld/header.js'
 import { codeIds, displayName } from '../../src/judge2/lld/paths.js'
 import { addNode, keepIds } from '../../src/canvas/doc.js'
 import * as hist from '../../src/canvas/history.js'
@@ -329,4 +329,14 @@ test('without the problem\'s file the outside service file is the reader\'s, as 
   assert.match(limitLine(push, 'edited', catalog), /The code judge uses the file/)
   // a rate set by the problem alone: the file is editable, but the claim about it would be false
   assert.equal(limitLine(push, 'edited', catalog, 20000), null)
+})
+
+// Why: "Rate limit: none" above a file that says 20,000 a second makes the reader doubt both
+test('the settings strip leaves the rate of the problem\'s service to its file', () => {
+  const plan = planFiles(outDoc, blockOf, outMade(empty, PROVIDED), PROVIDED)
+  const catalog = { propsOf: () => [{ key: 'rateLimit', title: 'Rate limit (0 = none)', kind: 'int', default: 0 }], byId: new Map(), providerTitle: new Map() }
+  const doc = { ...outDoc, groups: [], edges: [] }
+  const strip = (p) => headerOf({ part: p, plan, doc, drawing: outDrawing, catalog }).other
+  assert.deepEqual(strip(plan.parts[1]), ['Rate limit: set by the problem, see the file'])
+  assert.match(strip({ ...plan.parts[1], fixed: undefined })[0], /: none /)
 })
