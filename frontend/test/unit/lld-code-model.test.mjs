@@ -346,12 +346,12 @@ test('the settings strip leaves the rate of the problem\'s service to its file',
 })
 
 // Why: what keeps a cloud part generic is code the reader wrote without the library; a made-up cloud shows the rule names none
-test('a cloud part keeps the generic shape only while edited code next to it, or its own, lacks the import', () => {
-  const part = (id, block, component) => ({ node: { id, component }, block, path: `${id}.x` })
+test('a cloud part keeps the generic shape only while edited code lacks the import, or its edited settings file the cloud name', () => {
+  const part = (id, block, component) => ({ node: { id, component }, block, stem: id, path: `${id}.x` })
   const parts = [part('api', 'server', 'server'), part('box', 'queue', 'acme.queue'), part('fn', 'function', 'acme.fn'), part('db', 'sql-database', 'server')]
   const arrows = [{ from: 'api', to: 'box' }, { from: 'box', to: 'fn' }, { from: 'api', to: 'db' }]
-  const libraryOf = (c) => (c.startsWith('acme.') ? 'katta.acme' : null)
-  const kept = (api, fn = startingFile(['n'], 'x = 1', 'py')) => [...genericShapes(parts, arrows, { 'api.x': api, 'fn.x': fn, 'box.x': 'mine', 'db.x': 'mine' }, libraryOf)].sort()
+  const notes = { libraryOf: (c) => (c.startsWith('acme.') ? 'katta.acme' : null), nameIn: (c, stem) => (c === 'acme.queue' ? `${stem}-q` : null) }
+  const kept = (api, fn = startingFile(['n'], 'x = 1', 'py'), box = startingFile(['n'], 'queues:', 'yaml')) => [...genericShapes(parts, arrows, { 'api.x': api, 'fn.x': fn, 'box.x': box, 'db.x': 'mine' }, notes)].sort()
   assert.deepEqual(kept(startingFile(['n'], 'x = 1', 'py')), [])
   // a note naming the library is a comment, not an import
   assert.deepEqual(kept('# from katta.acme import Q\nfrom katta import queue\n'), ['box'])
@@ -360,4 +360,8 @@ test('a cloud part keeps the generic shape only while edited code next to it, or
   // the function's own plain handler keeps it generic, and the queue that feeds it
   assert.deepEqual(kept('from katta.acme import Q\n', 'def handler(event): pass\n'), ['box', 'fn'])
   assert.equal(genericShapes(parts, arrows, { 'api.x': 'mine' }, undefined).size, 0)
+  // an edited settings file keeps the generic shape unless it declares the cloud's name; a comment does not declare it
+  const own = (box) => kept('from katta.acme import Q\n', undefined, box)
+  for (const text of ['queues:\n  box:\n', '# box-q:\nqueues: {}\n', 'queues:\n  box-q2: {}\n']) assert.deepEqual(own(text), ['box'], text)
+  for (const text of ['queues:\n  box-q:\n', 'queues: {box-q: {}}\n', 'queues:\n  "box-q": {}\n']) assert.deepEqual(own(text), [], text)
 })

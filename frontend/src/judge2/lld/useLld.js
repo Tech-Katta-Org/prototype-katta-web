@@ -43,10 +43,10 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // The files by group, once per change of the parts or the files
   const plan = useMemo(() => planFiles(doc, blockOf, files, outsideFile), [doc.nodes, files.files, blockOf, outsideFile]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Which cloud parts keep the generic shape (model.js genericShapes), as text: it changes when an edited file starts or stops importing a library, so the
+  // Which cloud parts keep the generic shape (model.js genericShapes), as text: it changes when an edited file starts or stops importing a library or declaring a cloud name, so the
   // notes and the untouched files must follow then too, and only then
   const shapeKey = useMemo(
-    () => (design ? [...genericShapes(plan.parts, design.arrows, files.files, drawingNotes.libraryOf)].sort().join('|') : ''),
+    () => (design ? [...genericShapes(plan.parts, design.arrows, files.files, drawingNotes)].sort().join('|') : ''),
     [plan, design], // eslint-disable-line react-hooks/exhaustive-deps
   )
 

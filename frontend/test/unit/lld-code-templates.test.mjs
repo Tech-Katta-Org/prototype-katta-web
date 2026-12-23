@@ -241,3 +241,25 @@ test('old generic code on Azure parts keeps building and running; the cloud shap
   assert.match(fresh.text('link_api.py'), /^link_counts = TableClient\(/m)
   assert.match(fresh.text('nightly.py'), /app = func\.FunctionApp\(/)
 })
+
+// Why: an edited settings file is never rewritten, so code that was never touched must not start calling a name it does not declare
+test('an edited table or queue file keeps its old name in the untouched code, and a cloud file keeps the cloud shape', { skip: skipNoApi }, async () => {
+  const list = (component) => [['n3', 'azure.app-service', 'Link API', EPS], ['n4', component, 'Link counts']]
+  const arrows = [['n1', 'n3'], ['n2', 'n3'], ['n3', 'n4']]
+  for (const [generic, azure, client, cloudName] of [['key-value-store', 'azure.table-storage', 'kv', 'linkCounts'], ['queue', 'azure.queue-storage', 'queue', 'link-counts']]) {
+    const old = await cloudBuild(list(generic), arrows)
+    fill(old, 'link_counts.yaml', /$/, '# mine\n')
+    const now = await cloudBuild(list(azure), arrows, old.files)
+    assert.equal(now.text('link_counts.yaml'), old.text('link_counts.yaml'), azure)
+    assert.ok(now.text('link_api.py').includes(`\nlink_counts = ${client}("link_counts")\n`), azure)
+    assert.deepEqual((await run(now.input())).errors, [], azure)
+
+    // made as this service and then edited: the file declares the cloud's name, so the code keeps the cloud's library
+    const fresh = await cloudBuild(list(azure), arrows)
+    fill(fresh, 'link_counts.yaml', /$/, '# mine\n')
+    fresh.follow()
+    assert.match(fresh.text('link_api.py'), /^from katta\.azure import /m)
+    assert.ok(fresh.text('link_api.py').includes(`"${cloudName}"`), cloudName)
+    assert.deepEqual((await run(fresh.input())).errors, [], azure)
+  }
+})

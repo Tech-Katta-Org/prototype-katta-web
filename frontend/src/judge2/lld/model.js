@@ -143,25 +143,36 @@ const importsLibrary = (text, module) => {
   return new RegExp(`^[ \\t]*(?:from[ \\t]+${path}\\b|import[ \\t]+${path}\\b|from[ \\t]+${from}[ \\t]+import\\b[^#\\n]*\\b${last}\\b)`, 'm').test(text)
 }
 
+// Whether a settings file has `name` as a key. Why comments go first: the note at the top names things too
+const declares = (text, name) => new RegExp(`(?:^|[{,])[ \\t]*["']?${name}["']?[ \\t]*:`, 'm').test(text.replace(/#.*$/gm, ''))
+
 // The node ids of the cloud parts that keep the generic shape: those whose own code, or code with an arrow to or from them, the reader has edited and it does
-// not import their cloud's library. Why: that code may open the part by the generic client and its old name, and the cloud shape would break it without the
-// reader touching anything. `texts` are the workspace's files; `libraryOf(component)` is the library's module, or null (from the API's table)
-export const genericShapes = (parts, arrows, texts, libraryOf) => {
+// not import their cloud's library, and those whose edited settings file does not declare the name the cloud shape would call. Why: the reader's code may
+// open the part by the generic client and its old name, and their settings file is never rewritten; the cloud shape would break either without them touching
+// that. `texts` are the workspace's files; `notes` says each component's library and name (from the API's table, page-entry.js)
+export const genericShapes = (parts, arrows, texts, notes) => {
   const kept = new Set()
-  if (!libraryOf) return kept
+  if (!notes?.libraryOf) return kept
   const byId = new Map(parts.map((p) => [p.node.id, p]))
+  // the text of a part's file when the reader has changed it, else null
+  const changed = (p) => {
+    const text = p.path ? texts[p.path] : undefined
+    return text !== undefined && !untouched(text) ? text : null
+  }
   // Why remembered: a code file next to many cloud parts is hashed once, and this runs as the reader types
   const edited = new Map()
   const editedCode = (p) => {
-    if (!edited.has(p)) {
-      const text = BLOCKS[p.block] === 'py' && p.path ? texts[p.path] : undefined
-      edited.set(p, text !== undefined && !untouched(text) ? text : null)
-    }
+    if (!edited.has(p)) edited.set(p, BLOCKS[p.block] === 'py' ? changed(p) : null)
     return edited.get(p)
+  }
+  for (const p of parts) {
+    if (BLOCKS[p.block] !== 'yaml' || !notes.libraryOf(p.node.component)) continue
+    const text = changed(p)
+    if (text !== null && !declares(text, notes.nameIn(p.node.component, p.stem) ?? innerName(p))) kept.add(p.node.id)
   }
   const look = (id, codeId) => {
     const part = byId.get(id)
-    const module = part && !kept.has(id) && libraryOf(part.node.component)
+    const module = part && !kept.has(id) && notes.libraryOf(part.node.component)
     const code = module && byId.has(codeId) ? editedCode(byId.get(codeId)) : null
     if (code !== null && !importsLibrary(code, module)) kept.add(id)
   }
@@ -180,7 +191,7 @@ export const readOnlyFile = (part) => !part || Boolean(part.fixed)
 // Every part's starting text from the drawing as it is now: its note (`notes` is the API's drawingNotes; none without it) and its starting code. Built once
 // for a whole drawing: { textOf(nodeId), noteOf(nodeId), bodyOf(nodeId) }. `texts` are the workspace's files, which decide each cloud part's shape.
 export const startingTexts = (parts, drawing, problem, notes, texts = {}) => {
-  const note = notes ? notes(noteGraph(parts, drawing, problem, genericShapes(parts, drawing.arrows, texts, notes.libraryOf))) : null
+  const note = notes ? notes(noteGraph(parts, drawing, problem, genericShapes(parts, drawing.arrows, texts, notes))) : null
   // Why from the note: a cloud service's naming rules decide what its file declares and what calls name
   const byId = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, { stem: p.stem, block: p.block, name: note?.nameOf(p.stem) ?? innerName(p) }]))
   const part = (nodeId) => parts.find((p) => p.node.id === nodeId)
