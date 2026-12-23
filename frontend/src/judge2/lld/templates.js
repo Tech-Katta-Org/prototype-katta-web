@@ -46,10 +46,37 @@ const handlerName = (e) => String(e.title || `${e.method} ${e.path}`).toLowerCas
 // "CreateLinkBody" for the request body of "Create a link"
 const modelName = (e) => `${handlerName(e).split('_').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('')}Body`
 
-// The line above a handler: what its endpoint answers
-const summary = (e) => {
-  const errors = (e.errors || []).map((x) => `${x.status} ${x.code}`).join(', ')
-  return `# ${e.method} ${e.path}: answers ${e.response?.status ?? 200}${errors ? `, or ${errors}` : ''}.`
+// A JSON value as Python writes it, on one line. Why cut: a page of rows as an example hides the function under it; the whole example is on the Problem tab
+const EXAMPLE_MAX = 160
+const python = (v) => {
+  if (v === null || v === undefined) return 'None'
+  if (v === true) return 'True'
+  if (v === false) return 'False'
+  if (Array.isArray(v)) return `[${v.map(python).join(', ')}]`
+  if (typeof v === 'object') return `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${python(x)}`).join(', ')}}`
+  return JSON.stringify(v)
+}
+const example = (v) => {
+  const text = python(v)
+  return text.length > EXAMPLE_MAX ? `${text.slice(0, EXAMPLE_MAX)} ...` : text
+}
+// Why: the words come from problem.yaml, and a quote or a backslash in them must not end the docstring or change its text
+const inDocstring = (line) => line.replace(/\\/g, '\\\\').replace(/"""/g, "'''")
+
+// What a handler takes, gives back and refuses, inside it as a docstring: what LeetCode puts beside its signature. Why the first success example: it shows the
+// shape of both sides at a glance
+// `refuse` writes an error as this file's kind of code makes it
+const docstring = (e, refuse = (x) => `fail(${x.status}, "${x.code}")`) => {
+  const shown = (e.examples || []).find((x) => x.response?.status < 300)
+  const lines = [`${e.title || `${e.method} ${e.path}`}.`]
+  if (shown) {
+    const { path = {}, query = {}, body } = shown.request || {}
+    const given = [...Object.entries({ ...path, ...query }).map(([n, v]) => `${n} = ${example(v)}`), ...(body === undefined ? [] : [`body = ${example(body)}`])]
+    lines.push('', 'Example', `  Input:  ${given.join(', ') || 'nothing'}`, `  Return: ${example(shown.response.body)}`)
+  }
+  if ((e.errors || []).length) lines.push('', 'Errors', ...e.errors.map((x) => `  ${refuse(x)}${x.when ? `  when ${x.when}` : ''}`))
+  if (lines.length === 1) return [`    """${inDocstring(lines[0])}"""`]
+  return [`    """${inDocstring(lines[0])}`, ...lines.slice(1).map((l) => (l ? `    ${inDocstring(l)}` : '')), '    """']
 }
 
 // One empty route handler, with the parameters main.py will have checked. Why `pass`: an empty handler is "not written", never a wrong answer
@@ -64,9 +91,9 @@ const route = (e) => {
   params.push(...query)
   const status = e.response?.status && e.response.status !== 200 ? `, status_code=${e.response.status}` : ''
   return [
-    summary(e),
     `@router.${e.method.toLowerCase()}("${e.path}"${status})`,
-    `def ${handlerName(e)}(${params.join(', ')}):`,
+    `def ${handlerName(e)}(${params.join(', ')})${e.response?.body?.type === 'object' ? ' -> dict' : ''}:`,
+    ...docstring(e),
     '    pass',
   ].join('\n')
 }
@@ -85,13 +112,14 @@ const server = ({ stem, outgoing, serves, problem, cloud }) => {
   const models = endpoints.map(bodyModel).filter(Boolean)
   const head = [
     `# ${stem}.py: the handlers this server runs. Copies are set on the canvas.`,
-    '# A refusal is: raise HTTPException(404, detail={"error": "not_found"})',
     ...imports(made, ['APIRouter', ...(models.length ? ['BaseModel'] : []), 'HTTPException']),
     '',
     'router = APIRouter()',
     ...made.map((c) => c.line),
   ].join('\n')
-  const rest = [...models, ...endpoints.map(route)]
+  // Why made for the reader: every refusal of the description has this one body, and the line that raises it is long to remember
+  const fail = endpoints.some((e) => (e.errors || []).length) ? [['# Ends the request with an error of the description, e.g. fail(404, "not_found")', 'def fail(status, code):', '    raise HTTPException(status, detail={"error": code})'].join('\n')] : []
+  const rest = [...fail, ...models, ...endpoints.map(route)]
   if (!endpoints.length) rest.push('# This server serves no endpoint yet (the Serves list on the canvas).')
   return `${[head, ...rest].join('\n\n\n')}\n`
 }
@@ -122,9 +150,10 @@ const appFile = ({ stem, outgoing, cloud }) => {
   }
   // Why one shape for routes, feeds and the timer: the row says the decorator and what is handed, this writes the empty function
   const one = (f) => [
-    ...(f.endpoint ? [summary(f.endpoint)] : []),
     f.decorator,
     `def ${unique(f.endpoint ? handlerName(f.endpoint) : f.name)}(${f.param})${f.returns ? ` -> ${f.returns}` : ''}:`,
+    // Why the plain answer and not fail(): each cloud's functions answer with a response class of their own
+    ...(f.endpoint ? docstring(f.endpoint, (x) => `answer ${x.status} with {"error": "${x.code}"}`) : []),
     '    pass',
   ].join('\n')
   const functions = [...app.routes, ...app.feeds, ...(app.timer ? [app.timer] : [])].map(one)
@@ -133,6 +162,10 @@ const appFile = ({ stem, outgoing, cloud }) => {
 }
 
 const yaml = (stem, first, lines) => `# ${stem}.yaml: ${first}\n${lines.join('\n')}\n`
+
+// Why its own head: `#` is no comment in SQL or CQL, so a table file headed by it would not build
+const TABLES = { 'sql-database': 'sql', 'wide-column-database': 'cql' }
+const cloudSettings = ({ stem, block, cloud: { settings } }) => (TABLES[block] ? `-- ${stem}.${TABLES[block]}: ${settings.about}\n${settings.lines.join('\n')}\n` : yaml(stem, settings.about, settings.lines))
 
 // How a settings file names a part it sends to. Why the queue's own name: a queue is looked up by it, and a part with a second queue has no other
 const targetName = (p) => (p.block === 'queue' ? p.name : p.stem)
@@ -220,6 +253,6 @@ const KINDS = {
 // cloud (drawingNotes(..).start(stem), absent without the notes), props (the part's settings in the drawing) }
 export const templateOf = (ctx) => {
   if (ctx.cloud?.app) return appFile(ctx)
-  if (ctx.cloud?.settings) return yaml(ctx.stem, ctx.cloud.settings.about, ctx.cloud.settings.lines)
+  if (ctx.cloud?.settings) return cloudSettings(ctx)
   return KINDS[ctx.block](ctx)
 }

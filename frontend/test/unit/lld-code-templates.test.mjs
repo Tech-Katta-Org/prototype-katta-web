@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { BLOCKS, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
 import { parsePath } from '../../src/judge2/lld/paths.js'
+import { templateOf } from '../../src/judge2/lld/templates.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
 const vendor = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/judge2/lld/vendor')
@@ -160,7 +161,7 @@ test('the starting files of every Azure service build, run and call their part',
   assert.deepEqual(result.notWritten, EPS)
 
   // only the reader's calls are added to the starting lines
-  fill(made, 'link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, lines([
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([
     'images.upload_blob("a1.txt", b"x", overwrite=True)', 'link_counts.upsert_entity({"PartitionKey": "a", "RowKey": "1"})',
     'click_jobs.send_message("hi")', 'mail_jobs.send_message("hi")', 'bus_jobs.send_messages(ServiceBusMessage("hi"))', 'bus_orders.send_messages(ServiceBusMessage("hi"))',
     'click_log.send_event(EventData("hi"))', 'audit_log.send_event(EventData("hi"))',
@@ -177,6 +178,68 @@ test('the starting files of every Azure service build, run and call their part',
   assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
   const said = background.flatMap((d) => d.logs || []).join('\n')
   for (const word of ['got QueueMessage', 'got ServiceBusReceivedMessage', 'got EventData', 'ran on_mail_jobs', 'ran on_bus_orders', 'ran on_audit_log', 'ran on_event']) assert.ok(said.includes(word), `${word} in:\n${said}`)
+})
+
+// Why: a reader should see what to write as on LeetCode: typed signature, one worked example, the errors; and problem.yaml's words must never break the file
+test('a server handler starts with its signature, an example and its errors, whatever the words are', () => {
+  const body = { type: 'object', fields: { code: { type: 'string' } } }
+  const endpoint = {
+    title: 'Open "a" \\ link', method: 'GET', path: '/links/{code}', request: { path_params: { code: { type: 'string' } } }, response: { status: 200, body },
+    errors: [{ status: 404, code: 'not_found', when: 'no """link""" has it' }],
+    examples: [{ request: { path: { code: 'x' } }, response: { status: 404, body: {} } }, { request: { path: { code: 'abc' } }, response: { status: 200, body: { code: 'abc', live: true, end: null } } }],
+  }
+  const made = (e) => templateOf({ stem: 'api', name: 'api', block: 'server', problem: { endpoints: [e] }, serves: ['GET /links/{code}'], servesOf: () => [], outgoing: [], incoming: [] })
+  const text = made(endpoint)
+  assert.ok(text.includes('def open_a_link(code: str) -> dict:\n    """Open "a" \\\\ link.\n'), text)
+  assert.ok(text.includes('      Input:  code = "abc"\n      Return: {"code": "abc", "live": True, "end": None}\n'), text)
+  assert.ok(text.includes(`      fail(404, "not_found")  when no '''link''' has it\n`), text)
+  assert.match(text, /^def fail\(status, code\):\n {4}raise HTTPException\(status, detail=\{"error": code\}\)$/m)
+  // no errors, no helper
+  assert.doesNotMatch(made({ ...endpoint, errors: [] }), /def fail/)
+})
+
+// Why every service in one drawing: a starting file that does not build, or a client under another name, shows here before a reader meets it
+const GOOGLE = [
+  ['n3', 'gcp.cloud-run', 'Link API', EPS], ['n4', 'gcp.cloud-storage', 'Images'], ['n5', 'gcp.firestore', 'Link docs'], ['n6', 'gcp.bigtable', 'Click rows'],
+  ['n7', 'gcp.spanner', 'Links db'], ['n8', 'gcp.cloud-tasks', 'Mail jobs'], ['n9', 'gcp.pubsub', 'Link opens'], ['n10', 'gcp.eventarc', 'Link news'],
+  ['n11', 'gcp.agent-search', 'Link index'], ['n13', 'gcp.cloud-run-functions', 'On news'],
+]
+const GOOGLE_ARROWS = [
+  ['n2', 'n3'], ['n1', 'n3'], ...['n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n11'].map((to) => ['n3', to]), ['n10', 'n13'], ['n8', 'n13'], ['n9', 'n13'],
+]
+
+test('the starting files of every Google Cloud service build, run and call their part', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(GOOGLE, GOOGLE_ARROWS)
+  for (const line of [
+    'images = storage.Client()', 'link_docs = firestore.Client(', 'click_rows = data.BigtableDataClient()', 'links_db = spanner.Client()', 'mail_jobs = tasks_v2.CloudTasksClient(',
+    'link_opens = pubsub_v1.PublisherClient(', 'link_news = eventarc_publishing_v1.PublisherClient(', 'link_index = discoveryengine_v1.SearchServiceClient(',
+  ]) assert.ok(made.text('link_api.py').includes(`\n${line}`), line)
+  assert.doesNotMatch(made.text('link_api.py'), /^from katta import .*(blob|queue|topic|docs|search|sql|cql)/m)
+  // a `#` line in a .cql file does not build, and without the family cf the code would start with katta's client
+  assert.match(made.text('click_rows.cql'), /^-- click_rows\.cql: .*\nCREATE TABLE click_rows \(row_key text PRIMARY KEY, cf text\)/m)
+  assert.doesNotMatch(made.text('click_rows.cql'), /^#/m)
+  const result = await run(made.input())
+  assert.deepEqual(result.errors, [])
+  assert.deepEqual(result.notWritten, EPS)
+
+  // the calls of the notes, on the clients the starting lines made
+  fill(made, 'links_db.sql', /$/, 'CREATE TABLE items (id TEXT PRIMARY KEY, name TEXT);\n')
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([
+    'images.blob("a1.txt").upload_from_string("hello")', 'link_docs.document("a1").set({"name": "Asha"})', 'click_rows.mutate_row("a1", data.SetCell("cf", "name", "Asha"))',
+    'with links_db.batch() as batch: batch.insert_or_update("items", ("id", "name"), [("a1", "Asha")])',
+    'mail_jobs.create_task(parent=mail_jobs.queue_path("p", "us-central1", "mail-jobs"), task={"http_request": {"url": "https://on_news/tasks", "body": b"hello"}})',
+    'link_opens.publish("projects/p/topics/link_opens", b"hello").result()', 'return {"code": "abcd", "short_url": "x"}',
+  ]))
+  fill(made, 'on_news.py', '    pass', '    print("ran", request.method, request.path)\n    return "ok"')
+  const sent = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.ok, true, JSON.stringify(sent.errors))
+  assert.equal(sent.trace.error, null, JSON.stringify(sent.trace.error))
+  const later = await send(made, 'GET', '/links/{code}')
+  const background = [...sent.background, ...later.background]
+  assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
+  // the arrow from the queue and the one from the topic both start the function
+  const said = background.flatMap((d) => d.logs || []).join('\n')
+  for (const word of ['ran POST /tasks', 'ran POST /']) assert.ok(said.split('\n').some((l) => l.includes(word)), `${word} in:\n${said}`)
 })
 
 // Why: another cloud's parts and the generic ones must start as before
@@ -200,7 +263,7 @@ test('old generic code on Azure parts keeps building and running; the cloud shap
   ]
   const arrows = [['n1', 'n3'], ['n2', 'n3'], ['n3', 'n4'], ['n3', 'n5'], ['n3', 'n6'], ['n5', 'n7'], ['n9', 'n8']]
   const old = await cloudBuild(list('key-value-store', 'queue', 'document-database', 'function'), arrows)
-  fill(old, 'link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, lines([
+  fill(old, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([
     'link_counts.put_item(Item={"id": "a1", "n": 1})', 'link_counts.get_item(Key={"id": "a1"})["Item"]["n"]', 'click_jobs.send_message(MessageBody="hi")',
     'link_docs.insert_one({"_id": "a1", "name": "x"})', 'return {"code": "abcd", "short_url": "x"}',
   ]))
@@ -276,7 +339,7 @@ const createLink = async (made) => {
   assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
   return background.flatMap((d) => d.logs || []).join('\n')
 }
-const onCreate = (made, body) => fill(made, 'link_api.py', /(def create_a_link\(.*\):\n) {4}pass/, lines([...body, 'return {"code": "abcd", "short_url": "x"}']))
+const onCreate = (made, body) => fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([...body, 'return {"code": "abcd", "short_url": "x"}']))
 const API = ['n3', 'azure.app-service', 'Link API', EPS]
 const CALLERS = [['n1', 'n3'], ['n2', 'n3']]
 

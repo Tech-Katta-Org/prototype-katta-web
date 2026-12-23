@@ -14,7 +14,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as api from '../../src/api.js'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
-import { lineText, loadHldMeter, meterView, money, partPrices, partText, sourceText, totalText } from '../../src/judge2/hld/meter.js'
+import { CLOUD_NAMES, lineText, loadHldMeter, meterView, money, partPrices, partText, saveCloud, savedCloud, sourceText, totalText } from '../../src/judge2/hld/meter.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
 // Why the API checkout's own problem files: the meter must agree with the judge on the very texts Run reads, not on a copy
@@ -28,13 +28,13 @@ let served
 
 // The table exactly as GET /v1/hld/prices sends it: the API's own loader on its own aws.yaml, through JSON (the route sends JSON.stringify of the built table).
 // Why built here and not fetched: the unit tests run without a server; the API's own test already checks the route sends this very table.
-const servedTable = () => {
+const servedTable = (cloud = 'aws') => {
   const req = createRequire(import.meta.url)
   const YAML = req(path.join(API_DIR, 'backend/node_modules/yaml'))
   const { buildPriceTable, requiredPriceKinds } = req(path.join(API_DIR, 'backend/judge2/hld/price'))
   const { buildCapacity } = req(path.join(API_DIR, 'backend/judge2/hld/load'))
   const capacity = buildCapacity(YAML.parse(readFileSync(path.join(API_DIR, 'backend/judge2/hld/capacity.yaml'), 'utf8')))
-  const table = buildPriceTable(YAML.parse(readFileSync(path.join(API_DIR, 'backend/judge2/hld/prices/aws.yaml'), 'utf8')), requiredPriceKinds(capacity))
+  const table = buildPriceTable(YAML.parse(readFileSync(path.join(API_DIR, 'backend/judge2/hld/prices', `${cloud}.yaml`), 'utf8')), requiredPriceKinds(capacity))
   return JSON.parse(JSON.stringify(table))
 }
 
@@ -56,7 +56,8 @@ const fetches = []
 const stubPrices = () => api.configure({
   fetch: async (url, init) => {
     fetches.push({ url, init })
-    return { status: 200, statusText: 'OK', json: async () => served, headers: { get: () => null } }
+    const cloud = new URL(url, 'http://x').searchParams.get('cloud')
+    return { status: 200, statusText: 'OK', json: async () => (cloud ? servedTable(cloud) : served), headers: { get: () => null } }
   },
 })
 
@@ -118,6 +119,55 @@ test('the meter renders the estimate label, the cloud and region, the table date
   assert.equal((html.match(/data-testid="hld-meter-part"/g) || []).length, billed.length)
   for (const p of billed) assert.ok(html.includes(`Part ${p.id}`), p.id)
   assert.match(html, /href="https:\/\/aws\.amazon\.com\//)
+})
+
+// Intent: the switch prices the same drawing with the chosen cloud's own table, fetched once, and says whose prices they are
+test('each cloud prices the drawing from its own table, and the switch is drawn in every state', { skip: skipNoApi }, async () => {
+  stubPrices()
+  const design = judge.parseYaml(text('hld/designs/correct/cdn-sql-cache.yaml'), 'cdn-sql-cache')
+  const before = fetches.length
+  const totals = new Set()
+  for (const cloud of Object.keys(CLOUD_NAMES)) {
+    const meter = await loadHldMeter('url-shortener', cloud)
+    const priced = meter.price(design)
+    assert.equal(meter.table.cloud, cloud)
+    assert.ok(priced.total > 0, cloud)
+    totals.add(priced.total)
+    const html = renderToStaticMarkup(createElement(CostMeterView, { view: meterView({ phase: 'ready', meter }, priced), nameOf: (id) => id, table: meter.table, cloud, onCloud: () => {} }))
+    assert.ok(html.includes(`${CLOUD_NAMES[cloud]} ${meter.table.region}, prices read`), cloud)
+    assert.match(html, new RegExp(`<option value="${cloud}" selected=""`))
+  }
+  assert.equal(totals.size, 3)
+  await loadHldMeter('url-shortener', 'gcp')
+  assert.deepEqual(fetches.slice(before).map((f) => f.url), ['/v1/hld/prices?cloud=azure', '/v1/hld/prices?cloud=gcp'])
+  for (const phase of ['loading', 'error']) {
+    const html = renderToStaticMarkup(createElement(CostMeterView, { view: meterView({ phase }, undefined), nameOf: (id) => id, table: null, cloud: 'gcp', onCloud: () => {} }))
+    assert.match(html, /data-testid="hld-meter-cloud"/, phase)
+  }
+})
+
+// Intent: a browser without storage, or with a value from elsewhere, still prices with AWS
+test('the chosen cloud is remembered, and anything else falls back to AWS', () => {
+  const kept = new Map()
+  const storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
+  assert.equal(savedCloud(storage), 'aws')
+  saveCloud('azure', storage)
+  assert.equal(savedCloud(storage), 'azure')
+  saveCloud('__proto__', storage)
+  assert.equal(savedCloud(storage), 'aws')
+  const blocked = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
+  assert.equal(savedCloud(blocked), 'aws')
+  saveCloud('gcp', blocked)
+  // the real case: reading `localStorage` itself throws
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { throw new Error('blocked') } })
+  try {
+    assert.equal(savedCloud(), 'aws')
+    saveCloud('gcp')
+  } finally {
+    if (old) Object.defineProperty(globalThis, 'localStorage', old)
+    else delete globalThis.localStorage
+  }
 })
 
 // Intent: the wording of each state without the judge: a complete total, a part with no price (never $0), a part with a partial price, each kind of bill line

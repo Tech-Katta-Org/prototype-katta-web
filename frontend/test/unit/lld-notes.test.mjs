@@ -9,7 +9,7 @@ import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { headerOf, limitLine } from '../../src/judge2/lld/header.js'
 import { BLOCKS, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
-import { addNotes, completionsFrom, missingNotes, startingFile, untouched, withoutNotes } from '../../src/judge2/lld/notes.js'
+import { addNotes, completionsFrom, missingNotes, notesEnd, startingFile, untouched, withoutNotes } from '../../src/judge2/lld/notes.js'
 import { contextBefore } from '../../src/problem/monacoBits.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
 import { isStale, printOf } from '../../src/judge2/lld/sent.js'
@@ -283,4 +283,15 @@ test('a worker with two feeds is told about the one the judge reads', { skip: sk
   const input = judgeInput(planFiles(doc, catalog.blockOf, files), drawing, files)
   assert.equal(input.canvas.parts.find((p) => p.id === 'w').settings.source, 'zlog')
   assert.match(textOf(files, 'w'), /on_message runs once for each record of zlog\./)
+})
+
+// Why: the editor folds exactly the note; folding a line of the reader's code would hide it
+test('notesEnd is the last line of the note a file starts with, and 0 for a file without one', () => {
+  for (const ext of ['py', 'yaml', 'sql', 'cql']) {
+    const text = startingFile(['a: b', '', 'c'], 'body\n', ext)
+    assert.match(text.split('\n')[notesEnd(text) - 1], /endregion/, ext)
+  }
+  assert.equal(notesEnd('x = 1\n#region Notes\n#endregion\n'), 0)
+  assert.equal(notesEnd('#region Notes: cut\nx = 1\n'), 0)
+  assert.equal(notesEnd(''), 0)
 })
