@@ -44,6 +44,8 @@ export const headerOf = ({ part, plan, doc, drawing, catalog }) => {
   const other = []
   for (const def of catalog.propsOf(node.component)) {
     const effect = EFFECT[def.key]
+    // Why the drawing's own rate is not shown: the problem sets the service's rate, so "none" here would contradict the file below
+    if (part.fixed && def.key === 'rateLimit') { other.push('Rate limit: set by the problem, see the file'); continue }
     const line = `${def.title}: ${worded(def, valueOf(node, def))}${effect ? `  - ${effect}` : ''}`
     if (Object.hasOwn(sized, def.key)) judged.push(line)
     else other.push(line)
