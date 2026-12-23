@@ -13,7 +13,7 @@ const when = (iso) => {
 }
 
 // What the console shows for a Run. Why a hint while idle: the first step is to draw what serves the callers, and Run checks it against the visible tests.
-export const HldRunPane = ({ run, stale = false, doc, catalog, roles, onSelect, hasParts }) => {
+export const HldRunPane = ({ run, stale = false, sentSince = false, doc, catalog, roles, onSelect, hasParts }) => {
   if (run.phase === 'idle') {
     return <p className="muted small">{hasParts ? 'The canvas starts with the apps that call your system. Add the parts that serve them, connect them, then Run.' : 'Run your design to see results here.'}</p>
   }
@@ -22,7 +22,7 @@ export const HldRunPane = ({ run, stale = false, doc, catalog, roles, onSelect, 
   return (
     <>
       {stale && <p className="note small hld2-stale" data-testid="run-stale">You changed the design since this Run. Run again to judge the new one.</p>}
-      <HldResult result={run.result} doc={run.doc ?? doc} liveDoc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
+      <HldResult result={run.result} sentSince={sentSince} doc={run.doc ?? doc} liveDoc={doc} catalog={catalog} roles={roles} onSelect={onSelect} />
     </>
   )
 }
