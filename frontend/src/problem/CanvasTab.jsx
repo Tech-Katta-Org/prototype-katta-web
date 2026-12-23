@@ -159,11 +159,14 @@ export const CanvasTab = ({ doc, onChange, catalog, run, selection, onSelect: se
   useEffect(() => {
     if (!selection) return undefined
     const onKey = (e) => {
-      if (e.key !== 'Escape' || !stageRef.current?.offsetParent) return
+      const stage = stageRef.current
+      if (e.key !== 'Escape' || e.isComposing || !stage?.offsetParent) return
+      // Why only from the canvas, the bare page or the full size button: Esc in a search box, a menu or a dialog closes that, and the selection must stay
+      if (e.target !== document.body && !stage.contains(e.target) && !e.target.closest?.('.panel-full')) return
       e.preventDefault()
       setSelection(null)
       // Why: the panel that may have held the focus is gone, and Delete must still reach the canvas
-      stageRef.current.focus({ preventScroll: true })
+      stage.focus({ preventScroll: true })
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
