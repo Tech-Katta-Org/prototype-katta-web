@@ -152,4 +152,5 @@ export const getLldLatest = (slug) => request('GET', `/v1/me/problems/${slugPath
 export const getLldSubmissions = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/lld/submissions`)
 // the HLD price table (H9b): public, the same for everyone, served with an ETag. Why a call of its own: the cost meter above the canvas prices the drawing with the
 // table the server's judge uses, so the meter and the judge's base cost read one table (22 section 10, H9b)
-export const getHldPrices = () => request('GET', '/v1/hld/prices')
+// Why no query for AWS: it is the route's default, so the browser's stored copy and ETag stay good
+export const getHldPrices = (cloud = 'aws') => request('GET', cloud === 'aws' ? '/v1/hld/prices' : `/v1/hld/prices?cloud=${encodeURIComponent(cloud)}`)

@@ -3,39 +3,62 @@
 // component (HldCostMeter.jsx) only draws what meterView says.
 import * as api from '../../api.js'
 
-// Why one promise for the page: the table is the same for every problem and every reader (the route is public, with an ETag), so it is fetched once per page visit,
-// not once per problem or per edit. A failed fetch is forgotten so the next problem page really retries.
-let pricesOnce = null
-const loadPrices = () => {
-  if (!pricesOnce) pricesOnce = api.getHldPrices().catch((err) => {
-    pricesOnce = null
+// Why one promise per cloud for the page: a table is the same for every problem and every reader (the route is public, with an ETag), so it is fetched once per page
+// visit, and only when its cloud is chosen. A failed fetch is forgotten so the next choice or problem page really retries.
+const tables = new Map()
+const loadPrices = (cloud) => {
+  if (!tables.has(cloud)) tables.set(cloud, api.getHldPrices(cloud).catch((err) => {
+    tables.delete(cloud)
     throw err
-  })
-  return pricesOnce
+  }))
+  return tables.get(cloud)
 }
 
-// loadHldMeter(slug) -> { table, price(design) }: price() is the judge's own pricing (vendor/hld-judge.js createMeter) bound to the served table.
+// loadHldMeter(slug, cloud) -> { table, price(design) }: price() is the judge's own pricing (vendor/hld-judge.js createMeter) bound to the served table.
 // Why the same two generated modules as Run (load.js): the meter needs the problem's traffic and hld.yaml counts before any Run, and they must be the very texts Run
-// judges, so the meter's total is the base cost Run then shows. Why a memo per slug: the spec is built once per problem per visit, not per edit; a failure is forgotten.
-const meters = new Map()
-export const loadHldMeter = (slug) => {
-  if (!meters.has(slug)) {
-    meters.set(slug, Promise.all([import('./vendor/problems.js'), import('./vendor/hld-judge.js'), loadPrices()]).then(async ([data, judge, table]) => {
+// judges, so the AWS total is the base cost Run then has. Why a memo per slug: the spec is built once per problem per visit, not per edit nor per cloud; a failure is forgotten.
+const pricers = new Map()
+const loadPricer = (slug) => {
+  if (!pricers.has(slug)) {
+    pricers.set(slug, Promise.all([import('./vendor/problems.js'), import('./vendor/hld-judge.js')]).then(([data, judge]) => {
       const files = data.default[slug]
       if (!files) throw new Error(`no problems2 folder for ${slug}`)
-      const price = await judge.createMeter({ problemYaml: files.problemYaml, hldYaml: files.hldYaml })
-      return { table, price: (design) => price(design, table) }
+      return judge.createMeter({ problemYaml: files.problemYaml, hldYaml: files.hldYaml })
     }).catch((err) => {
-      meters.delete(slug)
+      pricers.delete(slug)
       throw err
     }))
   }
-  return meters.get(slug)
+  return pricers.get(slug)
+}
+export const loadHldMeter = async (slug, cloud = DEFAULT_CLOUD) => {
+  const [price, table] = await Promise.all([loadPricer(slug), loadPrices(cloud)])
+  return { table, price: (design) => price(design, table) }
 }
 
-// Why a name table: the price table names its cloud by id ("aws"), and the reader should read the cloud's own name; Azure and Google Cloud get their tables in the
-// next two H9b PRs, so their names are here already and the meter needs no change then.
+// Why a name table: the price table names its cloud by id ("aws"), and the reader should read the cloud's own name. Its order is the switch's order.
 export const CLOUD_NAMES = Object.freeze({ aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud' })
+// Why AWS: the table the judge's base cost reads, so a reader who never touches the switch sees the judge's own number
+export const DEFAULT_CLOUD = 'aws'
+
+// The cloud the reader last chose, kept in this browser. Why read inside the try: a browser that blocks storage throws on the mere access, and must still show a price; why checked: an old or hand-made value
+// must not ask the API for a table it does not have
+const CLOUD_KEY = 'tk.hld-meter-cloud'
+export const savedCloud = (storage = null) => {
+  try {
+    const saved = (storage || globalThis.localStorage).getItem(CLOUD_KEY)
+    return Object.hasOwn(CLOUD_NAMES, saved) ? saved : DEFAULT_CLOUD
+  } catch {
+    return DEFAULT_CLOUD
+  }
+}
+export const saveCloud = (cloud, storage = null) => {
+  try {
+    (storage || globalThis.localStorage).setItem(CLOUD_KEY, cloud)
+  } catch {
+    // Why nothing: the choice still holds for this visit
+  }
+}
 
 // Why always two decimals: priceDesign rounds every part to cents, and a meter that sometimes drops the cents would look like a different number from the judge's
 export const money = (usd) => `$${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
