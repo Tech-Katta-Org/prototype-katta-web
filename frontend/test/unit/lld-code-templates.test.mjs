@@ -242,13 +242,63 @@ test('the starting files of every Google Cloud service build, run and call their
   for (const word of ['ran POST /tasks', 'ran POST /']) assert.ok(said.split('\n').some((l) => l.includes(word)), `${word} in:\n${said}`)
 })
 
+// Why all in one drawing, as for the other clouds
+const AWS = [
+  ['n3', 'aws.ec2', 'Link API', EPS], ['n4', 'aws.s3', 'Images'], ['n5', 'aws.dynamodb', 'Link counts'], ['n6', 'aws.sqs', 'Mail jobs'],
+  ['n7', 'aws.sns', 'Link news'], ['n8', 'aws.eventbridge', 'Link events'], ['n9', 'aws.kinesis-data-streams', 'Click log'],
+  ['n10', 'aws.eventbridge-scheduler', 'Nightly'], ['n11', 'aws.lambda', 'Handlers', []],
+]
+const AWS_ARROWS = [
+  ['n2', 'n3'], ['n1', 'n3'], ...['n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10'].map((to) => ['n3', to]),
+  ...['n6', 'n7', 'n8', 'n9', 'n10'].map((from) => [from, 'n11']),
+]
+
+test('the starting files of every AWS service build, run and call their part', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(AWS, AWS_ARROWS)
+  for (const line of [
+    'images = boto3.client("s3")', 'link_counts = boto3.resource("dynamodb").Table(', 'mail_jobs = boto3.resource("sqs").Queue(', 'link_news = boto3.resource("sns").Topic(',
+    'link_events = boto3.client("events")', 'click_log = boto3.client("kinesis")', 'nightly = boto3.client("scheduler")',
+  ]) assert.ok(made.text('link_api.py').includes(`\n${line}`), line)
+  assert.doesNotMatch(made.text('link_api.py'), /^from katta import .*(blob|kv|queue|stream|topic)/m)
+  const result = await run(made.input())
+  assert.deepEqual(result.errors, [])
+  assert.deepEqual(result.notWritten, EPS)
+
+  // the calls of the notes, on the clients the starting lines made; the schedule they name is declared, as its file shows
+  fill(made, 'nightly.yaml', /^schedules: \{\}/m, 'schedules:\n  nightly: {cron: "0 3 * * *", target: handlers}')
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([
+    'images.put_object(Bucket="images", Key="a1.txt", Body=b"hello")', 'assert images.get_object(Bucket="images", Key="a1.txt")["Body"].read() == b"hello"',
+    'assert [o["Key"] for o in images.list_objects_v2(Bucket="images", Prefix="a").get("Contents", [])] == ["a1.txt"]', 'images.delete_object(Bucket="images", Key="a1.txt")',
+    'link_counts.put_item(Item={"id": "a1", "n": 1}, ConditionExpression="attribute_not_exists(id)")', 'link_counts.update_item(Key={"id": "a1"}, UpdateExpression="ADD n :one", ExpressionAttributeValues={":one": 1})',
+    'assert link_counts.get_item(Key={"id": "a1"}).get("Item")["n"] == 2', 'link_counts.delete_item(Key={"id": "a1"})',
+    'mail_jobs.send_message(MessageBody="hello")', 'mail_jobs.receive_messages(MaxNumberOfMessages=10, WaitTimeSeconds=5)',
+    'link_news.publish(Message="hello")', 'link_news.publish_batch(PublishBatchRequestEntries=[{"Id": "1", "Message": "hello"}])',
+    'link_events.put_events(Entries=[{"Source": "app", "DetailType": "ItemCreated", "Detail": \'{"id": "a1"}\', "EventBusName": "link_events"}])',
+    'click_log.put_record(StreamName="click_log", Data=b"hello", PartitionKey="a1")', 'click_log.put_records(StreamName="click_log", Records=[{"Data": b"hello", "PartitionKey": "a1"}])',
+    'assert nightly.get_schedule(Name="nightly")["State"]', 'assert [s["Name"] for s in nightly.list_schedules()["Schedules"]] == ["nightly"]',
+    'return {"code": "abcd", "short_url": "x"}',
+  ]))
+  fill(made, 'handlers.py', '    pass', '    print("ran", sorted(event))')
+  const sent = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.ok, true, JSON.stringify(sent.errors))
+  assert.equal(sent.trace.error, null, JSON.stringify(sent.trace.error))
+  const later = await send(made, 'GET', '/links/{code}')
+  const background = [...sent.background, ...later.background]
+  assert.deepEqual(background.map((d) => d.error).filter(Boolean), [])
+  // the topic's and the queue's arrows both start the function
+  const said = background.flatMap((d) => d.logs || []).join('\n')
+  assert.ok(said.includes("ran ['Records']"), said)
+})
+
 // Why: another cloud's parts and the generic ones must start as before
 test('parts with no library start with katta\'s clients, on Azure and elsewhere', { skip: skipNoApi }, async () => {
   const made = await cloudBuild(
     [['n3', 'azure.app-service', 'API', EPS], ['n4', 'azure.managed-redis', 'Hot'], ['n5', 'azure.database-postgresql', 'Rows'], ['n6', 'aws.s3', 'Files'], ['n7', 'queue', 'Jobs'], ['n8', 'azure.functions', 'Consumer']],
     [['n1', 'n3'], ['n2', 'n3'], ['n3', 'n4'], ['n3', 'n5'], ['n3', 'n6'], ['n3', 'n7'], ['n7', 'n8']],
   )
-  assert.match(made.text('api.py'), /^from katta import APIRouter, BaseModel, HTTPException, redis, sql, blob, queue$/m)
+  // aws.s3 has a library of its own now, so it alone starts with boto3
+  assert.match(made.text('api.py'), /^from katta import APIRouter, BaseModel, HTTPException, redis, sql, queue$/m)
+  assert.match(made.text('api.py'), /^files = boto3\.client\("s3"\)$/m)
   assert.doesNotMatch(made.text('api.py'), /katta\.azure/)
   // a generic queue has no Azure trigger, so the function keeps the plain handler, which builds
   assert.match(made.text('consumer.py'), /def handler\(event, context=None\):/)
