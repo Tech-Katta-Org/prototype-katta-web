@@ -12,7 +12,7 @@ const UNIT = Object.freeze({
 
 // Why a table: the judge's limit names are not words ("reads_per_second"); each says what is counted
 const COUNTED = Object.freeze({
-  reads_per_second: 'reads', writes_per_second: 'writes', requests_per_second: 'requests', queries_per_second: 'queries', ops_per_second: 'operations',
+  reads_per_second: 'reads', writes_per_second: 'writes', requests_per_second: 'requests', queries_per_second: 'queries', search_queries_per_second: 'text searches', ops_per_second: 'operations',
   messages_per_second: 'messages', publish_messages_per_second: 'published messages', read_records_per_second: 'records read', write_records_per_second: 'records written',
 })
 
