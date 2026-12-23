@@ -1,7 +1,7 @@
 // CanvasEditor: the 2D top-down SVG canvas of canvas format 1 (the flat view of FRONTEND.md 5.1; Canvas3D is the other view of the same document). x is horizontal, z vertical, y is kept
 // as loaded. Parts are flat cards in the colour their 3D model wears (FRONTEND.md 5.3), so the two views read as one picture. It draws the document and turns pointer, wheel, drop and key events into the pure operations in canvas/doc.js;
 // it keeps no copy of the design, only transient state for a gesture in progress.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import * as ops from '../canvas/doc.js'
 import { HANDLE_OFFSET, hitSize } from '../canvas/connect.js'
 import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, nodeAt, panBy, partInView, pxPerUnit, toWorld, zoomAt } from '../canvas/geometry.js'
@@ -192,6 +192,8 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
   }, [shown.groups])
   const edgeRps = useMemo(() => new Map((run ? run.edges : []).map((e) => [`${e.from}>${e.to}`, e.rps])), [run])
 
+  // Why an id of its own: the Solution tab draws a second canvas on the page, and a shared id would make this grid vanish when that tab is hidden
+  const gridId = useId()
   const scale = view ? pxPerUnit(view.dist) : 1
   const point = (e) => {
     const r = svgRef.current.getBoundingClientRect()
@@ -406,13 +408,13 @@ export const CanvasEditor = ({ doc, onChange, catalog, selection, onSelect, run,
       onDrop={onDrop}
     >
       <defs>
-        <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
+        <pattern id={gridId} width="5" height="5" patternUnits="userSpaceOnUse">
           <path d="M 5 0 L 0 0 0 5" fill="none" stroke="var(--grid)" strokeWidth="0.05" />
         </pattern>
       </defs>
       {view && (
         <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
-          <rect x={-ops.LIMITS.coord} y={-ops.LIMITS.coord} width={ops.LIMITS.coord * 2} height={ops.LIMITS.coord * 2} fill="url(#grid)" />
+          <rect x={-ops.LIMITS.coord} y={-ops.LIMITS.coord} width={ops.LIMITS.coord * 2} height={ops.LIMITS.coord * 2} fill={`url(#${gridId})`} />
 
           {groupOrder.map((g) => (
             <g key={g.id} className={`group kind-${g.kind} ${isSel('group', g.id) ? 'selected' : ''}`}>

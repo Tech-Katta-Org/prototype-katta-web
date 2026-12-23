@@ -35,9 +35,9 @@ const fixture = (design = 'named') => {
     'demo/lld/lld.yaml': 'outside_service:\n  file: "public: outside text"\n',
     'demo/lld/calibration.yaml': [
       'drawing:',
-      '  parts: [{ id: app, kind: client, caller: user }, { id: api, kind: server }]',
+      '  parts: [{ id: app, kind: client, caller: user }, { id: api, kind: server }, { id: push, kind: external-service }]',
       '  arrows: [[app, api]]',
-      '  files: { push.yaml: "# lld.yaml outside_service.file\\n" }',
+      '  files: { push.yaml: "# SECRET-PLACEHOLDER in any wording\\n" }',
       '  optional: []',
       'expected: { wrong/x: SECRET-EXPECTED }',
     ].join('\n'),
@@ -62,8 +62,8 @@ test('only the named design and the five public texts ship, and a problem withou
   assert.doesNotMatch(text, /SECRET|named"\s*:|"design"/)
   assert.deepEqual(await load(outDir, 'demo.js'), {
     title: 'T', summary: 'S', how: ['h'], why: ['w'], tradeoffs: ['t'],
-    canvas: { parts: [{ id: 'app', kind: 'client', caller: 'user' }, { id: 'api', kind: 'server', sizes: { copies: 3 } }], arrows: [{ from: 'app', to: 'api' }] },
-    // the outside service's marker is replaced by the problem's own text, as the code screen shows it
+    canvas: { parts: [{ id: 'app', kind: 'client', caller: 'user' }, { id: 'api', kind: 'server', sizes: { copies: 3 } }, { id: 'push', kind: 'external-service' }], arrows: [{ from: 'app', to: 'api' }] },
+    // the outside service's placeholder is replaced by the problem's own text, as the code screen shows it
     files: { 'push.yaml': 'public: outside text', 'api.py': 'print("named")\n' },
   })
   const index = await load(outDir, 'index.js')

@@ -208,8 +208,6 @@ const writeAtomic = (outDir, file, text) => {
 
 // The only fields of a part of the drawing that ship. Why a whitelist: a field added to the loader later stays out until someone names it here
 const PART_FIELDS = ['id', 'kind', 'caller', 'sizes', 'settings', 'zone', 'component']
-// Why: the loader hands an outside service only this marker; its real text is the problem's own, as the code screen shows it
-const OUTSIDE_MARKER = '# lld.yaml outside_service.file'
 
 // What one problem's Solution tab gets: the five public texts, the drawing and the files of the ONE design solution.yaml names. Never its README, its
 // drawing.yaml, its folder name, the calibration's expected verdicts or another design.
@@ -225,8 +223,11 @@ const solutionOf = (dir, base, slug) => {
   if (!designs.listed('correct').includes(name)) throw new Error(`judge-bundle: ${slug}/lld/solution.yaml names "${name}", which is not in designs/correct`)
   if (![title, summary].every((t) => typeof t === 'string') || ![how, why, tradeoffs].every(Array.isArray)) throw new Error(`judge-bundle: ${slug}/lld/solution.yaml needs title, summary, how, why and tradeoffs`)
   const { canvas, files } = designs.design(`correct/${name}`)
-  for (const [file, text] of Object.entries(files)) {
-    if (!text.trim().startsWith(OUTSIDE_MARKER)) continue
+  // Why by the part and not by the text: a design holds only a placeholder comment for an outside service, in any wording; the real text is the problem's
+  // own, as the code screen shows it
+  for (const part of canvas.parts) {
+    const file = `${part.id}.yaml`
+    if (part.kind !== 'external-service' || !(file in files)) continue
     files[file] = YAML.parse(readFileSync(path.join(lld, 'lld.yaml'), 'utf8')).outside_service?.file
     if (typeof files[file] !== 'string') throw new Error(`judge-bundle: ${slug}/lld/lld.yaml has no outside_service.file for ${file}`)
   }
