@@ -23,6 +23,8 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // Why: the answer of a stopped or older Run must not replace a newer one's
   const seq = useRef(0)
   const blockOf = catalog.blockOf
+  // Why read once here: the plan, the files and the judge's input must all be given the same text of the outside service
+  const outsideFile = data.lld.outside_service?.file
 
   // One worker for this visit of the problem; leaving it ends the worker and its Python
   useEffect(() => {
@@ -35,18 +37,18 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // code, from the drawing as it is then. setFiles does nothing when ensureFiles returns the same object.
   useEffect(() => {
     if (!visible || !ready) return
-    setFiles((f) => ensureFiles(f, doc, blockOf, design, data.problem, drawingNotes))
+    setFiles((f) => ensureFiles(f, doc, blockOf, design, data.problem, drawingNotes, outsideFile))
   }, [visible, ready, doc.nodes, design, files.files, data, blockOf, setFiles]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A file the reader never edited follows the drawing: a new arrow brings its note and its client. Why not keyed on the files: only a change of the drawing
   // can make a generated file differ, and this must not run on a keystroke
   useEffect(() => {
     if (!visible || !ready || !design) return
-    setFiles((f) => followDrawing(f, doc, blockOf, design, data.problem, drawingNotes))
+    setFiles((f) => followDrawing(f, doc, blockOf, design, data.problem, drawingNotes, outsideFile))
   }, [visible, ready, doc.nodes, design, data, blockOf, setFiles])
 
   // The files by group, once per change of the parts or the files
-  const plan = useMemo(() => planFiles(doc, blockOf, files), [doc.nodes, files.files, blockOf]) // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => planFiles(doc, blockOf, files, outsideFile), [doc.nodes, files.files, blockOf, outsideFile]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The canvas as the judge reads it, as text: what a result is compared with besides the files (sent.js). Why keyed on the parts' paths and not on the
   // files: typing changes no part, so this is not made again on a keystroke
@@ -66,9 +68,9 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // The judge's input of the design as it is now; null until every part has its file
   const inputNow = useCallback(() => {
     const now = latest.current
-    const p = planFiles(now.doc, blockOf, now.files)
+    const p = planFiles(now.doc, blockOf, now.files, outsideFile)
     return p.parts.every((part) => part.path) ? judgeInput(p, now.design, now.files) : null
-  }, [blockOf])
+  }, [blockOf, outsideFile])
 
   const doRun = useCallback(() => {
     const input = inputNow()
