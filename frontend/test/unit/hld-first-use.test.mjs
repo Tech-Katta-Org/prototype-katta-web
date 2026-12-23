@@ -83,7 +83,7 @@ test('a fit keeps clear of the card, zooming out only as far as it must', () => 
 test('parts that share a name are drawn with the numbered names the results use', { skip: skipNoApi }, () => {
   const catalog = buildCatalog(JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8')))
   const doc = { v: 1, nodes: [{ id: 'n1', component: 'server', pos: [0, 0, 0] }, { id: 'n2', component: 'server', pos: [8, 0, 0] }], groups: [], edges: [] }
-  const labels = toLabels(doc, catalog, null, null, null, partNames(doc, catalog, null))
+  const labels = toLabels(doc, catalog, null, null, partNames(doc, catalog, null))
   assert.deepEqual(Object.values(labels).map((l) => l[2]), ['App server 1', 'App server 2'])
 })
 

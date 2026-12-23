@@ -13,21 +13,19 @@ import { SettingsPanel } from './SettingsPanel.jsx'
 import { Timer } from './Timer.jsx'
 import { hasNote } from './notes.js'
 import { SHORTCUTS, shortcutFor } from './shortcuts.js'
-import { phaseOf } from './submit.js'
 import { actionNames, listName, randomProblem } from './topbar.js'
 import { useSettings } from './useSettings.js'
 
 const goTo = (p) => p && navigate(`/problems/${encodeURIComponent(p.slug)}`)
 const keysOf = (action) => SHORTCUTS.find((s) => s.action === action).keys
 
-export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun, onSubmit, onSave, onUndo, onRedo, onList, onResetLayout, loaded = true, lld = null }) => {
+export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun, onSubmit, onSave, onUndo, onRedo, onList, onResetLayout, loaded = true, lld }) => {
   const { progress } = useProgress()
   const [shuffling, setShuffling] = useState(false)
   const { settings } = useSettings()
   const [panel, setPanel] = useState(null)
-  // Why one phase for both buttons and both shortcuts: they are the same actions, and with "Code each part" on they judge the code instead of the design
-  // A problem with an LLD screen goes by the screen, not by "Code each part": the design screen judges the design, the code screen the code (lld.js)
-  const phase = lld ? lld.screen : phaseOf(settings)
+  // Why one phase for both buttons and both shortcuts: they are the same actions; the design screen judges the design, the code screen the code
+  const phase = lld.screen
   const names = actionNames(phase)
   // the dot on My notes says a note exists; it is read once per problem and then follows the dialog
   const [noted, setNoted] = useState(() => hasNote(window.localStorage, slug))
@@ -38,7 +36,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
     // Why: with no problem description there is nothing to judge against, signed in or out, and the shortcut would otherwise pass the disabled button
     if (!loaded) return
     // Why before sign-in: an empty endpoint stops the submit either way, so a signed-out reader hears that first and is not sent to sign in for nothing
-    if (lld && lld.blocked()) return
+    if (lld.blocked()) return
     if (!signedIn) requestSignIn()
     // Why canRun too: the shortcut must send nothing the disabled button would not (an unopened workspace has no drawing)
     else if (!submitting && canRun) onSubmit(phase)
@@ -96,7 +94,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
       </div>
 
       <div className="topbar-group topbar-mid">
-        {lld && lld.screen === 'lld' && (
+        {lld.screen === 'lld' && (
           <button type="button" className="btn sm" onClick={lld.onBack}>
             <Icon name="prev" size={14} />
             Back to HLD
@@ -112,7 +110,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
           {submitting ? 'Judging' : <><span className="lbl-full">Submit for {phase.toUpperCase()}</span><span className="lbl-short" aria-hidden="true">{names.submitShort}</span></>}
         </button>
         {/* Why `always` for the new HLD judge: Go for LLD is shown from the start and answers "Finish the HLD first" itself (21 section 1, D2), so it is never greyed out */}
-        {lld && lld.screen === 'hld' && (
+        {lld.screen === 'hld' && (
           <button type="button" className={`btn sm go-lld${lld.locked ? ' locked' : ''}`} onClick={lld.onGo} disabled={!lld.always && !canRun} title={lld.locked || undefined}>
             Go for LLD
             <Icon name="next" size={14} />
@@ -136,7 +134,7 @@ export const TopBar = ({ slug, nav, signedIn, canRun, running, submitting, onRun
         <AccountControl />
       </div>
       {/* why a status line and not a dialog: "Add a server first" and "Write create_link first" are one sentence, and the reader needs to keep typing */}
-      {lld && lld.note && <p className="topbar-note" role="status">{lld.note}</p>}
+      {lld.note && <p className="topbar-note" role="status">{lld.note}</p>}
     </header>
     {/* outside the header, so a dialog is never inside a bar that could clip it or trap its fixed position */}
     {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}

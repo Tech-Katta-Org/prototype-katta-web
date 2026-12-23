@@ -5,9 +5,8 @@ dist/
 .env
 .env.*
 !.env.example
-# The judge core and the component data are bundled from the API commit in ../.api-ref by dev/judge-bundle.mjs, and Pyodide is copied from
+# The judges are bundled from the API commit in ../.api-ref by dev/judge-bundle.mjs, and Pyodide is copied from
 # node_modules: generated on every dev, build and test run, so none of it is committed
-src/judge/vendor/
 public/pyodide/
 # The HLD judge and the public texts of content/problems2/ are bundled the same way (dev/judge-bundle.mjs), so they are generated and not committed either
 src/judge2/hld/vendor/

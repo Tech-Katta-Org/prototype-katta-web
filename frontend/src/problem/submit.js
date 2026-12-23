@@ -1,8 +1,5 @@
-// submit: the pure rules of the marks a Submit leaves and of the two button halves (FRONTEND.md 7.3). The HLD judge's own Submit is judge2/hld/useHld.js.
+// submit: the pure rules of the marks a Submit leaves (FRONTEND.md 7.3). The HLD judge's own Submit is judge2/hld/useHld.js.
 // No React and no fetch, so the rules are unit-tested without a browser or a server.
-
-// Which half a button judges: the design alone (HLD), or, with the stored `code` setting on, the code (LLD). One rule for the buttons and the shortcuts.
-export const phaseOf = (settings) => (settings && settings.code ? 'lld' : 'hld')
 
 // Why hidden once Accepted: the HLD mark is the smaller win, so a solved problem shows Solved only (the server sets the HLD time on Accepted too)
 export const hldDone = (hldAccepted, accepted, slug) => Boolean(hldAccepted && hldAccepted[slug]) && !(accepted && accepted[slug])

@@ -4,7 +4,7 @@
 
 import { SIZE_PROPS } from '../judge2/hld/design.js'
 
-// The settings a problem's caps clamp, each by the key a block declares for it. The same six the judge reads (judge/core/scale.js CAPPED).
+// The settings a problem's caps clamp, each by the key a block declares for it.
 export const CAPPED_SETTINGS = Object.freeze(['instances', 'maxInstances', 'replicas', 'shards', 'nodes', 'partitions'])
 
 // The cap for one setting key, or null when the problem sets none (or the key is not one the caps clamp)

@@ -2,7 +2,6 @@
 // Editor.jsx (the CodeMirror one) so FilePane can hand either the same props. It is a lazy chunk fetched only when the LLD screen opens on a laptop.
 // The page owns the text (React state); this shows it. Everything Monaco creates (model, editor, provider, key rule, observers) is disposed on unmount.
 import { useEffect, useRef } from 'react'
-import { completionSource } from './completions.js'
 import monaco from './monacoCore.js'
 import { KEEP_TEXT_AS_WRITTEN, blockInsertOptions, contextBefore, isInsertedBlock, replaceText, themeFromVars, toMarkers, toSuggestions } from './monacoBits.js'
 import { rem } from '../scale.js'
@@ -64,7 +63,7 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
       folding: true,
       contextmenu: false,
       readOnly,
-      // the list comes from completions.js alone: Monaco's own "words in this file" would add noise next to the SDK names
+      // the list is the page's (completionRef) alone: Monaco's own "words in this file" would add noise next to it
       wordBasedSuggestions: 'off',
       // strings too, because db("...") and call("...") complete the other parts' file names inside quotes
       quickSuggestions: { other: true, comments: false, strings: true },
@@ -75,11 +74,11 @@ export default function MonacoEditor({ value, onChange, onCursor, diagnostics, c
     })
     edRef.current = ed
 
-    // Completion: the one source of completions.js, asked through a CodeMirror-shaped context. Registered for every language and answering only for this model (the check
+    // Completion: the page's one source (completionRef), asked through a CodeMirror-shaped context. Registered for every language and answering only for this model (the check
     // below): Python's definition loads as a chunk of its own, and until it has, the model is plain text and a provider registered for 'python' alone is never asked,
     // which showed as "No suggestions" in the first moments after the editor opened.
     const provider = monaco.languages.registerCompletionItemProvider('*', {
-      // the quote opens a part name; the dot opens a store's tables and a cache's get and set (completions.js)
+      // the quote opens a part name; the dot opens a part's calls (judge2/lld/notes.js)
       triggerCharacters: ['"', "'", '.'],
       provideCompletionItems: (m, pos, ctx) => {
         if (m !== model || !completionRef.current) return { suggestions: [] }

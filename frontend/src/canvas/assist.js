@@ -2,7 +2,7 @@
 // middle, D3 wires a new part to the part it belongs next to, D5 is the part card's one-click patterns (Add a cache, Add a copy, Add a queue). Pure (no React,
 // no DOM), so both views and the card share one rule and it is unit-tested; every function returns a whole new document, so the caller makes it ONE undo step.
 //
-// Why the rules follow the judge and not only the picture (JUDGE.md, judge/core/hld.js): a server must reach its database, queue and outside service through
+// Why the rules follow the judge and not only the picture (JUDGE.md): a server must reach its database, queue and outside service through
 // load balancers and gateways only. So a cache is wired beside the database (cache-aside: server -> cache AND server -> database), and a queue between a server and
 // its database or outside service comes with a background worker that does the work, while the server keeps its own arrow. A plain "A -> new -> B" there would
 // turn a working design into a Design Error, which is the opposite of help.

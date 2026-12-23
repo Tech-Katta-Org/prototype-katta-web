@@ -2,8 +2,8 @@
 // Ctrl/Cmd + ' runs, Ctrl/Cmd + Enter submits, Ctrl/Cmd + S saves now. They are listed in Settings (F6) from SHORTCUTS, so the list and the keys cannot drift.
 
 export const SHORTCUTS = Object.freeze([
-  { action: 'run', keys: "Ctrl/Cmd + '", label: 'Run for HLD (LLD with Code each part)' },
-  { action: 'submit', keys: 'Ctrl/Cmd + Enter', label: 'Submit for HLD (LLD with Code each part)' },
+  { action: 'run', keys: "Ctrl/Cmd + '", label: 'Run for HLD (LLD on the code screen)' },
+  { action: 'submit', keys: 'Ctrl/Cmd + Enter', label: 'Submit for HLD (LLD on the code screen)' },
   { action: 'save', keys: 'Ctrl/Cmd + S', label: 'Save now' },
   { action: 'undo', keys: 'Ctrl/Cmd + Z', label: 'Undo' },
   { action: 'redo', keys: 'Ctrl/Cmd + Shift + Z', label: 'Redo' },

@@ -1,6 +1,6 @@
 // A plain wired design for any judged problem: its callers -> load balancer -> server -> database, plus a queue, a worker and an outside service when the judge
-// file's functions reach them. Why a test helper and not product code: a problem opens with its callers only (kit.js), but the path checks, goals, estimates,
-// what-if Runs and assisted editing still need a complete design to be tested on, for every problem, without a hand-drawn canvas each.
+// file's functions reach them. Why a test helper and not product code: a problem opens with its callers only (kit.js), but assisted editing needs a complete
+// design to be tested on, without a hand-drawn canvas.
 import { addNode, connect, setNodeApp } from '../src/canvas/doc.js'
 import { KIT_ROW, KIT_X, callersOf } from '../src/problem/kit.js'
 

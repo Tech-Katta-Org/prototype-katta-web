@@ -38,6 +38,8 @@ after(async () => {
 })
 
 const SLUG = 'order-status-updates'
+// one problem's progress before anything is saved: no tick and none of the old judge's marks
+const NO_PROGRESS = { status: null, acceptedAt: null, solvedWithSolution: false, hldAcceptedAt: null }
 const t = (name, fn) => test(name, { skip: skipNoApi }, fn)
 
 t('site, problems, one problem with nav and links', async () => {
@@ -123,7 +125,7 @@ t('dev sign-in, me, progress put/get/delete, sign-out', async () => {
   assert.equal(user.email, 'alice@example.com')
   assert.equal((await api.getMe()).id, user.id)
 
-  assert.deepEqual(await api.getProblemProgress(SLUG), { status: null })
+  assert.deepEqual(await api.getProblemProgress(SLUG), NO_PROGRESS)
   const put = await api.putProblemStatus(SLUG, 'solved')
   assert.equal(put.status, 'solved')
   assert.equal((await api.getProblemProgress(SLUG)).status, 'solved')
@@ -134,7 +136,7 @@ t('dev sign-in, me, progress put/get/delete, sign-out', async () => {
   await assert.rejects(api.putProblemStatus(SLUG, 'bogus'), (e) => e.status === 400)
   await assert.rejects(api.putProblemStatus('missing', 'solved'), (e) => e.status === 404)
   assert.equal(await api.deleteProgress('problems', SLUG), null)
-  assert.deepEqual(await api.getProblemProgress(SLUG), { status: null })
+  assert.deepEqual(await api.getProblemProgress(SLUG), NO_PROGRESS)
 
   await api.signOut()
   assert.equal(await api.getMe(), null)
@@ -234,30 +236,4 @@ t('profile: activity and profile-stats for a new reader, bad input refused, sign
   assert.ok(stats.solved.all.total >= 2)
   assert.deepEqual(stats.acceptance, { accepted: 0, submissions: 0, rate: null })
   assert.deepEqual(stats.recent, [])
-})
-
-// Intent: the Solution tab's one call against the real API: signed out is refused (so the tab's sign-in line is right), signed in it returns the design and the empty write-up slot, an unknown
-// problem is a 404 (the tab says there is none yet), and what "Copy to Canvas" puts in the workspace is exactly what the workspace routes accept and give back
-t('solution: 401 signed out, { canvas, files, writeup: null } signed in, 404 unknown, and it is saveable as the reader\'s own design', async () => {
-  const browser = makeBrowser()
-  asBrowser(browser)
-  await assert.rejects(api.getSolution(SLUG), (e) => e.status === 401)
-  const { termsVersion } = await api.getAuthConfig()
-  await api.signInWithGoogle('dev:sol', termsVersion)
-
-  const s = await api.getSolution(SLUG)
-  assert.deepEqual(Object.keys(s), ['canvas', 'files', 'writeup'])
-  assert.equal(s.writeup, null)
-  assert.ok(s.canvas.nodes.length >= 5 && s.canvas.edges.length >= 5)
-  assert.ok(Object.keys(s.files.files).length >= 2)
-  await assert.rejects(api.getSolution('no-such-problem'), (e) => e.status === 404)
-
-  // the editor's own reading of it (normalise) saves through the real workspace routes as it is, and the server gives back the same design: nothing is rewritten on the way
-  const catalog = buildCatalog(await api.getComponents())
-  const doc = d.normalise(s.canvas)
-  const saved = await api.putCanvas(SLUG, d.toSaveable(doc, catalog), 0)
-  assert.deepEqual(saved.canvas.doc.nodes, s.canvas.nodes)
-  assert.deepEqual(saved.canvas.doc.edges, s.canvas.edges)
-  const savedFiles = await api.putFiles(SLUG, s.files, 0)
-  assert.deepEqual(savedFiles.files.doc, s.files)
 })

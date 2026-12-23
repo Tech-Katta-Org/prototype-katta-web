@@ -1,5 +1,8 @@
 # The frontend: tech.katta.cc's site with a LeetCode-style problem page
 
+**2026-12-23 (L15): the old judge is gone.** What this file says about its Run, Submit, code files, Trace and Solution tab describes removed code; the two
+judges are in `context/21-JUDGE-REWRITE.md`. Its stored Submits stay readable in the Submissions tab, and its saved files under "Old files".
+
 Status: **agreed; being built (2026-12-17)**. The prototype repos merge without review rounds (owner, 2026-12-17). It is the frontend partner of the backend specs in
 `prototype-katta-api`: `docs/API-DESIGN.md` (routes, workspace, canvas, simulator) and `docs/JUDGE.md` (Python per
 part, Run and Submit). Where this file and those disagree on an API detail, those win and this file is fixed.

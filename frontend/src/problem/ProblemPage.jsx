@@ -16,9 +16,6 @@ import { DifficultyChip, ErrorBox, HldMark, LldMark, Loading, Tick, TopicChips }
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
 import { filesDiffer } from './files.js'
-import { FilePane } from './FilePane.jsx'
-import { CANVAS, closeTab, initialTabs, openTab, pruneTabs, renameTab, selectTab } from './fileTabs.js'
-import { scan } from './python-check.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
 import { Panel } from './Panel.jsx'
@@ -46,11 +43,13 @@ import { solvedTime } from '../judge2/lld/submit.js'
 const LldScreen = lazy(() => import('../judge2/lld/LldScreen.jsx'))
 
 const MAX_ANSWER = 50000
+// Why one tab: the design panel holds the drawing; the code is on the LLD screen
+const DESIGN_TABS = [{ id: 'canvas', label: 'Canvas' }]
 // Why: undo and redo do nothing on the code screen
 const NOOP = () => {}
 // Why a constant: the canvas can draw a run on its parts, but the HLD judge's result is not drawn there, so it is given one unchanging "nothing" and never re-renders for it
 const NO_RUN = Object.freeze({ phase: 'idle' })
-// Why: until the description loads there is no Serves list, and without this the part card would offer the old code and mock tabs instead
+// Why: until the description loads there is no Serves list, and the part card needs one to ask
 const NO_SERVES = Object.freeze({ applies: () => false })
 // The progress chip (submit.js badgeOf): what the judges passed; before any pass, the hand mark with its menu (Attempted / clear). That mark comes from the
 // one-problem progress route, and the shared progress copy is updated too so the lists tick without a refetch.
@@ -249,33 +248,6 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const kit = useMemo(() => kitDoc(judge, catalog), [judge, catalog])
   const roles = useMemo(() => roleTitles(judge), [judge])
   const { settings } = useSettings()
-  // ---- files (FRONTEND.md 6): the open file tabs and which files were edited since the last save ----
-  const [tabs, setTabs] = useState(initialTabs)
-  const [touched, setTouched] = useState(() => new Set())
-  const openFile = useCallback((path) => setTabs((s) => openTab(s, path)), [])
-  const onRenamed = useCallback((from, to) => setTabs((s) => renameTab(s, from, to)), [])
-  const onEdited = useCallback((path) => setTouched((s) => (s.has(path) ? s : new Set(s).add(path))), [])
-  // a file that is gone (Start over, the server's copy, a removed file) must not leave a tab on nothing
-  useEffect(() => {
-    setTabs((s) => pruneTabs(s, (p) => Object.hasOwn(ws.files.files, p)))
-  }, [ws.files.files])
-  // the dots mean "edited and not yet saved": they clear when the save lands (signed out there is no server, so no dot ever shows)
-  useEffect(() => {
-    if (ws.status.state === 'saved') setTouched((s) => (s.size === 0 ? s : new Set()))
-  }, [ws.status.state])
-  const fileErrors = useMemo(() => Object.fromEntries(tabs.open.map((p) => [p, scan(ws.files.files[p] || '').errors.length > 0])), [tabs.open, ws.files.files])
-  const fileTabs = useMemo(
-    () => tabs.open.map((p) => ({
-      id: p,
-      label: p,
-      title: p,
-      error: fileErrors[p],
-      dirty: touched.has(p) && ws.status.state !== 'saved' && ws.status.state !== 'local',
-      onClose: () => setTabs((s) => closeTab(s, p)),
-    })),
-    [tabs.open, fileErrors, touched, ws.status.state],
-  )
-  const designTabs = useMemo(() => [{ id: CANVAS, label: 'Canvas' }, ...fileTabs], [fileTabs])
   // ---- undo and redo (FRONTEND.md 5.4): every design edit goes through `edit`, which remembers the document it replaced ----
   const history = useRef(hist.emptyHistory())
   const [, bump] = useState(0)
@@ -339,7 +311,6 @@ const ProblemBody = ({ slug, data, catalog }) => {
   const focusPart = (target) => {
     if (lay.full && lay.full !== 'design') lay.toggleFullSize(lay.full)
     if (!lay.narrow && lay.layout.folded.design) lay.fold('design')
-    setTabs((s) => selectTab(s, CANVAS))
     setSelection(target)
     setFocus((f) => ({ id: target.id, n: (f ? f.n : 0) + 1 }))
   }
@@ -626,9 +597,9 @@ const ProblemBody = ({ slug, data, catalog }) => {
           <Panel
             {...panelProps('design')}
             title="Design"
-            tabs={designTabs}
-            active={tabs.active}
-            onTab={(id) => setTabs((s) => selectTab(s, id))}
+            tabs={DESIGN_TABS}
+            active="canvas"
+            onTab={NOOP}
             actions={
               <>
                 {startNote && <span className="muted small start-note" role="status" data-testid="start-note">{startNote}</span>}
@@ -636,17 +607,12 @@ const ProblemBody = ({ slug, data, catalog }) => {
               </>
             }
           >
-            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas" hidden={tabs.active !== CANVAS}>
+            <div className="pane canvas-pane" role="tabpanel" id="pane-design-canvas" aria-labelledby="tab-design-canvas">
               {!ws.signedIn && <p className="note small">Your work is saved on this device only. Sign in to keep it across devices.</p>}
               {/* the cost meter (H9b) sits above the canvas, priced by the judge's own code so it equals the judge's base cost */}
               <HldCostMeter cost={cost} />
-              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={NO_RUN} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, openFile, onRenamed, serves: hld.serves || NO_SERVES }} roles={roles} seedFit={seedFit} wire={settings.wire} partPrices={cost.prices} focus={focus} />}
+              {ws.phase !== 'ready' ? <Loading what="Opening your workspace" /> : <CanvasTab doc={ws.canvas} onChange={edit} catalog={catalog} run={NO_RUN} selection={selection} onSelect={setSelection} history={{ canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, undo, redo }} fileApi={{ files: ws.files, setFiles: ws.setFiles, judge, serves: hld.serves || NO_SERVES }} roles={roles} seedFit={seedFit} wire={settings.wire} partPrices={cost.prices} focus={focus} />}
             </div>
-            {tabs.active !== CANVAS && (
-              <div className="pane canvas-pane" role="tabpanel" id={`pane-design-${tabs.active}`} aria-labelledby={`tab-design-${tabs.active}`}>
-                <FilePane key={tabs.active} path={tabs.active} files={ws.files} setFiles={ws.setFiles} doc={ws.canvas} catalog={catalog} judge={judge} status={ws.status} onEdited={onEdited} />
-              </div>
-            )}
           </Panel>
 
           <Divider axis="v" boxRef={rightRef} value={layout.v} onChange={lay.setV} label="Resize the console" disabled={narrow || !canDragV(layout, full)} hidden={Boolean(full)} />

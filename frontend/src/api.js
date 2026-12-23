@@ -128,20 +128,11 @@ export const putAnswer = (slug, answer, version, opts) =>
 // the files half: { language, files: {path: text}, notes: {nodeId: text} } with its own version (JUDGE.md 9.1)
 export const putFiles = (slug, files, version, opts) =>
   request('PUT', `/v1/me/problems/${slugPath(slug)}/workspace/files`, { body: { files, version }, ...opts })
-// the problem's judge file: contract functions, clients, externals and the file templates (public, cached by the browser)
-export const getJudge = (slug) => request('GET', `/v1/problems/${slugPath(slug)}/judge`)
-// the problem's reference solution { canvas, files, writeup } (API-DESIGN 3.1.2): signed in only (401 otherwise), and the server does not gate it further: the page decides when to offer it
-export const getSolution = (slug) => request('GET', `/v1/problems/${slugPath(slug)}/solution`)
 export const deleteWorkspace = (slug) => request('DELETE', `/v1/me/problems/${slugPath(slug)}/workspace`)
 
-// ---- submissions (judge step 4: the server judges the saved work, in the background) ----
-// POST answers 202 { submission: { id, status } }; the page then polls getSubmission once a second until status is "done".
-export const postSubmission = (slug, body) => request('POST', `/v1/me/problems/${slugPath(slug)}/submissions`, { body })
-// the reader's last 50 on one problem, newest first, rows without canvas or files
+// ---- the old judge's past Submits, read only ----
+// { submissions: [{ id, status, verdict, passed, total, phase, solvedWithSolution, createdAt, ... }] }, newest first
 export const getSubmissions = (slug) => request('GET', `/v1/me/problems/${slugPath(slug)}/submissions`)
-// one submission: { id, status, createdAt } while queued or running; when done also the verdict, the stored result, canvas and files
-export const getSubmission = (slug, id) => request('GET', `/v1/me/problems/${slugPath(slug)}/submissions/${encodeURIComponent(id)}`)
-
 // ---- Submit for HLD (the new HLD judge, 22-HLD-JUDGE-PLAN.md H7) ----
 // POST judges the drawing sent in the body (not a saved workspace) and answers 200 { submission, hldDone, result } at once; there is no polling.
 export const postHldSubmission = (slug, design) => request('POST', `/v1/me/problems/${slugPath(slug)}/hld/submissions`, { body: { design } })

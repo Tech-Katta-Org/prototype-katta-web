@@ -75,11 +75,9 @@ export const toSystem = (doc, catalog, roles, names = null) => {
 // Labels (FRONTEND.md 5.2): one pill per part, [value, tone, name] as the engine takes them. Parts that are the same component with the same name share one pill, on the first of them,
 // reading "name ×2": two copies are drawn as two models, but the reader sees one box in the list of what they built.
 const STATUS_TONE = { ok: 'ok', hot: 'warn', overloaded: 'alert' }
-// `codeLeft` (optional): ids of parts whose code is still to write (#143); a pill that stands for any of them carries a fourth entry, true, and the engine adds a small
-// "Code left" tag to it. Copies merged into one "×2" pill share their code only when they share a file, so one copy without code is enough to show the tag.
 // `roles` as for titleOf: two Clients with different roles are two pills ("Customer app", "Courier app"), not one "Client ×2"
 // `names` as for toSystem: numbered names are each one of a kind, so nothing is merged under "×2"
-export const toLabels = (doc, catalog, run, codeLeft, roles, names = null) => {
+export const toLabels = (doc, catalog, run, roles, names = null) => {
   const nameFor = (n) => names?.get(n.id) || titleOf(n, catalog, roles)
   const seen = new Map()
   for (const n of doc.nodes) {
@@ -87,22 +85,15 @@ export const toLabels = (doc, catalog, run, codeLeft, roles, names = null) => {
     seen.set(key, (seen.get(key) || 0) + 1)
   }
   const labels = {}
-  const used = new Map()
+  const used = new Set()
   for (const n of doc.nodes) {
     const name = nameFor(n)
     const key = `${n.component}\u0000${name}`
-    const left = !!(codeLeft && codeLeft.has(n.id))
-    if (used.has(key)) {
-      // a later copy without code still marks the pill that stands for all of them
-      if (left) used.get(key)[3] = true
-      continue
-    }
+    if (used.has(key)) continue
     const sim = run && run.nodes && run.nodes[n.id]
     const value = sim && Number.isFinite(sim.utilisation) ? `${Math.round(sim.utilisation * 100)}%` : ''
     const label = [value, sim ? STATUS_TONE[sim.status] || '' : '', seen.get(key) > 1 ? `${name} ×${seen.get(key)}` : name]
-    // the fourth entry only when true, so labels without a code part keep the three-entry shape the landing and its tests use
-    if (left) label[3] = true
-    used.set(key, label)
+    used.add(key)
     labels[n.id] = label
   }
   return labels

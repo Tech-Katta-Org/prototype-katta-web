@@ -113,7 +113,7 @@ test('sign-in and delete-account bodies match the API', async () => {
   assert.deepEqual(JSON.parse(s.calls[1].init.body), { confirm: 'delete my account' })
 })
 
-test('the files half goes to its own route with its own version, and the judge file is a public GET', async () => {
+test('the files half goes to its own route with its own version', async () => {
   const s = stub(200, {})
   use(s)
   const files = { language: 'python', files: { 'a.py': 'x' }, notes: {} }
@@ -122,29 +122,17 @@ test('the files half goes to its own route with its own version, and the judge f
   assert.equal(s.calls[0].init.method, 'PUT')
   assert.equal(s.calls[0].init.keepalive, true)
   assert.deepEqual(JSON.parse(s.calls[0].init.body), { files, version: 2 })
-  await api.getJudge('order status')
-  assert.equal(s.calls[1].url, 'https://api.example/v1/problems/order%20status/judge')
-  assert.equal(s.calls[1].init.method, 'GET')
 })
 
-// Intent: the three submission routes are the ones of API-DESIGN 3.7, the clientId travels in the body, and a 429's Retry-After reaches the caller for "try again in N s"
-test('submission calls hit the submission routes and carry Retry-After on a 429', async () => {
-  const s = stub(202, { submission: { id: 'abc', status: 'queued' } })
-  use(s)
-  const res = await api.postSubmission('order-status', { canvas: { nodes: [] }, files: { files: {} }, clientId: 'c-1' })
-  assert.equal(res.submission.id, 'abc')
-  assert.equal(s.calls[0].url, 'https://api.example/v1/me/problems/order-status/submissions')
-  assert.equal(s.calls[0].init.method, 'POST')
-  assert.equal(JSON.parse(s.calls[0].init.body).clientId, 'c-1')
+// Intent: the old judge's stored Submits are read at their route, and a 429's Retry-After reaches the caller for "try again in N s"
+test('the old submissions are read at their route, and a 429 carries Retry-After', async () => {
   const g = stub(200, { submissions: [] })
   use(g)
   await api.getSubmissions('order-status')
-  await api.getSubmission('order-status', '65f0')
   assert.equal(g.calls[0].url, 'https://api.example/v1/me/problems/order-status/submissions')
-  assert.equal(g.calls[1].url, 'https://api.example/v1/me/problems/order-status/submissions/65f0')
-  assert.equal(g.calls[1].init.method, 'GET')
+  assert.equal(g.calls[0].init.method, 'GET')
   use(stub(429, { error: 'too_many_requests' }, { 'Retry-After': '17' }))
-  await assert.rejects(api.postSubmission('p', {}), (err) => err.status === 429 && err.retryAfter === 17 && err.error === 'too_many_requests')
+  await assert.rejects(api.getSubmissions('p'), (err) => err.status === 429 && err.retryAfter === 17 && err.error === 'too_many_requests')
 })
 
 // Intent: the profile reads send the year and the browser's zone as query values, leave an empty year out (the API's default window), and use the personal-area
