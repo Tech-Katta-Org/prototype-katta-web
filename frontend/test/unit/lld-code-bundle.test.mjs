@@ -1,5 +1,5 @@
 // What the LLD code screen ships to the browser (dev/judge-bundle.mjs), and what must never be in it: the hidden tests, the behaviour model, the reference
-// solutions and the calibration drawings (21-JUDGE-REWRITE.md sections 3.3 and 8). The build tests skip without the API checkout, as the other bundle tests do.
+// designs and the calibration drawings; the one design the Solution tab may ship is in its own chunks, tested by solution-bundle.test.mjs (21-JUDGE-REWRITE.md sections 3.3 and 8). The build tests skip without the API checkout, as the other bundle tests do.
 import test, { before } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
