@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from '../Link.jsx'
 import { statusOf, useStore } from '../progress.js'
-import { companiesOf } from '../problems/companies.js'
+import { COMPANIES_NOTE, COMPANIES_TITLE, companiesOf } from '../problems/companies.js'
 import { SHORT } from '../problems/Row.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { Endpoint } from './Endpoint.jsx'
@@ -96,7 +96,7 @@ export function Description({ problem }) {
       <div className="meta">
         <span className={`chip ${difficulty}`}>{LEVEL[difficulty]}</span>
         <Chips title="Topics" names={topics} />
-        <Chips title="Companies" names={companiesOf(title)} note="Not affiliated with any company named here." />
+        <Chips title={COMPANIES_TITLE} names={companiesOf(title)} note={COMPANIES_NOTE} />
       </div>
       <Story blocks={description.story} />
       {description.endpoints.map((ep) => (
