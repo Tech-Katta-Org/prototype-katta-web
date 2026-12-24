@@ -6,7 +6,11 @@ import './style.css'
 import './problem/problem.css'
 import { App } from './App.jsx'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
+import { browser, watchReleases } from './fresh.js'
 import { LoadError } from './Waiting.jsx'
+
+// Why only in a build: the dev server has no releases, and its page names another script
+if (import.meta.env.PROD) watchReleases(window, browser())
 
 // Why an error and not the browser's data when the check fails: a signed-in person must never be shown other work as theirs
 async function start() {

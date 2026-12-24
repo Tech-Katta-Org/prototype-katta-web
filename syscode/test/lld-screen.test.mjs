@@ -90,6 +90,7 @@ test('every part of a solution gets a file and the words the canvas shows', asyn
   const files = ensureFiles({ language: 'python', files: {}, notes: {} }, solution.doc, catalog.blockOf, design, data.problem, drawingNotes)
   const plan = planFiles(solution.doc, catalog.blockOf, files)
   const words = partWords(solution.doc, { description })
-  assert.deepEqual(plan.parts.map((p) => p.name), ['lb.yaml', 'booking_server.py', 'bookings_db.sql'])
-  assert.deepEqual(plan.parts.map((p) => words.get(p.node.id).words), ['lb, x3', 'booking_server, x60', 'bookings_db, 2 shards, +2 replicas'])
+  // the files are named after the labels, which are the plain names of the Solutions tab
+  assert.deepEqual(plan.parts.map((p) => p.name), ['load_balancer.yaml', 'booking_server.py', 'bookings_database.sql'])
+  assert.deepEqual(plan.parts.map((p) => words.get(p.node.id).words), ['Load balancer, x3', 'Booking server, x60', 'Bookings database, 2 shards, +2 replicas'])
 })
