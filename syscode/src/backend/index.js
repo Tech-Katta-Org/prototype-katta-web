@@ -17,5 +17,5 @@ export function use(source) {
   } = source)
 }
 // Why straight from local.js: data of the site itself, which use() never swaps
-export { getSolution } from './local.js'
+export { getSolution, getSolutionCode } from './local.js'
 export { BackendError } from './error.js'

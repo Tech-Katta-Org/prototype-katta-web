@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { findApi } from '../dev/data.mjs'
 import { buildSolutions, withoutFiles } from '../dev/solutions.mjs'
-import { getSolution } from '../src/backend/local.js'
+import { getSolution, getSolutionCode } from '../src/backend/local.js'
 import { PROBLEMS } from '../src/data/problems.js'
 import { SOLUTIONS } from '../src/data/solutions.js'
 
@@ -97,4 +97,17 @@ test('the tab starts with the cover and shows nothing of the answer', async (t) 
   // and the tab is wired to it, keyed so that another problem starts at its own cover
   const panel = readFileSync(join(root, 'src/problem/LeftPanel.jsx'), 'utf8')
   assert.match(panel, /sol: <Solution key=\{problem\.slug\}/)
+})
+
+// Why: LLD shows our code from a module apart from what HLD downloads. A helper file of no part is shown too, after the parts' own
+test('every solution has its code files, asked for apart', async () => {
+  for (const slug of slugs) {
+    const { files, how } = await getSolutionCode(slug)
+    const parts = (await getSolution(slug)).doc.nodes.map((n) => n.label)
+    assert.ok(files.length && how.length && files.every((f) => f.code), slug)
+    const owned = files.map(({ name }) => parts.includes(name.replace(/\.\w+$/, '')))
+    assert.ok(owned[0], `${slug}: ${files[0].name}`)
+    assert.deepEqual(owned, [...owned].sort((a, b) => b - a), slug)
+  }
+  await assert.rejects(getSolutionCode('constructor'), { status: 404 })
 })

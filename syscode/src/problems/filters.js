@@ -1,9 +1,14 @@
 // Why pure: what the list shows and what the address says are tested without a browser
-import { statusOf } from '../progress.js'
+import { lldOffered } from '../problem/mode.js'
+import { halvesOf, statusOf } from '../progress.js'
 import { isCompany, mentions } from './companies.js'
 
 // the values each choice accepts, with the words on screen; '' means all
 export const STATUSES = [['', 'All'], ['todo', 'To do'], ['tried', 'Attempted'], ['solved', 'Solved']]
+// Why a function: "LLD to do" is offered only when LLD is, so today's filter is unchanged
+export const statusesFor = (lld) => (lld ? [...STATUSES, ['lld', 'LLD to do']] : STATUSES)
+// Why one matcher: the list and the problem drawer must agree on what each choice shows
+export const hasStatus = (slug, progress, status) => !status || (status === 'lld' ? !halvesOf(slug, progress).lld : statusOf(slug, progress) === status)
 export const LEVELS = [['', 'All'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]
 export const SORTS = [['number', 'Number'], ['title', 'Title'], ['difficulty', 'Difficulty']]
 // easy first when sorting by difficulty
@@ -20,7 +25,7 @@ export function parseFilters(search) {
     q: params.get('q') ?? '',
     topic: params.get('topic') ?? '',
     company: isCompany(company) ? company : '',
-    status: one('status', STATUSES),
+    status: one('status', statusesFor(lldOffered(search))),
     diff: one('diff', LEVELS),
     sort: one('sort', SORTS),
     later: params.get('later') === '1',
@@ -45,7 +50,7 @@ export function applyFilters(list, filters, { progress, marks }) {
     (p) =>
       (!q || `${p.number}. ${p.title}`.toLowerCase().includes(q)) &&
       (!filters.diff || p.difficulty === filters.diff) &&
-      (!filters.status || statusOf(p.slug, progress) === filters.status) &&
+      hasStatus(p.slug, progress, filters.status) &&
       (!filters.topic || p.topics.includes(filters.topic)) &&
       (!filters.company || mentions(p.title, filters.company)) &&
       (!filters.later || marks.has(p.slug)),

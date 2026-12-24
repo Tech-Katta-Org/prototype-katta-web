@@ -1,11 +1,14 @@
 // Why this file: the Solutions tab. Our answer is behind a press, so nobody sees it by only switching tabs.
-import { useEffect, useRef, useState } from 'react'
-import { getSolution } from '../backend/index.js'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { getSolution, getSolutionCode } from '../backend/index.js'
 import { losesWork } from '../canvas/copy.js'
 import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
 import { Rich } from './Rich.jsx'
 import { SolutionDrawing } from './SolutionDrawing.jsx'
+
+// Why lazy: the code and its editor are fetched only when a solution is opened in LLD mode
+const SolutionCode = lazy(() => import('./SolutionCode.jsx'))
 
 // Why one component for three lists: the texts are plain lines that may hold `code`, drawn as elements and never as HTML
 const Points = ({ title, items, ordered }) => {
@@ -108,8 +111,11 @@ function CopyButton({ drawing, callers, editor, onCopied }) {
 }
 
 // Why its own component: nothing of a solution is downloaded before it mounts, which is at the press
-function Shown({ problem, active, editor, onCopied }) {
+function Shown({ problem, mode, active, editor, onCopied }) {
   const load = useLoad(() => getSolution(problem.slug), problem.slug)
+  const lld = mode === 'lld'
+  // Why apart: HLD shows the drawing alone and must download no code
+  const code = useLoad(() => (lld ? getSolutionCode(problem.slug) : Promise.resolve(null)), `${problem.slug}:${lld}`)
   const title = useRef(null)
   const ready = load.status === 'ready'
   // Why: the button that had the focus is gone, so the keyboard and a screen reader carry on from the answer's title
@@ -125,7 +131,10 @@ function Shown({ problem, active, editor, onCopied }) {
         ))}
       </div>
     )
-  const { title: name, summary, how, why, tradeoffs, doc, sizes } = load.data
+  const { title: name, doc, sizes } = load.data
+  // Why the other texts in LLD: there they may name the files that are shown below them
+  const files = lld ? code.data?.files : null
+  const { summary, how, why, tradeoffs } = files ? code.data : load.data
   return (
     <article className="prose solution">
       <h2 ref={title} tabIndex={-1}>
@@ -140,6 +149,12 @@ function Shown({ problem, active, editor, onCopied }) {
       <Points title="Why this design" items={why} />
       <Points title="What it gives up" items={tradeoffs} />
       <Sizes rows={sizes} />
+      {lld && code.status === 'error' && <LoadError error={code.error} code={code.code} retry={code.retry} />}
+      {files && (
+        <Suspense fallback={<p className="quiet">Loading the code.</p>}>
+          <SolutionCode files={files} />
+        </Suspense>
+      )}
     </article>
   )
 }

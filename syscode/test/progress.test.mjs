@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BackendError } from '../src/backend/error.js'
-import { createStore, statusOf } from '../src/progress.js'
+import { createStore, halfCounts, halfWords, statusOf } from '../src/progress.js'
 
 // Why a fake: the store must cope with a backend that is slow or says no, which the browser one rarely does
 const fake = (over = {}) => ({
@@ -68,4 +68,12 @@ test('a slow refresh does not drop a bookmark saved meanwhile', async () => {
   answer([])
   await refresh
   assert.deepEqual([...store.get().marks], ['a'])
+})
+
+// Why: HLD and LLD are shown apart, so each word and count must come from its own record, and neither changes the tick
+test('the two halves are worded and counted apart', () => {
+  const progress = { problems: {}, hldPassed: { a: 'x', b: 'x' }, lldPassed: { b: 'x', c: 'x' } }
+  assert.deepEqual(['a', 'b', 'c', 'd'].map((slug) => halfWords(slug, progress)), ['HLD', 'HLD and LLD', 'LLD', ''])
+  assert.deepEqual(halfCounts([{ slug: 'a' }, { slug: 'b' }, { slug: 'd' }], progress), { hld: 2, lld: 1 })
+  assert.equal(statusOf('c', progress), 'todo')
 })

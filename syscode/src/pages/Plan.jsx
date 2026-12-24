@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { Link } from '../Link.jsx'
 import { GROUPS, PATH, nextInPlan } from '../plan/plan.js'
 import { Row } from '../problems/Row.jsx'
-import { statusOf, useStore } from '../progress.js'
+import { lldOffered } from '../problem/mode.js'
+import { halfCounts, halfWords, statusOf, useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 
@@ -14,6 +15,9 @@ export function Plan() {
   const ready = status === 'ready'
   const solved = new Set(PATH.filter((n) => byNumber.get(n)?.slug in progress.hldPassed))
   const next = ready ? nextInPlan(solved) : undefined
+  const lld = lldOffered(location.search)
+  // Why from the plan's own rows: the numbers above and beside each group count what is listed under them
+  const counts = (numbers) => halfCounts(numbers.map((n) => byNumber.get(n)).filter(Boolean), progress)
   return (
     <div className="plan">
       <header className="planhead">
@@ -34,9 +38,15 @@ export function Plan() {
         <>
           {!next && <p className="done">You have solved all {PATH.length} problems.</p>}
           <div className="progress">
-            <span>
-              <b>{solved.size}</b> of {PATH.length} solved
-            </span>
+            {lld ? (
+              <span>
+                HLD <b>{solved.size}</b> of {PATH.length}, LLD <b>{counts(PATH).lld}</b> of {PATH.length}
+              </span>
+            ) : (
+              <span>
+                <b>{solved.size}</b> of {PATH.length} solved
+              </span>
+            )}
             <i aria-hidden="true">
               {PATH.map((n) => (
                 <b key={n} className={solved.has(n) ? 'on' : undefined} />
@@ -48,13 +58,13 @@ export function Plan() {
               <h2>
                 {name}
                 <span>
-                  {numbers.filter((n) => solved.has(n)).length}/{numbers.length}
+                  {lld ? `HLD ${counts(numbers).hld}/${numbers.length}, LLD ${counts(numbers).lld}/${numbers.length}` : `${counts(numbers).hld}/${numbers.length}`}
                 </span>
               </h2>
               <ul className="rows path">
                 {numbers.map((n) => {
                   const p = byNumber.get(n)
-                  return <Row key={n} problem={p} next={n === next} status={statusOf(p.slug, progress)} marked={marks.has(p.slug)} />
+                  return <Row key={n} problem={p} next={n === next} status={statusOf(p.slug, progress)} halves={lld ? halfWords(p.slug, progress) : ''} marked={marks.has(p.slug)} />
                 })}
               </ul>
             </section>
