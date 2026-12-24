@@ -62,6 +62,16 @@ export function replaceSearch(url) {
   }
 }
 
+// Why in the history entry: it survives Back and a reload, so a page that placed its reader once does not pull them there again
+export const isPlaced = () => Boolean(history.state?.placed)
+export function markPlaced() {
+  try {
+    history.replaceState({ placed: true }, '')
+  } catch {
+    // Safari refuses very frequent calls; at worst the next Back scrolls once more
+  }
+}
+
 // Why the count: it tells the app that a move happened (to place focus), even to the same address
 export function useRoute() {
   const [where, setWhere] = useState(() => ({ pathname: location.pathname, search: location.search, moves: 0 }))

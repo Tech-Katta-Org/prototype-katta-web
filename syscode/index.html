@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-look="light">
+<html lang="en" data-look="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- why: the look is chosen before the first paint, so a dark reader never sees a white flash; a stored choice beats the system setting (same rule as src/look.js) -->
-    <script>{ let l; try { l = localStorage.getItem('syscode.v1.look') } catch {} document.documentElement.dataset.look = l === 'light' || l === 'dark' ? l : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }</script>
+    <!-- why: the look is chosen before the first paint, so nobody sees a flash of the other one; dark unless light was picked (same rule as src/look.js) -->
+    <script>{ let l; try { l = localStorage.getItem('syscode.v1.look') } catch {} document.documentElement.dataset.look = l === 'light' ? 'light' : 'dark' }</script>
     <!-- why: not listed in search engines until the owner launches it -->
     <meta name="robots" content="noindex" />
     <meta name="description" content="Practise system design: read a problem, draw a design and check it against the rules." />

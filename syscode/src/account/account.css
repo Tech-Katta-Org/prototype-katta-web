@@ -25,3 +25,20 @@ dialog.account .said.bad { color: var(--fail) }
 dialog.account .said:empty { margin: 0 }
 dialog.account button:disabled { opacity: 0.45; cursor: default }
 dialog.account .acts { flex-wrap: wrap }
+
+/* why: these show over the problem page too, so only touch sizes and fit change, and only under 1024 */
+@media (max-width: 1023px) {
+  /* why scrolling inside: a phone held sideways is lower than the dialog */
+  dialog.account { --ctl: 44px; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain }
+  dialog.account label:has([type=checkbox]) { min-height: 44px; align-items: center }
+  dialog.account [type=checkbox] { flex: none; width: 20px; height: 20px }
+  /* why: room around the words for the finger, taken back by the margin so the sentence does not move apart */
+  dialog.account a { display: inline-block; margin: -12px -4px; padding: 12px 4px }
+  /* why not centred by transform: that gave the line only half the screen before it wrapped */
+  .warn.ended { right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); left: 8px; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto; transform: none }
+  .warn.ended .tbtn { flex: none; min-width: 44px; height: 44px }
+}
+
+@media (max-width: 640px) {
+  dialog.account { padding: 16px }
+}

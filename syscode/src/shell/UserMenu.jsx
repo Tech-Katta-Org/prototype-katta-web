@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { account } from '../account.js'
 import { useLook } from '../learn/useLook.js'
 import { Link } from '../Link.jsx'
-import { followSystem, toggleLook } from '../look.js'
+import { toggleLook } from '../look.js'
 import { Icon } from './icons.jsx'
 
 // the visitor's own pages; the tab names are read by the profile page when it gets its tabs
@@ -16,11 +16,9 @@ const ITEMS = [
 // Why from the name, else the email: something must stand for the person
 const initials = ({ name, email }) => (name || email).split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 
-// Why mounted even while the menu is shut: with the bar's button gone, this is what follows the system look
+// Why in the menu: a phone's bar has no room for the button
 function LookItem({ done }) {
   const dark = useLook() === 'dark'
-  // the attribute is watched above, so there is nothing more to tell
-  useEffect(() => followSystem(() => {}), [])
   return (
     <button
       type="button"
