@@ -7,13 +7,12 @@ import { Link } from '../Link.jsx'
 import { Hero } from '../problems/TodayStrip.jsx'
 import { Icon } from '../shell/icons.jsx'
 
-// Why lazy: the lesson pages carry the canvas and the lesson words, which no other visit needs
-const Track = lazy(() => import('./Track.jsx').then((m) => ({ default: m.Track })))
-const Lesson = lazy(() => import('./Lesson.jsx').then((m) => ({ default: m.Lesson })))
+// Why lazy: the list of lessons and the lessons are of no use to any other visit
+const LearnShell = lazy(() => import('../learn/LearnShell.jsx').then((m) => ({ default: m.LearnShell })))
 
 // Why the gate: until a track is open, only an address with ?draft=1 shows its lessons; only one track has any
 export function Learn({ slug, lesson, draft }) {
-  if (slug === TRACK && showsLessons(trackOf(slug), draft)) return lesson ? <Lesson key={lesson} slug={lesson} /> : <Track />
+  if (slug === TRACK && showsLessons(trackOf(slug), draft)) return <LearnShell key={lesson} lesson={lesson} />
   return <ComingSoon slug={slug} />
 }
 
