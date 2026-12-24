@@ -23,8 +23,11 @@ const exists = (doc, ref) =>
       : doc.edges.some((e) => arrowRef(e.from, e.to).id === ref.id))
 const same = (a, b) => a?.kind === b?.kind && a?.id === b?.id
 
+// Why clients are not counted: they are the problem's callers, not the reader's parts
+const counted = (doc) => doc.nodes.filter((n) => n.component !== 'client').length
+
 // `save(canvas, version)` is the backend's saveCanvas for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself
-export function createEditor({ workspace, catalog, callers, save, keep, discard, timers = globalThis }) {
+export function createEditor({ workspace, catalog, callers, save, keep, discard, maxParts, timers = globalThis }) {
   let history = emptyHistory()
   let version = workspace.version
   // the key of the last commit: commits with the same key are one undo step
@@ -40,7 +43,8 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   const listeners = new Set()
   // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
   // `copies` counts the copied solutions, so the canvas knows when to fit; `copied` is true until the next edit, for its line with Undo
-  let state = { copies: 0, copied: false, doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
+  // `drew` says which arrows were drawn by themselves, until the next edit, for its line with Undo
+  let state = { drew: '', copies: 0, copied: false, doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -111,13 +115,15 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     // Why the arrow too: ids are used again, so one started from a deleted part would start from the next part added
     const from = state.connecting?.from
     const connecting = from && !doc.nodes.some((n) => n.id === from) ? null : state.connecting
-    emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '', copied: false })
+    emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '', copied: false, drew: '' })
     schedule()
   }
 
   // `edit` is one of doc.js's operations: it answers { doc, error? } and keeps the identity of what it did not touch
-  function commit(edit, key = null) {
-    const result = edit(state.doc)
+  function commit(edit, key = null, limit = maxParts) {
+    let result = edit(state.doc)
+    // Why also "more than before": a saved drawing already over the limit still moves, connects and deletes
+    if (!result.error && limit && counted(result.doc) > limit && counted(result.doc) > counted(state.doc)) result = { doc: state.doc, error: `This problem allows at most ${limit} parts. Remove one to add another.` }
     // Why kept in the state: a refused edit says why in one line, whichever view asked for it
     if (result.error) emit({ note: result.error })
     if (result.error || !isEdit(state.doc, result.doc)) return result
@@ -166,7 +172,8 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     merging = null
     // Why dropped: ids are used again, so a pick or half-made arrow would land on an unrelated part
     state = { ...state, selected: null, connecting: null }
-    if (!unchanged) commit(() => ({ doc }))
+    // no limit: the problem's own solution is never refused
+    if (!unchanged) commit(() => ({ doc }), null, 0)
     emit({ copies: state.copies + 1, copied: !unchanged, note: unchanged ? 'The solution is already on your canvas.' : '' })
   }
 
@@ -181,6 +188,9 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
 
   if (dirty) schedule()
 
+  // Why a door of its own: the line is about two commits, so it is said after the last
+  const tell = (drew) => emit({ drew })
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -189,6 +199,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     },
     commit,
     copyIn,
+    tell,
     // Why: the next commit with the same key starts a new undo step, as after letting go of a drag
     seal: () => {
       merging = null
@@ -213,7 +224,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
       // the reader gave up this browser's copy
       discard?.()
       history = emptyHistory()
-      emit({ doc, selected: null, connecting: null, copied: false })
+      emit({ doc, selected: null, connecting: null, copied: false, drew: '' })
     },
     keepMine() {
       if (!theirs) return

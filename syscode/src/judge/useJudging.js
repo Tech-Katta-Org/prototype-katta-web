@@ -82,13 +82,6 @@ export function useJudging(problem, editor, other) {
     return () => removeEventListener('keydown', keys, true)
   })
 
-  // the judge names parts by id; the reader knows them by their words on the canvas
-  const nameOf = (id) => {
-    const doc = editor?.getState().doc
-    const node = doc?.nodes.find((n) => n.id === id)
-    return node ? titles(doc)(node) : id
-  }
-
   // Why two answers: the bar takes the same shape in both modes, and in LLD Run can be on while Submit is not
-  return { ...state, busy, can: { run: can && !busy, submit: can && !busy }, stale, run, submit, stop: judging.stop, nameOf }
+  return { ...state, busy, can: { run: can && !busy, submit: can && !busy }, stale, run, submit, stop: judging.stop }
 }

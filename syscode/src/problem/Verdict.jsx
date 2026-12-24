@@ -5,6 +5,7 @@ import { useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { Numbers } from './Numbers.jsx'
 import { nextProblem, partsOf, passedText } from './results.js'
+import { sayer } from './say.js'
 
 // Why a word with every state: tone is never carried by colour alone
 const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: 'not tested' }
@@ -14,7 +15,7 @@ const TEST_WORDS = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' }
 const ICONS = { pass: 'check', fail: 'x' }
 
 // Why: a row that passed needs nothing more; a failed one opens to what went wrong
-function Test({ test, result, nameOf, onShow }) {
+function Test({ test, result, nameOf, say, onShow }) {
   const head = (
     <>
       <span className="st">
@@ -33,15 +34,18 @@ function Test({ test, result, nameOf, onShow }) {
       <details>
         <summary className="row">{head}</summary>
         {errors.length ? (
-          errors.map((e, i) => (
-            <p key={i}>
-              {/* the judge's sentence often names the part itself */}
-              {e.part && !e.message.includes(nameOf(e.part)) && <em>{nameOf(e.part)}: </em>}
-              {e.message}
-            </p>
-          ))
+          errors.map((e, i) => {
+            const message = say(e.message)
+            return (
+              <p key={i}>
+                {/* the judge's sentence often names the part itself */}
+                {e.part && !message.includes(nameOf(e.part)) && <em>{nameOf(e.part)}: </em>}
+                {message}
+              </p>
+            )
+          })
         ) : (
-          <p>{whyOf(test)}</p>
+          <p>{say(whyOf(test))}</p>
         )}
         {parts.length > 0 && (
           <button type="button" className="link" onClick={() => onShow(parts)}>
@@ -76,7 +80,8 @@ export function Verdict({ problem, judging, onShow, onLld }) {
   // Why by mode: the count says "visible" unless the judge itself ran every test
   const count = countText(result, result.mode === 'submit')
   const states = stageStates(result)
-  const headroom = headroomText(result)
+  const { nameOf, say } = sayer(judging.outcome.sent, problem.description.callers)
+  const headroom = say(headroomText(result))
   return (
     <div className="result">
       {judging.stale && <p className="stale">From an earlier drawing.</p>}
@@ -112,19 +117,19 @@ export function Verdict({ problem, judging, onShow, onLld }) {
           <h3>{title}</h3>
           <ul className="checks">
             {tests.map((test) => (
-              <Test key={`${judging.verdicts}-${test.id}`} test={test} result={result} nameOf={judging.nameOf} onShow={onShow} />
+              <Test key={`${judging.verdicts}-${test.id}`} test={test} result={result} nameOf={nameOf} say={say} onShow={onShow} />
             ))}
           </ul>
         </section>
       ))}
       {headroom && <p>{headroom}</p>}
-      <Numbers result={result} nameOf={judging.nameOf} />
+      <Numbers result={result} nameOf={nameOf} />
       {result.warnings.length > 0 && (
         <section className="quiet">
           <h3>Warnings</h3>
           <ul>
             {result.warnings.map((w, i) => (
-              <li key={i}>{w.message}</li>
+              <li key={i}>{say(w.message)}</li>
             ))}
           </ul>
         </section>

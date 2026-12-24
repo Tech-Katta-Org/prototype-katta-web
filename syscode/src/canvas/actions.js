@@ -1,7 +1,8 @@
 // Why this file: the edits the views make, written once so 3D, 2D, the card and the keyboard cannot differ
-import { addPart } from '@renovate/canvas/assist.js'
+import { addPart, autoWire } from '@renovate/canvas/assist.js'
 import { addNode, connect, freeSpot, moveNode, removeEdge, removeGroup, removeNode, setNodeApp, setNodeParent, setNodeProp, setNodeServes, snap } from '@renovate/canvas/doc.js'
 import { catalog } from './catalog.js'
+import { describer } from './describe.js'
 import { partRef, arrowRef } from './editor.js'
 import { startingDoc } from './start.js'
 import { boxAt, settle } from './zones.js'
@@ -18,12 +19,19 @@ export function moveTo(editor, id, x, z, key) {
   }, key)
 }
 
+// Why said in words: an arrow the reader did not draw must not appear unnoticed
+function drewText(doc, id, drawn) {
+  const describe = describer(doc, { catalog })
+  const roles = (x) => describe(doc.nodes.find((n) => n.id === x)).title
+  if (drawn.length > 2) return `Connected ${roles(id)} with ${drawn.length} arrows.`
+  return `Connected ${drawn.map(([from, to]) => `${roles(from)} to ${roles(to)}`).join(' and ')}.`
+}
+
 // Why `pos` or `around`: a drop lands where it was let go, a click at a free spot near what the reader is looking at
 export function addAt(editor, component, { pos = null, around = [0, 0], callers = [] } = {}) {
   const { selected } = editor.getState()
   const result = editor.commit((doc) => {
-    // wiring is only addPart's own, and only while the reader is working on a part
-    const added = addPart(doc, catalog, component, { pos, around: around.map(Math.round), wire: selected?.kind === 'part' })
+    const added = addPart(doc, catalog, component, { pos, around: around.map(Math.round), wire: false })
     if (added.error) return added
     let next = settle(added.doc, [added.id])
     // with one caller there is nothing to ask
@@ -31,7 +39,16 @@ export function addAt(editor, component, { pos = null, around = [0, 0], callers 
     return { doc: next, id: added.id }
   })
   editor.seal()
-  if (result.id && !result.error) editor.select(partRef(result.id))
+  if (!result.id || result.error) return
+  // wiring is only the shared code's own, and only while the reader is working on a part
+  const wired = selected?.kind === 'part' ? autoWire(editor.getState().doc, catalog, result.id) : null
+  // Why a second commit: Undo then takes back the arrows and keeps the part
+  if (wired) {
+    editor.commit(() => ({ doc: wired.doc }))
+    editor.seal()
+    editor.tell(drewText(wired.doc, result.id, wired.drawn))
+  }
+  editor.select(partRef(result.id))
   return result.id
 }
 
