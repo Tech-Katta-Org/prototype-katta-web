@@ -1,4 +1,4 @@
-// Why this file: the solution's drawing on the black stage, the site's own 3D scene, read only
+// Why this file: the solution's drawing in the page's look, the site's own 3D scene, read only
 import { useEffect, useRef, useState } from 'react'
 import { S3 } from '@renovate/canvas/scene3d.js'
 import { catalog } from '../canvas/catalog.js'
