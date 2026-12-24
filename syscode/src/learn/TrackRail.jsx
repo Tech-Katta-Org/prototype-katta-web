@@ -1,22 +1,15 @@
 // Why this file: the map of the track, the same on every page of it, so a reader always sees where they are and what comes next
-import { useState } from 'react'
 import { Link } from '../Link.jsx'
 import { lessonPath, trackPath } from '../pages/Track.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { LESSONS, TRACK, outline } from './system-design/lessons.js'
 import { trackOf } from './tracks.js'
 
-export function TrackRail({ current, isDone }) {
-  // Why only a narrow screen uses it: there the map would push the lesson down, so it starts folded
-  const [open, setOpen] = useState(false)
+export function TrackRail({ current, isDone, folded, onFold }) {
   const done = LESSONS.filter(({ slug }) => isDone(slug)).length
   return (
-    <nav className={open ? 'lrail open' : 'lrail'} aria-label="Lessons of this track">
-      <button type="button" className="btn lfold" aria-expanded={open} aria-controls="lrail-map" onClick={() => setOpen(!open)}>
-        <Icon name="list" />
-        All lessons
-      </button>
-      <div id="lrail-map" className="lmap">
+    <nav className="lrail" aria-label="Lessons of this track">
+      <div id="lrail-map" className="lmap" hidden={folded}>
         <Link className="lhome" to={trackPath()} aria-current={current ? undefined : 'page'}>
           {trackOf(TRACK).title}
         </Link>
@@ -53,6 +46,10 @@ export function TrackRail({ current, isDone }) {
           ))}
         </ol>
       </div>
+      <button type="button" className="lfold" aria-expanded={!folded} aria-controls="lrail-map" onClick={onFold}>
+        <Icon name="layout" />
+        <span className={folded ? 'sr' : undefined}>{folded ? 'Unfold the list' : 'Fold'}</span>
+      </button>
     </nav>
   )
 }

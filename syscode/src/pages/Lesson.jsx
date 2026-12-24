@@ -1,22 +1,36 @@
 // Why this file: one lesson, read from top to bottom: a title, the video's place, the words with their drawings, a question, a drawing to change, and where to go next
 import { useEffect, useState } from 'react'
 import * as backend from '../backend/index.js'
-import { LessonAside, OnThisPage } from '../learn/LessonAside.jsx'
+import { LessonAside, OnThisPage, UsedIn } from '../learn/LessonAside.jsx'
 import { LABS_OPEN } from '../learn/labs.js'
+import { LessonBar } from '../learn/LessonBar.jsx'
 import { LessonBoard } from '../learn/LessonBoard.jsx'
 import { LessonCheck } from '../learn/LessonCheck.jsx'
 import { LessonText } from '../learn/LessonText.jsx'
 import { TRACK, loadLesson, neighbours, outline, placeOf } from '../learn/system-design/lessons.js'
 import { trackOf } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
+import { href, navigate } from '../router.js'
 import { Rich } from '../problem/Rich.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { useLoad } from '../useLoad.js'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { Draft, lessonPath, trackPath } from './Track.jsx'
 
-// `onDone` tells the rail that this lesson is finished
-export function Lesson({ slug, onDone }) {
+function Neighbour({ name, lesson }) {
+  const { chapter, lesson: nth } = placeOf(lesson.slug)
+  return (
+    <Link className={name === 'Next' ? 'lnear lnext' : 'lnear'} to={lessonPath(lesson.slug)}>
+      <small>{name}</small>
+      <span>
+        <span className="lno">{`${chapter}.${nth}`}</span> <b>{lesson.title}</b>
+      </span>
+    </Link>
+  )
+}
+
+// `onDone` tells the rail that this lesson is finished; `isDone` takes a lesson's slug
+export function Lesson({ slug, isDone, onDone }) {
   // Why one load: the board takes the kept drawing when it is made
   const load = useLoad(async () => {
     const [lesson, lessons, drawing] = await Promise.all([loadLesson(slug), backend.getLessons(), backend.getLessonDrawing(TRACK, slug)])
@@ -46,14 +60,21 @@ export function Lesson({ slug, onDone }) {
     try {
       await backend.saveLesson(TRACK, slug, patch)
       setUnsaved(null)
+      return true
     } catch (error) {
       setUnsaved(error.error)
+      return false
     }
   }
   const finish = () => {
     setDone(true)
     onDone()
-    save({ done: new Date().toISOString() })
+    return save({ done: new Date().toISOString() })
+  }
+  const onward = next ? lessonPath(next.slug) : trackPath()
+  // Why it stays after a failed save: the message about it is on this page
+  const finishAndGo = async () => {
+    if (finished || (await finish())) navigate(href(onward))
   }
 
   return (
@@ -62,6 +83,7 @@ export function Lesson({ slug, onDone }) {
         <header className="lsheet">
           <p className="crumb">
             <Link className="link" to={trackPath()}>
+              <Icon name="left" />
               {trackOf(TRACK).title}
             </Link>
             {` / ${chapter.title}`}
@@ -69,6 +91,7 @@ export function Lesson({ slug, onDone }) {
           <p className="lno">{`${place.chapter}.${place.lesson}`}</p>
           <h1>{lesson.title}</h1>
           <p className="ldek">{chapter.lessons[place.lesson - 1].idea}</p>
+          {finished && <p className="done">Done</p>}
           <Draft />
           {unsaved && (
             <p className="warn" role="status">
@@ -77,7 +100,8 @@ export function Lesson({ slug, onDone }) {
           )}
         </header>
         {/* Why kept free: the lesson keeps its shape on the day its video comes */}
-        <section className="lsheet lvideo" aria-label="Video">
+        <section className="lsheet lvideo" id="video" aria-labelledby="video-h">
+          <p id="video-h">{`Video · ${place.chapter}.${place.lesson}`}</p>
           <div>
             <Icon name="play" />
             <b>The video for this lesson is on its way.</b>
@@ -132,28 +156,21 @@ export function Lesson({ slug, onDone }) {
             </div>
           </section>
         </div>
+        {/* only where there is no column beside the text */}
+        <div className="lunder">
+          <UsedIn slug={lesson.practise.slug} problem={practice.data} />
+        </div>
+        <button type="button" className="btn primary lfinish" onClick={finishAndGo}>
+          {finished ? (next ? 'Next' : 'All lessons') : next ? 'Mark complete & next' : 'Mark complete'}
+          <Icon name="right" />
+        </button>
         <nav className="lmove" aria-label="Previous and next lesson">
-          {previous && (
-            <Link className="btn" to={lessonPath(previous.slug)}>
-              <Icon name="left" />
-              {previous.title}
-            </Link>
-          )}
-          {finished ? (
-            <p className="done" role="status">
-              You have done this lesson.
-            </p>
-          ) : (
-            <button type="button" className="btn" onClick={finish}>
-              Mark as done
-            </button>
-          )}
-          <Link className="btn primary" to={next ? lessonPath(next.slug) : trackPath()}>
-            {next ? `Next: ${next.title}` : 'Back to all lessons'}
-          </Link>
+          {previous && <Neighbour name="Previous" lesson={previous} />}
+          {next && <Neighbour name="Next" lesson={next} />}
         </nav>
       </div>
       <LessonAside slug={lesson.practise.slug} problem={practice.data} />
+      <LessonBar slug={slug} place={place} chapter={chapter} previous={previous} next={next} finished={finished} isDone={isDone} onDone={finish} />
     </article>
   )
 }

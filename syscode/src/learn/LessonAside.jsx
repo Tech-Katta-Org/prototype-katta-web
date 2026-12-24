@@ -51,19 +51,27 @@ export function OnThisPage() {
 }
 
 // `problem` is null until it is loaded, and stays so when it cannot be
+export function UsedIn({ slug, problem }) {
+  return (
+    <section className="lused" aria-label="Problems that use this">
+      <p>Used in</p>
+      <Link to={`/problems/${slug}`}>
+        <i aria-hidden="true">
+          <Icon name="layout" />
+        </i>
+        <span>
+          <b>{problem?.title ?? 'Open the problem'}</b>
+          {problem?.difficulty && <small>{problem.difficulty}</small>}
+        </span>
+      </Link>
+    </section>
+  )
+}
+
 export function LessonAside({ slug, problem }) {
   return (
     <aside className="laside" aria-label="About this lesson">
-      <div className="lused">
-        <h2>Used in</h2>
-        <Link to={`/problems/${slug}`}>
-          <Icon name="play" />
-          <span>
-            <b>{problem?.title ?? 'Open the problem'}</b>
-            {problem?.difficulty && <small>{problem.difficulty}</small>}
-          </span>
-        </Link>
-      </div>
+      <UsedIn slug={slug} problem={problem} />
       <nav aria-labelledby="onpage-h">
         <h2 id="onpage-h">On this page</h2>
         <OnThisPage />
