@@ -11,7 +11,8 @@ export function sayFailure({ status, retryAfter, body }) {
   if (status === 400 && body?.error === 'terms_required') return 'The terms have changed. Read them, tick the box again and sign in.'
   if (status === 401) return 'Google did not accept this sign-in. Try again.'
   if (status === 429) return `Too many tries. Try again in ${retryAfter ?? 60} seconds.`
-  if (status === 0) return 'No connection. Check it and try again.'
+  // Why one sentence for both: a visitor who went on while the server was down meets it here
+  if (status === 0 || status >= 500) return 'Cannot reach the sign-in server. Check your connection, or try again later.'
   return 'Sign-in did not work. Try again.'
 }
 

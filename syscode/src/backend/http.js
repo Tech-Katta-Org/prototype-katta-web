@@ -3,6 +3,8 @@ import { BackendError } from './error.js'
 
 // Why a limit: a request that never answers would leave the page "Saving…" for ever
 const TIMEOUT_MS = 20_000
+// Why under 64 KB: browsers refuse a larger body on a request that is to outlive the page
+const KEEPALIVE_BYTES = 60_000
 // Why our own words: the API's `error` is often a code such as version_conflict, which says nothing to a reader
 const WORDS = { 0: 'Check your connection and reload.', 401: 'You are signed out.', 429: 'Too many requests. Wait a moment and try again.' }
 const words = (status, text) => WORDS[status] ?? (typeof text === 'string' && text.includes(' ') ? text : 'Something went wrong on the server. Try again.')
@@ -20,19 +22,27 @@ export function createHttp({ base, fetch = (...args) => globalThis.fetch(...args
     listeners.forEach((listener) => listener())
   }
 
-  async function request(method, path, { body, query } = {}) {
+  // `keepalive` lets the request outlive the page; `limit` replaces the time limit for one call
+  async function request(method, path, { body, query, keepalive = false, limit = timeout } = {}) {
     const mine = path.startsWith('/v1/me')
     if (mine && ended) throw new BackendError({ status: 401, error: words(401) })
     const search = new URLSearchParams(Object.entries(query ?? {}).filter(([, value]) => value !== undefined)).toString()
-    const init = { method, credentials: 'include', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeout) }
+    const init = { method, credentials: 'include', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(limit) }
     if (body !== undefined) {
       init.headers['Content-Type'] = 'application/json'
       init.body = JSON.stringify(body)
     }
+    // Why measured in bytes: the browser's limit is on those, and a character can take several
+    if (keepalive) init.keepalive = new TextEncoder().encode(init.body ?? '').length <= KEEPALIVE_BYTES
+    const url = `${base}${path}${search && `?${search}`}`
     let res
     let data = null
     try {
-      res = await fetch(`${base}${path}${search && `?${search}`}`, init)
+      // Why a second try: the 64 KB is shared by all requests under way, so the browser can refuse one that fits alone
+      res = await fetch(url, init).catch((error) => {
+        if (!init.keepalive || error.name !== 'TypeError') throw error
+        return fetch(url, { ...init, keepalive: false })
+      })
       if (res.status !== 204) data = await res.json()
     } catch {
       // Why the split: no answer at all is status 0; an answer that is not JSON keeps its status

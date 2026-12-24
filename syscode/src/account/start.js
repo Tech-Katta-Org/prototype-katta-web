@@ -2,13 +2,13 @@
 import { setAccount } from '../account.js'
 import { choose } from '../backend/choose.js'
 import { createHttp } from '../backend/http.js'
-import { listDrawings } from '../backend/local.js'
+import { listWork } from '../backend/local.js'
 import { Overlays, SignInButton } from './Account.jsx'
 import { session } from './session.js'
 import { watchOtherTabs } from './tabs.js'
 import './account.css'
 
-// Why asked once and before the first screen: one page never mixes two sources. A failed check is thrown, not read as "signed out".
+// Why asked once and before the first screen: one page never mixes two sources (choose.js says what a failed check means)
 export async function connect(base) {
   const request = createHttp({ base })
   const { auth, user, remote } = await choose(request)
@@ -32,5 +32,5 @@ export async function connect(base) {
     location.reload()
   }
 
-  setAccount({ user, auth, remote, listDrawings, signOut, SignInButton, Overlays })
+  setAccount({ user, auth, remote, listWork, signOut, SignInButton, Overlays })
 }

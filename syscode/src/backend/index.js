@@ -7,13 +7,13 @@ export let {
   getActivity, getMarks, setMark, getWorkspace, saveCanvas, listRecords, exportProgress, checkProgress, importProgress, subscribe,
 } = local
 // only remote.js keeps unsaved copies: a local save is done at once
-export let keepUnsaved, dropUnsaved
+export let keepUnsaved, dropUnsaved, noteState, dropNote
 
 // Why every name is set: one that the other source lacks becomes undefined, so no page can mix two sources
 export function use(source) {
   ;({
     HIDDEN_TESTS, MAX_FILE, listProblems, getProblem, getNote, saveNote, listSubmissions, submitHld, getUser, getProgress,
-    getActivity, getMarks, setMark, getWorkspace, saveCanvas, listRecords, exportProgress, checkProgress, importProgress, subscribe, keepUnsaved, dropUnsaved,
+    getActivity, getMarks, setMark, getWorkspace, saveCanvas, listRecords, exportProgress, checkProgress, importProgress, subscribe, keepUnsaved, dropUnsaved, noteState, dropNote,
   } = source)
 }
 export { BackendError } from './error.js'

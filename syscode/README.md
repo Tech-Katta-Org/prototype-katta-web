@@ -12,9 +12,11 @@ Empty (default): no sign-in, no requests, no account code in the build (`src/mai
 
 ## The seam
 Pages use only `src/backend/index.js`. It starts as `local.js` (browser storage). With an API, `src/account/start.js` asks
-`GET /v1/auth/me` once (`backend/choose.js`): signed in swaps to `backend/remote.js`, signed out stays local, a failed check shows an error.
-- What the API lacks (marks, notes) stays in the browser per user id: `backend/gaps.js` lists the routes that would replace it.
-- Unsaved drawings are kept per user until the server confirms them (`backend/remote.js`, `saveCanvas`).
+`GET /v1/auth/me` once (`backend/choose.js`): signed in swaps to `backend/remote.js`, signed out stays local.
+- API down (no answer in 8 s, or a 5xx): a browser not marked as signed in goes on as signed out; one that is marked (`syscode.v1.signedin`) shows an error, so its work is not written to the wrong place.
+- Bookmarks and notes are in the account (`/v1/me/marks`, `/v1/me/notes`). A note there has at most 16,000 characters; signed out there is no limit.
+- Unsaved drawings and notes are kept per user until the server confirms them (`backend/remote.js`, `backend/gaps.js`).
+- After the first sign-in the browser's drawings, bookmarks and notes are offered to the account; nothing already there is replaced (`backend/upload.js`).
 - Tests use `test/fake-api.mjs`, written from the API's controllers. It is not the real API.
 
 ## Against a local API

@@ -1,16 +1,23 @@
 import { useState } from 'react'
 import { account } from '../account.js'
-import { uploadDrawings } from '../backend/upload.js'
+import { uploadWork } from '../backend/upload.js'
 import { store } from '../progress.js'
 import { Dialog } from './Dialog.jsx'
 
-const count = (n) => `${n} drawing${n === 1 ? '' : 's'}`
+const count = (items, kind, word) => {
+  const n = items.filter((item) => item.kind === kind).length
+  return n && `${n} ${word}${n === 1 ? '' : 's'}`
+}
+// Why only the kinds that exist: "0 notes" is noise
+const summary = (items) => [count(items, 'drawing', 'drawing'), count(items, 'mark', 'bookmark'), count(items, 'note', 'note')].filter(Boolean).join(', ')
+// Why the kind with the name: one problem can have all three
+const names = (items) => items.map(({ kind, slug }) => `${kind === 'mark' ? 'bookmark' : kind} ${slug}`).join(', ')
 
-// Why once: offered after the first sign-in only; the drawings stay in this browser whatever the answer
+// Why once: offered after the first sign-in only; the work stays in this browser whatever the answer
 export function Upload() {
   // Why read once: the offer must not come back while this page is open
-  const [drawings] = useState(() => (account.remote.offered() ? [] : account.listDrawings()))
-  const [step, setStep] = useState(drawings.length ? { at: 'offer' } : null)
+  const [items] = useState(() => (account.remote.offered() ? [] : account.listWork()))
+  const [step, setStep] = useState(items.length ? { at: 'offer' } : null)
   if (!step) return null
 
   const close = () => {
@@ -20,17 +27,18 @@ export function Upload() {
     setStep(null)
   }
   // `list` is everything the first time and the failed ones on "Try again"
-  const add = async (list, before = { added: [], skipped: [] }) => {
-    const result = await uploadDrawings({ drawings: list, remote: account.remote, onProgress: (i) => setStep({ at: 'running', i, of: list.length }) })
+  const add = async (list, before = { added: [], skipped: [], long: [] }) => {
+    const result = await uploadWork({ items: list, remote: account.remote, onProgress: (i) => setStep({ at: 'running', i, of: list.length }) })
     // Why not after a failure: a session that ended half way must be offered the rest again
     if (!result.failed.length) account.remote.setOffered()
-    setStep({ at: 'done', added: [...before.added, ...result.added], skipped: [...before.skipped, ...result.skipped], failed: result.failed })
+    const all = (name) => [...before[name], ...result[name]]
+    setStep({ at: 'done', added: all('added'), skipped: all('skipped'), long: all('long'), failed: result.failed })
     store.load()
   }
 
   return (
-    <Dialog title="Drawings from this browser" onClose={close} locked={step.at === 'running'}>
-      {step.at === 'offer' && <p>Add the {count(drawings.length)} from this browser to your account?</p>}
+    <Dialog title="Work from this browser" onClose={close} locked={step.at === 'running'}>
+      {step.at === 'offer' && <p>Add this from this browser to your account: {summary(items)}?</p>}
       {step.at === 'running' && (
         <>
           <p role="status">
@@ -42,14 +50,15 @@ export function Upload() {
       {step.at === 'done' && (
         <p role="status">
           Added {step.added.length}. Skipped {step.skipped.length} already in your account. Failed {step.failed.length}
-          {step.failed.length ? `: ${step.failed.join(', ')}` : ''}.
+          {step.failed.length ? `: ${names(step.failed)}` : ''}.
+          {step.long.length > 0 && ` Too long for your account, still in this browser: ${names(step.long)}.`}
         </p>
       )}
       <p className="quiet">Solved ticks cannot be uploaded. Submit a design again to mark it solved.</p>
       <div className="acts">
         {step.at === 'offer' && (
           <>
-            <button type="button" className="btn primary" onClick={() => add(drawings)}>
+            <button type="button" className="btn primary" onClick={() => add(items)}>
               Add
             </button>
             <button type="button" className="btn" onClick={close}>
@@ -58,7 +67,7 @@ export function Upload() {
           </>
         )}
         {step.at === 'done' && step.failed.length > 0 && (
-          <button type="button" className="btn primary" onClick={() => add(drawings.filter((d) => step.failed.includes(d.slug)), step)}>
+          <button type="button" className="btn primary" onClick={() => add(step.failed, step)}>
             Try again
           </button>
         )}
