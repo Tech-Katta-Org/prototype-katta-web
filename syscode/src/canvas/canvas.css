@@ -75,6 +75,10 @@
 .settings p { line-height: 17px }
 .settings .btn { height: 28px; min-height: 28px; justify-content: center; gap: 8px; display: flex; align-items: center }
 .settings .danger { color: var(--fail) }
+/* why: a service's rows are kept tight, the card is long already */
+.settings .limits summary { cursor: pointer; font-weight: 600 }
+.settings .limits ul { margin: 4px 0; padding-left: 14px; display: grid; gap: 4px; line-height: 17px; overflow-wrap: anywhere }
+.settings .limits p { margin: 0 }
 .stepper { display: inline-flex; align-items: center; background: var(--chip); border-radius: var(--r) }
 .stepper button { width: 28px; height: 28px; font-size: 16px }
 .stepper input { width: 44px; height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums }

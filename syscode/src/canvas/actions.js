@@ -48,6 +48,12 @@ export function duplicate(editor, id) {
   if (!result.error) editor.select(partRef(result.id))
 }
 
+// Why only the component: the same box filled by another maker's service keeps its name, sizes, zone, serves, place and arrows
+export function setService(editor, id, component) {
+  editor.commit((doc) => ({ doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id && catalog.blockOf(component) === catalog.blockOf(n.component) ? { ...n, component } : n)) } }))
+  editor.seal()
+}
+
 export function reverse(editor, from, to) {
   const result = editor.commit((doc) => connect(removeEdge(doc, from, to).doc, to, from))
   editor.seal()
