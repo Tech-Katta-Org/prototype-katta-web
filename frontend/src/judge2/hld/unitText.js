@@ -8,12 +8,14 @@ const UNIT = Object.freeze({
   'load-balancer': 'One node', cache: 'One node', 'sql-database': 'One node', 'document-database': 'One node', 'wide-column-database': 'One node', 'search-engine': 'One node',
   'key-value-store': 'One partition', 'event-stream': 'One partition',
   queue: 'The whole queue', pubsub: 'The whole topic', 'api-gateway': 'The whole account', 'object-storage': 'One bucket', dns: 'One zone',
+  'graph-database': 'One node', 'time-series-database': 'One node', 'vector-database': 'One index', 'file-storage': 'One file system', 'coordination-service': 'The whole cluster',
 })
 
 // Why a table: the judge's limit names are not words ("reads_per_second"); each says what is counted
 const COUNTED = Object.freeze({
   reads_per_second: 'reads', writes_per_second: 'writes', requests_per_second: 'requests', queries_per_second: 'queries', search_queries_per_second: 'text searches', ops_per_second: 'operations',
   messages_per_second: 'messages', publish_messages_per_second: 'published messages', read_records_per_second: 'records read', write_records_per_second: 'records written',
+  points_per_second: 'points written', vectors_written_per_second: 'vectors written',
 })
 
 const phrase = (rate) => `about ${rate.value.toLocaleString('en-US')} ${COUNTED[rate.name] || rate.name.replace(/_per_second$/, '').replace(/_/g, ' ')} a second${rate.estimate ? ' (estimate)' : ''}`

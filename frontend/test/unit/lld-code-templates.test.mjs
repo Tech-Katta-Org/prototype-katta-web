@@ -54,7 +54,7 @@ const run = (input) => judge.runBrowser({ data, canvas: input.canvas, files: inp
 test('a design with one part of every simulated kind builds and wires from its starting files alone', { skip: skipNoApi }, async () => {
   const kinds = Object.keys(BLOCKS)
   const id = (b) => `n${kinds.indexOf(b) + 3}`
-  const stores = ['sql-database', 'wide-column-database', 'key-value-store', 'document-database', 'object-storage', 'search-engine', 'cache', 'queue', 'pubsub', 'event-stream', 'external-service', 'function', 'api-gateway', 'realtime-gateway', 'notification', 'workflow']
+  const stores = ['sql-database', 'wide-column-database', 'key-value-store', 'document-database', 'object-storage', 'search-engine', 'cache', 'queue', 'pubsub', 'event-stream', 'external-service', 'function', 'api-gateway', 'realtime-gateway', 'notification', 'workflow', 'vector-database', 'time-series-database', 'graph-database', 'file-storage', 'coordination-service']
   const arrows = [['n1', id('load-balancer')], ['n2', id('load-balancer')], [id('load-balancer'), id('server')], ...stores.map((b) => [id('server'), id(b)]),
     [id('queue'), id('worker')], [id('worker'), id('sql-database')], [id('scheduler'), id('function')], [id('pubsub'), id('queue')], [id('pubsub'), id('function')],
     [id('api-gateway'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
@@ -360,7 +360,8 @@ test('parts with no library start with katta\'s clients, on Azure and elsewhere'
   )
   // aws.s3 has a library of its own now, so it alone starts with boto3
   assert.match(made.text('api.py'), /^from katta import APIRouter, BaseModel, HTTPException, redis, sql, queue$/m)
-  assert.match(made.text('api.py'), /^files = boto3\.client\("s3"\)$/m)
+  // files_2: `files` is the name of the shared file system's client, so a part labelled Files may not take it
+  assert.match(made.text('api.py'), /^files_2 = boto3\.client\("s3"\)$/m)
   assert.doesNotMatch(made.text('api.py'), /katta\.azure/)
   // a generic queue has no Azure trigger, so the function keeps the plain handler, which builds
   assert.match(made.text('consumer.py'), /def handler\(event, context=None\):/)
@@ -546,4 +547,24 @@ test('an edited function app stays one when an arrow from a generic stream is ad
   const input = now.input()
   input.canvas.arrows = input.canvas.arrows.filter((x) => x.from !== 'log')
   assert.match(await createLink({ input: () => input }), /hi/)
+})
+
+// Why: these kinds have no table on the page, so the API's starting text and client line must reach the reader's files and work
+const DATA_KINDS = [['n3', 'server', 'Link API', EPS], ['n4', 'vector-database', 'Vectors'], ['n5', 'time-series-database', 'Metrics'], ['n6', 'graph-database', 'Graph'], ['n7', 'file-storage', 'Shared'], ['n8', 'coordination-service', 'Locks']]
+
+test('the starting files of the data kinds and the coordination service build, run and call their part', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(DATA_KINDS, [['n1', 'n3'], ['n2', 'n3'], ...['n4', 'n5', 'n6', 'n7', 'n8'].map((to) => ['n3', to])])
+  for (const line of ['vectors = vector("vectors")', 'metrics = timeseries("metrics")', 'graph_2 = graph("graph_2")', 'shared = files("shared")', 'locks = coordination("locks")']) {
+    assert.ok(made.text('link_api.py').includes(`\n${line}\n`), `${line} in:\n${made.text('link_api.py')}`)
+  }
+  assert.match(made.text('vectors.yaml'), /^collections:/m)
+  assert.match(made.text('locks.yaml'), /^\{\}/m)
+  assert.deepEqual((await run(made.input())).errors, [])
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([
+    'locks.put("leader", "a")', 'locks.lock("links").acquire(timeout=0)', 'return {"code": "abcd", "short_url": "x"}',
+  ]))
+  const sent = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.ok, true, JSON.stringify(sent.errors))
+  assert.equal(sent.trace.error, null, JSON.stringify(sent.trace.error))
+  assert.deepEqual(pathRows(sent.trace).filter((r) => String(r.part).includes('locks')).map((r) => r.operation).slice(0, 1), ['write a key'])
 })

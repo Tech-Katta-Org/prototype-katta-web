@@ -21,4 +21,9 @@ export const SIZE_PROPS = Object.freeze({
   'event-stream': { partitions: 'shards' },
   'search-engine': { nodes: 'shards', replicas: 'replicas' },
   cache: { nodes: 'nodes' },
+  'graph-database': { replicas: 'replicas' },
+  'time-series-database': { nodes: 'nodes' },
+  'vector-database': { nodes: 'nodes' },
+  // the members of the cluster, 3 or 5
+  'coordination-service': { nodes: 'nodes' },
 })
