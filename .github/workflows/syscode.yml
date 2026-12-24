@@ -21,6 +21,13 @@ on:
       - 'frontend/src/problem/files.js'
       - 'frontend/src/problem/kit.js'
       - 'frontend/src/problem/solution.js'
+      # the drawings of the articles, loaded by their pages
+      - 'frontend/src/figs/**'
+      # dev/articles.mjs takes the articles' order, groups, numbers, heading ids and "used in" from these
+      - 'frontend/src/learn/order.js'
+      - 'frontend/src/learn/sections.js'
+      - 'frontend/src/learn/titles.js'
+      - 'frontend/src/learn/usedIn.js'
       - '.github/workflows/deploy-syscode.yml'
       - '.github/workflows/syscode.yml'
 

@@ -16,7 +16,7 @@ const JUDGE = '@katta/hld-judge/'
 const PUBLIC = PUBLIC_FILES
 
 // Why temporary then rename: the tests run side by side, and none may read a half-written file
-function put(file, text) {
+export function put(file, text) {
   const tmp = `${file}.${process.pid}.tmp`
   writeFileSync(tmp, text)
   renameSync(tmp, file)

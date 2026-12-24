@@ -19,6 +19,8 @@ const ALLOWED = [
   'problem/files.js',
   // the calls of the cloud libraries, for autocomplete: the API's own list, made into a module by dev/lld.mjs
   'judge2/lld/vendor/lld-page.js',
+  // the article drawings: pictures only, with no screen or API behind them, loaded with the article that shows one
+  'figs/concepts/networking-essentials.jsx', 'figs/components/redis.jsx',
 ].map((file) => `@renovate/${file}`)
 
 // Why: every way a source file can pull in another one
@@ -27,6 +29,9 @@ const SPECIFIERS = /(?:\bfrom\s*|\bimport\s*\(?\s*|@import\s+(?:url\()?|\bnew UR
 // Why stricter than SPECIFIERS: renovate's files hold Python text with `from x import y`, and fetch files by `new URL(name, address)` at run time.
 // Only statements, dynamic imports and `new URL(.., import.meta.url)`, which the build follows, pull code in
 const STATEMENTS = /^(?:import|export)\b(?:[^'"`;=()]*?\bfrom)?\s*'([^']+)'|\bimport\(\s*'([^']+)'|\bnew URL\(\s*'([^']+)',\s*import\.meta\.url/gm
+
+// Why its own: renovate's drawings are minified, with several imports on a line and double quotes, and hold sentences such as "from ..." in their pictures
+const MINIFIED = /(?:^|;)\s*(?:import|export)\b(?:[^'"`;=()]*?\bfrom)?\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm
 
 // Why a function of its own: the guard is tested on bad examples too, so it cannot pass by seeing nothing
 function problemWith(specifier, file) {
@@ -56,16 +61,19 @@ test('nothing on the allow list pulls in interface code or renovate\'s API clien
     if (seen.has(file)) continue
     seen.add(file)
     const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1')
-    for (const match of code.matchAll(STATEMENTS)) {
+    for (const match of code.matchAll(relative(renovate, file).startsWith('figs') ? MINIFIED : STATEMENTS)) {
       const specifier = match[1] ?? match[2] ?? match[3]
       if (specifier.startsWith('.') && !specifier.includes('/vendor/')) todo.push(resolve(dirname(file), specifier))
       else if (!specifier.startsWith('.')) assert.ok(specifier in pkg.dependencies, `${relative(renovate, file)} imports ${specifier}`)
     }
   }
-  const bad = [...seen].map((file) => relative(renovate, file)).filter((file) => file.endsWith('.jsx') || file === 'api.js' || file.startsWith('pages'))
+  // .jsx only among the drawings, which are not screens
+  const bad = [...seen].map((file) => relative(renovate, file)).filter((file) => (file.endsWith('.jsx') && !file.startsWith('figs')) || file === 'api.js' || file.startsWith('pages'))
   assert.deepEqual(bad, [])
   // proves the walk goes past the list: the worker is reached only through useLld
   assert.ok(seen.has(join(renovate, 'pyodideLoad.js')))
+  // and that the drawings' own imports are followed
+  assert.ok(seen.has(join(renovate, 'figs/palette.js')))
 })
 
 // Why: keeps the two sites apart except for the judged core
