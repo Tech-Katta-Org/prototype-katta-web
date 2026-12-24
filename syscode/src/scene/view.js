@@ -64,7 +64,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     if (!still && flow) dots.move(paths.all, time)
     camera.place(spin && !still ? SWAY * Math.sin(time / SWAY_MS) : 0)
     renderer.render(scene, camera.camera)
-    if (stale) names?.update({ parts: parts.all, zones: zones.all, camera: camera.camera, width, height, pxPerUnit: camera.pxPerUnit(height), ...marks })
+    if (stale) names?.update({ parts: parts.all, paths: paths.all, zones: zones.all, camera: camera.camera, width, height, pxPerUnit: camera.pxPerUnit(height), ...marks })
     stale = Boolean(spin && !still)
     dirty = false
   }
