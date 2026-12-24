@@ -117,7 +117,8 @@ export function Problem({ slug }) {
           {(lld || visited) && (
             <ErrorBoundary>
               <Suspense fallback={lld && <p className="quiet">Loading the code screen.</p>}>
-                <CodeScreen slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} />
+                {/* Why keyed: the gate, the files and Python belong to one problem, and the next one must ask its own gate */}
+                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} />
               </Suspense>
             </ErrorBoundary>
           )}
