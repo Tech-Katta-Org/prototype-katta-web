@@ -12,7 +12,7 @@ const PLACES = [
 ]
 
 // Why: the sun or moon overrides the system look, and must follow it until then
-function LookButton() {
+export function LookButton() {
   // index.html has already set the look, so the button starts from what is on screen
   const [look, setLook] = useState(() => document.documentElement.dataset.look)
   useEffect(() => followSystem(setLook), [])

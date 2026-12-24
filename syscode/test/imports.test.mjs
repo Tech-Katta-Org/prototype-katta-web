@@ -56,5 +56,5 @@ test('only src/backend touches storage or the network', () => {
   const uses = files.filter((file) => !file.startsWith('backend') && /\blocalStorage\b|\bfetch\s*\(/.test(code(file)))
   assert.deepEqual(uses, [])
   const importers = files.filter((file) => /from '[./]*(backend\/)?store\.js'/.test(code(file))).sort()
-  assert.deepEqual(importers, [join('backend', 'local.js'), 'look.js'])
+  assert.deepEqual(importers, [join('backend', 'local.js'), 'layout.js', 'look.js'])
 })

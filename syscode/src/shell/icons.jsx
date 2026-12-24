@@ -14,6 +14,15 @@ const PATHS = {
   sort: 'M8 5v14M4 9l4-4 4 4M16 19V5M12 15l4 4 4-4',
   cal: 'M5 5h14v15H5ZM5 10h14M9 3v4M15 3v4',
   x: 'M6 6l12 12M18 6L6 18',
+  list: 'M4 6h16M4 12h16M4 18h10',
+  text: 'M5 7h14M5 12h14M5 17h9',
+  up: 'M12 19V6M6 11l6-6 6 6M5 21h14',
+  clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8v4l3 2',
+  layout: 'M4 5h16v14H4ZM11 5v14M11 13h9',
+  max: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  min: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  flask: 'M9 4h6M10 4v5l-5 9a1 1 0 0 0 1 2h12a1 1 0 0 0 1-2l-5-9V4',
+  down: 'M5 9l7 7 7-7',
   person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 20c1-4 4-6 8-6s7 2 8 6',
 }
 

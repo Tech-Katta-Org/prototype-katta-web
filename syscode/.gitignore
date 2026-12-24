@@ -3,6 +3,8 @@ node_modules/
 dist/
 # Made from the API content by dev/data.mjs
 src/data/problems.js
+src/data/statements.js
+src/data/statements/
 # Local settings are never committed
 .env
 .env.*

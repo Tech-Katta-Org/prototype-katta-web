@@ -37,7 +37,7 @@ jobs:
         run: |
           echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
       - name: Check out prototype-katta-api at that commit
-        # only its content is read, so nothing is installed there; persist-credentials false: nothing later needs to push
+        # its content and judge are read; persist-credentials false: nothing later needs to push
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: yashbhoomkar/prototype-katta-api
@@ -57,6 +57,10 @@ jobs:
           node-version-file: syscode/.nvmrc
           cache: npm
           cache-dependency-path: syscode/package-lock.json
+      - name: Install what the judge needs
+        # the statements are made with the API's own judge, which reads YAML through the API's node_modules (as in deploy-renovate.yml)
+        working-directory: _api/backend
+        run: npm ci --omit=dev
       - name: Install dependencies
         # exactly the lockfile, so the deployed build is the one that was tested
         run: npm ci

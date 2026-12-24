@@ -10,10 +10,10 @@ export const Skeleton = ({ rows }) => (
 )
 
 // Why: a failed load must say what happened and offer a way on
-export const LoadError = ({ error }) => (
+export const LoadError = ({ error, retry = store.load }) => (
   <div className="failed" role="alert">
     <p>{error}</p>
-    <button type="button" className="btn" onClick={store.load}>
+    <button type="button" className="btn" onClick={retry}>
       Try again
     </button>
   </div>

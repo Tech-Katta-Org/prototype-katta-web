@@ -1,7 +1,7 @@
 // Why this file: version 1 has no server, so this answers in the API's shapes from the browser's storage
 import { activityOf } from './activity.js'
 import { BackendError } from './error.js'
-import { PREFIX, read, write } from './store.js'
+import { PREFIX, read, readText, write, writeText } from './store.js'
 
 // Why checked entry by entry: storage is untrusted, and one hand-edited item must not throw away the rest
 const isTime = (at) => typeof at === 'string' && !Number.isNaN(Date.parse(at))
@@ -14,6 +14,33 @@ export async function listProblems() {
   const { PROBLEMS } = await import('../data/problems.js')
   // acceptance needs other people's submissions, which only a server has
   return PROBLEMS.map(({ slug, number, title, difficulty, topics }) => ({ slug, number, title, difficulty, topics, acceptance: null }))
+}
+
+// Why lazy and by slug: a visitor downloads the statement of the problem they open and no other
+export async function getProblem(slug) {
+  const [{ PROBLEMS }, { STATEMENTS }] = await Promise.all([import('../data/problems.js'), import('../data/statements.js')])
+  const meta = PROBLEMS.find((p) => p.slug === slug)
+  if (!meta) throw new BackendError({ status: 404, error: 'There is no such problem.' })
+  const { number, title, difficulty, topics, related } = meta
+  const { default: description } = await STATEMENTS[slug]()
+  return { slug, number, title, difficulty, topics, related, description }
+}
+
+// Why '' for none: nothing is written until the first save
+export async function getNote(slug) {
+  return readText(`notes.${slug}`, () => true, '')
+}
+
+// Why it throws: the Notes tab must not say "Saved" when storage refused
+export async function saveNote(slug, text) {
+  if (!writeText(`notes.${slug}`, text)) throw new BackendError({ status: 507, error: 'Your browser is not saving notes.' })
+  return text
+}
+
+// Why checked and sorted here: storage is untrusted, and the API answers newest first
+export async function listSubmissions(slug) {
+  const good = (s) => isObject(s) && typeof s.id === 'string' && isTime(s.createdAt) && typeof s.title === 'string' && Number.isInteger(s.passed) && Number.isInteger(s.ran)
+  return read(`subs.${slug}`, Array.isArray, []).filter(good).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 }
 
 // no sign-in in version 1

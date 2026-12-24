@@ -54,11 +54,14 @@ export function App() {
     main.current.focus({ preventScroll: true })
   }, [moves])
 
+  // the problem page is a workspace with its own bar and fills the window
+  const bare = page === 'problem'
+
   return (
     <>
-      <TopBar page={page} />
+      {!bare && <TopBar page={page} />}
       <SaveWarning />
-      <main ref={main} className="page" tabIndex={-1}>
+      <main ref={main} className={bare ? 'bare' : 'page'} tabIndex={-1}>
         {/* the key clears a shown error when the visitor goes elsewhere, and the bar stays usable */}
         <ErrorBoundary key={`${page}/${slug}`}>
           <Page slug={slug} />

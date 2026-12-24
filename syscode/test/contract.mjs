@@ -46,4 +46,20 @@ export function contract(name, api, setup) {
       await assert.rejects(api.getActivity(query), (error) => error instanceof BackendError && error.status === 400 && typeof error.error === 'string')
     }
   })
+
+  test(`${name}: a problem comes with its description; an unknown slug is a 404`, async () => {
+    setup()
+    const problem = await api.getProblem('paste-bin')
+    assert.deepEqual(Object.keys(problem).sort(), ['description', 'difficulty', 'number', 'related', 'slug', 'title', 'topics'])
+    assert.ok(problem.description.endpoints.length > 0 && problem.description.story.length > 0)
+    for (const slug of ['nope', 'toString', '__proto__']) await assert.rejects(api.getProblem(slug), (error) => error instanceof BackendError && error.status === 404)
+  })
+
+  test(`${name}: a note is empty until saved, then comes back; no submissions yet`, async () => {
+    setup()
+    assert.equal(await api.getNote('paste-bin'), '')
+    await api.saveNote('paste-bin', 'use a key-value store')
+    assert.equal(await api.getNote('paste-bin'), 'use a key-value store')
+    assert.deepEqual(await api.listSubmissions('paste-bin'), [])
+  })
 }
