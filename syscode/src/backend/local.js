@@ -74,6 +74,14 @@ export async function getProblem(slug) {
   return { slug, number, title, difficulty, topics, related, description }
 }
 
+// Why not swapped by use(): the solutions ship with the site, so they read the same with and without an account and ask no API
+export async function getSolution(slug) {
+  const { SOLUTIONS } = await file(import('../data/solutions.js'))
+  // Why hasOwn: a slug such as "constructor" must not reach an inherited name
+  if (!Object.hasOwn(SOLUTIONS, slug)) throw new BackendError({ status: 404, error: 'There is no such problem.' })
+  return (await file(SOLUTIONS[slug]())).default
+}
+
 // Why '' for none: nothing is written until the first save
 export async function getNote(slug) {
   return readText(`notes.${slug}`, () => true, '')

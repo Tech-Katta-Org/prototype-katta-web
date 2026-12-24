@@ -20,7 +20,8 @@ const SWAY = 7
 const SWAY_MS = 4000
 
 // `describer(doc)` answers each part's look and words; `scale` turns document units into scene units. Null without WebGL.
-export function createScene(host, { spin = false, labels = true, describer = plain, scale = 0.6, nearest, onLost } = {}) {
+// `flow: false` leaves out the moving dots; `crowded` is the zoom below which names are hidden (see labels.js).
+export function createScene(host, { spin = false, labels = true, describer = plain, scale = 0.6, nearest, onLost, flow = true, crowded, air } = {}) {
   const settings = quality()
   const canvas = document.createElement('canvas')
   const stage = makeStage(canvas, settings)
@@ -37,7 +38,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   const zones = makeZones(scene)
   const paths = makePaths(scene, kit)
   const dots = makeDots(scene, kit)
-  const names = labels ? makeLabels(host) : null
+  const names = labels ? makeLabels(host, crowded) : null
 
   let T = null
   let doc = null
@@ -57,7 +58,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   // Why: everything on screen is brought up to date here, then drawn once
   function draw(time) {
     if (!width || !height) return
-    if (!still) dots.move(paths.all, time)
+    if (!still && flow) dots.move(paths.all, time)
     camera.place(spin && !still ? SWAY * Math.sin(time / SWAY_MS) : 0)
     renderer.render(scene, camera.camera)
     if (stale) names?.update({ parts: parts.all, zones: zones.all, camera: camera.camera, width, height, pxPerUnit: camera.pxPerUnit(height), ...marks })
@@ -68,7 +69,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   // Why it stops itself: with nothing moving (no arrows, or less motion) a frame is drawn only when something changed
   const tick = (time) => {
     frame = 0
-    const moving = !still && onScreen && (paths.all.size > 0 || spin)
+    const moving = !still && onScreen && ((flow && paths.all.size > 0) || spin)
     // an edit is drawn at once; dots alone run at the quality's rate, with slack so a 60 Hz screen gives 30
     if (dirty || time - last >= settings.frameMs - 4) {
       last = time
@@ -92,7 +93,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     floor.cover(x, z, span)
   }
   function frameAll(right = 0) {
-    if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, nearest })
+    if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, nearest, air })
     moved = false
     redraw()
   }

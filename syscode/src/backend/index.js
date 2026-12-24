@@ -16,4 +16,6 @@ export function use(source) {
     getActivity, getMarks, setMark, getWorkspace, saveCanvas, listRecords, exportProgress, checkProgress, importProgress, subscribe, keepUnsaved, dropUnsaved, noteState, dropNote,
   } = source)
 }
+// Why straight from local.js: data of the site itself, which use() never swaps
+export { getSolution } from './local.js'
 export { BackendError } from './error.js'

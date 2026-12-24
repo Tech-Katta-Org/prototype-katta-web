@@ -40,7 +40,8 @@ export function makeCamera(scene) {
 
   // Why it measures the projected corners: any drawing then fits any panel shape
   // `right` is the width a floating card covers; `nearest` keeps a drawing of one or two parts from filling the panel
-  function fit(points, width, height, { right = 0, nearest = NEAREST } = {}) {
+  // `air` is the room in px kept free, both sides together, across and down; names need more of it than parts do
+  function fit(points, width, height, { right = 0, nearest = NEAREST, air = [48, 48] } = {}) {
     const free = width - right
     camera.aspect = width / height
     camera.updateProjectionMatrix()
@@ -73,8 +74,8 @@ export function makeCamera(scene) {
       const oy = (((y0 + y1) / 2 - height / 2) * perPx) / Math.sin(rad(view.el))
       const a = rad(view.az)
       view.t = [view.t[0] + Math.cos(a) * ox + Math.sin(a) * oy, view.t[1] - Math.sin(a) * ox + Math.cos(a) * oy]
-      // 24 px of air around the drawing
-      view.dist = Math.min(farthest, Math.max(nearest, view.dist * Math.max((x1 - x0) / Math.max(60, free - 48), (y1 - y0) / Math.max(60, height - 48))))
+      // by default 24 px of air around the drawing
+      view.dist = Math.min(farthest, Math.max(nearest, view.dist * Math.max((x1 - x0) / Math.max(60, free - air[0]), (y1 - y0) / Math.max(60, height - air[1]))))
     }
     place()
   }
