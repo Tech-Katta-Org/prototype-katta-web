@@ -3,6 +3,8 @@
 .stage3, .flat { position: absolute; inset: 0; width: 100%; height: 100% }
 .stage3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab }
 .stage3:focus-visible, .flat:focus-visible { outline-offset: -2px }
+/* why: the browser would also ring the whole drawing after a mouse click on it */
+.flat:focus:not(:focus-visible) { outline: none }
 .save { font-size: 12px; color: var(--muted); padding-left: 8px }
 .dims { display: flex; gap: 2px }
 .dims [aria-pressed=true] { background: var(--chip); font-weight: 700 }
@@ -16,9 +18,11 @@
 .flat .arrow line { stroke: var(--s-path); stroke-width: 0.16; opacity: var(--s-path-op) }
 .flat .arrow polygon { fill: var(--s-path) }
 .flat .node { cursor: move }
+/* why :focus and not :focus-visible: Chromium rings a focused SVG item after a mouse click too, in drawing units, which is a black
+   blot over the part; the thicker stroke below is the keyboard's ring */
+.flat [role="button"]:focus { outline: none }
 .flat .node rect { fill: var(--pill-bg); stroke: var(--node-line); stroke-width: 0.1 }
 .flat .node.on rect, .flat .node:focus-visible rect { stroke: var(--s-sel); stroke-width: 0.28 }
-.flat .node:focus-visible { outline: none }
 /* why: a part the result names stands out in the colour of a failure, never red */
 .flat .node.bad rect { stroke: var(--s-fail); stroke-width: 0.3; stroke-dasharray: 0.6 0.3 }
 .flat .node text.flag { font-weight: 700; fill: var(--fail) }
@@ -61,17 +65,15 @@
 .settings .danger { color: var(--fail) }
 .stepper { display: inline-flex; align-items: center; background: var(--chip); border-radius: var(--r) }
 .stepper button { width: 28px; height: 28px; font-size: 16px }
-.stepper output { min-width: 32px; text-align: center; font-weight: 600 }
+.stepper input { width: 44px; height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums }
 .hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; margin: 0; width: max-content; max-width: calc(100% - 16px); padding: 4px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); font-size: 13px; text-align: center; pointer-events: none }
 .hint[hidden] { display: none }
 
 .flat.linking, .flat.linking .node { cursor: crosshair }
 .flat .box.on rect { stroke: var(--s-sel); stroke-width: 0.16 }
-.flat .box:focus-visible { outline: none }
 .flat .box:focus-visible > rect { stroke: var(--s-sel); stroke-width: 0.16 }
 .flat .box .corner { fill: var(--panel); stroke-dasharray: none; cursor: nwse-resize }
 .flat .arrow { cursor: pointer }
-.flat .arrow:focus-visible { outline: none }
 .flat .arrow.on line, .flat .arrow:focus-visible line { stroke: var(--s-sel); stroke-width: 0.28; opacity: 1 }
 .flat .arrow.on polygon { fill: var(--s-sel) }
 .flat .aim { stroke: var(--s-sel); stroke-width: 0.12; stroke-dasharray: 0.4 0.3; pointer-events: none }

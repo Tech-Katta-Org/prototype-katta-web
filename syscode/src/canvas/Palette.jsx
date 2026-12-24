@@ -26,7 +26,8 @@ function usePictures(parts) {
   useEffect(() => {
     let gone = false
     import('../scene/thumbs.js')
-      .then((m) => !gone && setPictures(m.pictures(parts)))
+      .then((m) => !gone && m.pictures(parts))
+      .then((made) => made && !gone && setPictures(made))
       .catch(() => {})
     return () => {
       gone = true

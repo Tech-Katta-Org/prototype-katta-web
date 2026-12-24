@@ -117,7 +117,12 @@ export function Flat({ editor, state, words, fit, surface }) {
     if (e.key !== 'Enter' && e.key !== ' ') return
     e.preventDefault()
     if (ref.kind === 'part' && editor.getState().connecting) editor.connectPress(ref.id)
-    else editor.select(ref)
+    else {
+      editor.select(ref)
+      // Why the focus moves to the card: Tab from here selects the next part, so the card of this one could not be reached.
+      // To the card itself and not a field: C, the arrows and Delete must keep working, and in a list C would change the caller.
+      requestAnimationFrame(() => svg.current?.parentElement.querySelector('.settings')?.focus())
+    }
   }
 
   const nodes = new Map(doc.nodes.map((n) => [n.id, n]))
@@ -134,7 +139,7 @@ export function Flat({ editor, state, words, fit, surface }) {
       {groups.map((g) => {
         const [left, top] = [g.pos[0] - g.size[0] / 2, g.pos[2] - g.size[1] / 2]
         return (
-          <g key={g.id} data-zone={g.id} className={`box ${g.kind}${picked('zone', g.id) ? ' on' : ''}`} tabIndex={0} role="button" aria-pressed={picked('zone', g.id)} aria-label={g.label || g.kind} onFocus={() => !press.current && editor.select(zoneRef(g.id))}>
+          <g key={g.id} data-zone={g.id} className={`box ${g.kind}${picked('zone', g.id) ? ' on' : ''}`} tabIndex={0} role="button" aria-pressed={picked('zone', g.id)} aria-label={g.label || g.kind} onFocus={() => !press.current && editor.select(zoneRef(g.id))} onKeyDown={enter(zoneRef(g.id))}>
             <rect x={left} y={top} width={g.size[0]} height={g.size[1]} rx="0.4" />
             <text x={left + 0.4} y={top + 0.9}>
               {g.label || g.kind}

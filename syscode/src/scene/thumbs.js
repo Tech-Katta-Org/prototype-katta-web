@@ -8,8 +8,11 @@ import { makeStage } from './stage.js'
 const SIZE = 56
 const made = new Map()
 
+// Why a pause between pictures: all of them in one task froze a slow laptop for a second while the page opened
+const breathe = () => new Promise((done) => setTimeout(done))
+
 // `parts` are catalog entries; answers { id: data URL }, or {} without WebGL so the palette keeps its plain dots
-export function pictures(parts) {
+export async function pictures(parts) {
   const look = document.documentElement.dataset.look
   if (!made.has(look)) made.set(look, {})
   const done = made.get(look)
@@ -26,6 +29,9 @@ export function pictures(parts) {
   const kit = makeKit()
   const camera = new THREE.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, 0.1, 40)
   for (const part of missing) {
+    await breathe()
+    // the colours are read as they are now, so a look changed meanwhile must not be stored under the old one
+    if (document.documentElement.dataset.look !== look) break
     const built = model(T, kit, kindOf(part.id, part.category))
     stage.scene.add(built.group)
     camera.position.set(8, 6.5 + built.top / 2, 8)
