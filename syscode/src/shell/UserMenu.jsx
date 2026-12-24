@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { account } from '../account.js'
+import { useLook } from '../learn/useLook.js'
 import { Link } from '../Link.jsx'
+import { followSystem, toggleLook } from '../look.js'
 import { Icon } from './icons.jsx'
 
 // the visitor's own pages; the tab names are read by the profile page when it gets its tabs
@@ -14,8 +16,30 @@ const ITEMS = [
 // Why from the name, else the email: something must stand for the person
 const initials = ({ name, email }) => (name || email).split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 
+// Why mounted even while the menu is shut: with the bar's button gone, this is what follows the system look
+function LookItem({ done }) {
+  const dark = useLook() === 'dark'
+  // the attribute is watched above, so there is nothing more to tell
+  useEffect(() => followSystem(() => {}), [])
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      tabIndex={-1}
+      className="look"
+      onClick={() => {
+        done()
+        toggleLook()
+      }}
+    >
+      {dark ? 'Light mode' : 'Dark mode'}
+    </button>
+  )
+}
+
 // Why its own menu: keyboard users need arrows, Escape and focus back on the button, the same in every browser
-export function UserMenu() {
+// Why `look`: only the top bar of a phone puts the light or dark choice in here
+export function UserMenu({ look }) {
   // the item to focus when open, null when closed
   const [at, setAt] = useState(null)
   const button = useRef(null)
@@ -39,7 +63,7 @@ export function UserMenu() {
 
   // Why: the arrow, Home, End and Escape keys of the menu button pattern
   const keys = (event) => {
-    const count = ITEMS.length + actions.length
+    const count = ITEMS.length + (look ? 1 : 0) + actions.length
     const last = count - 1
     const next = {
       ArrowDown: open ? (at + 1) % count : 0,
@@ -79,6 +103,7 @@ export function UserMenu() {
             {label}
           </Link>
         ))}
+        {look && <LookItem done={close} />}
         {actions.map(([label, everywhere]) => (
           <button
             key={label}

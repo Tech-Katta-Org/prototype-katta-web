@@ -5,14 +5,16 @@ import { Icon } from '../shell/icons.jsx'
 const EDGE = 8
 
 // Why the browser's popover: Escape, outside click, focus order and focus return come with it
-export function Dropdown({ id, icon, name, on, label, groups }) {
-  const { button, pop } = usePlaced()
+// Why `sheet`: with little room the same box stands at the foot of the screen
+export function Dropdown({ id, icon, name, on, label, groups, sheet }) {
+  const { button, pop } = usePlaced(sheet)
   return (
     <>
       <button ref={button} type="button" className={on ? 'round on' : 'round'} popovertarget={id} aria-label={name} title={name}>
         <Icon name={icon} />
       </button>
-      <div ref={pop} id={id} className="drop" popover="auto" aria-label={label}>
+      <div ref={pop} id={id} className={sheet ? 'drop sheet' : 'drop'} popover="auto" aria-label={label}>
+        {sheet && <SheetHead id={id} name={name} />}
         {groups.map(({ legend, options, value, pick }) => (
           <fieldset key={legend}>
             <legend>{legend}</legend>
@@ -30,12 +32,48 @@ export function Dropdown({ id, icon, name, on, label, groups }) {
   )
 }
 
+// Why a name and a close button: a sheet covers its button, and a finger has no Escape key
+const SheetHead = ({ id, name }) => (
+  <header className="sheethead">
+    <h2>{name}</h2>
+    <button type="button" className="round" aria-label="Close" popovertarget={id} popovertargetaction="hide">
+      <Icon name="x" />
+    </button>
+  </header>
+)
+
+// Why: what has its own place beside the list on a laptop is one press away here. `children` gets `close`, for a choice that ends the visit
+// Why a word without an icon given: "Concepts" and "Companies" have no picture that everybody reads
+export function Sheet({ id, icon, name, title = name, on, children }) {
+  const { button, pop } = usePlaced(true)
+  // Why focus by hand: Safari does not focus what is tapped, so the browser may not give it back
+  const close = () => {
+    pop.current.hidePopover()
+    button.current.focus()
+  }
+  return (
+    <>
+      <button ref={button} type="button" className={`${icon ? 'round' : 'pill'}${on ? ' on' : ''}`} popovertarget={id} aria-label={name} title={name}>
+        {icon ? <Icon name={icon} /> : name}
+      </button>
+      <div ref={pop} id={id} className="drop sheet" popover="auto" aria-label={title}>
+        <SheetHead id={id} name={title} />
+        {children(close)}
+      </div>
+    </>
+  )
+}
+
 // Why shared: the top bar's Learn menu is the same kind of box and must be placed the same way
-export function usePlaced() {
+export function usePlaced(sheet) {
   const button = useRef(null)
   const pop = useRef(null)
   useEffect(() => {
     const box = pop.current
+    // once the page moves, or a box turns into a sheet or back, an open one would be in the wrong place
+    const shut = () => box.matches(':popover-open') && box.hidePopover()
+    // CSS places a sheet, and it stays through a scroll or a resize (the address bar of a phone resizes the window)
+    if (sheet) return shut
     // the popover sits in the top layer, so it is placed under its button by hand
     const place = (event) => {
       if (event.newState !== 'open') return
@@ -51,8 +89,6 @@ export function usePlaced() {
       box.style.left = `${EDGE}px`
       box.style.left = `${Math.max(EDGE, Math.min(wanted, innerWidth - box.offsetWidth - EDGE))}px`
     }
-    // once the page moves it would hang in the wrong place
-    const shut = () => box.matches(':popover-open') && box.hidePopover()
     box.addEventListener('beforetoggle', place)
     box.addEventListener('toggle', keepInside)
     addEventListener('scroll', shut, { passive: true })
@@ -62,7 +98,9 @@ export function usePlaced() {
       box.removeEventListener('toggle', keepInside)
       removeEventListener('scroll', shut)
       removeEventListener('resize', shut)
+      shut()
+      box.style.top = box.style.left = ''
     }
-  }, [])
+  }, [sheet])
   return { button, pop }
 }
