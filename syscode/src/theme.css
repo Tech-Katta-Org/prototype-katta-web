@@ -39,16 +39,14 @@ html[data-look=dark] {
   --accent: #D4282B; --accent-ink: #FFFFFF; --accent-line: #FF6B66;
   --pass: #4ADE80; --med: #F0A04B; --fail: #E58AC0; --fail-soft: #361F2E;
   --switch-on: #D4282B; --switch-off: #5A5A63; --knob: #FFFFFF; --btn-hover: brightness(1.3); --primary-hover: brightness(.85); --off-heat: #26262A; --heat3: #4ADE80;
-  --s-floor: #1A1B1F; --s-grid: #FFFFFF; --s-grid-op: .07; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .62; --s-dot: #FF6B66; --s-sel: #FF6B66; --s-ring: #E58AC0;
+  --s-floor: #0E0E10; --s-grid: #FFFFFF; --s-grid-op: .07; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .62; --s-dot: #FF6B66; --s-sel: #FF6B66; --s-ring: #E58AC0;
   --s-shadow: .5; --s-hemi: .95; --s-sun: 1; --s-ground: #202024; --s-sky: #FFFFFF;
   --pill-bg: #232327; --pill-ink: #F2F2F3; --pill-muted: #A8A8B0; --pill-line: #47474F; --s-leader: #8C8C95; --node-line: #74747D;
   --s-fail: #E58AC0; --s-fail-glow: #7A2A58; --bad-bg: #86195A; --bad-ink: #FFFFFF;
   --stripe: rgba(255,255,255,.045);
-  /* why: graphite and a lifted floor, not black on black: the owner found near-black parts hard to see here; the small pictures a step lighter again */
-  --m-body: #454952; --m-body2: #212329; --m-trim: #7C8190; --m-rim: #B4B9C6;
-  --pic-m-body: #535763; --pic-m-body2: #2A2C33; --pic-m-trim: #8F94A3; --pic-m-rim: #BCC1CE;
-  /* why: brighter than on white, so they stand out on the graphite */
-  --k-traffic: #FF5A52; --k-compute: #4A92FF; --k-security: #A583FF;
+  /* why: a step lighter than on white, and a rim light, so black never sinks into the dark floor; the small pictures a step lighter again */
+  --m-body: #27282C; --m-body2: #121315; --m-trim: #4B4D55; --m-rim: #696D78;
+  --pic-m-body: #383A40; --pic-m-body2: #1B1C1F; --pic-m-trim: #62656E; --pic-m-rim: #8A8F9C;
   --grid-2d: radial-gradient(#2E2E33 1px, transparent 1px); --grid-2d-size: 22px 22px;
 }
 
@@ -57,8 +55,6 @@ html[data-look] :is(.today, .solstage) {
   --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
   --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
   --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;
-  /* why: the same graphite as the dark canvas, as the strip is black in both looks */
-  --m-body: #454952; --m-body2: #212329; --m-trim: #7C8190; --m-rim: #B4B9C6;
-  /* why: brighter than on white, so they stand out on the graphite */
-  --k-traffic: #FF5A52; --k-compute: #4A92FF; --k-security: #A583FF;
+  /* why: the black strip is darker still than the dark canvas */
+  --m-body: #2A2B30; --m-body2: #141518; --m-trim: #51535C; --m-rim: #737884;
 }
