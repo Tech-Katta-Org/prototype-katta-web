@@ -4,6 +4,8 @@
 
 // The waits before each look at the HTML: a new release takes some seconds to reach every edge, so "still the old HTML" is asked again
 export const LOOK_AFTER_MS = [0, 1500, 3000, 5000]
+// The further waits, about 20 s in all, used only while the failed chunk itself still answers HTML: our HTML is current but the file has not reached the edge
+export const CHUNK_AFTER_MS = [...LOOK_AFTER_MS, 5000, 5500]
 // One automatic reload per minute, so a release that is broken or half spread can never loop
 export const RELOAD_GAP_MS = 60000
 // A save that hangs counts as failed: the reader must not wait on a skeleton for ever
@@ -20,8 +22,20 @@ export const entryOf = (html) => {
   return null
 }
 
-// running(): this page's entry script. fetchHtml(): the host's current HTML, rejects when there is no good answer. reload(): loads the page again.
-export const createReleaseGuard = ({ running, fetchHtml, online, storage, reload, wait, now }) => {
+// The failed module's URL, from Chrome's and Firefox's message. null for Safari (it names none), CSS failures and any other origin, which we never fetch.
+export const chunkOf = (error, origin) => {
+  const named = /dynamically imported module:\s*(\S+)/i.exec(error?.message || '')
+  if (!named) return null
+  try {
+    const url = new URL(named[1], origin)
+    return url.origin === origin ? url.href : null
+  } catch {
+    return null
+  }
+}
+
+// running(): this page's entry script. origin(): the page's own. fetchChunk(url): { status, type }, rejects on a network fault. fetchHtml(): the host's current HTML, rejects when there is no good answer. reload(): loads the page again.
+export const createReleaseGuard = ({ running, origin, fetchHtml, fetchChunk, online, storage, reload, wait, now }) => {
   // whoever holds unsaved work registers here; each resolves { unsaved }
   const savers = new Set()
   // error pages waiting to hear that the check is over
@@ -35,10 +49,25 @@ export const createReleaseGuard = ({ running, fetchHtml, online, storage, reload
     return Boolean(results) && results.every((r) => r.status === 'fulfilled' && !r.value?.unsaved)
   }
 
-  // True only when the host really serves another release. A network fault ends the looking at once, so offline behaves as it always did.
-  const released = async () => {
+  // What the host answers for the chunk now. Only HTML (the single-page fallback) is worth waiting for; a 5xx, a fault or anything else is not.
+  const chunkIs = async (url) => {
+    try {
+      const { status, type } = await fetchChunk(url)
+      if (status >= 500) return 'other'
+      if (/javascript/i.test(type)) return 'script'
+      return /text\/html/i.test(type) ? 'html' : 'other'
+    } catch {
+      return 'other'
+    }
+  }
+
+  // True when a reload would help: the host serves another release, or the failed file is there now (it has arrived, or the browser remembers
+  // the failed import). A network fault ends the looking at once, so offline behaves as it always did.
+  const worthReloading = async (chunk) => {
     const mine = running()
-    for (const ms of LOOK_AFTER_MS) {
+    for (const [look, ms] of CHUNK_AFTER_MS.entries()) {
+      // without a chunk answering HTML there is nothing to wait longer for than the release itself
+      if (!chunk && look >= LOOK_AFTER_MS.length) break
       if (ms) await wait(ms)
       if (!mine || !online()) return false
       let theirs
@@ -49,6 +78,10 @@ export const createReleaseGuard = ({ running, fetchHtml, online, storage, reload
       }
       if (!theirs) return false
       if (theirs !== mine) return true
+      if (!chunk) continue
+      const answer = await chunkIs(chunk)
+      if (answer === 'script') return true
+      if (answer !== 'html') return false
     }
     return false
   }
@@ -65,11 +98,11 @@ export const createReleaseGuard = ({ running, fetchHtml, online, storage, reload
     }
   }
 
-  const decide = async () => {
+  const decide = async (error) => {
     if (!online()) return 'stay'
     // Why saved now as well as before the reload: the error replaces the page that holds the work, and its saver is gone a moment later
     const first = flush()
-    if (!(await released())) return 'stay'
+    if (!(await worthReloading(chunkOf(error, origin())))) return 'stay'
     if (!(await first) || !(await flush())) return 'stay'
     if (reloadedLately()) return 'stay'
     reload()
@@ -82,8 +115,8 @@ export const createReleaseGuard = ({ running, fetchHtml, online, storage, reload
       return () => savers.delete(fn)
     },
     // one check however many chunks fail together
-    chunkFailed() {
-      checking ||= decide()
+    chunkFailed(error) {
+      checking ||= decide(error)
         .catch(() => 'stay')
         .then((result) => {
           // Why kept after 'reload': the page is going away, and the error page must not flash first
@@ -112,6 +145,13 @@ export const releaseGuard = createReleaseGuard({
     if (!res.ok) throw new Error(`HTML answered ${res.status}`)
     return res.text()
   },
+  origin: () => window.location.origin,
+  // no-store for the same reason; only the headers are read, so the body is dropped
+  fetchChunk: async (url) => {
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    void res.body?.cancel()
+    return { status: res.status, type: res.headers.get('content-type') || '' }
+  },
   online: () => navigator.onLine !== false,
   storage: () => window.sessionStorage,
   reload: () => window.location.reload(),
@@ -121,4 +161,4 @@ export const releaseGuard = createReleaseGuard({
 
 // Vite sends this for every failed dynamic import and its CSS. Why no preventDefault: the import must still fail, so a fallback (Monaco to the
 // plain editor) and the error page work as before; the check only runs beside them.
-export const watchReleases = (target = window) => target.addEventListener('vite:preloadError', () => void releaseGuard.chunkFailed())
+export const watchReleases = (target = window) => target.addEventListener('vite:preloadError', (event) => void releaseGuard.chunkFailed(event.payload))
