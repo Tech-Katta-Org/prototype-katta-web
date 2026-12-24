@@ -1,5 +1,5 @@
 // Why this file: what stays in this browser even with an account, under the user's id so two people on one computer never mix:
-// drawings and notes the server has not confirmed, the "offered once" flag, and the signal to this person's other tabs.
+// drawings, code and notes the server has not confirmed, the "offered once" flag, and the signal to this person's other tabs.
 import { BackendError } from './error.js'
 import { PREFIX, read, readText, remove, write, writeText } from './store.js'
 import { isObject } from './backup.js'
@@ -19,6 +19,10 @@ export function createGaps(userId) {
     unsaved: (slug) => read(`${at}pending.${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version >= 0 && isObject(v.doc), null),
     keep: (slug, doc, version) => write(`${at}pending.${slug}`, { doc, version }),
     drop: (slug) => remove(`${at}pending.${slug}`),
+    // code the server has not confirmed: { doc, version }, apart from drawings because each is saved and confirmed on its own
+    unsavedFiles: (slug) => read(`${at}pendingFiles.${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version >= 0 && isObject(v.doc), null),
+    keepFiles: (slug, doc, version) => write(`${at}pendingFiles.${slug}`, { doc, version }),
+    dropFiles: (slug) => remove(`${at}pendingFiles.${slug}`),
     offered: () => readText(`${at}offered`, () => true, null) !== null,
     setOffered: () => writeText(`${at}offered`, '1'),
     // Why only this user's keys: another tab's drawings must not reload this page's lists

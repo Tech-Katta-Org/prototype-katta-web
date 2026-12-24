@@ -12,10 +12,17 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const ALLOWED = [
   'canvas/doc.js', 'canvas/connect.js', 'canvas/assist.js', 'canvas/geometry.js', 'canvas/history.js', 'canvas/scene3d.js', 'problem/caps.js',
   'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js', 'judge2/hld/unitText.js',
+  // the LLD mode's state and rules (31-SYSCODE-PLAN.md section 12.2); renovate's screens and its API calls stay out
+  ...['model', 'templates', 'header', 'notes', 'paths', 'kinds', 'mainpy', 'gate', 'runner', 'send', 'sent', 'view', 'submit', 'useLld'].map((name) => `judge2/lld/${name}.js`),
+  'problem/files.js',
 ].map((file) => `@renovate/${file}`)
 
 // Why: every way a source file can pull in another one
 const SPECIFIERS = /(?:\bfrom\s*|\bimport\s*\(?\s*|@import\s+(?:url\()?|\bnew URL\(\s*)['"`]([^'"`]+)['"`]/g
+
+// Why stricter than SPECIFIERS: renovate's files hold Python text with `from x import y`, and fetch files by `new URL(name, address)` at run time.
+// Only statements, dynamic imports and `new URL(.., import.meta.url)`, which the build follows, pull code in
+const STATEMENTS = /^(?:import|export)\b(?:[^'"`;=()]*?\bfrom)?\s*'([^']+)'|\bimport\(\s*'([^']+)'|\bnew URL\(\s*'([^']+)',\s*import\.meta\.url/gm
 
 // Why a function of its own: the guard is tested on bad examples too, so it cannot pass by seeing nothing
 function problemWith(specifier, file) {
@@ -32,6 +39,29 @@ test('the guard rejects what it must', () => {
   for (const good of ['../router.js', './a.css', 'react', 'react-dom/client', '@renovate/canvas/doc.js']) assert.equal(problemWith(good, file), null, good)
   const sample = "import a from './a'\nimport 'b'\nimport('c')\nexport * from \"d\"\n@import url('e')\nnew URL('f', import.meta.url)"
   assert.deepEqual([...sample.matchAll(SPECIFIERS)].map((m) => m[1]), ['./a', 'b', 'c', 'd', 'e', 'f'])
+})
+
+// Why followed to the end: an allowed file that itself imports a screen or renovate's API client would bring it into syscode unseen.
+// vendor/ is skipped: it is generated from the API, and a worker's `new URL` is followed like any import
+test('nothing on the allow list pulls in interface code or renovate\'s API client', () => {
+  const renovate = join(root, '../frontend/src')
+  const seen = new Set()
+  const todo = ALLOWED.map((name) => join(renovate, name.slice('@renovate/'.length)))
+  while (todo.length) {
+    const file = todo.pop()
+    if (seen.has(file)) continue
+    seen.add(file)
+    const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1')
+    for (const match of code.matchAll(STATEMENTS)) {
+      const specifier = match[1] ?? match[2] ?? match[3]
+      if (specifier.startsWith('.') && !specifier.includes('/vendor/')) todo.push(resolve(dirname(file), specifier))
+      else if (!specifier.startsWith('.')) assert.ok(specifier in pkg.dependencies, `${relative(renovate, file)} imports ${specifier}`)
+    }
+  }
+  const bad = [...seen].map((file) => relative(renovate, file)).filter((file) => file.endsWith('.jsx') || file === 'api.js' || file.startsWith('pages'))
+  assert.deepEqual(bad, [])
+  // proves the walk goes past the list: the worker is reached only through useLld
+  assert.ok(seen.has(join(renovate, 'pyodideLoad.js')))
 })
 
 // Why: keeps the two sites apart except for the judged core

@@ -10,6 +10,11 @@ src/data/judge.js
 src/data/judge/
 src/data/solutions.js
 src/data/solutions/
+src/data/lld.js
+src/data/lld/
+src/data/lld-brief.js
+# Copied from the pyodide package by dev/lld.mjs
+public/pyodide/
 *.tmp
 *.build-*
 # Local settings are never committed

@@ -1,8 +1,9 @@
 // Why this file: Run judges in the browser, so the judge and each problem's public texts are made here from the pinned API, never copied into the repo
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { put } from './renovate.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // both git-ignored: rebuilt from the API, never edited
@@ -10,13 +11,6 @@ export const BUNDLE = join(root, 'src/data/judge.js')
 export const TEXTS = join(root, 'src/data/judge')
 // Why a fixed list by name: hidden tests sit in the same folder and must never be opened, so no file is found by listing
 export const PUBLIC_FILES = Object.freeze({ problemYaml: 'problem.yaml', hldYaml: 'hld/hld.yaml', visibleTestsYaml: 'hld/tests.visible.yaml' })
-
-// Why temporary then rename: tests run side by side, and none may import a half-written module
-function put(file, text) {
-  const tmp = `${file}.${process.pid}.tmp`
-  writeFileSync(tmp, text)
-  renameSync(tmp, file)
-}
 
 // Why its own lib build: the judge is CommonJS with its own `yaml`, and one ES module of it can be tested in Node and imported by the worker
 async function bundle(apiDir, out) {

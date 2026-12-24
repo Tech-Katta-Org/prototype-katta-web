@@ -11,6 +11,7 @@ const KINDS = [
   ['notes', 'Notes'],
   ['submissions', 'Submissions'],
   ['drawings', 'Drawings'],
+  ['code', 'Code'],
 ]
 
 // Why a link made on the spot: the browser saves a file only from a link with a download name
