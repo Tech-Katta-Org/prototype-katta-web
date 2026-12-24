@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { account } from '../account.js'
 import * as backend from '../backend/index.js'
 import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
@@ -20,7 +21,7 @@ function Editor({ slug, saved }) {
     if (next === null) return
     waiting.current = null
     backend.saveNote(slug, next).then(
-      () => setSaid('Saved'),
+      () => setSaid(account?.user ? 'Saved on this device' : 'Saved'),
       (error) => {
         // kept, so leaving the box tries again
         waiting.current ??= next

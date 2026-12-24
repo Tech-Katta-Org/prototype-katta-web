@@ -1,3 +1,4 @@
+import { account } from '../account.js'
 import { Link } from '../Link.jsx'
 import { href, navigate } from '../router.js'
 import { Icon, Mark } from '../shell/icons.jsx'
@@ -56,6 +57,7 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
         <Icon name="layout" />
       </button>
       <LookButton />
+      {account && <account.SignInButton />}
       <UserMenu />
     </header>
   )

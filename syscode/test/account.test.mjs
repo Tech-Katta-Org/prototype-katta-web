@@ -1,0 +1,202 @@
+// Why: remote.js must keep the seam's promises over real HTTP, and the rules of section "accounts" must hold without a browser
+import test, { after } from 'node:test'
+import assert from 'node:assert/strict'
+import { register } from 'node:module'
+import { watchOtherTabs } from '../src/account/tabs.js'
+import { apiAddress } from '../src/backend/address.js'
+import { createAuth } from '../src/backend/auth.js'
+import { choose } from '../src/backend/choose.js'
+import { createHttp } from '../src/backend/http.js'
+import * as seam from '../src/backend/index.js'
+import * as local from '../src/backend/local.js'
+import { createRemote } from '../src/backend/remote.js'
+import { uploadDrawings } from '../src/backend/upload.js'
+import { contract } from './contract.mjs'
+import { fakeApi } from './fake-api.mjs'
+import { fakeStorage, useStorage } from './fake-storage.mjs'
+
+// Why registered first: the editor imports renovate's files by the alias only Vite knows
+register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
+const { createEditor } = await import('../src/canvas/editor.js')
+
+const ORIGIN = 'https://prototype.katta.cc'
+let passes = true
+const api = await fakeApi({
+  origin: ORIGIN,
+  judge: async () => ({
+    result: { verdict: passes ? 'design_accepted' : 'design_error', verdictTitle: 'A verdict', testsVersion: 1, tests: [] },
+    brief: { title: 'A verdict', ran: 2, ok: passes ? 2 : 1, failed: [] },
+  }),
+})
+after(() => api.close())
+
+// Why: Node's fetch keeps no cookies and sends no Origin, and a browser does both
+const browser = (cookie) => (url, init) => fetch(url, { ...init, headers: { ...init.headers, cookie, origin: ORIGIN } })
+const connect = (cookie) => createHttp({ base: api.url, fetch: browser(cookie) })
+const storage = () => {
+  const fake = fakeStorage()
+  useStorage(() => fake)
+  return fake
+}
+const person = (id, request = connect(api.signIn(id))) => createRemote({ request, user: api.account(id).user })
+const doc = (n = 1) => ({ v: 1, nodes: Array.from({ length: n }, (_, i) => ({ id: `n${i + 1}`, component: 'client', pos: [0, 0, i] })), groups: [], edges: [] })
+
+// Why a stand-in object: the contract takes one implementation, and each test starts with a new account and browser
+let current
+const remote = new Proxy({}, { get: (_, name) => (...args) => current[name](...args) })
+contract('remote (fake API)', remote, () => {
+  api.reset()
+  storage()
+  passes = true
+  current = person('a')
+})
+
+test('the address is https, or http on this computer, and nothing else', () => {
+  assert.equal(apiAddress(undefined), '')
+  assert.equal(apiAddress('https://api.example.com/'), 'https://api.example.com')
+  assert.equal(apiAddress('http://localhost:3000'), 'http://localhost:3000')
+  for (const bad of ['http://api.example.com', 'api.example.com', 'https://api.example.com/v1', 'https://u:p@example.com', 'ftp://localhost', 'https://example.com?a=1']) assert.throws(() => apiAddress(bad), /VITE_API_URL/, bad)
+})
+
+test('two people on one computer never see each other’s marks, notes or unsaved drawings', async () => {
+  api.reset()
+  const fake = storage()
+  const [a, b] = [person('a'), person('b')]
+  await a.setMark('paste-bin', true)
+  await a.saveNote('paste-bin', 'mine')
+  api.state().limited = { times: 1, seconds: 3 }
+  await assert.rejects(a.saveCanvas('paste-bin', doc(), 0), { status: 429, retryAfter: 3 })
+  assert.deepEqual([await b.getMarks(), await b.getNote('paste-bin'), (await b.getWorkspace('paste-bin')).doc], [[], '', null])
+  assert.deepEqual([await local.getMarks(), await local.getNote('paste-bin')], [[], ''])
+  assert.ok([...fake.data.keys()].every((key) => key.startsWith('syscode.v1.u.a.')))
+  assert.ok(![...fake.data.values()].some((value) => /session-|@example/.test(value)), 'no token or account detail is stored')
+})
+
+test('upload adds only what the account does not have, waits out a 429 and reports failures', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  await account.putCanvas('paste-bin', doc(2), 0)
+  api.state().limited = { times: 1, seconds: 7 }
+  const waits = []
+  const out = await uploadDrawings({
+    drawings: [{ slug: 'paste-bin', doc: doc(3) }, { slug: 'url-shortener', doc: doc(3) }, { slug: 'ticket-booking', doc: { v: 9 } }],
+    remote: account,
+    sleep: async (seconds) => waits.push(seconds),
+  })
+  assert.deepEqual(out, { added: ['url-shortener'], skipped: ['paste-bin'], failed: ['ticket-booking'] })
+  assert.deepEqual(waits, [7])
+  assert.equal((await account.getWorkspace('paste-bin')).doc.nodes.length, 2)
+})
+
+// Why the editor too: the promise is about what the person sees, a save and then a conflict choice
+test('a 401 while saving keeps the drawing; after sign-in it is saved, or conflicts with a newer one', async () => {
+  api.reset()
+  storage()
+  const request = connect(api.signIn('a'))
+  let ended = 0
+  request.onEnd(() => ended++)
+  const account = person('a', request)
+  api.endSessions()
+  await assert.rejects(account.saveCanvas('paste-bin', doc(2), 0), { status: 401 })
+  const sent = api.state().requests.length
+  await assert.rejects(account.saveCanvas('paste-bin', doc(3), 0), { status: 401 })
+  assert.deepEqual([ended, api.state().requests.length], [1, sent], 'nothing personal is sent after the session ends')
+
+  const again = person('a')
+  const kept = await again.getWorkspace('paste-bin')
+  assert.deepEqual([kept.unsaved, kept.version, kept.doc.nodes.length], [true, 0, 3])
+  await again.putCanvas('paste-bin', doc(4), 0)
+  const workspace = await again.getWorkspace('paste-bin')
+  const catalog = (await import('../src/canvas/catalog.js')).catalog
+  const editor = createEditor({ workspace, catalog, callers: [{ id: 'app' }], save: (c, v) => again.saveCanvas('paste-bin', c, v), discard: () => again.dropUnsaved('paste-bin'), timers: { setTimeout: () => 1, clearTimeout: () => {} } })
+  assert.equal(editor.getState().status, 'unsaved')
+  await editor.flush()
+  assert.equal(editor.getState().status, 'conflict')
+  editor.takeTheirs()
+  assert.equal((await again.getWorkspace('paste-bin')).unsaved, undefined)
+})
+
+// Why last: it swaps the seam's source for the rest of this process
+test('signed out stays on the browser, a failed check is an error, signed in uses the API', async () => {
+  api.reset()
+  storage()
+  assert.equal((await choose(connect(''))).user, null)
+  assert.equal(seam.getMarks, local.getMarks)
+  assert.ok(seam.exportProgress)
+  await assert.rejects(choose(createHttp({ base: 'http://localhost:1' })), { status: 0 })
+  assert.equal(seam.getMarks, local.getMarks)
+  await choose(connect(api.signIn('a')))
+  assert.equal((await seam.getUser()).id, 'a')
+  assert.deepEqual([seam.HIDDEN_TESTS, seam.exportProgress, seam.importProgress], [true, undefined, undefined])
+})
+
+test('every sign-in answer is a status the dialog has words for', async () => {
+  api.reset()
+  const auth = createAuth(connect(''))
+  const { termsVersion } = await auth.config()
+  await assert.rejects(auth.signIn('good-a', 'old'), (e) => e.status === 400 && e.body.error === 'terms_required')
+  await assert.rejects(auth.signIn('bad', termsVersion), { status: 401 })
+  assert.equal((await auth.signIn('good-a', termsVersion)).user.id, 'a')
+})
+
+// Why: tabs share one cookie, so a tab left open must not save one person's drawing into another person's account
+test('a tab stops when another tab signs in as somebody else or signs out', () => {
+  const run = (mine, other) => {
+    let ended = false
+    const sent = []
+    const channel = watchOtherTabs(mine, () => (ended = true), { postMessage: (id) => sent.push(id) })
+    channel.onmessage({ data: other })
+    assert.deepEqual(sent, [mine])
+    return ended
+  }
+  assert.equal(run('a', 'b'), true)
+  assert.equal(run('a', null), true)
+  assert.equal(run('a', 'a'), false)
+  assert.equal(run(null, 'b'), false)
+})
+
+// Why: over a network a save takes time, and a page closed during it, or with a conflict open, must not lose the newest edits
+test('edits made during a save or a conflict are kept in the browser', async () => {
+  const { catalog } = await import('../src/canvas/catalog.js')
+  const kept = []
+  let answer
+  const editor = createEditor({
+    workspace: { doc: null, version: 0 },
+    catalog,
+    callers: [{ id: 'app' }],
+    save: () => new Promise((resolve, reject) => (answer = { resolve, reject })),
+    keep: (canvas, version) => kept.push({ canvas, version }),
+    timers: { setTimeout: () => 1, clearTimeout: () => {} },
+  })
+  const add = (x) => editor.commit((doc) => ({ doc: { ...doc, nodes: [...doc.nodes, { ...doc.nodes[0], id: `extra${x}`, x }] } }))
+  add(3)
+  const saving = editor.flush()
+  assert.equal(kept.length, 0)
+  add(6)
+  editor.flush()
+  assert.equal(kept.length, 1)
+  answer.reject(Object.assign(new Error(), { status: 409, body: { doc: null, version: 5 } }))
+  await saving
+  add(9)
+  editor.flush()
+  assert.equal(kept.length, 2)
+  assert.ok(kept[1].canvas.nodes.length > kept[0].canvas.nodes.length)
+})
+
+// Why: the server confirms the older drawing, and that must not remove the newer copy
+test('a finished save drops only the copy it saved', async () => {
+  let finish
+  const request = Object.assign(async (method) => (method === 'PUT' ? new Promise((done) => (finish = done)) : {}), {})
+  const remote = createRemote({ request, user: { id: 'keeper' } })
+  const [first, second] = [{ nodes: [1] }, { nodes: [1, 2] }]
+  const saving = remote.saveCanvas('paste-bin', first, 0)
+  remote.keepUnsaved('paste-bin', second, 0)
+  finish({ canvas: { doc: first, version: 1 } })
+  await saving
+  const back = createRemote({ request: async () => ({ workspace: { canvas: { doc: first, version: 1 } } }), user: { id: 'keeper' } })
+  assert.deepEqual((await back.getWorkspace('paste-bin')).doc, second)
+  const again = createRemote({ request: async () => ({ canvas: { doc: second, version: 2 } }), user: { id: 'keeper' } })
+  await again.saveCanvas('paste-bin', second, 1)
+  assert.equal((await back.getWorkspace('paste-bin')).unsaved, undefined)
+})

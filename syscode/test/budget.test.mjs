@@ -14,6 +14,8 @@ const LIMIT = 150 * 1024
 test('the build has the hosted layout and a small first view', async (t) => {
   const dist = mkdtempSync(join(tmpdir(), 'syscode-build-'))
   t.after(() => rmSync(dist, { recursive: true, force: true }))
+  // Why removed: this is the build as it ships today, without an API
+  delete process.env.VITE_API_URL
   const out = await buildSite(dist)
 
   // Why: deep links are answered from the root copy, and headers only work from the root
@@ -29,6 +31,9 @@ test('the build has the hosted layout and a small first view', async (t) => {
   assert.ok(secret.length > 50, `${secret.length} hidden texts found`)
   const shipped = readdirSync(dist, { recursive: true }).filter((file) => /\.(js|html|css|json)$/.test(file)).map((file) => readFileSync(join(dist, file), 'utf8')).join('\n')
   assert.deepEqual(secret.filter((text) => shipped.includes(text)), [])
+
+  // Why: without VITE_API_URL nothing may know an API or Google
+  for (const address of ['accounts.google.com', '/v1/auth', '/v1/me', 'renovate-api']) assert.ok(!shipped.includes(address), address)
 
   // Why the walk: the first view is the entry and everything it imports statically; later chunks do not count
   const manifest = JSON.parse(readFileSync(join(out, '.vite', 'manifest.json'), 'utf8'))

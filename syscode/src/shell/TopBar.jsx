@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { account } from '../account.js'
 import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import { followSystem, toggleLook } from '../look.js'
@@ -56,6 +57,7 @@ export function TopBar({ page }) {
         <div className="grow" />
         <Streak />
         <LookButton />
+        {account && <account.SignInButton />}
         <UserMenu />
       </div>
     </header>

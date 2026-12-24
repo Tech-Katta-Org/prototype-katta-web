@@ -1,12 +1,15 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
+import { apiAddress } from './src/backend/address.js'
 import { BASE } from './src/base.js'
 
 // Why a function: the config, the build script and its tests need the same absolute paths from any working directory
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url))
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // Why defined even when empty: the build can then drop all account code, and a bad address stops the build
+  define: { 'import.meta.env.VITE_API_URL': JSON.stringify(apiAddress(loadEnv(mode, path('.'), 'VITE_').VITE_API_URL)) },
   // the site is served under prototype.katta.cc/p/syscode/, so assets and the router share this one value
   base: BASE,
   plugins: [react()],
@@ -18,4 +21,4 @@ export default defineConfig({
   build: { outDir: `dist${BASE.replace(/\/$/, '')}`, emptyOutDir: true, manifest: true },
   // the dev server refuses files outside the project unless they are named, and the reused files live in ../frontend/src
   server: { fs: { allow: [path('.'), path('../frontend/src')] } },
-})
+}))

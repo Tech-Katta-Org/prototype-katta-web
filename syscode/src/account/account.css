@@ -1,0 +1,18 @@
+/* why: the same surface and scrim as the problem list, in the middle of the screen */
+dialog.account { margin: auto; width: 400px; max-width: calc(100% - 32px); padding: 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink) }
+dialog.account::backdrop { background: var(--scrim) }
+dialog.account h2 { margin: 0 0 8px }
+dialog.account label { display: flex; gap: 8px; align-items: flex-start }
+dialog.account a { text-decoration: underline }
+dialog.account .google { min-height: 48px; display: grid; align-content: center; margin-top: 16px }
+dialog.account .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px }
+dialog.account progress { width: 100% }
+.signin { white-space: nowrap; padding: 0 12px }
+/* why fixed: it must show over the workspace too, without moving the drawing */
+.warn.ended { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 30; display: flex; gap: 8px; align-items: center; border-radius: var(--r) }
+/* why: the account's part of the user menu */
+.menu .me { padding: 8px 12px; overflow-wrap: anywhere; border-bottom: 1px solid var(--line) }
+.menu .me span { display: block; color: var(--muted) }
+.menu button { min-height: var(--ctl); padding: 0 12px; border: 0; border-radius: var(--r); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.menu button:hover, .menu button:focus-visible { background: var(--line) }
+.initials { font-weight: 600; font-size: 13px }

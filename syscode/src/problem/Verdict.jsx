@@ -7,7 +7,9 @@ import { Numbers } from './Numbers.jsx'
 import { nextProblem, partsOf } from './results.js'
 
 // Why a word with every state: tone is never carried by colour alone
-const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: HIDDEN_TESTS ? 'Runs on Submit' : 'not tested' }
+const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: 'not tested' }
+// Why asked at each use: the source is chosen after this file is read
+const stageWord = (state) => (state === 'later' && HIDDEN_TESTS ? 'Runs on Submit' : STAGE_WORDS[state])
 const TEST_WORDS = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' }
 const ICONS = { pass: 'check', fail: 'x' }
 
@@ -94,7 +96,7 @@ export function Verdict({ problem, judging, onShow }) {
         {groupByStage(result).map(({ id, title }) => (
           <li key={id} className={states.get(id)}>
             <b>{title}</b>
-            <span>{STAGE_WORDS[states.get(id)]}</span>
+            <span>{stageWord(states.get(id))}</span>
           </li>
         ))}
       </ol>

@@ -22,20 +22,21 @@ const exists = (doc, ref) =>
       : doc.edges.some((e) => arrowRef(e.from, e.to).id === ref.id))
 const same = (a, b) => a?.kind === b?.kind && a?.id === b?.id
 
-// `save(canvas, version)` is the backend's saveCanvas for this problem; `timers` lets a test run time itself
-export function createEditor({ workspace, catalog, callers, save, timers = globalThis }) {
+// `save(canvas, version)` is the backend's saveCanvas for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself
+export function createEditor({ workspace, catalog, callers, save, keep, discard, timers = globalThis }) {
   let history = emptyHistory()
   let version = workspace.version
   // the key of the last commit: commits with the same key are one undo step
   let merging = null
-  let dirty = false
+  // `unsaved`: the drawing is a copy this browser kept and the server has not confirmed
+  let dirty = Boolean(workspace.unsaved)
   let saving = false
   // the newer copy from a 409, until the reader chooses
   let theirs = null
   let timer = null
   const listeners = new Set()
   // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
-  let state = { doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: 'saved', canUndo: false, canRedo: false }
+  let state = { doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -52,7 +53,9 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
   // Why one save at a time: each needs the version the one before it answered with
   async function flush() {
     timers.clearTimeout(timer)
-    if (!dirty || saving || theirs) return
+    if (!dirty) return
+    // Why: a slow save or an open conflict can outlast the page, and the newest edits must not go with it
+    if (saving || theirs) return void keep?.(toSaveable(state.doc, catalog), version)
     dirty = false
     saving = true
     let failed = false
@@ -134,6 +137,8 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
   }
   const unmark = () => Object.keys(state.marks).length && emit({ marks: {} })
 
+  if (dirty) schedule()
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -161,6 +166,8 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
       version = theirs.version
       theirs = null
       dirty = false
+      // the reader gave up this browser's copy
+      discard?.()
       history = emptyHistory()
       emit({ doc, selected: null, connecting: null })
     },

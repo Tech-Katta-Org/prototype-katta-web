@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { account } from '../account.js'
 import * as backend from '../backend/index.js'
 import { localDate } from '../dates.js'
 import { Link } from '../Link.jsx'
@@ -125,12 +126,12 @@ export function Profile() {
   return (
     <div className="profile">
       <div className="who">
-        {/* Why "You": there is no sign-in yet, and no invented person */}
+        {/* Why "You" when signed out: no invented person */}
         <div className="id">
           <span className="face">
             <Icon name="person" />
           </span>
-          <h1>You</h1>
+          <h1>{account?.user?.name || 'You'}</h1>
         </div>
         <dl className="facts">
           {[
@@ -166,6 +167,7 @@ export function Profile() {
             )}
           </section>
         )}
+        {account?.user && <p className="quiet">Revise later and notes are saved on this device.</p>}
         <Backup />
       </div>
       <div className="pmain">
