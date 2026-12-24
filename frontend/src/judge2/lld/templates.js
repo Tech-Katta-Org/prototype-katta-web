@@ -79,18 +79,41 @@ const docstring = (e, refuse = (x) => `fail(${x.status}, "${x.code}")`) => {
   return [`    """${inDocstring(lines[0])}`, ...lines.slice(1).map((l) => (l ? `    ${inDocstring(l)}` : '')), '    """']
 }
 
+// Why: a field of the description may be called `from`, which no parameter or class field can be; such a file would not compile. Why ASCII only: the
+// description's names are, and reading any other one by its text works too
+const PY_WORDS = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '))
+const isName = (n) => /^[A-Za-z_]\w*$/.test(n) && !PY_WORDS.has(n)
+const why = (n) => (PY_WORDS.has(n) ? `"${n}" is a word of Python` : `"${n}" is not a name Python allows`)
+
+// The fields of an object body that a class cannot declare
+const unnameable = (e) => (e.request?.body?.type === 'object' ? Object.keys(e.request.body.fields || {}).filter((n) => !isName(n)) : [])
+// Path and query values that cannot be parameters: [{ name, where (the request's attribute), optional }]
+const fromRequest = (e) => [['path_params', e.request?.path_params], ['query_params', e.request?.query]].flatMap(
+  ([where, all]) => Object.entries(all || {}).filter(([n]) => !isName(n)).map(([name, s]) => ({ name, where, optional: Boolean(s?.optional) })),
+)
+
 // One empty route handler, with the parameters main.py will have checked. Why `pass`: an empty handler is "not written", never a wrong answer
 const route = (e) => {
   const request = e.request || {}
-  const params = Object.entries(request.path_params || {}).map(([n, s]) => typed(n, s))
-  const body = request.body?.type === 'object' ? modelName(e) : request.body ? 'dict' : null
+  const named = ([n]) => isName(n)
+  const params = Object.entries(request.path_params || {}).filter(named).map(([n, s]) => typed(n, s))
+  // Why a plain dict then: the class cannot declare the field
+  const odd = unnameable(e)
+  const body = request.body?.type === 'object' && !odd.length ? modelName(e) : request.body ? 'dict' : null
   if (body) params.push(`body: ${body}`)
+  const asked = fromRequest(e)
   // Why query values last: a parameter with a default may not stand before one without
-  const query = Object.entries(request.query || {}).map(([n, s]) => typed(n, s))
+  const query = [...(asked.length ? ['request: Request'] : []), ...Object.entries(request.query || {}).filter(named).map(([n, s]) => typed(n, s))]
   query.sort((a, b) => Number(a.includes('=')) - Number(b.includes('=')))
   params.push(...query)
   const status = e.response?.status && e.response.status !== 200 ? `, status_code=${e.response.status}` : ''
+  // Why said in the file: the reader sees a value of the description that is missing from the signature, and must learn where it is
+  const notes = [
+    ...odd.map((n) => `# ${why(n)}, so the body comes as a dict: read it as body[${JSON.stringify(n)}].`),
+    ...asked.map((x) => `# ${why(x.name)}, so it is no parameter: read it as request.${x.where}${x.optional ? `.get(${JSON.stringify(x.name)})` : `[${JSON.stringify(x.name)}]`}.`),
+  ]
   return [
+    ...notes,
     `@router.${e.method.toLowerCase()}("${e.path}"${status})`,
     `def ${handlerName(e)}(${params.join(', ')})${e.response?.body?.type === 'object' ? ' -> dict' : ''}:`,
     ...docstring(e),
@@ -101,7 +124,7 @@ const route = (e) => {
 // The body as a class, checked before the handler runs. Why only for object bodies: other bodies arrive as a plain dict
 const bodyModel = (e) => {
   const body = e.request?.body
-  if (body?.type !== 'object' || !body.fields) return null
+  if (body?.type !== 'object' || !body.fields || unnameable(e).length) return null
   const fields = Object.entries(body.fields).sort(([, a], [, b]) => Number(Boolean(a.optional)) - Number(Boolean(b.optional)))
   return [`# The body of ${e.method} ${e.path}, checked before your code runs.`, `class ${modelName(e)}(BaseModel):`, ...fields.map(([n, s]) => `    ${typed(n, s)}`)].join('\n')
 }
@@ -112,7 +135,7 @@ const server = ({ stem, outgoing, serves, problem, cloud }) => {
   const models = endpoints.map(bodyModel).filter(Boolean)
   const head = [
     `# ${stem}.py: the handlers this server runs. Copies are set on the canvas.`,
-    ...imports(made, ['APIRouter', ...(models.length ? ['BaseModel'] : []), 'HTTPException']),
+    ...imports(made, ['APIRouter', ...(models.length ? ['BaseModel'] : []), 'HTTPException', ...(endpoints.some((e) => fromRequest(e).length) ? ['Request'] : [])]),
     '',
     'router = APIRouter()',
     ...made.map((c) => c.line),

@@ -9,7 +9,7 @@ import { bundleJudge } from '../../dev/judge-bundle.mjs'
 import { buildCatalog } from '../../src/canvas/catalog.js'
 import { headerOf, limitLine } from '../../src/judge2/lld/header.js'
 import { BLOCKS, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
-import { addNotes, completionsFrom, missingNotes, notesEnd, startingFile, untouched, withoutNotes } from '../../src/judge2/lld/notes.js'
+import { addNotes, completionsFrom, joinNotes, missingNotes, notesEnd, startingFile, untouched, withNaming, withoutNotes } from '../../src/judge2/lld/notes.js'
 import { hashText } from '../../src/judge2/lld/paths.js'
 import { contextBefore } from '../../src/problem/monacoBits.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
@@ -311,4 +311,21 @@ test('notesEnd is the last line of the note a file starts with, and 0 for a file
   assert.equal(notesEnd('x = 1\n#region Notes\n#endregion\n'), 0)
   assert.equal(notesEnd('#region Notes: cut\nx = 1\n'), 0)
   assert.equal(notesEnd(''), 0)
+})
+
+// Why (third first-user test): `kv(name)` is refused at Run and the rule was told only then; and five parts gave five buttons over the editor
+test('the notes say a part is named in text, once for each kind of client, and several notes are added as one', () => {
+  const block = (stem, call) => [`${stem}: key-value table`, `  ${stem} = ${call}("${stem}")`]
+  const note = withNaming({ lines: [...block('a', 'kv'), '', ...block('b', 'kv'), '', 'd: document collection', '  d = docs("d")["d"]', 's3: S3 bucket', '  s3 = boto3.client("s3")'], parts: { b: block('b', 'kv') } })
+  const said = note.lines.filter((l) => l.includes('as text'))
+  assert.deepEqual(said, [
+    '  Keep the name as text, kv("a"), never a variable. A class of your own gets the client passed in: MyClass(kv("a")).',
+    '  Keep the name as text, docs("d")["d"], never a variable. A class of your own gets the client passed in: MyClass(docs("d")["d"]).',
+  ])
+  assert.match(note.parts.b[2], /MyClass\(kv\("b"\)\)/)
+  const offers = [{ stem: 'a', lines: block('a', 'kv') }, { stem: 'b', lines: block('b', 'kv') }]
+  const added = addNotes('mine = 1\n', joinNotes(offers), 'lld/n2/web.py', offers.map((o) => o.stem))
+  assert.match(added, /^#region Notes: how to call a, b\./)
+  assert.deepEqual(missingNotes(added, Object.fromEntries(offers.map((o) => [o.stem, o.lines]))), [])
+  assert.ok(added.endsWith('mine = 1\n'))
 })
