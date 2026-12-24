@@ -1,0 +1,140 @@
+// Why this store, free of React: one owner of the reader's code and its saving, tested in Node. It makes the same promises as canvas/editor.js
+import { checkFiles, emptyFiles, filesDiffer, normaliseFiles } from '@renovate/problem/files.js'
+import { saveProblem } from '@renovate/judge2/lld/model.js'
+
+// the same wait as the drawing's: long enough that typing is not a save per key, short enough that little is lost
+export const SAVE_AFTER_MS = 600
+
+// Why in words before the server refuses: the reader can then act while the text is still in front of them
+export const limitOf = (files) => saveProblem(files) ?? checkFiles(files)
+
+// `save(doc, version)` is the backend's saveFiles for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself
+export function createFiles({ workspace, save, keep, discard, timers = globalThis }) {
+  let files = workspace.doc ? normaliseFiles(workspace.doc) : emptyFiles()
+  // what the server last confirmed, so a file can say it is not saved; a copy kept by this browser has no confirmed text
+  let saved = workspace.unsaved ? emptyFiles() : files
+  let version = workspace.version
+  let dirty = Boolean(workspace.unsaved)
+  let saving = false
+  // the newer copy from a 409, until the reader chooses
+  let theirs = null
+  // why the last save failed, in the backend's words
+  let reason = ''
+  // the last failed save as it was thrown, for a caller that must know (saveNow)
+  let failure = null
+  let timer = null
+  let state
+  const listeners = new Set()
+
+  // Why a new object per change: React compares snapshots by identity
+  function emit() {
+    const status = theirs ? 'conflict' : saving ? 'saving' : dirty ? 'unsaved' : 'saved'
+    state = { files, saved, status, reason, limit: limitOf(files), differ: theirs ? filesDiffer(files, theirs.doc ?? emptyFiles()) : [] }
+    listeners.forEach((listener) => listener())
+  }
+  emit()
+
+  const schedule = () => {
+    timers.clearTimeout(timer)
+    timer = timers.setTimeout(flush, SAVE_AFTER_MS)
+  }
+
+  // Why one save at a time: each needs the version the one before it answered with
+  async function flush() {
+    timers.clearTimeout(timer)
+    if (!dirty) return
+    // Why: a slow save or an open conflict can outlast the page, and the newest text must not go with it
+    if (saving || theirs) return void keep?.(files, version)
+    const sent = files
+    dirty = false
+    saving = true
+    let failed = false
+    try {
+      // the call happens before the first await, so a page that is closing still writes
+      const answer = save(sent, version)
+      emit()
+      version = (await answer).version
+      saved = sent
+      reason = ''
+      failure = null
+    } catch (error) {
+      failure = error
+      failed = true
+      dirty = true
+      if (error?.status === 409 && error.body) theirs = error.body
+      else reason = error?.message || 'Your code could not be saved.'
+      // Why here too: the server did not take it, so the browser must
+      keep?.(files, version)
+    }
+    saving = false
+    emit()
+    // a failed save waits for the next edit, so a full storage or a dead server is not hammered
+    if (dirty && !failed) schedule()
+  }
+
+  // Why the same shape as React's setter: renovate's useLld writes new and followed files through it, and answers the same object when nothing changed
+  function setFiles(update) {
+    const next = update(files)
+    if (next === files) return
+    files = next
+    dirty = true
+    emit()
+    schedule()
+  }
+
+  // resolves when no save is out. Why: saveNow must wait for one that started before it was called
+  const quiet = () =>
+    new Promise((done) => {
+      const check = () => {
+        if (saving) return
+        listeners.delete(check)
+        done()
+      }
+      listeners.add(check)
+      check()
+    })
+
+  // Why apart from flush, which never rejects: Submit must not judge text that nobody took, so this throws what stopped the save
+  async function saveNow() {
+    await quiet()
+    // the first pass retries a save that failed; text typed during a save goes in the next
+    do {
+      await flush()
+      await quiet()
+    } while (dirty && !theirs && !failure)
+    if (theirs) throw Object.assign(new Error('conflict'), { status: 409 })
+    if (dirty) throw failure
+  }
+
+  if (dirty) schedule()
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    setFiles,
+    flush,
+    saveNow,
+    takeTheirs() {
+      if (!theirs) return
+      files = saved = theirs.doc ? normaliseFiles(theirs.doc) : emptyFiles()
+      version = theirs.version
+      theirs = null
+      dirty = false
+      reason = ''
+      failure = null
+      // the reader gave up this browser's copy
+      discard?.()
+      emit()
+    },
+    keepMine() {
+      if (!theirs) return
+      version = theirs.version
+      theirs = null
+      dirty = true
+      return flush()
+    },
+  }
+}

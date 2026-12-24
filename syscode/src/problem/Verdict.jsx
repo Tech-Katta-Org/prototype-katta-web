@@ -4,7 +4,7 @@ import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { Numbers } from './Numbers.jsx'
-import { nextProblem, partsOf } from './results.js'
+import { nextProblem, partsOf, passedText } from './results.js'
 
 // Why a word with every state: tone is never carried by colour alone
 const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: 'not tested' }
@@ -68,7 +68,8 @@ function Next({ problem }) {
   )
 }
 
-export function Verdict({ problem, judging, onShow }) {
+// `onLld` is set only when LLD is open to the reader
+export function Verdict({ problem, judging, onShow, onLld }) {
   const { result, kind, saved } = judging.outcome
   const submitted = kind === 'submit'
   const accepted = submitted && result.verdict === 'design_accepted'
@@ -89,7 +90,13 @@ export function Verdict({ problem, judging, onShow }) {
         <h2>{accepted ? 'Accepted' : result.verdictTitle}</h2>
         <span className="quiet">{accepted ? '' : count}</span>
       </div>
-      {accepted && <p>{HIDDEN_TESTS ? 'Passed all tests.' : 'Passed all visible tests. Hidden tests come with sign-in.'}</p>}
+      {accepted && <p>{passedText(HIDDEN_TESTS)}</p>}
+      {/* not for a drawing changed since: the gate would turn the reader back */}
+      {accepted && onLld && !judging.stale && (
+        <button type="button" className="btn golld" onClick={onLld}>
+          Go to LLD
+        </button>
+      )}
       {accepted && <Next problem={problem} />}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
       <ol className="strip" aria-label="Stages">

@@ -49,7 +49,7 @@ export function Hero({ doc = NEUTRAL, still }) {
   )
 }
 
-// Why a black stage in both looks: it is the site's signature (theme.css)
+// a white sheet in the light look, a black stage in the dark one (theme.css)
 export function TodayStrip({ problem, day }) {
   const level = problem.difficulty[0].toUpperCase() + problem.difficulty.slice(1)
   // short when the page is folded, so the list starts high; a phone leaves the drawing out, and three.js with it

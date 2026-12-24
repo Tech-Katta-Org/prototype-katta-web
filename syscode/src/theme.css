@@ -20,6 +20,7 @@ html[data-look=light] {
   --accent: #D4282B; --accent-ink: #FFFFFF; --accent-line: #D4282B;
   /* why: hard and failed are a deep plum, so red never has to mean "wrong" */
   --pass: #17794A; --med: #8F4A00; --fail: #86195A; --fail-soft: #F7E6F0;
+  --active-line: #F3F3F5; --syn-keyword: #B3262A; --syn-string: #17794A; --syn-number: #8F4A00; --syn-function: #1F5FBF; --syn-type: #6D3FB5; --syn-comment: #62626B;
   --switch-on: #141416; --switch-off: #86868F; --knob: #FFFFFF; --btn-hover: brightness(.95); --primary-hover: brightness(1.8); --off-heat: #ECECEF; --heat3: #17794A;
   --s-floor: #F5F5F7; --s-grid: #2C2C34; --s-grid-op: .07; --s-major: #2C2C34; --s-major-op: 0; --s-path: #26262C; --s-path-op: .72; --s-dot: #D4282B; --s-sel: #D4282B; --s-ring: #86195A;
   --s-shadow: .14; --s-hemi: 1.05; --s-sun: 1.15; --s-ground: #E9E9EC; --s-sky: #FFFFFF;
@@ -38,6 +39,7 @@ html[data-look=dark] {
   --ink: #F2F2F3; --muted: #A8A8B0; --btn-bg: #FFFFFF; --btn-ink: #0B0B0C; --focus: #F2F2F3;
   --accent: #D4282B; --accent-ink: #FFFFFF; --accent-line: #FF6B66;
   --pass: #4ADE80; --med: #F0A04B; --fail: #E58AC0; --fail-soft: #361F2E;
+  --active-line: #222226; --syn-keyword: #FF8A85; --syn-string: #7EE2A8; --syn-number: #F0B070; --syn-function: #8CC4FF; --syn-type: #D3B0FF; --syn-comment: #9A9AA3;
   --switch-on: #D4282B; --switch-off: #5A5A63; --knob: #FFFFFF; --btn-hover: brightness(1.3); --primary-hover: brightness(.85); --off-heat: #26262A; --heat3: #4ADE80;
   --s-floor: #0E0E10; --s-grid: #FFFFFF; --s-grid-op: .07; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .62; --s-dot: #FF6B66; --s-sel: #FF6B66; --s-ring: #E58AC0;
   --s-shadow: .5; --s-hemi: .95; --s-sun: 1; --s-ground: #202024; --s-sky: #FFFFFF;
@@ -50,9 +52,11 @@ html[data-look=dark] {
   --grid-2d: radial-gradient(#2E2E33 1px, transparent 1px); --grid-2d-size: 22px 22px;
 }
 
-/* why: today's strip is our signature, so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
-html[data-look] .today {
-  --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
+/* why: a black banner did not suit the light page, so there it is a white sheet; its floor is as white, so the drawing has no edge */
+html[data-look=light] .today { --stage: var(--panel); --stage-ink: var(--ink); --stage-muted: var(--muted); --s-floor: #FFFFFF }
+/* why: in the dark look the banner is a black stage; the 3D scene reads these tokens from the strip itself */
+html[data-look=dark] .today {
+  --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --focus: #FFFFFF;
   --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
   --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;
   /* why: the black strip is darker still than the dark canvas */

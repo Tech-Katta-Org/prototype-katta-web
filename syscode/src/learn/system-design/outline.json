@@ -7,23 +7,28 @@
       "lessons": [
         {
           "slug": "one-request",
-          "title": "One request, two jobs"
+          "title": "One request, two jobs",
+          "idea": "The server does the work, the database remembers."
         },
         {
           "slug": "how-busy",
-          "title": "How much can one server do?"
+          "title": "How much can one server do?",
+          "idea": "Busy is what arrives, divided by what fits in a second."
         },
         {
           "slug": "almost-full",
-          "title": "Why a nearly full server is slow"
+          "title": "Why a nearly full server is slow",
+          "idea": "Waiting explodes before a server is 100 % busy."
         },
         {
           "slug": "one-address",
-          "title": "One address for three servers"
+          "title": "One address for three servers",
+          "idea": "A load balancer shares the work."
         },
         {
           "slug": "one-spare",
-          "title": "Lose one and stay open"
+          "title": "Lose one and stay open",
+          "idea": "Plan for the peak with one part gone."
         }
       ]
     },

@@ -1,4 +1,5 @@
 import { account } from '../account.js'
+import { Leaving } from './Leaving.jsx'
 import { SignIn } from './SignIn.jsx'
 import { Upload } from './Upload.jsx'
 import { session, useSession } from './session.js'
@@ -16,10 +17,11 @@ export function SignInButton() {
 
 // Why in one place above every page: these must show on the problem page too
 export function Overlays() {
-  const { ended, signingIn, failed } = useSession()
+  const { ended, signingIn, failed, leaving, left } = useSession()
   return (
     <>
-      {(ended || failed) && (
+      {/* Why not while leaving: the reader asked to go, so "sign in to go on saving" would be wrong */}
+      {!leaving && (ended || failed) && (
         <p className="warn ended" role="alert">
           {failed ?? 'You are signed out. Sign in to go on saving.'}
           {ended && (
@@ -31,6 +33,7 @@ export function Overlays() {
       )}
       {signingIn && <SignIn onClose={() => session.set({ signingIn: false })} />}
       {account.user && !ended && <Upload />}
+      {left && <Leaving left={left} />}
     </>
   )
 }

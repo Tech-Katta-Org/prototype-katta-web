@@ -324,7 +324,8 @@ main:focus {
   margin: 0 0 8px;
 }
 
-.warn {
+/* why on a paragraph: a verdict of an unfinished result is also "warn", and must stay in its panel */
+p.warn {
   padding: 4px 16px;
   text-align: center;
   font-size: 12px;
@@ -497,7 +498,8 @@ main:focus {
   overflow: hidden;
   background: var(--stage, var(--chip));
   color: var(--stage-ink);
-  border: 1px solid var(--stage-line, var(--line));
+  /* why: the owner's mark of a banner, in both looks; the token is the red that reads as a thin line on each */
+  border: 2px dashed var(--accent-line);
   border-radius: var(--r);
 }
 

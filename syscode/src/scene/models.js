@@ -6,7 +6,7 @@ import { sculptor } from './solid.js'
 // Why red is turned down here: the lamps and the glow lift every colour, and a lifted red would outshine the "Solve it" button
 const LIT = { traffic: 0.8 }
 
-// Why from the tokens: the look, and the black strip, change the body and the colour together.
+// Why from the tokens: the look, and the banner, change the body and the colour together.
 // body, inset, trim and face are the black material; every tone starting with `light` is the part's one colour
 function tonesOf(T, colour) {
   const c = (name) => new THREE.Color(T(name))

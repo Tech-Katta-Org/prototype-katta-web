@@ -4,10 +4,11 @@ import * as backend from '../backend/index.js'
 import { LessonBoard } from '../learn/LessonBoard.jsx'
 import { LessonCheck } from '../learn/LessonCheck.jsx'
 import { LessonStage } from '../learn/LessonStage.jsx'
-import { TRACK, loadLesson, neighbours, placeOf } from '../learn/system-design/lessons.js'
+import { TRACK, loadLesson, neighbours, outline, placeOf } from '../learn/system-design/lessons.js'
 import { trackOf } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
 import { Rich } from '../problem/Rich.jsx'
+import { Icon } from '../shell/icons.jsx'
 import { useLoad } from '../useLoad.js'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { Draft, lessonPath, trackPath } from './Track.jsx'
@@ -41,7 +42,11 @@ function Steps({ lesson, first, onStep }) {
     return () => removeEventListener('keydown', keys)
   })
   return (
-    <section className="lsteps" aria-label="Steps" ref={section}>
+    <section className="lsteps" aria-labelledby="steps-h" ref={section}>
+      {/* unseen: the first words say it, but the rail and a screen reader need a heading to go to */}
+      <h2 id="steps-h" className="sr">
+        Steps
+      </h2>
       <LessonStage doc={lesson.drawings[step.draw]} notes={step.notes ?? NONE} bad={step.bad ?? NO_IDS} />
       <div className="lwords">
         <div aria-live="polite">
@@ -68,7 +73,8 @@ function Steps({ lesson, first, onStep }) {
   )
 }
 
-export function Lesson({ slug }) {
+// `onDone` tells the rail that this lesson is finished
+export function Lesson({ slug, onDone }) {
   // Why one load: the board takes the kept drawing when it is made, and the steps the kept place
   const load = useLoad(async () => {
     const [lesson, lessons, drawing] = await Promise.all([loadLesson(slug), backend.getLessons(), backend.getLessonDrawing(TRACK, slug)])
@@ -97,6 +103,7 @@ export function Lesson({ slug }) {
   }
   const finish = () => {
     setDone(true)
+    onDone()
     save({ done: new Date().toISOString() })
   }
 
@@ -106,9 +113,11 @@ export function Lesson({ slug }) {
         <Link className="link" to={trackPath()}>
           {trackOf(TRACK).title}
         </Link>
-        {`, chapter ${place.chapter}, lesson ${place.lesson}`}
+        {` / ${place.chapter}. ${outline.chapters[place.chapter - 1].title}`}
       </p>
-      <h1>{lesson.title}</h1>
+      <h1>
+        <span className="lno">{`${place.chapter}.${place.lesson}`}</span> {lesson.title}
+      </h1>
       <Draft />
       {unsaved && (
         <p className="warn" role="status">
@@ -129,57 +138,53 @@ export function Lesson({ slug }) {
             <Rich text={lesson.method} />
           </p>
         )}
-        {lesson.sources.length > 0 && (
-          <>
-            <h3>Sources</h3>
+        {/* Why side by side: what to do next is as near as what to read next */}
+        <div className="lafter">
+          <div>
+            <h3>Practise</h3>
+            <p>
+              <Link className="link" to={`/problems/${lesson.practise.slug}`}>
+                {practice.data?.title ?? 'Open the problem'}
+              </Link>
+            </p>
+            <p>
+              <Rich text={lesson.practise.why} />
+            </p>
+          </div>
+          <div>
+            <h3>Read more</h3>
             <ul>
-              {lesson.sources.map(({ text, url }) => (
+              {[lesson.more, ...lesson.sources.map(({ text, url }) => ({ title: `Source: ${text}`, url }))].map(({ title, url }) => (
                 <li key={url}>
                   <a className="link" href={url} target="_blank" rel="noreferrer">
-                    {text}
+                    {title}
                   </a>
                 </li>
               ))}
             </ul>
-          </>
-        )}
-        <h3>Read more</h3>
-        <p>
-          <a className="link" href={lesson.more.url} target="_blank" rel="noreferrer">
-            {lesson.more.title}
-          </a>
-        </p>
-        <h3>Practise</h3>
-        <p>
-          <Link className="link" to={`/problems/${lesson.practise.slug}`}>
-            {practice.data?.title ?? 'Open the problem'}
-          </Link>
-        </p>
-        <p>
-          <Rich text={lesson.practise.why} />
-        </p>
-        <div className="lacts">
-          {finished ? (
-            <p className="done" role="status">
-              You have done this lesson.
-            </p>
-          ) : (
-            <button type="button" className="btn" onClick={finish}>
-              Mark as done
-            </button>
-          )}
+          </div>
         </div>
-        <nav className="lmove" aria-label="Lessons">
-          {previous && (
-            <Link className="btn" to={lessonPath(previous.slug)}>
-              Before: {previous.title}
-            </Link>
-          )}
-          <Link className="btn primary" to={next ? lessonPath(next.slug) : trackPath()}>
-            {next ? `Next: ${next.title}` : 'Back to all lessons'}
-          </Link>
-        </nav>
       </section>
+      <nav className="lmove" aria-label="Previous and next lesson">
+        {previous && (
+          <Link className="btn" to={lessonPath(previous.slug)}>
+            <Icon name="left" />
+            {previous.title}
+          </Link>
+        )}
+        {finished ? (
+          <p className="done" role="status">
+            You have done this lesson.
+          </p>
+        ) : (
+          <button type="button" className="btn" onClick={finish}>
+            Mark as done
+          </button>
+        )}
+        <Link className="btn primary" to={next ? lessonPath(next.slug) : trackPath()}>
+          {next ? `Next: ${next.title}` : 'Back to all lessons'}
+        </Link>
+      </nav>
     </article>
   )
 }

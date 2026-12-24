@@ -7,6 +7,9 @@ const remember = (signedIn) => (signedIn ? writeText(FLAG, '1') : remove(FLAG))
 // unreadable storage counts as never signed in
 export const wasSignedIn = () => readText(FLAG, () => true, null) !== null
 
+// Why apart from signOut: a deleted account has no session left to end, but the flag must go or a later outage would lock this visitor out
+export const forgetSignIn = () => remember(false)
+
 export const createAuth = (request) => ({
   // null when signed out; any other failure is thrown, so a signed-in person is never taken for a visitor
   async me(options) {

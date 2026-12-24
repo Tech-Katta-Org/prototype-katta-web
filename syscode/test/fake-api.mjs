@@ -19,7 +19,7 @@ const PASSED = 'design_accepted'
 export async function fakeApi({ origin, judge, port = 0 }) {
   // Why one object replaced on reset: each test starts with no accounts
   // `down` is 'hang' (no answer ever) or a status every request gets
-  const fresh = () => ({ sessions: new Map(), users: new Map(), requests: [], limited: null, down: null })
+  const fresh = () => ({ sessions: new Map(), users: new Map(), requests: [], limited: null, down: null, lose: null })
   let state = fresh()
 
   // Why: everything the API keeps per account
@@ -53,6 +53,16 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     }
     if (!me) return [401, { error: 'Signed out' }]
     if (!read && state.limited && state.limited.times-- > 0) return [429, { error: 'too_many_requests' }, { 'retry-after': String(state.limited.seconds) }]
+    // Why as the API's meController and accountDeletion: the typed phrase, then everything of this person, every session and the cookie
+    if (path[0] === 'me' && path.length === 1 && req.method === 'DELETE') {
+      // Why: `lose` is 'before' or 'after' the deletion, for a connection that drops on either side of it
+      if (state.lose === 'before') return null
+      if (account(me).user.test) return [403, { error: 'test_account' }]
+      if (body.confirm !== 'delete my account') return [400, { error: 'confirm must be "delete my account"' }]
+      state.users.delete(me)
+      for (const [key, id] of state.sessions) if (id === me) state.sessions.delete(key)
+      return state.lose === 'after' ? null : [204, null, { 'set-cookie': 'tk_session=; Path=/; Max-Age=0' }]
+    }
     const data = account(me)
     const [, area, slug, a, b] = path
     if (area === 'activity') {
@@ -160,7 +170,10 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     } catch {
       return res.writeHead(400, { 'content-type': 'application/json' }).end('{"error":"Invalid JSON"}')
     }
-    const [status, body, headers = {}] = await answer(req, new URL(req.url, 'http://localhost'), parsed)
+    const reply = await answer(req, new URL(req.url, 'http://localhost'), parsed)
+    // no answer at all: the connection just ends
+    if (!reply) return req.socket.destroy()
+    const [status, body, headers = {}] = reply
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }).end(body === null ? undefined : JSON.stringify(body))
   })
   await new Promise((done) => server.listen(port, done))

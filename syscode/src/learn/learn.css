@@ -1,27 +1,67 @@
 /* why: the track and lesson pages; colours come from theme.css */
-.track, .lesson { max-width: 1080px; margin: 0 auto }
-.track { max-width: 760px }
-.page .draft { display: inline-block; margin: 4px 0; padding: 0 8px; border: 1px solid var(--med); border-radius: var(--r); color: var(--med); font-size: 12px; font-weight: 600 }
+/* why: one rail for the list and the lessons, so the map stays put while the reader moves */
+.lshell { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 32px; align-items: start }
+/* why: it stays in view beside a long lesson and scrolls by itself when the window is low */
+.lrail { position: sticky; top: 72px; max-height: calc(100dvh - 96px); overflow-y: auto; font-size: 13px }
+.lfold { display: none; gap: 8px }
+.lrail ol, .lrail ul { list-style: none }
+.lhome { display: block; padding: 6px 8px; border-radius: var(--r); font-size: 14px; font-weight: 600 }
+.lhome[aria-current], .litem[aria-current] { background: var(--chip) }
+.page .lcount { margin: 4px 8px; font-size: 12px }
+.lmeter { height: 4px; margin: 0 8px 16px; background: var(--chip); border-radius: 2px; overflow: hidden }
+.lmeter i { display: block; height: 100%; background: var(--pass) }
+.lmap > ol > li { margin-top: 12px }
+.lmap > ol > li.later { margin-top: 6px }
+.lmap b { display: block; padding: 2px 8px; font-weight: 600 }
+.lmap .later b { font-weight: 400; color: var(--muted) }
+.litem { display: flex; gap: 8px; padding: 5px 8px; border-radius: var(--r) }
+.litem:hover, .lhome:hover, .lparts a:hover { background: var(--hover) }
+.litem[aria-current] { font-weight: 600 }
+.litem em { margin-left: auto; color: var(--pass) }
+.lno { flex: none; color: var(--muted); font-variant-numeric: tabular-nums }
+/* why: a line ties the parts to the open lesson above them */
+.lparts { margin: 2px 0 6px 18px; border-left: 1px solid var(--line) }
+.lparts a { display: block; padding: 4px 12px; border-radius: 0 var(--r) var(--r) 0; color: var(--muted) }
+
+.page .draft { display: inline-block; margin: 0 0 12px; padding: 0 8px; border: 1px solid var(--med); border-radius: var(--r); color: var(--med); font-size: 12px; font-weight: 600 }
 /* why: the shared button shape, also on a link */
 .track .btn, .lesson a.btn { display: inline-flex }
-.chapters { list-style: none }
-.chapters > li { margin-top: 24px }
-.page .chapters p { margin: 2px 0 8px }
-.lrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: var(--r); font-size: 15px; font-weight: 500 }
+/* why: the banner has a ground of its own, so its line takes the stage's ink and not the page's */
+.page .track .what { margin: 4px 0; color: var(--stage-muted) }
+.chapter { margin-top: 32px }
+.page .chapter h2 { margin: 0; font-size: 18px }
+.page .chapter > p { margin: 2px 0 12px }
+.page .lrows { list-style: none; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden }
+.lrows li + li { border-top: 1px solid var(--line) }
+.lrow { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 16px }
 .lrow:hover { background: var(--hover) }
-.chapters ul li:nth-child(odd) { background: var(--stripe); border-radius: var(--r) }
-.lrow em { flex: none; font-style: normal; font-size: 12px; font-weight: 600; color: var(--pass) }
-.page .chapters .soonly { font-size: 12px }
+/* why: the list is cut at its round corners, and a ring outside a row would be cut with it */
+.lrow:focus-visible { outline-offset: -2px }
+.lwhat { flex: 1; min-width: 0 }
+.lwhat b { display: block; font-size: 15px; font-weight: 600 }
+.lwhat span { color: var(--muted) }
+.lrow em { flex: none; padding: 2px 8px; background: var(--chip); border-radius: var(--r); font-style: normal; font-size: 12px; font-weight: 600 }
+.lrow em.ldone { background: none; color: var(--pass) }
+.lrow .ic { flex: none; color: var(--muted) }
+.page .laters { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px 24px; list-style: none; margin-top: 12px; padding: 0 }
+.laters b { display: block; font-weight: 600 }
+.laters span { color: var(--muted) }
+.page .lnote { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px }
 
 /* why: a comfortable line length for everything that is read */
 .lesson p, .lesson li { max-width: 70ch }
-.lesson section { margin-top: 32px }
+/* why: each part of a lesson is a sheet of its own, so the reader sees where one ends */
+.lesson > section { margin-top: 16px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
+/* why: the top bar stays, and would cover a heading the rail jumps to */
+.lesson h2 { scroll-margin-top: 80px }
+.lesson h2:focus { outline: none }
+.lesson h1 .lno { margin-right: 4px; font-weight: 400 }
 .lesson h2 { font-size: 18px; margin-bottom: 8px }
 .lesson h3 { font-size: 14px; margin-top: 16px }
 .lesson .crumb { margin: 0 }
 
 /* why: words left and drawing right; the drawing is first in the page's order only for the phone, where it sits on top */
-.lesson .lsteps { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; margin-top: 12px }
+.lesson .lsteps { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start }
 .lstage.solstage { grid-column: 2; grid-row: 1; height: clamp(320px, 56vh, 460px); margin: 0 }
 /* why: at least the drawing's height, so a longer step does not move what is below */
 .lwords { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: clamp(320px, 56vh, 460px) }
@@ -33,7 +73,9 @@
 .solflat.lflat text.name { font-size: 0.95px; font-weight: 600 }
 .solflat.lflat text.note { font-size: 0.7px }
 
-.lesson .quick { max-width: 640px }
+/* why: the sheet is as wide as the others, its answers only as wide as they read well */
+.lesson .quick { max-width: none }
+.lesson .quick > :not(h2) { max-width: 640px }
 /* why: the page breaks long words anywhere, which would cut "Right" in two */
 .lesson .choice em { flex: none; white-space: nowrap }
 .lesson .quick h2 { margin: 0 }
@@ -56,12 +98,24 @@
 .lresult.no { border-left-color: var(--fail) }
 .page .lresult p { color: var(--ink) }
 .page .lesson .idea { font-size: 18px; font-weight: 600; color: var(--ink) }
-.lend ul { list-style: none }
+.lafter { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 32px; margin-top: 16px; border-top: 1px solid var(--line) }
+.page .lend ul { list-style: none; padding: 0 }
 .lend li { margin: 4px 0 }
-.lmove { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 24px }
+.lmove { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px }
 .lmove .btn:last-child { margin-left: auto }
 /* why: long lesson titles must wrap inside their button and not widen the page */
 .lesson .lmove .btn { height: auto; min-height: var(--ctl); padding-block: 6px; white-space: normal; text-align: left }
+
+/* why: no room for a rail: on a lesson it folds into a button, and on the track page the list itself is the map */
+@media (max-width: 960px) {
+  .lshell { display: block }
+  .lrail { display: none; position: static; max-height: none }
+  .reading .lrail { display: block; margin-bottom: 12px }
+  .lfold { display: inline-flex }
+  .lmap { display: none; margin-top: 8px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
+  .open .lmap { display: block }
+  .lesson > section { padding: 16px }
+}
 
 /* why: one column; the drawing stays in sight above the words it goes with */
 @media (max-width: 760px) {
@@ -82,5 +136,6 @@
   .lboard .tools button, .lstage .soltools button { min-height: 44px; min-width: 44px }
   .lboard .settings button, .lboard .settings select { min-height: 44px }
   .lboard .settings .stepper button { min-width: 44px }
+  .litem, .lhome, .lparts a { min-height: 44px; align-content: center; align-items: center }
   .lesson .lend a, .lesson .crumb a { display: inline-block; padding-block: 10px }
 }
