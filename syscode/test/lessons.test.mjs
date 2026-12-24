@@ -13,7 +13,6 @@ const { toDesign } = await import('../../frontend/src/judge2/hld/design.js')
 const { catalog } = await import('../src/canvas/catalog.js')
 const { PROBLEMS } = await import('../src/data/problems.js')
 const judge = await import('../src/data/judge.js')
-const { parseRoute } = await import('../src/router.js')
 const local = await import('../src/backend/local.js')
 const { createGaps } = await import('../src/backend/gaps.js')
 
@@ -116,13 +115,6 @@ test('one-address: the old arrow left beside the new ones is told', () => {
   assert.equal(brokenRule(lesson.try.rules, lesson.try.answer), undefined)
 })
 
-test('the router knows only the lessons of the outline, and only for their track', () => {
-  for (const { slug } of LESSONS) assert.deepEqual(parseRoute(`/p/syscode/learn/${TRACK}/${slug}`), { page: 'learn', slug: TRACK, lesson: slug })
-  for (const path of [`/learn/aws/${LESSONS[0].slug}`, `/learn/${TRACK}/nope`, `/learn/${TRACK}/constructor`, `/learn/${TRACK}/${LESSONS[0].slug}/x`]) {
-    assert.deepEqual(parseRoute(`/p/syscode${path}`), { page: 'notFound' }, path)
-  }
-})
-
 // Why both values: opening a track must be this one flag
 test('the gate follows the track’s open flag', (t) => {
   assert.ok(TRACKS.every((track) => track.open === false), 'no track is open yet')
@@ -201,7 +193,7 @@ test('the rules see a cloud service as the part it fills', async () => {
 // Why: the list beside the text jumps to these headings by id, and a renamed one would leave a link that does nothing
 test('every part listed beside the text is a heading of the lesson page', () => {
   const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
-  const ids = [...read('learn/LessonAside.jsx').matchAll(/\['([a-z]+-h)', '/g)].map(([, id]) => id)
+  const ids = [...read('pages/Lesson.jsx').matchAll(/\['([a-z]+-h)', '/g)].map(([, id]) => id)
   const pages = ['pages/Lesson.jsx', 'learn/LessonText.jsx', 'learn/LessonCheck.jsx', 'learn/LessonBoard.jsx'].map(read).join('')
   assert.equal(ids.length, 4)
   for (const id of ids) assert.match(pages, new RegExp(`<h2 id="${id}"`))

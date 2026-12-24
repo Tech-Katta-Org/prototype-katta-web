@@ -1,7 +1,8 @@
 // Why a small router of our own: a handful of addresses do not justify a library
 import { useEffect, useState } from 'react'
 import { BASE } from './base.js'
-import { TRACK, isLesson } from './learn/system-design/lessons.js'
+import { isArticle } from './learn/articleIndex.js'
+import { TRACK } from './learn/system-design/track.js'
 import { trackOf } from './learn/tracks.js'
 
 // problem slugs are lower case words joined by hyphens; anything else cannot be a problem
@@ -14,8 +15,8 @@ export function parseRoute(pathname) {
   // the address without the last slash is the start page too
   if (pathname !== BASE.slice(0, -1) && !pathname.startsWith(BASE)) return { page: 'notFound' }
   const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
-  // lessons are one step deeper, and only those of the outline
-  if (first === 'learn' && second === TRACK && rest.length === 1 && isLesson(rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
+  // articles are one step deeper, and only those of the list
+  if (first === 'learn' && second === TRACK && rest.length === 1 && isArticle(rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
   if (rest.length) return { page: 'notFound' }
   if (first === 'problems' && SLUG.test(second ?? '')) return { page: 'problem', slug: second }
   // only the listed tracks exist, and there is no page at bare /learn
