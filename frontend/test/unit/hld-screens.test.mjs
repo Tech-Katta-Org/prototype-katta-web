@@ -205,6 +205,8 @@ test('the busiest part line of a Run', () => {
   assert.equal(run('not_fault_tolerant', 0.02), 'Busiest part at the peak: App server, 2 % busy.')
   // a part without a figure is left out; no parts or an overloaded part gives no line
   assert.equal(run('design_accepted', undefined, 0.23), 'Busiest part at the peak: Link cache, 23 % busy.')
+  // and with one left out, nothing is said about every part
+  assert.equal(run('design_accepted', undefined, 0.02), 'Busiest part at the peak: Link cache, 2 % busy.')
   assert.equal(run('design_accepted', undefined), '')
   assert.equal(run('design_accepted'), '')
   assert.equal(run('doesnt_scale', 0.2, 1.3), '')

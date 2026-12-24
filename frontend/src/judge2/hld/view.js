@@ -85,7 +85,8 @@ export const busiestText = (result, submitted, nameOf) => {
   // Why not rounded below 1 %: "0 % busy" would read as not used at all
   const share = top.busy < 0.01 ? 'under 1 %' : percent(top.busy)
   const line = `Busiest part at the peak: ${nameOf(top.id)}, ${share} busy.`
-  return accepted && top.busy < IDLE_BUSY ? `${line} Every part is almost idle, ${SMALLER}` : line
+  // Why all parts: "every part is almost idle" must not speak for one that has no figure
+  return accepted && known.length === parts.length && top.busy < IDLE_BUSY ? `${line} Every part is almost idle, ${SMALLER}` : line
 }
 
 // The "Headroom" numbers of a Run, when the judge sent them: how far the load can grow before something breaks
