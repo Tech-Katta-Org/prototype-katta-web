@@ -1,8 +1,8 @@
 // Why this file: one place that knows which lessons exist and in what order, so the router, the pages and the tests agree
 import outline from './outline.json' with { type: 'json' }
+import { TRACK } from './track.js'
 
-export const TRACK = 'system-design'
-export { outline }
+export { TRACK, outline }
 
 // Why flat and in outline order: "next lesson" crosses chapters
 export const LESSONS = outline.chapters.flatMap((chapter) => chapter.lessons)

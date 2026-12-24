@@ -1,0 +1,76 @@
+/* why: the blocks of an article, drawn in syscode's own thin lines; only its page loads this */
+.page .ameta { margin: 12px 0 0; font-size: 13px; color: var(--muted) }
+.alesson .lbody > :first-child, .alesson .ltoc + * { margin-top: 0 }
+.page .alesson .lbody h2 { margin: 40px 0 12px; font-size: 24px; line-height: 1.25 }
+.page .alesson .lbody h3 { margin: 28px 0 8px; font-size: 18px; line-height: 1.35 }
+/* why: the shared list rule of the site has no dots, and these are lists in running text */
+.page .alist { list-style: disc; margin: 0 0 16px; padding-left: 20px; font-size: 16px; line-height: 1.65 }
+.alist li { margin: 0 0 8px }
+.alist li::marker { color: var(--muted) }
+/* why: a whole SQL statement in a sentence must wrap, not widen a phone */
+.alesson code { padding: 1px 5px; background: var(--chip); border-radius: 4px; font: .85em "JetBrains Mono Variable", ui-monospace, monospace; overflow-wrap: anywhere }
+.atbl, .acode { margin: 24px 0 }
+.atbl figcaption, .acode figcaption { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted) }
+/* why: the box scrolls and the page does not */
+.ascroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r) }
+/* why: a table squeezed to a phone would be one word a line; break-word, because the page's "anywhere" would cut short words */
+.atbl table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 14px; line-height: 1.5; overflow-wrap: break-word }
+.atbl th { padding: 8px 12px; background: var(--chip); text-align: left; font-size: 13px; font-weight: 600 }
+.atbl td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top }
+.atbl td:first-child { font-weight: 600 }
+.acode pre { width: max-content; min-width: 100%; padding: 14px 16px; background: var(--page); font: 13px/1.65 "JetBrains Mono Variable", ui-monospace, monospace; overflow-wrap: normal }
+.page .lbody .asay { margin: 10px 0 0; padding-left: 12px; border-left: 3px solid var(--line); font-size: 15px; line-height: 1.6 }
+.asay span { display: block; font-size: 12px; font-weight: 600; color: var(--muted) }
+
+/* why: folded, so whoever reads for the main line can pass it by */
+.amore { margin: 20px 0; border: 1px solid var(--line); border-radius: var(--r) }
+.amore summary { padding: 12px 16px; font-weight: 600; cursor: pointer }
+.amore > div, .amore > dl { padding: 0 16px }
+.page .lbody .amore p { font-size: 15px; margin-bottom: 12px }
+.amore > dl > div, .aopt dl > div { display: grid; grid-template-columns: minmax(90px, 24%) minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--line) }
+.amore dt, .aopt dt { font-weight: 600 }
+
+.aopt { margin: 20px 0; padding: 16px 20px 8px; border: 1px solid var(--line); border-radius: var(--r) }
+.page .lbody .ahead { margin: 0 0 8px }
+.ahead span { display: block; font-size: 12px; color: var(--muted) }
+.page .lbody .aopt p { font-size: 15px; margin-bottom: 10px }
+.aanalogy { margin: 20px 0; padding: 4px 16px; border-left: 3px solid var(--line) }
+.aanalogy span { font-size: 12px; font-weight: 600; color: var(--muted) }
+.page .lbody .aanalogy p { margin: 2px 0 0; font-size: 15px }
+
+.asources { border-top: 1px solid var(--line); margin-top: 40px }
+.page .alesson .lbody .asources h2 { margin: 16px 0 8px; font-size: 14px; color: var(--muted) }
+.page .asources ul { padding: 0 }
+.asources li { margin: 6px 0 }
+
+/* why: renovate's drawings take their colours from these names, set here alone so nothing else on the page changes.
+   Blue is the path that works and plum is trouble, because plum is what "wrong" looks like on this site */
+.afig {
+  --card: var(--panel); --sunken: var(--chip); --grid: var(--line);
+  --fig-ink: var(--ink); --ink-2: var(--muted); --ink-3: var(--muted); --fig-line: color-mix(in srgb, var(--ink) 34%, transparent);
+  --fig-accent: var(--syn-function); --fig-brand: var(--syn-function); --fig-glow: var(--syn-function);
+  --fig-accent-soft: color-mix(in srgb, var(--syn-function) 14%, var(--panel)); --fig-accent-mid: color-mix(in srgb, var(--syn-function) 30%, var(--panel));
+  --alert: var(--fail); --alert-soft: var(--fail-soft);
+  --ok: var(--pass); --ok-soft: color-mix(in srgb, var(--pass) 14%, var(--panel));
+  --warn: var(--med); --warn-fill: var(--med); --warn-soft: color-mix(in srgb, var(--med) 14%, var(--panel));
+  --mint: color-mix(in srgb, var(--pass) 22%, var(--panel)); --peach: color-mix(in srgb, var(--med) 22%, var(--panel)); --lilac: color-mix(in srgb, var(--syn-type) 22%, var(--panel));
+  --sky: color-mix(in srgb, var(--syn-function) 22%, var(--panel)); --rose: color-mix(in srgb, var(--fail) 22%, var(--panel));
+  margin: 24px 0;
+}
+.afig figcaption { font-size: 13px; line-height: 1.55; color: var(--muted) }
+/* why: a figure with no drawing is its caption as a plain note, never an empty box */
+.afig:not(.on) figcaption { padding-left: 12px; border-left: 3px solid var(--line) }
+.page .lbody .afig-title { margin: 0 0 8px; font: 12px/1.4 "JetBrains Mono Variable", ui-monospace, monospace; color: var(--muted) }
+.afig-art { margin-bottom: 10px; padding: 12px; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: var(--r) }
+.afig-art svg { display: block; width: 100%; height: auto; overflow: visible }
+/* why: these are units of the drawing and grow with it, so they stay as renovate wrote them */
+.afig svg .fb { font: 600 12px "Instrument Sans Variable", system-ui, sans-serif; fill: var(--ink) }
+.afig svg .fl { font: 500 10px "JetBrains Mono Variable", ui-monospace, monospace; fill: var(--muted) }
+.afig svg .fk { font: 600 10px "JetBrains Mono Variable", ui-monospace, monospace; letter-spacing: .06em; fill: var(--fig-accent) }
+.afig svg .fsub { font: 12px "Instrument Sans Variable", system-ui, sans-serif; fill: var(--muted) }
+
+/* why: shrunk to a phone the words in a drawing cannot be read, so it keeps a width and scrolls */
+@media (max-width: 680px) {
+  .afig-art svg { min-width: 35rem }
+  .amore > dl > div, .aopt dl > div { grid-template-columns: 1fr; gap: 2px }
+}

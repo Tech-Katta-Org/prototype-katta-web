@@ -33,6 +33,14 @@ test('parseRoute calls other learn addresses not found', () => {
   }
 })
 
+// Why: every row of the rail links to one of these, and the lessons that left must not answer any more
+test('parseRoute knows an article of system design and nothing else at that depth', () => {
+  assert.deepEqual(parseRoute('/p/syscode/learn/system-design/redis'), { page: 'learn', slug: 'system-design', lesson: 'redis' })
+  for (const path of ['/learn/aws/redis', '/learn/system-design/nope', '/learn/system-design/constructor', '/learn/system-design/redis/x', '/learn/system-design/one-address']) {
+    assert.deepEqual(parseRoute(`/p/syscode${path}`), { page: 'notFound' }, path)
+  }
+})
+
 // Why: a wrong base would send every link outside the site
 test('href puts the base in front', () => {
   assert.equal(href('/'), '/p/syscode/')

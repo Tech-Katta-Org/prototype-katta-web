@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildArticles } from './articles.mjs'
 import { buildJudge } from './judge.mjs'
 import { limitsOf } from './limits.mjs'
 import { buildLld } from './lld.mjs'
@@ -104,6 +105,7 @@ export async function buildAll() {
   await buildJudge({ apiDir, slugs })
   await buildSolutions({ apiDir, slugs })
   await buildLld({ apiDir, slugs })
+  await buildArticles({ apiDir, slugs })
 }
 
 // Why the check: importing this file from a test must not write anything

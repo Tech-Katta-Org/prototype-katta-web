@@ -4,7 +4,7 @@ import { account } from './account.js'
 import './canvas/canvas.css'
 import './problem/results.css'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
-import { titleOfLesson } from './learn/system-design/lessons.js'
+import { titleOfArticle } from './learn/articleIndex.js'
 import { showsLessons, trackOf } from './learn/tracks.js'
 import { Learn } from './pages/Learn.jsx'
 import { NotFound } from './pages/NotFound.jsx'
@@ -56,8 +56,8 @@ export function App() {
 
   // the tab and the history list name the page
   useEffect(() => {
-    // a track is named by its title; a problem, which has no name here, by its slug. A lesson is named only when it shows
-    const learn = () => (lesson && showsLessons(trackOf(slug), draft) && titleOfLesson(lesson)) || trackOf(slug).title
+    // a track is named by its title; a problem, which has no name here, by its slug. An article is named only when it shows
+    const learn = () => (lesson && showsLessons(trackOf(slug), draft) && titleOfArticle(lesson)) || trackOf(slug).title
     document.title = `${name ?? (page === 'learn' ? learn() : slug)} · syscode`
   }, [page, name, slug, lesson, draft])
 
