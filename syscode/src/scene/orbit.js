@@ -20,13 +20,17 @@ export function attachOrbit(host, view) {
     const { az, el } = view.getCamera()
     view.setCamera({ az: az - dx * 0.4, el: el + dy * 0.3 })
   }
+  // Why the main button only: a right click opens the browser's menu, which can swallow the release
   const down = (e) => {
+    if (e.button !== 0 || e.ctrlKey) return
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     host.setPointerCapture(e.pointerId)
   }
   const move = (e) => {
     const p = pointers.get(e.pointerId)
     if (!p) return
+    // a release that never arrived must not leave the drawing turning by itself
+    if (!e.buttons) return void pointers.delete(e.pointerId)
     const other = [...pointers.values()].find((q) => q !== p)
     const before = other && Math.hypot(p.x - other.x, p.y - other.y)
     const [dx, dy] = [e.clientX - p.x, e.clientY - p.y]
