@@ -10,7 +10,7 @@ import { YearMap } from '../profile/YearMap.jsx'
 import '../profile/profile.css'
 import { Row, SHORT } from '../problems/Row.jsx'
 import { statusOf, useStore } from '../progress.js'
-import { href, onMove, replaceSearch } from '../router.js'
+import { href, isPlaced, markPlaced, onMove, replaceSearch } from '../router.js'
 import { Icon } from '../shell/icons.jsx'
 import { Tabs } from '../Tabs.jsx'
 import { useLoad } from '../useLoad.js'
@@ -92,7 +92,7 @@ export function Profile() {
   const [allTopics, setAllTopics] = useState(false)
   const narrow = useMedia(NARROW)
   // Why a count and not a yes: each arrival asks for the lists once more, and 0 means nothing is owed
-  const [seek, setSeek] = useState(() => (asksTab(location.search) ? 1 : 0))
+  const [seek, setSeek] = useState(() => (asksTab(location.search) && !isPlaced() ? 1 : 0))
   const card = useRef(null)
   // the user menu moves between tabs while the page is open
   useEffect(
@@ -107,6 +107,8 @@ export function Profile() {
   const choose = (id) => {
     setTab(id)
     replaceSearch(`${href('/profile')}?tab=${id}`)
+    // a tab chosen here is no arrival, so Back must not scroll to it
+    markPlaced()
   }
 
   const stats = useMemo(() => profileStats(problems, progress, activity), [problems, progress, activity])
@@ -119,13 +121,16 @@ export function Profile() {
   useEffect(() => {
     if (!seek) return
     // Why given up on a touch or a wheel: a reader who moves first must not be pulled away
-    const drop = () => setSeek(0)
+    const drop = () => {
+      setSeek(0)
+      markPlaced()
+    }
     addEventListener('touchstart', drop, { passive: true })
     addEventListener('wheel', drop, { passive: true })
     const frame = requestAnimationFrame(() => {
       if (!card.current) return
       if (narrow) card.current.scrollIntoView({ block: 'start' })
-      setSeek(0)
+      drop()
     })
     return () => {
       cancelAnimationFrame(frame)
