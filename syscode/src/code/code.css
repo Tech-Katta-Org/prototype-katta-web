@@ -1,0 +1,102 @@
+/* why: LLD mode's own styles, fetched with its chunk so the first view carries none of them */
+.bench { flex: 1; min-height: 0; display: flex; flex-direction: column }
+/* why: display above would beat the attribute */
+.bench[hidden], .rail[hidden] { display: none }
+.gate { gap: 12px; justify-items: center }
+.gate p[role=status] { color: var(--ink); font-size: 16px; font-weight: 600 }
+
+/* why: the open file's name, what it is and what can be done with it, on one hairline bar over the code */
+.fbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 8px; border-bottom: 1px solid var(--line) }
+.ftitle { flex: 1 1 180px; min-width: 0 }
+.ftitle h3, .fname { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere }
+.ftitle p { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
+.panel.code .tbtn { height: 28px; font-size: 13px }
+.panel.code .lined, .panel.code .lined:hover { box-shadow: inset 0 0 0 1px var(--line) }
+.fbar .save { min-width: 64px; text-align: right; font-size: 12px; color: var(--muted) }
+/* why: plum is the colour of failure, and the word beside it says which */
+.fbar .save.bad, .fstate, .why, .nameform .bad, .panel.code .danger { color: var(--fail) }
+.why, .clash, .confirm { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; border-bottom: 1px solid var(--line) }
+.why, .clash { background: var(--fail-soft) }
+.clash span, .confirm span { flex: 1 1 240px; overflow-wrap: anywhere }
+.clash .tbtn { background: var(--panel) }
+
+/* why: the rail keeps its width and the editor takes the rest; min-width 0 lets long lines scroll inside it, not the page */
+.split-code { flex: 1; min-height: 0; display: flex }
+.rail { width: 220px; flex: none; overflow: auto; padding: 8px; border-right: 1px solid var(--line); scrollbar-width: thin }
+.rail h3 { padding: 4px 8px; font-size: 12px; color: var(--muted) }
+.rail section + section, .rail .mainrow { margin-top: 12px }
+.rail .mainrow { border-top: 1px solid var(--line); padding-top: 8px }
+.rail p { padding: 2px 8px; font-size: 12px; color: var(--muted) }
+.frow { border-radius: var(--r) }
+.frow:hover { background: var(--hover) }
+.frow.on { background: var(--chip); box-shadow: inset 3px 0 var(--accent-line) }
+/* why a grid: the dot stands beside the name, and the words and the state sit under the name */
+.fopen { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 8px; align-items: center; width: 100%; min-height: 36px; padding: 4px 8px; text-align: left; border-radius: var(--r) }
+.fopen:focus-visible { outline-offset: -2px }
+.fopen .dot { width: 8px; height: 8px; border-radius: 2px; grid-column: 1 }
+.fname, .fwords, .fstate { grid-column: 2 }
+.fwords { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
+.fstate:empty { display: none }
+.fstate { font-size: 12px; font-weight: 600 }
+/* why: rename and delete show for the file that is open or has the pointer or the focus, so the list stays a list; a finger has no hover, see below */
+.facts { display: none; gap: 2px; padding: 0 4px 4px 20px }
+.frow.on .facts, .frow:hover .facts, .frow:focus-within .facts { display: flex }
+.facts .tbtn { color: var(--muted) }
+.rail .add { margin: 6px 8px 0 }
+.nameform { display: grid; gap: 6px; padding: 6px 8px }
+.nameform label { display: grid; gap: 4px; font-size: 12px; font-weight: 600 }
+.nameform input { width: 100%; height: 32px; padding: 0 8px; font: 13px "JetBrains Mono Variable", ui-monospace, monospace; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
+.nameform input::placeholder { color: var(--muted) }
+.nameform p { padding: 0 }
+.asks { display: flex; gap: 4px }
+
+.editor { flex: 1; min-width: 0; min-height: 0 }
+.loading { padding: 12px; flex: 1 }
+/* why two classes and the element: CodeMirror's own light theme is two classes, and every colour must come from our tokens in both looks */
+.panel .editor .cm-editor { height: 100%; font-size: 13px; background: var(--panel); color: var(--ink) }
+.panel .editor .cm-editor.cm-focused { outline: 2px solid var(--focus); outline-offset: -2px }
+.panel .editor .cm-scroller { font-family: "JetBrains Mono Variable", ui-monospace, monospace; line-height: 1.6 }
+.panel .editor .cm-content { padding: 6px 0; caret-color: var(--ink) }
+.panel .editor .cm-cursor { border-left: 2px solid var(--ink) }
+.panel .editor .cm-gutters { background: var(--panel); color: var(--muted); border-right: 1px solid var(--line) }
+.panel .editor .cm-activeLine { background: color-mix(in srgb, var(--ink) 5%, transparent) }
+.panel .editor .cm-activeLineGutter { background: var(--active-line); color: var(--ink) }
+.panel .editor .cm-editor .cm-selectionBackground, .panel .editor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: color-mix(in srgb, var(--ink) 16%, transparent) }
+.panel .editor .cm-selectionMatch, .panel .editor .cm-matchingBracket { background: color-mix(in srgb, var(--ink) 12%, transparent); color: inherit }
+.panel .editor .cm-searchMatch { background: color-mix(in srgb, var(--med) 25%, transparent); outline: 0 }
+.panel .editor .cm-searchMatch-selected { outline: 1px solid var(--med) }
+.panel .editor .cm-foldPlaceholder { padding: 0 8px; margin: 0 8px; background: var(--chip); border: 0; border-radius: 4px; color: var(--muted) }
+.panel .editor .cm-lintRange-error { background-image: none; text-decoration: underline wavy var(--fail) }
+.panel .editor .cm-panels { background: var(--bar); color: var(--ink); border-color: var(--line) }
+.panel .editor .cm-panel.cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 32px 6px 8px; font-family: inherit }
+.panel .editor .cm-panel.cm-search br { flex-basis: 100%; content: "" }
+.panel .editor .cm-panel.cm-search :is(.cm-textfield, .cm-button) { height: 28px; margin: 0; padding: 0 8px; font: inherit; font-size: 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
+.panel .editor .cm-panel.cm-search label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px }
+.panel .editor .cm-panel.cm-search input[type=checkbox] { margin: 0; accent-color: var(--btn-bg) }
+.panel .editor .cm-panel.cm-search [name=close] { top: 6px; right: 6px; width: 24px; height: 24px; color: var(--ink); font-size: 18px }
+.panel .editor .cm-tooltip { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden }
+.panel .editor .cm-tooltip-autocomplete > ul { font-family: "JetBrains Mono Variable", ui-monospace, monospace }
+.panel .editor .cm-tooltip-autocomplete > ul > li { padding: 3px 8px }
+.panel .editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--btn-bg); color: var(--btn-ink) }
+.panel .editor .cm-completionIcon { display: none }
+.panel .editor .cm-diagnostic-error { border-left-color: var(--fail) }
+/* why: syntax colours are tokens, so both looks are judged by the contrast test */
+.syn-keyword { color: var(--syn-keyword) }
+.syn-string { color: var(--syn-string) }
+.syn-number { color: var(--syn-number) }
+.syn-function { color: var(--syn-function) }
+.syn-type { color: var(--syn-type) }
+.syn-comment { color: var(--syn-comment) }
+
+/* why: the files are a list you open above the code where there is no room beside it, and everything pressed with a finger is 40 px */
+@media (max-width: 900px) {
+  .split-code { flex: none; flex-direction: column }
+  .rail { width: auto; max-height: 320px; border-right: 0; border-bottom: 1px solid var(--line) }
+  .editor, .loading { flex: none; height: 65vh; min-height: 360px }
+  .panel.code .tbtn, .panel.code .phead .icon, .nameform input { height: 40px; min-width: 40px }
+  .panel.code .phead { height: 42px }
+  .fopen { min-height: 44px }
+  .facts { padding-bottom: 6px }
+  .ftitle { flex-basis: 100%; order: -1 }
+  .panel.code .gate .btn { height: 40px }
+}

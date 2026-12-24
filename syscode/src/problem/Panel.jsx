@@ -8,8 +8,8 @@ export const FullButton = ({ name, full, onFull }) => (
 )
 
 // Why one frame: the three panels share the header bar and the full screen behaviour
-export const Panel = ({ kind, label, full, head, foot, children }) => (
-  <section className={full ? `panel ${kind} max` : `panel ${kind}`} aria-label={label}>
+export const Panel = ({ kind, label, full, hidden, head, foot, children }) => (
+  <section className={full ? `panel ${kind} max` : `panel ${kind}`} aria-label={label} hidden={hidden}>
     <div className="phead">{head}</div>
     {children}
     {foot && <div className="pfoot">{foot}</div>}

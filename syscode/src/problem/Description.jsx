@@ -77,7 +77,7 @@ function Similar({ slugs }) {
 }
 
 // Why in this order: the story, then each call, then the limits a design must hold
-export function Description({ problem }) {
+export function Description({ problem, extra }) {
   const { number, slug, title, difficulty, topics, related, description } = problem
   const { progress } = useStore()
   const check = quickCheck(description.endpoints)
@@ -112,6 +112,7 @@ export function Description({ problem }) {
         ))}
       </ul>
       <Similar slugs={related.problems} />
+      {extra}
     </article>
   )
 }

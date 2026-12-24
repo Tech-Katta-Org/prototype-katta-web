@@ -51,7 +51,7 @@ function Failure({ failure, again }) {
 }
 
 // Why both tabs stay mounted: a look at the checks must not close the opened rows of a result
-export function ResultsPanel({ problem, judging, onShow, full, onFull }) {
+export function ResultsPanel({ problem, judging, onShow, hidden, full, onFull }) {
   const [tab, setTab] = useState('checks')
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
@@ -62,6 +62,7 @@ export function ResultsPanel({ problem, judging, onShow, full, onFull }) {
     <Panel
       kind="results"
       label="Results"
+      hidden={hidden}
       full={full}
       head={
         <>

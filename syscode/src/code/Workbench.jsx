@@ -1,0 +1,229 @@
+// The code panel's contents and the results below it, once LLD has been opened with an open gate. It stays mounted from then on,
+// so the Python worker, the undo history and the open file survive a look at the drawing
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { toDesign } from '@renovate/judge2/hld/design.js'
+import { MAIN } from '@renovate/judge2/lld/mainpy.js'
+import { addOwnFile, deleteFile, deleteQuestion, ownNameProblem, readOnlyFile, renameOwnFile } from '@renovate/judge2/lld/model.js'
+import { addNotes, completionsFrom, joinNotes, missingNotes } from '@renovate/judge2/lld/notes.js'
+import { ownPath } from '@renovate/judge2/lld/paths.js'
+import { useLld } from '@renovate/judge2/lld/useLld.js'
+import { sdkCalls } from '@renovate/judge2/lld/vendor/lld-page.js'
+import { stripControl } from '@renovate/problem/files.js'
+import * as backend from '../backend/index.js'
+import { catalog } from '../canvas/catalog.js'
+import { account } from '../account.js'
+import { Icon } from '../shell/icons.jsx'
+import { CodeFrame } from './CodeFrame.jsx'
+import { CodeResults } from './CodeResults.jsx'
+import { FileRail } from './FileRail.jsx'
+import { createFiles } from './files.js'
+import { aboutFile, differWords, fileState, nameOf, partWords, saveWords, syntaxOf } from './rows.js'
+
+const Editor = lazy(() => import('./Editor.jsx'))
+// Why the same width as problem.css's: below it the rail is a disclosure above the editor, and starts closed
+const NARROW = '(max-width: 900px)'
+// Why one list for none: the editor redraws its marks when the list changes identity
+const NO_MARKS = []
+// the sentence that tells a keyboard reader how to leave the editor
+const HELP_ID = 'editor-help'
+
+// Why one store per visit of a problem, and flushed on leaving: the last keys typed must be saved, as for the drawing
+function useFiles(slug, workspace) {
+  const [store] = useState(() =>
+    createFiles({
+      workspace,
+      save: (doc, version) => backend.saveFiles(slug, doc, version),
+      keep: backend.keepUnsavedFiles && ((doc, version) => backend.keepUnsavedFiles(slug, doc, version)),
+      discard: () => backend.dropUnsavedFiles?.(slug),
+    }),
+  )
+  const state = useSyncExternalStore(store.subscribe, store.getState)
+  useEffect(() => {
+    // both events, because phones often skip pagehide
+    const leave = () => store.flush()
+    const hidden = () => document.hidden && store.flush()
+    // Why the browser's question only here: text that neither the server nor this browser took would be lost by closing
+    const ask = (event) => {
+      const { status, reason } = store.getState()
+      if (!backend.keepUnsavedFiles && (status === 'conflict' || reason)) event.preventDefault()
+    }
+    addEventListener('pagehide', leave)
+    addEventListener('beforeunload', ask)
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      removeEventListener('pagehide', leave)
+      removeEventListener('beforeunload', ask)
+      document.removeEventListener('visibilitychange', hidden)
+      store.flush()
+    }
+  }, [store])
+  return [store, state]
+}
+
+export default function Workbench({ slug, problem, editor, data, workspace, visible, shown, message, split, panel, results, onControls }) {
+  const [store, saving] = useFiles(slug, workspace)
+  const files = saving.files
+  const doc = useSyncExternalStore(editor.subscribe, () => editor.getState().doc)
+  const design = useMemo(() => toDesign(doc, catalog, { endpoints: problem.description.endpoints }), [doc, problem])
+  const [chosen, setChosen] = useState(null)
+  const lld = useLld({ data, design, doc, catalog, files, setFiles: store.setFiles, visible: shown, ready: true, chosen })
+  const { plan, active, mainPy, starting } = lld
+  const [jump, setJump] = useState(null)
+  const [marks, setMarks] = useState(NO_MARKS)
+  // Why the question in the page: the browser's own box looks like no part of this site and blocks the worker's answers
+  const [ask, setAsk] = useState(null)
+  const [railOpen, setRailOpen] = useState(() => !matchMedia(NARROW).matches)
+  const asking = useRef(null)
+  useEffect(() => asking.current?.querySelector('button:last-child').focus(), [ask])
+
+  // Why leaving the mode saves at once: the reader may close the tab from the drawing
+  useEffect(() => {
+    if (!visible) store.flush()
+  }, [visible])
+
+  const words = useMemo(() => partWords(doc, problem), [doc, problem])
+  const part = plan.parts.find((p) => p.path === active)
+  const readOnly = active === MAIN || readOnlyFile(part, active)
+  const name = nameOf(active)
+  // Why `fixed` first: an old draft must not flash in the editor before it is written over
+  const code = active === MAIN ? (mainPy?.text ?? mainPy?.error ?? '# Making main.py') : (part?.fixed ?? files.files[active] ?? '')
+  const syntax = syntaxOf(active)
+
+  // Autocomplete of the calls the open file's notes show (notes.js). Why refs: the editor asks when a key is pressed, not on a render
+  const complete = useRef(null)
+  const text = useRef(code)
+  text.current = code
+  complete.current = useMemo(
+    () => (part && syntax === 'python' && starting ? completionsFrom(starting.noteOf(part.node.id).lines, { sdk: sdkCalls, text: () => text.current }) : null),
+    [starting, part?.path, syntax],
+  )
+  // connected parts a code file has no note for; an untouched file already follows the drawing
+  const missing = useMemo(() => (part && !readOnly && syntax === 'python' && starting ? missingNotes(code, starting.noteOf(part.node.id).parts) : []), [code, starting, part?.path])
+
+  const row = (path, extra) => ({ path, name: nameOf(path), state: fileState(path, saving, marks), ...extra })
+  const rows = {
+    parts: plan.parts.filter((p) => p.path).map((p) => row(p.path, words.get(p.node.id))),
+    own: plan.own.map((path) => row(path)),
+    unused: plan.unused.map((path) => row(path)),
+    old: plan.old.map((path) => row(path)),
+  }
+
+  const open = (path, line) => {
+    setChosen(path)
+    setAsk(null)
+    setJump(line ? (last) => ({ line, n: (last?.n ?? 0) + 1 }) : null)
+    // choosing a file on a narrow screen closes the list, so the code is in view
+    if (matchMedia(NARROW).matches) setRailOpen(false)
+  }
+  // the server refuses control characters, so they are dropped as they are typed or pasted
+  const change = (raw) => {
+    const clean = stripControl(raw).text
+    store.setFiles((f) => (f.files[active] === undefined || f.files[active] === clean ? f : { ...f, files: { ...f.files, [active]: clean } }))
+  }
+  const confirm = () => {
+    const { type, path } = ask
+    setAsk(null)
+    if (type === 'delete') return store.setFiles((f) => deleteFile(f, path, doc))
+    const fresh = starting.textOf(plan.parts.find((p) => p.path === path).node.id)
+    store.setFiles((f) => ({ ...f, files: { ...f.files, [path]: fresh } }))
+  }
+  const add = (stem) => {
+    store.setFiles((f) => addOwnFile(f, stem))
+    open(ownPath(stem))
+  }
+  const rename = (path, stem) => {
+    store.setFiles((f) => renameOwnFile(f, path, stem))
+    if (active === path) setChosen(ownPath(stem))
+  }
+  const addMissing = () => store.setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], joinNotes(missing), active, missing.map((o) => o.stem)) } }))
+
+  const here = useMemo(() => (marks.length ? marks.filter((mark) => mark.path === active) : NO_MARKS), [marks, active])
+  const shared = { problem, slug, lld, files, data, store, onOpen: open, onMarks: setMarks, onControls }
+
+  return (
+    <>
+      <CodeFrame {...panel}>
+        {message}
+        {/* hidden and not removed when the gate closes: undo and the open file stay */}
+          <div className="bench" hidden={Boolean(message)}>
+            {saving.status === 'conflict' && (
+              <div className="clash" role="alert">
+                <span>
+                  {account?.user ? 'Changed in another tab or on another device.' : 'Changed in another tab.'} {differWords(saving.differ)}
+                </span>
+                <button type="button" className="tbtn lined" onClick={store.keepMine}>
+                  Keep mine
+                </button>
+                <button type="button" className="tbtn lined" onClick={store.takeTheirs}>
+                  Take the other one
+                </button>
+              </div>
+            )}
+            <div className="fbar">
+              <button type="button" className="tbtn railtoggle" aria-expanded={railOpen} aria-controls="file-rail" onClick={() => setRailOpen(!railOpen)}>
+                <Icon name="list" />
+                Files
+              </button>
+              <div className="ftitle">
+                <h3>{name}</h3>
+                <p>{aboutFile(active, part, words.get(part?.node.id)?.words)}</p>
+              </div>
+              {missing.length > 0 && (
+                <button type="button" className="tbtn lined" title={missing.map((o) => o.stem).join(', ')} onClick={addMissing}>
+                  Add the notes
+                </button>
+              )}
+              {part && !readOnly && (
+                <button type="button" className="tbtn lined" disabled={!starting} onClick={() => setAsk({ type: 'reset', path: active, question: `Replace ${name} with its starting file? Your changes to this file are lost.`, yes: 'Reset' })}>
+                  Reset to the starting file
+                </button>
+              )}
+              <span className={saveWords(saving) === 'Not saved' ? 'save bad' : 'save'} role="status">
+                {saveWords(saving)}
+              </span>
+            </div>
+            {(saving.reason || saving.limit) && (
+              <p className="why" role="alert">
+                {[saving.reason && `Not saved: ${saving.reason}`, saving.limit].filter(Boolean).join(' ')}
+              </p>
+            )}
+            {ask && (
+              <div className="confirm" role="group" aria-label={ask.question} ref={asking}>
+                <span>{ask.question}</span>
+                <button type="button" className="tbtn lined danger" onClick={confirm}>
+                  {ask.yes}
+                </button>
+                {/* last, so it takes the focus and Enter does no harm */}
+                <button type="button" className="tbtn lined" onClick={() => setAsk(null)}>
+                  Keep the file
+                </button>
+              </div>
+            )}
+            <div className="split-code">
+              <nav id="file-rail" className="rail" aria-label="Files" hidden={!railOpen}>
+                <FileRail
+                  {...rows}
+                  skipped={plan.skipped.map((s) => words.get(s.node.id)?.title ?? s.block)}
+                  main={fileState(MAIN, saving, marks)}
+                  active={active}
+                  check={(value, except) => ownNameProblem(value, plan, files, except)}
+                  onOpen={open}
+                  onAdd={add}
+                  onRename={rename}
+                  onDelete={({ path, name }) => setAsk({ type: 'delete', path, question: deleteQuestion(name), yes: 'Delete' })}
+                />
+              </nav>
+              <Suspense fallback={<p className="quiet loading">Loading the editor.</p>}>
+                <Editor path={active} value={code} syntax={syntax} readOnly={readOnly} label={`Code of ${name}`} describedBy={HELP_ID} onChange={change} complete={complete} marks={here} jump={jump} />
+              </Suspense>
+              <p id={HELP_ID} className="sr">
+                Tab indents. Press Escape, then Tab, to leave the editor.
+              </p>
+            </div>
+          </div>
+      </CodeFrame>
+      {split}
+      <CodeResults {...shared} {...results} />
+    </>
+  )
+}
