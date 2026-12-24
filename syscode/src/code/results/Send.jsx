@@ -6,7 +6,7 @@ import { errorLine, plainWords } from '@renovate/judge2/lld/view.js'
 import { Icon } from '../../shell/icons.jsx'
 import { ErrorRows } from './Errors.jsx'
 import { Where } from './Where.jsx'
-import { loadingText, pathIn } from './words.js'
+import { loadingText, pathIn, sendNote } from './words.js'
 
 // Why bounded: a loop may print hundreds of lines or call a store hundreds of times
 const MAX_ROWS = 60
@@ -188,10 +188,7 @@ export function Send({ send, load, files, canvas, names, onOpen, onStop }) {
             <Icon name="down" />
           </span>
         </label>
-        <label>
-          <span>Request: path, query and body</span>
-          <textarea data-keys="send" rows={7} spellCheck={false} value={send.text} onChange={(event) => send.edit(event.target.value)} onKeyDown={keys} />
-        </label>
+        {/* Why above the request box: below it, Send was out of sight in the panel on a laptop screen */}
         <div className="buttons">
           <button type="submit" className="btn primary" disabled={send.busy}>
             {send.busy ? 'Sending' : 'Send'}
@@ -213,9 +210,13 @@ export function Send({ send, load, files, canvas, names, onOpen, onStop }) {
         </div>
         {send.note && (
           <p className="stale" role="status">
-            {send.note}
+            {sendNote(send.note, send.endpoints.find((e) => endpointKey(e) === send.picked) ?? send.endpoints[0])}
           </p>
         )}
+        <label>
+          <span>Request: path, query and body</span>
+          <textarea data-keys="send" rows={7} spellCheck={false} value={send.text} onChange={(event) => send.edit(event.target.value)} onKeyDown={keys} />
+        </label>
         {changed && <p className="stale">You changed a file or the drawing. The next Send starts a fresh system.</p>}
         {send.busy && loadingText(load) && <p className="quiet">{loadingText(load)}. Your request is sent when it is ready.</p>}
         <p className="quiet small">Runs in your browser. Data stays between sends; each happens one second after the last.</p>

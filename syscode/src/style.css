@@ -614,6 +614,14 @@ p.warn {
   scroll-snap-align: start;
 }
 
+/* why: on a wide screen all four cards share the row, so none is cut in the middle of its title */
+@media (min-width: 1024px) {
+  .page .learn li {
+    flex: 1 1 0;
+    min-width: 200px;
+  }
+}
+
 .lcard {
   position: relative;
   display: flex;
@@ -1546,7 +1554,7 @@ p.warn {
   .halves { line-height: 16px }
 }
 /* why off screen and not hidden: the keyboard must be able to reach it, and only then is it shown */
-.skip {
+a.skip {
   position: fixed;
   top: 8px;
   left: 8px;
@@ -1559,7 +1567,7 @@ p.warn {
   font-weight: 600;
   transform: translateY(calc(-100% - 16px));
 }
-.skip:focus {
+a.skip:focus {
   transform: none;
 }
 /* why: a row focused by the skip link must not lie under the sticky bar */

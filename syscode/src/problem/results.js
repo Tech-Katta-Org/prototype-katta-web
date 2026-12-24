@@ -8,6 +8,22 @@ export const passedText = (hiddenTests) => (hiddenTests ? 'Passed all tests.' : 
 export const zoneNote = (test, sent) =>
   test.id === 'H-G13' && test.status === 'pass' && JSON.parse(sent).parts.every((part) => !part.zone) ? 'No zones drawn: every part counts as spread over all zones.' : ''
 
+// The two words-only rules of the HLD result: the judge's results stay as they are.
+// Why: below 1 the judge's figure rounds to "0 ×", which reads as nonsense; the fact is that the peak is already too much
+export const headroomWords = (result, text) => {
+  const d = result.tests.find((t) => t.id === 'H-G09' && t.details?.data)?.details.data
+  return text && d.breakingMultiplier < 1 ? `The design cannot carry the peak; the problem asks for ${d.required} × the peak.` : text
+}
+
+// Why: a part's card shows a Serves list only when there are two or more servers to choose between, so with fewer the words must not send the reader to it
+export const servesWords = (text, sent) =>
+  typeof text !== 'string' || JSON.parse(sent).parts.filter((p) => p.serves).length > 1
+    ? text
+    : text.replace('no server lists it in its Serves list', 'no server that its caller reaches answers it').replace(/does not list (.+?) in its Serves list/, 'does not answer $1')
+
+// Why a third word: "not run" over a stage with a passed test says two things at once
+export const stageShown = (state, tests) => (state === 'none' && tests.some((t) => t.status === 'pass') ? 'partly' : state)
+
 // Why from the result only: "Show on canvas" points where the judge pointed and nowhere else. Submit's bands drop most of this, and then there is less to show.
 export function partsOf(test, result) {
   const data = test.details?.data ?? {}
