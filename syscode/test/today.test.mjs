@@ -20,3 +20,6 @@ test('the local date changes at local midnight', () => {
   assert.equal(localDate(new Date(2026, 11, 31, 23, 59)), '2026-12-31')
   assert.equal(localDate(new Date(2027, 0, 1, 0, 0)), '2027-01-01')
 })
+
+// Why: an empty answer from a server must show an empty list, not freeze the page
+test('an empty list has no problem of the day', () => assert.equal(todaysProblem([], '2026-12-24'), undefined))

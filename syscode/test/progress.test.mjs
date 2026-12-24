@@ -55,3 +55,17 @@ test('statusOf reads hldPassed', () => {
   const progress = { problems: { a: { status: 'solved' }, b: { status: 'attempted' }, c: { status: 'solved' } }, hldPassed: { a: 'x' } }
   assert.deepEqual(['a', 'b', 'c', 'd'].map((slug) => statusOf(slug, progress)), ['solved', 'tried', 'tried', 'todo'])
 })
+
+// Why: over a network a refresh can start before a bookmark is saved and end after it
+test('a slow refresh does not drop a bookmark saved meanwhile', async () => {
+  let answer
+  let slow = false
+  const store = createStore(fake({ getMarks: () => (slow ? new Promise((yes) => (answer = yes)) : Promise.resolve([])) }))
+  await store.load()
+  slow = true
+  const refresh = store.load()
+  await store.setMark('a', true)
+  answer([])
+  await refresh
+  assert.deepEqual([...store.get().marks], ['a'])
+})

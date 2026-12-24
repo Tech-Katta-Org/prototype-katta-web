@@ -86,7 +86,7 @@ export function Problems() {
     <div className="home">
       <div>
         <h1 className="sr">Problems</h1>
-        <TodayStrip problem={daily} day={today} />
+        {daily && <TodayStrip problem={daily} day={today} />}
         <section className={allTopics ? 'topics all' : 'topics'} aria-label="Topics">
           <div className="chips">
             {topics.map(([topic, count]) => (

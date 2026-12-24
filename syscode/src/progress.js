@@ -12,6 +12,8 @@ export function createStore(api) {
   const pending = new Map()
   let marks = new Set()
   let request = 0
+  // how many bookmarks were saved, so a load can tell that its own list is older
+  let saves = 0
   let watching = false
   let state = { status: 'loading', error: null, saveError: null, problems: [], progress: { problems: {}, hldPassed: {} }, days: new Set(), streak: 0, marks }
 
@@ -26,6 +28,7 @@ export function createStore(api) {
   // Why the counter: a slow older answer must not overwrite a newer one
   async function load() {
     const mine = ++request
+    const before = saves
     if (!watching) {
       watching = true
       // another tab, or later another device, changed the data
@@ -36,7 +39,8 @@ export function createStore(api) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
       const [problems, progress, activity, saved] = await Promise.all([api.listProblems(), api.getProgress(), api.getActivity({ tz }), api.getMarks()])
       if (mine !== request) return
-      marks = new Set(saved)
+      // a bookmark saved while this was loading may be missing from the answer
+      if (saves === before) marks = new Set(saved)
       // a day counts as solved only when something on it was accepted
       const days = new Set(activity.days.filter((d) => d.accepted > 0).map((d) => d.date))
       emit({ status: 'ready', error: null, problems, progress, days, streak: activity.totals.currentStreak })
@@ -52,6 +56,7 @@ export function createStore(api) {
     emit({})
     try {
       await api.setMark(slug, on)
+      saves++
       on ? marks.add(slug) : marks.delete(slug)
       state = { ...state, saveError: null }
     } catch (error) {
