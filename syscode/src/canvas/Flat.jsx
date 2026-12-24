@@ -187,7 +187,7 @@ export function Flat({ editor, state, words, fit, surface }) {
             <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
             <Chip x={x - NODE_W / 2 + 0.22} y={z - NODE_H / 2 + 0.22} colour={look.colour} />
             <text x={x} y={small ? z : z + 0.25}>
-              {clip(look.title)}
+              {clip(look.short)}
             </text>
             {small && (
               <text className="sub" x={x} y={z + 0.9}>
