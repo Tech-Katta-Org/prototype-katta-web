@@ -5,7 +5,8 @@ import { makeKit } from './kit.js'
 import { model } from './models.js'
 import { makeStage } from './stage.js'
 
-const SIZE = 56
+// Why four times the size it is shown at: the browser scales it down smoothly on a sharp screen
+const SIZE = 144
 const made = new Map()
 
 // Why a pause between pictures: all of them in one task froze a slow laptop for a second while the page opened
@@ -18,6 +19,22 @@ export function pictures(parts) {
   // a run that failed must not stop the next one
   last = run.catch(() => {})
   return run
+}
+
+// Why each picture is framed by its own shape: a post fills a third of what a board does, and at this size every pixel counts
+function frame(camera, group) {
+  camera.updateMatrixWorld()
+  const seen = new THREE.Box3()
+  const v = new THREE.Vector3()
+  group.updateMatrixWorld(true)
+  group.traverse((mesh) => {
+    const at = mesh.geometry?.getAttribute('position')
+    for (let i = 0; at && i < at.count; i += 1) seen.expandByPoint(v.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse))
+  })
+  const half = Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y) * 0.53
+  const [x, y] = [(seen.min.x + seen.max.x) / 2, (seen.min.y + seen.max.y) / 2]
+  Object.assign(camera, { left: x - half, right: x + half, top: y + half, bottom: y - half })
+  camera.updateProjectionMatrix()
 }
 
 // `parts` are catalog entries; answers { id: data URL }, or {} without WebGL so the palette keeps its plain dots
@@ -34,19 +51,21 @@ async function draw(parts) {
   // Why finally: the context must be given back even when one model fails
   try {
     const css = getComputedStyle(document.documentElement)
-    const T = (name) => css.getPropertyValue(`--${name}`).trim()
+    // Why `pic-` first: at 36 px the dark look's graphite is lost on the panel, so the look may give the pictures a lighter one
+    const T = (name) => (css.getPropertyValue(`--pic-${name}`) || css.getPropertyValue(`--${name}`)).trim()
     stage.light(T)
     stage.shadows(0, 0, 4)
     stage.renderer.setSize(SIZE, SIZE, false)
-    const camera = new THREE.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, 0.1, 40)
+    const camera = new THREE.OrthographicCamera(-1.16, 1.16, 1.16, -1.16, 0.1, 40)
     for (const part of missing) {
       await breathe()
       // the colours are read as they are now, so a look changed meanwhile must not be stored under the old one
       if (document.documentElement.dataset.look !== look) break
-      const built = model(T, kit, kindOf(part.id, part.category))
+      const built = model(T, kit, kindOf(part.id, part.category), { fine: false })
       stage.scene.add(built.group)
       camera.position.set(8, 6.5 + built.top / 2, 8)
       camera.lookAt(0, built.top / 2, 0)
+      frame(camera, built.group)
       stage.renderer.render(stage.scene, camera)
       done[part.id] = canvas.toDataURL()
       stage.scene.remove(built.group)

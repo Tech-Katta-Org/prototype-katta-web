@@ -28,7 +28,7 @@ test('the catalog holds the plain parts first, then the cloud services, without 
 // Why: told apart by model, colour or name, and the common ten by model alone
 test('every kind has a model', () => {
   const look = (c) => kindOf(c.id, c.category)
-  const shapes = readFileSync(new URL('../src/scene/models.js', import.meta.url), 'utf8')
+  const shapes = ['models', 'shapes'].map((file) => readFileSync(new URL(`../src/scene/${file}.js`, import.meta.url), 'utf8')).join('\n')
   for (const c of plain) assert.match(shapes, new RegExp(`\\n  ${look(c).shape}\\(`), c.id)
   const common = ['client', 'dns', 'load-balancer', 'server', 'worker', 'cache', 'sql-database', 'key-value-store', 'queue', 'event-stream', 'object-storage']
   assert.equal(new Set(common.map((id) => look(catalog.byId.get(id)).shape)).size, common.length)

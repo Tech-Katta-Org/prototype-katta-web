@@ -22,7 +22,7 @@
    blot over the part; the thicker stroke below is the keyboard's ring */
 .flat [role="button"]:focus { outline: none }
 .flat .node rect { fill: var(--pill-bg); stroke: var(--node-line); stroke-width: 0.1 }
-.flat .node.on rect, .flat .node:focus-visible rect { stroke: var(--s-sel); stroke-width: 0.28 }
+.flat .node.on rect, .flat .node:focus-visible rect { stroke: var(--focus); stroke-width: 0.28 }
 /* why: a part the result names stands out in the colour of a failure, never red */
 .flat .node.bad rect { stroke: var(--s-fail); stroke-width: 0.3; stroke-dasharray: 0.6 0.3 }
 .flat .node text.flag { font-weight: 700; fill: var(--fail) }
@@ -55,8 +55,9 @@
 .plist ul { margin: 0; padding: 0; list-style: none }
 .palette li button { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px; border-radius: var(--r); text-align: left; cursor: grab; touch-action: pan-y; user-select: none; line-height: 16px }
 .palette li button:hover { background: var(--hover) }
-.palette .pic { width: 28px; height: 28px; flex: none }
-.palette .dot { width: 10px; height: 10px; margin: 0 9px; border-radius: 3px; background: var(--c) }
+.palette .pic { width: 36px; height: 36px; flex: none }
+/* why: the chip of the 2D view, as a box: black round the part's colour */
+.palette .dot { width: 18px; height: 18px; margin: 0 9px; border: 4px solid var(--chip-body); border-radius: 5px; background: var(--c); box-shadow: 0 0 0 1px var(--chip-edge) }
 /* why: long service names take two lines and no more, so the list stays even */
 .pname { min-width: 0; padding-block: 2px }
 .pname > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere }

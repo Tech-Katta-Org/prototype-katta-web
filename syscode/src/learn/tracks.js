@@ -5,18 +5,18 @@ const part = (id, component, x, z, category) => ({ id, component, category, pos:
 const drawing = (nodes, edges = []) => ({ nodes, groups: [], edges: edges.map(([from, to]) => ({ from, to })) })
 
 export const TRACKS = [
-  // about: what is planned, with no date or promise. drawing: one colour per cloud, and only system design has arrows, so no two look alike
+  // about: what is planned, with no date or promise. drawing: parts in the card's colour (red, orange, blue, green), and only system design has arrows, so no two look alike
   {
     slug: 'system-design',
     title: 'Learn System Design',
     about: 'It will explain how the parts of a large system fit together and why each one is there.',
-    drawing: drawing([part('a', 'load-balancer', -4.5, 0), part('b', 'server', 0, 0), part('c', 'sql-database', 4.5, 0)], [['a', 'b'], ['b', 'c']]),
+    drawing: drawing([part('a', 'dns', -4.5, 0), part('b', 'cdn', 0, 0), part('c', 'load-balancer', 4.5, 0)], [['a', 'b'], ['b', 'c']]),
   },
   {
     slug: 'aws',
     title: 'Learn AWS',
     about: 'It will explain the main AWS services and when each one is the right choice.',
-    drawing: drawing([part('a', 'object-storage', -1.6, 0.6), part('b', 'cache', 1.4, -0.6)]),
+    drawing: drawing([part('a', 'cache', -1.6, 0.6), part('b', 'cache', 1.4, -0.6)]),
   },
   {
     slug: 'azure',

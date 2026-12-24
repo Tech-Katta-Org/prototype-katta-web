@@ -555,11 +555,29 @@ main:focus {
   height: 100%;
 }
 
+/* why: the picture is made for a card, so on the stage it stands in the middle at its own shape */
+.herostill {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
 .drawing {
   fill: none;
   stroke: var(--stage-muted);
-  stroke-width: 2;
+  stroke-width: 1.1;
   stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* why: one thin weight at every size of the strip */
+.drawing path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* why: parts are filled with the stage's own colour, so they hide the lines behind them */
+.drawing .solid {
+  fill: var(--stage, var(--chip));
 }
 
 .learn ul {

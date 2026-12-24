@@ -1,9 +1,11 @@
-/* why: part fills are the same bright set in every look, so a part keeps its identity when the look changes */
+/* why one set for every look: the parts are black in both, so one colour each reads the same everywhere. It says what a part does:
+   traffic, computing, cache, messages, stored data, the client side, security, operations, AI. The red is deeper than --accent, so "Solve it" stays the strongest red */
 :root {
-  --k-server: #3DB5FF; --k-lb: #C98BFF; --k-cache: #FFA24D; --k-db: #3DDC97; --k-queue: #FFD43B; --k-kafka: #FFD43B; --k-consumer: #A3E635; --k-globe: #FF7AC6;
-  --led: #FFC233; --tick: #1B1A22; --white: #FFFFFF;
-  /* why: dark outlines for parts on light floors (renovate's light edges) */
-  --e-server: #0B6FB8; --e-lb: #7E3FC2; --e-cache: #C2620F; --e-db: #12895A; --e-queue: #B08A00; --e-kafka: #B08A00; --e-consumer: #4D7C0F; --e-globe: #C2338A; --e-laptop: #6F6A80; --k-laptop: #D9D6E4;
+  --k-traffic: #CA262E; --k-compute: #2D7DFF; --k-fast: #FF7F1F; --k-message: #FFCB1F; --k-durable: #1FB870; --k-client: #F4F4F6;
+  --k-security: #8B5CF6; --k-operations: #22C3D6; --k-ai: #EC4899;
+  /* why: the flat chip of a part (2D views, the drawer without WebGL) is black on every sheet, so yellow and white show on white too */
+  --chip-body: #17181B; --chip-edge: #4B4D55;
+  --white: #FFFFFF;
 }
 
 /* why: the backdrop needs its own line because older browsers do not pass page tokens to it */
@@ -24,6 +26,8 @@ html[data-look=light] {
   --pill-bg: #FFFFFF; --pill-ink: #141416; --pill-muted: #55555E; --pill-line: rgba(20,20,24,.18); --s-leader: #6B6B74; --node-line: #8E8E97;
   --s-fail: #86195A; --s-fail-glow: #5A0F3C; --bad-bg: #86195A; --bad-ink: #FFFFFF;
   --stripe: rgba(20,20,24,.045);
+  /* why: the common parts' body is near-black here too: the body, its insets and its lighter edges */
+  --m-body: #17181B; --m-body2: #0A0B0C; --m-trim: #303238; --m-rim: #000000;
   --grid-2d: radial-gradient(#D2D2D8 1px, transparent 1px); --grid-2d-size: 22px 22px;
 }
 
@@ -40,8 +44,10 @@ html[data-look=dark] {
   --pill-bg: #232327; --pill-ink: #F2F2F3; --pill-muted: #A8A8B0; --pill-line: #47474F; --s-leader: #8C8C95; --node-line: #74747D;
   --s-fail: #E58AC0; --s-fail-glow: #7A2A58; --bad-bg: #86195A; --bad-ink: #FFFFFF;
   --stripe: rgba(255,255,255,.045);
+  /* why: a step lighter than on white, and a rim light, so black never sinks into the dark floor; the small pictures a step lighter again */
+  --m-body: #27282C; --m-body2: #121315; --m-trim: #4B4D55; --m-rim: #696D78;
+  --pic-m-body: #383A40; --pic-m-body2: #1B1C1F; --pic-m-trim: #62656E; --pic-m-rim: #8A8F9C;
   --grid-2d: radial-gradient(#2E2E33 1px, transparent 1px); --grid-2d-size: 22px 22px;
-  --e-server: #BDE6FF; --e-lb: #E8D2FF; --e-cache: #FFD7B0; --e-db: #B4F3D6; --e-queue: #FFF0A8; --e-kafka: #FFF0A8; --e-consumer: #E2F9B8; --e-globe: #FFC6E6; --e-laptop: #CFCFCF; --k-laptop: #5C5C5C;
 }
 
 /* why: today's strip is our signature (and the drawing of a solution uses it too), so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
@@ -49,5 +55,6 @@ html[data-look] :is(.today, .solstage) {
   --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
   --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
   --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;
-  --e-server: #BDE6FF; --e-lb: #E8D2FF; --e-cache: #FFD7B0; --e-db: #B4F3D6; --e-queue: #FFF0A8; --e-kafka: #FFF0A8; --e-consumer: #E2F9B8; --e-globe: #FFC6E6; --e-laptop: #CFCFCF; --k-laptop: #6A6A73;
+  /* why: the black strip is darker still than the dark canvas */
+  --m-body: #2A2B30; --m-body2: #141518; --m-trim: #51535C; --m-rim: #737884;
 }
