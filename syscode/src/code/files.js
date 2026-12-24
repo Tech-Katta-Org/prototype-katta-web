@@ -20,6 +20,8 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
   let theirs = null
   // why the last save failed, in the backend's words
   let reason = ''
+  // the last failed save as it was thrown, for a caller that must know (saveNow)
+  let failure = null
   let timer = null
   let state
   const listeners = new Set()
@@ -54,7 +56,9 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
       version = (await answer).version
       saved = sent
       reason = ''
+      failure = null
     } catch (error) {
+      failure = error
       failed = true
       dirty = true
       if (error?.status === 409 && error.body) theirs = error.body
@@ -78,6 +82,30 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
     schedule()
   }
 
+  // resolves when no save is out. Why: saveNow must wait for one that started before it was called
+  const quiet = () =>
+    new Promise((done) => {
+      const check = () => {
+        if (saving) return
+        listeners.delete(check)
+        done()
+      }
+      listeners.add(check)
+      check()
+    })
+
+  // Why apart from flush, which never rejects: Submit must not judge text that nobody took, so this throws what stopped the save
+  async function saveNow() {
+    await quiet()
+    // the first pass retries a save that failed; text typed during a save goes in the next
+    do {
+      await flush()
+      await quiet()
+    } while (dirty && !theirs && !failure)
+    if (theirs) throw Object.assign(new Error('conflict'), { status: 409 })
+    if (dirty) throw failure
+  }
+
   if (dirty) schedule()
 
   return {
@@ -88,6 +116,7 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
     },
     setFiles,
     flush,
+    saveNow,
     takeTheirs() {
       if (!theirs) return
       files = saved = theirs.doc ? normaliseFiles(theirs.doc) : emptyFiles()
@@ -95,6 +124,7 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
       theirs = null
       dirty = false
       reason = ''
+      failure = null
       // the reader gave up this browser's copy
       discard?.()
       emit()

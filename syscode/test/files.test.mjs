@@ -156,3 +156,32 @@ test('with the browser backend, code survives a reload', async () => {
   await store.flush()
   assert.equal((await local.getFiles('x')).doc.files[A], 'typed')
 })
+
+// Why: Submit saves first, and a save that failed quietly would have the judge pass code that nobody took
+test('saveNow rejects when the save fails or meets a conflict, and resolves once the newest text is taken', async () => {
+  let answer = () => Promise.reject(Object.assign(new Error('full'), { error: 'full' }))
+  const store = createFiles({ workspace: { doc: null, version: 0 }, save: (doc, version) => answer(doc, version), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  store.setFiles((f) => ({ ...f, files: { 'lld/a/a.py': 'x' } }))
+  await assert.rejects(store.saveNow(), { error: 'full' })
+  // Why text typed while a save is out: it must go in a second save before saveNow resolves
+  const sent = []
+  let release
+  answer = (doc) => {
+    sent.push(doc.files['lld/a/a.py'])
+    return new Promise((done) => (release = () => done({ version: sent.length })))
+  }
+  const first = store.flush()
+  store.setFiles((f) => ({ ...f, files: { 'lld/a/a.py': 'y' } }))
+  let over = false
+  const all = store.saveNow().then(() => (over = true))
+  release()
+  await first
+  await new Promise((done) => setImmediate(done))
+  assert.equal(over, false)
+  release()
+  await all
+  assert.deepEqual(sent, ['x', 'y'])
+  answer = () => Promise.reject(Object.assign(new Error('409'), { status: 409, body: { doc: null, version: 9 } }))
+  store.setFiles((f) => ({ ...f, files: { 'lld/a/a.py': 'z' } }))
+  await assert.rejects(store.saveNow(), { status: 409 })
+})

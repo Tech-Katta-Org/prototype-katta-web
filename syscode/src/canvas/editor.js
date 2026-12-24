@@ -34,6 +34,8 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   let saving = false
   // the newer copy from a 409, until the reader chooses
   let theirs = null
+  // the last failed save, for a caller that must know (saveNow)
+  let failure = null
   let timer = null
   const listeners = new Set()
   // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
@@ -66,7 +68,9 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
       const answer = save(toSaveable(state.doc, catalog), version)
       emit()
       version = (await answer).version
+      failure = null
     } catch (error) {
+      failure = error
       failed = true
       dirty = true
       if (error?.status === 409 && error.body) theirs = error.body
@@ -75,6 +79,30 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     emit()
     // a failed save waits for the next edit, so a full storage is not hammered
     if (dirty && !failed) schedule()
+  }
+
+  // resolves when no save is out. Why: saveNow must wait for one that started before it was called
+  const quiet = () =>
+    new Promise((done) => {
+      const check = () => {
+        if (saving) return
+        listeners.delete(check)
+        done()
+      }
+      listeners.add(check)
+      check()
+    })
+
+  // Why apart from flush, which never rejects: Submit for LLD must not judge a drawing that nobody took
+  async function saveNow() {
+    await quiet()
+    // the first pass retries a save that failed; an edit made during a save goes in the next
+    do {
+      await flush()
+      await quiet()
+    } while (dirty && !theirs && !failure)
+    if (theirs) throw Object.assign(new Error('conflict'), { status: 409 })
+    if (dirty) throw failure
   }
 
   // Why: every change to the drawing passes here, so undo and saving cannot miss one
@@ -174,6 +202,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     undo: step(undo),
     redo: step(redo),
     flush,
+    saveNow,
     // Why history is dropped: undoing into the replaced drawing would silently bring back what the reader gave up
     takeTheirs() {
       if (!theirs) return
