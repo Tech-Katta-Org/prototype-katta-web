@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { buildSite } from '../dev/build.mjs'
 import { findApi } from '../dev/data.mjs'
+import { MAX_FILES, safeName } from '../dev/release.mjs'
 import { leaked, lldSecrets } from './lld-secrets.mjs'
 
 // the plan's limit for the JavaScript of the first view, compressed
@@ -21,8 +22,16 @@ test('the build has the hosted layout and a small first view', async (t) => {
 
   // Why: deep links are answered from the root copy, and headers only work from the root
   assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), readFileSync(join(out, 'index.html'), 'utf8'))
-  assert.match(readFileSync(join(dist, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex\n\n\/p\/syscode\/assets\/\*\n {2}Cache-Control: public, max-age=3600\n\n\/p\/syscode\/pyodide\/\*\n {2}Cache-Control: public, max-age=3600\n$/)
+  assert.match(readFileSync(join(dist, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex\n\n\/p\/syscode\/assets\/\*\n {2}Cache-Control: public, max-age=0, must-revalidate\n\n\/p\/syscode\/pyodide\/\*\n {2}Cache-Control: public, max-age=3600\n$/)
   assert.ok(existsSync(join(out, 'favicon.svg')))
+  // the next release keeps exactly what this list names, so it must name every asset and pass the same check
+  const listed = JSON.parse(readFileSync(join(out, 'assets.json'), 'utf8')).assets
+  assert.deepEqual(listed.filter((name) => !safeName(name)), [])
+  assert.deepEqual(listed.sort(), readdirSync(join(out, 'assets')).map((name) => `assets/${name}`).sort())
+  assert.ok(listed.length < MAX_FILES, `${listed.length} assets`)
+  // the guard must run before the script and style it watches
+  const html = readFileSync(join(dist, 'index.html'), 'utf8')
+  assert.ok(html.indexOf('data-guard') > 0 && html.indexOf('data-guard') < html.indexOf('/assets/'))
   // the worker of LLD mode loads Python from here
   assert.ok(existsSync(join(out, 'pyodide/pyodide.asm.wasm')))
 

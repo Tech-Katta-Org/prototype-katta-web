@@ -78,8 +78,22 @@ jobs:
           API_DIR: ${{ github.workspace }}/_api
           # turns on Google sign-in and accounts; only here, so the tests above still check the build without an API
           VITE_API_URL: https://syscode-api.katta.cc
-      - name: Deploy
+      # Why two uploads: a new index.html can be served before its new scripts, which left the page blank for about a minute (dev/release.mjs)
+      - name: Keep the previous release
+        # its assets and its index.html go into dist/, the new page waits aside
+        run: node dev/release.mjs prepare
+      - name: Upload the new files behind the previous page
         # uploads dist/ as the prototype-syscode Worker; its route is made once outside this workflow
+        run: npx --yes wrangler@4 deploy --config hosting/syscode.wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Wait until the new files are served
+        # fails after about five minutes or more, and the previous page stays live
+        run: node dev/release.mjs wait
+      - name: Put the new page in place
+        run: node dev/release.mjs finish
+      - name: Release the new page
+        # the same files again, now with the new index.html
         run: npx --yes wrangler@4 deploy --config hosting/syscode.wrangler.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -28,3 +28,4 @@ public/pyodide/
 # Local settings are never committed
 .env
 .env.*
+.release-next/
