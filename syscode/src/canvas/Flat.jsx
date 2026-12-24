@@ -3,6 +3,7 @@ import { HANDLE_OFFSET, handlePoints } from '@renovate/canvas/connect.js'
 import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, panBy, pxPerUnit, toWorld, zoomAt, DEFAULT_VIEW } from '@renovate/canvas/geometry.js'
 import { coveredBy } from './covered.js'
 import { describer } from './describe.js'
+import { Chip } from './Chip.jsx'
 import { arrowRef, partRef, zoneRef } from './editor.js'
 import { useShowMarked } from './useShowMarked.js'
 import { beginPress } from './press.js'
@@ -184,7 +185,7 @@ export function Flat({ editor, state, words, fit, surface }) {
           >
             <title>{look.title}</title>
             <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
-            <circle cx={x - NODE_W / 2 + 0.55} cy={z - NODE_H / 2 + 0.55} r="0.22" style={{ fill: `var(--k-${look.colour})` }} />
+            <Chip x={x - NODE_W / 2 + 0.22} y={z - NODE_H / 2 + 0.22} colour={look.colour} />
             <text x={x} y={small ? z : z + 0.25}>
               {clip(look.title)}
             </text>

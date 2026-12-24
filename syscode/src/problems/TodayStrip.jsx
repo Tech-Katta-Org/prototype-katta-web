@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from '../Link.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { Drawing } from './Drawing.jsx'
+import { NEUTRAL } from './neutral.js'
 
-// Why one fixed drawing: a picture of the day's own design would give the answer away
-const part = (id, component, x, z) => ({ id, component, pos: [x, 0, z] })
-const NEUTRAL = {
-  nodes: [part('a', 'client', -8, 3), part('b', 'server', 0, 0), part('c', 'sql-database', 8, 0)],
-  groups: [],
-  edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
-}
+// Why its own framing: the neutral design is wide and low, so the usual air would shrink it, and the sway moves its far ends the most
+const BANNER = { air: [20, 20], holdSway: true }
+
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 // Why lazy: three.js must not be part of the first view. `doc` must be a constant, or the scene is built again.
@@ -28,7 +25,7 @@ export function Hero({ doc = NEUTRAL }) {
     import('../scene/view.js')
       .then(({ createScene }) => {
         if (gone) return
-        view = createScene(host.current, { spin: true, labels: false, onLost: lost })
+        view = createScene(host.current, { spin: true, labels: false, onLost: lost, ...(doc === NEUTRAL && BANNER) })
         if (!view) return
         view.setDoc(doc)
         setLive(true)

@@ -1,5 +1,7 @@
 // Why this file: without WebGL the reader still gets the solution's own drawing, as lines
 import { NODE_H, NODE_W, arrowHead, edgeLine } from '@renovate/canvas/geometry.js'
+import { Chip } from '../canvas/Chip.jsx'
+import { kindOf } from '../scene/kinds.js'
 
 // room round the outermost boxes, in drawing units
 const PAD = 1
@@ -34,9 +36,10 @@ export function SolutionFlat({ doc }) {
           </g>
         )
       })}
-      {doc.nodes.map(({ id, pos: [x, , z], label }) => (
+      {doc.nodes.map(({ id, component, pos: [x, , z], label }) => (
         <g key={id}>
           <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
+          <Chip x={x - NODE_W / 2 + 0.2} y={z - NODE_H / 2 + 0.2} colour={kindOf(component).colour} />
           <text className="name" x={x} y={z + 0.3} {...(label.length > FITS ? { textLength: NODE_W - 0.6, lengthAdjust: 'spacingAndGlyphs' } : {})}>
             {label}
           </text>

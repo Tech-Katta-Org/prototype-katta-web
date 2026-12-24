@@ -70,7 +70,8 @@ export function makeParts(scene, kit) {
       const [sel, alert] = part.rings
       part.model.paint(state, hovered === part.id)
       sel.visible = selected === part.id || hovered === part.id
-      sel.material.color.set(T('s-sel'))
+      // Why ink and not the red of --s-sel: a red ring round a black and red part reads as part of it, or as a failure
+      sel.material.color.set(T('focus'))
       sel.material.opacity = selected === part.id ? 0.95 : 0.4
       alert.visible = Boolean(state)
       alert.material.color.set(T(state === 'warn' ? 'med' : 's-ring'))
