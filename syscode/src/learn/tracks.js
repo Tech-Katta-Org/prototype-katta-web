@@ -9,7 +9,8 @@ export const TRACKS = [
   // about: what is planned, with no date or promise. drawing: parts in the card's colour (red, orange, blue, green), and only system design has arrows, so no two look alike
   {
     slug: 'system-design',
-    open: false,
+    // open to everybody, signed in or not (owner, 2026-12-24)
+    open: true,
     title: 'Learn System Design',
     about: 'It will explain how the parts of a large system fit together and why each one is there.',
     drawing: drawing([part('a', 'dns', -4.5, 0), part('b', 'cdn', 0, 0), part('c', 'load-balancer', 4.5, 0)], [['a', 'b'], ['b', 'c']]),
