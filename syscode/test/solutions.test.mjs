@@ -9,7 +9,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { findApi } from '../dev/data.mjs'
-import { buildSolutions, withoutFiles } from '../dev/solutions.mjs'
+import { buildSolutions, renameParts, withoutFiles } from '../dev/solutions.mjs'
+import { stemFor } from '../../frontend/src/judge2/lld/model.js'
 import { getSolution, getSolutionCode } from '../src/backend/local.js'
 import { PROBLEMS } from '../src/data/problems.js'
 import { SOLUTIONS } from '../src/data/solutions.js'
@@ -103,11 +104,19 @@ test('the tab starts with the cover and shows nothing of the answer', async (t) 
 test('every solution has its code files, asked for apart', async () => {
   for (const slug of slugs) {
     const { files, how } = await getSolutionCode(slug)
-    const parts = (await getSolution(slug)).doc.nodes.map((n) => n.label)
+    // Why through stemFor: a file is called after the part's label on the canvas (lld-copied tests check the collisions and the code)
+    const parts = (await getSolution(slug)).doc.nodes.filter((n) => n.label).map((n) => stemFor(n.label, n.component, []))
     assert.ok(files.length && how.length && files.every((f) => f.code), slug)
     const owned = files.map(({ name }) => parts.includes(name.replace(/\.\w+$/, '')))
     assert.ok(owned[0], `${slug}: ${files[0].name}`)
     assert.deepEqual(owned, [...owned].sort((a, b) => b - a), slug)
   }
   await assert.rejects(getSolutionCode('constructor'), { status: 404 })
+})
+
+// Why: an id can also be a word of the code or the text, and only the part must change its name
+test('a renamed part is renamed where code and texts name it, and nowhere else', () => {
+  const stems = new Map([['push', { stem: 'push_service' }], ['lb', { stem: 'lb' }]])
+  assert.equal(renameParts('push = http("push")  # the push service, `push`, see push.yaml', stems), 'push = http("push_service")  # the push service, `push_service`, see push_service.yaml')
+  assert.equal(renameParts('name: push\nrules: [{ forward_to: push }]  # a push', stems, true), 'name: push_service\nrules: [{ forward_to: push_service }]  # a push')
 })
