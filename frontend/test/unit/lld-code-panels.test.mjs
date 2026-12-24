@@ -128,12 +128,17 @@ test('failed tests with one cause say it once; a test that stops a part does not
   assert.match(html, /Headroom: The design breaks at about 0\.7 x the peak; it must take 2 x\.<\/summary>/)
   assert.match(html, /The peak<\/summary>/)
   assert.match(html, /A part dies at the peak: It fails for the cause above, not for the part that dies\./)
-  assert.doesNotMatch(html, /node of lb|108,000/)
+  // what a row leaves out is still inside it: it can hold advice of its own
+  const heads = html.replace(/<\/summary>[\s\S]*?<\/details>/g, '')
+  assert.doesNotMatch(heads, /node of lb|108,000/)
+  assert.match(html, /one node of lb dies/)
   assert.match(html, /Slow database: pair_store: 54,000 writes a second arrive and it takes 8,000/)
   assert.doesNotMatch(html, /Path:/)
   // one test alone keeps its whole text
   assert.doesNotMatch(draw([results[2]]), /One cause/)
   assert.match(draw([results[2]]), /one node of lb dies/)
+  // full only at twice the peak: the dead part may well be what fills it at the peak, so it is still named
+  assert.doesNotMatch(draw([results[0], results[2]]), /not for the part that dies/)
   // only tests that stop a part share it: nothing shows it was full before, so what they stopped is still said
   assert.match(draw([results[2], { ...results[2], id: 'e', title: 'Again' }]), /one node of lb dies/)
 })

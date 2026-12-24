@@ -654,3 +654,11 @@ for (const [cloud, services] of Object.entries(LAST)) {
     assert.deepEqual(failed, [])
   })
 }
+
+// Why: body["from"] on an optional field would answer 500 to a valid request that leaves it out
+test('the comment on a field Python cannot name reads an optional one with .get', () => {
+  const body = { type: 'object', fields: { from: { type: 'string', optional: true }, class: { type: 'string' } } }
+  const text = templateOf({ stem: 'api', name: 'api', block: 'server', problem: { endpoints: [{ method: 'POST', path: '/x', title: 'X', request: { body }, response: { status: 200 } }] }, serves: ['POST /x'], servesOf: () => [], outgoing: [], incoming: [] })
+  assert.match(text, /read it as body\.get\("from"\)\./)
+  assert.match(text, /read it as body\["class"\]\./)
+})

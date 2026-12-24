@@ -85,12 +85,15 @@ const PY_WORDS = new Set('False None True and as assert async await break class 
 const isName = (n) => /^[A-Za-z_]\w*$/.test(n) && !PY_WORDS.has(n)
 const why = (n) => (PY_WORDS.has(n) ? `"${n}" is a word of Python` : `"${n}" is not a name Python allows`)
 
-// The fields of an object body that a class cannot declare
-const unnameable = (e) => (e.request?.body?.type === 'object' ? Object.keys(e.request.body.fields || {}).filter((n) => !isName(n)) : [])
+// The fields of an object body that a class cannot declare: [{ name, optional }]
+const unnameable = (e) => (e.request?.body?.type === 'object' ? Object.entries(e.request.body.fields || {}).filter(([n]) => !isName(n)).map(([name, s]) => ({ name, optional: Boolean(s?.optional) })) : [])
 // Path and query values that cannot be parameters: [{ name, where (the request's attribute), optional }]
 const fromRequest = (e) => [['path_params', e.request?.path_params], ['query_params', e.request?.query]].flatMap(
   ([where, all]) => Object.entries(all || {}).filter(([n]) => !isName(n)).map(([name, s]) => ({ name, where, optional: Boolean(s?.optional) })),
 )
+
+// Why .get for an optional one: [] would fail a valid request that leaves it out
+const readAs = ({ name, optional }) => (optional ? `.get(${JSON.stringify(name)})` : `[${JSON.stringify(name)}]`)
 
 // One empty route handler, with the parameters main.py will have checked. Why `pass`: an empty handler is "not written", never a wrong answer
 const route = (e) => {
@@ -109,8 +112,8 @@ const route = (e) => {
   const status = e.response?.status && e.response.status !== 200 ? `, status_code=${e.response.status}` : ''
   // Why said in the file: the reader sees a value of the description that is missing from the signature, and must learn where it is
   const notes = [
-    ...odd.map((n) => `# ${why(n)}, so the body comes as a dict: read it as body[${JSON.stringify(n)}].`),
-    ...asked.map((x) => `# ${why(x.name)}, so it is no parameter: read it as request.${x.where}${x.optional ? `.get(${JSON.stringify(x.name)})` : `[${JSON.stringify(x.name)}]`}.`),
+    ...odd.map((x) => `# ${why(x.name)}, so the body comes as a dict: read it as body${readAs(x)}.`),
+    ...asked.map((x) => `# ${why(x.name)}, so it is no parameter: read it as request.${x.where}${readAs(x)}.`),
   ]
   return [
     ...notes,

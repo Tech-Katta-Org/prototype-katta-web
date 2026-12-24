@@ -78,8 +78,9 @@ export const byCause = (failed) => {
   for (const f of found) if (f.cause) shared.set(f.cause.key, [...(shared.get(f.cause.key) || []), f])
   for (const [key, list] of shared) if (list.length < 2) shared.delete(key)
   const causes = [...shared.values()].map((list) => {
-    // Why: a full part that a test without any failure also meets was full before anything was stopped
-    const without = list.some((f) => f.test.stage !== 'fault')
+    // Why only a bare sentence (the peak as it is): a test of twice the peak or of grown data, whose sentence says so first, does not show the part was full
+    // before anything was stopped
+    const without = list.some((f) => f.test.stage !== 'fault' && !f.cause.before.trim())
     return {
       // Why the least load: that is the design as it is at the peak, the plainest numbers
       text: list.reduce((a, b) => (b.cause.demand < a.cause.demand ? b : a)).cause.text,

@@ -30,7 +30,8 @@ const Step = ({ step, failed, say }) => (
   </li>
 )
 
-// `line`: set when the cause is said once above the row; the row then says only what this test did (may be nothing)
+// `line`: set when the cause is said once above the row; the row then says only what this test did (may be nothing). Opened, it still gives the whole reason,
+// which can hold advice of its own
 const Test = ({ test, open, canOpen, onOpen, say, titles, line }) => {
   // Why built here: only a test on screen needs its steps
   const steps = useMemo(() => stepsOf(test), [test])
@@ -47,7 +48,7 @@ const Test = ({ test, open, canOpen, onOpen, say, titles, line }) => {
           {test.status === 'fail' && test.verdict && <p className="small"><strong>{test.verdict}</strong></p>}
           {d && (
             <>
-              <p>{d.step !== undefined && d.request ? `Step ${d.step + 1}: ` : ''}{say(grouped ? line || 'See the cause above.' : d.reason)}</p>
+              <p>{d.step !== undefined && d.request ? `Step ${d.step + 1}: ` : ''}{say(d.reason)}</p>
               {d.source && <p className="small muted">{sourceWords(say(d.source), titles)}</p>}
               {d.request && <p className="lld2-answer"><span className="muted">Request</span> <code>{d.request.method} {d.request.path}</code> <code>{bodyText(d.request.body)}</code></p>}
               {d.expected && <Answer word="Expected" value={d.expected} />}
