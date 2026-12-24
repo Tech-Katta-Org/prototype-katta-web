@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
+import { account } from './account.js'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { NotFound } from './pages/NotFound.jsx'
 import { Plan } from './pages/Plan.jsx'
@@ -64,6 +65,7 @@ export function App() {
     <>
       {!bare && <TopBar page={page} />}
       <SaveWarning />
+      {account && <account.Overlays />}
       <main ref={main} className={bare ? 'bare' : 'page'} tabIndex={-1}>
         {/* the key clears a shown error when the visitor goes elsewhere, and the bar stays usable */}
         <ErrorBoundary key={`${page}/${slug}`}>

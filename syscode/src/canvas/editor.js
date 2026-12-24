@@ -23,19 +23,20 @@ const exists = (doc, ref) =>
 const same = (a, b) => a?.kind === b?.kind && a?.id === b?.id
 
 // `save(canvas, version)` is the backend's saveCanvas for this problem; `timers` lets a test run time itself
-export function createEditor({ workspace, catalog, callers, save, timers = globalThis }) {
+export function createEditor({ workspace, catalog, callers, save, discard, timers = globalThis }) {
   let history = emptyHistory()
   let version = workspace.version
   // the key of the last commit: commits with the same key are one undo step
   let merging = null
-  let dirty = false
+  // `unsaved`: the drawing is a copy this browser kept and the server has not confirmed
+  let dirty = Boolean(workspace.unsaved)
   let saving = false
   // the newer copy from a 409, until the reader chooses
   let theirs = null
   let timer = null
   const listeners = new Set()
   // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
-  let state = { doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: 'saved', canUndo: false, canRedo: false }
+  let state = { doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -134,6 +135,8 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
   }
   const unmark = () => Object.keys(state.marks).length && emit({ marks: {} })
 
+  if (dirty) schedule()
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -161,6 +164,8 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
       version = theirs.version
       theirs = null
       dirty = false
+      // the reader gave up this browser's copy
+      discard?.()
       history = emptyHistory()
       emit({ doc, selected: null, connecting: null })
     },

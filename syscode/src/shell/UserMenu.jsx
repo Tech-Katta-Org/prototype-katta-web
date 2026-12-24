@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { account } from '../account.js'
 import { Link } from '../Link.jsx'
 import { Icon } from './icons.jsx'
 
@@ -10,6 +11,9 @@ const ITEMS = [
   ['/profile?tab=subs', 'Submissions'],
 ]
 
+// Why from the name, else the email: something must stand for the person
+const initials = ({ name, email }) => (name || email).split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
+
 // Why its own menu: keyboard users need arrows, Escape and focus back on the button, the same in every browser
 export function UserMenu() {
   // the item to focus when open, null when closed
@@ -17,10 +21,14 @@ export function UserMenu() {
   const button = useRef(null)
   const list = useRef(null)
   const open = at !== null
+  // null without an API or when signed out
+  const user = account?.user
+  const actions = user ? [['Sign out', false], ['Sign out everywhere', true]] : []
+  const items = () => list.current.querySelectorAll('[role="menuitem"]')
 
   // focus moves after the items are on screen
   useEffect(() => {
-    if (at !== null) list.current.children[at].focus()
+    if (at !== null) items()[at].focus()
   }, [at])
 
   // Why: closing from the keyboard or a choice must not drop focus to the top of the page
@@ -31,10 +39,11 @@ export function UserMenu() {
 
   // Why: the arrow, Home, End and Escape keys of the menu button pattern
   const keys = (event) => {
-    const last = ITEMS.length - 1
+    const count = ITEMS.length + actions.length
+    const last = count - 1
     const next = {
-      ArrowDown: open ? (at + 1) % ITEMS.length : 0,
-      ArrowUp: open ? (at + last) % ITEMS.length : last,
+      ArrowDown: open ? (at + 1) % count : 0,
+      ArrowUp: open ? (at + last) % count : last,
       Home: open ? 0 : null,
       End: open ? last : null,
     }[event.key]
@@ -55,13 +64,34 @@ export function UserMenu() {
   return (
     <div className="user" onKeyDown={keys} onBlur={left} onMouseDown={(event) => event.preventDefault()}>
       <button ref={button} type="button" className="avatar" aria-label="Your pages" aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setAt(0))}>
-        <Icon name="person" />
+        {/* Why initials: Google's picture would be a request to a third party */}
+        {user ? <span className="initials">{initials(user)}</span> : <Icon name="person" />}
       </button>
       <div ref={list} className="menu" role="menu" aria-label="Your pages" hidden={!open}>
+        {user && (
+          <div className="me" role="presentation">
+            <b>{user.name}</b>
+            <span>{user.email}</span>
+          </div>
+        )}
         {ITEMS.map(([to, label]) => (
           <Link key={to} to={to} role="menuitem" tabIndex={-1} onClick={close}>
             {label}
           </Link>
+        ))}
+        {actions.map(([label, everywhere]) => (
+          <button
+            key={label}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => {
+              close()
+              account.signOut(everywhere)
+            }}
+          >
+            {label}
+          </button>
         ))}
       </div>
     </div>
