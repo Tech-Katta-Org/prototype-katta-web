@@ -23,6 +23,7 @@ export const failureText = (error) => {
   const { status, body, sent } = error ?? {}
   if (status === 401) return 'Sign in to submit. Your code is kept.'
   // Why first after that: the server has the code, so trouble from here on is only about reading the result
+  if (error?.earlier) return 'Your new code was not submitted, and the result of your earlier Submit could not be read. Check your connection and reload.'
   if (sent) return 'Your code was submitted, but the result could not be read. Check your connection and reload.'
   if (status === 400) return `The server did not accept this: ${body?.error ?? error.error}. Nothing was submitted.`
   if (status === 404) return UNAVAILABLE
@@ -34,6 +35,12 @@ export const failureText = (error) => {
   if (status === 413) return 'Your files are too large to submit: 64 KB a file and 200 KB together at most.'
   if (status === 503 && body?.error === 'no_runner') return UNAVAILABLE
   return failureOf(error).message
+}
+
+// Why a warning above a Submit's verdict: it may judge other code than the one on screen. `sent` is null when this browser does not know what was sent
+export const otherCodeText = ({ earlier, sent }) => {
+  if (earlier) return 'This is the result of an earlier Submit. Your new code was not submitted. Submit again to judge it.'
+  return sent === null ? 'This result may be for other code: this browser does not know what was sent. Submit again to judge the code you have now.' : null
 }
 
 // Why null at 0: "0%" looks stuck while the download has not reported yet
@@ -73,7 +80,7 @@ export const errorGroups = ({ run, submit, replies }, files, canvas) =>
     ['send', 'From your last request', sendErrorsOf(replies[0]?.reply), replies[0]?.sent],
   ]
     .filter(([, , list]) => list.length > 0)
-    .map(([id, title, list, sent]) => ({ id, title, old: isStale(sent, files, canvas), list: list.map((e) => ({ ...e, path: pathIn(e.file, sent, files) })) }))
+    .map(([id, title, list, sent]) => ({ id, title, old: sent === null || isStale(sent, files, canvas), unknown: sent === null, list: list.map((e) => ({ ...e, path: pathIn(e.file, sent, files) })) }))
 
 // Why counted from the groups: the number on the tab must be the rows under it
 export const countErrors = (groups) => groups.reduce((n, group) => n + group.list.length, 0)

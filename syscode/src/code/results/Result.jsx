@@ -4,7 +4,7 @@ import { bodyText, byCause, countText, errorLine, plainWords, sortedTests, sourc
 import { Icon } from '../../shell/icons.jsx'
 import { ErrorRows } from './Errors.jsx'
 import { Where } from './Where.jsx'
-import { loadingText, pathIn, verdictText } from './words.js'
+import { loadingText, otherCodeText, pathIn, verdictText } from './words.js'
 
 // Why a word with every state: tone is never carried by colour alone
 const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -186,6 +186,7 @@ function Tests({ result, ...rest }) {
 // Why one piece for Run and Submit: both answer with the same result shape, and must read alike
 function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests, onOpen }) {
   const { result, sent, saved } = outcome
+  const other = otherCodeText(outcome)
   const say = (text) => plainWords(text, names)
   const pathOf = (file) => pathIn(file, sent, files)
   const stages = stageStates(result)
@@ -194,7 +195,8 @@ function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests
   const notWritten = result.notWritten ?? []
   return (
     <div className="result">
-      {isStale(sent, files, canvas) && <p className="stale">You changed your code or drawing since. {submitted ? 'Submit' : 'Run'} again to judge it.</p>}
+      {other && <p className="stale">{other}</p>}
+      {!other && isStale(sent, files, canvas) && <p className="stale">You changed your code or drawing since. {submitted ? 'Submit' : 'Run'} again to judge it.</p>}
       <div className={`verdict ${toneOf(result)}`}>
         {toneOf(result) === 'ok' ? <Icon name="check" /> : toneOf(result) === 'bad' && <Icon name="x" />}
         <h2>{verdictTitle(result, submitted)}</h2>

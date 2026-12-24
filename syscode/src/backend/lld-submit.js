@@ -14,7 +14,14 @@ const left = () => Object.assign(new Error('left'), { kind: 'left' })
 // Why marked: from here on the server has the code, so no words may say that nothing was submitted
 const accepted = (error) => Object.assign(error, { sent: true })
 
-// `gaps` keeps in this browser what is on its way: { id, at, sent }; `page` and `timers` are replaced in tests
+// Whether `submission` can be the job of the press that wrote `record`. Why `seen` (the newest id before that press) beside the time: an earlier
+// job can be younger than the clock margin
+const madeBy = (record, submission) =>
+  record.id ? record.id === submission.id : submission.id !== record.seen && Date.parse(submission.createdAt) >= record.at - SKEW_MS
+// Why null without `seen` (a record from before it was kept, or a failed look): the job may be another one, so its code is not known
+const sentBy = (record, submission) => (record && madeBy(record, submission) && (record.id || record.seen !== undefined) ? record.sent : null)
+
+// `gaps` keeps in this browser what is on its way: { id, at, sent, seen }; `page` and `timers` are replaced in tests
 export function createLldSubmit({ request, gaps, path, page = globalThis.document ?? NO_PAGE, timers }) {
   // Why asked again with the smaller record: a full browser must still find the job, and only loses the mark for later edits
   const keep = (slug, record) => gaps.keepSubmit(slug, record) || gaps.keepSubmit(slug, { ...record, sent: null })
@@ -62,9 +69,12 @@ export function createLldSubmit({ request, gaps, path, page = globalThis.documen
     if (health?.judge?.reachable === 0) throw new BackendError({ status: 503, error: 'no_runner', body: { error: 'no_runner' } })
     const before = gaps.pendingSubmit(slug)
     const sent = options.sent ?? null
-    const at = Date.now()
+    // Why looked at first: a job that is there already must never pass for this press's
+    const newest = await latest(slug)
+    const seen = newest ? (newest.submission?.id ?? null) : undefined
+    const press = { id: null, at: Date.now(), sent, seen }
     // Why kept before sending: a page closed while the request is under way must still look for the job
-    keep(slug, { id: null, at, sent })
+    keep(slug, press)
     let submission
     try {
       ;({ submission } = await request('POST', `${path(slug)}/lld/submissions`, { body }))
@@ -72,15 +82,24 @@ export function createLldSubmit({ request, gaps, path, page = globalThis.documen
       // Why looked up: an answer lost on the way, or a job still running for this problem, is found and waited for, never sent twice
       const running = error.status === 0 || error.body?.error === 'submission_pending' ? await latest(slug) : null
       if (unfinished(running)) {
-        const its = error.status === 0 ? sent : (before?.sent ?? null)
-        keep(slug, { id: running.submission.id, at, sent: its })
-        return follow(slug, running.submission, its, options)
+        const { submission: found } = running
+        // Why never ours after a refusal: the server made no job for this press
+        const ours = error.status === 0 && found.id !== before?.id && madeBy(press, found)
+        const its = sentBy(ours ? press : before, found)
+        keep(slug, { id: found.id, at: press.at, sent: its })
+        // Why not said when the code is the same: its verdict is then the one that was asked for
+        const earlier = !ours && !(its && JSON.stringify(its) === JSON.stringify(sent))
+        try {
+          return { ...(await follow(slug, found, its, options)), earlier }
+        } catch (failure) {
+          throw Object.assign(failure, { earlier })
+        }
       }
       // Why the older record comes back: this press made no job, and an earlier one may still be unread
       if (error.status !== 0) before ? keep(slug, before) : gaps.dropSubmit(slug)
       throw error
     }
-    keep(slug, { id: submission.id, at, sent })
+    keep(slug, { id: submission.id, at: press.at, sent })
     return follow(slug, submission, sent, options)
   }
 
@@ -99,12 +118,13 @@ export function createLldSubmit({ request, gaps, path, page = globalThis.documen
     // Why the server is asked too: the page may have closed before the answer, or the Submit was made on another device
     const answer = await latest(slug)
     if (unfinished(answer)) {
-      keep(slug, { id: answer.submission.id, at: Date.now(), sent: record?.sent ?? null })
-      return follow(slug, answer.submission, record?.sent ?? null, options)
+      const its = sentBy(record, answer.submission)
+      keep(slug, { id: answer.submission.id, at: Date.now(), sent: its })
+      return follow(slug, answer.submission, its, options)
     }
-    if (!record || !answer?.submission || Date.parse(answer.submission.createdAt) < record.at - SKEW_MS) return null
+    if (!record || !answer?.submission || !madeBy(record, answer.submission)) return null
     gaps.dropSubmit(slug)
-    return { submission: answer.submission, result: answer.result, sent: record.sent }
+    return { submission: answer.submission, result: answer.result, sent: sentBy(record, answer.submission) }
   }
 
   return { submitLld, resumeLld }

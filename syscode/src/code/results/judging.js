@@ -56,7 +56,7 @@ export function createLldJudging({ backend, engine, onSubmitted }) {
     emit({ submits: state.submits + 1 })
     onSubmitted()
   }
-  const done = (answer, sent) => submitted({ phase: 'done', stage: null, failure: null, outcome: { result: answer.result, sent, saved: answer.saved !== false } })
+  const done = (answer, sent) => submitted({ phase: 'done', stage: null, failure: null, outcome: { result: answer.result, sent, saved: answer.saved !== false, earlier: Boolean(answer.earlier) } })
 
   return {
     getState: () => state,

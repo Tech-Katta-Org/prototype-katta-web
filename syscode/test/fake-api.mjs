@@ -158,6 +158,8 @@ export async function fakeApi({ origin, judge, port = 0 }) {
         return [200, view(job)]
       }
       if (lld.refuse) return lld.refuse
+      // 'request' drops the connection before a job is made
+      if (lld.lose === 'request') return null
       if ([...lld.jobs.values()].some((job) => job.userId === me && job.status !== 'done')) return [429, { error: 'submission_pending' }, { 'retry-after': '5' }]
       const reason = data.hashes[slug]?.has(drawingHash(body.drawing)) ? null : slug in data.passed ? 'design_changed' : 'no_record'
       if (reason) return [409, { error: 'hld_required', reason, message: reason }]

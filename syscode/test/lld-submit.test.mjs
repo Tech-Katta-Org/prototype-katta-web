@@ -34,10 +34,10 @@ async function reader() {
   useStorage(() => storage)
   const cookie = api.signIn('a')
   const request = createHttp({ base: api.url, fetch: (url, init) => fetch(url, { ...init, headers: { ...init.headers, cookie, origin: ORIGIN } }) })
-  const page = (timers = fast) => {
+  const page = (timers = fast, code = input) => {
     const backend = createRemote({ request, user: api.account('a').user, timers })
     const log = []
-    const engine = { inputNow: () => input, drawing: () => drawing, stop: () => log.push('stop'), call: () => assert.fail('the browser must not judge') }
+    const engine = { inputNow: () => code, drawing: () => drawing, stop: () => log.push('stop'), call: () => assert.fail('the browser must not judge') }
     const judging = createLldJudging({ backend, engine: () => engine, onSubmitted: () => log.push('submitted') })
     return { backend, judging, log, state: () => judging.getState().submit }
   }
@@ -147,4 +147,38 @@ test('a remembered Submit the server no longer has leaves the panel free', async
   const { judging, state } = page()
   await judging.resume('paste-bin')
   assert.deepEqual([state().phase, judging.busy(), kept(storage)], ['idle', false, []])
+})
+
+const edited = { ...input, files: { 'a.py': 'y' } }
+
+test('a lost press does not take an earlier job for the new code', async () => {
+  const { page } = await reader()
+  const { queue, timers } = held()
+  const first = page(timers)
+  first.judging.submit('paste-bin', save)
+  await until(() => queue.length)
+  first.judging.leave()
+  api.state().lld.lose = 'request'
+  const again = page(fast, edited)
+  await again.judging.submit('paste-bin', save)
+  assert.deepEqual([again.state().outcome.sent.files, again.state().outcome.earlier], [input.files, true])
+})
+
+test('a press that made no job never shows the one finished just before it', async () => {
+  const { page } = await reader()
+  await page().judging.submit('paste-bin', save)
+  api.state().lld.lose = 'request'
+  await page(fast, edited).judging.submit('paste-bin', save)
+  const again = page()
+  await again.judging.resume('paste-bin')
+  assert.equal(again.state().phase, 'idle')
+})
+
+test('a record kept before `seen` still loads, with its code unknown', async () => {
+  const { page, storage } = await reader()
+  await page().judging.submit('paste-bin', save)
+  storage.setItem('syscode.v1.u.a.pendingSubmit.paste-bin', JSON.stringify({ id: null, at: Date.now(), sent: { canvas: '', files: {}, paths: {} } }))
+  const again = page()
+  await again.judging.resume('paste-bin')
+  assert.deepEqual([again.state().phase, again.state().outcome.sent], ['done', null])
 })

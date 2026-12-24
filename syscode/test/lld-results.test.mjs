@@ -127,6 +127,15 @@ test('a Submit says where it is, and a limit says what to do', () => {
   assert.match(draw({ phase: 'idle' }), /Submit runs the visible tests here/)
 })
 
+// Why: a job from another device has no known code, and its verdict must not pass for the code on screen
+test('a result of unknown or earlier code says so, and its errors are old', () => {
+  const at = (outcome) => draw({ phase: 'idle' }, { last: 'submit', submit: { phase: 'done', outcome: { saved: true, ...outcome }, failure: null } })
+  assert.match(at({ result: pass.result, sent: null }), /may be for other code/)
+  assert.match(at({ result: pass.result, sent: pass.sent, earlier: true }), /Your new code was not submitted/)
+  const groups = errorGroups({ run: { phase: 'idle' }, submit: { outcome: { result: crash.result, sent: null } }, replies: [] }, crash.files, crash.sent.canvas)
+  assert.equal(groups[0].old, true)
+})
+
 // Why: the reply's shape is the judge's; a status, a time, a body and the parts must all come out of it
 test('a sent request shows status, time, body and what each part did', async () => {
   const endpoint = data.problem.endpoints[0]
