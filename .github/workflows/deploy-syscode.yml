@@ -76,6 +76,8 @@ jobs:
         env:
           # where dev/data.mjs reads the problems from
           API_DIR: ${{ github.workspace }}/_api
+          # turns on Google sign-in and accounts; only here, so the tests above still check the build without an API
+          VITE_API_URL: https://syscode-api.katta.cc
       - name: Deploy
         # uploads dist/ as the prototype-syscode Worker; its route is made once outside this workflow
         run: npx --yes wrangler@4 deploy --config hosting/syscode.wrangler.jsonc
