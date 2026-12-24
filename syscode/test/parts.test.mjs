@@ -50,12 +50,17 @@ test('each colour stands out on the black body, and the body and the chip on the
   const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05)
   const looks = { light: block('html[data-look=light] {'), dark: block('html[data-look=dark] {'), stage: block('html[data-look] :is(.today') }
   for (const name of new Set(CATALOG.map(({ id, category }) => kindOf(id, category).colour))) {
-    const colour = token(`k-${name}`)
-    for (const [look, rules] of Object.entries(looks)) assert.ok(ratio(colour, token('m-body', rules)) >= (look === 'light' ? 3 : 2.5), `${name} on ${look}`)
-    assert.ok(ratio(colour, token('chip-body')) >= 3, `${name} on the chip`)
+    // a look may brighten a colour; without its own value the common one holds
+    for (const [look, rules] of Object.entries(looks)) {
+      const colour = rules.includes(`--k-${name}:`) ? token(`k-${name}`, rules) : token(`k-${name}`)
+      assert.ok(ratio(colour, token('m-body', rules)) >= (look === 'light' ? 3 : 2.5), `${name} on ${look}`)
+      assert.ok(ratio(colour, token('chip-body')) >= 3, `${name} on the chip, ${look}`)
+    }
   }
   assert.ok(ratio(token('chip-body'), token('panel', looks.light)) >= 3)
   assert.ok(ratio(token('m-body', looks.light), token('s-floor', looks.light)) >= 3)
+  // Why: the owner could not make out near-black parts on the near-black floor (1.3:1); the rim light adds to this
+  for (const look of ['dark', 'stage']) assert.ok(ratio(token('m-body', looks[look]), token('s-floor', looks[look])) >= 1.9, `the body on the floor, ${look}`)
 })
 
 // Why: the old bright part colours and their outlines are gone, and nothing may bring them back
