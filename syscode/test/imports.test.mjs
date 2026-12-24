@@ -13,7 +13,7 @@ const ALLOWED = [
   'canvas/doc.js', 'canvas/connect.js', 'canvas/assist.js', 'canvas/geometry.js', 'canvas/history.js', 'canvas/scene3d.js', 'problem/caps.js',
   'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js', 'judge2/hld/unitText.js',
   // the LLD mode's state and rules (31-SYSCODE-PLAN.md section 12.2); renovate's screens and its API calls stay out
-  ...['model', 'templates', 'header', 'notes', 'paths', 'kinds', 'mainpy', 'gate', 'runner', 'send', 'sent', 'view', 'submit', 'useLld'].map((name) => `judge2/lld/${name}.js`),
+  ...['model', 'templates', 'header', 'notes', 'paths', 'kinds', 'mainpy', 'gate', 'runner', 'send', 'sent', 'view', 'submit', 'useLld', 'useLldSend'].map((name) => `judge2/lld/${name}.js`),
   'problem/files.js',
 ].map((file) => `@renovate/${file}`)
 

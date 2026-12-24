@@ -1,0 +1,130 @@
+// Why: what each state of the LLD results says, drawn from real judge results, so a change in renovate's result shape is noticed here
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { findApi } from '../dev/data.mjs'
+import './alias.mjs'
+import './jsx.mjs'
+
+const { LldResults } = await import('../src/code/results/LldResults.jsx')
+const { countErrors, errorGroups, pathIn, shownOf, verdictText } = await import('../src/code/results/words.js')
+
+const base = join(findApi(), 'content/problems2')
+const { loadDesigns } = createRequire(join(findApi(), 'backend/package.json'))('./judge2/lld/calibrate/designs.js')
+const { sentOf } = await import('../../frontend/src/judge2/lld/sent.js')
+const { exampleRequest, buildSend, endpointKey } = await import('../../frontend/src/judge2/lld/send.js')
+const judge = await import('../../frontend/src/judge2/lld/vendor/lld-judge.js')
+const { default: runtimeFiles } = await import('../../frontend/src/judge2/lld/vendor/lld-runtime.js')
+const { default: data } = await (await import('../src/data/lld.js')).LLD['url-shortener']()
+const { loadPyodide } = await import('../node_modules/pyodide/pyodide.mjs')
+
+// Why one Python for the file: starting it takes seconds
+const runtime = judge.createBrowserRuntime(await loadPyodide({ env: { ...judge.PYODIDE_ENV }, stdout: () => {}, stderr: () => {} }), runtimeFiles)
+const designs = loadDesigns('url-shortener', { root: base })
+const FILE = 'link_server.py'
+const judged = async (design) => {
+  const { canvas, files } = design
+  const paths = Object.fromEntries(Object.keys(files).map((name) => [name, `lld/x/${name}`]))
+  const input = { canvas, files, paths }
+  return { input, sent: sentOf(input), files: { files: Object.fromEntries(Object.entries(files).map(([n, t]) => [paths[n], t])) }, result: await judge.runBrowser({ data, canvas, files, runtime }) }
+}
+const inHandlers = (body) => designs.design('correct/sql-cache-aside', (f) => ({ ...f, [FILE]: f[FILE].replace(/(def (open_link|create_link)\(.*\n)/g, `$1${body}`) }))
+const pass = await judged(designs.design('correct/sql-cache-aside'))
+const fail = await judged(designs.design('wrong/no-expiry-check'))
+const crash = await judged(inHandlers('    x = {}["nope"]\n'))
+const broken = await judged(inHandlers('    def (\n'))
+
+const send = (replies = []) => ({ endpoints: data.problem.endpoints, picked: endpointKey(data.problem.endpoints[0]), text: '{}', replies, busy: false, note: '', edited: false, kept: { current: null } })
+const draw = (run, over = {}) =>
+  renderToStaticMarkup(
+    createElement(LldResults, {
+      load: { state: 'ready', pct: 100 },
+      run: run.result ? { phase: 'done', result: run.result, sent: run.sent } : run,
+      submit: { phase: 'idle', outcome: null, failure: null },
+      last: 'run',
+      presses: 0,
+      hiddenTests: false,
+      canSubmit: true,
+      files: run.files ?? { files: {} },
+      canvas: run.sent?.canvas ?? '',
+      names: new Map(),
+      titles: new Map(data.visible.map((t) => [t.id, t.title])),
+      send: send(),
+      ...over,
+    }),
+  )
+
+// Why: a visitor has no hidden tests, so no line may say or promise that they ran
+test('a passing Run and Submit, without claiming hidden tests', () => {
+  const html = draw(pass)
+  assert.match(html, /Visible tests passed/)
+  assert.doesNotMatch(html, /hidden test/i)
+  const submitted = draw({ phase: 'idle' }, { last: 'submit', submit: { phase: 'done', outcome: { result: pass.result, sent: pass.sent, saved: true } }, files: pass.files, canvas: pass.sent.canvas })
+  assert.match(submitted, /Passed all visible tests\. Hidden tests come with sign-in\./)
+  assert.match(submitted, /<h2>Accepted<\/h2>/)
+  assert.equal(verdictText(pass.result, { submitted: false, hiddenTests: false, canSubmit: true }), '')
+})
+
+// Why: the failed row is what the reader works from
+test('a failed test shows what was sent, expected and came back, with a word for the failure', () => {
+  const html = draw(fail)
+  for (const words of [/<details open="">/, /<dt>Sent<\/dt>/, /<dt>Expected<\/dt>/, /<dt>Got<\/dt>/, /Failed/, /tests passed/]) assert.match(html, words)
+  assert.ok(html.indexOf('<li class="fail"><details') < html.indexOf('<li class="pass"><div class="row">'), 'failed first')
+})
+
+// Why: an error is only useful if a press leads to its line
+test('errors carry the stored path and line, in the Errors tab and its count', () => {
+  for (const run of [crash, broken]) {
+    const state = { run: { phase: 'done', result: run.result, sent: run.sent }, submit: { outcome: null }, replies: [] }
+    const groups = errorGroups(state, run.files, run.sent.canvas)
+    assert.ok(countErrors(groups) > 0)
+    assert.equal(groups[0].list[0].path, `lld/x/${FILE}`)
+    assert.ok(groups[0].list[0].line > 0)
+    assert.equal(groups[0].old, false)
+    assert.equal(errorGroups(state, { files: {} }, run.sent.canvas)[0].list[0].path, null)
+    assert.match(draw(run), new RegExp(`<button type="button" class="link where">${FILE} line \\d+`))
+  }
+  assert.match(draw(broken), /To fix/)
+  assert.equal(pathIn('main.py', null, { files: {} }), 'main.py')
+})
+
+// Why: an old verdict must not pass for one of the code on screen
+test('an edit marks the result and its errors as old', () => {
+  const files = { files: { ...pass.files.files, [`lld/x/${FILE}`]: '# changed\nx = 1\n' } }
+  assert.match(draw(pass, { files }), /You changed your code or drawing since\. Run again/)
+})
+
+// Why: each way of ending needs its own sentence and a way on
+test('loading, running, stopped, time limit, load and judge failure', () => {
+  assert.match(draw({ phase: 'idle' }, { load: { state: 'loading', pct: 40 } }), /Loading Python \(40%\)/)
+  const loading = draw({ phase: 'running' }, { load: { state: 'loading', pct: 40 } })
+  assert.match(loading, /aria-valuenow="40"/)
+  assert.match(draw({ phase: 'running' }), /Running the visible tests/)
+  assert.match(draw({ phase: 'stopped' }), /class="note" role="status"><p>Stopped\. Nothing was judged/)
+  for (const [phase, words] of [['timeout', /30 seconds/], ['load', /Python could not load/], ['error', /judge could not run/]]) {
+    const html = draw({ phase, message: 'boom' })
+    assert.match(html, words)
+    assert.match(html, /role="alert"/)
+  }
+  // a load failure shows before any press
+  assert.match(draw({ phase: 'idle' }, { load: { state: 'failed', message: 'offline' } }), /Python could not load/)
+})
+
+// Why: a button for something that is not there must not be promised
+test('without Submit the empty panel says it is coming', () => {
+  assert.match(draw({ phase: 'idle' }, { canSubmit: false }), /Submit for LLD is coming\. Run checks the visible tests\./)
+  const shown = shownOf({ last: 'submit', run: { phase: 'idle' }, submit: { phase: 'failed', failure: { message: 'No.' }, outcome: null }, load: { state: 'ready' } })
+  assert.deepEqual([shown.ended, shown.failed], ['No.', true])
+})
+
+// Why: the reply's shape is the judge's; a status, a time, a body and the parts must all come out of it
+test('a sent request shows status, time, body and what each part did', async () => {
+  const endpoint = data.problem.endpoints[0]
+  const { send: request } = buildSend(endpoint, exampleRequest(endpoint))
+  const reply = await judge.sendBrowser({ data, canvas: pass.input.canvas, files: pass.input.files, runtime, endpoint: endpointKey(endpoint), send: request })
+  const html = draw({ phase: 'idle' }, { send: send([{ n: 1, request, reply, sent: pass.sent }]), files: pass.files, canvas: pass.sent.canvas })
+  for (const words of [/What each part did/, /Start fresh/, /\d+ ms/, /link_server#\d/, new RegExp(`Answer ${reply.trace.response.status_code}`)]) assert.match(html, words)
+})
