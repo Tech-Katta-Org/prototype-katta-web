@@ -2,7 +2,7 @@
 // requests, and on a Submit the hidden tests by title only (21 section 7.4). It only draws: the words come from view.js.
 import { useMemo } from 'react'
 import { ruleOf } from '../Demands.jsx'
-import { bodyText, countText, errorLine, messageOf, plainWords, sortedTests, sourceWords, stageStates, STAGES, stepsOf, toneOf, verdictTitle } from './view.js'
+import { bodyText, byCause, countText, errorLine, messageOf, plainWords, sortedTests, sourceWords, stageStates, STAGES, stepsOf, toneOf, verdictTitle } from './view.js'
 
 const STAGE_MARK = { pass: '✓', fail: '✗', none: '·' }
 const STAGE_WORD = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -30,16 +30,19 @@ const Step = ({ step, failed, say }) => (
   </li>
 )
 
-const Test = ({ test, open, canOpen, onOpen, say, titles }) => {
+// `line`: set when the cause is said once above the row; the row then says only what this test did (may be nothing). Opened, it still gives the whole reason,
+// which can hold advice of its own
+const Test = ({ test, open, canOpen, onOpen, say, titles, line }) => {
   // Why built here: only a test on screen needs its steps
   const steps = useMemo(() => stepsOf(test), [test])
   const d = test.details
+  const grouped = line !== undefined
   return (
     <li className={`t-${test.status === 'fail' ? 'failed' : test.status}`}>
       <details open={open || undefined}>
         <summary>
           <span aria-hidden="true">{TEST_MARK[test.status]}</span>
-          <span className="sr-only">{test.status === 'pass' ? 'Passed:' : test.status === 'fail' ? 'Failed:' : 'Not run:'}</span> {say(test.status === 'pass' ? test.title : test.summary)}
+          <span className="sr-only">{test.status === 'pass' ? 'Passed:' : test.status === 'fail' ? 'Failed:' : 'Not run:'}</span> {say(test.status === 'pass' ? test.title : grouped ? [test.title, line].filter(Boolean).join(': ') : test.summary)}
         </summary>
         <div className="lld2-test">
           {test.status === 'fail' && test.verdict && <p className="small"><strong>{test.verdict}</strong></p>}
@@ -50,7 +53,7 @@ const Test = ({ test, open, canOpen, onOpen, say, titles }) => {
               {d.request && <p className="lld2-answer"><span className="muted">Request</span> <code>{d.request.method} {d.request.path}</code> <code>{bodyText(d.request.body)}</code></p>}
               {d.expected && <Answer word="Expected" value={d.expected} />}
               {d.actual && <Answer word="Actual" value={d.actual} />}
-              {d.path && <p className="small muted">Path: {say(d.path.join(' → '))}</p>}
+              {d.path?.length > 0 && <p className="small muted">Path: {say(d.path.join(' → '))}</p>}
               {d.error && (
                 <p className="lld2-error">
                   {d.error.file && <><Where file={d.error.file} line={d.error.line} can={canOpen(d.error.file)} onOpen={onOpen} />: </>}
@@ -142,17 +145,26 @@ export const LldResult = ({ result, names, canOpen, onOpen, submitted = false, d
         </section>
       )}
 
-      {groups.map((g) => (
-        <section key={g.title}>
-          <h4>{g.title}</h4>
-          <ul className="tests" data-testid={g.hidden ? 'lld-hidden' : undefined}>
-            {g.list.map((t, i) => (g.hidden
-              ? <Hidden key={`${t.id}-${i}`} test={t} rule={ruleOf(demands, t.id)} />
-              // the first failed test starts open, so its request and answer are in view without a press
-              : <Test key={`${t.id}-${i}`} test={t} open={i === 0 && t.status === 'fail'} canOpen={canOpen} onOpen={onOpen} say={say} titles={titles} />))}
-          </ul>
-        </section>
-      ))}
+      {groups.map((g) => {
+        // Why visible failures only: a hidden test says nothing of why it failed
+        const { causes, others } = !g.hidden && g.list[0].status === 'fail' ? byCause(g.list) : { causes: [], others: g.list }
+        const row = (t, i, more) => (g.hidden
+          ? <Hidden key={`${t.id}-${i}`} test={t} rule={ruleOf(demands, t.id)} />
+          // the first failed test starts open, so its request and answer are in view without a press; not under a shared cause, which already says it
+          : <Test key={`${t.id}-${i}`} test={t} open={i === 0 && !more && t.status === 'fail'} canOpen={canOpen} onOpen={onOpen} say={say} titles={titles} {...more} />)
+        return (
+          <section key={g.title}>
+            <h4>{g.title}</h4>
+            {causes.map((c) => (
+              <div key={c.text} className="lld2-cause" data-testid="lld-cause">
+                <p><strong>One cause for {c.rows.length} failed tests:</strong> {say(c.text)}</p>
+                <ul className="tests">{c.rows.map(({ test, line }, i) => row(test, i, { line }))}</ul>
+              </div>
+            ))}
+            {others.length > 0 && <ul className="tests" data-testid={g.hidden ? 'lld-hidden' : undefined}>{others.map((t, i) => row(t, i))}</ul>}
+          </section>
+        )
+      })}
       {!submitted && <p className="small muted">Hidden tests and the full race test run on Submit.</p>}
     </div>
   )

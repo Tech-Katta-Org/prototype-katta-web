@@ -413,6 +413,7 @@
 /* Why they wrap: a name is what the code imports, so it keeps its width and Rename and Delete drop to the line below when it is long */
 .lld2-own li { flex-wrap: wrap; justify-content: flex-end; }
 .lld2-own .lld2-file { flex: 1 0 auto; width: auto; max-width: 100%; }
+.lld2-file-actions { flex: none; display: flex; }
 .lld2-own li .btn { flex: none; padding-inline: 0.5rem; }
 .lld2-own-hint { margin: 0; padding: 0 0.625rem; }
 .lld2-own-add { margin: 0.375rem 0.625rem; }
@@ -445,6 +446,8 @@
 .lld2-result summary { cursor: pointer; overflow-wrap: anywhere; }
 .lld2-result p { margin: 0.25rem 0; }
 .lld2-test { padding-left: 1.125rem; }
+/* why apart: the rows under one cause belong to it, not to the next one */
+.lld2-cause { margin-bottom: 0.5rem; }
 .lld2-steps { margin: 0; padding-left: 1.25rem; }
 .lld2-logs { margin: 0.25rem 0; max-height: 10rem; overflow: auto; font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunken); padding: 0.375rem 0.5rem; border-radius: 0.375rem; }
 /* "Send a request": the form stays on the left of the replies when there is room, above them on a narrow screen */

@@ -10,6 +10,8 @@ export const LLD_LAYOUT_KEY = 'tk-lld-layout'
 export const SIDE = Object.freeze({ files: { def: 15, min: 11, max: 32 }, problem: { def: 24, min: 16, max: 44 } })
 export const PANEL = Object.freeze({ def: 12, min: 6, max: 30 })
 export const VIEWS = Object.freeze(['files', 'problem'])
+// why: a result is a page of text, and at the default height it shows only its headline
+export const RESULT_SHARE = 0.45
 
 export const DEFAULT_LLD_LAYOUT = Object.freeze({ view: 'files', open: true, widths: Object.freeze({ files: SIDE.files.def, problem: SIDE.problem.def }), panel: Object.freeze({ open: false, h: PANEL.def }) })
 
@@ -27,14 +29,20 @@ export const parseLldLayout = (raw) => {
   if (!r || typeof r !== 'object') return DEFAULT_LLD_LAYOUT
   const w = r.widths && typeof r.widths === 'object' ? r.widths : {}
   const p = r.panel && typeof r.panel === 'object' ? r.panel : {}
+  const h = clamp(num(p.h, PANEL.def), PANEL.min, PANEL.max)
+  // why the second test: a layout saved before `sized` existed holds a chosen height when it is not the default
+  const sized = p.sized === true || (p.sized === undefined && h !== PANEL.def)
   return {
     view: VIEWS.includes(r.view) ? r.view : DEFAULT_LLD_LAYOUT.view,
     open: typeof r.open === 'boolean' ? r.open : DEFAULT_LLD_LAYOUT.open,
     widths: { files: clamp(num(w.files, SIDE.files.def), SIDE.files.min, SIDE.files.max), problem: clamp(num(w.problem, SIDE.problem.def), SIDE.problem.min, SIDE.problem.max) },
-    panel: { open: typeof p.open === 'boolean' ? p.open : DEFAULT_LLD_LAYOUT.panel.open, h: clamp(num(p.h, PANEL.def), PANEL.min, PANEL.max) },
+    panel: { open: typeof p.open === 'boolean' ? p.open : DEFAULT_LLD_LAYOUT.panel.open, h, ...(sized ? { sized } : {}) },
   }
 }
-export const serializeLldLayout = (l) => JSON.stringify({ view: l.view, open: l.open, widths: { files: Math.round(l.widths.files * 10) / 10, problem: Math.round(l.widths.problem * 10) / 10 }, panel: { open: l.panel.open, h: Math.round(l.panel.h * 10) / 10 } })
+export const serializeLldLayout = (l) => JSON.stringify({ view: l.view, open: l.open, widths: { files: Math.round(l.widths.files * 10) / 10, problem: Math.round(l.widths.problem * 10) / 10 }, panel: { open: l.panel.open, h: Math.round(l.panel.h * 10) / 10, sized: Boolean(l.panel.sized) } })
+
+// The panel's height in rem as drawn: the reader's own choice; else, once there is a result, a good share of the window
+export const panelHeight = (panel, hasResult, windowPx, remPx) => (panel.sized || !hasResult ? panel.h : clamp((windowPx * RESULT_SHARE) / remPx, PANEL.min, PANEL.max))
 
 // A strip button: the open view's button closes the sidebar; the other one shows its view.
 export const toggleView = (l, view) => (l.open && l.view === view ? { ...l, open: false } : { ...l, view, open: true })
@@ -44,7 +52,8 @@ export const setWidth = (l, view, rem) => {
 }
 export const setPanelHeight = (l, rem) => {
   const next = clamp(rem, PANEL.min, PANEL.max)
-  return l.panel.h === next ? l : { ...l, panel: { ...l.panel, h: next } }
+  // why marked even at the same height: from here on the height is the reader's choice
+  return l.panel.h === next && l.panel.sized ? l : { ...l, panel: { ...l.panel, h: next, sized: true } }
 }
 export const setPanelOpen = (l, open) => (l.panel.open === open ? l : { ...l, panel: { ...l.panel, open } })
 

@@ -4,7 +4,7 @@
 // deleted only when the reader asks for it (deleteFile). The stored names are paths.js's.
 import { byteSize, FILE_LIMITS } from '../../problem/files.js'
 import { displayName, isOwnFile, nodeKey, ownPath, parsePath } from './paths.js'
-import { startingFile, untouched } from './notes.js'
+import { startingFile, untouched, withNaming } from './notes.js'
 import { innerName, templateOf } from './templates.js'
 import { BLOCKS, CALLS, SOCKETS } from './kinds.js'
 
@@ -153,7 +153,7 @@ export const startingTexts = (parts, drawing, problem, notes, texts = {}) => {
   const byId = new Map(parts.filter((p) => p.stem).map((p) => [p.node.id, { stem: p.stem, block: p.block, name: note?.nameOf(p.stem) ?? innerName(p) }]))
   const part = (nodeId) => parts.find((p) => p.node.id === nodeId)
   const bodyOf = (nodeId) => templateOf({ ...contextOf(part(nodeId), parts, byId, drawing, problem), cloud: note?.start(part(nodeId).stem), props: part(nodeId).node.props })
-  const noteOf = (nodeId) => (note ? note.of(part(nodeId).stem) : { lines: [], parts: {} })
+  const noteOf = (nodeId) => (note ? withNaming(note.of(part(nodeId).stem)) : { lines: [], parts: {} })
   // Why the problem's text bare, with no note: it must read exactly as what the judge runs
   const textOf = (nodeId) => {
     if (part(nodeId).fixed !== undefined && part(nodeId).fixed !== null) return part(nodeId).fixed

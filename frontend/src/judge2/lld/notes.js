@@ -49,11 +49,34 @@ export const missingNotes = (text, parts) =>
     .filter(([stem]) => !new RegExp(`^# ${stem}: `, 'm').test(text))
     .map(([stem, lines]) => ({ stem, lines }))
 
+// The notes of several parts as one block of lines. Why one empty line between: each part's lines start with its own name
+export const joinNotes = (offers) => offers.flatMap((o, i) => (i ? ['', ...o.lines] : o.lines))
+
+// A call that opens a part, as the notes write it: `  pair_store = kv("pair_store")`, a document collection with its ["name"] after. A library's client,
+// such as boto3.client("s3"), has a dot and is not one of these
+const OPENER = /^ {2}\w+ = (\w+)\("([^"]*)"\)(\["[^"]*"\])?$/
+
+// The note with the rule of naming a part under the call that opens it. Why said before it is broken: a name held in a variable is refused at Run, as the
+// arrow cannot be checked, and a class of one's own is where a reader reaches for one. In the whole file once for each kind of client
+export const withNaming = (note) => {
+  const add = (lines) => {
+    const said = new Set()
+    return lines.flatMap((line) => {
+      const m = OPENER.exec(line)
+      if (!m || said.has(m[1])) return [line]
+      said.add(m[1])
+      const call = `${m[1]}("${m[2]}")${m[3] || ''}`
+      return [line, `  Keep the name as text, ${call}, never a variable. A class of your own gets the client passed in: MyClass(${call}).`]
+    })
+  }
+  return { ...note, lines: add(note.lines), parts: Object.fromEntries(Object.entries(note.parts).map(([stem, lines]) => [stem, add(lines)])) }
+}
+
 // "Add the notes for <part>": inside the file's note block when it has one, else as a new block at the top. Why nothing else moves: the reader's code is theirs
 export const addNotes = (text, lines, path, stem) => {
   const { ext } = parsePath(path)
   const end = END.exec(text)
-  if (!end) return `${region(lines, ext, stem ? [stem] : [])}\n\n${text}`
+  if (!end) return `${region(lines, ext, stem ? [stem].flat() : [])}\n\n${text}`
   const mark = MARK[ext]
   return `${text.slice(0, end.index)}${[mark, ...lines.map((l) => `${mark} ${l}`)].join('\n')}\n${text.slice(end.index)}`
 }
