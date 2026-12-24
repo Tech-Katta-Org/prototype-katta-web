@@ -47,7 +47,6 @@ const draw = (run, over = {}) =>
       last: 'run',
       presses: 0,
       hiddenTests: false,
-      canSubmit: true,
       files: run.files ?? { files: {} },
       canvas: run.sent?.canvas ?? '',
       names: new Map(),
@@ -63,11 +62,10 @@ test('a passing Run and Submit, without claiming hidden tests', () => {
   assert.match(html, /Visible tests passed/)
   assert.doesNotMatch(html, /hidden test/i)
   const submitted = draw({ phase: 'idle' }, { last: 'submit', submit: { phase: 'done', outcome: { result: pass.result, sent: pass.sent, saved: true } }, files: pass.files, canvas: pass.sent.canvas })
-  // no sign-in brings hidden tests to LLD yet, so none are promised
-  assert.match(submitted, /Passed all visible tests\./)
-  assert.doesNotMatch(submitted, /hidden test/i)
+  // the words HLD uses
+  assert.match(submitted, /Passed all visible tests\. Hidden tests come with sign-in\./)
   assert.match(submitted, /<h2>Accepted<\/h2>/)
-  assert.equal(verdictText(pass.result, { submitted: false, hiddenTests: false, canSubmit: true }), '')
+  assert.equal(verdictText(pass.result, { submitted: false, hiddenTests: false }), '')
 })
 
 // Why: the failed row is what the reader works from
@@ -115,11 +113,15 @@ test('loading, running, stopped, time limit, load and judge failure', () => {
   assert.match(draw({ phase: 'idle' }, { load: { state: 'failed', message: 'offline' } }), /Python could not load/)
 })
 
-// Why: a button for something that is not there must not be promised
-test('without Submit the empty panel says it is coming', () => {
-  assert.match(draw({ phase: 'idle' }, { canSubmit: false }), /Submit for LLD is coming\. Run checks the visible tests\./)
+// Why: the wait is long on a server, and a limit has no failed test to open
+test('a Submit says where it is, and a limit says what to do', () => {
+  const at = (submit) => draw({ phase: 'idle' }, { last: 'submit', load: { state: 'loading', pct: 1 }, submit: { phase: 'running', outcome: null, failure: null, ...submit } })
+  assert.match(at({ server: true, stage: 'queued' }), /Submitting: waiting in line.*about 2 minutes.*Stop waiting/)
+  assert.match(at({ server: true, stage: 'running' }), /Submitting: your code is being judged/)
+  for (const [verdict, words] of [['Time Limit Exceeded', /ran longer/], ['Memory Limit Exceeded', /more memory/]]) assert.match(verdictText({ verdict, results: [] }, { submitted: true, hiddenTests: true }), words)
   const shown = shownOf({ last: 'submit', run: { phase: 'idle' }, submit: { phase: 'failed', failure: { message: 'No.' }, outcome: null }, load: { state: 'ready' } })
   assert.deepEqual([shown.ended, shown.failed], ['No.', true])
+  assert.match(draw({ phase: 'idle' }), /Submit runs the visible tests here/)
 })
 
 // Why: the reply's shape is the judge's; a status, a time, a body and the parts must all come out of it

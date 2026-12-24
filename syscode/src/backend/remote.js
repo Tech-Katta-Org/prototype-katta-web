@@ -3,6 +3,7 @@
 import { checkFiles, filesFingerprint, normaliseFiles } from '@renovate/problem/files.js'
 import { BackendError } from './error.js'
 import { createGaps } from './gaps.js'
+import { createLldSubmit } from './lld-submit.js'
 // Why from the build: the list and statements are made from the same pinned content as the API's, and need no request
 import { getProblem, listProblems } from './local.js'
 
@@ -43,7 +44,8 @@ function settle(kept, sent, version, drop, keep) {
   else if (kept.version === version) keep(kept.doc)
 }
 
-export function createRemote({ request, user }) {
+// `page` and `timers` are for tests of the wait for a Submit
+export function createRemote({ request, user, page, timers }) {
   const gaps = createGaps(user.id)
 
   // Why one line per key: two writes of one thing sent together could land the older one last
@@ -210,8 +212,8 @@ export function createRemote({ request, user }) {
       const { submissions } = await request('GET', `${path(slug)}/lld/submissions`)
       return submissions.filter((row) => row.status === 'done').map(({ status, ...row }) => ({ ...row, title: row.verdict }))
     },
-    // Why no submitLld: it comes with the server's runner (step L8); until then a page can tell that Submit is not there yet
-    submitLld: undefined,
+    // submitLld and resumeLld: see lld-submit.js
+    ...createLldSubmit({ request, gaps, path, page, timers }),
     async listRecords() {
       const [saved, { problems }] = await Promise.all([accountNotes(), getProgress()])
       // the page wants the words only

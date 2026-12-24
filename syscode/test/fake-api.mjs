@@ -19,7 +19,7 @@ const PASSED = 'design_accepted'
 export async function fakeApi({ origin, judge, port = 0 }) {
   // Why one object replaced on reset: each test starts with no accounts
   // `down` is 'hang' (no answer ever) or a status every request gets
-  const fresh = () => ({ sessions: new Map(), users: new Map(), requests: [], limited: null, down: null, lose: null })
+  const fresh = () => ({ sessions: new Map(), users: new Map(), requests: [], limited: null, down: null, lose: null, runners: 1, lld: { jobs: new Map(), verdict: 'Accepted', looks: 1, refuse: null, lose: null } })
   let state = fresh()
 
   // Why: everything the API keeps per account
@@ -34,6 +34,8 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     const me = state.sessions.get(token)
     const path = url.pathname.slice('/v1/'.length).split('/')
     if (!read && req.headers.origin !== origin) return [403, { error: 'bad_origin' }]
+    // as app.js: public, outside /v1, with how many runners answer
+    if (url.pathname === '/health') return [200, { status: 'ok', judge: { runners: 1, reachable: state.runners } }]
     if (path[0] === 'auth') {
       if (path[1] === 'config') return [200, { enabled: true, provider: 'google', clientId: 'fake-client', signinRequired: false, termsVersion: TERMS }]
       if (path[1] === 'google') {
@@ -133,7 +135,38 @@ export async function fakeApi({ origin, judge, port = 0 }) {
       const reason = slug in data.passed ? 'design_changed' : 'no_record'
       return [200, { open: false, reason, message: reason }]
     }
-    if (a === 'lld' && b === 'submissions' && read) return [200, { submissions: data.lldSubs[slug] ?? [] }]
+    // Why as submit/controller.js: 202 with a queued row, one unfinished per person, polled by id; the judging is `looks` polls long
+    if (a === 'lld' && b === 'submissions') {
+      const { lld } = state
+      const [, , , , , id] = path
+      const view = ({ result, looks, userId, problem, ...submission }) => ({ submission, result: submission.status === 'done' ? result : null })
+      const mine = [...lld.jobs.values()].filter((job) => job.userId === me && job.problem === slug)
+      if (read && !id) return [200, { submissions: data.lldSubs[slug] ?? [] }]
+      if (read && id === 'latest') return [200, { solved: slug in data.lldPassed, ...(mine.length ? view(mine.at(-1)) : { submission: null, result: null }) }]
+      if (read) {
+        const job = mine.find((one) => one.id === id)
+        if (!job) return [404, { error: 'Submission not found' }]
+        if (job.status !== 'done' && job.looks-- > 0) job.status = 'running'
+        else if (job.status !== 'done') {
+          const passed = lld.verdict === 'Accepted'
+          Object.assign(job, { status: 'done', verdict: lld.verdict, passed })
+          job.result = { verdict: lld.verdict, testsVersion: 3, results: [{ id: 't', title: 'a', status: passed ? 'pass' : 'fail', visibility: 'hidden' }], errors: [] }
+          if (passed) data.lldPassed[slug] ??= job.createdAt
+          data.events.push({ at: job.createdAt, accepted: passed })
+          data.lldSubs[slug] = [{ id: job.id, createdAt: job.createdAt, status: 'done', verdict: lld.verdict, passed, ran: 1, ok: passed ? 1 : 0, failed: [] }, ...(data.lldSubs[slug] ?? [])]
+        }
+        return [200, view(job)]
+      }
+      if (lld.refuse) return lld.refuse
+      if ([...lld.jobs.values()].some((job) => job.userId === me && job.status !== 'done')) return [429, { error: 'submission_pending' }, { 'retry-after': '5' }]
+      const reason = data.hashes[slug]?.has(drawingHash(body.drawing)) ? null : slug in data.passed ? 'design_changed' : 'no_record'
+      if (reason) return [409, { error: 'hld_required', reason, message: reason }]
+      const job = { id: `lld-${lld.jobs.size + 1}`, userId: me, problem: slug, status: 'queued', verdict: null, passed: false, createdAt: new Date().toISOString(), looks: lld.looks }
+      lld.jobs.set(job.id, job)
+      // 'reply' drops the answer after the job was made
+      if (lld.lose === 'reply') return null
+      return [202, { submission: view(job).submission }]
+    }
     if (a === 'hld' && b === 'submissions') {
       if (read) return [200, { submissions: data.subs[slug] ?? [] }]
       if (!KNOWN.has(slug)) return NOT_FOUND

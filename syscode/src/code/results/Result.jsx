@@ -4,7 +4,7 @@ import { bodyText, byCause, countText, errorLine, plainWords, sortedTests, sourc
 import { Icon } from '../../shell/icons.jsx'
 import { ErrorRows } from './Errors.jsx'
 import { Where } from './Where.jsx'
-import { loadingText, pathIn, SUBMIT_COMING, verdictText } from './words.js'
+import { loadingText, pathIn, verdictText } from './words.js'
 
 // Why a word with every state: tone is never carried by colour alone
 const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -184,13 +184,13 @@ function Tests({ result, ...rest }) {
 }
 
 // Why one piece for Run and Submit: both answer with the same result shape, and must read alike
-function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests, canSubmit, onOpen }) {
+function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests, onOpen }) {
   const { result, sent, saved } = outcome
   const say = (text) => plainWords(text, names)
   const pathOf = (file) => pathIn(file, sent, files)
   const stages = stageStates(result)
   const count = countText(result)
-  const words = verdictText(result, { submitted, hiddenTests, canSubmit })
+  const words = verdictText(result, { submitted, hiddenTests })
   const notWritten = result.notWritten ?? []
   return (
     <div className="result">
@@ -233,16 +233,24 @@ function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests
   )
 }
 
+// Why it says where: a visitor's Submit runs the visible tests here, an account's waits in the server's line
+const submittingText = (server, stage) => {
+  if (!server) return 'Submitting: running the visible tests in your browser'
+  if (stage === 'queued') return 'Submitting: waiting in line'
+  return stage === 'running' ? 'Submitting: your code is being judged' : 'Submitting'
+}
+
 // Why busy first: while judging, the old verdict would pass for the new one
 export function Result({ shown, load, onRun, onSubmit, onStop, ...rest }) {
-  const { submitted, busy, ended, failed, detail, outcome } = shown
+  const { submitted, busy, ended, failed, detail, outcome, server, stage } = shown
   if (busy === 'loading') return <Loading load={load} onStop={onStop} />
   if (busy)
     return (
       <div className="running">
-        <p>{busy === 'submitting' ? 'Submitting: your code is being judged' : 'Running the visible tests'}</p>
+        <p>{busy === 'submitting' ? submittingText(server, stage) : 'Running the visible tests'}</p>
+        {server && <p className="quiet">This can take up to about 2 minutes. You can reload or leave: the result is kept.</p>}
         <button type="button" className="tbtn quietbtn" onClick={onStop}>
-          Stop
+          {server ? 'Stop waiting' : 'Stop'}
         </button>
       </div>
     )
@@ -266,7 +274,7 @@ export function Result({ shown, load, onRun, onSubmit, onStop, ...rest }) {
         !ended && (
           <>
             <p className="quiet">{loadingText(load) ?? 'Run checks your code and drawing against the visible tests, here in your browser.'}</p>
-            <p className="quiet">{rest.canSubmit ? (rest.hiddenTests ? 'Submit also runs the hidden tests.' : 'Submit records it.') : SUBMIT_COMING}</p>
+            <p className="quiet">{rest.hiddenTests ? 'Submit also runs the hidden tests.' : 'Submit runs the visible tests here and saves the result in this browser.'}</p>
           </>
         )
       )}

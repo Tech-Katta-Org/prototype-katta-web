@@ -39,6 +39,7 @@ export async function connect(base) {
       }
       // already signed out here is what was asked for
     }
+    gaps?.dropSubmits()
     // Why asked only when something is left: most sign-outs need no question
     const left = gaps && { unsaved: gaps.unconfirmed(), own: signedOutWork() }
     const any = left && [...Object.values(left.unsaved), ...Object.values(left.own)].some(Boolean)

@@ -96,14 +96,6 @@ test('Stop while saving judges nothing, and a stopped Submit cannot start its ru
   assert.deepEqual(late.log, ['stop'])
 })
 
-// Why: a visitor's and a server's Submit can be missing; a button that does nothing must not look like it worked
-test('without submitLld nothing is submitted', async () => {
-  const { judging, backend, log } = setup()
-  backend.submitLld = undefined
-  await judging.submit('a', async () => log.push('save'))
-  assert.deepEqual([log, judging.getState().submit.phase], [[], 'idle'])
-})
-
 // Why: each refusal needs its own way on
 test('refusals and failures are told in words', async () => {
   const say = async (error) => {
@@ -115,8 +107,12 @@ test('refusals and failures are told in words', async () => {
   const refused = (status, more) => new BackendError({ status, error: 'x', ...more })
   assert.match(await say(refused(409, { body: { reason: 'no_record' } })), /^Finish the HLD first/)
   assert.match(await say(refused(409, { body: { reason: 'design_changed' } })), /^Your design changed/)
-  assert.match(await say(refused(429, { error: 'submission_pending', retryAfter: 5 })), /still being judged\. Try again in 5 seconds/)
-  assert.match(await say(refused(429, { retryAfter: 120 })), /^Too many Submits.*2 minutes/)
+  assert.match(await say(refused(429, { error: 'submission_pending', retryAfter: 5 })), /still being judged\. Try again in a moment/)
+  assert.match(await say(refused(429, { retryAfter: 120 })), /^Too many submissions.*2 minutes/)
+  assert.match(await say(refused(401)), /^Sign in to submit/)
+  assert.match(await say(refused(503, { body: { error: 'judge_busy' } })), /^The judge is busy/)
+  assert.match(await say(refused(503, { body: { error: 'no_runner' } })), /^Submit is not available right now\. Run works\.$/)
+  assert.match(await say(refused(0, { error: 'Check your connection and reload.' })), /Check your connection/)
   for (const [kind, words] of [['timeout', /30 seconds/], ['load', /Python could not load/], ['error', /could not run/], ['stopped', /^Stopped/]]) assert.match(await say({ kind }), words)
 })
 
