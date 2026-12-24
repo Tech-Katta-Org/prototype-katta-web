@@ -1,6 +1,9 @@
 // Why this file: what the result screen reads out of a result, kept pure so it is tested in Node
 import { PATH } from '../plan/plan.js'
 
+// Why in one place: HLD's Verdict and LLD's results must say the same, and never claim hidden tests that did not run
+export const passedText = (hiddenTests) => (hiddenTests ? 'Passed all tests.' : 'Passed all visible tests. Hidden tests come with sign-in.')
+
 // Why from the result only: "Show on canvas" points where the judge pointed and nowhere else. Submit's bands drop most of this, and then there is less to show.
 export function partsOf(test, result) {
   const data = test.details?.data ?? {}

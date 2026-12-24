@@ -10,7 +10,8 @@ import { Timer } from './Timer.jsx'
 const WHY_OFF = 'Add a part to your drawing first'
 
 // Why its own bar: the workspace needs the way to other problems, Run and Submit, not the site's two places
-export function ProblemBar({ slug, problems, listButton, openList, reset, judging }) {
+// `mode` is null until the visit has opened LLD: the bar is then as it has always been
+export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode }) {
   const at = problems.findIndex((p) => p.slug === slug)
   const go = (p) => navigate(href(`/problems/${p.slug}`))
   // Why wrapping: the arrows never lead to a dead end
@@ -18,6 +19,9 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
   // any problem but this one
   const random = () => go(problems[(at + 1 + Math.floor(Math.random() * (problems.length - 1))) % problems.length])
   const off = at < 0
+  // Why the mode in the words: with two judges on one screen, a button must say which it presses
+  const of = mode ? ` ${mode.toUpperCase()}` : ''
+  const why = judging.why ?? WHY_OFF
   return (
     <header className="ptop">
       <Link className="brand" to="/" aria-label="syscode, problem list page">
@@ -36,19 +40,29 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
       <button type="button" className="icon" aria-label="Random problem" title="Random problem" disabled={off} onClick={random}>
         <Icon name="shuffle" />
       </button>
-      <div className="actions">
+      <div className={mode ? 'actions modes' : 'actions'}>
+        {mode && (
+          <div className="seg mode" role="group" aria-label="Mode">
+            {['hld', 'lld'].map((value) => (
+              <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
+                {value.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        )}
         {judging.busy ? (
-          <button type="button" className="btn" aria-label="Stop" title="Stop" onClick={judging.stop}>
+          <button type="button" className="btn run" aria-label="Stop" title="Stop" onClick={judging.stop}>
             <Icon name="stop" />
           </button>
         ) : (
-          <button type="button" className="btn" aria-label="Run" title={judging.can ? 'Run (Ctrl/⌘ Enter)' : WHY_OFF} disabled={!judging.can} onClick={judging.run}>
+          <button type="button" className="btn run" aria-label={`Run${of}`} title={judging.can.run ? 'Run (Ctrl/⌘ Enter)' : why} disabled={!judging.can.run} onClick={judging.run}>
             <Icon name="play" />
+            {mode && <span>Run{of}</span>}
           </button>
         )}
-        <button type="button" className="btn primary" title={judging.can ? 'Submit (Ctrl/⌘ Shift Enter)' : WHY_OFF} disabled={!judging.can} onClick={judging.submit}>
+        <button type="button" className="btn primary" title={judging.can.submit ? 'Submit (Ctrl/⌘ Shift Enter)' : why} disabled={!judging.can.submit} onClick={judging.submit}>
           <Icon name="up" />
-          Submit
+          Submit{of}
         </button>
       </div>
       <div className="grow" />

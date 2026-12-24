@@ -45,3 +45,5 @@
 
 /* Why positioned: the hidden status words would otherwise stretch the page and make the fixed workspace scroll */
 .results .scroll { position: relative }
+/* why: a quiet button with a hairline, so it does not compete with Submit above it */
+.result .golld { justify-self: start; align-self: flex-start; box-shadow: inset 0 0 0 1px var(--line) }

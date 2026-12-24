@@ -29,7 +29,8 @@ function hintOf({ doc, connecting, note }, words) {
 }
 
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
-export function Canvas({ problem, workspace, onEditor, full, onFull }) {
+// `hidden` while LLD mode has its place: it then keeps the drawing but hears no keys
+export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
   const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: problem.description.endpoints }), [problem])
   const [editor, state] = useEditor({
     workspace,
@@ -68,6 +69,8 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
 
   // Why on the window: the keys must work wherever the focus is, except in a text box or a dialog
   useEffect(() => {
+    // Why: Delete or Ctrl Z pressed in LLD mode must not change a drawing that is out of sight
+    if (hidden) return
     const keys = (event) => {
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return
       if (!canvasKey(editor, event, { fit: fitAll, view: (v) => !(v === '3d' && noGl) && pick(v) })) return
@@ -77,11 +80,11 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
     }
     addEventListener('keydown', keys)
     return () => removeEventListener('keydown', keys)
-  }, [editor, noGl])
+  }, [editor, noGl, hidden])
 
   // Why capture: the panel covers the drawing, so while it is open Escape must reach it before the card, connect mode, the selection and full screen
   useEffect(() => {
-    if (!help) return
+    if (!help || hidden) return
     const shut = (event) => {
       if (event.key !== 'Escape') return
       // a dialog, an open user menu or another full screen panel is in front of this one, so Escape is theirs
@@ -95,7 +98,7 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
     }
     addEventListener('keydown', shut, true)
     return () => removeEventListener('keydown', shut, true)
-  }, [help])
+  }, [help, hidden])
 
   const hint = hintOf(state, words)
   // a refusal or a half-made arrow is more urgent than the line about the copy
@@ -111,6 +114,7 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
     <Panel
       kind="canvas"
       label="Design"
+      hidden={hidden}
       full={full}
       head={
         <>
