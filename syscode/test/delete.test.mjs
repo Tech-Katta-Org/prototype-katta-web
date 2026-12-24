@@ -144,3 +144,15 @@ test('a download that cannot be complete is refused, never cut short', async () 
   api.state().down = 500
   await assert.rejects(accountFile(me), { status: 500 })
 })
+
+// Why: the session also ends when another tab signs out; called a deletion, that would wipe unsaved work of an account that still exists
+test('after another tab signed out, a retry never claims the account was deleted', async () => {
+  start()
+  const me = await signedIn('a')
+  api.state().down = 503
+  assert.equal((await deleteAccount(me, PHRASE)).state, 'unknown')
+  api.state().down = null
+  me.request.end()
+  assert.equal((await deleteAccount(me, PHRASE, { unsure: true })).state, 'unknown')
+  assert.ok(api.state().users.has('a'))
+})
