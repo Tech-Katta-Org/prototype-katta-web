@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '../Link.jsx'
-import { statusOf, useStore } from '../progress.js'
+import { halvesOf, useStore } from '../progress.js'
 import { COMPANIES_NOTE, COMPANIES_TITLE, companiesOf } from '../problems/companies.js'
 import { SHORT } from '../problems/Row.jsx'
 import { Icon } from '../shell/icons.jsx'
@@ -80,6 +80,8 @@ function Similar({ slugs }) {
 export function Description({ problem, extra }) {
   const { number, slug, title, difficulty, topics, related, description } = problem
   const { progress } = useStore()
+  // Why two marks: HLD and LLD are passed apart, and one "Solved" would not say which
+  const passed = halvesOf(slug, progress)
   const check = quickCheck(description.endpoints)
   return (
     <article className="prose">
@@ -87,10 +89,13 @@ export function Description({ problem, extra }) {
         <h1>
           {number}. {title}
         </h1>
-        {statusOf(slug, progress) === 'solved' && (
-          <span className="solvedtag">
-            Solved <Icon name="check" />
-          </span>
+        {['hld', 'lld'].map(
+          (half) =>
+            passed[half] && (
+              <span key={half} className="solvedtag">
+                {half.toUpperCase()} passed <Icon name="check" />
+              </span>
+            ),
         )}
       </div>
       <div className="meta">

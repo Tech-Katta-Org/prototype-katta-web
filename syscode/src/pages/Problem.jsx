@@ -17,8 +17,8 @@ import { NotFound } from './NotFound.jsx'
 
 // Why lazy: nothing of LLD mode is downloaded until it is opened
 const CodeScreen = lazy(() => import('../code/CodeScreen.jsx'))
-// what the top bar's Run and Submit are in LLD mode until the results panel hands up its own (step L4)
-const LLD_OFF = { busy: false, can: false, why: 'Run and Submit for LLD are coming soon', run() {}, submit() {}, stop() {} }
+// what the top bar's Run and Submit are in LLD mode until the code is open
+const LLD_OFF = { busy: false, can: { run: false, submit: false }, why: 'Your code is not open yet', run() {}, submit() {}, stop() {} }
 
 // the canvas's share once a verdict is on screen: the results get 56 %
 const GROWN_Y = 44
@@ -113,7 +113,7 @@ export function Problem({ slug }) {
         <div className="rightcol">
           <CanvasPanel problem={problem} onEditor={setEditor} hidden={lld} {...frame('canvas')} />
           {!lld && split}
-          <ResultsPanel key={slug} problem={problem} judging={judging} onShow={show} hidden={lld} {...frame('results')} />
+          <ResultsPanel key={slug} problem={problem} judging={judging} onShow={show} onLld={offered ? () => setMode('lld') : null} hidden={lld} {...frame('results')} />
           {(lld || visited) && (
             <ErrorBoundary>
               <Suspense fallback={lld && <p className="quiet">Loading the code screen.</p>}>

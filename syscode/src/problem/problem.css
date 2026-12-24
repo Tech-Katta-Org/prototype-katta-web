@@ -4,7 +4,7 @@ body:has(.work) { background: var(--gutter) }
 .work ul, .drawer ul { list-style: none }
 .work h2 { font-size: 13px }
 /* why: a storage warning must not push the fixed workspace off the screen */
-body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 30; border-radius: var(--r) }
+body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 30; border-radius: var(--r) }
 
 .ptop { position: relative; flex: none; height: 48px; display: flex; align-items: center; gap: 4px; padding: 0 8px }
 .ptop .brand { margin-right: 4px }
@@ -70,7 +70,9 @@ body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: tran
 .bars { display: grid; gap: 12px }
 .bars i { height: 20px; border-radius: 4px; background: var(--stripe) }
 
-.ptitle { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px }
+/* why: with "HLD passed" and "LLD passed" the marks take a line of their own and the title keeps the width */
+.ptitle { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px }
+.ptitle h1 { flex: 1 1 260px }
 .solvedtag { display: inline-flex; align-items: center; gap: 4px; color: var(--pass); font-size: 13px; font-weight: 600; white-space: nowrap }
 .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center }
 .meta .more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; order: 1 }
