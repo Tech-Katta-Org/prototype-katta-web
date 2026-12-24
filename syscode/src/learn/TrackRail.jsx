@@ -6,25 +6,6 @@ import { Icon } from '../shell/icons.jsx'
 import { LESSONS, TRACK, outline } from './system-design/lessons.js'
 import { trackOf } from './tracks.js'
 
-// the parts of every lesson, by the ids of their headings
-export const PARTS = [
-  ['steps-h', 'Steps'],
-  ['qc-h', 'Quick check'],
-  ['try-h', 'Change it yourself'],
-  ['end-h', 'The idea to keep'],
-]
-
-// Why by hand and not the address: a # in the address would count as a move and send the focus to the top of the page
-function jump(event) {
-  event.preventDefault()
-  const heading = document.getElementById(event.currentTarget.hash.slice(1))
-  // null while the lesson is loading
-  if (!heading) return
-  heading.tabIndex = -1
-  heading.focus({ preventScroll: true })
-  heading.scrollIntoView({ block: 'start' })
-}
-
 export function TrackRail({ current, isDone }) {
   // Why only a narrow screen uses it: there the map would push the lesson down, so it starts folded
   const [open, setOpen] = useState(false)
@@ -64,17 +45,6 @@ export function TrackRail({ current, isDone }) {
                           </em>
                         )}
                       </Link>
-                      {slug === current && (
-                        <ul className="lparts" aria-label="On this page">
-                          {PARTS.map(([id, name]) => (
-                            <li key={id}>
-                              <a href={`#${id}`} onClick={jump}>
-                                {name}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </li>
                   ))}
                 </ol>
