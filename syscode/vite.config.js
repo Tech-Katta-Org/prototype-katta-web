@@ -16,7 +16,8 @@ export default defineConfig(({ mode }) => ({
   // Why ES: the worker then fetches only the opened problem's texts, not all 69 in one file
   worker: { format: 'es' },
   // the only door into renovate's code (31-SYSCODE-PLAN.md section 6); test/imports.test.mjs limits what goes through it
-  resolve: { alias: { '@renovate': path('../frontend/src') } },
+  // Why dedupe: renovate's hooks import react from a folder with no node_modules of its own here (CI installs syscode's only), and two Reacts would break hooks
+  resolve: { alias: { '@renovate': path('../frontend/src') }, dedupe: ['react', 'react-dom'] },
   // the manifest lets the budget test find exactly the JavaScript of the first view
   build: { outDir: `dist${BASE.replace(/\/$/, '')}`, emptyOutDir: true, manifest: true },
   // the dev server refuses files outside the project unless they are named, and the reused files live in ../frontend/src

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { buildSite } from '../dev/build.mjs'
 import { findApi } from '../dev/data.mjs'
+import { leaked, lldSecrets } from './lld-secrets.mjs'
 
 // the plan's limit for the JavaScript of the first view, compressed
 const LIMIT = 150 * 1024
@@ -20,8 +21,10 @@ test('the build has the hosted layout and a small first view', async (t) => {
 
   // Why: deep links are answered from the root copy, and headers only work from the root
   assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), readFileSync(join(out, 'index.html'), 'utf8'))
-  assert.match(readFileSync(join(dist, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex\n\n\/p\/syscode\/assets\/\*\n {2}Cache-Control: public, max-age=3600\n$/)
+  assert.match(readFileSync(join(dist, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex\n\n\/p\/syscode\/assets\/\*\n {2}Cache-Control: public, max-age=3600\n\n\/p\/syscode\/pyodide\/\*\n {2}Cache-Control: public, max-age=3600\n$/)
   assert.ok(existsSync(join(out, 'favicon.svg')))
+  // the worker of LLD mode loads Python from here
+  assert.ok(existsSync(join(out, 'pyodide/pyodide.asm.wasm')))
 
   // Why ids and reasons: a hidden test in the build would let a design be tuned to it. Titles can be ordinary words of a statement, so they are not searched.
   const problems = join(findApi(), 'content/problems2')
@@ -31,6 +34,9 @@ test('the build has the hosted layout and a small first view', async (t) => {
   assert.ok(secret.length > 50, `${secret.length} hidden texts found`)
   const shipped = readdirSync(dist, { recursive: true }).filter((file) => /\.(js|html|css|json)$/.test(file)).map((file) => readFileSync(join(dist, file), 'utf8')).join('\n')
   assert.deepEqual(secret.filter((text) => shipped.includes(text)), [])
+  // the same for LLD: lld/tests.hidden.yaml
+  assert.deepEqual(leaked(lldSecrets(findApi()), shipped), [])
+  assert.ok(!shipped.includes('"catches":'))
 
   // Why: without VITE_API_URL nothing may know an API or Google
   for (const address of ['accounts.google.com', '/v1/auth', '/v1/me', 'renovate-api']) assert.ok(!shipped.includes(address), address)
@@ -47,4 +53,9 @@ test('the build has the hosted layout and a small first view', async (t) => {
   const bytes = [...first].reduce((sum, key) => sum + gzipSync(readFileSync(join(out, manifest[key].file))).length, 0)
   t.diagnostic(`first view JavaScript: ${(bytes / 1024).toFixed(1)} KB gzipped`)
   assert.ok(bytes < LIMIT, `${bytes} bytes`)
+  // Why by name and by content: LLD's data, judge and Python are for readers who open that mode, and a static import would pull them into every visit
+  for (const key of first) {
+    assert.doesNotMatch(key, /lld/i)
+    assert.doesNotMatch(readFileSync(join(out, manifest[key].file), 'utf8'), /loadPyodide|katta\/|"demands":|demands:\{/, key)
+  }
 })

@@ -189,13 +189,20 @@ export const lldProblemsData = (dir) => {
   return data
 }
 
+// The engine alone: judge, page words and Python runtime, with no problem's data. Why exported: syscode makes the same engine but ships one data file per
+// problem of its own, and building it through this one function keeps the two sites from judging differently
+export const bundleLldEngine = async (dir) => {
+  mkdirSync(lldVendorDir, { recursive: true })
+  writeModule('lld-runtime.js', 'the Python files of judge2/lld/runtime', lldRuntime(dir))
+  await bundleLld(dir)
+  await bundleLldPage(dir)
+}
+
 const writeLld = async (dir) => {
   mkdirSync(lldVendorDir, { recursive: true })
   const problems = lldProblemsData(dir)
   writeModule('lld-problems.js', 'the public data of the problems with an lld/ folder', problems)
-  writeModule('lld-runtime.js', 'the Python files of judge2/lld/runtime', lldRuntime(dir))
-  await bundleLld(dir)
-  await bundleLldPage(dir)
+  await bundleLldEngine(dir)
   return Object.keys(problems)
 }
 
@@ -259,28 +266,28 @@ export const writeSolutions = (dir, { base = path.join(dir, 'content/problems2')
 // Why a "current?" check before copying: three test files each call bundleJudge in parallel (node --test runs files side by side), and the copy below deletes the
 // folder first, so one file could be mid-copy while another's build read public/pyodide (ENOENT on python_stdlib.zip). When every file is already there at its
 // package size, nothing is deleted or rewritten, so a parallel reader never sees a half-copied folder; only the very first run (or a Pyodide upgrade) copies.
-const pyodideIsCurrent = (from) => {
+const pyodideIsCurrent = (from, to) => {
   try {
     const wanted = PYODIDE_FILES.map((name) => ({ name, bytes: statSync(path.join(from, name)).size }))
-    const made = JSON.parse(readFileSync(path.join(pyodideOut, 'manifest.json'), 'utf8'))
-    return wanted.every((w) => statSync(path.join(pyodideOut, w.name)).size === w.bytes) && JSON.stringify(made.files) === JSON.stringify(wanted)
+    const made = JSON.parse(readFileSync(path.join(to, 'manifest.json'), 'utf8'))
+    return wanted.every((w) => statSync(path.join(to, w.name)).size === w.bytes) && JSON.stringify(made.files) === JSON.stringify(wanted)
   } catch {
     return false
   }
 }
 
-const copyPyodide = () => {
-  const from = path.join(root, 'node_modules/pyodide')
-  if (pyodideIsCurrent(from)) return
-  rmSync(pyodideOut, { recursive: true, force: true })
-  mkdirSync(pyodideOut, { recursive: true })
+// Why the two folders are parameters: syscode copies its own installed package into its own public/; the defaults are renovate's
+export const copyPyodide = ({ from = path.join(root, 'node_modules/pyodide'), to = pyodideOut } = {}) => {
+  if (pyodideIsCurrent(from, to)) return
+  rmSync(to, { recursive: true, force: true })
+  mkdirSync(to, { recursive: true })
   const files = PYODIDE_FILES.map((name) => {
     const src = path.join(from, name)
     if (!existsSync(src)) throw new Error(`judge-bundle: ${name} not found in node_modules/pyodide (run npm ci)`)
-    cpSync(src, path.join(pyodideOut, name))
+    cpSync(src, path.join(to, name))
     return { name, bytes: statSync(src).size }
   })
-  writeFileSync(path.join(pyodideOut, 'manifest.json'), JSON.stringify({ files }))
+  writeFileSync(path.join(to, 'manifest.json'), JSON.stringify({ files }))
 }
 
 // Runs all of it; the result says which API checkout it used and which problems' public texts went in.

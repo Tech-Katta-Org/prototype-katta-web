@@ -1,32 +1,19 @@
 // Why this file: the Solutions tab shows our solution with no server and no layout code, so each drawing is finished here, at build time, with renovate's own functions
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { put, renovateBundle } from './renovate.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const RENOVATE = join(root, '../frontend')
 // git-ignored: rebuilt from the API, never edited
 export const SOLUTIONS = join(root, 'src/data/solutions')
 
-// Why a hook: renovate's bundle script imports Vite at its top, and a clean checkout installs syscode's copy only
-registerHooks({
-  resolve: (specifier, context, next) =>
-    next(specifier, specifier === 'vite' && context.parentURL?.endsWith('/frontend/dev/judge-bundle.mjs') ? { ...context, parentURL: import.meta.url } : context),
-})
-
-// Why temporary then rename: tests run side by side, and none may import a half-written module
-function put(file, text) {
-  const tmp = `${file}.${process.pid}.tmp`
-  writeFileSync(tmp, text)
-  renameSync(tmp, file)
-}
-
 // Why renovate's writer first, into a throwaway folder: it checks that the named design is a correct one and reads it as the judge does.
 // Its output also holds the code files, which must not ship, so it never lands under src/.
 async function read(apiDir, base) {
-  const { writeSolutions } = await import(pathToFileURL(join(RENOVATE, 'dev/judge-bundle.mjs')))
+  const { writeSolutions } = await renovateBundle()
   const tmp = mkdtempSync(join(tmpdir(), 'syscode-solutions-'))
   try {
     writeFileSync(join(tmp, 'package.json'), '{"type":"module"}')

@@ -15,6 +15,9 @@ on:
       - 'frontend/dev/judge-bundle.mjs'
       - 'frontend/src/solution/**'
       - 'frontend/src/judge2/lld/**'
+      # the LLD worker loads Python with it, and a test holds both sites to one Pyodide version
+      - 'frontend/src/pyodideLoad.js'
+      - 'frontend/package.json'
       - 'frontend/src/problem/files.js'
       - 'frontend/src/problem/kit.js'
       - 'frontend/src/problem/solution.js'
