@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '../Link.jsx'
 import { Icon } from '../shell/icons.jsx'
+import { FOLDED, PHONE, useMedia } from '../useMedia.js'
 import { Drawing } from './Drawing.jsx'
 import { NEUTRAL } from './neutral.js'
 
@@ -51,8 +52,11 @@ export function Hero({ doc = NEUTRAL, still }) {
 // a white sheet in the light look, a black stage in the dark one (theme.css)
 export function TodayStrip({ problem, day }) {
   const level = problem.difficulty[0].toUpperCase() + problem.difficulty.slice(1)
+  // short when the page is folded, so the list starts high; a phone leaves the drawing out, and three.js with it
+  const folded = useMedia(FOLDED)
+  const phone = useMedia(PHONE)
   return (
-    <section className="today" aria-labelledby="today-h">
+    <section className={folded ? 'today compact' : 'today'} aria-labelledby="today-h">
       <div className="pitch">
         <p className="eyebrow">Today's problem · {DATE.format(new Date(`${day}T00:00:00Z`))}</p>
         <h2 id="today-h">{problem.title}</h2>
@@ -62,7 +66,7 @@ export function TodayStrip({ problem, day }) {
           Solve it
         </Link>
       </div>
-      <Hero />
+      {!phone && <Hero />}
     </section>
   )
 }

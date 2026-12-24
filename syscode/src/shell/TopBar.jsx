@@ -4,6 +4,7 @@ import { TRACKS } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import { followSystem, toggleLook } from '../look.js'
+import { PHONE, useMedia } from '../useMedia.js'
 import { Icon, Mark } from './icons.jsx'
 import { LearnMenu } from './LearnMenu.jsx'
 import { UserMenu } from './UserMenu.jsx'
@@ -42,6 +43,8 @@ function Streak() {
 
 // Why: every page shares one bar, so the visitor always has the same way around
 export function TopBar({ page, slug }) {
+  // a phone's line has no room for the sun or moon, so it moves into the avatar's menu
+  const phone = useMedia(PHONE)
   return (
     <header className="top">
       <div className="inner">
@@ -65,9 +68,9 @@ export function TopBar({ page, slug }) {
         </nav>
         <div className="grow" />
         <Streak />
-        <LookButton />
+        {!phone && <LookButton />}
         {account && <account.SignInButton />}
-        <UserMenu />
+        <UserMenu look={phone} />
       </div>
     </header>
   )

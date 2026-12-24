@@ -184,10 +184,10 @@ h1 {
   }
 }
 
-/* why: until the phone layout is designed, the bar must at least fit a phone, with "Sign in", without sideways scroll */
+/* why: one line on a 360 wide phone, with "Sign in", without sideways scroll. 640 is PHONE in useMedia.js; change both together */
 @media (max-width: 640px) {
   .top .inner {
-    padding: 0 8px;
+    padding: 0 4px;
     gap: 2px;
   }
 
@@ -1200,5 +1200,304 @@ p.warn {
   /* why: with no picture beside them the words need no extra height */
   .coming .today {
     min-height: 0;
+  }
+}
+
+/* why one block at the end: everything below is for windows under 1024 wide, so the laptop stays as it was. Named under .page or .top, so the problem page's own controls do not change */
+@media (max-width: 1023px) {
+  /* why not on :root: the problem page sizes its own controls by this. 44 is the smallest a finger hits well */
+  .top,
+  .page,
+  .drop {
+    --ctl: 44px;
+  }
+
+  /* why: the radius follows the height, so round shapes keep their look */
+  .page .pill,
+  .page .round,
+  .page .opt,
+  .page .chip,
+  .page .search,
+  .page .companies button {
+    height: var(--ctl);
+    min-width: var(--ctl);
+    border-radius: 22px;
+  }
+
+  .page .round {
+    width: var(--ctl);
+  }
+
+  .page .solve {
+    height: var(--ctl);
+  }
+
+  /* why: the finger gets 44, the eye the circle of before, which has air inside the 48 high bar */
+  .top .avatar {
+    padding: 6px;
+    background-clip: content-box;
+  }
+
+  /* why: the dot of a chosen filter is placed from its button's corner */
+  .page .pill.on {
+    position: relative;
+  }
+
+  .top .brand {
+    justify-content: center;
+    min-width: var(--ctl);
+  }
+
+  .top nav > a,
+  .top nav > button {
+    justify-content: center;
+    min-width: var(--ctl);
+  }
+
+  /* why: under 16px an iPhone zooms in on the field */
+  .page .search input {
+    font-size: 16px;
+  }
+
+  .page .round.on::after,
+  .page .pill.on::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-line);
+  }
+
+  .page .sechead {
+    height: var(--ctl);
+  }
+
+  .page .sechead .link {
+    min-width: var(--ctl);
+    min-height: var(--ctl);
+  }
+
+  .page .topicbtn {
+    min-width: var(--ctl);
+  }
+
+  .page .filtered {
+    flex-wrap: wrap;
+  }
+
+  /* why: a field with 16px text asks for more than the side column has */
+  .page .side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* why: a low screen must still reach every entry */
+  .top .menu {
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* why: the look entry reads like the links above it, also in a build without account.css */
+  .top .menu .look {
+    min-height: var(--ctl);
+    padding: 0 12px;
+    border-radius: var(--r);
+    text-align: left;
+  }
+
+  .top .menu .look:hover {
+    background: var(--hover);
+  }
+
+  .top .menu .look:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* why: a cut title cannot be read without a pointer to hover, so it wraps and the row grows */
+  .page .rows li:not(.empty) {
+    height: auto;
+    min-height: var(--ctl);
+  }
+
+  /* why the narrower gaps: each pixel given to the title saves a second line */
+  .page .rows .row {
+    align-self: stretch;
+    height: auto;
+    min-height: var(--ctl);
+    gap: 8px;
+    padding-block: 6px;
+    padding-right: 4px;
+  }
+
+  .page .rows .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 20px;
+    white-space: normal;
+  }
+
+  /* why: the line must reach the status mark at the middle of a row of any height */
+  .page .path li + li::before,
+  .page .path li:not(:last-child)::after {
+    height: calc(50% - 10px);
+  }
+
+  /* why: a sheet is at the foot of the screen, where a thumb is; the script leaves it there */
+  .drop.sheet {
+    inset: auto 0 0;
+    width: min(100%, 560px);
+    max-width: 100%;
+    max-height: 80dvh;
+    margin: 0 auto;
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 0;
+    border-radius: var(--r) var(--r) 0 0;
+  }
+
+  .drop.sheet::backdrop {
+    background: var(--scrim);
+  }
+
+  .drop.sheet:popover-open {
+    align-content: start;
+  }
+
+  /* why sticky: the close button stays in reach while the sheet scrolls */
+  .sheethead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    background: var(--panel);
+  }
+
+  .sheet fieldset div,
+  .sheet .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sheet .companies {
+    margin-top: 0;
+  }
+
+  /* why: the sheet is already the box */
+  .sheet .card {
+    padding: 0;
+    border: 0;
+  }
+
+  /* why the class and not a width: folded also means a wide but low window (FOLDED in useMedia.js) */
+  .home.folded {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* why short: the list is what the visitor came for */
+  .today.compact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: auto;
+    min-height: 134px;
+  }
+
+  .today.compact .pitch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 4px 12px;
+    padding: 12px 16px;
+  }
+
+  .today.compact h2,
+  .today.compact .eyebrow:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .today.compact .eyebrow + h2 + .eyebrow {
+    align-self: center;
+  }
+
+  .today.compact .solve {
+    margin: 4px 0 0;
+    padding: 0 20px;
+  }
+
+  .today.compact .hero {
+    display: block;
+  }
+
+  .folded .lcard {
+    height: 84px;
+    padding: 10px 12px;
+  }
+
+  .folded .lcard b {
+    max-width: 144px;
+  }
+
+  .folded .lcard img {
+    width: 100px;
+    height: 82px;
+  }
+
+  .folded .learn li {
+    flex-basis: 248px;
+  }
+
+  .folded .toolbar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin: 8px 0 0;
+  }
+
+  .folded .toolbar .search {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px 0 12px;
+  }
+
+  /* why wrap: where the count does not fit at the end, it takes a line of its own */
+  .shelf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 8px 0;
+  }
+
+  .shelf .pill {
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  /* why: the room of the two control lines, so the rows do not jump when they arrive */
+  .home.folded .gap {
+    height: 108px;
+  }
+}
+
+/* why: the one main action of the plan, in reach of either thumb. 640 is PHONE in useMedia.js; change both together */
+@media (max-width: 640px) {
+  .today.compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .planhead .btn {
+    width: 100%;
+  }
+
+  /* why: here the solved count takes a third line */
+  .home.folded .gap {
+    height: 133px;
   }
 }
