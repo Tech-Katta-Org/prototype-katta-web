@@ -58,4 +58,13 @@ test('the build has the hosted layout and a small first view', async (t) => {
     assert.doesNotMatch(key, /lld/i)
     assert.doesNotMatch(readFileSync(join(out, manifest[key].file), 'utf8'), /loadPyodide|katta\/|"demands":|demands:\{/, key)
   }
+  // Why both cloud files: the list of services comes with the problem page and their words only when asked for, never with the first view
+  const holding = (text) => Object.keys(manifest).filter((key) => manifest[key].file.endsWith('.js') && readFileSync(join(out, manifest[key].file), 'utf8').includes(text))
+  for (const text of ['aws.kinesis-data-streams', 'https://aws.amazon.com/route53/']) {
+    const found = holding(text)
+    assert.ok(found.length > 0, text)
+    assert.deepEqual(found.filter((key) => first.has(key)), [], text)
+  }
+  // and the words are a file of their own, which the problem page does not import outright
+  assert.ok(manifest['src/data/services.js']?.isDynamicEntry)
 })

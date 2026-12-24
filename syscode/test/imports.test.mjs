@@ -11,6 +11,8 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 // the only renovate files syscode may use (31-SYSCODE-PLAN.md section 6): none has interface code, so renovate's pages stay free to change
 const ALLOWED = [
   'canvas/doc.js', 'canvas/connect.js', 'canvas/assist.js', 'canvas/geometry.js', 'canvas/history.js', 'canvas/scene3d.js', 'problem/caps.js',
+  // the side bar's search compares words the way renovate's does
+  'canvas/search.js',
   'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js', 'judge2/hld/unitText.js',
   // the LLD mode's state and rules (31-SYSCODE-PLAN.md section 12.2); renovate's screens and its API calls stay out
   ...['model', 'templates', 'header', 'notes', 'paths', 'kinds', 'mainpy', 'gate', 'runner', 'send', 'sent', 'view', 'submit', 'useLld'].map((name) => `judge2/lld/${name}.js`),

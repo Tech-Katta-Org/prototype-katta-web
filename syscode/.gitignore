@@ -4,6 +4,7 @@ dist/
 # Made from the API content by dev/data.mjs
 src/data/problems.js
 src/data/catalog.js
+src/data/services.js
 src/data/statements.js
 src/data/statements/
 src/data/judge.js

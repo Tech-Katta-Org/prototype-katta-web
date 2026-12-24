@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { account } from './account.js'
+// Why imported here though the problem page comes later: the styles stay one file in one order, as they were before the page was split off
+import './canvas/canvas.css'
+import './problem/results.css'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { titleOfLesson } from './learn/system-design/lessons.js'
 import { showsLessons, trackOf } from './learn/tracks.js'
 import { Learn } from './pages/Learn.jsx'
 import { NotFound } from './pages/NotFound.jsx'
 import { Plan } from './pages/Plan.jsx'
-import { Problem } from './pages/Problem.jsx'
 import { Problems } from './pages/Problems.jsx'
 import { store, useStore } from './progress.js'
 import { useRoute } from './router.js'
@@ -16,6 +18,8 @@ import { Skeleton } from './Waiting.jsx'
 
 // Why lazy: most visits never open it, so it stays out of the first view
 const Profile = lazy(() => import('./pages/Profile.jsx').then((m) => ({ default: m.Profile })))
+// Why lazy: the canvas brings the catalog of 188 parts, which the list, the plan and the lessons never use
+const Problem = lazy(() => import('./pages/Problem.jsx').then((m) => ({ default: m.Problem })))
 
 // one row per page of the router: what to draw and what the tab is called
 const PAGES = {

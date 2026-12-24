@@ -27,3 +27,7 @@ export const saveLayout = (layout) => write(KEY, layout)
 // Why per device: 3D or 2D depends on the machine and the reader, not on the problem
 export const readDim = () => readText('dim', (v) => v === '2d' || v === '3d', '3d')
 export const saveDim = (dim) => writeText('dim', dim)
+
+// Why per device: a reader who designs with one cloud does so on every problem; anything unknown means the plain parts
+export const readCloud = () => readText('cloud', (v) => ['plain', 'aws', 'azure', 'gcp'].includes(v), 'plain')
+export const saveCloud = (cloud) => writeText('cloud', cloud)
