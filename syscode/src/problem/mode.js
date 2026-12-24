@@ -1,8 +1,8 @@
 // Why this file: the mode lives in the address (?mode=lld), so reload and Back keep it. Kept free of LLD code: it is part of the first view
 import { useSyncExternalStore } from 'react'
 
-// Why one constant: LLD stays hidden from readers until the whole mode works, and showing it to everybody is then this one line
-export const LLD_OPEN = false
+// Why one constant: hiding LLD again, should its judge fail, is then this one line
+export const LLD_OPEN = true
 // told to the hook after pushState, which fires no event of its own. Why not the router's: its event moves the focus to the top of the page
 const CHANGED = 'syscode:mode'
 
