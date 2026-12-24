@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { fileNames, sizeRows } from '../../src/solution/words.js'
+import { fileNames, keptLine, sizeRows } from '../../src/solution/words.js'
 import { fixtureCatalog } from '../helpers.mjs'
 
 let server
@@ -40,4 +40,15 @@ test('a shown solution has its sections in order, code in backticks and no HTML 
 test('the sizes table leaves callers out and says sizes in words; files follow the parts', () => {
   assert.deepEqual(sizeRows(solution.canvas.parts, fixtureCatalog), [{ id: 'store', what: 'Cache', size: '2 nodes, 1 replica, zone a' }])
   assert.deepEqual(fileNames(solution.files, solution.canvas.parts), ['store.yaml', 'lb.yaml'])
+})
+
+// Why: after a reload the way back must be there above the cover, and each button's name must tell its row apart
+test('the kept designs are listed above the cover, each button named with its time', () => {
+  const kept = [{ at: '2026-12-23T11:50:00', canvas: { nodes: [{}, {}] }, files: { files: { a: '' } } }]
+  const line = keptLine(kept[0], new Date('2026-12-24T09:00:00'))
+  assert.match(line, /23.*11.50.* · 2 parts, 1 file$/)
+  assert.match(keptLine(kept[0], new Date('2026-12-23T20:00:00')), /^Today .*11.50/)
+  const html = renderToStaticMarkup(createElement(tab.SolutionTab, { slug: 'p', load: () => {}, catalog: fixtureCatalog, kept }))
+  assert.match(html, /Your kept designs[\s\S]*aria-label="Bring back [^"]*11.50[^"]*"[\s\S]*Reference solution/)
+  assert.doesNotMatch(html, /The solution is on your canvas/)
 })

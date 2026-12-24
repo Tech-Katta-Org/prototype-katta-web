@@ -22,3 +22,12 @@ export const fileNames = (files, parts) => {
   const rank = (name) => at.get(name.replace(/\.[a-z]+$/, '')) ?? parts.length
   return Object.keys(files).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
 }
+
+// One row of the kept designs: "Today 11:50 · 5 parts, 3 files". Why the day is named when it is not today: a time alone would look like today's
+export const keptLine = ({ at, canvas, files }, now = new Date()) => {
+  const d = new Date(at)
+  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  const day = d.toDateString() === now.toDateString() ? 'Today' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+  return `${day} ${time} · ${count(canvas.nodes?.length || 0, 'part')}, ${count(Object.keys(files.files || {}).length, 'file')}`
+}

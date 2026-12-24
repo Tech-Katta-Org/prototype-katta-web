@@ -1,8 +1,11 @@
 // AccountControl: "Sign in" or the signed-in menu. It is shared by the header and the problem page's top bar, so signing in is
 // the same everywhere. The Google script loads only when the sign-in panel is opened (it used to load on every page).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from '../router.js'
 import { useAuth, GoogleButton } from '../auth.jsx'
+import { Modal } from '../problem/Modal.jsx'
+import { countKept, keptDesigns } from '../problem/solution.js'
 
 // The dev sign-in is behind a build-time constant: when VITE_DEV_SIGNIN is not "1" the condition is false when the bundler
 // folds it, so the component and its "dev:" credential never reach a normal build.
@@ -43,6 +46,19 @@ const UserMenu = ({ user, signOut }) => {
   const buttonRef = useRef(null)
   const panelRef = useDismiss(open, setOpen, buttonRef)
   const name = user.name || user.email
+  // the sign-out waiting for an answer: { everywhere, count }
+  const [leaving, setLeaving] = useState(null)
+  // Why asked first: signing out deletes the designs kept in this browser, and nothing can bring them back. Counted at the press, as another tab may add one
+  const leave = (everywhere) => {
+    const count = countKept(user.id)
+    if (!count) return signOut(everywhere)
+    return setLeaving({ everywhere, count })
+  }
+  // the menu item that opened the dialog is gone, so the focus goes to the menu's button
+  const stay = () => {
+    setLeaving(null)
+    buttonRef.current?.focus()
+  }
   return (
     <div className="menu-wrap">
       <button ref={buttonRef} type="button" className="btn ghost sm user-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
@@ -53,9 +69,21 @@ const UserMenu = ({ user, signOut }) => {
         <div className="menu" role="menu" ref={panelRef} onClick={() => setOpen(false)}>
           <Link to="/profile" role="menuitem">Profile</Link>
           <Link to="/account" role="menuitem">Account</Link>
-          <button type="button" role="menuitem" onClick={() => signOut(false)}>Sign out</button>
-          <button type="button" role="menuitem" onClick={() => signOut(true)}>Sign out everywhere</button>
+          <button type="button" role="menuitem" onClick={() => leave(false)}>Sign out</button>
+          <button type="button" role="menuitem" onClick={() => leave(true)}>Sign out everywhere</button>
         </div>
+      )}
+      {/* a portal: the header's blur would otherwise hold the dialog inside the header */}
+      {leaving && createPortal(
+        <Modal title="Sign out?" onClose={stay}>
+          <p>Signing out deletes {keptDesigns(leaving.count)} kept in this browser. Bring {leaving.count === 1 ? 'it' : 'them'} back first if you need {leaving.count === 1 ? 'it' : 'them'}.</p>
+          <div className="modal-actions">
+            {/* the safe choice has the focus, so Enter deletes nothing */}
+            <button type="button" className="btn" data-autofocus onClick={stay}>Stay signed in</button>
+            <button type="button" className="btn primary" onClick={() => { setLeaving(null); signOut(leaving.everywhere) }}>Sign out</button>
+          </div>
+        </Modal>,
+        document.body,
       )}
     </div>
   )

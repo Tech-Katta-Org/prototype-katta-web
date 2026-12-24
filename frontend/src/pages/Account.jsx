@@ -4,6 +4,7 @@ import { useAuth } from '../auth.jsx'
 import { errorText } from '../hooks.js'
 import { navigate } from '../router.js'
 import { purgeUserRecords } from '../problem/local.js'
+import { countKept, keptDesigns } from '../problem/solution.js'
 import { Loading } from '../ui.jsx'
 
 // the exact phrase the API wants (DELETE /v1/me), typed by the person so a stray click cannot delete an account
@@ -17,6 +18,9 @@ export const Account = () => {
 
   if (status === 'loading') return <div className="page narrow"><Loading /></div>
   if (!user) return <div className="page narrow"><h1>Account</h1><p>Sign in to see your account.</p></div>
+
+  // the deletion also removes the kept designs from this device, so the text that asks says so
+  const kept = countKept(user.id)
 
   const remove = async () => {
     setBusy(true)
@@ -41,7 +45,7 @@ export const Account = () => {
         {user.name} · {user.email}
       </p>
       <h2>Delete account</h2>
-      <p>This deletes your account, your saved canvases and answers, and your progress. It cannot be undone.</p>
+      <p>This deletes your account, your saved canvases and answers, and your progress. It cannot be undone.{kept > 0 && ` It also deletes ${keptDesigns(kept)} kept in this browser.`}</p>
       <label className="field">
         Type “{PHRASE}” to confirm
         <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
