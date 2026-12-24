@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
+import { account } from '../account.js'
+import { useSession } from '../account/session.js'
 import * as backend from '../backend/index.js'
-import { localDate } from '../dates.js'
 import { store } from '../progress.js'
+import { saveFile } from './saveFile.js'
 
 // Why these words: the same counts for the file and for this browser, side by side
 const KINDS = [
@@ -15,18 +17,84 @@ const KINDS = [
   ['lessons', 'Lessons'],
 ]
 
-// Why a link made on the spot: the browser saves a file only from a link with a download name
-function save(text) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  link.download = `syscode-progress-${localDate()}.json`
-  link.click()
-  // Why later: some browsers read the link only after the click has ended
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+// Why five lines each: the reader must see at a glance what the server holds and what only this browser holds
+const SIGNED_IN = [
+  ['In your account', 'your name, email, picture link and accepted Terms.'],
+  ['In your account', 'your drawings, code and notes.'],
+  ['In your account', 'your bookmarks, submissions, solved marks and activity.'],
+  ['Only in this browser', 'lesson progress, theme and panel sizes.'],
+  ['Only in this browser', 'work not yet saved to your account, and work made without signing in.'],
+]
+const SIGNED_OUT = [
+  ['Only in this browser', 'your drawings, code and notes.'],
+  ['Only in this browser', 'your bookmarks, submissions, solved marks and activity.'],
+  ['Only in this browser', 'lesson progress, theme and panel sizes.'],
+  ['In an account', 'nothing, because you are not signed in.'],
+  ['To keep it', 'download a copy. Clearing this browser’s data loses your work.'],
+]
+const Lines = ({ lines }) => (
+  <ul className="where">
+    {lines.map(([where, what]) => (
+      <li key={what}>
+        <b>{where}:</b> {what}
+      </li>
+    ))}
+  </ul>
+)
+
+// Why apart from the file buttons: with an account the server keeps the data, so the reader gets a copy of it and the way to delete it.
+// Loading a file is left out: it would replace only this browser, not the account
+function AccountData() {
+  const { ended } = useSession()
+  const [said, setSaid] = useState(null)
+  const [busy, setBusy] = useState(false)
+  // Why kept open past a session's end: after deleting, the dialog still has to say what happened
+  const [deleting, setDeleting] = useState(false)
+
+  const download = async () => {
+    setBusy(true)
+    setSaid({ text: 'Making your file…' })
+    try {
+      saveFile(await account.download(), 'my-data')
+      setSaid({ text: 'Your file is made. Check your downloads.' })
+    } catch {
+      setSaid({ bad: true, text: 'The file could not be made. Check your connection and try again.' })
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section className="backup">
+      <h2>Your data</h2>
+      <Lines lines={SIGNED_IN} />
+      {/* Why no buttons after the session ended: both need it, and the line above the page offers to sign in */}
+      {!ended && (
+        <>
+          <div className="acts">
+            <button type="button" className="btn" disabled={busy} onClick={download}>
+              Download my data
+            </button>
+          </div>
+          <button type="button" className="link remove" onClick={() => setDeleting(true)}>
+            Delete my account
+          </button>
+        </>
+      )}
+      <p role="status" className={said?.bad ? 'said bad' : 'said'}>
+        {said?.text}
+      </p>
+      {deleting && <account.DeleteAccount onClose={() => setDeleting(false)} />}
+    </section>
+  )
 }
 
-// Why nothing when the backend cannot: with accounts the server keeps the data, and these buttons would mislead
+// Why two faces: signed in, the server keeps the data; signed out, this browser is the only copy
 export function Backup() {
+  // Why the user and not the backend: account is null in a build without an API, and its user is null for a visitor
+  return account?.user ? <AccountData /> : <BrowserData />
+}
+
+function BrowserData() {
   // the checked file waiting for a yes
   const [pending, setPending] = useState(null)
   const [said, setSaid] = useState(null)
@@ -69,9 +137,9 @@ export function Backup() {
   return (
     <section className="backup">
       <h2>Your data</h2>
-      <p>Your progress is kept in this browser only. Clearing its data loses it, so keep a copy.</p>
+      <Lines lines={SIGNED_OUT} />
       <div className="acts">
-        <button type="button" className="btn" onClick={() => attempt(async () => save(await backend.exportProgress()))}>
+        <button type="button" className="btn" onClick={() => attempt(async () => saveFile(await backend.exportProgress(), 'progress'))}>
           Download progress
         </button>
         <button type="button" className="btn" onClick={() => input.current.click()}>

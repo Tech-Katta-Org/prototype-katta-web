@@ -1,7 +1,7 @@
 // Why this file: what stays in this browser even with an account, under the user's id so two people on one computer never mix:
 // drawings, code and notes the server has not confirmed, the "offered once" flag, and the signal to this person's other tabs.
 import { BackendError } from './error.js'
-import { PREFIX, read, readText, remove, write, writeText } from './store.js'
+import { PREFIX, keys, read, readText, remove, write, writeText } from './store.js'
 import { isObject } from './backup.js'
 import { lessonStore } from './lessons.js'
 
@@ -9,7 +9,17 @@ export function createGaps(userId) {
   // Why checked: the id becomes part of a storage key
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(userId)) throw new BackendError({ status: 500, error: 'Something went wrong on the server. Try again.' })
   const at = `u.${userId}.`
+  // Why from the stored keys: one pass finds what this person has here, and no other person's
+  const mine = (kind = '') => keys().filter((key) => key.startsWith(at + kind))
   return {
+    // Why counted: signing out leaves these behind, and the reader is told how many before choosing
+    unconfirmed: () => ({ drawings: mine('pending.').length, code: mine('pendingFiles.').length, notes: mine('draft.').length }),
+    // Why only the unsaved ones: on a shared computer they must be removable, while lessons stay, which only this account sees
+    removeUnconfirmed: () => ['pending.', 'pendingFiles.', 'draft.'].flatMap((kind) => mine(kind)).every(remove),
+    // Why everything under the id: after the account is deleted nothing of it may stay here
+    removeAll: () => mine().every(remove),
+    // Why listed by name: the download must hold the lesson drawings, which only this browser has
+    lessonNames: () => mine('lessonDrawing.').map((key) => key.slice(at.length + 'lessonDrawing.'.length)),
     // Why kept here even signed in: the API has no route for lessons
     lessons: lessonStore({ read, write }, at),
     // a note the server has not confirmed: { text, base, sent }, see remote.js

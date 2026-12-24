@@ -278,6 +278,26 @@ export function listWork() {
   ]
 }
 
+// Why these keys: the work made without signing in; the look and panel sizes belong to the device and are not anybody's work
+const OWN = /^(solved|tried|activity|marks|lldSolved|lessons)$|^(notes|subs|design|passed|files|lldSubs|lessonDrawing)\./
+
+// Why counted in the reader's words: before removing it they must see what would go; anyone using this browser can see it
+export function signedOutWork() {
+  const items = listWork()
+  const of = (kind) => items.filter((item) => item.kind === kind).length
+  return {
+    drawings: of('drawing'),
+    code: of('code'),
+    notes: of('note'),
+    bookmarks: of('mark'),
+    'tried problems': new Set([...times('tried'), ...times('solved')].map(([slug]) => slug)).size,
+    lessons: keys().filter((key) => key === 'lessons' || key.startsWith('lessonDrawing.')).length,
+  }
+}
+
+// Why the boolean: the screen must not say "removed" when storage refused
+export const removeSignedOutWork = () => keys().filter((key) => OWN.test(key)).every(remove)
+
 // Why one call for every note and submission: a page that lists them all must not ask problem by problem
 export async function listRecords() {
   const notes = await byKind('notes', getNote)
