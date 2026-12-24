@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { account } from './account.js'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
+import { trackOf } from './learn/tracks.js'
+import { Learn } from './pages/Learn.jsx'
 import { NotFound } from './pages/NotFound.jsx'
 import { Plan } from './pages/Plan.jsx'
 import { Problem } from './pages/Problem.jsx'
@@ -19,6 +21,7 @@ const PAGES = {
   problems: [Problems, 'Problems'],
   problem: [Problem],
   plan: [Plan, 'Study plan'],
+  learn: [Learn],
   profile: [Profile, 'Profile'],
   notFound: [NotFound, 'Page not found'],
 }
@@ -48,8 +51,9 @@ export function App() {
 
   // the tab and the history list name the page
   useEffect(() => {
-    document.title = `${name ?? slug} · syscode`
-  }, [name, slug])
+    // a track is named by its title; a problem, which has no name here, by its slug
+    document.title = `${name ?? (page === 'learn' ? trackOf(slug).title : slug)} · syscode`
+  }, [page, name, slug])
 
   // after a move (not on first load) keyboard and screen reader users start at the new content
   useEffect(() => {

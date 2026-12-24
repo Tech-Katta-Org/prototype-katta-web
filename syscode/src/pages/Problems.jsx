@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { LearnRow } from '../learn/LearnRow.jsx'
 import { Calendar } from '../problems/Calendar.jsx'
 import { Companies } from '../problems/Companies.jsx'
 import { Dropdown } from '../problems/Dropdown.jsx'
@@ -55,6 +56,8 @@ export function Problems() {
             <>
               {/* the strip, the topics line and the control row keep their room */}
               <div className="today" />
+              {/* the cards need no data, so the real row keeps its own room */}
+              <LearnRow />
               <div className="gap" />
               <Skeleton rows={10} />
             </>
@@ -87,6 +90,7 @@ export function Problems() {
       <div>
         <h1 className="sr">Problems</h1>
         {daily && <TodayStrip problem={daily} day={today} />}
+        <LearnRow />
         <section className={allTopics ? 'topics all' : 'topics'} aria-label="Topics">
           <div className="chips">
             {topics.map(([topic, count]) => (

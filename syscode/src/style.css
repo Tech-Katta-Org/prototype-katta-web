@@ -485,6 +485,169 @@ main:focus {
   stroke-linejoin: round;
 }
 
+/* why: one sideways row of cards; the padding and matching negative margin leave room for the focus ring, which a scroller would cut off */
+.page .learn ul {
+  display: flex;
+  gap: 12px;
+  margin: 8px -4px -4px;
+  padding: 4px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px;
+  /* why: a swipe past the last card must not turn into the browser's Back */
+  overscroll-behavior-x: contain;
+  /* why: thin but kept, so a mouse without a sideways wheel can still reach the last card */
+  scrollbar-width: thin;
+}
+
+/* why: a fixed width, so at common widths a card is cut and shows that there is more */
+.learn li {
+  flex: 0 0 260px;
+  scroll-snap-align: start;
+}
+
+/* why: low enough that the problem list stays in view under it; no transition, so there is no motion to reduce */
+.lcard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 112px;
+  padding: 8px 12px;
+  background: var(--tint);
+  border-radius: var(--r);
+}
+
+.lcard:hover {
+  filter: var(--btn-hover);
+}
+
+/* why: one class carries the track's tint to both its card and its own page */
+.tint-system-design {
+  --tint: var(--tint-design);
+}
+
+.tint-aws {
+  --tint: var(--tint-aws);
+}
+
+.tint-azure {
+  --tint: var(--tint-azure);
+}
+
+.tint-gcp {
+  --tint: var(--tint-gcp);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.words em {
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.words b {
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.words span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.lcard .iso {
+  flex: none;
+  width: 68px;
+  height: 56px;
+}
+
+/* why: the top faces are the canvas's own part colours, so the row belongs to the product */
+.iso g {
+  fill: var(--c);
+}
+
+.iso .blue {
+  --c: var(--k-server);
+  --side: var(--side-server);
+}
+
+.iso .green {
+  --c: var(--k-db);
+  --side: var(--side-db);
+}
+
+.iso .orange {
+  --c: var(--k-cache);
+  --side: var(--side-cache);
+}
+
+.iso .purple {
+  --c: var(--k-lb);
+  --side: var(--side-lb);
+}
+
+/* why: the left side lighter than the right is what makes a flat shape read as a solid */
+.iso .left {
+  fill: color-mix(in srgb, var(--side) 70%, var(--c));
+}
+
+.iso .right {
+  fill: var(--side);
+}
+
+.iso .join {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+/* why: a short centred column, because the page has only one thing to say */
+.coming {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 16px auto;
+  text-align: center;
+}
+
+.stand {
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+  background: var(--tint);
+  border-radius: var(--r);
+}
+
+.stand .iso {
+  width: 240px;
+  max-width: 100%;
+  height: 192px;
+}
+
+.coming strong {
+  color: var(--ink);
+}
+
+.page .coming ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  margin-top: 24px;
+}
+
 .topics {
   display: flex;
   align-items: flex-start;
