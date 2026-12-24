@@ -2,6 +2,7 @@
 import { idle, press } from '@renovate/canvas/connect.js'
 import { connect, toSaveable } from '@renovate/canvas/doc.js'
 import { emptyHistory, isEdit, record, redo, undo } from '@renovate/canvas/history.js'
+import { copyOf, sameDrawing } from './copy.js'
 import { opened } from './start.js'
 
 // long enough that a drag or a run of arrow keys is one save, short enough that little is lost
@@ -36,7 +37,8 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   let timer = null
   const listeners = new Set()
   // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
-  let state = { doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
+  // `copies` counts the copied solutions, so the canvas knows when to fit; `copied` is true until the next edit, for its line with Undo
+  let state = { copies: 0, copied: false, doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -81,7 +83,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     // Why the arrow too: ids are used again, so one started from a deleted part would start from the next part added
     const from = state.connecting?.from
     const connecting = from && !doc.nodes.some((n) => n.id === from) ? null : state.connecting
-    emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '' })
+    emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '', copied: false })
     schedule()
   }
 
@@ -128,6 +130,18 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     if (!commit((doc) => connect(doc, from, to)).error) select(partRef(to))
   }
 
+  // Why through commit: a copy is then one undo step and is saved like any other edit
+  function copyIn(drawing) {
+    const doc = copyOf(drawing)
+    // the same drawing again would add an undo step that seems to do nothing
+    const unchanged = sameDrawing(doc, state.doc)
+    merging = null
+    // Why dropped: ids are used again, so a pick or half-made arrow would land on an unrelated part
+    state = { ...state, selected: null, connecting: null }
+    if (!unchanged) commit(() => ({ doc }))
+    emit({ copies: state.copies + 1, copied: !unchanged, note: unchanged ? 'The solution is already on your canvas.' : '' })
+  }
+
   // Why in the store: 2D and 3D mark and move to the same parts
   function show(ids) {
     const found = ids.filter((id) => exists(state.doc, partRef(id)))
@@ -146,6 +160,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
       return () => listeners.delete(listener)
     },
     commit,
+    copyIn,
     // Why: the next commit with the same key starts a new undo step, as after letting go of a drag
     seal: () => {
       merging = null
@@ -169,7 +184,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
       // the reader gave up this browser's copy
       discard?.()
       history = emptyHistory()
-      emit({ doc, selected: null, connecting: null })
+      emit({ doc, selected: null, connecting: null, copied: false })
     },
     keepMine() {
       if (!theirs) return

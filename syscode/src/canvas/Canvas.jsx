@@ -61,6 +61,11 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
   }
   const fitAll = () => setFit((n) => n + 1)
 
+  // Why fitted: a copied solution is wider than the starting drawing the view was framed on
+  useEffect(() => {
+    if (state.copies) fitAll()
+  }, [state.copies])
+
   // Why on the window: the keys must work wherever the focus is, except in a text box or a dialog
   useEffect(() => {
     const keys = (event) => {
@@ -93,6 +98,14 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
   }, [help])
 
   const hint = hintOf(state, words)
+  // a refusal or a half-made arrow is more urgent than the line about the copy
+  const copied = state.copied && !state.note && !state.connecting
+
+  // Why the focus moves: the button leaves with its line, and the keyboard goes on at the drawing
+  const undoCopy = () => {
+    editor.undo()
+    body.current.focus({ preventScroll: true })
+  }
 
   return (
     <Panel
@@ -175,8 +188,17 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
           ) : (
             <Flat editor={editor} state={state} words={words} fit={fit} surface={surface} />
           )}
-          <p className="hint" role="status" hidden={!hint}>
-            {hint}
+          <p className={copied ? 'hint acts' : 'hint'} role="status" hidden={!hint && !copied}>
+            {copied ? (
+              <>
+                The solution is on your canvas.
+                <button type="button" className="tbtn" onClick={undoCopy}>
+                  Undo
+                </button>
+              </>
+            ) : (
+              hint
+            )}
           </p>
           <Card editor={editor} state={state} words={words} problem={problem.description} />
         </div>
