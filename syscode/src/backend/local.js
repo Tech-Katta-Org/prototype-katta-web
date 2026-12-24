@@ -64,26 +64,31 @@ function store(slug, row, { list, marksKey }) {
 // the hashes of the drawings that passed Submit for HLD in this browser; they open LLD, as the API's own records do
 const passedHashes = (slug) => read(`passed.${slug}`, Array.isArray, []).filter((hash) => typeof hash === 'string')
 
-// Why the list is removed when it cannot be written: a list without this drawing would say "your design changed" to a reader
-// who has just passed with it, while no list opens the gate for every solved problem
+// the last passed drawing's hash on its way into storage; the gate waits for it
+let remembering = Promise.resolve()
+
+// Why the list goes first and comes back with the new hash: a page closed meanwhile, or a refused write, then leaves no list, which opens
+// the gate for a solved problem. An old list would say "your design changed" to a reader who has just passed
 async function rememberPassed(slug, drawing) {
+  const before = passedHashes(slug)
+  remove(`passed.${slug}`)
   try {
     const { drawingHash } = await gateRules()
     const hash = drawingHash(drawing)
-    if (write(`passed.${slug}`, [...passedHashes(slug).filter((other) => other !== hash), hash].slice(-KEPT))) return
+    write(`passed.${slug}`, [...before.filter((other) => other !== hash), hash].slice(-KEPT))
   } catch {
     // the verdict matters more than this memory
   }
-  remove(`passed.${slug}`)
 }
 
 // Why judged before anything is written: a judge that fails must leave no trace. `saved: false` is added only when storage refused, so the verdict still shows.
 export async function submitHld(slug, design) {
   const { result, brief } = await judge(slug, design)
   const passed = result.verdict === 'design_accepted'
-  if (passed) await rememberPassed(slug, design)
   const row = newRow(result.verdict, passed, brief)
   const { passedBefore, ...saved } = store(slug, row, { list: 'subs', marksKey: 'solved' })
+  // Why after the writes and not awaited: it may download a file, and neither the stored pass nor the verdict may wait for that
+  if (passed) remembering = remembering.then(() => rememberPassed(slug, design))
   return {
     // Why drawingHash null: the API's hash needs its server-side canonical form, and nothing here reads it
     submission: { id: row.id, createdAt: row.createdAt, verdict: result.verdict, passed, testsVersion: result.testsVersion, drawingHash: null },
@@ -95,6 +100,7 @@ export async function submitHld(slug, design) {
 
 // Why open with no hashes: a problem solved before hashes were kept must not be locked, and Run is never saved
 export async function askLldGate(slug, drawing) {
+  await remembering
   if (!times('solved').some(([other]) => other === slug)) return { open: false, reason: 'no_record' }
   const hashes = passedHashes(slug)
   if (!hashes.length) return { open: true }

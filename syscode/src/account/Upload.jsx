@@ -33,7 +33,7 @@ export function Upload() {
   }
   // `list` is everything the first time and the failed ones on "Try again"
   const add = async (list, before = { added: [], skipped: [], long: [], kept: [] }) => {
-    const result = await uploadWork({ items: list, remote: account.remote, onProgress: (i) => setStep({ at: 'running', i, of: list.length }) })
+    const result = await uploadWork({ items: list, before: before.added, remote: account.remote, onProgress: (i) => setStep({ at: 'running', i, of: list.length }) })
     // Why not after a failure: a session that ended half way must be offered the rest again
     if (!result.failed.length) account.remote.setOffered()
     const all = (name) => [...before[name], ...result[name]]

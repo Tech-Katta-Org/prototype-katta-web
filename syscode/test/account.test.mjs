@@ -168,6 +168,27 @@ test('upload: code of a drawing that failed is failed with it, and goes on the s
   assert.deepEqual(slugs(second.added), ['drawing paste-bin', 'code paste-bin'])
 })
 
+// Why: the server may write a drawing down a little differently, and code whose drawing this very upload added must not be called foreign
+test('upload: code that failed after its drawing was added still belongs to that drawing on the second try', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  let broken = true
+  const flaky = {
+    ...account,
+    putFiles: (...args) => (broken ? Promise.reject(Object.assign(new Error(), { status: 503 })) : account.putFiles(...args)),
+    serverHalves: async (slug) => {
+      const halves = await account.serverHalves(slug)
+      return { ...halves, canvas: { ...halves.canvas, doc: halves.canvas.doc && { ...halves.canvas.doc, added: 'by the server' } } }
+    },
+  }
+  const first = await uploadWork({ items: [drawing('paste-bin', doc(2)), code('paste-bin', doc(2))], remote: flaky })
+  assert.deepEqual([slugs(first.added), slugs(first.failed)], [['drawing paste-bin'], ['code paste-bin']])
+  broken = false
+  const second = await uploadWork({ items: first.failed, before: first.added, remote: flaky })
+  assert.deepEqual(slugs(second.added), ['code paste-bin'])
+})
+
 test('the work to move includes code that holds something, after the drawings', async () => {
   storage()
   await local.saveFiles('paste-bin', { language: 'python', files: {}, notes: {} }, 0)
@@ -214,7 +235,25 @@ test('an edit during a save of code stays in the browser', async () => {
   finish({ files: { doc: first, version: 1, updatedAt: null } })
   assert.equal((await saving).version, 1)
   const back = createRemote({ request: async () => ({ workspace: { files: { doc: first, version: 1, updatedAt: null } } }), user: { id: 'coder' } })
-  assert.deepEqual((await back.getFiles('paste-bin')).doc, second)
+  // Why the new version: with the old one the reader's own save would come back to them as a conflict
+  const reopened = await back.getFiles('paste-bin')
+  assert.deepEqual(reopened.doc, second)
+  assert.equal(reopened.version, 1)
+})
+
+// Why: the same promise for drawings, which are saved the same way
+test('a drawing edited during its save is kept under the version that save got', async () => {
+  storage()
+  let finish
+  const remote = createRemote({ request: () => new Promise((done) => (finish = done)), user: { id: 'coder' } })
+  const saving = remote.saveCanvas('paste-bin', doc(1), 0)
+  remote.keepUnsaved('paste-bin', doc(2), 0)
+  finish({ canvas: { doc: doc(1), version: 1, updatedAt: null } })
+  await saving
+  const back = createRemote({ request: async () => ({ workspace: { canvas: { doc: doc(1), version: 1, updatedAt: null } } }), user: { id: 'coder' } })
+  const { doc: kept, version } = await back.getWorkspace('paste-bin')
+  assert.deepEqual(kept, doc(2))
+  assert.equal(version, 1)
 })
 
 // Why: what the server would refuse must stay here whole and be said in words

@@ -34,6 +34,15 @@ const EMPTY = { doc: null, version: 0, updatedAt: null }
 const path = (slug) => `/v1/me/problems/${encodeURIComponent(slug)}`
 const markPath = (slug) => `/v1/me/marks/${encodeURIComponent(slug)}`
 
+// After a confirmed save: `kept` is this browser's copy now, `sent` and `version` what was sent.
+// Why compared: edits made during the save may have been kept since, and they are not on the server yet. Why such a copy moves to the new
+// version: it builds on what was just saved, and under the old number the reader's own save would come back as a conflict
+function settle(kept, sent, version, drop, keep) {
+  if (!kept) return
+  if (JSON.stringify(kept.doc) === JSON.stringify(sent)) drop()
+  else if (kept.version === version) keep(kept.doc)
+}
+
 export function createRemote({ request, user }) {
   const gaps = createGaps(user.id)
 
@@ -242,8 +251,7 @@ export function createRemote({ request, user }) {
       const over = checkFiles(doc)
       if (over) throw new BackendError({ status: 400, error: over })
       const saved = await putFiles(slug, doc, version)
-      // Why compared: edits made during the save may have been kept since, and they are not on the server yet
-      if (JSON.stringify(gaps.unsavedFiles(slug)?.doc) === JSON.stringify(doc)) gaps.dropFiles(slug)
+      settle(gaps.unsavedFiles(slug), doc, version, () => gaps.dropFiles(slug), (kept) => gaps.keepFiles(slug, kept, saved.version))
       return saved
     },
     keepUnsavedFiles: gaps.keepFiles,
@@ -263,8 +271,7 @@ export function createRemote({ request, user }) {
     async saveCanvas(slug, canvas, version) {
       gaps.keep(slug, canvas, version)
       const saved = await putCanvas(slug, canvas, version)
-      // Why compared: edits made during the save may have been kept since, and they are not on the server yet
-      if (JSON.stringify(gaps.unsaved(slug)?.doc) === JSON.stringify(canvas)) gaps.drop(slug)
+      settle(gaps.unsaved(slug), canvas, version, () => gaps.drop(slug), (kept) => gaps.keep(slug, kept, saved.version))
       return saved
     },
     keepUnsaved: gaps.keep,

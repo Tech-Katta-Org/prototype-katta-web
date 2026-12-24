@@ -47,6 +47,8 @@ test('local: a problem solved before the gate kept hashes is open for any drawin
 test('local: at most 20 passed drawings are kept, and a list that cannot be written is dropped', async () => {
   const storage = fresh()
   for (let i = 0; i < 22; i++) await local.submitHld('a', { parts: [{ id: `n${i}`, kind: 'server' }], arrows: [] })
+  // the gate waits until the last hash is written
+  await local.askLldGate('a', OTHER)
   assert.equal(JSON.parse(storage.getItem('syscode.v1.passed.a')).length, 20)
   const write = storage.setItem
   storage.setItem = (key, value) => {

@@ -7,8 +7,9 @@ const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000)
 const TRIES = 4
 
 // `items` are local.js's listWork(); answers the items that were added, skipped, too long, kept and failed.
+// `before` is what an earlier try added: a drawing in it is the account's own, however the server wrote it down.
 // `kept` is code whose drawing is not the account's: it stays in this browser
-export async function uploadWork({ items, remote, onProgress = () => {}, sleep = wait }) {
+export async function uploadWork({ items, remote, before = [], onProgress = () => {}, sleep = wait }) {
   const out = { added: [], skipped: [], long: [], kept: [], failed: [] }
   const has = (list, slug) => list.some((other) => other.kind === 'drawing' && other.slug === slug)
   // Why read once: one request answers for every note
@@ -28,7 +29,7 @@ export async function uploadWork({ items, remote, onProgress = () => {}, sleep =
       const account = await remote.serverHalves(slug)
       const held = account.files.doc
       if (held && (Object.keys(held.files).length || Object.keys(held.notes).length)) return 'skipped'
-      const same = has(out.added, slug) || (Boolean(canvas) && canonical(account.canvas.doc) === canonical(canvas))
+      const same = has([...before, ...out.added], slug) || (Boolean(canvas) && canonical(account.canvas.doc) === canonical(canvas))
       if (!same) return 'kept'
       const files = normaliseFiles(doc)
       // never cut: it stays in the browser whole
