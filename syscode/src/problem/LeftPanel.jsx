@@ -52,7 +52,7 @@ export function LeftPanel({ load, mode, submits, editor, onCopied, full, onFull 
   const panes = problem && {
     desc: <Description problem={problem} extra={mode === 'lld' && <Suspense fallback={null}><Demands key={problem.slug} slug={problem.slug} /></Suspense>} />,
     // Why keyed: "shown" belongs to one problem, and a link to a similar problem must start at the cover again
-    sol: <Solution key={problem.slug} problem={problem} active={tab === 'sol'} editor={editor} onCopied={onCopied} />,
+    sol: <Solution key={problem.slug} problem={problem} mode={mode} active={tab === 'sol'} editor={editor} onCopied={onCopied} />,
     subs: <Submissions slug={problem.slug} mode={mode} submits={submits} />,
     notes: <Notes slug={problem.slug} />,
   }

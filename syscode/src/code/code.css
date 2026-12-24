@@ -102,3 +102,11 @@
   .fbar .reset { order: -1 }
   .panel.code .gate .btn { height: 40px }
 }
+
+/* why: the solution's code, in the left panel: a box of fixed height, so long files scroll inside it and not the whole tab */
+.solcode { min-width: 0 }
+.codefiles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px }
+.codefiles .tbtn { box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere }
+.codefiles .tbtn[aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink) }
+.codebox { display: flex; height: min(60vh, 520px); min-height: 240px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden }
+.codebox .editor { flex: 1; height: auto; min-height: 0 }

@@ -155,6 +155,13 @@ export async function getSolution(slug) {
   return (await file(SOLUTIONS[slug]())).default
 }
 
+// Why a file of its own per problem: the code is asked for only in LLD mode, and ships with the site as the solutions do
+export async function getSolutionCode(slug) {
+  const { SOLUTION_CODE } = await file(import('../data/solution-code.js'))
+  if (!Object.hasOwn(SOLUTION_CODE, slug)) throw new BackendError({ status: 404, error: 'There is no such problem.' })
+  return (await file(SOLUTION_CODE[slug]())).default
+}
+
 // Why '' for none: nothing is written until the first save
 export async function getNote(slug) {
   return readText(`notes.${slug}`, () => true, '')

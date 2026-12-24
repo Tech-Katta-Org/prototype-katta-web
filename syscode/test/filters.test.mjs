@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { PROBLEMS } from '../src/data/problems.js'
 import { GROUPS, PATH, nextInPlan } from '../src/plan/plan.js'
 import { companyCounts, mentions } from '../src/problems/companies.js'
-import { DEFAULTS, applyFilters, isPlain, parseFilters, toSearch, topicCounts } from '../src/problems/filters.js'
+import { DEFAULTS, STATUSES, applyFilters, isPlain, parseFilters, statusesFor, toSearch, topicCounts } from '../src/problems/filters.js'
 
 const list = [
   { slug: 'a', number: 1, title: 'Design Uber Eats search', difficulty: 'hard', topics: ['search'] },
@@ -54,4 +54,13 @@ test('the study plan order', () => {
   assert.equal(nextInPlan(new Set()), 3)
   assert.equal(nextInPlan(new Set([3, 4, 25])), 5)
   assert.equal(nextInPlan(new Set(PATH)), undefined)
+})
+
+// Why in this order: LLD once offered stays offered for the visit, so the hidden state is asked first
+test('"LLD to do" exists only where LLD is offered', () => {
+  assert.equal(parseFilters('?status=lld').status, '')
+  assert.equal(statusesFor(false), STATUSES)
+  assert.equal(parseFilters('?mode=lld&status=lld').status, 'lld')
+  const passed = { ...data, progress: { ...data.progress, lldPassed: { b: 'x' } } }
+  assert.deepEqual(applyFilters(list, { ...DEFAULTS, status: 'lld' }, passed).map((p) => p.number), [1, 3])
 })

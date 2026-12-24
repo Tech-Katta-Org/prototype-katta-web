@@ -1,10 +1,11 @@
 // Why this file: everything the LLD results say or work out, free of React, so it is tested in Node
 import { isStale } from '@renovate/judge2/lld/sent.js'
 import { errorsOf, messageOf } from '@renovate/judge2/lld/view.js'
+import { failureOf } from '../../judge/messages.js'
 import { passedText } from '../../problem/results.js'
 
-// Why a constant: said both when Submit is off and on the empty Result tab, and the two must not drift
-export const SUBMIT_COMING = 'Submit for LLD is coming. Run checks the visible tests.'
+// Why one sentence: said for no runner and for a server without the route; the reader's next step is the same
+const UNAVAILABLE = 'Submit is not available right now. Run works.'
 // Why its own name: the file the judge makes itself is not in the workspace, yet a reader can open it
 const MAIN = 'main.py'
 
@@ -17,15 +18,47 @@ export const endNote = (kind, again = 'Run') =>
     error: `The judge could not run. ${again} again, and tell us if it keeps happening.`,
   })[kind] ?? null
 
+// What a Submit that got no verdict says. Why on top of HLD's failureOf: the same words for the same trouble, and LLD has refusals of its own
+export const failureText = (error) => {
+  const { status, body, sent } = error ?? {}
+  if (status === 401) return 'Sign in to submit. Your code is kept.'
+  // Why first after that: the server has the code, so trouble from here on is only about reading the result
+  if (error?.earlier) return 'Your new code was not submitted, and the result of your earlier Submit could not be read. Check your connection and reload.'
+  if (sent) return 'Your code was submitted, but the result could not be read. Check your connection and reload.'
+  if (status === 400) return `The server did not accept this: ${body?.error ?? error.error}. Nothing was submitted.`
+  if (status === 404) return UNAVAILABLE
+  if (status === 409) {
+    if (body?.reason === 'no_record') return 'Finish the HLD first: press Submit HLD. Nothing was submitted.'
+    if (body?.reason === 'design_changed') return 'Your design changed: Submit HLD again. Your code is kept. Nothing was submitted.'
+    return `${body?.message ?? 'Your drawing has not passed Submit HLD'}. Nothing was submitted.`
+  }
+  if (status === 413) return 'Your files are too large to submit: 64 KB a file and 200 KB together at most.'
+  if (status === 503 && body?.error === 'no_runner') return UNAVAILABLE
+  return failureOf(error).message
+}
+
+// Why a warning above a Submit's verdict: it may judge other code than the one on screen. `sent` is null when this browser does not know what was sent
+export const otherCodeText = ({ earlier, sent }) => {
+  if (earlier) return 'This is the result of an earlier Submit. Your new code was not submitted. Submit again to judge it.'
+  return sent === null ? 'This result may be for other code: this browser does not know what was sent. Submit again to judge the code you have now.' : null
+}
+
 // Why null at 0: "0%" looks stuck while the download has not reported yet
 export const loadingText = (load) => (load.state === 'loading' ? `Loading Python${load.pct ? ` (${load.pct}%)` : ''}` : null)
 
-// Why apart from view.messageOf: that speaks of a server that runs hidden tests, which is untrue without one (hiddenTests false) or without Submit
-export const verdictText = (result, { submitted, hiddenTests, canSubmit }) => {
+// Why own words: view.messageOf would send the reader to a failed test, and a run cut off by a limit has none
+const LIMITS = {
+  'Time Limit Exceeded': 'Your code ran longer than the judge allows. Look for a loop that never ends, then Submit again.',
+  'Memory Limit Exceeded': 'Your code used more memory than the judge allows. Keep less in memory, then Submit again.',
+}
+
+// Why apart from view.messageOf: that speaks of a server that runs hidden tests, which is untrue without one (hiddenTests false)
+export const verdictText = (result, { submitted, hiddenTests }) => {
+  if (submitted && LIMITS[result.verdict] && !result.results.some((t) => t.status === 'fail')) return LIMITS[result.verdict]
   if (result.verdict !== 'Accepted') return messageOf(result, submitted)
-  // Why its own words without a server: HLD's passedText promises hidden tests on sign-in, which LLD does not have yet
-  if (submitted) return hiddenTests ? passedText(true) : 'Passed all visible tests.'
-  return hiddenTests && canSubmit ? messageOf(result, false) : ''
+  // the same words as HLD's verdict
+  if (submitted) return passedText(hiddenTests)
+  return hiddenTests ? messageOf(result, false) : ''
 }
 
 // Why the judging's own paths: the judge names files by part, the editor opens them by stored path. Null for a file the reader no longer has
@@ -47,7 +80,7 @@ export const errorGroups = ({ run, submit, replies }, files, canvas) =>
     ['send', 'From your last request', sendErrorsOf(replies[0]?.reply), replies[0]?.sent],
   ]
     .filter(([, , list]) => list.length > 0)
-    .map(([id, title, list, sent]) => ({ id, title, old: isStale(sent, files, canvas), list: list.map((e) => ({ ...e, path: pathIn(e.file, sent, files) })) }))
+    .map(([id, title, list, sent]) => ({ id, title, old: sent === null || isStale(sent, files, canvas), unknown: sent === null, list: list.map((e) => ({ ...e, path: pathIn(e.file, sent, files) })) }))
 
 // Why counted from the groups: the number on the tab must be the rows under it
 export const countErrors = (groups) => groups.reduce((n, group) => n + group.list.length, 0)
@@ -61,13 +94,16 @@ export const shownOf = ({ last, run, submit, load }) => {
   const loading = loadingText(load)
   const none = { submitted, busy: null, ended: null, failed: false, detail: '', outcome: null }
   // Why loading wins over "running": nothing runs until Python is there
-  if (judging) return { ...none, busy: loading ? 'loading' : submitted ? 'submitting' : 'running' }
+  // Why not for a Submit on the server: Python here has no part in it
+  const server = submitted && Boolean(submit.server)
+  if (judging) return { ...none, busy: loading && !server ? 'loading' : submitted ? 'submitting' : 'running', server, stage: server ? submit.stage : null }
   if (submitted) {
-    const ended = submit.phase === 'stopped' ? endNote('stopped') : (submit.failure?.message ?? null)
+    const ended = submit.phase === 'stopped' ? (submit.failure?.message ?? endNote('stopped')) : (submit.failure?.message ?? null)
     return { ...none, ended, failed: submit.phase === 'failed', outcome: submit.outcome }
   }
   if (run.phase === 'done') return { ...none, outcome: { result: run.result, sent: run.sent, saved: true } }
+  // Why no detail for a failed load: it is the browser's own "Failed to fetch", and the sentence already says what to do
   // Why a load failure shows before any press: the reader should not learn it only after pressing Run
   const kind = run.phase === 'idle' ? (load.state === 'failed' ? 'load' : null) : run.phase
-  return { ...none, ended: endNote(kind, again), failed: Boolean(kind) && kind !== 'stopped', detail: (kind === 'load' ? (run.message ?? load.message) : kind === 'error' ? run.message : '') || '' }
+  return { ...none, ended: endNote(kind, again), failed: Boolean(kind) && kind !== 'stopped', detail: (kind === 'error' && run.message) || '' }
 }

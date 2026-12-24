@@ -26,7 +26,7 @@ export const Errors = ({ groups, judged, names, onOpen }) => (
       <section key={group.id} aria-label={group.title}>
         <h3>
           {group.title}
-          {group.old && <span className="stale"> · from before your last edit</span>}
+          {group.old && <span className="stale"> · {group.unknown ? 'may be from other code' : 'from before your last edit'}</span>}
         </h3>
         <ErrorRows list={group.list} names={names} onOpen={onOpen} />
       </section>

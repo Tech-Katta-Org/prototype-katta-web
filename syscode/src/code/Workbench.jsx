@@ -76,6 +76,12 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   const [railOpen, setRailOpen] = useState(() => !matchMedia(NARROW).matches)
   const asking = useRef(null)
   useEffect(() => asking.current?.querySelector('button:last-child').focus(), [ask])
+  // the button that raised the question, so "Keep the file" can give it the focus back
+  const asker = useRef(null)
+  const question = (next) => {
+    asker.current = document.activeElement
+    setAsk(next)
+  }
 
   // Why both: a Submit must judge only what was taken, the code and the drawing it was written for
   const judging = useLldJudging({ slug, lld, data, files, save: () => Promise.all([store.saveNow(), editor.saveNow()]) })
@@ -144,20 +150,28 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
     const clean = stripControl(raw).text
     store.setFiles((f) => (f.files[active] === undefined || f.files[active] === clean ? f : { ...f, files: { ...f.files, [active]: clean } }))
   }
+  // Why after a yes, a new file or a new name: the button that had the focus is gone, and a keyboard reader would be back at the top of the page
+  const toEditor = () => setJump((last) => ({ line: 1, n: (last?.n ?? 0) + 1 }))
+  const keep = () => {
+    setAsk(null)
+    asker.current?.focus()
+  }
   const confirm = () => {
     const { type, path } = ask
     setAsk(null)
+    toEditor()
     if (type === 'delete') return store.setFiles((f) => deleteFile(f, path, doc))
     const fresh = starting.textOf(plan.parts.find((p) => p.path === path).node.id)
     store.setFiles((f) => ({ ...f, files: { ...f.files, [path]: fresh } }))
   }
   const add = (stem) => {
     store.setFiles((f) => addOwnFile(f, stem))
-    open(ownPath(stem))
+    open(ownPath(stem), 1)
   }
   const rename = (path, stem) => {
     store.setFiles((f) => renameOwnFile(f, path, stem))
     if (active === path) setChosen(ownPath(stem))
+    toEditor()
   }
   // a full screen results panel would hide the line that was asked for
   const openFromResults = (path, line) => {
@@ -202,7 +216,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                 </button>
               )}
               {part && !readOnly && (
-                <button type="button" className="tbtn lined reset" title="Replace with its starting file" disabled={!starting} onClick={() => setAsk({ type: 'reset', path: active, question: `Replace ${name} with its starting file? Your changes to this file are lost.`, yes: 'Reset' })}>
+                <button type="button" className="tbtn lined reset" title="Replace with its starting file" disabled={!starting} onClick={() => question({ type: 'reset', path: active, question: `Replace ${name} with its starting file? Your changes to this file are lost.`, yes: 'Reset' })}>
                   Reset file
                 </button>
               )}
@@ -222,7 +236,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                   {ask.yes}
                 </button>
                 {/* last, so it takes the focus and Enter does no harm */}
-                <button type="button" className="tbtn lined" onClick={() => setAsk(null)}>
+                <button type="button" className="tbtn lined" onClick={keep}>
                   Keep the file
                 </button>
               </div>
@@ -238,7 +252,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                   onOpen={open}
                   onAdd={add}
                   onRename={rename}
-                  onDelete={({ path, name }) => setAsk({ type: 'delete', path, question: deleteQuestion(name), yes: 'Delete' })}
+                  onDelete={({ path, name }) => question({ type: 'delete', path, question: deleteQuestion(name), yes: 'Delete' })}
                 />
               </nav>
               <Suspense fallback={<p className="quiet loading">Loading the editor.</p>}>

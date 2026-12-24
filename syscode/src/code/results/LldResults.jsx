@@ -1,6 +1,7 @@
 // Why this panel takes everything as props: it knows no worker and no backend, so any state of it can be drawn
 import { useEffect, useState } from 'react'
 import { FullButton, Panel } from '../../problem/Panel.jsx'
+import { STACKED } from '../../useMedia.js'
 import { Tabs } from '../../Tabs.jsx'
 import { Errors } from './Errors.jsx'
 import { Result } from './Result.jsx'
@@ -14,17 +15,20 @@ const PANES = ['lld-result', 'lld-errors', 'lld-send']
 
 // what a screen reader is told about the judging on screen
 const heard = (shown) => {
-  if (shown.busy) return shown.busy === 'loading' ? 'Loading Python' : shown.busy === 'submitting' ? 'Submitting' : 'Running'
+  if (shown.busy) return shown.busy === 'loading' ? 'Loading Python' : shown.busy === 'submitting' ? (shown.stage === 'queued' ? 'Waiting in line' : 'Submitting') : 'Running'
   if (shown.outcome && !shown.ended) return `Verdict: ${shown.outcome.result.verdict}`
   return ''
 }
 
 // `onOpen(path, line)` opens a file in the editor. `first` picks the tab the panel starts on
-export function LldResults({ load, run, submit, last, presses, hiddenTests, canSubmit, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, hidden, full, onFull, first = PANES[0] }) {
+export function LldResults({ load, run, submit, last, presses, hiddenTests, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, hidden, full, onFull, first = PANES[0] }) {
   const [tab, setTab] = useState(first)
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
-    if (presses) setTab(PANES[0])
+    if (!presses) return
+    setTab(PANES[0])
+    // Why on a narrow screen: the panels are stacked, the results are below the editor, and a press on the bar's Run would seem to do nothing
+    if (matchMedia(STACKED).matches) document.querySelector('.panel.lld')?.scrollIntoView({ block: 'start' })
   }, [presses])
   const shown = shownOf({ last, run, submit, load })
   const groups = errorGroups({ run, submit, replies: send.replies }, files, canvas)
@@ -56,7 +60,7 @@ export function LldResults({ load, run, submit, last, presses, hiddenTests, canS
       </p>
       {/* Why all three stay mounted: a look at another tab must not close the opened rows or lose a typed request */}
       <div {...pane(PANES[0])}>
-        <Result {...say} shown={shown} load={load} titles={titles} hiddenTests={hiddenTests} canSubmit={canSubmit} onRun={onRun} onSubmit={onSubmit} onStop={onStop} />
+        <Result {...say} shown={shown} load={load} titles={titles} hiddenTests={hiddenTests} onRun={onRun} onSubmit={onSubmit} onStop={onStop} />
       </div>
       <div {...pane(PANES[1])}>
         <Errors groups={groups} judged={run.phase === 'done' || Boolean(submit.outcome)} onOpen={onOpen} names={names} />

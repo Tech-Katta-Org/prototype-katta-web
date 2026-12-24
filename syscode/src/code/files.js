@@ -1,5 +1,5 @@
 // Why this store, free of React: one owner of the reader's code and its saving, tested in Node. It makes the same promises as canvas/editor.js
-import { checkFiles, emptyFiles, filesDiffer, normaliseFiles } from '@renovate/problem/files.js'
+import { checkFiles, emptyFiles, filesDiffer, filesFingerprint, normaliseFiles } from '@renovate/problem/files.js'
 import { saveProblem } from '@renovate/judge2/lld/model.js'
 
 // the same wait as the drawing's: long enough that typing is not a save per key, short enough that little is lost
@@ -58,6 +58,18 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
       reason = ''
       failure = null
     } catch (error) {
+      // Why no conflict: the other copy is this very text (a copy kept through a sign-out can be sent twice), so there is nothing to choose
+      if (error?.status === 409 && error.body?.doc && filesFingerprint(error.body.doc) === filesFingerprint(sent)) {
+        version = error.body.version
+        saved = sent
+        reason = ''
+        failure = null
+        saving = false
+        // the browser's copy goes only if nothing was typed meanwhile
+        if (files === sent) discard?.()
+        emit()
+        return dirty ? schedule() : undefined
+      }
       failure = error
       failed = true
       dirty = true

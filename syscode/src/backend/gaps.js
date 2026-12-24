@@ -28,6 +28,12 @@ export function createGaps(userId) {
     dropNote: (slug) => remove(`${at}draft.${slug}`),
     // Why a stamp: bookmarks and notes are not in storage any more, and other tabs must still hear that they changed
     changed: () => writeText(`${at}changed`, `${Date.now()}.${Math.random()}`),
+    // Why kept: a Submit for LLD being judged is found again after a reload (lld-submit.js). It holds the code that was sent
+    pendingSubmit: (slug) => read(`${at}pendingSubmit.${slug}`, (v) => isObject(v) && typeof v.at === 'number' && (v.id === null || typeof v.id === 'string'), null),
+    keepSubmit: (slug, record) => write(`${at}pendingSubmit.${slug}`, record),
+    dropSubmit: (slug) => remove(`${at}pendingSubmit.${slug}`),
+    // Why on signing out: the server has these jobs, and the code must not stay on a shared computer
+    dropSubmits: () => mine('pendingSubmit.').every(remove),
     // a drawing the server has not confirmed: { doc, version }
     unsaved: (slug) => read(`${at}pending.${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version >= 0 && isObject(v.doc), null),
     keep: (slug, doc, version) => write(`${at}pending.${slug}`, { doc, version }),

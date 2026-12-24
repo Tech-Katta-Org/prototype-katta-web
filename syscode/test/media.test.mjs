@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FOLDED, NARROW, PHONE } from '../src/useMedia.js'
+import { FOLDED, NARROW, PHONE, STACKED } from '../src/useMedia.js'
 
 const read = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
 
@@ -11,6 +11,13 @@ test('the queries stay under 1024, and the CSS repeats the phone width', () => {
   assert.ok(widths.length === 4 && widths.every((w) => w < 1024))
   assert.ok(read('style.css').includes(`@media ${PHONE}`))
   assert.ok(read('profile/profile.css').includes(`@media ${NARROW}`))
+  assert.ok(read('problem/problem.css').includes(`@media ${STACKED}`))
+})
+
+// Why: on a phone the page is long, so Run, Submit and the switch must stay at the top and outside the header they would leave with
+test('the judge buttons stick to the top on a stacked page', () => {
+  assert.match(read('problem/problem.css'), /\.actions \{ position: sticky; top: 0/)
+  assert.match(read('problem/ProblemBar.jsx'), /\{stacked && actions\}/)
 })
 
 // Why: a phone must not download three.js for a drawing it never shows

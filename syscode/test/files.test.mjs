@@ -106,6 +106,17 @@ test('a copy the browser kept is saved again when the problem opens', async () =
 // Why: the server refuses a stale version once, as the API does
 const conflict = () => setup({ workspace: { doc: doc('old'), version: 1 }, save: (_, version) => (version === 1 ? Promise.reject(fail(409, 'Changed.', { doc: doc('theirs'), version: 5 })) : Promise.resolve({ version: version + 1 })) })
 
+// Why: a copy kept through a sign-out was sent twice, and the second answer was a conflict between two equal copies
+test('a 409 whose copy is the text just sent is no conflict', async () => {
+  const { store, saves, run, dropped } = setup({ workspace: { doc: doc('kept'), version: 3, unsaved: true }, save: (_, version) => (version === 3 ? Promise.reject(fail(409, 'Changed.', { doc: doc('kept'), version: 4 })) : Promise.resolve({ version: version + 1 })) })
+  await run()
+  assert.equal(store.getState().status, 'saved')
+  assert.equal(dropped(), 1)
+  store.setFiles(set('more'))
+  await run()
+  assert.deepEqual(saves.at(-1), { text: 'more', version: 4 })
+})
+
 test('a conflict names the files that differ and keeps both until the reader chooses', async () => {
   const { store, saves, kept, run } = conflict()
   store.setFiles(set('mine'))

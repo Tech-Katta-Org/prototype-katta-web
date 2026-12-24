@@ -1,7 +1,7 @@
 // Why this file: the Solutions tab shows our solution with no server and no layout code, so each drawing is finished here, at build time, with renovate's own functions
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { put, renovateBundle } from './renovate.mjs'
 
@@ -9,9 +9,11 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const RENOVATE = join(root, '../frontend')
 // git-ignored: rebuilt from the API, never edited
 export const SOLUTIONS = join(root, 'src/data/solutions')
+// Why a folder apart: the code is for LLD mode only, and the HLD modules stay free of it
+export const CODE = join(root, 'src/data/solution-code')
 
 // Why renovate's writer first, into a throwaway folder: it checks that the named design is a correct one and reads it as the judge does.
-// Its output also holds the code files, which must not ship, so it never lands under src/.
+// Its output holds code and texts of both modes, so it is split here and never lands under src/ whole.
 async function read(apiDir, base) {
   const { writeSolutions } = await renovateBundle()
   const tmp = mkdtempSync(join(tmpdir(), 'syscode-solutions-'))
@@ -81,17 +83,69 @@ export function plainly(text, ids, files) {
     .replace(/`([^`]+)`/g, (code, word, at, all) => (ids.has(word) ? said(word, all.slice(0, at)) : code))
 }
 
+// Why: Copy to canvas gives a part the plain name as its label, and LLD names its file, and what code calls, from the label (model.js ensureFiles).
+// `ids` are the parts' own names in the solution, in the order of `nodes`; the result maps each to that file
+function stemsOf(ids, nodes, { stemFor, BLOCKS }, blockOf) {
+  const taken = new Set()
+  const stems = new Map()
+  nodes.forEach((node, i) => {
+    const block = blockOf(node.component)
+    // a client has no file
+    if (!BLOCKS[block]) return
+    const stem = stemFor(node.label, block, taken)
+    taken.add(stem)
+    stems.set(ids[i], { stem, ext: BLOCKS[block] })
+  })
+  return stems
+}
+
+// Why not every whole word: an id can be an ordinary word too ("push", "changes"). Code and texts name a part only in quotes or as a file; in YAML
+// also as a bare key or value, so there everything before a comment counts
+export function renameParts(text, stems, yaml = false) {
+  const changed = [...stems].filter(([id, { stem }]) => id !== stem).map(([id]) => id)
+  if (!changed.length) return text
+  const word = new RegExp(`(?<![A-Za-z0-9_])(?:${changed.join('|')})(?![A-Za-z0-9_])`, 'g')
+  return text.split('\n').map((line) => line.replace(word, (id, at) => {
+    const before = line.slice(0, at)
+    const after = line.slice(at + id.length)
+    const quoted = /["'`]$/.test(before) && after.startsWith(before.at(-1))
+    const named = quoted || /^\.(?:py|sql|cql|yaml)\b/.test(after) || (yaml && !before.includes('#'))
+    return named ? stems.get(id).stem : id
+  })).join('\n')
+}
+
+// Why the build stops: a shown file that the copied drawing does not ask for, or one it asks for that is not shown, is code that fails when pasted.
+// A file of no part is a helper, which the reader adds by name: it may only be Python and may not take a part's name
+function checkNames(slug, names, stems) {
+  const parts = new Set([...stems.values()].map(({ stem, ext }) => `${stem}.${ext}`))
+  const taken = new Set([...stems.values()].map(({ stem }) => stem))
+  const missing = [...parts].filter((name) => !names.includes(name))
+  const wrong = names.filter((name) => !parts.has(name) && !(name.endsWith('.py') && !taken.has(name.slice(0, -3)) && name !== 'main.py'))
+  if (missing.length || wrong.length) throw new Error(`${slug}: the shown files do not match the copied drawing (missing ${missing.join(', ') || 'none'}; extra ${wrong.join(', ') || 'none'})`)
+}
+
 // Why all or nothing: a listed problem without a solution, or one the canvas cannot hold, must stop the build and not ship an empty tab
-export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'content/problems2'), out = SOLUTIONS, index = `${out}.js` }) {
+export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'content/problems2'), out = SOLUTIONS, index = `${out}.js`, code = out === SOLUTIONS ? CODE : `${out}-code` }) {
   const missing = slugs.filter((slug) => !existsSync(join(base, slug, 'lld/solution.yaml')))
   if (missing.length) throw new Error(`No solution for: ${missing.join(', ')}`)
   const load = (path) => import(pathToFileURL(join(RENOVATE, 'src', path)))
   // Why imported late: syscode's catalog reads data/catalog.js, which this same build has just written
-  const [{ fromSolution }, { sizeRows }, { catalog }] = await Promise.all([load('solution/use.js'), load('solution/words.js'), import('../src/canvas/catalog.js')])
+  const [{ fromSolution }, { sizeRows }, model, kinds, { codeKinds }, { catalog }] = await Promise.all([
+    ...['solution/use.js', 'solution/words.js', 'judge2/lld/model.js', 'judge2/lld/kinds.js', 'judge2/lld/vendor/lld-page.js'].map(load),
+    import('../src/canvas/catalog.js'),
+  ])
+  // Why: without the cloud kinds a cloud part would get no file, as on a page that had not added them (useLld.js)
+  kinds.addKinds(codeKinds)
+  const lldRules = { stemFor: model.stemFor, BLOCKS: kinds.BLOCKS }
   const solutions = await read(apiDir, base)
   mkdirSync(out, { recursive: true })
+  mkdirSync(code, { recursive: true })
   for (const slug of slugs) {
     const { title, canvas, files, ...texts } = solutions.get(slug)
+    // Why in the drawing's order: the files are read part by part, as the parts are listed in Sizes; a file of no part goes last
+    const place = (name) => (canvas.parts.findIndex((part) => part.id === name.replace(/\.\w+$/, '')) + 1 || Infinity)
+    const ordered = Object.keys(files).sort((a, b) => place(a) - place(b) || a.localeCompare(b)).map((name) => ({ name, code: files[name] }))
+    if (!ordered.length) throw new Error(`${slug}: the solution has no code files`)
     const ids = new Set(canvas.parts.map((part) => part.id))
     const [how, why, tradeoffs] = [texts.how, texts.why, texts.tradeoffs].map((list) => withoutFiles(list, ids))
     const [summary] = withoutFiles([texts.summary], ids)
@@ -103,14 +157,26 @@ export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'conte
     const parts = new Set(sized.map((part) => part.id))
     let doc, plain
     try {
-      // Why no files: syscode has no code screen, so only the drawing is converted and shipped
+      // Why no files here: the canvas holds only the drawing
       doc = fromSolution({ canvas, files: {} }, catalog).canvas
       plain = [title, summary, ...how, ...why, ...tradeoffs].map((text) => plainly(text, parts, files))
     } catch (error) {
       throw new Error(`${slug}: ${error.message}`)
     }
+    // as made from the solution, a node's label is its part's id
+    const own = doc.nodes.map((node) => node.label)
     // Why no label for a caller: it then goes by its own name, as on the reader's canvas
     doc = { ...doc, nodes: doc.nodes.map(({ label, ...node }) => (node.component === 'client' ? node : { ...node, label: plainName(label) })) }
+    // Why renamed: the code must name what the copied drawing's files are called
+    const stems = stemsOf(own, doc.nodes, lldRules, catalog.blockOf)
+    const shown = ordered.map(({ name, code: source }) => {
+      const [, id, ext] = /^(.*)\.(\w+)$/.exec(name)
+      return { name: `${stems.get(id)?.stem ?? id}.${ext}`, code: renameParts(source, stems, ext === 'yaml') }
+    })
+    checkNames(slug, shown.map((file) => file.name), stems)
+    const renamed = (text) => renameParts(text, stems)
+    // Why the texts unfiltered here: LLD shows the files they name
+    put(join(code, `${slug}.js`), `export default ${JSON.stringify({ summary: renamed(texts.summary), how: texts.how.map(renamed), why: texts.why.map(renamed), tradeoffs: texts.tradeoffs.map(renamed), files: shown })}\n`)
     const sizes = sizeRows(canvas.parts, catalog).map((row) => ({ ...row, id: plainName(row.id) }))
     const [name, lead] = plain
     const rest = plain.slice(2)
@@ -120,9 +186,11 @@ export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'conte
   }
   // a removed problem must not linger
   const wanted = new Set(slugs.map((slug) => `${slug}.js`))
-  for (const file of readdirSync(out)) if (file.endsWith('.js') && !wanted.has(file)) rmSync(join(out, file))
+  for (const dir of [out, code]) for (const file of readdirSync(dir)) if (file.endsWith('.js') && !wanted.has(file)) rmSync(join(dir, file))
   // Why one loader per problem: the bundler gives each its own file, so only the solution asked for is downloaded
   const loaders = slugs.map((slug) => `  ${JSON.stringify(slug)}: () => import('./solutions/${slug}.js'),`)
   mkdirSync(dirname(index), { recursive: true })
   put(index, `// Made by dev/solutions.mjs. Do not edit.\nexport const SOLUTIONS = {\n${loaders.join('\n')}\n}\n`)
+  const codeLoaders = slugs.map((slug) => `  ${JSON.stringify(slug)}: () => import('./${basename(code)}/${slug}.js'),`)
+  put(`${code}.js`, `// Made by dev/solutions.mjs. Do not edit.\nexport const SOLUTION_CODE = {\n${codeLoaders.join('\n')}\n}\n`)
 }

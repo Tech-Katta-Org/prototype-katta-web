@@ -26,8 +26,20 @@ export function Status({ status, daily }) {
   )
 }
 
+// Why wrapped only when there is a mark: without LLD offered, the row is exactly what it was
+export function Title({ halves, children }) {
+  const title = <span className="title">{children}</span>
+  if (!halves) return title
+  return (
+    <span className="halved">
+      {title}
+      <em className="halves">{halves} <span className="sr">passed</span></em>
+    </span>
+  )
+}
+
 // Why memo with plain values: a keystroke or one bookmark redraws only the rows that changed
-export const Row = memo(function Row({ problem, status, marked, daily, next, tail, onMarked }) {
+export const Row = memo(function Row({ problem, status, marked, daily, next, tail, halves, onMarked }) {
   const { number, slug, title, topics, difficulty } = problem
   // Why a button beside the link: a control inside a link cannot be used on its own
   const mark = () => {
@@ -38,9 +50,9 @@ export const Row = memo(function Row({ problem, status, marked, daily, next, tai
     <li className={next ? 'next' : undefined}>
       <Link className="row" to={`/problems/${slug}`}>
         <Status status={status} daily={daily} />
-        <span className="title">
+        <Title halves={halves}>
           {number}. {title}
-        </span>
+        </Title>
         {/* Why replaceable: the profile says when it was solved, or the note, in the same column */}
         <span className="topic">{tail ?? topics[0]}</span>
         <span className={difficulty}>{SHORT[difficulty]}</span>

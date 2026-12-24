@@ -37,7 +37,11 @@ const storage = () => {
   useStorage(() => fake)
   return fake
 }
-const person = (id, request = connect(api.signIn(id))) => createRemote({ request, user: api.account(id).user })
+const person = (id, request = connect(api.signIn(id)), extra) => createRemote({ request, user: api.account(id).user, ...extra })
+// Why no real delays: the wait for a Submit looks again after seconds
+const FAST = { timers: { setTimer: (look) => setImmediate(look), clearTimer: clearImmediate } }
+// contract.mjs's first drawing
+const ONE = { parts: [{ id: 'n1', kind: 'client', caller: 'app' }], arrows: [] }
 const doc = (n = 1) => ({ v: 1, nodes: Array.from({ length: n }, (_, i) => ({ id: `n${i + 1}`, component: 'client', pos: [0, 0, i] })), groups: [], edges: [] })
 
 // Why a stand-in object: the contract takes one implementation, and each test starts with a new account and browser
@@ -47,19 +51,10 @@ contract('remote (fake API)', remote, () => {
   api.reset()
   storage()
   passes = true
-  current = person('a')
+  current = person('a', undefined, FAST)
 }, {
-  // Why written into the fake: remote.js has no submitLld until the server's runner exists (step L8)
-  passLld(slug) {
-    const at = new Date().toISOString()
-    const account = api.account('a')
-    account.lldPassed[slug] = at
-    account.lldSubs[slug] = [
-      // Why a waiting one too: the list shows finished Submits only
-      { id: 'b', createdAt: at, status: 'queued', verdict: null, passed: false },
-      { id: 'a', createdAt: at, status: 'done', verdict: 'Accepted', passed: true, ran: 1, ok: 1, failed: [] },
-    ]
-  },
+  // the drawing that contract.mjs passes HLD with
+  passLld: (slug) => current.submitLld(slug, { drawing: ONE, names: {}, files: {} }),
   damage: (slug, doc) => api.account('a').files.set(slug, { doc, version: 1, updatedAt: new Date().toISOString() }),
 })
 
@@ -477,8 +472,7 @@ test('signed out stays on the browser, also when the API is down; signed in uses
   await choose(connect(api.signIn('a')))
   assert.equal((await seam.getUser()).id, 'a')
   assert.deepEqual([seam.HIDDEN_TESTS, seam.exportProgress, seam.importProgress], [true, undefined, undefined])
-  // Why: a page tells by this that Submit for LLD is not there yet
-  assert.equal(seam.submitLld, undefined)
+  assert.ok(seam.submitLld && seam.resumeLld)
   assert.ok(seam.saveFiles && seam.keepUnsavedFiles && seam.dropUnsavedFiles)
 })
 

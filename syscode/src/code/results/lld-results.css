@@ -21,6 +21,8 @@
 /* why: on a narrow panel the word "Details" broke in two, and the test's sentence read as part of its bold title */
 .lld .checks .row b { min-width: 0 }
 .lld .checks .row b .quiet { font-weight: 400 }
+/* why: beside a long title on a phone, "skipped" broke in the middle of the word */
+.lld .checks .row > .quiet { flex: none }
 .lld .checks summary::after { white-space: nowrap; padding-left: 4px }
 .lld .checks .detail .steps summary { font-size: 12px; color: var(--muted); min-height: 24px }
 .lld .checks .detail .steps summary::after { content: none }
@@ -50,6 +52,8 @@
 /* why: stopped is the reader's own choice, so it is not dressed as a failure */
 .lld .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 12px; border-radius: var(--r); background: var(--bar) }
 .lld .note p, .lld .failure p { margin: 0 }
+/* why: a long sentence wrapped under its own icon on a phone */
+.lld .failure p { flex: 1 1 200px }
 .lld .failure .why { flex-basis: 100% }
 
 /* why: two columns by the panel's own width, not the window's: the panel is narrow beside the statement even on a wide screen */

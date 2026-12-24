@@ -4,7 +4,6 @@ import { useLldSend } from '@renovate/judge2/lld/useLldSend.js'
 import * as backend from '../../backend/index.js'
 import { store } from '../../progress.js'
 import { createLldJudging } from './judging.js'
-import { SUBMIT_COMING } from './words.js'
 
 // `lld` is useLld's answer, `data` the problem's public LLD data, `files` the workspace's files, `save` flushes files and drawing.
 // Why the caller keys its component by slug: the requests being edited and their answers belong to one problem
@@ -17,8 +16,11 @@ export function useLldJudging({ slug, lld, data, files, save }) {
   const send = useLldSend({ endpoints: data.problem.endpoints, call: lld.call, inputNow: lld.inputNow, latest: lld.latest })
 
   useEffect(() => judging.sync(lld.run), [judging, lld.run])
-  // Why stopped on leaving: its answer would belong to another problem
-  useEffect(() => () => judging.stop(), [judging])
+  // Why left and not stopped on the way out: an answer here would belong to another problem, but a Submit on the server is found again
+  useEffect(() => {
+    judging.resume(slug)
+    return () => judging.leave()
+  }, [judging])
 
   // The judge's caller ids in the problem's own words. Why keyed on the canvas text: names change only when the drawing does
   const names = useMemo(() => {
@@ -40,8 +42,8 @@ export function useLldJudging({ slug, lld, data, files, save }) {
     bar: {
       busy,
       submits: state.submits,
-      can: { run: canRun, submit: canRun && Boolean(backend.submitLld) },
-      why: !ready ? 'Your files are still being made.' : backend.submitLld ? '' : SUBMIT_COMING,
+      can: { run: canRun, submit: canRun },
+      why: ready ? '' : 'Your files are still being made.',
       run,
       submit,
       stop,
@@ -53,7 +55,6 @@ export function useLldJudging({ slug, lld, data, files, save }) {
       last: state.last,
       presses: state.presses,
       hiddenTests: backend.HIDDEN_TESTS,
-      canSubmit: Boolean(backend.submitLld),
       files,
       canvas: lld.canvasKey,
       names,
