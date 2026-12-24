@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as backend from '../backend/index.js'
 import { localDate } from '../dates.js'
 import { Link } from '../Link.jsx'
@@ -74,12 +74,19 @@ function Submission({ problem, row }) {
   )
 }
 
+// Why a few first: solving a dozen problems already gives twenty topics, which pushed everything below off the screen
+const FEW = 8
+
 // Why one page for progress and the four personal lists: none of them then needs a page of its own
 export function Profile() {
   const { status, error, code, problems, progress, activity, marks, streak } = useStore()
   // Why keyed on progress: it changes whenever the store reloads (another tab, a loaded file)
   const records = useLoad(backend.listRecords, progress)
+  // Why the last answer is kept: every save in another tab loads again, and the page must not blank and lose focus each time
+  const last = useRef(null)
+  if (records.status === 'ready') last.current = records.data
   const [tab, setTab] = useState(() => tabIn(location.search))
+  const [allTopics, setAllTopics] = useState(false)
   // the user menu moves between tabs while the page is open
   useEffect(() => onMove(() => setTab(tabIn(location.search))), [])
   const choose = (id) => {
@@ -92,11 +99,12 @@ export function Profile() {
   const bySlug = useMemo(() => new Map(problems.map((p) => [p.slug, p])), [problems])
 
   if (status === 'error') return <LoadError error={error} code={code} />
-  if (records.status === 'error') return <LoadError {...records} />
+  // a failed refresh keeps what is already on screen
+  if (records.status === 'error' && !last.current) return <LoadError {...records} />
   if (status === 'loading') return <Skeleton rows={8} />
 
-  const ready = records.status === 'ready'
-  const { notes = {}, submissions = [] } = records.data ?? {}
+  const ready = last.current !== null
+  const { notes = {}, submissions = [] } = last.current ?? {}
   const noted = problems.filter((p) => notes[p.slug]?.trim())
   const later = problems.filter((p) => marks.has(p.slug))
   // Why notes and bookmarks count too: someone who has them is not a newcomer, and must be able to find them
@@ -144,13 +152,18 @@ export function Profile() {
           <section>
             <h2>Solved by topic</h2>
             <ul className="topiccounts">
-              {stats.topics.map(([topic, n]) => (
+              {(allTopics ? stats.topics : stats.topics.slice(0, FEW)).map(([topic, n]) => (
                 <li key={topic} className="chip">
                   {topic}
                   <em>×{n}</em>
                 </li>
               ))}
             </ul>
+            {stats.topics.length > FEW && (
+              <button type="button" className="btn" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
+                {allTopics ? 'Show fewer' : `Show all ${stats.topics.length}`}
+              </button>
+            )}
           </section>
         )}
         <Backup />

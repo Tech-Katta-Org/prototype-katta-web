@@ -196,7 +196,8 @@ export async function importProgress(text) {
     ['marks', JSON.stringify(marked)],
     ...Object.entries(notes).map(([slug, note]) => [`notes.${slug}`, note]),
     ...Object.entries(submissions).map(([slug, rows]) => [`subs.${slug}`, JSON.stringify(rows.slice(0, KEPT))]),
-    ...Object.entries(designs).map(([slug, design]) => [`design.${slug}`, JSON.stringify(design)]),
+    // Why a higher version: an open tab holding the same number would otherwise save over the loaded drawing without a conflict
+    ...Object.entries(designs).map(([slug, design]) => [`design.${slug}`, JSON.stringify({ ...design, version: Math.max(design.version, workspace(slug).version) + 1 })]),
   ]
   const before = keys().filter(isProgress).map((key) => [key, readText(key, () => true, '')])
   // Why remove first: the old data's room is then free for the new

@@ -56,8 +56,22 @@ test('export then import gives the same data and leaves device settings alone', 
   assert.equal(target.getItem('other'), 'renovate')
   assert.equal(target.getItem('syscode.v1.notes.other'), null)
   const again = JSON.parse(await local.exportProgress())
-  assert.deepEqual({ ...again, exportedAt: 0 }, { ...JSON.parse(text), exportedAt: 0 })
+  // a loaded drawing gets a new version on purpose, so only its content must be the same
+  const plain = (file) => ({ ...file, exportedAt: 0, designs: Object.fromEntries(Object.entries(file.designs).map(([slug, d]) => [slug, { ...d, version: 0 }])) })
+  assert.deepEqual(plain(again), plain(JSON.parse(text)))
   assert.equal(target.getItem(`syscode.v1.notes.${a}`), source.getItem(`syscode.v1.notes.${a}`))
+})
+
+// Why: a tab that still holds the old drawing under the same number must get a conflict, not overwrite the loaded one
+test('a loaded drawing never shares a version with an open tab', async () => {
+  browser()
+  for (let v = 0; v < 3; v++) await local.saveCanvas('one', { nodes: [v] }, v)
+  const text = await local.exportProgress()
+  browser()
+  for (let v = 0; v < 3; v++) await local.saveCanvas('one', { nodes: ['mine'] }, v)
+  await local.importProgress(text)
+  await assert.rejects(local.saveCanvas('one', { nodes: ['mine'] }, 3), { status: 409 })
+  assert.deepEqual((await local.getWorkspace('one')).doc, { nodes: [2] })
 })
 
 // Why: a refused file must cost nothing

@@ -19,7 +19,8 @@ function save(text) {
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   link.download = `syscode-progress-${localDate()}.json`
   link.click()
-  URL.revokeObjectURL(link.href)
+  // Why later: some browsers read the link only after the click has ended
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
 
 // Why nothing when the backend cannot: with accounts the server keeps the data, and these buttons would mislead
