@@ -21,7 +21,7 @@ export function Overlays() {
     <>
       {(ended || failed) && (
         <p className="warn ended" role="alert">
-          {ended ? 'You are signed out. Sign in to go on saving.' : failed}
+          {failed ?? 'You are signed out. Sign in to go on saving.'}
           {ended && (
             <button type="button" className="tbtn" onClick={() => session.set({ signingIn: true })}>
               Sign in

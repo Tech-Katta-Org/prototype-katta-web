@@ -1,8 +1,8 @@
 // Why this file: what the API cannot hold yet stays in this browser, under the user's id so two people on one computer never mix.
 // Routes that would replace it (none exists today):
-//   GET /v1/me/marks, PUT|DELETE /v1/me/marks/:slug        "Revise later"
-//   GET /v1/me/notes, GET|PUT /v1/me/problems/:slug/note   notes (listRecords would then not need them from here)
-//   GET /v1/me/hld/submissions                             every submission in one answer, for listRecords
+//   GET /v1/me/marks, PUT|DELETE /v1/me/marks/:slug   "Revise later"
+//   GET /v1/me/notes, PUT /v1/me/notes/:slug          notes (listRecords would then not need them from here)
+//   GET /v1/me/hld/submissions                        every submission in one answer, for listRecords
 // The unsaved drawings and the "offered once" flag belong to this browser and stay whatever the API gains.
 import { BackendError } from './error.js'
 import { PREFIX, keys, read, readText, remove, write, writeText } from './store.js'

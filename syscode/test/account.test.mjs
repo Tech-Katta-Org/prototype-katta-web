@@ -155,3 +155,48 @@ test('a tab stops when another tab signs in as somebody else or signs out', () =
   assert.equal(run('a', 'a'), false)
   assert.equal(run(null, 'b'), false)
 })
+
+// Why: over a network a save takes time, and a page closed during it, or with a conflict open, must not lose the newest edits
+test('edits made during a save or a conflict are kept in the browser', async () => {
+  const { catalog } = await import('../src/canvas/catalog.js')
+  const kept = []
+  let answer
+  const editor = createEditor({
+    workspace: { doc: null, version: 0 },
+    catalog,
+    callers: [{ id: 'app' }],
+    save: () => new Promise((resolve, reject) => (answer = { resolve, reject })),
+    keep: (canvas, version) => kept.push({ canvas, version }),
+    timers: { setTimeout: () => 1, clearTimeout: () => {} },
+  })
+  const add = (x) => editor.commit((doc) => ({ doc: { ...doc, nodes: [...doc.nodes, { ...doc.nodes[0], id: `extra${x}`, x }] } }))
+  add(3)
+  const saving = editor.flush()
+  assert.equal(kept.length, 0)
+  add(6)
+  editor.flush()
+  assert.equal(kept.length, 1)
+  answer.reject(Object.assign(new Error(), { status: 409, body: { doc: null, version: 5 } }))
+  await saving
+  add(9)
+  editor.flush()
+  assert.equal(kept.length, 2)
+  assert.ok(kept[1].canvas.nodes.length > kept[0].canvas.nodes.length)
+})
+
+// Why: the server confirms the older drawing, and that must not remove the newer copy
+test('a finished save drops only the copy it saved', async () => {
+  let finish
+  const request = Object.assign(async (method) => (method === 'PUT' ? new Promise((done) => (finish = done)) : {}), {})
+  const remote = createRemote({ request, user: { id: 'keeper' } })
+  const [first, second] = [{ nodes: [1] }, { nodes: [1, 2] }]
+  const saving = remote.saveCanvas('paste-bin', first, 0)
+  remote.keepUnsaved('paste-bin', second, 0)
+  finish({ canvas: { doc: first, version: 1 } })
+  await saving
+  const back = createRemote({ request: async () => ({ workspace: { canvas: { doc: first, version: 1 } } }), user: { id: 'keeper' } })
+  assert.deepEqual((await back.getWorkspace('paste-bin')).doc, second)
+  const again = createRemote({ request: async () => ({ canvas: { doc: second, version: 2 } }), user: { id: 'keeper' } })
+  await again.saveCanvas('paste-bin', second, 1)
+  assert.equal((await back.getWorkspace('paste-bin')).unsaved, undefined)
+})

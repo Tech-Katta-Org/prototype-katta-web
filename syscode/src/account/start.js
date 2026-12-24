@@ -12,7 +12,7 @@ import './account.css'
 export async function connect(base) {
   const request = createHttp({ base })
   const { auth, user, remote } = await choose(request)
-  request.onEnd(() => session.set({ ended: true }))
+  request.onEnd(() => session.set({ ended: true, failed: null }))
   watchOtherTabs(user?.id ?? null, request.end)
 
   // Why a reload after both: every page then starts again from the right source
@@ -20,8 +20,13 @@ export async function connect(base) {
     try {
       await auth.signOut(everywhere)
     } catch (error) {
-      // already signed out is what was asked for
       if (error.status !== 401) return session.set({ failed: 'Sign-out did not work. Check your connection and try again.' })
+      // Why said: the API needs a live session to end the others, so after a 401 they are all still signed in
+      if (everywhere) {
+        request.end()
+        return session.set({ failed: 'You are signed out here, but not on your other devices. Sign in and choose “Sign out everywhere” again.' })
+      }
+      // already signed out here is what was asked for
     }
     request.end()
     location.reload()

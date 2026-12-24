@@ -15,12 +15,15 @@ export function Upload() {
 
   const close = () => {
     account.remote.setOffered()
+    // Why a reload: the problem page behind may still show the empty drawing it had before the upload, and saving that would replace the new one
+    if (step.added?.length) return location.reload()
     setStep(null)
   }
   // `list` is everything the first time and the failed ones on "Try again"
   const add = async (list, before = { added: [], skipped: [] }) => {
     const result = await uploadDrawings({ drawings: list, remote: account.remote, onProgress: (i) => setStep({ at: 'running', i, of: list.length }) })
-    account.remote.setOffered()
+    // Why not after a failure: a session that ended half way must be offered the rest again
+    if (!result.failed.length) account.remote.setOffered()
     setStep({ at: 'done', added: [...before.added, ...result.added], skipped: [...before.skipped, ...result.skipped], failed: result.failed })
     store.load()
   }

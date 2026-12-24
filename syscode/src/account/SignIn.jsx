@@ -52,9 +52,9 @@ export function SignIn({ onClose }) {
       } catch (error) {
         setSaid(sayFailure(error))
         if (error.body?.error !== 'terms_required') return
+        // Why from the refusal: the config may be an old copy from the browser's cache
         setAgreed(false)
-        setReady(null)
-        setAttempt((n) => n + 1)
+        setReady({ config: { ...config, termsVersion: error.body.termsVersion }, google })
       }
     }
     google.initialize({ client_id: config.clientId, callback })

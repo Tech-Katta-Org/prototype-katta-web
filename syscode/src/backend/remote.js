@@ -105,9 +105,11 @@ export function createRemote({ request, user }) {
     async saveCanvas(slug, canvas, version) {
       gaps.keep(slug, canvas, version)
       const saved = await putCanvas(slug, canvas, version)
-      gaps.drop(slug)
+      // Why compared: edits made during the save may have been kept since, and they are not on the server yet
+      if (JSON.stringify(gaps.unsaved(slug)?.doc) === JSON.stringify(canvas)) gaps.drop(slug)
       return saved
     },
+    keepUnsaved: gaps.keep,
     dropUnsaved: gaps.drop,
     offered: gaps.offered,
     setOffered: gaps.setOffered,

@@ -22,8 +22,8 @@ const exists = (doc, ref) =>
       : doc.edges.some((e) => arrowRef(e.from, e.to).id === ref.id))
 const same = (a, b) => a?.kind === b?.kind && a?.id === b?.id
 
-// `save(canvas, version)` is the backend's saveCanvas for this problem; `timers` lets a test run time itself
-export function createEditor({ workspace, catalog, callers, save, discard, timers = globalThis }) {
+// `save(canvas, version)` is the backend's saveCanvas for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself
+export function createEditor({ workspace, catalog, callers, save, keep, discard, timers = globalThis }) {
   let history = emptyHistory()
   let version = workspace.version
   // the key of the last commit: commits with the same key are one undo step
@@ -53,7 +53,9 @@ export function createEditor({ workspace, catalog, callers, save, discard, timer
   // Why one save at a time: each needs the version the one before it answered with
   async function flush() {
     timers.clearTimeout(timer)
-    if (!dirty || saving || theirs) return
+    if (!dirty) return
+    // Why: a slow save or an open conflict can outlast the page, and the newest edits must not go with it
+    if (saving || theirs) return void keep?.(toSaveable(state.doc, catalog), version)
     dirty = false
     saving = true
     let failed = false

@@ -36,6 +36,7 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
     catalog,
     callers: words.callers,
     save: (canvas, version) => backend.saveCanvas(problem.slug, canvas, version),
+    keep: (canvas, version) => backend.keepUnsaved?.(problem.slug, canvas, version),
     discard: () => backend.dropUnsaved?.(problem.slug),
   })
   // Why handed up: Run and Submit in the top bar judge this drawing
