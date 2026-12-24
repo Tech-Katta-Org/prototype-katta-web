@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { capFor, limitsFor, sizeCapFor } from '@renovate/problem/caps.js'
 import { CODE_BLOCKS, SIZE_PROPS, defaultServes } from '@renovate/judge2/hld/design.js'
 import { unitLine } from '@renovate/judge2/hld/unitText.js'
@@ -8,8 +8,18 @@ import { catalog } from './catalog.js'
 import { describer, sizeName } from './describe.js'
 import { STATELESS, copyToZone, nameZone, setZone, sizeZone } from './zones.js'
 
-// Why plus and minus: sizes are small numbers, and typing one needs no keyboard on a phone
+// Why both: most sizes are a press or two away, but some problems need well over a hundred copies
 function Stepper({ label, value, min, max, step = 1, onChange }) {
+  // what is being typed, or null; kept apart so that a half-typed number is never judged or saved
+  const [typed, setTyped] = useState(null)
+  // Why on leaving or Enter: typing 168 is then one change and one undo, not three
+  const settle = () => {
+    setTyped(null)
+    const next = parseInt(typed, 10)
+    if (Number.isNaN(next)) return
+    const inside = Math.max(min, Math.min(max, next))
+    if (inside !== value) onChange(inside)
+  }
   return (
     <div className="row">
       <span>{label}</span>
@@ -17,7 +27,8 @@ function Stepper({ label, value, min, max, step = 1, onChange }) {
         <button type="button" aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, Math.min(max, value - step)))}>
           −
         </button>
-        <output aria-label={label}>{value}</output>
+        {/* Why not type=number: the wheel would change the size while the card is scrolled */}
+        <input inputMode="numeric" aria-label={label} value={typed ?? value} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
         <button type="button" aria-label={`More: ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>
           +
         </button>
@@ -133,11 +144,24 @@ export function Card({ editor, state, words, problem }) {
   const [from, to] = selected.kind === 'arrow' ? selected.id.split('>') : []
   const nameOf = (id) => describe(doc.nodes.find((n) => n.id === id)).title
   const title = node ? describe(node).title : zone ? zone.label || zone.kind : 'Arrow'
+  // Why back to the item: Escape in the card returns to where Enter came from; in 3D, with no such item, Escape lets go as before
+  const back = (event) => {
+    if (event.key !== 'Escape' || state.connecting) return
+    const item = [...event.currentTarget.parentElement.querySelectorAll('.flat [role=button]')].find((el) => (el.dataset.part ?? el.dataset.arrow ?? el.dataset.zone) === selected.id)
+    if (!item) return
+    event.preventDefault()
+    item.focus()
+  }
+  // Why the focus moves first: the button goes with the card, and the focus must not fall to the page
+  const close = (event) => {
+    event.currentTarget.closest('.draw')?.focus()
+    editor.select(null)
+  }
   return (
-    <div className="card settings" role="group" aria-label={`Settings: ${title}`}>
+    <div className="card settings" tabIndex={-1} role="group" aria-label={`Settings: ${title}`} onKeyDown={back}>
       <div className="row">
         <b>{title}</b>
-        <button type="button" className="icon" aria-label="Close" onClick={() => editor.select(null)}>
+        <button type="button" className="icon" aria-label="Close" onClick={close}>
           <Icon name="x" />
         </button>
       </div>

@@ -4,7 +4,8 @@ import { moveZone, settleZones } from './zones.js'
 
 export const KEY_HELP = [
   ['C', 'Connect from the selected part'],
-  ['Enter', 'Pick a part (2D)'],
+  ['Enter', 'Open the settings of a part (2D)'],
+  ['Esc in settings', 'Back to the part (2D)'],
   ['Arrows', 'Move the selection'],
   ['Delete', 'Delete the selection'],
   ['Ctrl/⌘ Z', 'Undo'],
