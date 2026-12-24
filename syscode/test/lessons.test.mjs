@@ -117,9 +117,9 @@ test('one-address: the old arrow left beside the new ones is told', () => {
 })
 
 test('the router knows only the lessons of the outline, and only for their track', () => {
-  for (const { slug } of LESSONS) assert.deepEqual(parseRoute(`/p/syscode/learn/${TRACK}/${slug}`), { page: 'learn', slug: TRACK, lesson: slug })
+  for (const { slug } of LESSONS) assert.deepEqual(parseRoute(`/learn/${TRACK}/${slug}`), { page: 'learn', slug: TRACK, lesson: slug })
   for (const path of [`/learn/aws/${LESSONS[0].slug}`, `/learn/${TRACK}/nope`, `/learn/${TRACK}/constructor`, `/learn/${TRACK}/${LESSONS[0].slug}/x`]) {
-    assert.deepEqual(parseRoute(`/p/syscode${path}`), { page: 'notFound' }, path)
+    assert.deepEqual(parseRoute(path), { page: 'notFound' }, path)
   }
 })
 

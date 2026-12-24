@@ -4,16 +4,16 @@ import { href, isPlainClick, parseRoute } from '../src/router.js'
 
 // Why: deep links are answered by the host with the app, so this function alone decides what they show
 test('parseRoute knows the four pages under the base', () => {
-  assert.deepEqual(parseRoute('/p/syscode/'), { page: 'problems' })
-  assert.deepEqual(parseRoute('/p/syscode'), { page: 'problems' })
-  assert.deepEqual(parseRoute('/p/syscode/plan'), { page: 'plan' })
-  assert.deepEqual(parseRoute('/p/syscode/profile/'), { page: 'profile' })
-  assert.deepEqual(parseRoute('/p/syscode/problems/url-shortener'), { page: 'problem', slug: 'url-shortener' })
+  assert.deepEqual(parseRoute('/problems/'), { page: 'problems' })
+  assert.deepEqual(parseRoute('/problems'), { page: 'problems' })
+  assert.deepEqual(parseRoute('/plan'), { page: 'plan' })
+  assert.deepEqual(parseRoute('/profile/'), { page: 'profile' })
+  assert.deepEqual(parseRoute('/problems/url-shortener'), { page: 'problem', slug: 'url-shortener' })
 })
 
 // Why: a mistyped address must say so instead of showing a wrong page
 test('parseRoute calls everything else not found', () => {
-  for (const path of ['/', '/p/syscodex', '/p/renovate/plan', '/p/syscode/nope', '/p/syscode/problems', '/p/syscode/problems/', '/p/syscode/problems/A_b', '/p/syscode/problems/a/b', '/p/syscode/plan/x', '/p/syscode//plan']) {
+  for (const path of ['/', '/p/syscode/plan', '/p/renovate/plan', '/practice/url-shortener', '/nope', '/problems/A_b', '/problems/a/b', '/plan/x', '//plan']) {
     assert.deepEqual(parseRoute(path), { page: 'notFound' }, path)
   }
 })
@@ -21,22 +21,22 @@ test('parseRoute calls everything else not found', () => {
 // Why: every card links to one of these addresses
 test('parseRoute knows the four learn pages', () => {
   for (const slug of ['system-design', 'aws', 'azure', 'gcp']) {
-    assert.deepEqual(parseRoute(`/p/syscode/learn/${slug}`), { page: 'learn', slug })
-    assert.deepEqual(parseRoute(`/p/syscode/learn/${slug}/`), { page: 'learn', slug })
+    assert.deepEqual(parseRoute(`/learn/${slug}`), { page: 'learn', slug })
+    assert.deepEqual(parseRoute(`/learn/${slug}/`), { page: 'learn', slug })
   }
 })
 
 // Why: only listed tracks have a page, and a built-in object name must not count as one
 test('parseRoute calls other learn addresses not found', () => {
-  for (const path of ['/p/syscode/learn', '/p/syscode/learn/', '/p/syscode/learn/oracle', '/p/syscode/learn/AWS', '/p/syscode/learn/constructor', '/p/syscode/learn/aws/x', '/p/syscode/learn//aws']) {
+  for (const path of ['/learn', '/learn/', '/learn/oracle', '/learn/AWS', '/learn/constructor', '/learn/aws/x', '/learn//aws']) {
     assert.deepEqual(parseRoute(path), { page: 'notFound' }, path)
   }
 })
 
 // Why: a wrong base would send every link outside the site
 test('href puts the base in front', () => {
-  assert.equal(href('/'), '/p/syscode/')
-  assert.equal(href('/profile?tab=notes'), '/p/syscode/profile?tab=notes')
+  assert.equal(href('/'), '/problems')
+  assert.equal(href('/profile?tab=notes'), '/profile?tab=notes')
 })
 
 // Why: open-in-new-tab and similar must stay with the browser

@@ -21,7 +21,7 @@ test('the build has the hosted layout and a small first view', async (t) => {
 
   // Why: deep links are answered from the root copy, and headers only work from the root
   assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), readFileSync(join(out, 'index.html'), 'utf8'))
-  assert.match(readFileSync(join(dist, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex\n\n\/p\/syscode\/assets\/\*\n {2}Cache-Control: public, max-age=3600\n\n\/p\/syscode\/pyodide\/\*\n {2}Cache-Control: public, max-age=3600\n$/)
+  assert.match(readFileSync(join(dist, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex\n\n\/sys\/assets\/\*\n {2}Cache-Control: public, max-age=3600\n\n\/sys\/pyodide\/\*\n {2}Cache-Control: public, max-age=3600\n$/)
   assert.ok(existsSync(join(out, 'favicon.svg')))
   // the worker of LLD mode loads Python from here
   assert.ok(existsSync(join(out, 'pyodide/pyodide.asm.wasm')))

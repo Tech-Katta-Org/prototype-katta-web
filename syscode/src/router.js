@@ -1,6 +1,6 @@
 // Why a small router of our own: a handful of addresses do not justify a library
 import { useEffect, useState } from 'react'
-import { BASE } from './base.js'
+import { PAGES } from './base.js'
 import { TRACK, isLesson } from './learn/system-design/lessons.js'
 import { trackOf } from './learn/tracks.js'
 
@@ -12,22 +12,24 @@ const MOVED = 'syscode:moved'
 // Why pure: it decides what a deep link shows, so it is tested without a browser
 export function parseRoute(pathname) {
   // the address without the last slash is the start page too
-  if (pathname !== BASE.slice(0, -1) && !pathname.startsWith(BASE)) return { page: 'notFound' }
-  const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
+  if (pathname !== PAGES.slice(0, -1) && !pathname.startsWith(PAGES)) return { page: 'notFound' }
+  const [first, second, ...rest] = pathname.slice(PAGES.length).replace(/\/$/, '').split('/')
   // lessons are one step deeper, and only those of the outline
   if (first === 'learn' && second === TRACK && rest.length === 1 && isLesson(rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
   if (rest.length) return { page: 'notFound' }
+  // Why the list is here and not at '/': the start page stays tech.katta.cc's own
+  if (first === 'problems' && second === undefined) return { page: 'problems' }
   if (first === 'problems' && SLUG.test(second ?? '')) return { page: 'problem', slug: second }
   // only the listed tracks exist, and there is no page at bare /learn
   if (first === 'learn' && trackOf(second)) return { page: 'learn', slug: second }
   if (second !== undefined) return { page: 'notFound' }
-  if (first === '') return { page: 'problems' }
   if (first === 'plan' || first === 'profile') return { page: first }
   return { page: 'notFound' }
 }
 
 // Why: pages write addresses as '/plan' and never repeat the base
-export const href = (path) => BASE + path.slice(1)
+// Why '/' becomes /problems: every link to syscode's start page means the list, so no page has to change
+export const href = (path) => PAGES + (path === '/' ? 'problems' : path.slice(1))
 
 // Why: a new tab, a new window or a download must stay the browser's job
 export const isPlainClick = (event) => !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey

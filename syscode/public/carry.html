@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Why this page: browser storage belongs to one address, so when syscode moves to tech.katta.cc only a page left at the old address can read a reader's work there.
+     The new site opens it once in a hidden frame. Both addresses are under katta.cc, so browsers give the frame its real storage. It only reads: the old copy stays as the way back. -->
+<meta charset="utf-8" />
+<meta name="robots" content="noindex" />
+<script>
+  // Why a fixed list: a drawing or a note is private, so no other site that frames this page may get an answer
+  const NEW_SITES = ['https://tech.katta.cc', 'http://tech.merge.test:4801']
+  // Why these: syscode's own work, and renovate's notes and drafts, which live at the same old address
+  const OURS = /^(syscode\.v1\.|tk-note:|tk:problem:)/
+  addEventListener('message', (event) => {
+    if (!NEW_SITES.includes(event.origin) || event.data !== 'carry') return
+    let entries = null
+    try {
+      entries = Object.entries({ ...localStorage }).filter(([key]) => OURS.test(key))
+    } catch {
+      // null tells the new site "could not read", which is not the same as "nothing there": it asks again on a later visit
+    }
+    event.source.postMessage({ carry: entries }, event.origin)
+  })
+  // Why told to '*': it holds no data, and the new site must not ask before this page listens
+  parent.postMessage('carry-ready', '*')
+</script>
