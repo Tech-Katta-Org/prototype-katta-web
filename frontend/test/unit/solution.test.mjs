@@ -53,3 +53,9 @@ test('a normalised canvas from the server keeps its parts and has no camera, so 
   assert.equal(n.view, undefined)
   assert.equal(n.nodes.length, 1)
 })
+
+// Why: the old Copy to Canvas left its snapshot behind after a restore. Read as "the solution is in use", it would let the reader's own design be replaced without a copy
+test('a snapshot of the old Copy to Canvas is never taken for a kept design', () => {
+  const s = fakeStorage({ [snapKey('u1', 'p')]: JSON.stringify({ user: 'u1', canvas: {}, files: {} }) })
+  assert.equal(readSnapshot('p', 'u1', s), null)
+})
