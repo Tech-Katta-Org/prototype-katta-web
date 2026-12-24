@@ -1,4 +1,6 @@
 // Why this file: the seam's functions over the API. Each route is mapped from the API's routes and controllers; envelopes are removed here.
+// Why renovate's rules: the same reading, comparing and limits as the API's. A static import is fine here: only a build with an API loads this file
+import { checkFiles, filesFingerprint, normaliseFiles } from '@renovate/problem/files.js'
 import { BackendError } from './error.js'
 import { createGaps } from './gaps.js'
 // Why from the build: the list and statements are made from the same pinned content as the API's, and need no request
@@ -12,7 +14,7 @@ const number = (n) => n.toLocaleString('en-US')
 const NO_NOTE = { text: '', updatedAt: null }
 
 // Why: the same keys in any order are the same drawing (the API rebuilds each object when it saves)
-const canonical = (value) => JSON.stringify(value, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v))
+export const canonical = (value) => JSON.stringify(value, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v))
 
 // Why: runs `work` on every item, a few at a time, keeping the order
 async function pooled(items, work) {
@@ -121,8 +123,28 @@ export function createRemote({ request, user }) {
     })
   }
 
-  // the server's own copy, without this browser's unsaved one
-  const serverWorkspace = async (slug) => (await request('GET', `${path(slug)}/workspace`)).workspace?.canvas ?? EMPTY
+  // Why normalised: a damaged copy opens as less code and never throws
+  const filesCopy = (copy) => (copy ? { doc: copy.doc ? normaliseFiles(copy.doc) : null, version: copy.version, updatedAt: copy.updatedAt } : EMPTY)
+  // the server's own copies, without this browser's unsaved ones; one request has both halves
+  const serverHalves = async (slug) => {
+    const { workspace } = await request('GET', `${path(slug)}/workspace`)
+    return { canvas: workspace?.canvas ?? EMPTY, files: filesCopy(workspace?.files) }
+  }
+  const serverWorkspace = async (slug) => (await serverHalves(slug)).canvas
+
+  // Why the error is rebuilt, as for drawings: the page wants the newer copy itself in `body`
+  const putFiles = async (slug, doc, version) => {
+    try {
+      const { files } = await request('PUT', `${path(slug)}/workspace/files`, { body: { files: doc, version } })
+      return { version: files.version, updatedAt: files.updatedAt }
+    } catch (error) {
+      if (error.status === 409) {
+        error.body = filesCopy(error.body?.workspace?.files)
+        error.error = 'This code was changed somewhere else.'
+      }
+      throw error
+    }
+  }
 
   // Why the error is rebuilt: the page wants the newer drawing itself in `body`, as local.js gives it
   const putCanvas = async (slug, canvas, version) => {
@@ -138,10 +160,10 @@ export function createRemote({ request, user }) {
   }
 
   async function getProgress() {
-    const { problems = {}, hldPassed = {} } = await request('GET', '/v1/me/progress')
+    const { problems = {}, hldPassed = {}, lldPassed = {} } = await request('GET', '/v1/me/progress')
     const all = { ...problems }
     for (const [slug, at] of Object.entries(hldPassed)) all[slug] = { status: 'solved', at }
-    return { problems: all, hldPassed }
+    return { problems: all, hldPassed, lldPassed }
   }
 
   const listSubmissions = async (slug) => (await request('GET', `${path(slug)}/hld/submissions`)).submissions
@@ -170,6 +192,17 @@ export function createRemote({ request, user }) {
       return answer
     },
     listSubmissions,
+    async askLldGate(slug, drawing) {
+      const { open, reason } = await request('POST', `${path(slug)}/lld/gate`, { body: { drawing } })
+      return open ? { open } : { open, reason }
+    },
+    // Why only finished rows: a waiting one has no verdict or counts yet. The API's rows have no title, so the verdict is it, as in local.js
+    async listLldSubmissions(slug) {
+      const { submissions } = await request('GET', `${path(slug)}/lld/submissions`)
+      return submissions.filter((row) => row.status === 'done').map(({ status, ...row }) => ({ ...row, title: row.verdict }))
+    },
+    // Why no submitLld: it comes with the server's runner (step L8); until then a page can tell that Submit is not there yet
+    submitLld: undefined,
     async listRecords() {
       const [saved, { problems }] = await Promise.all([accountNotes(), getProgress()])
       // the page wants the words only
@@ -189,6 +222,32 @@ export function createRemote({ request, user }) {
     subscribe: gaps.subscribe,
     serverWorkspace,
     putCanvas,
+    serverHalves,
+    putFiles,
+    // Why the unsaved copy wins, as for drawings: `unsaved` makes the editor save it, and a newer server copy then gives the usual conflict choice
+    async getFiles(slug) {
+      const { files: server } = await serverHalves(slug)
+      const kept = gaps.unsavedFiles(slug)
+      if (!kept) return server
+      // Why renovate's fingerprint: the server sorts paths and drops empty notes, and that is not a difference
+      if (filesFingerprint(kept.doc) === filesFingerprint(server.doc)) {
+        gaps.dropFiles(slug)
+        return server
+      }
+      return { doc: normaliseFiles(kept.doc), version: kept.version, updatedAt: server.updatedAt, unsaved: true }
+    },
+    // Why kept first and without an await before it: the same promise as for drawings. A copy over the server's limits stays here
+    async saveFiles(slug, doc, version) {
+      gaps.keepFiles(slug, doc, version)
+      const over = checkFiles(doc)
+      if (over) throw new BackendError({ status: 400, error: over })
+      const saved = await putFiles(slug, doc, version)
+      // Why compared: edits made during the save may have been kept since, and they are not on the server yet
+      if (JSON.stringify(gaps.unsavedFiles(slug)?.doc) === JSON.stringify(doc)) gaps.dropFiles(slug)
+      return saved
+    },
+    keepUnsavedFiles: gaps.keepFiles,
+    dropUnsavedFiles: gaps.dropFiles,
     // Why the unsaved copy wins here: `unsaved` makes the editor save it, and a newer server copy then gives the usual conflict choice
     async getWorkspace(slug) {
       const server = await serverWorkspace(slug)

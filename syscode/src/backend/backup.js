@@ -13,6 +13,9 @@ export const isObject = (value) => value !== null && typeof value === 'object' &
 export const isSubmission = (s) => isObject(s) && typeof s.id === 'string' && isTime(s.createdAt) && typeof s.title === 'string' && typeof s.passed === 'boolean' && Number.isInteger(s.ok) && Number.isInteger(s.ran)
 export const isEvent = (e) => isObject(e) && isTime(e.at)
 export const isDesign = (d) => isObject(d) && Number.isInteger(d.version) && d.version > 0
+const isTexts = (value) => isObject(value) && Object.values(value).every((text) => typeof text === 'string')
+// Why the whole shape: a loaded copy replaces the code in the browser, so anything that would open as less code is refused
+export const isCode = (c) => isDesign(c) && isObject(c.doc) && typeof c.doc.language === 'string' && isTexts(c.doc.files) && isTexts(c.doc.notes)
 // Why slugs only: these become storage keys, so a file must not be able to write any other key
 const isSlug = (slug) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
 const bySlug = (value, valid) => isObject(value) && Object.entries(value).every(([slug, item]) => isSlug(slug) && valid(item))
@@ -22,6 +25,10 @@ const refuse = (error) => {
   throw new BackendError({ status: 400, error })
 }
 const DAMAGED = 'This file is damaged, so nothing was loaded.'
+
+const isRows = (rows) => Array.isArray(rows) && rows.every(isSubmission)
+// Why optional: files from before LLD mode have none of these, and FORMAT stays 1 so old and new files load on both
+const optional = (value, valid) => value === undefined || bySlug(value, valid)
 
 // Why all or nothing: loading half a file would replace good data with a part of it
 export function parseBackup(text) {
@@ -40,20 +47,25 @@ export function parseBackup(text) {
     Array.isArray(file.activity) && file.activity.every(isEvent) &&
     Array.isArray(file.marks) && file.marks.every((slug) => typeof slug === 'string' && isSlug(slug)) &&
     bySlug(file.notes, (note) => typeof note === 'string') &&
-    bySlug(file.submissions, (rows) => Array.isArray(rows) && rows.every(isSubmission)) &&
-    bySlug(file.designs, (d) => isDesign(d) && (d.doc === null || isObject(d.doc)))
+    bySlug(file.submissions, isRows) &&
+    bySlug(file.designs, (d) => isDesign(d) && (d.doc === null || isObject(d.doc))) &&
+    optional(file.code, isCode) &&
+    optional(file.lldSolved, isTime) &&
+    optional(file.lldSubmissions, isRows)
   if (!good) refuse(DAMAGED)
   return file
 }
 
 // Why the same counts for the file and the browser: the visitor compares them before replacing
-export function summaryOf({ solved, tried, marks, notes, submissions, designs }) {
+export function summaryOf({ solved, tried, marks, notes, submissions, designs, code = {}, lldSubmissions = {} }) {
   return {
     solved: Object.keys(solved).length,
     attempted: Object.keys(tried).filter((slug) => !(slug in solved)).length,
     marks: new Set(marks).size,
     notes: Object.values(notes).filter((note) => note.trim()).length,
-    submissions: Object.values(submissions).reduce((sum, rows) => sum + rows.length, 0),
+    // both modes' rows, since both are replaced
+    submissions: [...Object.values(submissions), ...Object.values(lldSubmissions)].reduce((sum, rows) => sum + rows.length, 0),
     drawings: Object.keys(designs).length,
+    code: Object.keys(code).length,
   }
 }

@@ -1,7 +1,7 @@
 // Why this file: version 1 has no server, so this answers in the API's shapes from the browser's storage
 import { runner } from '../judge/run.js'
 import { activityOf } from './activity.js'
-import { FORMAT, isDesign, isEvent, isObject, isSubmission, isTime, parseBackup, summaryOf } from './backup.js'
+import { FORMAT, isCode, isDesign, isEvent, isObject, isSubmission, isTime, parseBackup, summaryOf } from './backup.js'
 import { BackendError } from './error.js'
 import { PREFIX, keys, read, readText, remove, write, writeText } from './store.js'
 
@@ -14,6 +14,13 @@ const file = (loading) =>
   loading.catch(() => {
     throw new BackendError({ status: 0, error: 'This page could not be loaded. Check your connection and reload.' })
   })
+
+// Why all three loaded on demand: only LLD mode, and a passed HLD Submit, need them, and the first view must not carry them.
+// renovate's own rules, so a saved copy and the drawing's hash mean the same on both sites
+const fileRules = () => file(import('@renovate/problem/files.js'))
+const gateRules = () => file(import('@renovate/judge2/lld/gate.js'))
+// the API's own list-row counts, made into a module by dev/lld.mjs
+const lldBrief = () => file(import('../data/lld-brief.js'))
 
 // version 1 has no hidden tests, so the screen must not speak of any
 export const HIDDEN_TESTS = false
@@ -29,32 +36,91 @@ export const useJudge = (fn) => {
   judge = fn
 }
 
+const newRow = (verdict, passed, brief) => {
+  const createdAt = new Date().toISOString()
+  const id = `${Date.parse(createdAt).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return { id, createdAt, verdict, passed, ...brief }
+}
+// Why checked and sorted here: storage is untrusted, and the API answers newest first
+const rows = (key) => read(key, Array.isArray, []).filter(isSubmission).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+
+// Why one writer for both halves: a Submit of either counts for the streak and marks the problem tried; only the list and the pass mark differ
+function store(slug, row, { list, marksKey }) {
+  const marked = Object.fromEntries(times(marksKey))
+  const tried = Object.fromEntries(times('tried'))
+  // Why the first time is kept: it is when the problem was solved, and a later Submit does not move it
+  if (row.passed) marked[slug] ??= row.createdAt
+  tried[slug] ??= row.createdAt
+  const events = read('activity', Array.isArray, [])
+  const writes = [
+    write(`${list}.${slug}`, [row, ...rows(`${list}.${slug}`)].slice(0, KEPT)),
+    write('activity', [...events, { at: row.createdAt, accepted: row.passed }].slice(-KEPT_EVENTS)),
+    write('tried', tried),
+    !row.passed || write(marksKey, marked),
+  ]
+  return { passedBefore: slug in marked, ...(writes.every(Boolean) ? {} : { saved: false }) }
+}
+
+// the hashes of the drawings that passed Submit for HLD in this browser; they open LLD, as the API's own records do
+const passedHashes = (slug) => read(`passed.${slug}`, Array.isArray, []).filter((hash) => typeof hash === 'string')
+
+// Why the list is removed when it cannot be written: a list without this drawing would say "your design changed" to a reader
+// who has just passed with it, while no list opens the gate for every solved problem
+async function rememberPassed(slug, drawing) {
+  try {
+    const { drawingHash } = await gateRules()
+    const hash = drawingHash(drawing)
+    if (write(`passed.${slug}`, [...passedHashes(slug).filter((other) => other !== hash), hash].slice(-KEPT))) return
+  } catch {
+    // the verdict matters more than this memory
+  }
+  remove(`passed.${slug}`)
+}
+
 // Why judged before anything is written: a judge that fails must leave no trace. `saved: false` is added only when storage refused, so the verdict still shows.
 export async function submitHld(slug, design) {
   const { result, brief } = await judge(slug, design)
-  const createdAt = new Date().toISOString()
-  const id = `${Date.parse(createdAt).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const passed = result.verdict === 'design_accepted'
-  const row = { id, createdAt, verdict: result.verdict, passed, ...brief }
-  const solved = Object.fromEntries(times('solved'))
-  const tried = Object.fromEntries(times('tried'))
-  // Why the first time is kept: it is when the problem was solved, and a later Submit does not move it
-  if (passed) solved[slug] ??= createdAt
-  tried[slug] ??= createdAt
-  const events = read('activity', Array.isArray, [])
-  const writes = [
-    write(`subs.${slug}`, [row, ...(await listSubmissions(slug))].slice(0, KEPT)),
-    write('activity', [...events, { at: createdAt, accepted: passed }].slice(-KEPT_EVENTS)),
-    write('tried', tried),
-    !passed || write('solved', solved),
-  ]
+  if (passed) await rememberPassed(slug, design)
+  const row = newRow(result.verdict, passed, brief)
+  const { passedBefore, ...saved } = store(slug, row, { list: 'subs', marksKey: 'solved' })
   return {
     // Why drawingHash null: the API's hash needs its server-side canonical form, and nothing here reads it
-    submission: { id, createdAt, verdict: result.verdict, passed, testsVersion: result.testsVersion, drawingHash: null },
-    hldDone: passed || slug in solved,
+    submission: { id: row.id, createdAt: row.createdAt, verdict: result.verdict, passed, testsVersion: result.testsVersion, drawingHash: null },
+    hldDone: passed || passedBefore,
     result,
-    ...(writes.every(Boolean) ? {} : { saved: false }),
+    ...saved,
   }
+}
+
+// Why open with no hashes: a problem solved before hashes were kept must not be locked, and Run is never saved
+export async function askLldGate(slug, drawing) {
+  if (!times('solved').some(([other]) => other === slug)) return { open: false, reason: 'no_record' }
+  const hashes = passedHashes(slug)
+  if (!hashes.length) return { open: true }
+  const { drawingHash } = await gateRules()
+  return hashes.includes(drawingHash(drawing)) ? { open: true } : { open: false, reason: 'design_changed' }
+}
+
+export async function listLldSubmissions(slug) {
+  return rows(`lldSubs.${slug}`)
+}
+
+// Why the gate first, as the API does: a Submit of a drawing that has not passed HLD must not count as solved
+export async function submitLld(slug, { drawing }, { run }) {
+  const gate = await askLldGate(slug, drawing)
+  if (!gate.open) {
+    const { FINISH_HLD, DESIGN_CHANGED } = await gateRules()
+    throw new BackendError({ status: 409, error: gate.reason === 'no_record' ? FINISH_HLD : DESIGN_CHANGED, body: gate })
+  }
+  // Why loaded before the run: a file that does not arrive must fail before the reader waits for their tests
+  const { briefOf } = await lldBrief()
+  const result = await run()
+  const passed = result.verdict === 'Accepted'
+  // Why the verdict as the title: the API's LLD rows have no other words
+  const row = newRow(result.verdict, passed, { title: result.verdict, ...briefOf(result) })
+  const { passedBefore, ...saved } = store(slug, row, { list: 'lldSubs', marksKey: 'lldSolved' })
+  return { submission: { id: row.id, createdAt: row.createdAt, verdict: row.verdict, passed, testsVersion: result.testsVersion, drawingHash: null }, result, ...saved }
 }
 
 // Why lazy: the list is data, not part of the first code the page runs
@@ -93,9 +159,8 @@ export async function saveNote(slug, text) {
   return text
 }
 
-// Why checked and sorted here: storage is untrusted, and the API answers newest first
 export async function listSubmissions(slug) {
-  return read(`subs.${slug}`, Array.isArray, []).filter(isSubmission).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  return rows(`subs.${slug}`)
 }
 
 // no sign-in in version 1
@@ -109,7 +174,8 @@ export async function getProgress() {
   const problems = {}
   for (const [slug, at] of times('tried')) problems[slug] = { status: 'attempted', at }
   for (const [slug, at] of passed) problems[slug] = { status: 'solved', at }
-  return { problems, hldPassed: Object.fromEntries(passed) }
+  // Why apart: "solved" stays "HLD passed", and LLD is a second mark of its own
+  return { problems, hldPassed: Object.fromEntries(passed), lldPassed: Object.fromEntries(times('lldSolved')) }
 }
 
 // Why one entry per submission: days can then be grouped in any time zone
@@ -150,6 +216,26 @@ export async function saveCanvas(slug, canvas, version) {
   return next
 }
 
+// the stored code, checked no further than its version: what reads the text runs it through renovate's normaliseFiles
+const codeStored = (slug) => read(`files.${slug}`, isDesign, null)
+
+// Why normalised on the way out: a damaged copy opens as less code and never throws
+export async function getFiles(slug) {
+  const stored = codeStored(slug)
+  if (!stored) return { doc: null, version: 0, updatedAt: null }
+  const { normaliseFiles } = await fileRules()
+  return { doc: isObject(stored.doc) ? normaliseFiles(stored.doc) : null, version: stored.version, updatedAt: isTime(stored.updatedAt) ? stored.updatedAt : null }
+}
+
+// Why no await before the write: the page saves while it is being left. Why no size limit: this browser must take whatever the reader typed
+export async function saveFiles(slug, doc, version) {
+  const at = codeStored(slug)?.version ?? 0
+  if (version !== at) throw new BackendError({ status: 409, error: 'This code was changed in another tab.', body: await getFiles(slug) })
+  const next = { doc, version: at + 1, updatedAt: new Date().toISOString() }
+  if (!write(`files.${slug}`, next)) throw new BackendError({ status: 507, error: 'Your browser is not saving code.' })
+  return { version: next.version, updatedAt: next.updatedAt }
+}
+
 // Why from the stored keys: one pass finds what exists, without asking about each of the problems
 const slugsOf = (kind) => keys().filter((key) => key.startsWith(`${kind}.`)).map((key) => key.slice(kind.length + 1))
 const byKind = async (kind, get) => Object.fromEntries(await Promise.all(slugsOf(kind).map(async (slug) => [slug, await get(slug)])))
@@ -161,11 +247,22 @@ function listDrawings() {
     .filter(({ doc }) => doc?.nodes?.some((n) => n.component !== 'client') || doc?.groups?.length)
 }
 
-// Why apart: bookmarks and notes, with the drawings, are offered to an account after sign-in; blank notes hold nothing
+// Why the drawing travels with the code: files belong to the parts of a drawing, so upload.js adds them only beside that drawing.
+// Only copies that hold something; upload.js normalises the text
+function listCode() {
+  const holds = (doc) => isObject(doc) && (Object.keys(doc.files ?? {}).length > 0 || Object.values(doc.notes ?? {}).some(Boolean))
+  return slugsOf('files')
+    .map((slug) => ({ slug, doc: codeStored(slug)?.doc, canvas: workspace(slug).doc }))
+    .filter(({ doc }) => holds(doc))
+}
+
+// Why apart: bookmarks, notes and code, with the drawings, are offered to an account after sign-in; blank notes hold nothing
 export function listWork() {
   const notes = slugsOf('notes').map((slug) => ({ kind: 'note', slug, text: readText(`notes.${slug}`, () => true, '') }))
   return [
     ...listDrawings().map((drawing) => ({ kind: 'drawing', ...drawing })),
+    // Why after the drawings: the account must hold the drawing before its code can be judged to belong to it
+    ...listCode().map((code) => ({ kind: 'code', ...code })),
     ...marks().map((slug) => ({ kind: 'mark', slug })),
     ...notes.filter(({ text }) => text.trim()),
   ]
@@ -190,6 +287,10 @@ async function snapshot() {
     notes: await byKind('notes', getNote),
     submissions: await byKind('subs', listSubmissions),
     designs: Object.fromEntries(slugsOf('design').map((slug) => [slug, workspace(slug)]).filter(([, d]) => d.version > 0)),
+    // Why without empty ones: the file must pass its own check when loaded again
+    code: Object.fromEntries(Object.entries(await byKind('files', getFiles)).filter(([, c]) => isCode(c))),
+    lldSolved: Object.fromEntries(times('lldSolved')),
+    lldSubmissions: await byKind('lldSubs', listLldSubmissions),
   }
 }
 
@@ -204,15 +305,26 @@ export async function exportProgress() {
 
 // Why separate from the import: the visitor sees what will be replaced before anything changes
 export async function checkProgress(text) {
-  return { file: summaryOf(parseBackup(text)), current: summaryOf(await snapshot()) }
+  const file = parseBackup(text)
+  const current = await snapshot()
+  const { code, lldSolved, lldSubmissions } = current
+  // Why this browser's parts under the file's: what an older file does not name stays, so the File column shows what will be there
+  return { file: summaryOf({ code, lldSolved, lldSubmissions, ...file }), current: summaryOf(current) }
 }
 
-// Why these keys only: the look and panel sizes belong to the device and are not progress
-const isProgress = (key) => /^(solved|tried|activity|marks)$|^(notes|subs|design)\./.test(key)
+// Why these keys only: the look and panel sizes belong to the device and are not progress. Code and LLD are replaced only
+// by a file that has them, so an older file leaves them alone; `passed` is not in the file, so it always goes (the gate then opens for solved problems)
+const replacedBy = ({ code, lldSolved, lldSubmissions }) => (key) =>
+  /^(solved|tried|activity|marks)$|^(notes|subs|design|passed)\./.test(key) ||
+  Boolean(code && key.startsWith('files.')) ||
+  Boolean(lldSolved && key === 'lldSolved') ||
+  Boolean(lldSubmissions && key.startsWith('lldSubs.'))
 
 // Why the old text is held: storage can refuse half way (full), and then everything is put back as it was
 export async function importProgress(text) {
-  const { solved, tried, activity, marks: marked, notes, submissions, designs } = parseBackup(text)
+  const parsed = parseBackup(text)
+  const { solved, tried, activity, marks: marked, notes, submissions, designs, code, lldSolved, lldSubmissions } = parsed
+  const isProgress = replacedBy(parsed)
   const next = [
     ['solved', JSON.stringify(solved)],
     ['tried', JSON.stringify(tried)],
@@ -222,6 +334,10 @@ export async function importProgress(text) {
     ...Object.entries(submissions).map(([slug, rows]) => [`subs.${slug}`, JSON.stringify(rows.slice(0, KEPT))]),
     // Why a higher version: an open tab holding the same number would otherwise save over the loaded drawing without a conflict
     ...Object.entries(designs).map(([slug, design]) => [`design.${slug}`, JSON.stringify({ ...design, version: Math.max(design.version, workspace(slug).version) + 1 })]),
+    // the same for code
+    ...Object.entries(code ?? {}).map(([slug, copy]) => [`files.${slug}`, JSON.stringify({ ...copy, version: Math.max(copy.version, codeStored(slug)?.version ?? 0) + 1 })]),
+    ...(lldSolved ? [['lldSolved', JSON.stringify(lldSolved)]] : []),
+    ...Object.entries(lldSubmissions ?? {}).map(([slug, list]) => [`lldSubs.${slug}`, JSON.stringify(list.slice(0, KEPT))]),
   ]
   const before = keys().filter(isProgress).map((key) => [key, readText(key, () => true, '')])
   // Why remove first: the old data's room is then free for the new

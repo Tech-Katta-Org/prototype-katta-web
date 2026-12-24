@@ -1,23 +1,22 @@
 // Why: remote.js must keep the seam's promises over real HTTP, and the rules of section "accounts" must hold without a browser
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
-import { register } from 'node:module'
+import './alias.mjs'
 import { watchOtherTabs } from '../src/account/tabs.js'
 import { apiAddress } from '../src/backend/address.js'
 import { createAuth, wasSignedIn } from '../src/backend/auth.js'
-import { choose } from '../src/backend/choose.js'
 import { createHttp } from '../src/backend/http.js'
 import * as seam from '../src/backend/index.js'
 import * as local from '../src/backend/local.js'
-import { createRemote } from '../src/backend/remote.js'
-import { uploadWork } from '../src/backend/upload.js'
 import { contract } from './contract.mjs'
 import { fakeApi } from './fake-api.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
-// Why registered first: the editor imports renovate's files by the alias only Vite knows
-register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
+// Why dynamic: these import by the alias, which is registered only once the imports above have run
 const { createEditor } = await import('../src/canvas/editor.js')
+const { choose } = await import('../src/backend/choose.js')
+const { createRemote } = await import('../src/backend/remote.js')
+const { uploadWork } = await import('../src/backend/upload.js')
 
 const ORIGIN = 'https://prototype.katta.cc'
 let passes = true
@@ -49,6 +48,19 @@ contract('remote (fake API)', remote, () => {
   storage()
   passes = true
   current = person('a')
+}, {
+  // Why written into the fake: remote.js has no submitLld until the server's runner exists (step L8)
+  passLld(slug) {
+    const at = new Date().toISOString()
+    const account = api.account('a')
+    account.lldPassed[slug] = at
+    account.lldSubs[slug] = [
+      // Why a waiting one too: the list shows finished Submits only
+      { id: 'b', createdAt: at, status: 'queued', verdict: null, passed: false },
+      { id: 'a', createdAt: at, status: 'done', verdict: 'Accepted', passed: true, ran: 1, ok: 1, failed: [] },
+    ]
+  },
+  damage: (slug, doc) => api.account('a').files.set(slug, { doc, version: 1, updatedAt: new Date().toISOString() }),
 })
 
 test('the address is https, or http on this computer, and nothing else', () => {
@@ -107,6 +119,114 @@ test('upload adds only what the account does not have, waits out a 429 and repor
   assert.equal((await account.getWorkspace('paste-bin')).doc.nodes.length, 2)
   assert.equal(await account.getNote('paste-bin'), 'theirs')
   assert.deepEqual(await account.getMarks(), ['paste-bin'])
+})
+
+const code = (slug, canvas, files = { 'lld/n2/a.py': 'mine' }) => ({ kind: 'code', slug, doc: { language: 'python', files, notes: {} }, canvas })
+
+// Why: files belong to the parts of a drawing, and code in the account is never replaced
+test('upload adds code only beside the same drawing and never over the account’s code', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  await account.putCanvas('paste-bin', doc(2), 0)
+  await account.putCanvas('url-shortener', doc(2), 0)
+  await account.putCanvas('ticket-booking', doc(2), 0)
+  await account.putFiles('ticket-booking', code('x', null, { 'lld/n2/a.py': 'theirs' }).doc, 0)
+  const items = [
+    // another drawing in the account
+    code('paste-bin', doc(3)),
+    // the same drawing, keys in another order
+    code('url-shortener', Object.fromEntries(Object.entries(doc(2)).reverse())),
+    code('ticket-booking', doc(2)),
+    // Why listed before its drawing: the upload itself must take drawings first
+    code('rate-limiter', doc(2)),
+    drawing('rate-limiter', doc(2)),
+    code('news-feed', doc(2), { 'lld/n2/a.py': 'x'.repeat(21_000) }),
+    drawing('news-feed', doc(2)),
+  ]
+  const out = await uploadWork({ items, remote: account })
+  assert.deepEqual(slugs(out.added), ['drawing rate-limiter', 'drawing news-feed', 'code url-shortener', 'code rate-limiter'])
+  assert.deepEqual(slugs(out.kept), ['code paste-bin'])
+  assert.deepEqual(slugs(out.skipped), ['code ticket-booking'])
+  assert.deepEqual(slugs(out.long), ['code news-feed'])
+  assert.equal((await account.getFiles('url-shortener')).doc.files['lld/n2/a.py'], 'mine')
+  assert.equal((await account.getFiles('ticket-booking')).doc.files['lld/n2/a.py'], 'theirs')
+  assert.equal((await account.getFiles('paste-bin')).doc, null)
+})
+
+// Why: "Try again" takes only the failed items, so code whose drawing failed must be one of them
+test('upload: code of a drawing that failed is failed with it, and goes on the second try', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  let broken = true
+  const flaky = { ...account, putCanvas: (...args) => (broken ? Promise.reject(Object.assign(new Error(), { status: 503 })) : account.putCanvas(...args)) }
+  const first = await uploadWork({ items: [drawing('paste-bin', doc(2)), code('paste-bin', doc(2))], remote: flaky })
+  assert.deepEqual(slugs(first.failed), ['drawing paste-bin', 'code paste-bin'])
+  broken = false
+  const second = await uploadWork({ items: first.failed, remote: flaky })
+  assert.deepEqual(slugs(second.added), ['drawing paste-bin', 'code paste-bin'])
+})
+
+test('the work to move includes code that holds something, after the drawings', async () => {
+  storage()
+  await local.saveFiles('paste-bin', { language: 'python', files: {}, notes: {} }, 0)
+  await local.saveFiles('url-shortener', code('x', null).doc, 0)
+  await local.saveCanvas('url-shortener', { ...doc(), nodes: [{ id: 'n2', component: 'server', pos: [0, 0, 0] }] }, 0)
+  await local.setMark('paste-bin', true)
+  const work = local.listWork()
+  assert.deepEqual(slugs(work), ['drawing url-shortener', 'code url-shortener', 'mark paste-bin'])
+  assert.equal(work[1].canvas.nodes[0].id, 'n2')
+})
+
+// Why: a failed save must leave the code here, and it goes to the account when it can
+test('code that did not arrive is kept and offered again as unsaved', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  const first = code('x', null).doc
+  await account.saveFiles('paste-bin', first, 0)
+  assert.equal((await account.getFiles('paste-bin')).unsaved, undefined)
+  api.state().down = 503
+  const second = { ...first, files: { 'lld/n2/a.py': 'newer' } }
+  await assert.rejects(account.saveFiles('paste-bin', second, 1), { status: 503 })
+  api.state().down = null
+  const kept = await person('a').getFiles('paste-bin')
+  assert.deepEqual([kept.unsaved, kept.version, kept.doc], [true, 1, second])
+  // Why: a save made elsewhere then gives the choice, not a silent overwrite
+  await account.putFiles('paste-bin', { ...first, files: {} }, 1)
+  await assert.rejects(account.saveFiles('paste-bin', kept.doc, kept.version), (error) => error.status === 409 && error.body.version === 2)
+  account.dropUnsavedFiles('paste-bin')
+  assert.deepEqual((await account.getFiles('paste-bin')).doc.files, {})
+  // Why: the server stores paths sorted and drops empty notes, which is not an unsaved change
+  account.keepUnsavedFiles('paste-bin', { language: 'python', files: {}, notes: { n2: '' } }, 2)
+  assert.equal((await account.getFiles('paste-bin')).unsaved, undefined)
+})
+
+// Why: the server confirms the older text, and that must not remove the newer copy
+test('an edit during a save of code stays in the browser', async () => {
+  storage()
+  let finish
+  const [first, second] = [code('x', null).doc, code('x', null, { 'lld/n2/a.py': 'newer' }).doc]
+  const remote = createRemote({ request: () => new Promise((done) => (finish = done)), user: { id: 'coder' } })
+  const saving = remote.saveFiles('paste-bin', first, 0)
+  remote.keepUnsavedFiles('paste-bin', second, 0)
+  finish({ files: { doc: first, version: 1, updatedAt: null } })
+  assert.equal((await saving).version, 1)
+  const back = createRemote({ request: async () => ({ workspace: { files: { doc: first, version: 1, updatedAt: null } } }), user: { id: 'coder' } })
+  assert.deepEqual((await back.getFiles('paste-bin')).doc, second)
+})
+
+// Why: what the server would refuse must stay here whole and be said in words
+test('code over the server’s limits is kept in the browser, not sent, and said so', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  const big = code('x', null, { 'lld/n2/a.py': 'x'.repeat(20 * 1024 + 1) }).doc
+  await assert.rejects(account.saveFiles('paste-bin', big, 0), { status: 400, error: /over 20 KB/ })
+  assert.equal(api.state().requests.length, 0)
+  const back = await person('a').getFiles('paste-bin')
+  assert.deepEqual([back.unsaved, back.doc], [true, big])
 })
 
 // Why: the offer must appear for a browser that has only bookmarks or notes
@@ -318,6 +438,9 @@ test('signed out stays on the browser, also when the API is down; signed in uses
   await choose(connect(api.signIn('a')))
   assert.equal((await seam.getUser()).id, 'a')
   assert.deepEqual([seam.HIDDEN_TESTS, seam.exportProgress, seam.importProgress], [true, undefined, undefined])
+  // Why: a page tells by this that Submit for LLD is not there yet
+  assert.equal(seam.submitLld, undefined)
+  assert.ok(seam.saveFiles && seam.keepUnsavedFiles && seam.dropUnsavedFiles)
 })
 
 test('every sign-in answer is a status the dialog has words for', async () => {
