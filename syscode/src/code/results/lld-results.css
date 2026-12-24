@@ -21,6 +21,8 @@
 /* why: on a narrow panel the word "Details" broke in two, and the test's sentence read as part of its bold title */
 .lld .checks .row b { min-width: 0 }
 .lld .checks .row b .quiet { font-weight: 400 }
+/* why: beside a long title on a phone, "skipped" broke in the middle of the word */
+.lld .checks .row > .quiet { flex: none }
 .lld .checks summary::after { white-space: nowrap; padding-left: 4px }
 .lld .checks .detail .steps summary { font-size: 12px; color: var(--muted); min-height: 24px }
 .lld .checks .detail .steps summary::after { content: none }
