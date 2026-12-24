@@ -5,6 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- why: the look is chosen before the first paint, so nobody sees a flash of the other one; dark unless light was picked (same rule as src/look.js) -->
     <script>{ let l; try { l = localStorage.getItem('syscode.v1.look') } catch {} document.documentElement.dataset.look = l === 'light' ? 'light' : 'dark' }</script>
+    <!-- why: right after a release the main script or style can be answered with index.html, and a browser may keep that answer.
+         So each is fetched again past the cache and the page reloaded, a few times; then it says so. Before the build's tags, to hear them fail -->
+    <script data-guard>{
+      // Why these waits: a release reaches everyone within about a minute; after the last one nothing more happens by itself
+      const WAITS = [1000, 3000, 8000, 20000]
+      const KEY = 'syscode.v1.lost'
+      // Why only before load: later files are the app's own (src/fresh.js), and a reload then could lose work
+      let loaded = false, lost = false
+      const again = async () => {
+        const files = document.querySelectorAll('script[type=module][src], link[rel=modulepreload], link[rel=stylesheet]')
+        await Promise.allSettled([...files].map((f) => fetch(f.src || f.href, { cache: 'reload' }).then((r) => r.arrayBuffer())))
+        location.reload()
+      }
+      const say = () => {
+        const p = document.createElement('p')
+        p.style.cssText = 'margin: 24px; font-family: system-ui, sans-serif'
+        const b = document.createElement('button')
+        b.textContent = 'Reload'
+        // Why cleared: a person who asks gets the tries again
+        b.onclick = () => { try { sessionStorage.removeItem(KEY) } catch {} again() }
+        p.append('syscode could not load. Check your connection, or try again in a minute. ', b)
+        document.querySelector('[data-loading]')?.remove()
+        document.body.prepend(p)
+      }
+      const failed = () => {
+        if (loaded || lost) return
+        lost = true
+        let tried
+        // Why no storage means no reload: nothing could count the tries, and it would never stop
+        try {
+          tried = Number(sessionStorage.getItem(KEY)) || 0
+          sessionStorage.setItem(KEY, tried + 1)
+        } catch { tried = WAITS.length }
+        if (tried < WAITS.length) setTimeout(again, WAITS[tried])
+        else if (document.readyState === 'loading') addEventListener('DOMContentLoaded', say)
+        else say()
+      }
+      addEventListener('error', (e) => {
+        const t = e.target
+        if (t.tagName === 'SCRIPT' && t.src || t.tagName === 'LINK' && /^(stylesheet|modulepreload)$/.test(t.rel)) failed()
+      }, true)
+      addEventListener('load', () => {
+        // Why looked at here: a style answered as a page fires no error, it is only empty
+        if ([...document.querySelectorAll('link[rel=stylesheet]')].some((l) => { try { return !l.sheet?.cssRules.length } catch { return true } })) failed()
+        loaded = true
+        if (!lost) try { sessionStorage.removeItem(KEY) } catch {}
+      })
+    }</script>
     <!-- why: not listed in search engines until the owner launches it -->
     <meta name="robots" content="noindex" />
     <meta name="description" content="Practise system design: read a problem, draw a design and check it against the rules." />
@@ -13,7 +61,7 @@
   </head>
   <body>
     <!-- why: on a slow line the code takes seconds and may not arrive; the app replaces this sentence when it starts -->
-    <div id="root"><p style="margin: 24px; font-family: system-ui, sans-serif">Loading syscode. If nothing appears, check your connection and reload the page.</p></div>
+    <div id="root"><p data-loading style="margin: 24px; font-family: system-ui, sans-serif">Loading syscode. If nothing appears, check your connection and reload the page.</p></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
