@@ -4,8 +4,6 @@
   --led: #FFC233; --tick: #1B1A22; --white: #FFFFFF;
   /* why: dark outlines for parts on light floors (renovate's light edges) */
   --e-server: #0B6FB8; --e-lb: #7E3FC2; --e-cache: #C2620F; --e-db: #12895A; --e-queue: #B08A00; --e-kafka: #B08A00; --e-consumer: #4D7C0F; --e-globe: #C2338A; --e-laptop: #6F6A80; --k-laptop: #D9D6E4;
-  /* why: the side faces of the learn pictures; the --e-* outlines turn pale in dark mode, a solid's shaded side must not */
-  --side-server: #0B6FB8; --side-lb: #7E3FC2; --side-cache: #C2620F; --side-db: #12895A;
 }
 
 /* why: the backdrop needs its own line because older browsers do not pass page tokens to it */
@@ -27,8 +25,6 @@ html[data-look=light] {
   --s-fail: #86195A; --s-fail-glow: #5A0F3C; --bad-bg: #86195A; --bad-ink: #FFFFFF;
   --stripe: rgba(20,20,24,.045);
   --grid-2d: radial-gradient(#D2D2D8 1px, transparent 1px); --grid-2d-size: 22px 22px;
-  /* why: one soft tint per learn track, all equally light so none outshouts another or the red "Solve it" */
-  --tint-design: #F4EBFD; --tint-aws: #FEEEDF; --tint-azure: #E3F3FE; --tint-gcp: #E0F7EC;
 }
 
 /* why: Dark, red and black; red that is text or a thin line is lightened to stay readable on black */
@@ -45,7 +41,6 @@ html[data-look=dark] {
   --s-fail: #E58AC0; --s-fail-glow: #7A2A58; --bad-bg: #86195A; --bad-ink: #FFFFFF;
   --stripe: rgba(255,255,255,.045);
   --grid-2d: radial-gradient(#2E2E33 1px, transparent 1px); --grid-2d-size: 22px 22px;
-  --tint-design: #2A2036; --tint-aws: #33251A; --tint-azure: #172A38; --tint-gcp: #172E25;
   --e-server: #BDE6FF; --e-lb: #E8D2FF; --e-cache: #FFD7B0; --e-db: #B4F3D6; --e-queue: #FFF0A8; --e-kafka: #FFF0A8; --e-consumer: #E2F9B8; --e-globe: #FFC6E6; --e-laptop: #CFCFCF; --k-laptop: #5C5C5C;
 }
 

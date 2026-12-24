@@ -23,8 +23,6 @@ const ratio = (a, b) => {
 // every text colour on every surface it is written on, plus the two filled buttons
 const PAIRS = [
   ...['ink', 'muted', 'accent-line', 'pass', 'med', 'fail'].flatMap((text) => ['panel', 'page', 'bar'].map((surface) => [text, surface])),
-  // the words of a learn card, on each track's tint
-  ...['ink', 'muted'].flatMap((text) => ['tint-design', 'tint-aws', 'tint-azure', 'tint-gcp'].map((surface) => [text, surface])),
   ['btn-ink', 'btn-bg'],
   ['accent-ink', 'accent'],
 ]

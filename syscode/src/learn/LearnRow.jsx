@@ -1,6 +1,7 @@
 import { Link } from '../Link.jsx'
-import { Picture } from './Picture.jsx'
+import { ART } from './art.js'
 import { TRACKS } from './tracks.js'
+import { useLook } from './useLook.js'
 
 // Why: a browser leaves a half-visible card where it is when Tab reaches it. Keyboard only, so a press on a cut card does not move it from under the pointer
 function reveal({ currentTarget: card }) {
@@ -12,25 +13,26 @@ function reveal({ currentTarget: card }) {
 }
 
 // Why no script for scrolling: a list that overflows already answers to touch, trackpad, shift-wheel and Tab
-export const LearnRow = () => (
-  <section className="learn">
-    {/* a heading only for screen readers: the cards name themselves on screen */}
-    <h2 className="sr">Learn</h2>
-    <ul>
-      {TRACKS.map(({ slug, title, line }) => (
-        <li key={slug}>
-          {/* the whole card is one link, so there is one Tab stop per track */}
-          <Link className={`lcard tint-${slug}`} to={`/learn/${slug}`} onFocus={reveal}>
-            <span className="words">
-              {/* said on the card, so nobody clicks expecting a course */}
-              <em>Coming soon</em>
+export function LearnRow({ tracks = TRACKS, label = 'Learn' }) {
+  const look = useLook()
+  return (
+    <section className="learn" aria-labelledby="learn-h">
+      {/* headed like the topics and the companies, so the page's sections read as one family */}
+      <h2 id="learn-h">{label}</h2>
+      <ul>
+        {tracks.map(({ slug, title }) => (
+          <li key={slug}>
+            {/* the whole card is one link, so there is one Tab stop per track */}
+            <Link className="lcard" to={`/learn/${slug}`} onFocus={reveal}>
               <b>{title}</b>
-              <span>{line}</span>
-            </span>
-            <Picture slug={slug} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  </section>
-)
+              {/* said on the card, so nobody clicks expecting a course */}
+              <span>Coming soon</span>
+              {/* only the current look is downloaded; the size is set so nothing jumps; alt is empty because the title says it */}
+              <img src={ART[slug][look]} width="150" height="124" alt="" draggable="false" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

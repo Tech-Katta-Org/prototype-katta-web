@@ -91,7 +91,14 @@ export function Problems() {
         <h1 className="sr">Problems</h1>
         {daily && <TodayStrip problem={daily} day={today} />}
         <LearnRow />
-        <section className={allTopics ? 'topics all' : 'topics'} aria-label="Topics">
+        <section className={allTopics ? 'topics all' : 'topics'} aria-labelledby="topics-h">
+          {/* the link sits by the heading, so the buttons get the whole line */}
+          <div className="sechead">
+            <h2 id="topics-h">Problems by Concept</h2>
+            <button type="button" className="link" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
+              {allTopics ? 'Collapse' : 'Expand'}
+            </button>
+          </div>
           <div className="chips">
             {topics.map(([topic, count]) => (
               <button key={topic} type="button" className="topicbtn" aria-pressed={filters.topic === topic} onClick={() => update({ topic: filters.topic === topic ? '' : topic })}>
@@ -100,9 +107,6 @@ export function Problems() {
               </button>
             ))}
           </div>
-          <button type="button" className="link" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
-            {allTopics ? 'Collapse' : 'Expand'}
-          </button>
         </section>
 
         <div className="toolbar">

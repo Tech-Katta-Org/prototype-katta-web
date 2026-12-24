@@ -67,7 +67,7 @@ export function App() {
 
   return (
     <>
-      {!bare && <TopBar page={page} />}
+      {!bare && <TopBar page={page} slug={slug} />}
       <SaveWarning />
       {account && <account.Overlays />}
       <main ref={main} className={bare ? 'bare' : 'page'} tabIndex={-1}>

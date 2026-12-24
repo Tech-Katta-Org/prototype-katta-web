@@ -1,34 +1,30 @@
-import { Picture } from '../learn/Picture.jsx'
+import { LearnRow } from '../learn/LearnRow.jsx'
 import { TRACKS, trackOf } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
+import { Hero } from '../problems/TodayStrip.jsx'
+import { Icon } from '../shell/icons.jsx'
 
 // Why so bare: it must be honest that nothing is here yet, so it takes no e-mail and names no date
 export function Learn({ slug }) {
   // the router lets only listed slugs through, so the track is always there
-  const { title, about } = trackOf(slug)
+  const { title, about, drawing } = trackOf(slug)
   return (
     <div className="coming">
-      {/* the card's tint again, so the visitor sees they landed on what they pressed */}
-      <div className={`stand tint-${slug}`}>
-        <Picture slug={slug} />
-      </div>
-      <h1>{title}</h1>
-      <p>
-        <strong>Coming soon.</strong> {about}
-      </p>
-      {/* the way back to what works today */}
-      <Link className="btn primary" to="/">
-        Practise problems
-      </Link>
-      <ul aria-label="Other tracks">
-        {TRACKS.filter((track) => track.slug !== slug).map((track) => (
-          <li key={track.slug}>
-            <Link className="link" to={`/learn/${track.slug}`}>
-              {track.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {/* today's black stage with this track's parts, so the page is plainly the same site */}
+      <section className="today" aria-labelledby="coming-h">
+        <div className="pitch">
+          <p className="eyebrow">Coming soon</p>
+          <h1 id="coming-h">{title}</h1>
+          <p className="what">{about}</p>
+          {/* the way back to what works today */}
+          <Link className="btn solve" to="/">
+            <Icon name="play" />
+            Practise problems
+          </Link>
+        </div>
+        <Hero doc={drawing} />
+      </section>
+      <LearnRow tracks={TRACKS.filter((track) => track.slug !== slug)} label="Other tracks" />
     </div>
   )
 }

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { account } from '../account.js'
+import { TRACKS } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import { followSystem, toggleLook } from '../look.js'
 import { Icon, Mark } from './icons.jsx'
+import { LearnMenu } from './LearnMenu.jsx'
 import { UserMenu } from './UserMenu.jsx'
 
 // the two places of the site; a problem belongs to Problems
@@ -39,7 +41,7 @@ function Streak() {
 }
 
 // Why: every page shares one bar, so the visitor always has the same way around
-export function TopBar({ page }) {
+export function TopBar({ page, slug }) {
   return (
     <header className="top">
       <div className="inner">
@@ -53,6 +55,13 @@ export function TopBar({ page }) {
               {label}
             </Link>
           ))}
+          {/* shown where the bar has room for all four; else the menu after them is (style.css decides) */}
+          {TRACKS.map((track) => (
+            <Link key={track.slug} className="learnwide" to={`/learn/${track.slug}`} aria-current={page === 'learn' && slug === track.slug ? 'page' : undefined}>
+              {track.title}
+            </Link>
+          ))}
+          <LearnMenu page={page} slug={slug} />
         </nav>
         <div className="grow" />
         <Streak />
