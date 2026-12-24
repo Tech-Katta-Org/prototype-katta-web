@@ -14,6 +14,9 @@ export function Flat({ editor, state, words, fit }) {
   const [view, setView] = useState(null)
   const press = useRef(null)
   const presses = useRef(0)
+  // whether the reader has moved the view, and the Fit press last obeyed
+  const moved = useRef(false)
+  const lastFit = useRef(fit)
   const { doc, selected } = state
   const describe = useMemo(() => describer(doc, words), [doc, words])
 
@@ -23,9 +26,12 @@ export function Flat({ editor, state, words, fit }) {
     sized.observe(el)
     return () => sized.disconnect()
   }, [])
-  // framed when first measured and on Fit, never after an edit, which would move the picture under the hand
+  // framed when first measured, on Fit and on a resize of an untouched view; never after an edit or over the reader's own view
   useEffect(() => {
-    if (size) setView(fitView(editor.getState().doc, size))
+    if (!size || (moved.current && lastFit.current === fit)) return
+    moved.current = false
+    lastFit.current = fit
+    setView(fitView(editor.getState().doc, size))
   }, [size, fit])
 
   const shown = view ?? DEFAULT_VIEW
@@ -42,6 +48,7 @@ export function Flat({ editor, state, words, fit }) {
     const wheel = (e) => {
       e.preventDefault()
       const [x, y] = at(e)
+      moved.current = true
       setView((v) => v && zoomAt(v, { w: el.clientWidth, h: el.clientHeight }, x, y, Math.exp(e.deltaY * 0.0012)))
     }
     el.addEventListener('wheel', wheel, { passive: false })
@@ -49,27 +56,34 @@ export function Flat({ editor, state, words, fit }) {
   }, [])
 
   const down = (e) => {
+    // Why one pointer and the main button: a second finger or a right click must not drag what the first one holds
+    if (e.button !== 0 || press.current) return
     const id = e.target.closest('[data-part]')?.dataset.part ?? null
     svg.current.setPointerCapture(e.pointerId)
     editor.select(id)
     const [x, y] = at(e)
     const node = id && doc.nodes.find((n) => n.id === id)
     const [wx, wz] = toWorld(shown, box, x, y)
-    press.current = node ? { id, dx: node.pos[0] - wx, dz: node.pos[2] - wz, key: `drag:2d:${++presses.current}` } : { x, y }
+    const pointer = e.pointerId
+    press.current = node ? { pointer, id, dx: node.pos[0] - wx, dz: node.pos[2] - wz, key: `drag:2d:${++presses.current}` } : { pointer, x, y }
   }
   const move = (e) => {
     const p = press.current
-    if (!p) return
+    if (p?.pointer !== e.pointerId) return
+    // the button was let go where this page could not see it
+    if (!e.buttons) return up(e)
     const [x, y] = at(e)
     if (p.id) {
       const [wx, wz] = toWorld(shown, box, x, y)
       moveTo(editor, p.id, wx + p.dx, wz + p.dz, p.key)
     } else {
+      moved.current = true
       setView(panBy(shown, x - p.x, y - p.y))
-      press.current = { x, y }
+      press.current = { ...p, x, y }
     }
   }
-  const up = () => {
+  const up = (e) => {
+    if (press.current?.pointer !== e.pointerId) return
     press.current = null
     editor.seal()
   }

@@ -69,3 +69,10 @@ test('every correct design survives design -> drawing -> judge input', () => {
   }
   assert.ok(count > 100, `${count} designs`)
 })
+
+// Why: the judge calls a stream's partitions "shards", which would confuse the reader
+test('a label uses the word of the setting', async () => {
+  const { describer } = await import('../src/canvas/describe.js')
+  const node = { id: 'n1', component: 'event-stream', pos: [0, 0, 0] }
+  assert.equal(describer({ v: 1, nodes: [node], groups: [], edges: [] }, { catalog })(node).sizes, '6 partitions')
+})

@@ -15,7 +15,8 @@ const SIZE_WORDS = {
 function sizesText(node, catalog) {
   const words = Object.entries(SIZE_PROPS[catalog.blockOf(node.component)] ?? {}).map(([prop, size]) => {
     const value = node.props?.[prop] ?? catalog.propsOf(node.component).find((p) => p.key === prop)?.default
-    return SIZE_WORDS[size]?.(value)
+    // the setting's own word first: the judge calls a stream's partitions shards, the reader does not
+    return (SIZE_WORDS[prop] ?? SIZE_WORDS[size])?.(value)
   })
   return words.filter(Boolean).join(', ')
 }
