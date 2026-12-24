@@ -133,7 +133,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     redraw()
   }
 
-  // Why read from the host: a section may override the page's colours, as the black strip does
+  // Why read from the host: a section may override the page's colours, as the banner does
   function relook() {
     const css = getComputedStyle(host)
     T = (name) => css.getPropertyValue(`--${name}`).trim()
