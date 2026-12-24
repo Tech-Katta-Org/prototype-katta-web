@@ -498,7 +498,8 @@ p.warn {
   overflow: hidden;
   background: var(--stage, var(--chip));
   color: var(--stage-ink);
-  border: 1px solid var(--stage-line, var(--line));
+  /* why: the owner's mark of a banner, in both looks; the token is the red that reads as a thin line on each */
+  border: 2px dashed var(--accent-line);
   border-radius: var(--r);
 }
 
