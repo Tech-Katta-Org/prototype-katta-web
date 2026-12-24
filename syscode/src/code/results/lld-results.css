@@ -1,0 +1,79 @@
+/* why: only what HLD's results.css has no rule for; verdict, stages and rows are its own, so the two modes look like one product */
+
+/* why: positioned, so the hidden status words do not stretch the page */
+.lld .scroll { position: relative }
+/* why: a grid column would otherwise grow with a long line of code and scroll the whole panel sideways */
+.lld .result, .lld .result > *, .lld .checks, .lld .checks > li, .lld .detail { min-width: 0; grid-template-columns: minmax(0, 1fr) }
+/* why: the panel must look the same wherever it is mounted, not only inside the workspace's own list reset */
+.lld ul, .lld ol { list-style: none; padding: 0 }
+.lld h3 { font-size: 12px; color: var(--muted); margin: 8px 0 4px }
+.lld code, .lld .code, .lld textarea { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: 12px }
+/* why: long lines scroll inside their own block, never the page */
+.lld .code { margin: 4px 0 0; padding: 8px 12px; max-height: 200px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); white-space: pre; overflow-wrap: normal }
+
+.lld .verdict > .ic { width: 20px; height: 20px; stroke-width: 2.5 }
+.lld .verdict.ok > .ic { color: var(--pass) }
+.lld .verdict.bad > .ic { color: var(--fail) }
+
+/* why: HLD indents each paragraph of an opened row; here the block is indented once, under the title */
+.lld .checks .detail { display: grid; gap: 4px; margin: 4px 0 4px 26px }
+.lld .checks .detail p, .lld .checks details .link { margin: 0 }
+/* why: on a narrow panel the word "Details" broke in two, and the test's sentence read as part of its bold title */
+.lld .checks .row b { min-width: 0 }
+.lld .checks .row b .quiet { font-weight: 400 }
+.lld .checks summary::after { white-space: nowrap; padding-left: 4px }
+.lld .checks .detail .steps summary { font-size: 12px; color: var(--muted); min-height: 24px }
+.lld .checks .detail .steps summary::after { content: none }
+.lld .steps ol { display: grid; gap: 8px; margin: 4px 0; padding-left: 16px; list-style: decimal }
+.lld .steps li > * { display: block }
+.lld .compare { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0 }
+.lld .compare .pair { display: contents }
+.lld .compare dt { color: var(--muted) }
+.lld .compare dd { margin: 0 }
+.lld .err { color: var(--fail) }
+.lld .cause { display: grid; gap: 4px }
+
+/* why: a line of the reader's code is pressed, so it needs a finger's height */
+.lld button.where { min-height: 24px; text-align: left; font-weight: 600 }
+.lld .where { margin-right: 8px }
+.lld .errs { display: grid; gap: 4px }
+.lld .errs li { display: flex; gap: 8px; padding: 4px 12px; border-radius: var(--r); background: var(--fail-soft) }
+.lld .errs li > .ic { margin-top: 4px; color: var(--fail) }
+.lld .errs li > span { min-width: 0 }
+
+.lld .loading, .lld .running { display: grid; justify-items: start; gap: 8px }
+.lld .loading p, .lld .running p { margin: 0 }
+.lld .meter { width: min(320px, 100%); height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden }
+.lld .meter i { display: block; height: 100%; background: var(--btn-bg); transition: width .2s linear }
+@media (prefers-reduced-motion: reduce) { .lld .meter i { transition: none } }
+.lld .quietbtn { box-shadow: inset 0 0 0 1px var(--line) }
+/* why: stopped is the reader's own choice, so it is not dressed as a failure */
+.lld .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 12px; border-radius: var(--r); background: var(--bar) }
+.lld .note p, .lld .failure p { margin: 0 }
+.lld .failure .why { flex-basis: 100% }
+
+/* why: two columns by the panel's own width, not the window's: the panel is narrow beside the statement even on a wide screen */
+.lld .send { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; gap: 16px }
+.lld .send form { display: grid; align-content: start; gap: 8px; min-width: 0 }
+.lld .send label { display: grid; gap: 4px; font-size: 12px; color: var(--muted) }
+.lld .send select, .lld .send textarea { width: 100%; min-width: 0; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
+.lld .send select { height: var(--ctl); padding: 0 8px; font: inherit; font-size: 13px }
+.lld .send textarea { resize: vertical; padding: 8px 12px; line-height: 1.5 }
+.lld .send .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.lld .send .small { font-size: 12px; margin: 0 }
+.lld .answers { min-width: 0 }
+.lld .answers ul { display: grid; gap: 4px }
+.lld .answers > ul > li { min-width: 0; padding: 4px 12px; border-radius: var(--r); background: var(--bar) }
+.lld .answers summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 24px; cursor: pointer }
+.lld .answers .detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 4px 0 }
+.lld .answers .detail p { margin: 0 }
+.lld .status { display: inline-flex; align-items: center; gap: 4px; font-weight: 700 }
+.lld .status.ok, .lld .match { color: var(--pass) }
+.lld .status.warn, .lld .status.bad { color: var(--fail) }
+.lld .match { display: flex; align-items: center; gap: 4px }
+.lld .mismatch { color: var(--med) }
+.lld .hops { display: grid; gap: 2px; padding: 0 }
+.lld .hops li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0 }
+.lld .hops li.failed, .lld .hops em { color: var(--fail) }
+.lld .hops em { font-style: normal; font-weight: 600 }
+.lld .hops pre { flex-basis: 100%; max-height: 120px }
