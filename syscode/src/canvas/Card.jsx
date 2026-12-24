@@ -63,8 +63,8 @@ export function servesOf(doc, node, endpoints) {
 function PartCard({ editor, doc, node, words, problem }) {
   const part = catalog.byId.get(node.component)
   const block = catalog.blockOf(node.component)
-  // a service's words arrive when its card first opens
-  const details = useDetails(Boolean(part?.provider))
+  // a service's words arrive when its card first opens; its id, not a yes, so that picking another service tries a failed load again
+  const details = useDetails(part?.provider ? part.id : '')
   const { callers, endpoints } = words
   const fields = sizeFields(node, problem.caps)
   const rate = unitLine(block, problem.unitRates?.[block])
