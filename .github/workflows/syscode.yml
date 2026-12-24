@@ -9,6 +9,8 @@ on:
       - 'frontend/src/canvas/**'
       - 'frontend/src/judge2/hld/**'
       - 'frontend/src/problem/caps.js'
+      - 'frontend/src/judge2/sizes.js'
+      - 'frontend/src/scale.js'
       - '.github/workflows/deploy-syscode.yml'
       - '.github/workflows/syscode.yml'
 

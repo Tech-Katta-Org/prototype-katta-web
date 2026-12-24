@@ -17,6 +17,16 @@ export function makeFloor(scene) {
   grid.position.y = 0.004
   scene.add(ground, grid)
 
+  // Why: the floor follows the drawing, and widens for one that is larger than itself
+  const cover = (x, z, span) => {
+    const k = Math.max(1, Math.ceil(span / 80))
+    for (const o of [ground, grid]) {
+      o.position.x = Math.round(x)
+      o.position.z = Math.round(z)
+    }
+    ground.scale.set(k, k, 1)
+    grid.scale.set(k, 1, k)
+  }
   // Why: the look's tokens decide shadow and grid strength
   const paint = (T) => {
     shadow.opacity = Number(T('s-shadow'))
@@ -29,5 +39,5 @@ export function makeFloor(scene) {
     lines.dispose()
     ink.dispose()
   }
-  return { paint, dispose }
+  return { paint, cover, dispose }
 }

@@ -4,9 +4,11 @@ import { Icon } from '../shell/icons.jsx'
 import { Drawing } from './Drawing.jsx'
 
 // Why one fixed drawing: a picture of the day's own design would give the answer away
+const part = (id, component, x, z) => ({ id, component, pos: [x, 0, z] })
 const NEUTRAL = {
-  parts: { a: { kind: 'client', x: -4.5, z: 2 }, b: { kind: 'server', x: 0, z: 0 }, c: { kind: 'sql', x: 4.5, z: 0 } },
-  arrows: [['a', 'b'], ['b', 'c']],
+  nodes: [part('a', 'client', -8, 3), part('b', 'server', 0, 0), part('c', 'sql-database', 8, 0)],
+  groups: [],
+  edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
 }
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
@@ -26,7 +28,7 @@ function Hero() {
     import('../scene/view.js')
       .then(({ createScene }) => {
         if (gone) return
-        view = createScene(host.current, { spin: true, onLost: lost })
+        view = createScene(host.current, { spin: true, labels: false, onLost: lost })
         if (!view) return
         view.setDoc(NEUTRAL)
         setLive(true)

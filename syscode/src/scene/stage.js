@@ -4,9 +4,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 // Why null: without WebGL the page keeps its line drawing
 export function makeStage(canvas, { pixelRatio, shadowSize }) {
+  // Why asked first: three logs an error of its own when there is no WebGL, and a missing feature is not an error
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
+  if (!context) return null
   let renderer
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+    renderer = new THREE.WebGLRenderer({ canvas, context })
   } catch {
     return null
   }
@@ -25,8 +28,8 @@ export function makeStage(canvas, { pixelRatio, shadowSize }) {
   const sun = new THREE.DirectionalLight()
   sun.castShadow = true
   sun.shadow.mapSize.set(shadowSize, shadowSize)
-  // wide enough for the largest drawing the canvas allows
-  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 70 })
+  // Why on request: shadows change only when a part does, not while dots move
+  renderer.shadowMap.autoUpdate = false
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.03
   sun.shadow.radius = 5
@@ -48,6 +51,16 @@ export function makeStage(canvas, { pixelRatio, shadowSize }) {
     sun.color.set(T('s-sky'))
     sun.intensity = Number(T('s-sun'))
   }
+  // Why sized to the drawing: a fixed shadow box cuts off the shadows of a large one
+  const shadows = (x, z, span) => {
+    const half = Math.max(20, span / 2 + 6)
+    sun.target.position.set(x, 0, z)
+    sun.target.updateMatrixWorld()
+    sun.position.set(x - 0.44 * half, half, z + 0.56 * half)
+    Object.assign(sun.shadow.camera, { left: -half * 1.4, right: half * 1.4, top: half * 1.4, bottom: -half * 1.4, near: 0.5, far: half * 4 })
+    sun.shadow.camera.updateProjectionMatrix()
+    renderer.shadowMap.needsUpdate = true
+  }
   // Why forceContextLoss: browsers cap how many 3D contexts live at once, so leaving a page must give this one back
   const dispose = () => {
     environment.dispose()
@@ -55,5 +68,5 @@ export function makeStage(canvas, { pixelRatio, shadowSize }) {
     renderer.dispose()
     renderer.forceContextLoss()
   }
-  return { renderer, scene, sun, light, dispose }
+  return { renderer, scene, light, shadows, dispose }
 }

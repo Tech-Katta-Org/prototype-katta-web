@@ -81,6 +81,26 @@ export async function setMark(slug, on) {
   return next
 }
 
+// Why checked: storage is untrusted; anything that is not a saved drawing reads as "nothing saved yet"
+const workspace = (slug) => {
+  const stored = read(`design.${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version > 0, null)
+  return stored ? { doc: stored.doc ?? null, version: stored.version, updatedAt: isTime(stored.updatedAt) ? stored.updatedAt : null } : { doc: null, version: 0, updatedAt: null }
+}
+
+export async function getWorkspace(slug) {
+  return workspace(slug)
+}
+
+// Why no await inside: the page saves while it is being left, so the write must happen in the same tick as the call
+export async function saveCanvas(slug, canvas, version) {
+  const current = workspace(slug)
+  // Why the newer copy travels with the refusal: the page offers "load it" or "keep mine" without another read, as with the API
+  if (version !== current.version) throw new BackendError({ status: 409, error: 'This drawing was changed in another tab.', body: current })
+  const next = { doc: canvas, version: version + 1, updatedAt: new Date().toISOString() }
+  if (!write(`design.${slug}`, next)) throw new BackendError({ status: 507, error: 'Your browser is not saving drawings.' })
+  return next
+}
+
 // Why: another tab changed storage; key null means it was cleared
 export function subscribe(callback) {
   const changed = (event) => {
