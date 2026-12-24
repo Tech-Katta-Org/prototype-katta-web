@@ -3,7 +3,7 @@
 // kept as "Old files". Nothing is ever converted here, and a file is
 // deleted only when the reader asks for it (deleteFile). The stored names are paths.js's.
 import { byteSize, FILE_LIMITS } from '../../problem/files.js'
-import { displayName, nodeKey, parsePath } from './paths.js'
+import { displayName, isOwnFile, nodeKey, ownPath, parsePath } from './paths.js'
 import { startingFile, untouched } from './notes.js'
 import { innerName, templateOf } from './templates.js'
 import { BLOCKS, CALLS, SOCKETS } from './kinds.js'
@@ -11,20 +11,32 @@ import { BLOCKS, CALLS, SOCKETS } from './kinds.js'
 // The kinds that have a file (kinds.js holds them, as the API adds to them)
 export { BLOCKS }
 
-// Names a part's file may not have. Its name is a Python module name and, in the files of the parts that call it, a variable; the starting text must build
-const RESERVED = new Set([
-  // the front door, and the modules the judge lets code import (a file of that name would hide the module)
-  'main', 'katta', 'abc', 'base64', 'bisect', 'collections', 'copy', 'dataclasses', 'datetime', 'decimal', 'enum', 'functools', 'hashlib', 'heapq', 'hmac',
+// Every module the judge lets code import, by its first name (api sandbox/imports.py, rules.py CLOUD_MODULES and `logging` from astcheck.py): a file of
+// that name would hide the module. A unit test holds this list to the API's. Exported for that test
+export const JUDGE_MODULES = new Set([
+  'katta', 'abc', 'base64', 'bisect', 'collections', 'copy', 'dataclasses', 'datetime', 'decimal', 'enum', 'functools', 'hashlib', 'heapq', 'hmac',
   'itertools', 'json', 'logging', 'math', 'operator', 'random', 're', 'secrets', 'string', 'time', 'typing', 'urllib', 'uuid',
+])
+
+// Why apart: Python cannot import a module named after one of its own words
+const PYTHON_WORDS = new Set([
+  'and', 'as', 'assert', 'async', 'await', 'break', 'case', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from',
+  'global', 'if', 'import', 'in', 'is', 'lambda', 'match', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'type', 'while', 'with', 'yield',
+])
+
+// Why only for a part's name: it is also a variable in the files that call it. These make good names for a reader's own file
+const PART_ONLY = [
   // the clients of katta, and the names the starting text itself defines
   'sql', 'redis', 'kv', 'docs', 'cql', 'blob', 'search', 'queue', 'topic', 'stream', 'http', 'httpx', 'client', 'router', 'handler', 'on_message', 'body',
   // the modules of the cloud libraries' code that a variable must not hide (`from katta.azure import functions as func`)
   'func', 'functions', 'exceptions',
-  // Python's words, the types the starting text writes, and the words YAML reads as something else
-  'and', 'as', 'assert', 'async', 'await', 'break', 'case', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'false', 'finally', 'for', 'from',
-  'global', 'if', 'import', 'in', 'is', 'lambda', 'match', 'none', 'nonlocal', 'not', 'null', 'or', 'pass', 'raise', 'return', 'true', 'try', 'type',
-  'while', 'with', 'yield', 'str', 'int', 'float', 'bool', 'dict', 'list',
-])
+  // the types the starting text writes, and the words YAML reads as something else
+  'false', 'none', 'null', 'true', 'str', 'int', 'float', 'bool', 'dict', 'list',
+]
+
+// Names a part's file may not have. Its name is a Python module name and, in the files of the parts that call it, a variable; the starting text must build.
+// `main` is the front door's
+const RESERVED = new Set(['main', ...JUDGE_MODULES, ...PYTHON_WORDS, ...PART_ONLY])
 
 // "Links DB!" -> "links_db": lower case ASCII words joined by `_`, starting with a letter, unique among `taken`.
 // Why unique without `_` too: some services allow no `_` in a name, so "links_2" and "links2" would be one table
@@ -72,12 +84,15 @@ export const planFiles = (doc, blockOf, files, outsideFile) => {
   }
   const unused = []
   const old = []
+  const own = []
   for (const path of paths) {
     if (used.has(path)) continue
-    if (parsePath(path)) unused.push(path)
+    // Why first: a reader's own file belongs to no part and is judged all the same, so it is never "unused"
+    if (isOwnFile(path)) own.push(path)
+    else if (parsePath(path)) unused.push(path)
     else old.push(path)
   }
-  return { parts, skipped, unused, old }
+  return { parts, skipped, unused, old, own }
 }
 
 // What a new file starts from needs to know: the parts this one has arrows to and from (with what a call names inside each), and the endpoints it serves
@@ -125,8 +140,10 @@ const noteGraph = (parts, drawing, problem, texts) => {
 // the untouched files again
 export const shapeKeyOf = (parts, drawing, problem, notes, texts) => (notes ? notes(noteGraph(parts, drawing, problem, texts)).shape : '')
 
-// Why one rule: main.py, unused and old files, and a file the problem supplies must never take the reader's typing or a reset
-export const readOnlyFile = (part) => !part || Boolean(part.fixed)
+// Why one rule: main.py, unused and old files, and a file the problem supplies must never take the reader's typing or a reset. A reader's own file
+// has no part and is theirs to type in. Why String: the plan's parts are also mapped through this, which passes an index as `path`
+// (none means a part's file)
+export const readOnlyFile = (part, path = '') => !isOwnFile(String(path)) && (!part || Boolean(part.fixed))
 
 // Every part's starting text from the drawing as it is now: its note (`notes` is the API's drawingNotes; none without it) and its starting code. Built once
 // for a whole drawing: { textOf(nodeId), noteOf(nodeId), bodyOf(nodeId) }. `texts` are the workspace's files, which decide each cloud part's shape.
@@ -154,7 +171,8 @@ export const ensureFiles = (files, doc, blockOf, drawing, problem, notes, outsid
   // Why over a saved draft: an older save may hold the reader's own version, which the judge ignores, so the screen must not show it
   const replaced = plan.parts.filter((p) => p.path && p.fixed && files.files[p.path] !== p.fixed)
   if (!missing.length && !replaced.length) return files
-  const taken = new Set(plan.parts.map((p) => p.stem).filter(Boolean))
+  // Why own files too: a part made now must not take the module name of a helper the reader already wrote
+  const taken = new Set([...plan.parts.map((p) => p.stem).filter(Boolean), ...plan.own.map((path) => parsePath(path).stem)])
   for (const part of missing) {
     part.stem = stemFor(part.node.label, part.block, taken)
     taken.add(part.stem)
@@ -266,6 +284,14 @@ export const judgeInput = (plan, drawing, files) => {
     out[part.name] = part.fixed ?? files.files[part.path]
     paths[part.name] = part.path
   }
+  // Why in the files but not in the canvas or names: a part's code imports them, and no part is judged as one
+  for (const path of plan.own) {
+    const name = displayName(path)
+    // a part's file of the same name wins: it is what the canvas says runs
+    if (name in out) continue
+    out[name] = files.files[path]
+    paths[name] = path
+  }
   const arrows = drawn.filter((a) => idOf.has(a.from) && idOf.has(a.to)).map((a) => ({ from: idOf.get(a.from), to: idOf.get(a.to) }))
   return { canvas: { parts, arrows }, files: out, paths, names }
 }
@@ -280,10 +306,10 @@ export const sizeLine = (drawing, nodeId) => {
 }
 
 // The first of the server's limits the workspace breaks, in words, or null. Why shown on this screen: a save the server refuses would lose the code silently.
-// The advice names only what frees room: unused and old files are saved too, and the reader can delete them
+// The advice names only what frees room: own, unused and old files are saved too, and the reader can delete them
 export const saveProblem = (files) => {
   const paths = Object.keys(files.files)
-  if (paths.length > FILE_LIMITS.files) return `Too many files to save (${paths.length} of ${FILE_LIMITS.files}). Delete files under Unused files or Old files.`
+  if (paths.length > FILE_LIMITS.files) return `Too many files to save (${paths.length} of ${FILE_LIMITS.files}). Delete files under Your files, Unused files or Old files.`
   const big = paths.find((p) => byteSize(files.files[p]) > FILE_LIMITS.fileBytes)
   return big ? `${displayName(big)} is over ${FILE_LIMITS.fileBytes / 1024} KB and will not save.` : null
 }
@@ -294,12 +320,48 @@ export const submitProblem = (input) => callerProblem(input.canvas) || saveProbl
 // Why these words: deleting cannot be undone, so the question says so before it happens
 export const deleteQuestion = (name) => `Delete ${name}? The code is gone for good.`
 
-// The workspace without one unused or old file. Why the note goes with the last file of a part that left the drawing: its id may then be given to a
+// The workspace without one own, unused or old file. Why the note goes with the last file of a part that left the drawing: its id may then be given to a
 // new part (paths.js codeIds), which must not inherit anything
 export const deleteFile = (files, path, doc) => {
   const { [path]: gone, ...rest } = files.files
-  const key = parsePath(path)?.key
+  const key = isOwnFile(path) ? null : parsePath(path)?.key
   const kept = !key || Object.keys(rest).some((p) => parsePath(p)?.key === key) || doc.nodes.some((n) => nodeKey(n.id) === key)
   const notes = kept ? files.notes : Object.fromEntries(Object.entries(files.notes || {}).filter(([id]) => nodeKey(id) !== key))
   return { ...files, files: rest, notes }
+}
+
+// What the reader typed as a file's name, as a module name. Why both forms: people write `booking_domain` and `booking_domain.py` alike
+export const ownStem = (name) => name.trim().replace(/\.py$/, '')
+
+// Why 41: the path rule (paths.js, the API's LLD_PATH_REGEX) keeps no longer stem, so the file would be dropped from the save
+const OWN_STEM_MAX = 41
+
+// Why the reader is not saved from a bad name by changing it: they type it again in an import, so it must be the name they chose.
+// The sentence that says why `name` cannot be a new own file, or the new name of the file at `except`; null when it can
+export const ownNameProblem = (name, plan, files, except = null) => {
+  const stem = ownStem(name)
+  // Why first: at the limit no name would do
+  if (!except && Object.keys(files.files).length >= FILE_LIMITS.files) return `Too many files to save (${FILE_LIMITS.files} of ${FILE_LIMITS.files}). Delete files under Your files, Unused files or Old files.`
+  if (!stem) return 'Give the file a name.'
+  if (!/^[a-z][a-z0-9_]*$/.test(stem)) return 'Use lower case letters, digits and _, starting with a letter, such as booking_domain.'
+  if (stem.length > OWN_STEM_MAX) return `Keep the name to ${OWN_STEM_MAX} characters at most.`
+  if (stem === 'main') return 'main.py is the front door, made from your drawing. Choose another name.'
+  if (PYTHON_WORDS.has(stem)) return `"${stem}" is a word of Python. Choose another name.`
+  if (JUDGE_MODULES.has(stem)) return `"${stem}" is a module your code can import, and your file would hide it. Choose another name.`
+  // Why unused parts' files too: undo brings such a part back, and its file must not share a name with this one
+  const taken = [...plan.parts.map((p) => p.stem), ...plan.unused.map((path) => parsePath(path).stem)]
+  if (taken.includes(stem)) return `A part's file is already called ${stem}. Choose another name.`
+  return ownPath(stem) !== except && Object.hasOwn(files.files, ownPath(stem)) ? `You already have ${stem}.py.` : null
+}
+
+// Why a first line and not an empty file: it shows the one step that is easy to miss, the import in the part's file
+export const ownStartText = (stem) => `# Import this in a part's file, for example: from ${stem} import ${stem.split('_').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('')}\n`
+
+// The workspace with a new own file
+export const addOwnFile = (files, stem) => ({ ...files, files: { ...files.files, [ownPath(stem)]: ownStartText(stem) } })
+
+// The workspace with an own file under another name. Why the text is left as it is, imports too: rewriting the reader's code could change what it means
+export const renameOwnFile = (files, path, stem) => {
+  const { [path]: text, ...rest } = files.files
+  return text === undefined ? files : { ...files, files: { ...rest, [ownPath(stem)]: text } }
 }

@@ -6,6 +6,9 @@
 
 const PART_FILE = /^lld\/([a-z0-9]{1,14})\/([a-z][a-z0-9_]{0,40})\.(py|yaml|sql|cql)$/
 
+// Where the reader's own files live: helper modules that belong to no part. It fits the path rule above, so the server saves them like any other
+export const OWN_DIR = 'lld/own/'
+
 // A short stable hash (cyrb53) as base 36. Why here: node ids the folder name cannot hold, and the remembered "HLD passed" drawings (gate.js)
 export const hashText = (text) => {
   let a = 0xdeadbeef
@@ -20,8 +23,9 @@ export const hashText = (text) => {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 
-// The folder name that stands for a canvas node. Why a hash for the rest: the server's folder names are short lower case letters and digits
-export const nodeKey = (id) => (/^[a-z0-9]{1,14}$/.test(id) ? id : `h${hashText(String(id))}`)
+// The folder name that stands for a canvas node. Why a hash for the rest: the server's folder names are short lower case letters and digits. Why `own` is
+// hashed too: a part with that id would otherwise take the reader's own files as its file
+export const nodeKey = (id) => (/^[a-z0-9]{1,14}$/.test(id) && `lld/${id}/` !== OWN_DIR ? id : `h${hashText(String(id))}`)
 
 // What a stored path says, or null for a path that is not one of this screen's (an old judge's file)
 export const parsePath = (path) => {
@@ -29,8 +33,14 @@ export const parsePath = (path) => {
   return m ? { key: m[1], stem: m[2], ext: m[3], name: `${m[2]}.${m[3]}` } : null
 }
 
+// Whether a path is one of the reader's own files. Why only .py: these are modules a part's code imports
+export const isOwnFile = (path) => path.startsWith(OWN_DIR) && parsePath(path)?.ext === 'py'
+
+// The stored path of the reader's own file of that module name
+export const ownPath = (stem) => `${OWN_DIR}${stem}.py`
+
 // The name a reader sees for a stored path: `links_db.sql` for a part's file, the path itself for an old file
 export const displayName = (path) => parsePath(path)?.name ?? path
 
-// The node ids that have saved code, on the canvas or not: what keepIds is given
-export const codeIds = (files) => new Set(Object.keys(files.files).map((path) => parsePath(path)?.key).filter(Boolean))
+// The node ids that have saved code, on the canvas or not: what keepIds is given. Why own files are left out: their folder is no node's
+export const codeIds = (files) => new Set(Object.keys(files.files).filter((path) => !isOwnFile(path)).map((path) => parsePath(path)?.key).filter(Boolean))

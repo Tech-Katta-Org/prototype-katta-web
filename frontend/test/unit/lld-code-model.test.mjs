@@ -4,10 +4,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { filesFingerprint, LLD_PATH_REGEX, normaliseFiles } from '../../src/problem/files.js'
 import { planLoad } from '../../src/autosave.js'
-import { deleteFile, deleteQuestion, ensureFiles, followDrawing, judgeInput, planFiles, readOnlyFile, saveProblem, sizeLine, startingTexts, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
+import { addOwnFile, deleteFile, deleteQuestion, ensureFiles, JUDGE_MODULES, ownNameProblem, renameOwnFile, followDrawing, judgeInput, planFiles, readOnlyFile, saveProblem, sizeLine, startingTexts, stemFor, submitProblem } from '../../src/judge2/lld/model.js'
 import { startingFile } from '../../src/judge2/lld/notes.js'
 import { fromProblemLine, headerOf, limitLine } from '../../src/judge2/lld/header.js'
-import { codeIds, displayName } from '../../src/judge2/lld/paths.js'
+import { codeIds, displayName, nodeKey, ownPath } from '../../src/judge2/lld/paths.js'
+import { isStale, printOf, sentOf } from '../../src/judge2/lld/sent.js'
+import { API_DIR, skipNoApi } from '../helpers.mjs'
 import { addNode, keepIds } from '../../src/canvas/doc.js'
 import * as hist from '../../src/canvas/history.js'
 import { MAIN, mainAnswer, mainFailure, wantsMain } from '../../src/judge2/lld/mainpy.js'
@@ -166,7 +168,7 @@ test('a file over the server\'s size limit is named before a save drops it', () 
 test('files that are not sent do not block Submit, and the advice for too many files is to delete some', () => {
   const extra = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`old_${i}.py`, 'x']))
   const files = { language: 'python', files: { ...extra, 'huge.py': 'x'.repeat(21 * 1024) }, notes: {} }
-  assert.match(saveProblem(files), /Delete files under Unused files or Old files/)
+  assert.match(saveProblem(files), /Delete files under Your files, Unused files or Old files/)
   const input = { canvas: { parts: [], arrows: [] }, files: { 'link_server.py': 'x' } }
   assert.equal(submitProblem(input), null)
   assert.match(submitProblem({ ...input, files: { 'link_server.py': 'x'.repeat(21 * 1024) } }), /link_server\.py is over/)
@@ -343,4 +345,99 @@ test('the settings strip leaves the rate of the problem\'s service to its file',
   const strip = (p) => headerOf({ part: p, plan, doc, drawing: outDrawing, catalog }).other
   assert.deepEqual(strip(plan.parts[1]), ['Rate limit: set by the problem, see the file'])
   assert.match(strip({ ...plan.parts[1], fixed: undefined })[0], /: none /)
+})
+
+// ---- the reader's own files (helper modules of no part) ----
+
+const withOwn = () => addOwnFile(made(), 'booking_domain')
+
+// Why: the file must be saved by the server as it is, listed apart, and never offered as "unused"
+test('an own file is stored under a path the server accepts and listed as the reader\'s own', () => {
+  const files = withOwn()
+  assert.match(ownPath('booking_domain'), LLD_PATH_REGEX)
+  assert.deepEqual(normaliseFiles(files).files, files.files)
+  const plan = planFiles(doc, blockOf, files)
+  assert.deepEqual(plan.own, ['lld/own/booking_domain.py'])
+  assert.deepEqual(plan.unused, [])
+  assert.equal(files.files['lld/own/booking_domain.py'], '# Import this in a part\'s file, for example: from booking_domain import BookingDomain\n')
+  assert.equal(readOnlyFile(undefined, 'lld/own/booking_domain.py'), false)
+  assert.equal(readOnlyFile(undefined, 'lld/n9/gone.py'), true)
+  // the folder is no node's: a node of that id is hashed away from it, and it reserves no id
+  assert.notEqual(nodeKey('own'), 'own')
+  assert.deepEqual([...codeIds(files)].sort(), ['n2', 'n3'])
+})
+
+// Why: Run, a sent request and Submit all send this, and the server takes no canvas part for a helper
+test('the judge is given an own file under its plain name, outside the canvas and the names', () => {
+  const files = withOwn()
+  const input = judgeInput(planFiles(doc, blockOf, files), drawing, files)
+  assert.equal(input.files['booking_domain.py'], files.files['lld/own/booking_domain.py'])
+  assert.equal(input.paths['booking_domain.py'], 'lld/own/booking_domain.py')
+  assert.ok(!JSON.stringify([input.canvas, input.names]).includes('booking_domain'))
+})
+
+// Why: an error from a missing import must be marked old once the file is there, and again after a rename or delete
+test('a result is old once an own file is added, changed, renamed or deleted', () => {
+  const inputOf = (files) => judgeInput(planFiles(doc, blockOf, files), drawing, files)
+  const before = made()
+  const sent = sentOf(inputOf(before))
+  const after = withOwn()
+  assert.equal(isStale(sent, before, sent.canvas), false)
+  assert.equal(isStale(sent, after, sent.canvas), true)
+  const given = sentOf(inputOf(after))
+  assert.equal(isStale(given, after, given.canvas), false)
+  assert.notEqual(printOf(given), printOf(sent))
+  assert.equal(isStale(given, renameOwnFile(after, 'lld/own/booking_domain.py', 'domain'), given.canvas), true)
+  assert.equal(isStale(given, deleteFile(after, 'lld/own/booking_domain.py', doc), given.canvas), true)
+})
+
+test('an own file\'s name is checked, and each refusal says why', () => {
+  const files = withOwn()
+  const plan = planFiles(doc, blockOf, files)
+  const say = (name, except) => ownNameProblem(name, plan, files, except)
+  // why these pass: good file names, though a part may not be called them
+  for (const good of ['store', 'store.py', ' rules_2 ', 'handler', 'client', 'router', 'body', 'a'.repeat(41)]) assert.equal(say(good), null, good)
+  assert.equal(say(''), 'Give the file a name.')
+  for (const bad of ['Booking', '2x', '_x', 'a-b', 'a.yaml', 'a/b']) assert.match(say(bad), /lower case letters/, bad)
+  assert.match(say('a'.repeat(42)), /41 characters/)
+  assert.match(say('main'), /front door/)
+  assert.match(say('class'), /word of Python/)
+  assert.match(say('json'), /module your code can import/)
+  // a part's stem, whatever the extension
+  assert.match(say('link_server'), /A part's file/)
+  assert.match(say('links_db'), /A part's file/)
+  assert.equal(say('booking_domain.py'), 'You already have booking_domain.py.')
+  // renaming a file to its own name is no clash
+  assert.equal(say('booking_domain', 'lld/own/booking_domain.py'), null)
+  const full = { ...files, files: { ...files.files } }
+  for (let i = 0; Object.keys(full.files).length < 40; i += 1) full.files[`lld/own/f${i}.py`] = ''
+  assert.match(ownNameProblem('store', plan, full), /Too many files to save \(40 of 40\)/)
+  // a rename adds no file, so the limit does not stop it
+  assert.equal(ownNameProblem('store', plan, full, 'lld/own/f0.py'), null)
+})
+
+// Why: a part named "Booking domain" made later must not take the helper's module name, and changing the parts keeps the helper
+test('a new part steps around an own file\'s name, and the own file stays', () => {
+  const files = withOwn()
+  const more = { nodes: [...doc.nodes, node('n5', 'server', 'Booking domain')] }
+  const next = ensureFiles(files, more, blockOf, drawing, problem)
+  assert.ok(Object.hasOwn(next.files, 'lld/n5/booking_domain_2.py'))
+  assert.equal(next.files['lld/own/booking_domain.py'], files.files['lld/own/booking_domain.py'])
+})
+
+test('rename keeps the text, delete removes only that file and no note', () => {
+  const files = { ...withOwn(), notes: { n2: 'kept' } }
+  const renamed = renameOwnFile(files, 'lld/own/booking_domain.py', 'domain')
+  assert.equal(renamed.files['lld/own/domain.py'], files.files['lld/own/booking_domain.py'])
+  assert.ok(!Object.hasOwn(renamed.files, 'lld/own/booking_domain.py'))
+  const gone = deleteFile(files, 'lld/own/booking_domain.py', doc)
+  assert.deepEqual(gone, { ...made(), notes: { n2: 'kept' } })
+})
+
+// Why: a module added to the judge's allow list must be refused as a file name here too. Read from the API's source, as the list lives there
+test('every module the judge lets code import is refused as an own file\'s name', { skip: skipNoApi }, () => {
+  const read = (file) => readFileSync(`${API_DIR}/backend/judge2/lld/runtime/katta/sandbox/${file}`, 'utf8')
+  const found = [...read('imports.py').matchAll(/mods\["([a-z0-9_]+)[."]/g), ...read('rules.py').matchAll(/CLOUD_MODULES\[?f?(?: = \{)?"([a-z0-9_]+)\./g)].map((m) => m[1])
+  assert.ok(found.includes('json') && found.includes('katta'), 'the allow list is no longer written as this test reads it')
+  assert.deepEqual(found.filter((name) => !name.startsWith('_') && !JUDGE_MODULES.has(name)), [])
 })

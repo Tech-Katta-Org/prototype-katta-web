@@ -409,6 +409,19 @@
 .lld2-file .lld-name { flex-shrink: 0; max-width: 100%; overflow-wrap: anywhere; }
 .lld2-kind { margin-left: auto; font-size: 0.75rem; color: var(--ink-3); text-align: right; }
 .lld2-skipped { padding: 0 0.625rem; }
+/* "Your files": the hint, the Add button and the name form sit at the rows' indent */
+/* Why they wrap: a name is what the code imports, so it keeps its width and Rename and Delete drop to the line below when it is long */
+.lld2-own li { flex-wrap: wrap; justify-content: flex-end; }
+.lld2-own .lld2-file { flex: 1 0 auto; width: auto; max-width: 100%; }
+.lld2-own li .btn { flex: none; padding-inline: 0.5rem; }
+.lld2-own-hint { margin: 0; padding: 0 0.625rem; }
+.lld2-own-add { margin: 0.375rem 0.625rem; }
+.lld2-own-form { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.375rem 0.625rem; }
+.lld2-own-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; }
+.lld2-own-form input { width: 100%; min-width: 0; box-sizing: border-box; font-family: var(--mono); }
+.lld2-own-form p { margin: 0; }
+.lld2-own-form .error { color: var(--alert); }
+.lld2-own-actions { display: flex; gap: 0.375rem; }
 .lld2-problem { display: block; overflow: auto; padding: 0.625rem 0.75rem; }
 .lld2-head { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.375rem 0.75rem; background: var(--sunken); border-bottom: 1px solid var(--line); }
 .lld2-name { font-weight: 600; overflow-wrap: anywhere; }

@@ -8,14 +8,14 @@ import { CodeEditor } from '../../problem/FilePane.jsx'
 import { stripControl } from '../../problem/files.js'
 import { PANEL, SIDE, nudgeSize } from '../../problem/lldLayout.js'
 import { usePhone } from '../../problem/usePhone.js'
-import { callerProblem, deleteFile, deleteQuestion, readOnlyFile, saveProblem } from './model.js'
-import { Files } from './FileList.jsx'
+import { addOwnFile, callerProblem, deleteFile, deleteQuestion, ownNameProblem, readOnlyFile, renameOwnFile, saveProblem } from './model.js'
+import { Files, OwnFiles } from './FileList.jsx'
 import { fromProblemLine, headerOf, limitLine } from './header.js'
 import { addNotes, completionsFrom, missingNotes, notesEnd } from './notes.js'
 import { sdkCalls } from './vendor/lld-page.js'
 import { SettingsStrip } from './SettingsStrip.jsx'
 import { MAIN } from './mainpy.js'
-import { displayName, parsePath } from './paths.js'
+import { displayName, isOwnFile, ownPath, parsePath } from './paths.js'
 import { LldResult } from './LldResult.jsx'
 import { SendPanel } from './SendPanel.jsx'
 import { SubmitPanel } from './SubmitPanel.jsx'
@@ -90,7 +90,8 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   const [settingsOpen, setSettingsOpen] = useState(!phone)
 
   const part = plan.parts.find((p) => p.path === active)
-  const readOnly = readOnlyFile(part)
+  const readOnly = readOnlyFile(part, active)
+  const own = isOwnFile(active)
   // Why `fixed` first: an old draft must not flash in the editor before it is written over
   const code = active === MAIN ? (mainPy?.text ?? mainPy?.error ?? '# Making main.py…') : (part?.fixed ?? files.files[active] ?? '')
   const ext = active === MAIN ? 'py' : (parsePath(active)?.ext ?? 'py')
@@ -112,7 +113,8 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
 
   const result = run.phase === 'done' ? run.result : null
   // Where each file name the judge used is stored. Why the plan first: a part keeps its name, so a result read after a reload opens its files too
-  const byName = useMemo(() => new Map(plan.parts.filter((p) => p.path).map((p) => [p.name, p.path])), [plan])
+  // Why own files first: a part's file of the same name is the one judged (model.js judgeInput)
+  const byName = useMemo(() => new Map([...plan.own.map((p) => [displayName(p), p]), ...plan.parts.filter((p) => p.path).map((p) => [p.name, p.path])]), [plan])
   const pathOf = (file) => (file === MAIN ? MAIN : byName.get(file))
   // The errors of each judging, kept apart: a Run, a Submit and the newest send never overwrite each other
   const runErrors = useMemo(() => errorsOf(result), [result])
@@ -192,7 +194,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
     setFiles((f) => (f.files[active] === undefined || f.files[active] === clean ? f : { ...f, files: { ...f.files, [active]: clean } }))
   }
   const reset = () => {
-    if (readOnly || !window.confirm(`Replace ${name} with its starting text? Your changes to this file are lost.`)) return
+    if (readOnly || !part || !window.confirm(`Replace ${name} with its starting text? Your changes to this file are lost.`)) return
     const text = starting.textOf(part.node.id)
     setFiles((f) => ({ ...f, files: { ...f.files, [active]: text } }))
     setResets((n) => n + 1)
@@ -201,6 +203,16 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   // Why confirmed first: the file is removed from the saved workspace and this device, with no undo
   const remove = (path, label) => {
     if (window.confirm(deleteQuestion(label))) setFiles((f) => deleteFile(f, path, doc))
+  }
+
+  // The reader's own files: added, then opened to be written; renamed, and still the open one if it was
+  const addOwn = (stem) => {
+    setFiles((f) => addOwnFile(f, stem))
+    open(ownPath(stem))
+  }
+  const renameOwn = (path, stem) => {
+    setFiles((f) => renameOwnFile(f, path, stem))
+    if (active === path) setChosen(ownPath(stem))
   }
 
   const sideOpen = phone ? drawer : lay.layout.open
@@ -251,6 +263,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
         <div className="lld-side-body" hidden={view !== 'files'}>
           <Files title="Your parts" rows={partRows} active={active} onOpen={open} />
           {plan.skipped.length > 0 && <p className="small muted lld2-skipped">Not simulated yet, so Run leaves them out: {plan.skipped.map((s) => s.node.label || kindName(s.node.component)).join(', ')}.</p>}
+          <OwnFiles rows={rows(plan.own)} active={active} disabled={!ready} check={(name, except) => ownNameProblem(name, plan, files, except)} onOpen={open} onAdd={addOwn} onRename={renameOwn} onDelete={remove} />
           <Files title="Unused files" rows={rows(plan.unused)} active={active} onOpen={open} onDelete={remove} />
           <Files title="Old files" rows={rows(plan.old)} active={active} onOpen={open} onDelete={remove} />
         </div>
@@ -265,9 +278,10 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
             {part && kindName(part.node.component)}
             {fromProblemLine(part) && ` · ${fromProblemLine(part)}`}
             {active === MAIN && 'The front door, made from your drawing. Read only.'}
-            {!part && active !== MAIN && (parsePath(active) ? 'Its part is not in the design. Kept, not run. Read only.' : 'Written for the old judge. Kept, not run. Read only.')}
+            {own && 'Your own file. Run and Submit include it.'}
+            {!part && !own && active !== MAIN && (parsePath(active) ? 'Its part is not in the design. Kept, not run. Read only.' : 'Written for the old judge. Kept, not run. Read only.')}
           </span>
-          {!readOnly && <button type="button" className="btn ghost sm" onClick={reset} disabled={!starting}>Reset to template</button>}
+          {part && !readOnly && <button type="button" className="btn ghost sm" onClick={reset} disabled={!starting}>Reset to template</button>}
         </div>
         {header && <SettingsStrip header={header} mark={ext === 'sql' || ext === 'cql' ? '--' : '#'} stem={part.stem} open={settingsOpen} onToggle={() => setSettingsOpen((v) => !v)} onShow={() => onShowPart(part.node.id)} />}
         {differs && <p className="small lld2-differs" data-testid="lld-differs">{differs}</p>}
