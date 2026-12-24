@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { LearnRow } from '../learn/LearnRow.jsx'
 import { Calendar } from '../problems/Calendar.jsx'
 import { Companies } from '../problems/Companies.jsx'
 import { Dropdown } from '../problems/Dropdown.jsx'
@@ -55,6 +56,8 @@ export function Problems() {
             <>
               {/* the strip, the topics line and the control row keep their room */}
               <div className="today" />
+              {/* the cards need no data, so the real row keeps its own room */}
+              <LearnRow />
               <div className="gap" />
               <Skeleton rows={10} />
             </>
@@ -87,7 +90,15 @@ export function Problems() {
       <div>
         <h1 className="sr">Problems</h1>
         {daily && <TodayStrip problem={daily} day={today} />}
-        <section className={allTopics ? 'topics all' : 'topics'} aria-label="Topics">
+        <LearnRow />
+        <section className={allTopics ? 'topics all' : 'topics'} aria-labelledby="topics-h">
+          {/* the link sits by the heading, so the buttons get the whole line */}
+          <div className="sechead">
+            <h2 id="topics-h">Problems by Concept</h2>
+            <button type="button" className="link" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
+              {allTopics ? 'Collapse' : 'Expand'}
+            </button>
+          </div>
           <div className="chips">
             {topics.map(([topic, count]) => (
               <button key={topic} type="button" className="topicbtn" aria-pressed={filters.topic === topic} onClick={() => update({ topic: filters.topic === topic ? '' : topic })}>
@@ -96,9 +107,6 @@ export function Problems() {
               </button>
             ))}
           </div>
-          <button type="button" className="link" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
-            {allTopics ? 'Collapse' : 'Expand'}
-          </button>
         </section>
 
         <div className="toolbar">

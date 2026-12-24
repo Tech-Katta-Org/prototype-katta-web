@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Icon } from '../shell/icons.jsx'
-import { companyCounts } from './companies.js'
+import { COMPANIES_NOTE, COMPANIES_TITLE, companyCounts } from './companies.js'
 
 // Why plain text: no company logos, and the line under it says there is no link to them
 export function Companies({ problems, value, pick }) {
@@ -10,7 +10,7 @@ export function Companies({ problems, value, pick }) {
   const list = counts.filter(([name]) => name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <section className="card">
-      <h2>Companies</h2>
+      <h2>{COMPANIES_TITLE}</h2>
       <label className="search">
         <Icon name="search" />
         <input type="search" placeholder="Search companies" aria-label="Search companies" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -26,7 +26,7 @@ export function Companies({ problems, value, pick }) {
         ))}
         {!list.length && <li>No company matches.</li>}
       </ul>
-      <p className="fine">Not affiliated with any company named here.</p>
+      <p className="fine">{COMPANIES_NOTE}</p>
     </section>
   )
 }

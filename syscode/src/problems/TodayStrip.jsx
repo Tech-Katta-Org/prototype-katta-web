@@ -12,8 +12,8 @@ const NEUTRAL = {
 }
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-// Why lazy: three.js must not be part of the first view
-function Hero() {
+// Why lazy: three.js must not be part of the first view. `doc` must be a constant, or the scene is built again.
+export function Hero({ doc = NEUTRAL }) {
   const host = useRef(null)
   const [live, setLive] = useState(false)
   useEffect(() => {
@@ -30,7 +30,7 @@ function Hero() {
         if (gone) return
         view = createScene(host.current, { spin: true, labels: false, onLost: lost })
         if (!view) return
-        view.setDoc(NEUTRAL)
+        view.setDoc(doc)
         setLive(true)
       })
       .catch(lost)
@@ -38,7 +38,7 @@ function Hero() {
       gone = true
       view?.dispose()
     }
-  }, [])
+  }, [doc])
   return (
     <div className="hero" aria-hidden="true">
       {!live && <Drawing />}

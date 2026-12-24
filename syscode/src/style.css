@@ -149,7 +149,8 @@ h1 {
   align-self: stretch;
 }
 
-.top nav a {
+.top nav > a,
+.top nav > button {
   display: inline-flex;
   align-items: center;
   padding: 0 12px;
@@ -158,13 +159,93 @@ h1 {
   white-space: nowrap;
 }
 
-.top nav a[aria-current] {
+.top nav > [aria-current] {
   color: var(--ink);
   box-shadow: inset 0 -2px var(--accent-line);
 }
 
-.top nav a:focus-visible {
+.top nav > a:focus-visible,
+.top nav > button:focus-visible {
   outline-offset: -4px;
+}
+
+/* why: the four titles need this much room beside the logo and a "Sign in" button; narrower, one menu stands for them */
+.top nav > .learnwide {
+  display: none;
+}
+
+@media (min-width: 1160px) {
+  .top nav > .learnwide {
+    display: inline-flex;
+  }
+
+  .top nav > .learnfold {
+    display: none;
+  }
+}
+
+/* why: until the phone layout is designed, the bar must at least fit a phone, with "Sign in", without sideways scroll */
+@media (max-width: 640px) {
+  .top .inner {
+    padding: 0 8px;
+    gap: 2px;
+  }
+
+  .top .brand {
+    margin-right: 0;
+  }
+
+  .top .brand span {
+    display: none;
+  }
+
+  .top nav {
+    gap: 0;
+  }
+
+  .top nav > a,
+  .top nav > button,
+  .top .signin {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}
+
+/* why: the narrowest phones have no room for the streak too; the calendar still shows the days */
+@media (max-width: 460px) {
+  .top .streak {
+    display: none;
+  }
+}
+
+/* why: the same box as sort and filter, holding links shaped like the user menu's */
+.drop.places {
+  min-width: 232px;
+  padding: 4px;
+}
+
+.drop.places:popover-open {
+  gap: 0;
+}
+
+.places a {
+  display: flex;
+  align-items: center;
+  min-height: var(--ctl);
+  padding: 0 12px;
+  border-radius: var(--r);
+}
+
+.places a:hover {
+  background: var(--hover);
+}
+
+.places a:focus-visible {
+  outline-offset: -2px;
+}
+
+.places a[aria-current] {
+  font-weight: 700;
 }
 
 /* why: the menu hangs under its own button at any width */
@@ -227,12 +308,7 @@ main:focus {
   color: var(--ink);
 }
 
-/* why: until the phone layout is designed, the bar must at least fit a phone without sideways scroll */
-@media (max-width: 460px) {
-  .top .brand span {
-    display: none;
-  }
-}
+
 
 /* why: read by screen readers only */
 .sr {
@@ -436,6 +512,7 @@ main:focus {
   padding: 16px 0 16px 20px;
 }
 
+.today h1,
 .today h2 {
   font-size: 22px;
   line-height: 1.25;
@@ -485,16 +562,130 @@ main:focus {
   stroke-linejoin: round;
 }
 
-.topics {
+.learn ul {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px;
+  /* why: a swipe past the last card must not turn into the browser's Back */
+  overscroll-behavior-x: contain;
+  /* why: thin but kept, so a mouse without a sideways wheel can still reach the last card */
+  scrollbar-width: thin;
+}
+
+/* why: one sideways row; the padding and matching negative margin leave room for the focus ring, which a scroller would cut off */
+.page .learn ul {
+  margin: 4px -4px -4px;
+  padding: 4px;
+}
+
+.learn {
   margin-top: 12px;
 }
 
+.learn h2 {
+  line-height: 24px;
+}
+
+/* why: a fixed width, so at common widths a card is cut and shows that there is more */
+.learn li {
+  flex: 0 0 272px;
+  scroll-snap-align: start;
+}
+
+.lcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 124px;
+  padding: 12px 14px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.lcard:hover,
+.lcard:focus-visible {
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+/* why: narrow enough that a title never reaches the parts */
+.lcard b {
+  position: relative;
+  z-index: 1;
+  max-width: 128px;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.lcard span {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* why: the mask lets the picture's floor grid fade into the card instead of ending in an edge */
+.lcard img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 150px;
+  height: 124px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%);
+  mask-image: linear-gradient(90deg, transparent, #000 24%);
+}
+
+/* why: the small lift is motion, so only for readers who have not asked for less of it */
+@media (prefers-reduced-motion: no-preference) {
+  .lcard img {
+    transition: transform .15s;
+  }
+
+  .lcard:hover img,
+  .lcard:focus-visible img {
+    transform: translateY(-2px);
+  }
+}
+
+/* why: as wide as the three cards under the banner */
+.coming {
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.coming .learn {
+  margin-top: 16px;
+}
+
+/* why: taller than today's strip and free to grow, because it holds a sentence and a long title may wrap */
+.coming .today {
+  height: auto;
+  min-height: 248px;
+}
+
+.page .coming .what {
+  margin: 0;
+  color: var(--stage-muted);
+}
+
+.topics {
+  margin-top: 12px;
+}
+
+/* why: one short line per section heading, to keep the list high on the screen */
+.sechead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 24px;
+}
+
 .topics .chips {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0 4px;
@@ -504,10 +695,6 @@ main:focus {
 
 .topics.all .chips {
   max-height: none;
-}
-
-.topics .link {
-  min-height: var(--ctl);
 }
 
 .topicbtn {
@@ -750,7 +937,7 @@ main:focus {
 
 /* why: room for what is still loading, so nothing jumps when it arrives */
 .gap {
-  height: 88px;
+  height: 112px;
 }
 
 .failed {
@@ -988,5 +1175,10 @@ main:focus {
 
   .planhead {
     flex-wrap: wrap;
+  }
+
+  /* why: with no picture beside them the words need no extra height */
+  .coming .today {
+    min-height: 0;
   }
 }

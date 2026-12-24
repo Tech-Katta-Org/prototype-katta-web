@@ -1,6 +1,7 @@
-// Why a small router of our own: five addresses do not justify a library
+// Why a small router of our own: a handful of addresses do not justify a library
 import { useEffect, useState } from 'react'
 import { BASE } from './base.js'
+import { trackOf } from './learn/tracks.js'
 
 // problem slugs are lower case words joined by hyphens; anything else cannot be a problem
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -14,6 +15,8 @@ export function parseRoute(pathname) {
   const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
   if (rest.length) return { page: 'notFound' }
   if (first === 'problems' && SLUG.test(second ?? '')) return { page: 'problem', slug: second }
+  // only the listed tracks exist, and there is no page at bare /learn
+  if (first === 'learn' && trackOf(second)) return { page: 'learn', slug: second }
   if (second !== undefined) return { page: 'notFound' }
   if (first === '') return { page: 'problems' }
   if (first === 'plan' || first === 'profile') return { page: first }

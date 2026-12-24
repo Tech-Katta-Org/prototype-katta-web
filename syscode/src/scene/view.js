@@ -2,9 +2,9 @@
 import * as THREE from 'three'
 import { makeCamera } from './camera.js'
 import { makeDots } from './dots.js'
+import { plain } from './describe.js'
 import { corners, extent } from './extent.js'
 import { makeFloor } from './floor.js'
-import { kindOf } from './kinds.js'
 import { makeKit } from './kit.js'
 import { makeLabels } from './labels.js'
 import { makeParts } from './parts.js'
@@ -18,9 +18,6 @@ import { makeZones } from './zones.js'
 // how far and how slowly the camera sways, so the picture feels alive without moving anything out of frame
 const SWAY = 7
 const SWAY_MS = 4000
-
-// Why a default: a drawing without words (the start page's strip) only needs each part's model
-const plain = () => (node) => ({ ...kindOf(node.component), title: '', sizes: '', serves: '' })
 
 // `describer(doc)` answers each part's look and words; `scale` turns document units into scene units. Null without WebGL.
 export function createScene(host, { spin = false, labels = true, describer = plain, scale = 0.6, nearest, onLost } = {}) {

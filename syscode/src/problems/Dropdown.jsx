@@ -6,6 +6,32 @@ const EDGE = 8
 
 // Why the browser's popover: Escape, outside click, focus order and focus return come with it
 export function Dropdown({ id, icon, name, on, label, groups }) {
+  const { button, pop } = usePlaced()
+  return (
+    <>
+      <button ref={button} type="button" className={on ? 'round on' : 'round'} popovertarget={id} aria-label={name} title={name}>
+        <Icon name={icon} />
+      </button>
+      <div ref={pop} id={id} className="drop" popover="auto" aria-label={label}>
+        {groups.map(({ legend, options, value, pick }) => (
+          <fieldset key={legend}>
+            <legend>{legend}</legend>
+            <div>
+              {options.map(([v, text]) => (
+                <button key={v} type="button" className="opt" aria-pressed={value === v} onClick={() => pick(v)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </>
+  )
+}
+
+// Why shared: the top bar's Learn menu is the same kind of box and must be placed the same way
+export function usePlaced() {
   const button = useRef(null)
   const pop = useRef(null)
   useEffect(() => {
@@ -38,25 +64,5 @@ export function Dropdown({ id, icon, name, on, label, groups }) {
       removeEventListener('resize', shut)
     }
   }, [])
-  return (
-    <>
-      <button ref={button} type="button" className={on ? 'round on' : 'round'} popovertarget={id} aria-label={name} title={name}>
-        <Icon name={icon} />
-      </button>
-      <div ref={pop} id={id} className="drop" popover="auto" aria-label={label}>
-        {groups.map(({ legend, options, value, pick }) => (
-          <fieldset key={legend}>
-            <legend>{legend}</legend>
-            <div>
-              {options.map(([v, text]) => (
-                <button key={v} type="button" className="opt" aria-pressed={value === v} onClick={() => pick(v)}>
-                  {text}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-      </div>
-    </>
-  )
+  return { button, pop }
 }

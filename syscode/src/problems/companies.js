@@ -1,3 +1,7 @@
+// Why said in both places that name companies: a bare list of names reads like "asked in their interviews", which is not what it means
+export const COMPANIES_TITLE = 'Systems of Companies'
+export const COMPANIES_NOTE = 'Practice problems based on systems like theirs, with our own numbers. Not questions from their interviews. Not affiliated with any company named here.'
+
 // Why names from the titles: the counts are then true for this list with no extra data
 const NAMES = ['Amazon', 'Uber', 'Google', 'Microsoft', 'Airbnb', 'Shopify', 'Instagram', 'Spotify', 'Lyft', 'Zillow', 'Facebook', 'Walmart', 'Instacart', 'PlayStation', 'Apple', 'Wix', 'eBay', 'DoorDash', 'Strava', 'Splitwise', 'GitHub', 'Yelp', 'Datadog', 'TikTok', 'X', 'Reddit', 'Tinder', 'WhatsApp', 'LaunchDarkly', 'AWS', 'Dropbox', 'Cash App', 'Gmail']
 // the App Store is Apple's, so it counts under Apple
