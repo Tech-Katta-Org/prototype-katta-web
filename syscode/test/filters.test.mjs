@@ -56,11 +56,10 @@ test('the study plan order', () => {
   assert.equal(nextInPlan(new Set(PATH)), undefined)
 })
 
-// Why in this order: LLD once offered stays offered for the visit, so the hidden state is asked first
-test('"LLD to do" exists only where LLD is offered', () => {
-  assert.equal(parseFilters('?status=lld').status, '')
+// Why statusesFor(false) still: LLD can be hidden again (LLD_OPEN), and the filter must then go with it
+test('"LLD to do" works from the address alone, and exists only where LLD is offered', () => {
+  assert.equal(parseFilters('?status=lld').status, 'lld')
   assert.equal(statusesFor(false), STATUSES)
-  assert.equal(parseFilters('?mode=lld&status=lld').status, 'lld')
   const passed = { ...data, progress: { ...data.progress, lldPassed: { b: 'x' } } }
   assert.deepEqual(applyFilters(list, { ...DEFAULTS, status: 'lld' }, passed).map((p) => p.number), [1, 3])
 })

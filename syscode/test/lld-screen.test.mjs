@@ -7,16 +7,15 @@ import { fakeStorage } from './fake-storage.mjs'
 const mode = await import('../src/problem/mode.js')
 const { checkGate } = await import('../src/code/gate.js')
 
-// Why: LLD must stay hidden until asked for, and reload must keep the mode
-test('the address decides the mode, and LLD is offered only once a visit has asked for it', () => {
-  assert.equal(mode.LLD_OPEN, false)
-  assert.equal(mode.lldOffered(''), false)
-  // a parameter that only looks like the mode opens nothing
-  assert.equal(mode.lldOffered('?mode=LLD&q=lld'), false)
-  assert.equal(mode.modeOf('?mode=x'), 'hld')
-  assert.equal(mode.lldOffered('?mode=lld'), true)
-  // Why: back in HLD the switch must still be there
+// Why: LLD is open to everybody, HLD stays the start, and only the exact address opens LLD, so reload keeps the mode
+test('LLD is offered to everybody, and the address decides the mode', () => {
+  assert.equal(mode.LLD_OPEN, true)
   assert.equal(mode.lldOffered(''), true)
+  assert.equal(mode.modeOf(''), 'hld')
+  // a parameter that only looks like the mode opens nothing
+  assert.equal(mode.modeOf('?mode=LLD&q=lld'), 'hld')
+  assert.equal(mode.modeOf('?mode=x'), 'hld')
+  assert.equal(mode.modeOf('?mode=lld'), 'lld')
 })
 
 // Why: today's links and other parameters must not change
