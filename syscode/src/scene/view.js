@@ -21,7 +21,8 @@ const SWAY_MS = 4000
 
 // `describer(doc)` answers each part's look and words; `scale` turns document units into scene units. Null without WebGL.
 // `flow: false` leaves out the moving dots; `crowded` is the zoom below which names are hidden (see labels.js).
-export function createScene(host, { spin = false, labels = true, describer = plain, scale = 0.6, nearest, onLost, flow = true, crowded, air } = {}) {
+// `holdSway` frames a swaying view so nothing is cut at either end of the sway.
+export function createScene(host, { spin = false, labels = true, describer = plain, scale = 0.6, nearest, onLost, flow = true, crowded, air, holdSway } = {}) {
   const settings = quality()
   const canvas = document.createElement('canvas')
   const stage = makeStage(canvas, settings)
@@ -39,6 +40,8 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   const paths = makePaths(scene, kit)
   const dots = makeDots(scene, kit)
   const names = labels ? makeLabels(host, crowded) : null
+  // Why only when asked: framing both ends of the sway costs a little size, which only a drawing that fills its panel needs
+  const turns = holdSway && spin && !still ? [-SWAY, 0, SWAY] : undefined
 
   let T = null
   let doc = null
@@ -93,7 +96,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     floor.cover(x, z, span)
   }
   function frameAll(right = 0) {
-    if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, nearest, air })
+    if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, nearest, air, turns })
     moved = false
     redraw()
   }
