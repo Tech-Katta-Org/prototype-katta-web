@@ -14,6 +14,11 @@ src/data/solutions/
 src/data/lld.js
 src/data/lld/
 src/data/lld-brief.js
+src/data/article-list.js
+src/data/article-deks.js
+src/data/article-example.js
+src/data/articles.js
+src/data/articles/
 # Copied from the pyodide package by dev/lld.mjs
 public/pyodide/
 *.tmp

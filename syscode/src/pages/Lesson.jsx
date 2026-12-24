@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import * as backend from '../backend/index.js'
 import { LessonAside, OnThisPage, UsedIn } from '../learn/LessonAside.jsx'
 import { LABS_OPEN } from '../learn/labs.js'
-import { LessonBar } from '../learn/LessonBar.jsx'
+import { LessonBar, Neighbour } from '../learn/LessonBar.jsx'
 import { LessonBoard } from '../learn/LessonBoard.jsx'
 import { LessonCheck } from '../learn/LessonCheck.jsx'
 import { LessonText } from '../learn/LessonText.jsx'
@@ -15,18 +15,19 @@ import { Rich } from '../problem/Rich.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { useLoad } from '../useLoad.js'
 import { LoadError, Skeleton } from '../Waiting.jsx'
-import { Draft, lessonPath, trackPath } from './Track.jsx'
+import { Draft, lessonPath, trackPath } from '../learn/paths.jsx'
 
-function Neighbour({ name, lesson }) {
+// the parts of every lesson, by the ids of their headings
+const PARTS = [
+  ['steps-h', 'The lesson'],
+  ['qc-h', 'Quick check'],
+  ...(LABS_OPEN ? [['try-h', 'Change it yourself']] : []),
+  ['end-h', 'The idea to keep'],
+]
+// Why: the shared bar and cards take a number with each name
+const numbered = (lesson) => {
   const { chapter, lesson: nth } = placeOf(lesson.slug)
-  return (
-    <Link className={name === 'Next' ? 'lnear lnext' : 'lnear'} to={lessonPath(lesson.slug)}>
-      <small>{name}</small>
-      <span>
-        <span className="lno">{`${chapter}.${nth}`}</span> <b>{lesson.title}</b>
-      </span>
-    </Link>
-  )
+  return { ...lesson, no: `${chapter}.${nth}` }
 }
 
 // `onDone` tells the rail that this lesson is finished; `isDone` takes a lesson's slug
@@ -71,6 +72,7 @@ export function Lesson({ slug, isDone, onDone }) {
     onDone()
     return save({ done: new Date().toISOString() })
   }
+  const used = [{ slug: lesson.practise.slug, title: practice.data?.title ?? 'Open the problem', difficulty: practice.data?.difficulty }]
   const onward = next ? lessonPath(next.slug) : trackPath()
   // Why it stays after a failed save: the message about it is on this page
   const finishAndGo = async () => {
@@ -112,7 +114,7 @@ export function Lesson({ slug, isDone, onDone }) {
           {/* only where the list beside the text has no room */}
           <details className="ltoc">
             <summary>On this page</summary>
-            <OnThisPage />
+            <OnThisPage parts={PARTS} />
           </details>
           <LessonText lesson={lesson} />
           <LessonCheck check={lesson.check} />
@@ -158,19 +160,19 @@ export function Lesson({ slug, isDone, onDone }) {
         </div>
         {/* only where there is no column beside the text */}
         <div className="lunder">
-          <UsedIn slug={lesson.practise.slug} problem={practice.data} />
+          <UsedIn problems={used} />
         </div>
         <button type="button" className="btn primary lfinish" onClick={finishAndGo}>
           {finished ? (next ? 'Next' : 'All lessons') : next ? 'Mark complete & next' : 'Mark complete'}
           <Icon name="right" />
         </button>
         <nav className="lmove" aria-label="Previous and next lesson">
-          {previous && <Neighbour name="Previous" lesson={previous} />}
-          {next && <Neighbour name="Next" lesson={next} />}
+          {previous && <Neighbour name="Previous" item={numbered(previous)} />}
+          {next && <Neighbour name="Next" item={numbered(next)} />}
         </nav>
       </div>
-      <LessonAside slug={lesson.practise.slug} problem={practice.data} />
-      <LessonBar slug={slug} place={place} chapter={chapter} previous={previous} next={next} finished={finished} isDone={isDone} onDone={finish} />
+      <LessonAside parts={PARTS} problems={used} />
+      <LessonBar slug={slug} group={{ title: chapter.title, items: chapter.lessons.map(numbered) }} previous={previous} next={next} finished={finished} isDone={isDone} onDone={finish} />
     </article>
   )
 }
