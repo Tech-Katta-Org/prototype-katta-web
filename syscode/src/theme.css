@@ -53,10 +53,10 @@ html[data-look=dark] {
 }
 
 /* why: a black banner did not suit the light page, so there it is a white sheet; its floor is as white, so the drawing has no edge */
-html[data-look=light] .today { --stage: var(--panel); --stage-ink: var(--ink); --stage-muted: var(--muted); --stage-line: var(--line); --s-floor: #FFFFFF }
+html[data-look=light] .today { --stage: var(--panel); --stage-ink: var(--ink); --stage-muted: var(--muted); --s-floor: #FFFFFF }
 /* why: in the dark look the banner is a black stage; the 3D scene reads these tokens from the strip itself */
 html[data-look=dark] .today {
-  --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
+  --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --focus: #FFFFFF;
   --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
   --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;
   /* why: the black strip is darker still than the dark canvas */
