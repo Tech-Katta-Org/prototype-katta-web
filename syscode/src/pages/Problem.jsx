@@ -56,6 +56,9 @@ export function Problem({ slug }) {
     if (lld) setVisited(true)
   }, [lld])
 
+  // Why off on leaving a problem: its code screen handed these up, and on the next problem they would still run and submit the old one's code
+  useEffect(() => () => setCode(LLD_OFF), [slug])
+
   // Why: Escape is the way out of full screen for the keyboard
   useEffect(() => {
     if (!full) return
