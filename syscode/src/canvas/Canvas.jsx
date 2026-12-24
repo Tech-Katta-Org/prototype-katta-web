@@ -2,14 +2,30 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as backend from '../backend/index.js'
 import { readDim, saveDim } from '../layout.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
-import { historyKey, partKey } from './actions.js'
+import { Icon } from '../shell/icons.jsx'
+import { clearDrawing } from './actions.js'
+import { Card } from './Card.jsx'
 import { catalog } from './catalog.js'
+import { describer } from './describe.js'
 import { Flat } from './Flat.jsx'
+import { KEY_HELP, canvasKey, moveKey } from './keys.js'
+import { Palette } from './Palette.jsx'
 import { useEditor } from './useEditor.js'
 import { View3D } from './View3D.jsx'
+import { addZone } from './zones.js'
 import './canvas.css'
 
 const SAVE_WORDS = { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved' }
+
+// one line under the drawing: why something was refused, or what to do next
+function hintOf({ doc, connecting, note }, words) {
+  if (note) return note
+  if (connecting) {
+    const from = doc.nodes.find((n) => n.id === connecting.from)
+    return from ? `Now pick where ${describer(doc, words)(from).title} calls. Esc cancels.` : 'Pick the caller first. Esc cancels.'
+  }
+  return doc.nodes.every((n) => n.component === 'client') && !doc.groups.length ? 'Add a part, then connect it.' : ''
+}
 
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
 export function Canvas({ problem, workspace, full, onFull }) {
@@ -24,26 +40,32 @@ export function Canvas({ problem, workspace, full, onFull }) {
   // 3D can fail on this visit; the reader's pick stays stored for a machine where it works
   const [noGl, setNoGl] = useState(false)
   const [fit, setFit] = useState(0)
+  const [help, setHelp] = useState(false)
   const body = useRef(null)
+  // what the showing view can tell: its centre, and the floor point under the screen
+  const surface = useRef(null)
   const shown = noGl ? '2d' : dim
-
-  // Why on the window: undo must work wherever the focus is, except in a text box, which has its own
-  useEffect(() => {
-    const keys = (event) => historyKey(editor, event) && event.preventDefault()
-    addEventListener('keydown', keys)
-    return () => removeEventListener('keydown', keys)
-  }, [editor])
 
   const pick = (next) => {
     setDim(next)
     saveDim(next)
   }
-  const keys = (event) => {
-    if (!partKey(editor, event)) return
-    event.preventDefault()
-    // Why before React redraws: a removed part would take the focus with it
-    if (event.key === 'Delete' || event.key === 'Backspace') body.current.focus()
-  }
+  const fitAll = () => setFit((n) => n + 1)
+
+  // Why on the window: the keys must work wherever the focus is, except in a text box or a dialog
+  useEffect(() => {
+    const keys = (event) => {
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+      if (!canvasKey(editor, event, { fit: fitAll, view: (v) => !(v === '3d' && noGl) && pick(v) })) return
+      event.preventDefault()
+      // a removed part would take the focus with it
+      if (event.key === 'Delete' || event.key === 'Backspace') body.current.focus()
+    }
+    addEventListener('keydown', keys)
+    return () => removeEventListener('keydown', keys)
+  }, [editor, noGl])
+
+  const hint = hintOf(state, words)
 
   return (
     <Panel
@@ -57,20 +79,56 @@ export function Canvas({ problem, workspace, full, onFull }) {
             {SAVE_WORDS[state.status]}
           </span>
           <div className="grow" />
-          <div className="dims" role="group" aria-label="View">
-            {['3d', '2d'].map((value) => (
-              <button key={value} type="button" className="tbtn" aria-pressed={shown === value} disabled={value === '3d' && noGl} title={value === '3d' && noGl ? '3D is not available in this browser' : undefined} onClick={() => pick(value)}>
-                {value.toUpperCase()}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="tbtn" onClick={() => setFit(fit + 1)}>
-            Fit
-          </button>
           <FullButton name="design" full={full} onFull={onFull} />
         </>
       }
     >
+      <div className="tools">
+        <div className="seg" role="group" aria-label="View">
+          {['3d', '2d'].map((value) => (
+            <button key={value} type="button" aria-pressed={shown === value} disabled={value === '3d' && noGl} title={value === '3d' && noGl ? '3D is not available in this browser' : undefined} onClick={() => pick(value)}>
+              {value.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="tbtn" aria-pressed={Boolean(state.connecting)} onClick={() => (state.connecting ? editor.stopConnect() : editor.startConnect(state.selected?.kind === 'part' ? state.selected.id : null))}>
+          <Icon name="link" />
+          Connect
+        </button>
+        <button type="button" className="tbtn" onClick={() => addZone(editor, surface.current?.centre())}>
+          <Icon name="zone" />
+          Add zone
+        </button>
+        <button type="button" className="icon" aria-label="Undo" title="Undo" disabled={!state.canUndo} onClick={editor.undo}>
+          <Icon name="undo" />
+        </button>
+        <button type="button" className="icon" aria-label="Redo" title="Redo" disabled={!state.canRedo} onClick={editor.redo}>
+          <Icon name="redo" />
+        </button>
+        <button type="button" className="tbtn" onClick={fitAll}>
+          <Icon name="fit" />
+          Fit
+        </button>
+        <div className="grow" />
+        <button type="button" className="tbtn" onClick={() => clearDrawing(editor, words.callers)}>
+          Clear drawing
+        </button>
+        <button type="button" className="icon" aria-label="Keyboard keys" aria-expanded={help} onClick={() => setHelp(!help)}>
+          ?
+        </button>
+        {help && (
+          <dl className="keys card">
+            {KEY_HELP.map(([key, what]) => (
+              <div key={key}>
+                <dt>
+                  <kbd>{key}</kbd>
+                </dt>
+                <dd>{what}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
       {state.status === 'conflict' && (
         <div className="conflict" role="alert">
           <span>Changed in another tab.</span>
@@ -82,12 +140,19 @@ export function Canvas({ problem, workspace, full, onFull }) {
           </button>
         </div>
       )}
-      <div className="draw" ref={body} tabIndex={-1} onKeyDown={keys}>
-        {shown === '3d' ? (
-          <View3D editor={editor} state={state} words={words} fit={fit} onFail={() => setNoGl(true)} />
-        ) : (
-          <Flat editor={editor} state={state} words={words} fit={fit} />
-        )}
+      <div className="board">
+        <Palette editor={editor} callers={words.callers} surface={surface} onAdded={fitAll} />
+        <div className="draw" ref={body} tabIndex={-1} onKeyDown={(event) => moveKey(editor, event) && event.preventDefault()}>
+          {shown === '3d' ? (
+            <View3D editor={editor} state={state} words={words} fit={fit} surface={surface} onFail={() => setNoGl(true)} />
+          ) : (
+            <Flat editor={editor} state={state} words={words} fit={fit} surface={surface} />
+          )}
+          <p className="hint" role="status" hidden={!hint}>
+            {hint}
+          </p>
+          <Card editor={editor} state={state} words={words} problem={problem.description} />
+        </div>
       </div>
     </Panel>
   )

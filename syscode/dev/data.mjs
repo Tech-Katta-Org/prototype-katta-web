@@ -57,7 +57,7 @@ export function buildCatalogData({ apiDir = findApi(), out = join(root, 'src/dat
   const prop = ({ key, kind, min, max, default: value }) => ({ key, kind, min, max, default: value })
   const parts = components
     .filter((c) => c.provider === null)
-    .map(({ id, title, category, role, props }) => ({ id, title, category, role, provider: null, props: (props ?? []).map(prop) }))
+    .map(({ id, title, category, role, aliases, summary, props }) => ({ id, title, category, role, provider: null, aliases: aliases ?? [], summary: summary ?? '', props: (props ?? []).map(prop) }))
   mkdirSync(dirname(out), { recursive: true })
   writeFileSync(out, `// Made by dev/data.mjs from the API content. Do not edit.\nexport const CATALOG = ${JSON.stringify(parts)}\n`)
   return parts

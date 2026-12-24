@@ -12,6 +12,8 @@ export function makeCatalog(components) {
     components,
     // every part here is a plain one, so it is its own block
     blockOf: (id) => (byId.has(id) ? id : null),
+    // what addPart asks to decide the arrows of a new part
+    roleOf: (id) => byId.get(id)?.role ?? null,
     propsOf: (id) => byId.get(id)?.props ?? [],
     fileKind: (id) => (byId.has(id) && hasFile(byId.get(id)) ? byId.get(id).role : null),
   }

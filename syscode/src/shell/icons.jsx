@@ -23,6 +23,13 @@ const PATHS = {
   min: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   flask: 'M9 4h6M10 4v5l-5 9a1 1 0 0 0 1 2h12a1 1 0 0 0 1-2l-5-9V4',
   down: 'M5 9l7 7 7-7',
+  undo: 'M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2',
+  redo: 'M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10h2',
+  link: 'M7 17L17 7M9 7h8v8',
+  fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9Z',
+  plus: 'M12 5v14M5 12h14',
+  zone: 'M4 4h4M10 4h4M16 4h4v4M20 10v4M20 16v4h-4M14 20h-4M8 20H4v-4M4 14v-4M4 8V4',
+  trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
   person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 20c1-4 4-6 8-6s7 2 8 6',
 }
 

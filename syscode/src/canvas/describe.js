@@ -12,6 +12,10 @@ const SIZE_WORDS = {
   partitions: (n) => n > 1 && `${n} partitions`,
 }
 
+// the same words as headings in the part card
+export const SIZE_NAMES = { copies: 'Copies', nodes: 'Nodes', replicas: 'Replicas', shards: 'Shards', partitions: 'Partitions' }
+export const sizeName = (prop, size) => SIZE_NAMES[prop] ?? SIZE_NAMES[size]
+
 function sizesText(node, catalog) {
   const words = Object.entries(SIZE_PROPS[catalog.blockOf(node.component)] ?? {}).map(([prop, size]) => {
     const value = node.props?.[prop] ?? catalog.propsOf(node.component).find((p) => p.key === prop)?.default

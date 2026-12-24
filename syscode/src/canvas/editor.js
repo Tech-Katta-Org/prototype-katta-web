@@ -1,10 +1,26 @@
 // Why this store, free of React and three: one owner of the drawing, its selection, undo and saving, tested in Node
-import { toSaveable } from '@renovate/canvas/doc.js'
+import { idle, press } from '@renovate/canvas/connect.js'
+import { connect, toSaveable } from '@renovate/canvas/doc.js'
 import { emptyHistory, isEdit, record, redo, undo } from '@renovate/canvas/history.js'
 import { opened } from './start.js'
 
 // long enough that a drag or a run of arrow keys is one save, short enough that little is lost
 export const SAVE_AFTER_MS = 600
+
+// Why one shape for everything that can be picked: views, card and keys then agree on what is selected
+export const partRef = (id) => ({ kind: 'part', id })
+export const zoneRef = (id) => ({ kind: 'zone', id })
+export const arrowRef = (from, to) => ({ kind: 'arrow', id: `${from}>${to}` })
+
+// Why checked after every change: an undo or a delete must not leave the card on something that is gone
+const exists = (doc, ref) =>
+  Boolean(ref) &&
+  (ref.kind === 'part'
+    ? doc.nodes.some((n) => n.id === ref.id)
+    : ref.kind === 'zone'
+      ? doc.groups.some((g) => g.id === ref.id)
+      : doc.edges.some((e) => arrowRef(e.from, e.to).id === ref.id))
+const same = (a, b) => a?.kind === b?.kind && a?.id === b?.id
 
 // `save(canvas, version)` is the backend's saveCanvas for this problem; `timers` lets a test run time itself
 export function createEditor({ workspace, catalog, callers, save, timers = globalThis }) {
@@ -18,7 +34,7 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
   let theirs = null
   let timer = null
   const listeners = new Set()
-  let state = { doc: opened(workspace.doc, callers, catalog), selected: null, status: 'saved', canUndo: false, canRedo: false }
+  let state = { doc: opened(workspace.doc, callers, catalog), selected: null, connecting: null, note: '', status: 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -58,13 +74,18 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
   // Why: every change to the drawing passes here, so undo and saving cannot miss one
   function changed(doc, selected = state.selected) {
     dirty = true
-    emit({ doc, selected: doc.nodes.some((n) => n.id === selected) ? selected : null })
+    // Why the arrow too: ids are used again, so one started from a deleted part would start from the next part added
+    const from = state.connecting?.from
+    const connecting = from && !doc.nodes.some((n) => n.id === from) ? null : state.connecting
+    emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '' })
     schedule()
   }
 
   // `edit` is one of doc.js's operations: it answers { doc, error? } and keeps the identity of what it did not touch
   function commit(edit, key = null) {
     const result = edit(state.doc)
+    // Why kept in the state: a refused edit says why in one line, whichever view asked for it
+    if (result.error) emit({ note: result.error })
     if (result.error || !isEdit(state.doc, result.doc)) return result
     history = key && key === merging ? { ...history, future: [] } : record(history, state.doc)
     merging = key
@@ -77,7 +98,30 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
     if (!next) return
     history = next.history
     merging = null
+    state = { ...state, connecting: null }
     changed(next.doc)
+  }
+
+  const select = (selected) => {
+    if (same(selected, state.selected)) return
+    merging = null
+    emit({ selected, note: '' })
+  }
+
+  // Why in the store: 2D, 3D and the keyboard share one half-made arrow
+  const startConnect = (from = null) => {
+    merging = null
+    emit({ connecting: { from }, note: '' })
+  }
+  const stopConnect = () => state.connecting && emit({ connecting: null })
+  function connectPress(id) {
+    if (!state.connecting) return
+    const next = press({ from: state.connecting.from }, id)
+    if (!next.connect) return emit({ connecting: next.state.from === idle().from ? null : next.state })
+    const [from, to] = next.connect
+    emit({ connecting: null })
+    merging = null
+    if (!commit((doc) => connect(doc, from, to)).error) select(partRef(to))
   }
 
   return {
@@ -91,11 +135,10 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
     seal: () => {
       merging = null
     },
-    select: (selected) => {
-      if (selected === state.selected) return
-      merging = null
-      emit({ selected })
-    },
+    select,
+    startConnect,
+    stopConnect,
+    connectPress,
     undo: step(undo),
     redo: step(redo),
     flush,
@@ -107,7 +150,7 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
       theirs = null
       dirty = false
       history = emptyHistory()
-      emit({ doc, selected: null })
+      emit({ doc, selected: null, connecting: null })
     },
     keepMine() {
       if (!theirs) return

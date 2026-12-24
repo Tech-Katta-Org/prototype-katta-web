@@ -1,14 +1,14 @@
-// Why this file: mouse, touch and wheel on the 3D view: drag a part, pan the floor, orbit, zoom
-import { moveTo } from './actions.js'
+// Why this file: mouse, touch and wheel on the 3D view: what is under the pointer, then pan, orbit and zoom
+import { beginPress } from './press.js'
+import { bent } from './zones.js'
 
 // below this a press is a click, not a drag
 const SLOP = 4
 
 export function attachGestures(host, scene, editor, scale) {
   const pointers = new Map()
-  // what the current press does: { part, dx, dz, key } | { pan: true } | { orbit: true }
+  // what the current press does: a press.js answer, or { orbit: true } | { pinch: true }
   let gesture = null
-  let presses = 0
 
   const zoom = (factor) => scene.setCamera({ dist: scene.getCamera().dist * factor })
   const orbit = (dx, dy) => {
@@ -23,26 +23,36 @@ export function attachGestures(host, scene, editor, scale) {
     const { t } = scene.getCamera()
     scene.setCamera({ t: [t[0] + (a[0] - b[0]) * scale, t[1] + (a[1] - b[1]) * scale] })
   }
+  // the arrow being made follows the pointer
+  function follow(e) {
+    const { connecting } = editor.getState()
+    if (!connecting?.from) return
+    const under = scene.pickAt(e.clientX, e.clientY)
+    scene.preview(connecting.from, under && under !== connecting.from ? under : scene.groundAt(e.clientX, e.clientY))
+  }
 
   function down(e) {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY })
     host.setPointerCapture(e.pointerId)
     host.focus({ preventScroll: true })
     if (pointers.size > 1) {
+      // the first finger's work is finished, not dropped: a moved zone must still take in its parts
+      gesture?.end?.(null, true)
+      editor.seal()
       gesture = { pinch: true }
       return
     }
-    const id = e.button === 0 && !e.shiftKey ? scene.pickAt(e.clientX, e.clientY) : null
-    if (id) {
-      editor.select(id)
-      const node = editor.getState().doc.nodes.find((n) => n.id === id)
-      const ground = scene.groundAt(e.clientX, e.clientY)
-      // the grabbed point stays under the pointer, not the part's middle
-      gesture = ground && { part: id, dx: node.pos[0] - ground[0], dz: node.pos[2] - ground[1], key: `drag:${++presses}` }
-    } else gesture = e.button === 2 || e.shiftKey ? { orbit: true } : { pan: true }
+    if (e.button === 2 || e.shiftKey) {
+      gesture = { orbit: true }
+      return
+    }
+    if (e.button !== 0) return
+    const handle = e.target.dataset?.handle ?? null
+    gesture = beginPress(editor, { handle, id: handle ? null : scene.pickAt(e.clientX, e.clientY), point: scene.groundAt(e.clientX, e.clientY), route: bent })
   }
 
   function move(e) {
+    follow(e)
     const p = pointers.get(e.pointerId)
     if (!p) return scene.setHovered(scene.pickAt(e.clientX, e.clientY))
     const from = { x: p.x, y: p.y }
@@ -56,18 +66,15 @@ export function attachGestures(host, scene, editor, scale) {
     if (gesture.pinch && other) {
       zoom(before / Math.max(1, Math.hypot(p.x - other.x, p.y - other.y)))
       orbit((p.x - from.x) / 2, (p.y - from.y) / 2)
-    } else if (gesture.part) {
-      const ground = scene.groundAt(p.x, p.y)
-      if (ground) moveTo(editor, gesture.part, ground[0] + gesture.dx, ground[1] + gesture.dz, gesture.key)
     } else if (gesture.orbit) orbit(p.x - from.x, p.y - from.y)
     else if (gesture.pan) pan(from, p)
+    else gesture.move?.(scene.groundAt(p.x, p.y))
   }
 
   function up(e) {
     pointers.delete(e.pointerId)
     if (pointers.size) return
-    // a click on the floor lets the selection go
-    if (gesture?.pan && !gesture.started) editor.select(null)
+    gesture?.end?.(scene.pickAt(e.clientX, e.clientY), Boolean(gesture.started))
     editor.seal()
     gesture = null
   }
