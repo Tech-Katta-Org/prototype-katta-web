@@ -20,12 +20,12 @@ const PAGE = `<!doctype html><head>${guard.replace(/const WAITS = \[[^\]]*\]/, '
 const FILES = { '/assets/a.js': ['text/javascript', "document.getElementById('root').textContent = 'started'"], '/assets/a.css': ['text/css', 'body { color: rgb(1, 2, 3) }'] }
 
 // Why this server: like the Worker during a release, it answers a file that is "not there yet" with the page, to be kept for an hour
-async function run(t, bad) {
+async function run(t, bad, extra = '') {
   const asked = {}
   const server = createServer((req, res) => {
     const file = FILES[req.url]
     const n = (asked[req.url] = (asked[req.url] ?? 0) + 1)
-    const [type, body] = file && !bad(req.url, n) ? file : ['text/html', PAGE]
+    const [type, body] = file && !bad(req.url, n) ? file : ['text/html', PAGE.replace('</head>', `${extra}</head>`)]
     res.writeHead(200, { 'content-type': type, 'cache-control': file ? 'public, max-age=3600' : 'no-cache' })
     res.end(body)
   })
@@ -59,4 +59,12 @@ test('a script that never comes ends in a sentence and a button, without looping
   broken = false
   await page.getByRole('button', { name: 'Reload' }).click()
   await page.waitForFunction(() => document.getElementById('root')?.textContent === 'started')
+})
+
+// Why: ad blockers stop Google's and Cloudflare's scripts, and a page that works must not reload for that
+test("another site's script that fails does not reload the page", { skip: !chromium }, async (t) => {
+  const { page, asked } = await run(t, () => false, '<script src="http://127.0.0.1:1/blocked.js"></script>')
+  await page.waitForTimeout(500)
+  assert.equal(await page.locator('#root').textContent(), 'started')
+  assert.equal(asked['/'], 1)
 })

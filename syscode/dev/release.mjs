@@ -17,7 +17,7 @@ export const MAX_TOTAL = 60 * 1024 * 1024
 // Why so strict: a listed name becomes a path on disk, so only a plain file directly in assets/ passes
 export const safeName = (name) => typeof name === 'string' && name.length <= 200 && /^assets\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(name) && !name.includes('..')
 
-// the assets a page asks for itself; Why needed: the first release with this script has no list to read
+// the assets a page asks for itself. Why needed: without them the previous page would be blank
 export const refsOf = (html) => [...String(html).matchAll(/\b(?:src|href)="([^"]+)"/g)].filter((m) => m[1].startsWith(`${BASE}assets/`)).map((m) => m[1].slice(BASE.length))
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
@@ -56,8 +56,8 @@ export async function prepare({ dist, stash, site, get = fetch, warn = console.w
     listed = JSON.parse(list.body.toString()).assets
     if (!Array.isArray(listed)) throw new Error('not a list')
   } catch {
-    listed = []
-    warn(`The live site has no usable ${LIST}: only the files its page names are kept.`)
+    // Why one step then: the previous page also loads files it does not name, and without the list they would be missing behind it
+    return warn(`The live site has no usable ${LIST}: this release goes up in one step.`)
   }
 
   // the page's own files first, so the limits can never push them out

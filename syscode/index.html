@@ -44,6 +44,8 @@
       }
       addEventListener('error', (e) => {
         const t = e.target
+        // Why only our own files: a blocked third-party script (Google sign-in, Cloudflare's counter) must not reload a page that works
+        if (!(t.src || t.href || '').startsWith(location.origin + '/')) return
         if (t.tagName === 'SCRIPT' && t.src || t.tagName === 'LINK' && /^(stylesheet|modulepreload)$/.test(t.rel)) failed()
       }, true)
       addEventListener('load', () => {

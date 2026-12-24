@@ -69,13 +69,13 @@ test('the previous page and files go up first, then the new page, and only one r
   assert.equal(read('assets/lazy-old.js'), 'old lazy')
 })
 
-test('with no list yet, the files the live page names are kept', async (t) => {
+// Why: the previous page loads files its HTML does not name, so without the list it would be put back incomplete
+test('with no list yet, the release goes up in one step with the new page', async (t) => {
   const { dist, stash, read } = folder(t)
   const { [LIST]: _, ...files } = live([])
   const warnings = []
   await prepare({ dist, stash, site: SITE, get: site(files), warn: (w) => warnings.push(w) })
-  assert.equal(read('assets/index-old.css'), 'old style')
-  assert.equal(read('index.html'), page('old'))
+  assert.equal(read('index.html'), page('new'))
   assert.match(warnings[0], /no usable/)
 })
 
