@@ -146,6 +146,13 @@ export async function saveCanvas(slug, canvas, version) {
 const slugsOf = (kind) => keys().filter((key) => key.startsWith(`${kind}.`)).map((key) => key.slice(kind.length + 1))
 const byKind = async (kind, get) => Object.fromEntries(await Promise.all(slugsOf(kind).map(async (slug) => [slug, await get(slug)])))
 
+// Why only real drawings: these are offered to an account after sign-in, and a canvas with only its clients holds no work
+export function listDrawings() {
+  return slugsOf('design')
+    .map((slug) => ({ slug, doc: workspace(slug).doc }))
+    .filter(({ doc }) => doc?.nodes?.some((n) => n.component !== 'client') || doc?.groups?.length)
+}
+
 // Why one call for every note and submission: a page that lists them all must not ask problem by problem
 // (no API route yet: remote.js needs one)
 export async function listRecords() {

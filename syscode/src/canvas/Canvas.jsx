@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { account } from '../account.js'
 import * as backend from '../backend/index.js'
 import { readDim, saveDim } from '../layout.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
@@ -35,6 +36,8 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
     catalog,
     callers: words.callers,
     save: (canvas, version) => backend.saveCanvas(problem.slug, canvas, version),
+    keep: (canvas, version) => backend.keepUnsaved?.(problem.slug, canvas, version),
+    discard: () => backend.dropUnsaved?.(problem.slug),
   })
   // Why handed up: Run and Submit in the top bar judge this drawing
   useEffect(() => {
@@ -136,7 +139,7 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
       </div>
       {state.status === 'conflict' && (
         <div className="conflict" role="alert">
-          <span>Changed in another tab.</span>
+          <span>{account?.user ? 'Changed in another tab or on another device.' : 'Changed in another tab.'}</span>
           <button type="button" className="tbtn" onClick={editor.takeTheirs}>
             Load it
           </button>
