@@ -6,7 +6,8 @@
 .tag3 b, .tag3 span { background: var(--pill-bg); color: var(--pill-ink); border: 1px solid var(--pill-line); border-radius: 4px; padding: 0 6px; font-weight: 600 }
 .tag3 span { color: var(--pill-muted); font-size: 11px; font-weight: 400 }
 .tag3 span:empty { display: none }
-.tag3.on b { border-color: var(--s-sel); box-shadow: 0 0 0 1px var(--s-sel) }
+/* why ink: as the ring under the part, which must not be taken for the red of a part or of a failure */
+.tag3.on b { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus) }
 .tag3.bad b { background: var(--bad-bg); color: var(--bad-ink) }
 .tag3.warn b { border-color: var(--med); color: var(--med) }
 .zone3 { color: var(--muted); font-weight: 600; margin: -20px 0 0 6px }

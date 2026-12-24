@@ -41,7 +41,8 @@ export function makeCamera(scene) {
   // Why it measures the projected corners: any drawing then fits any panel shape
   // `right` is the width a floating card covers; `nearest` keeps a drawing of one or two parts from filling the panel
   // `air` is the room in px kept free, both sides together, across and down; names need more of it than parts do
-  function fit(points, width, height, { right = 0, nearest = NEAREST, air = [48, 48] } = {}) {
+  // `turns` are extra camera turns that must fit too, for a swaying view
+  function fit(points, width, height, { right = 0, nearest = NEAREST, air = [48, 48], turns = [0] } = {}) {
     const free = width - right
     camera.aspect = width / height
     camera.updateProjectionMatrix()
@@ -55,26 +56,29 @@ export function makeCamera(scene) {
     const v = new THREE.Vector3()
     // a few rounds settle it, because moving the camera changes the projection a little
     for (let i = 0; i < 6; i++) {
-      place()
       let x0 = Infinity
       let x1 = -Infinity
       let y0 = Infinity
       let y1 = -Infinity
-      for (const p of points) {
-        v.copy(p).project(camera)
-        const sx = ((v.x + 1) / 2) * width
-        const sy = ((1 - v.y) / 2) * height
-        x0 = Math.min(x0, sx)
-        x1 = Math.max(x1, sx)
-        y0 = Math.min(y0, sy)
-        y1 = Math.max(y1, sy)
+      // one box over every turn asked for, so a swaying camera cuts nothing
+      for (const turn of turns) {
+        place(turn)
+        for (const p of points) {
+          v.copy(p).project(camera)
+          const sx = ((v.x + 1) / 2) * width
+          const sy = ((1 - v.y) / 2) * height
+          x0 = Math.min(x0, sx)
+          x1 = Math.max(x1, sx)
+          y0 = Math.min(y0, sy)
+          y1 = Math.max(y1, sy)
+        }
       }
       const perPx = (2 * view.dist * Math.tan(rad(FOV / 2))) / height
       const ox = ((x0 + x1) / 2 - free / 2) * perPx
       const oy = (((y0 + y1) / 2 - height / 2) * perPx) / Math.sin(rad(view.el))
       const a = rad(view.az)
       view.t = [view.t[0] + Math.cos(a) * ox + Math.sin(a) * oy, view.t[1] - Math.sin(a) * ox + Math.cos(a) * oy]
-      // by default 24 px of air around the drawing
+      // by default 24 px of air on each side of the drawing
       view.dist = Math.min(farthest, Math.max(nearest, view.dist * Math.max((x1 - x0) / Math.max(60, free - air[0]), (y1 - y0) / Math.max(60, height - air[1]))))
     }
     place()

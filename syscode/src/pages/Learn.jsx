@@ -1,3 +1,4 @@
+import { ART } from '../learn/art.js'
 import { LearnRow } from '../learn/LearnRow.jsx'
 import { TRACKS, trackOf } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
@@ -22,7 +23,8 @@ export function Learn({ slug }) {
             Practise problems
           </Link>
         </div>
-        <Hero doc={drawing} />
+        {/* the dark picture in both looks, because the stage is always black */}
+        <Hero doc={drawing} still={ART[slug].dark} />
       </section>
       <LearnRow tracks={TRACKS.filter((track) => track.slug !== slug)} label="Other tracks" />
     </div>
