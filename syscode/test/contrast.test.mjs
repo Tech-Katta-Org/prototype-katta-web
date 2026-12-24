@@ -25,6 +25,9 @@ const PAIRS = [
   ...['ink', 'muted', 'accent-line', 'pass', 'med', 'fail'].flatMap((text) => ['panel', 'page', 'bar'].map((surface) => [text, surface])),
   ['btn-ink', 'btn-bg'],
   ['accent-ink', 'accent'],
+  // Why both surfaces: code is read on the editor's sheet and on the line the cursor is in
+  ...['keyword', 'string', 'number', 'function', 'type', 'comment'].flatMap((token) => ['panel', 'active-line'].map((surface) => [`syn-${token}`, surface])),
+  ...['ink', 'muted'].map((text) => [text, 'active-line']),
 ]
 
 // Why: 4.5:1 is the plan's floor for text in both looks
