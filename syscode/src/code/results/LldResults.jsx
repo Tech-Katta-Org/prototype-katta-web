@@ -24,7 +24,10 @@ export function LldResults({ load, run, submit, last, presses, hiddenTests, file
   const [tab, setTab] = useState(first)
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
-    if (presses) setTab(PANES[0])
+    if (!presses) return
+    setTab(PANES[0])
+    // Why on a narrow screen: the panels are stacked, the results are below the editor, and a press on the bar's Run would seem to do nothing
+    if (matchMedia('(max-width: 900px)').matches) document.querySelector('.panel.lld')?.scrollIntoView({ block: 'start' })
   }, [presses])
   const shown = shownOf({ last, run, submit, load })
   const groups = errorGroups({ run, submit, replies: send.replies }, files, canvas)
