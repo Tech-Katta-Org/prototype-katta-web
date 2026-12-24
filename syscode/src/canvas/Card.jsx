@@ -106,10 +106,11 @@ function PartCard({ editor, doc, node, words, problem }) {
           </select>
         </label>
       ) : (
-        <label className="row">
+        <label className="row zone">
           <span>Zone</span>
           <select value={zones.some((g) => g.id === node.parent) ? node.parent : ''} onChange={(e) => setZone(editor, node.id, e.target.value)}>
-            <option value="">None</option>
+            {/* the judge counts a part outside every zone as spread over all of them */}
+            <option value="">None (spread over all zones)</option>
             {zones.map((g) => <option key={g.id} value={g.id}>{g.label || g.id}</option>)}
             <option value="new">New zone</option>
           </select>

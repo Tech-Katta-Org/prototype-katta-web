@@ -4,6 +4,10 @@ import { PATH } from '../plan/plan.js'
 // Why in one place: HLD's Verdict and LLD's results must say the same, and never claim hidden tests that did not run
 export const passedText = (hiddenTests) => (hiddenTests ? 'Passed all tests.' : 'Passed all visible tests. Hidden tests come with sign-in.')
 
+// Why said at all: a zone loss that passes on a drawing without zones looks like a free pass. The judge counts such a part as spread over all zones
+export const zoneNote = (test, sent) =>
+  test.id === 'H-G13' && test.status === 'pass' && JSON.parse(sent).parts.every((part) => !part.zone) ? 'No zones drawn: every part counts as spread over all zones.' : ''
+
 // Why from the result only: "Show on canvas" points where the judge pointed and nowhere else. Submit's bands drop most of this, and then there is less to show.
 export function partsOf(test, result) {
   const data = test.details?.data ?? {}

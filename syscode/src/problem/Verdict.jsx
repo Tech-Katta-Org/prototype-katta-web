@@ -4,7 +4,7 @@ import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { Numbers } from './Numbers.jsx'
-import { nextProblem, partsOf, passedText } from './results.js'
+import { nextProblem, partsOf, passedText, zoneNote } from './results.js'
 import { sayer } from './say.js'
 
 // Why a word with every state: tone is never carried by colour alone
@@ -15,7 +15,7 @@ const TEST_WORDS = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' }
 const ICONS = { pass: 'check', fail: 'x' }
 
 // Why: a row that passed needs nothing more; a failed one opens to what went wrong
-function Test({ test, result, nameOf, say, onShow }) {
+function Test({ test, result, sent, nameOf, say, onShow }) {
   const head = (
     <>
       <span className="st">
@@ -26,7 +26,15 @@ function Test({ test, result, nameOf, say, onShow }) {
       {test.status === 'skip' && <span className="quiet">skipped</span>}
     </>
   )
-  if (test.status !== 'fail') return <li className={test.status}>{<div className="row">{head}</div>}</li>
+  if (test.status !== 'fail') {
+    const note = zoneNote(test, sent)
+    return (
+      <li className={test.status}>
+        <div className="row">{head}</div>
+        {note && <p className="note">{note}</p>}
+      </li>
+    )
+  }
   const errors = result.designErrors.filter((e) => e.rule === test.id)
   const parts = partsOf(test, result)
   return (
@@ -117,7 +125,7 @@ export function Verdict({ problem, judging, onShow, onLld }) {
           <h3>{title}</h3>
           <ul className="checks">
             {tests.map((test) => (
-              <Test key={`${judging.verdicts}-${test.id}`} test={test} result={result} nameOf={nameOf} say={say} onShow={onShow} />
+              <Test key={`${judging.verdicts}-${test.id}`} test={test} result={result} sent={judging.outcome.sent} nameOf={nameOf} say={say} onShow={onShow} />
             ))}
           </ul>
         </section>

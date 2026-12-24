@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { clampSplit, readLayout } from '../src/layout.js'
+import { zoneNote } from '../src/problem/results.js'
 import { parseRich } from '../src/problem/rich.js'
 import { quickCheck } from '../src/problem/statement.js'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
@@ -29,4 +31,15 @@ test('panel sizes are clamped, and the statement keeps 400 px', () => {
   assert.equal(clampSplit('y', NaN), 68)
   useStorage(() => fakeStorage({ 'syscode.v1.layout': '{"x":"a","y":900}' }))
   assert.deepEqual(readLayout(), { x: 30, y: 82 })
+})
+
+// Why: only a passed zone loss on a drawing without zones is explained, and the choice for no zone says the same rule
+test('a drawing without zones is told how its parts count', () => {
+  const sent = (...parts) => JSON.stringify({ parts, arrows: [] })
+  const test = { id: 'H-G13', status: 'pass' }
+  assert.equal(zoneNote(test, sent({ id: 'a' })), 'No zones drawn: every part counts as spread over all zones.')
+  assert.equal(zoneNote(test, sent({ id: 'a' }, { id: 'b', zone: 'zone-a' })), '')
+  assert.equal(zoneNote({ ...test, status: 'fail' }, sent({ id: 'a' })), '')
+  assert.equal(zoneNote({ id: 'H-G12', status: 'pass' }, sent({ id: 'a' })), '')
+  assert.match(readFileSync(new URL('../src/canvas/Card.jsx', import.meta.url), 'utf8'), /<option value="">None \(spread over all zones\)<\/option>/)
 })

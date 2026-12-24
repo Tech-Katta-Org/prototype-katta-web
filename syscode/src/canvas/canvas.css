@@ -70,6 +70,9 @@
 .settings > * { flex: none; margin: 0 }
 .settings .row { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .settings select, .settings input[type=text] { min-width: 0; width: 140px; height: 28px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink) }
+/* why: "None (spread over all zones)" does not fit beside its label, so the list takes a line of its own */
+.settings .row.zone { flex-direction: column; align-items: stretch; gap: 2px }
+.settings .row.zone select { width: 100% }
 .settings fieldset { border: 0; padding: 0; display: grid; gap: 4px }
 .settings legend { font-weight: 600; padding: 0 0 4px }
 .settings .check { display: flex; align-items: baseline; gap: 8px }

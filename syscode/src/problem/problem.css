@@ -151,7 +151,7 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
   .actions { flex-wrap: wrap }
   .gateslot { flex-basis: 100% }
   .gateslot:empty { display: none }
-  .gatebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding-top: 4px; font-weight: 600 }
+  .gatebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; padding-top: 4px; font-weight: 600 }
   .actions .gatebar .btn { height: 40px; border-radius: var(--r) }
   .gatebar .quiet { font-weight: 400; font-size: 13px }
   html:has(.gatebar) { scroll-padding-top: 112px }
@@ -167,7 +167,8 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 /* why: one line on a 320 wide phone, with "Sign in". 640 is PHONE in useMedia.js; change both together */
 @media (max-width: 640px) {
   .ptop { gap: 0; padding-inline: 4px }
-  .ptop .signin { padding: 0 6px; font-size: 13px }
+  /* why the margin: the grey button and the account circle must not touch */
+  .ptop .signin { margin-right: 4px; padding: 0 6px; font-size: 13px }
 }
 /* why: on the narrowest phones the switch, Run and Submit keep one row only with less air in them */
 @media (max-width: 360px) {
@@ -175,7 +176,7 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
   .actions.modes .mode { margin-right: 2px }
   .actions.modes .mode button { min-width: 40px; padding: 0 4px }
   .actions.modes .run { gap: 4px; padding: 0 8px }
-  .actions.modes .primary { gap: 4px; padding: 0 8px }
+  .actions.modes > .primary { gap: 4px; padding: 0 8px }
 }
 @media (max-width: 560px) {
   .ptop .tbtn span { display: none }
