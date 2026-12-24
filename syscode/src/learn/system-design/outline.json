@@ -1,0 +1,76 @@
+{
+  "note": "The app in these lessons is one like Uber Eats. Its design and numbers are our own estimates, not Uber's.",
+  "chapters": [
+    {
+      "title": "One server, then several",
+      "about": "From one machine to a system in which every part has a spare.",
+      "lessons": [
+        {
+          "slug": "one-request",
+          "title": "One request, two jobs"
+        },
+        {
+          "slug": "how-busy",
+          "title": "How much can one server do?"
+        },
+        {
+          "slug": "almost-full",
+          "title": "Why a nearly full server is slow"
+        },
+        {
+          "slug": "one-address",
+          "title": "One address for three servers"
+        },
+        {
+          "slug": "one-spare",
+          "title": "Lose one and stay open"
+        }
+      ]
+    },
+    {
+      "title": "Keeping data safe",
+      "about": "Two people change the same thing, and nothing is lost or done twice.",
+      "lessons": []
+    },
+    {
+      "title": "Answer from memory",
+      "about": "A cache takes the reads away from the database, and sometimes gives an old answer.",
+      "lessons": []
+    },
+    {
+      "title": "More copies of the data",
+      "about": "Replicas answer more reads, and can be a moment behind.",
+      "lessons": []
+    },
+    {
+      "title": "Split the data",
+      "about": "One database is no longer enough, so each row needs a home.",
+      "lessons": []
+    },
+    {
+      "title": "Work that can wait",
+      "about": "A queue lets people go on while the slow work is done later.",
+      "lessons": []
+    },
+    {
+      "title": "Files and distance",
+      "about": "Photos and faraway readers need other parts than rows do.",
+      "lessons": []
+    },
+    {
+      "title": "Tell many people at once",
+      "about": "One event, a million phones.",
+      "lessons": []
+    },
+    {
+      "title": "When a part is slow, not dead",
+      "about": "Time limits, safe retries, and saying no early.",
+      "lessons": []
+    },
+    {
+      "title": "Survive a lost zone",
+      "about": "A whole building goes dark at the peak, and the system stays open.",
+      "lessons": []
+    }
+  ]
+}
