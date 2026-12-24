@@ -74,7 +74,9 @@ test('every real solution draws all its parts and arrows, apart, left to right, 
     assert.deepEqual(doc.edges, canvas.arrows, slug)
     assert.deepEqual(overlaps(doc), [], slug)
     assert.deepEqual(hidden(doc), [], `${slug}: an arrow runs under a card`)
-    for (const { from, to } of doc.edges) assert.ok(x(doc, from) < x(doc, to), `${slug}: ${from} > ${to} does not go right`)
+    // Why one exception: a worker that puts work back on the queue it reads from stands right of that queue, so this arrow must point left
+    const back = ({ from, to }) => canvas.parts.find((p) => p.id === from).settings?.source === to
+    for (const e of doc.edges) assert.equal(x(doc, e.from) < x(doc, e.to), !back(e), `${slug}: ${e.from} > ${e.to} points the wrong way`)
     assert.equal(validate(doc, lookup).error, undefined, slug)
   }
 })
