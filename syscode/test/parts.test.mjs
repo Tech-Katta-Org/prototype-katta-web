@@ -73,7 +73,7 @@ test('each colour stands out on the black body, and the body and the chip on the
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
   const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05)
-  const looks = { light: block('html[data-look=light] {'), dark: block('html[data-look=dark] {'), stage: block('html[data-look] :is(.today') }
+  const looks = { light: block('html[data-look=light] {'), dark: block('html[data-look=dark] {'), stage: block('html[data-look] .today {') }
   for (const name of new Set(CATALOG.map(({ id, category }) => kindOf(id, category).colour))) {
     const colour = token(`k-${name}`)
     for (const [look, rules] of Object.entries(looks)) assert.ok(ratio(colour, token('m-body', rules)) >= (look === 'light' ? 3 : 2.5), `${name} on ${look}`)
