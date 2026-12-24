@@ -5,7 +5,7 @@ import { attachGestures } from './gestures.js'
 import { coveredBy } from './covered.js'
 
 // Why imperative: three.js owns its canvas; React only tells it what changed
-export function View3D({ editor, state, words, fit, surface, onFail }) {
+export function View3D({ editor, state, words, fit, surface, onKeyboard = () => {}, onFail }) {
   const host = useRef(null)
   const scene = useRef(null)
 
@@ -32,6 +32,7 @@ export function View3D({ editor, state, words, fit, surface, onFail }) {
         // what the toolbar and palette ask of whichever view is showing, in drawing units
         surface.current = {
           centre: () => view.getCamera().t.map((n) => n / S3),
+          cut: () => view.cut(coveredBy(host.current)),
           at(x, y) {
             const r = host.current.getBoundingClientRect()
             return x < r.left || x > r.right || y < r.top || y > r.bottom ? null : view.groundAt(x, y)
@@ -78,5 +79,9 @@ export function View3D({ editor, state, words, fit, surface, onFail }) {
     if (fit) scene.current?.frame(coveredBy(host.current))
   }, [fit])
 
-  return <div ref={host} className="stage3" tabIndex={-1} role="application" aria-label={`3D drawing with ${state.doc.nodes.length} parts. The 2D view works with the keyboard.`} />
+  // the tip in the line under the drawing goes with the stage
+  useEffect(() => () => onKeyboard(false), [])
+
+  // Why focus-visible and the press: a click focuses the stage too, and a mouse user needs no word about Tab
+  return <div ref={host} className="stage3" tabIndex={0} role="application" aria-label={`3D drawing with ${state.doc.nodes.length} parts. Press 2 for the 2D view, where Tab reaches every part.`} onFocus={(e) => onKeyboard(e.currentTarget.matches(':focus-visible'))} onBlur={() => onKeyboard(false)} onPointerDown={() => onKeyboard(false)} />
 }

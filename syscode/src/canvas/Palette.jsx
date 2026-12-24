@@ -16,12 +16,13 @@ const MAKERS = { aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud' }
 const blocksOf = (parts) => [...new Set(parts.map((p) => catalog.blockOf(p.id)))].map((id) => catalog.byId.get(id))
 
 // Why memo: typing changes the list on every key, and most rows stay as they were
-const Row = memo(function Row({ part, picture, summary, maker }) {
+const Row = memo(function Row({ part, picture, failed, summary, maker }) {
   const block = catalog.blockOf(part.id)
   return (
     <li>
       <button type="button" data-add={part.id} title={summary || `Add ${part.title}`}>
-        {picture ? <img className="pic" src={picture} alt="" draggable="false" /> : <span className="pic dot" style={{ '--c': `var(--k-${kindOf(block, catalog.byId.get(block).category).colour})` }} />}
+        {/* an empty place until the picture comes; the coloured square only when none can be made */}
+        {picture ? <img className="pic" src={picture} alt="" draggable="false" /> : failed ? <span className="pic dot" style={{ '--c': `var(--k-${kindOf(block, catalog.byId.get(block).category).colour})` }} /> : <span className="pic" />}
         <span className="pname">
           <span>{part.title}</span>
           {maker && <small>{maker}</small>}
@@ -31,9 +32,11 @@ const Row = memo(function Row({ part, picture, summary, maker }) {
   )
 })
 
-// Why the pictures come later and may not come: three.js loads lazily, and without WebGL a dot in the part's colour does
+// Why the pictures come later and may not come: three.js loads lazily, and without WebGL a dot in the part's colour does.
+// Why added to and never emptied: after a switch of the look the old picture of a part stays until its new one is ready
 function usePictures(parts) {
   const [pictures, setPictures] = useState({})
+  const [failed, setFailed] = useState(false)
   const [look, setLook] = useState(() => document.documentElement.dataset.look)
   useEffect(() => {
     const seen = new MutationObserver(() => setLook(document.documentElement.dataset.look))
@@ -43,15 +46,20 @@ function usePictures(parts) {
   const ids = parts.map((p) => p.id).join()
   useEffect(() => {
     let gone = false
+    const show = (made) => !gone && setPictures((old) => ({ ...old, ...made }))
     import('../scene/thumbs.js')
-      .then((m) => !gone && m.pictures(parts))
-      .then((made) => made && !gone && setPictures(made))
-      .catch(() => {})
+      .then((m) => !gone && m.pictures(parts, show))
+      .then((made) => {
+        if (gone) return
+        setFailed(!made)
+        if (made) show(made)
+      })
+      .catch(() => !gone && setFailed(true))
     return () => {
       gone = true
     }
   }, [ids, look])
-  return pictures
+  return { pictures, failed }
 }
 
 export function Palette({ editor, callers, surface, onAdded }) {
@@ -65,7 +73,7 @@ export function Palette({ editor, callers, surface, onAdded }) {
   const details = useDetails(`${choice === 'plain' ? '' : choice}${searching ? '?' : ''}`)
   const found = useMemo(() => search(query, choice, details), [query, choice, details])
   const sections = useMemo(() => (found ? [{ parts: found }] : sectionsOf(choice)), [found, choice])
-  const pictures = usePictures(useMemo(() => blocksOf(sections.flatMap((s) => s.parts)), [sections]))
+  const { pictures, failed } = usePictures(useMemo(() => blocksOf(sections.flatMap((s) => s.parts)), [sections]))
   const list = useRef(null)
   // a new list is read from its top
   useEffect(() => {
@@ -78,7 +86,7 @@ export function Palette({ editor, callers, surface, onAdded }) {
   // Why on the list and not on each row: rows then take no handlers, so one that did not change is not drawn again
   const rowOf = (e) => catalog.byId.get(e.target.closest('[data-add]')?.dataset.add)
 
-  const row = (part) => <Row key={part.id} part={part} picture={pictures[catalog.blockOf(part.id)]} summary={part.provider ? details?.[part.id]?.summary : part.summary} maker={found ? MAKERS[part.provider] : undefined} />
+  const row = (part) => <Row key={part.id} part={part} picture={pictures[catalog.blockOf(part.id)]} failed={failed} summary={part.provider ? details?.[part.id]?.summary : part.summary} maker={found ? MAKERS[part.provider] : undefined} />
 
   // Why pointer events and not HTML drag and drop: that one does not work with a finger
   const press = (e) => {

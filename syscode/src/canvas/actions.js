@@ -62,7 +62,9 @@ export function duplicate(editor, id) {
     return { doc: settle({ ...added.doc, nodes }, [added.id]), id: added.id }
   })
   editor.seal()
-  if (!result.error) editor.select(partRef(result.id))
+  if (result.error) return
+  editor.select(partRef(result.id))
+  editor.spread()
 }
 
 // Why only the component: the same box filled by another maker's service keeps its name, sizes, zone, serves, place and arrows

@@ -219,6 +219,15 @@ export function createScene(host, { spin = false, labels = true, describer = pla
       redraw()
     },
     frame: frameAll,
+    // whether any corner of the drawing is under the card (`right`) or outside the panel
+    cut(right = 0) {
+      if (!width || !height) return false
+      const free = right ? (2 * (width - right)) / width - 1 : 1
+      return corners(parts.all, zones.all).some((p) => {
+        p.project(camera.camera)
+        return p.x < -1 || p.x > free || Math.abs(p.y) > 1
+      })
+    },
     // Why `moved`: the panel resizing afterwards must not pull the camera back to the whole drawing
     showParts(ids, right = 0) {
       const some = new Map(ids.map((id) => [id, parts.all.get(id)]).filter(([, part]) => part))

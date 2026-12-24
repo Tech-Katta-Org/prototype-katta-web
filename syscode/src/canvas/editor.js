@@ -42,9 +42,10 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   let timer = null
   const listeners = new Set()
   // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
+  // `spread` counts the adds that may land out of sight (a zone, a second copy), so the canvas knows when to look
   // `copies` counts the copied solutions, so the canvas knows when to fit; `copied` is true until the next edit, for its line with Undo
   // `drew` says which arrows were drawn by themselves, until the next edit, for its line with Undo
-  let state = { drew: '', copies: 0, copied: false, doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
+  let state = { spread: 0, drew: '', copies: 0, copied: false, doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -191,6 +192,9 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   // Why a door of its own: the line is about two commits, so it is said after the last
   const tell = (drew) => emit({ drew })
 
+  // Why apart from the edits: only some of them may put a box where the reader cannot see it
+  const spread = () => emit({ spread: state.spread + 1 })
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -200,6 +204,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     commit,
     copyIn,
     tell,
+    spread,
     // Why: the next commit with the same key starts a new undo step, as after letting go of a drag
     seal: () => {
       merging = null
