@@ -1,0 +1,19 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
+import { BASE } from './src/base.js'
+
+// Why a function: the config, the build script and its tests need the same absolute paths from any working directory
+const path = (relative) => fileURLToPath(new URL(relative, import.meta.url))
+
+export default defineConfig({
+  // the site is served under prototype.katta.cc/p/syscode/, so assets and the router share this one value
+  base: BASE,
+  plugins: [react()],
+  // the only door into renovate's code (31-SYSCODE-PLAN.md section 6); test/imports.test.mjs limits what goes through it
+  resolve: { alias: { '@renovate': path('../frontend/src') } },
+  // the manifest lets the budget test find exactly the JavaScript of the first view
+  build: { outDir: `dist${BASE.replace(/\/$/, '')}`, emptyOutDir: true, manifest: true },
+  // the dev server refuses files outside the project unless they are named, and the reused files live in ../frontend/src
+  server: { fs: { allow: [path('.'), path('../frontend/src')] } },
+})

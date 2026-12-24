@@ -1,0 +1,53 @@
+/* why: part fills are the same bright set in every look, so a part keeps its identity when the look changes */
+:root {
+  --k-server: #3DB5FF; --k-lb: #C98BFF; --k-cache: #FFA24D; --k-db: #3DDC97; --k-queue: #FFD43B; --k-kafka: #FFD43B; --k-consumer: #A3E635; --k-globe: #FF7AC6;
+  --led: #FFC233; --tick: #1B1A22; --white: #FFFFFF;
+  /* why: dark outlines for parts on light floors (renovate's light edges) */
+  --e-server: #0B6FB8; --e-lb: #7E3FC2; --e-cache: #C2620F; --e-db: #12895A; --e-queue: #B08A00; --e-kafka: #B08A00; --e-consumer: #4D7C0F; --e-globe: #C2338A; --e-laptop: #6F6A80; --k-laptop: #D9D6E4;
+}
+
+/* why: the backdrop needs its own line because older browsers do not pass page tokens to it */
+:root, ::backdrop { --scrim: rgba(20,20,24,.28) }
+html[data-look=dark]::backdrop, html[data-look=dark] ::backdrop { --scrim: rgba(0,0,0,.66) }
+
+/* why: Light, red and white: white sheets on a neutral grey gutter, black main actions, red as the one accent */
+html[data-look=light] {
+  color-scheme: light;
+  --gutter: #F6F6F7; --page: #FAFAFB; --panel: #FFFFFF; --bar: #F5F5F7; --chip: #EEEEF1; --line: rgba(20,20,24,.12); --hover: #F5F5F7;
+  --ink: #141416; --muted: #55555E; --btn-bg: #141416; --btn-ink: #FFFFFF; --focus: #141416;
+  --accent: #D4282B; --accent-ink: #FFFFFF; --accent-line: #D4282B;
+  /* why: hard and failed are a deep plum, so red never has to mean "wrong" */
+  --pass: #17794A; --med: #8F4A00; --fail: #86195A; --fail-soft: #F7E6F0;
+  --switch-on: #141416; --switch-off: #86868F; --knob: #FFFFFF; --btn-hover: brightness(.95); --primary-hover: brightness(1.8); --off-heat: #ECECEF; --heat3: #17794A;
+  --s-floor: #F5F5F7; --s-grid: #2C2C34; --s-grid-op: .07; --s-major: #2C2C34; --s-major-op: 0; --s-path: #26262C; --s-path-op: .72; --s-dot: #D4282B; --s-sel: #D4282B; --s-ring: #86195A;
+  --s-shadow: .14; --s-hemi: 1.05; --s-sun: 1.15; --s-ground: #E9E9EC; --s-sky: #FFFFFF;
+  --pill-bg: #FFFFFF; --pill-ink: #141416; --pill-muted: #55555E; --pill-line: rgba(20,20,24,.18); --s-leader: #6B6B74; --node-line: #8E8E97;
+  --s-fail: #86195A; --s-fail-glow: #5A0F3C; --bad-bg: #86195A; --bad-ink: #FFFFFF;
+  --stripe: rgba(20,20,24,.045);
+  --grid-2d: radial-gradient(#D2D2D8 1px, transparent 1px); --grid-2d-size: 22px 22px;
+}
+
+/* why: Dark, red and black; red that is text or a thin line is lightened to stay readable on black */
+html[data-look=dark] {
+  color-scheme: dark;
+  --gutter: #0B0B0C; --page: #1A1A1D; --panel: #141416; --bar: #1C1C1F; --chip: #29292E; --line: rgba(255,255,255,.12); --hover: #202024;
+  --ink: #F2F2F3; --muted: #A8A8B0; --btn-bg: #FFFFFF; --btn-ink: #0B0B0C; --focus: #F2F2F3;
+  --accent: #D4282B; --accent-ink: #FFFFFF; --accent-line: #FF6B66;
+  --pass: #4ADE80; --med: #F0A04B; --fail: #E58AC0; --fail-soft: #361F2E;
+  --switch-on: #D4282B; --switch-off: #5A5A63; --knob: #FFFFFF; --btn-hover: brightness(1.3); --primary-hover: brightness(.85); --off-heat: #26262A; --heat3: #4ADE80;
+  --s-floor: #0E0E10; --s-grid: #FFFFFF; --s-grid-op: .07; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .62; --s-dot: #FF6B66; --s-sel: #FF6B66; --s-ring: #E58AC0;
+  --s-shadow: .5; --s-hemi: .95; --s-sun: 1; --s-ground: #202024; --s-sky: #FFFFFF;
+  --pill-bg: #232327; --pill-ink: #F2F2F3; --pill-muted: #A8A8B0; --pill-line: #47474F; --s-leader: #8C8C95; --node-line: #74747D;
+  --s-fail: #E58AC0; --s-fail-glow: #7A2A58; --bad-bg: #86195A; --bad-ink: #FFFFFF;
+  --stripe: rgba(255,255,255,.045);
+  --grid-2d: radial-gradient(#2E2E33 1px, transparent 1px); --grid-2d-size: 22px 22px;
+  --e-server: #BDE6FF; --e-lb: #E8D2FF; --e-cache: #FFD7B0; --e-db: #B4F3D6; --e-queue: #FFF0A8; --e-kafka: #FFF0A8; --e-consumer: #E2F9B8; --e-globe: #FFC6E6; --e-laptop: #CFCFCF; --k-laptop: #5C5C5C;
+}
+
+/* why: today's strip is our signature, so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
+html[data-look] .today {
+  --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
+  --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
+  --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;
+  --e-server: #BDE6FF; --e-lb: #E8D2FF; --e-cache: #FFD7B0; --e-db: #B4F3D6; --e-queue: #FFF0A8; --e-kafka: #FFF0A8; --e-consumer: #E2F9B8; --e-globe: #FFC6E6; --e-laptop: #CFCFCF; --k-laptop: #6A6A73;
+}
