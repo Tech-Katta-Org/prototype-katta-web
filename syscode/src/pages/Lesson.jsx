@@ -1,0 +1,185 @@
+// Why this file: one lesson, read from top to bottom: steps with a drawing, a question, a drawing to change, and where to go next
+import { useEffect, useRef, useState } from 'react'
+import * as backend from '../backend/index.js'
+import { LessonBoard } from '../learn/LessonBoard.jsx'
+import { LessonCheck } from '../learn/LessonCheck.jsx'
+import { LessonStage } from '../learn/LessonStage.jsx'
+import { TRACK, loadLesson, neighbours, placeOf } from '../learn/system-design/lessons.js'
+import { trackOf } from '../learn/tracks.js'
+import { Link } from '../Link.jsx'
+import { Rich } from '../problem/Rich.jsx'
+import { useLoad } from '../useLoad.js'
+import { LoadError, Skeleton } from '../Waiting.jsx'
+import { Draft, lessonPath, trackPath } from './Track.jsx'
+
+// Why constants: the stage redraws when these change, and a new empty object per render would look like a change
+const NONE = Object.freeze({})
+const NO_IDS = Object.freeze([])
+
+// Why apart from the page: it works on any lesson, and keeps the page short
+function Steps({ lesson, first, onStep }) {
+  const [at, setAt] = useState(() => Math.min(first, lesson.steps.length - 1))
+  const section = useRef(null)
+  const step = lesson.steps[at]
+  const go = (next) => {
+    if (next < 0 || next >= lesson.steps.length) return
+    setAt(next)
+    onStep(next)
+  }
+  // Why only away from the drawings and fields: arrows turn a drawing, move a part and move a text cursor there
+  useEffect(() => {
+    const keys = (event) => {
+      const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+      if (!by || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      if (event.target.closest?.('input, textarea, select, .lboard, .lstage, .user, [popover]')) return
+      // not while the reader is further down the page, where a step would change unseen
+      const box = section.current.getBoundingClientRect()
+      if (box.bottom < 100 || box.top > innerHeight - 100) return
+      go(at + by)
+    }
+    addEventListener('keydown', keys)
+    return () => removeEventListener('keydown', keys)
+  })
+  return (
+    <section className="lsteps" aria-label="Steps" ref={section}>
+      <LessonStage doc={lesson.drawings[step.draw]} notes={step.notes ?? NONE} bad={step.bad ?? NO_IDS} />
+      <div className="lwords">
+        <div aria-live="polite">
+          {step.text.map((text, i) => (
+            <p key={`${at}-${i}`}>
+              <Rich text={text} />
+            </p>
+          ))}
+        </div>
+        <div className="lnav">
+          {/* Why not disabled: a disabled button drops the keyboard's focus at the first and last step */}
+          <button type="button" className="btn" aria-disabled={at === 0} onClick={() => go(at - 1)}>
+            Back
+          </button>
+          <span>
+            Step {at + 1} of {lesson.steps.length}
+          </span>
+          <button type="button" className="btn primary" aria-disabled={at === lesson.steps.length - 1} onClick={() => go(at + 1)}>
+            Next
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function Lesson({ slug }) {
+  // Why one load: the board takes the kept drawing when it is made, and the steps the kept place
+  const load = useLoad(async () => {
+    const [lesson, lessons, drawing] = await Promise.all([loadLesson(slug), backend.getLessons(), backend.getLessonDrawing(TRACK, slug)])
+    return { lesson, drawing, progress: lessons[`${TRACK}/${slug}`] ?? { step: 0, done: null } }
+  }, slug)
+  // Why its own load: the lesson must read without it
+  const wanted = load.data?.lesson.practise.slug
+  const practice = useLoad(() => (wanted ? backend.getProblem(wanted) : Promise.resolve(null)), wanted)
+  const [done, setDone] = useState(false)
+  const [unsaved, setUnsaved] = useState(null)
+
+  if (load.status === 'error') return <LoadError error={load.error} code={load.code} retry={load.retry} />
+  if (load.status !== 'ready') return <Skeleton rows={6} />
+  const { lesson, drawing, progress } = load.data
+  const { previous, next } = neighbours(slug)
+  const place = placeOf(slug)
+  const finished = done || Boolean(progress.done)
+
+  const save = async (patch) => {
+    try {
+      await backend.saveLesson(TRACK, slug, patch)
+      setUnsaved(null)
+    } catch (error) {
+      setUnsaved(error.error)
+    }
+  }
+  const finish = () => {
+    setDone(true)
+    save({ done: new Date().toISOString() })
+  }
+
+  return (
+    <article className="lesson">
+      <p className="crumb">
+        <Link className="link" to={trackPath()}>
+          {trackOf(TRACK).title}
+        </Link>
+        {`, chapter ${place.chapter}, lesson ${place.lesson}`}
+      </p>
+      <h1>{lesson.title}</h1>
+      <Draft />
+      {unsaved && (
+        <p className="warn" role="status">
+          {unsaved}
+        </p>
+      )}
+      <Steps lesson={lesson} first={progress.step} onStep={(step) => save({ step })} />
+      <LessonCheck check={lesson.check} />
+      <LessonBoard slug={slug} task={lesson.try} saved={drawing} unitRates={practice.data?.description.unitRates} onPass={finish} />
+
+      <section className="lend" aria-labelledby="end-h">
+        <h2 id="end-h">The idea to keep</h2>
+        <p className="idea">
+          <Rich text={lesson.idea} />
+        </p>
+        {lesson.method && (
+          <p>
+            <Rich text={lesson.method} />
+          </p>
+        )}
+        {lesson.sources.length > 0 && (
+          <>
+            <h3>Sources</h3>
+            <ul>
+              {lesson.sources.map(({ text, url }) => (
+                <li key={url}>
+                  <a className="link" href={url} target="_blank" rel="noreferrer">
+                    {text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <h3>Read more</h3>
+        <p>
+          <a className="link" href={lesson.more.url} target="_blank" rel="noreferrer">
+            {lesson.more.title}
+          </a>
+        </p>
+        <h3>Practise</h3>
+        <p>
+          <Link className="link" to={`/problems/${lesson.practise.slug}`}>
+            {practice.data?.title ?? 'Open the problem'}
+          </Link>
+        </p>
+        <p>
+          <Rich text={lesson.practise.why} />
+        </p>
+        <div className="lacts">
+          {finished ? (
+            <p className="done" role="status">
+              You have done this lesson.
+            </p>
+          ) : (
+            <button type="button" className="btn" onClick={finish}>
+              Mark as done
+            </button>
+          )}
+        </div>
+        <nav className="lmove" aria-label="Lessons">
+          {previous && (
+            <Link className="btn" to={lessonPath(previous.slug)}>
+              Before: {previous.title}
+            </Link>
+          )}
+          <Link className="btn primary" to={next ? lessonPath(next.slug) : trackPath()}>
+            {next ? `Next: ${next.title}` : 'Back to all lessons'}
+          </Link>
+        </nav>
+      </section>
+    </article>
+  )
+}

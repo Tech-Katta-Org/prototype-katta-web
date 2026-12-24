@@ -4,7 +4,7 @@ import * as local from './local.js'
 
 export let {
   HIDDEN_TESTS, MAX_FILE, listProblems, getProblem, getNote, saveNote, listSubmissions, submitHld, getUser, getProgress,
-  getActivity, getMarks, setMark, getWorkspace, saveCanvas, getFiles, saveFiles, askLldGate, listLldSubmissions, submitLld, listRecords, exportProgress, checkProgress, importProgress, subscribe,
+  getActivity, getMarks, setMark, getWorkspace, saveCanvas, getFiles, saveFiles, askLldGate, listLldSubmissions, submitLld, getLessons, saveLesson, getLessonDrawing, saveLessonDrawing, listRecords, exportProgress, checkProgress, importProgress, subscribe,
 } = local
 // only remote.js keeps unsaved copies: a local save is done at once
 export let keepUnsaved, dropUnsaved, keepUnsavedFiles, dropUnsavedFiles, noteState, dropNote
@@ -13,7 +13,7 @@ export let keepUnsaved, dropUnsaved, keepUnsavedFiles, dropUnsavedFiles, noteSta
 export function use(source) {
   ;({
     HIDDEN_TESTS, MAX_FILE, listProblems, getProblem, getNote, saveNote, listSubmissions, submitHld, getUser, getProgress,
-    getActivity, getMarks, setMark, getWorkspace, saveCanvas, getFiles, saveFiles, askLldGate, listLldSubmissions, submitLld, listRecords, exportProgress, checkProgress, importProgress, subscribe, keepUnsaved, dropUnsaved, keepUnsavedFiles, dropUnsavedFiles, noteState, dropNote,
+    getActivity, getMarks, setMark, getWorkspace, saveCanvas, getFiles, saveFiles, askLldGate, listLldSubmissions, submitLld, getLessons, saveLesson, getLessonDrawing, saveLessonDrawing, listRecords, exportProgress, checkProgress, importProgress, subscribe, keepUnsaved, dropUnsaved, keepUnsavedFiles, dropUnsavedFiles, noteState, dropNote,
   } = source)
 }
 // Why straight from local.js: data of the site itself, which use() never swaps

@@ -1,0 +1,290 @@
+{
+  "slug": "one-request",
+  "title": "One request, two jobs",
+  "drawings": {
+    "phone": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        }
+      ],
+      "groups": [],
+      "edges": []
+    },
+    "server": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        }
+      ]
+    },
+    "all": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "text": [
+        "Sofia opens a restaurant in a food delivery app, one like Uber Eats. She wants to see the menu.",
+        "Her phone does not have it. It has to ask for it."
+      ],
+      "draw": "phone"
+    },
+    {
+      "text": [
+        "The phone sends a **request** over the internet to a machine that is always on: the **server**.",
+        "The server runs our code. It finds the menu and sends it back. That is the **response**."
+      ],
+      "draw": "server"
+    },
+    {
+      "text": [
+        "Where does the server find the menu? The easy way is to keep all menus on the server itself.",
+        "Tonight that machine breaks. We start a new one in a few minutes, but every menu that was only on the old one is gone."
+      ],
+      "draw": "server",
+      "notes": {
+        "server": "menus lost"
+      },
+      "bad": [
+        "server"
+      ]
+    },
+    {
+      "text": [
+        "So we split the work into two jobs. The server runs the code and keeps nothing that we cannot lose.",
+        "A second machine has only one job: to keep the data safely on disk. That is the **database**."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "runs the code",
+        "db": "keeps the menus"
+      }
+    },
+    {
+      "text": [
+        "Follow one request now. The phone calls the server, the server asks the database for one menu, and the answer goes back the same way.",
+        "If the server breaks, a new one can take its place, because the menus are somewhere else. If the database breaks, we still have a problem. Lesson 5 comes back to it."
+      ],
+      "draw": "all"
+    }
+  ],
+  "check": {
+    "question": "The server crashes and we start a new one. The database is fine. What is lost?",
+    "options": [
+      {
+        "text": "All the menus",
+        "why": "The menus are in the database, and the database did not crash.",
+        "right": false
+      },
+      {
+        "text": "Only the requests it was working on",
+        "why": "Yes. Those phones get no answer and must ask again. Everything else is in the database.",
+        "right": true
+      },
+      {
+        "text": "Nothing at all",
+        "why": "Almost. The requests that were inside the server at that moment get no answer.",
+        "right": false
+      }
+    ]
+  },
+  "try": {
+    "task": "This server has no place to look up a menu. Add a database and connect the server to it.",
+    "hint": "Press Add SQL database. Then press Connect, pick the server first and the database second. The arrow points to the part that is asked.",
+    "start": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        }
+      ]
+    },
+    "answer": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    },
+    "parts": [
+      "sql-database"
+    ],
+    "peak": 40,
+    "tests": [
+      "H-G06"
+    ],
+    "done": "Every request now has a full path: phone, server, database. At 40 requests a second the server is 20 % busy.",
+    "proof": {
+      "busy": {
+        "server": 20
+      }
+    }
+  },
+  "idea": "The server does the work and keeps nothing. The database remembers.",
+  "sources": [],
+  "more": {
+    "title": "Networking for system design",
+    "url": "https://tech.katta.cc/learn/concepts/networking-essentials"
+  },
+  "practise": {
+    "slug": "walmart-cart",
+    "why": "Start with a phone, a server and a database, press Run, and see which checks already pass."
+  }
+}

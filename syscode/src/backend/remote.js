@@ -229,6 +229,8 @@ export function createRemote({ request, user }) {
     accountNotes,
     putNote,
     subscribe: gaps.subscribe,
+    // browser only, under this user's keys
+    ...gaps.lessons,
     serverWorkspace,
     putCanvas,
     serverHalves,

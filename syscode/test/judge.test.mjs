@@ -52,3 +52,13 @@ test('a Submit is banded by the API’s own function', async () => {
   assert.ok(result.tests.every((t) => t.details === null || t.stage === 'shape'))
   assert.equal('baseCost' in result, false)
 })
+
+// Why: a lesson's system is no problem of the bundle, so its texts travel with the request and no file is asked for
+test('files sent with a request are judged instead of a slug’s own', async () => {
+  const { lessonSystem, designOf } = await import('../src/learn/lessonSystem.js')
+  const lesson = (await import('../src/learn/system-design/one-request.json', { with: { type: 'json' } })).default
+  const own = makeHandler({ judge, texts: () => assert.fail('no file is needed') })
+  const files = lessonSystem(lesson.try)
+  const { result } = await own({ slug: 'lesson:one-request', design: designOf(lesson.try.answer), mode: 'run', files })
+  assert.equal(result.verdict, 'design_accepted')
+})

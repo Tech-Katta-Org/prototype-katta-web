@@ -5,27 +5,32 @@ const part = (id, component, x, z, category) => ({ id, component, category, pos:
 const drawing = (nodes, edges = []) => ({ nodes, groups: [], edges: edges.map(([from, to]) => ({ from, to })) })
 
 export const TRACKS = [
+  // open: false keeps a track "Coming soon"; its lessons then show only with ?draft=1. Opening a track is this one flag
   // about: what is planned, with no date or promise. drawing: parts in the card's colour (red, orange, blue, green), and only system design has arrows, so no two look alike
   {
     slug: 'system-design',
+    open: false,
     title: 'Learn System Design',
     about: 'It will explain how the parts of a large system fit together and why each one is there.',
     drawing: drawing([part('a', 'dns', -4.5, 0), part('b', 'cdn', 0, 0), part('c', 'load-balancer', 4.5, 0)], [['a', 'b'], ['b', 'c']]),
   },
   {
     slug: 'aws',
+    open: false,
     title: 'Learn AWS',
     about: 'It will explain the main AWS services and when each one is the right choice.',
     drawing: drawing([part('a', 'cache', -1.6, 0.6), part('b', 'cache', 1.4, -0.6)]),
   },
   {
     slug: 'azure',
+    open: false,
     title: 'Learn Azure',
     about: 'It will explain the main Azure services and when each one is the right choice.',
     drawing: drawing([part('a', 'function', -1.9, 0.1, 'compute'), part('b', 'server', 1, -0.8)]),
   },
   {
     slug: 'gcp',
+    open: false,
     title: 'Learn Google Cloud Platform',
     about: 'It will explain the main Google Cloud services and when each one is the right choice.',
     drawing: drawing([part('a', 'key-value-store', -1.6, 0.6), part('b', 'sql-database', 1.4, -0.6)]),
@@ -34,3 +39,9 @@ export const TRACKS = [
 
 // Why find: a plain object lookup would also answer to names like "constructor" typed into the address
 export const trackOf = (slug) => TRACKS.find((track) => track.slug === slug)
+
+export const showsLessons = (track, draft) => track.open || draft
+// Why: every link inside an unopened track must keep the switch, and an opened one must not carry it
+export const trackQuery = (track) => (track.open ? '' : '?draft=1')
+// the card's second line; "Coming soon" keeps a reader from expecting a course
+export const cardWords = (track) => (track.open ? 'Start learning' : 'Coming soon')

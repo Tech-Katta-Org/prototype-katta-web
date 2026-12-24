@@ -1,0 +1,801 @@
+{
+  "slug": "one-spare",
+  "title": "Lose one and stay open",
+  "drawings": {
+    "three": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -6
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            6
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "a"
+        },
+        {
+          "from": "lb",
+          "to": "b"
+        },
+        {
+          "from": "lb",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        }
+      ]
+    },
+    "two": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -6
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "a"
+        },
+        {
+          "from": "lb",
+          "to": "b"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        }
+      ]
+    },
+    "four": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -9
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -3
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            3
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "d",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            9
+          ],
+          "label": "Server D",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "a"
+        },
+        {
+          "from": "lb",
+          "to": "b"
+        },
+        {
+          "from": "lb",
+          "to": "c"
+        },
+        {
+          "from": "lb",
+          "to": "d"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        },
+        {
+          "from": "d",
+          "to": "db"
+        }
+      ]
+    },
+    "left": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -9
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -3
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            3
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "a"
+        },
+        {
+          "from": "lb",
+          "to": "b"
+        },
+        {
+          "from": "lb",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        }
+      ]
+    },
+    "spare": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer",
+          "props": {
+            "nodes": 2
+          }
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 4
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database",
+          "props": {
+            "replicas": 1
+          }
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "text": [
+        "Dinner, 480 requests a second. The load balancer shares them among three servers, and each one is 80 % busy.",
+        "Everything works. Then, at 19:42, server C dies."
+      ],
+      "draw": "three",
+      "notes": {
+        "a": "80 % busy",
+        "b": "80 % busy",
+        "c": "80 % busy"
+      },
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "a": 80,
+          "b": 80,
+          "c": 80
+        }
+      }
+    },
+    {
+      "text": [
+        "The load balancer notices and gives the work of C to A and B: 480 ÷ 2 = 240 requests a second each. One server can answer 200.",
+        "Both now need 120 %, and 1 of every 6 requests is refused. Three servers were enough for the traffic, but not for a bad day."
+      ],
+      "draw": "two",
+      "notes": {
+        "a": "120 % needed",
+        "b": "120 % needed"
+      },
+      "bad": [
+        "a",
+        "b"
+      ],
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "a": 120,
+          "b": 120
+        },
+        "dropped": 16.7
+      }
+    },
+    {
+      "text": [
+        "Now the same evening with four servers. Each one is 60 % busy, which looks like a waste."
+      ],
+      "draw": "four",
+      "notes": {
+        "a": "60 % busy",
+        "b": "60 % busy",
+        "c": "60 % busy",
+        "d": "60 % busy"
+      },
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "a": 60,
+          "b": 60,
+          "c": 60,
+          "d": 60
+        }
+      }
+    },
+    {
+      "text": [
+        "Server D dies. The three others go up to 80 % and answer everything. The fourth server was not a waste: it was the spare.",
+        "The number you need, plus one, is called **N+1**. You need 3 for this peak, so you run 4."
+      ],
+      "draw": "left",
+      "notes": {
+        "a": "80 % busy",
+        "b": "80 % busy",
+        "c": "80 % busy"
+      },
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "a": 80,
+          "b": 80,
+          "c": 80
+        },
+        "dropped": 0
+      }
+    },
+    {
+      "text": [
+        "Look at the rest of the drawing. There is one load balancer and one database. If either of them stops, no menu opens, however many servers we have.",
+        "A part like this is called a **single point of failure**."
+      ],
+      "draw": "four",
+      "notes": {
+        "lb": "only one",
+        "db": "only one"
+      },
+      "bad": [
+        "lb",
+        "db"
+      ]
+    },
+    {
+      "text": [
+        "So they need a spare too: a second node for the load balancer, and a second copy of the database that can take over. That copy is called a **replica**.",
+        "All these machines still stand in one building. If the building loses power, no spare helps. That is for chapter 10."
+      ],
+      "draw": "spare",
+      "notes": {
+        "lb": "2 nodes",
+        "server": "4 copies",
+        "db": "1 replica"
+      }
+    }
+  ],
+  "check": {
+    "question": "At the peak 700 requests arrive each second, and one server can answer 200. How many servers do you run so that one may die?",
+    "options": [
+      {
+        "text": "4",
+        "why": "4 are enough while all of them work. With one gone, 3 can answer 600, and 100 people a second are refused.",
+        "right": false
+      },
+      {
+        "text": "5",
+        "why": "Yes. 700 ÷ 200 = 3.5, so you need 4, plus one spare.",
+        "right": true
+      },
+      {
+        "text": "8",
+        "why": "That works too, but it is twice what the traffic needs. One spare is enough to lose one.",
+        "right": false
+      }
+    ]
+  },
+  "try": {
+    "task": "480 requests a second. Change the sizes so that any one machine can die, the load balancer and the database too, and every request is still answered within 100 ms.",
+    "hint": "Three sizes have to change: Nodes of the load balancer, Copies of the server, Replicas of the database.",
+    "start": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 3
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    },
+    "answer": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer",
+          "props": {
+            "nodes": 2
+          }
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 4
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database",
+          "props": {
+            "replicas": 1
+          }
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    },
+    "parts": [],
+    "peak": 480,
+    "target": 100,
+    "tests": [
+      "H-G06",
+      "H-G07",
+      "H-G12"
+    ],
+    "done": "The judge took one machine away from each part in turn, and every request was still answered in time.",
+    "proof": {
+      "busy": {
+        "server": 60
+      }
+    }
+  },
+  "idea": "Count what the peak needs, then add one. Do it for every part, not only for the servers.",
+  "sources": [
+    {
+      "text": "Read replicas, Azure Database for PostgreSQL",
+      "url": "https://learn.microsoft.com/en-us/azure/postgresql/read-replica/concepts-read-replicas"
+    }
+  ],
+  "more": {
+    "title": "Numbers to know: what one machine can really do",
+    "url": "https://tech.katta.cc/learn/concepts/numbers-to-know"
+  },
+  "practise": {
+    "slug": "whatsapp-sign-in-codes",
+    "why": "Only 1,000 requests a second, so the sizes stay small. Watch the check \"One unit down\"."
+  }
+}
