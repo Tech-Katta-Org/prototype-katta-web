@@ -10,11 +10,12 @@ let server
 let SubmitPanel
 let SendPanel
 let Files
+let OwnFiles
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent', optimizeDeps: { noDiscovery: true, include: [] } })
   ;({ SubmitPanel } = await server.ssrLoadModule('/src/judge2/lld/SubmitPanel.jsx'))
   ;({ SendPanel } = await server.ssrLoadModule('/src/judge2/lld/SendPanel.jsx'))
-  ;({ Files } = await server.ssrLoadModule('/src/judge2/lld/FileList.jsx'))
+  ;({ Files, OwnFiles } = await server.ssrLoadModule('/src/judge2/lld/FileList.jsx'))
 })
 after(async () => server && server.close())
 
@@ -97,4 +98,13 @@ test('a result names the failed tests, shows them first, and leads each hidden t
   assert.match(html, /never sold twice\.<\/p><p[^>]*>Endpoints: POST \/bookings/)
   assert.match(html, /come from the test (&quot;|")A seat can be held/)
   assert.doesNotMatch(html, /L-S-x-01/)
+})
+
+// Why: the first own file is added from an empty group, so the button and the one line of help must be there with no rows
+test('"Your files" is shown with no file, and each file has Rename and Delete as real buttons', () => {
+  const list = (rows) => renderToStaticMarkup(createElement(OwnFiles, { rows, active: null, check: () => null, onOpen: () => {}, onAdd: () => {}, onRename: () => {}, onDelete: () => {} }))
+  assert.match(list([]), /Your files.*Put classes and functions.*>Add file<\/button>/)
+  const some = list([{ id: 'lld/own/a.py', name: 'a.py' }])
+  for (const word of ['Rename', 'Delete']) assert.match(some, new RegExp(`<button type="button"[^>]*aria-label="${word} a\\.py"`))
+  assert.doesNotMatch(some, /Put classes/)
 })
