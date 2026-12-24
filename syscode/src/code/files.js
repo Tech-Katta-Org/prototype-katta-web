@@ -8,6 +8,23 @@ export const SAVE_AFTER_MS = 600
 // Why in words before the server refuses: the reader can then act while the text is still in front of them
 export const limitOf = (files) => saveProblem(files) ?? checkFiles(files)
 
+// The workspace with submitted code over it. Why over and not instead: files made since the Submit must stay
+export const withSubmitted = (current, sent) => ({ ...current, files: { ...current.files, ...sent.files }, notes: { ...current.notes, ...sent.notes } })
+
+// The way back. Why file by file: a file typed in since is newer work, so it is left as it is
+export function withoutSubmitted(current, before, sent) {
+  const back = (part) => {
+    const out = { ...current[part] }
+    for (const [path, text] of Object.entries(sent[part] ?? {})) {
+      if (out[path] !== text) continue
+      if (Object.hasOwn(before[part] ?? {}, path)) out[path] = before[part][path]
+      else delete out[path]
+    }
+    return out
+  }
+  return { ...current, files: back('files'), notes: back('notes') }
+}
+
 // `save(doc, version)` is the backend's saveFiles for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself
 export function createFiles({ workspace, save, keep, discard, timers = globalThis }) {
   let files = workspace.doc ? normaliseFiles(workspace.doc) : emptyFiles()

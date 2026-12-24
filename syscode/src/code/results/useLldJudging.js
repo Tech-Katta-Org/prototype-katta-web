@@ -34,7 +34,7 @@ export function useLldJudging({ slug, lld, data, files, save }) {
   const ready = lld.canvasKey !== ''
   const canRun = ready && !busy
   const run = () => judging.run()
-  const submit = () => judging.submit(slug, save)
+  const submit = () => judging.submit(slug, save, () => ({ files }))
   // Why one Stop for all three: they share the worker, and ending it ends whatever it is doing
   const stop = () => (judging.busy() ? judging.stop() : lld.stop())
 

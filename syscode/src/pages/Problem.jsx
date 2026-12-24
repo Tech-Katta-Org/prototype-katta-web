@@ -113,7 +113,7 @@ export function Problem({ slug }) {
     <div className="work" style={{ '--x': `${layout.x}%`, '--y': y }}>
       <ProblemBar slug={slug} problems={problems} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={lld ? code : judging} mode={offered ? mode : null} setMode={setMode} gateRef={setGateSlot} />
       <div className="panes">
-        <LeftPanel load={load} mode={mode} submits={lld ? code.submits : judging.submits} editor={editor} onCopied={() => (setMode('hld'), showCanvas())} {...frame('left')} />
+        <LeftPanel load={load} mode={mode} submits={`${judging.submits}:${code.submits ?? 0}`} restore={lld ? code.restore : null} onLld={() => setMode('lld')} editor={editor} onCopied={() => (setMode('hld'), showCanvas())} {...frame('left')} />
         <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
         <div className="rightcol">
           <CanvasPanel problem={problem} onEditor={setEditor} hidden={lld} {...frame('canvas')} />

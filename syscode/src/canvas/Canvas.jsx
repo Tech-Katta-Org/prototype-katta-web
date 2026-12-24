@@ -129,7 +129,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
   // a refusal or a half-made arrow is more urgent than the line about the copy
   const copied = state.copied && !state.note && !state.connecting
   const drew = !state.note && !state.connecting && state.drew
-  const said = copied ? 'The solution is on your canvas.' : drew
+  const said = copied ? `The ${state.what} is on your canvas.` : drew
 
   // Why the focus moves: the button leaves with its line, and the keyboard goes on at the drawing
   const undoCopy = () => {

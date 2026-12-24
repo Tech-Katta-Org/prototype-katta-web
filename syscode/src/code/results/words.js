@@ -1,4 +1,5 @@
 // Why this file: everything the LLD results say or work out, free of React, so it is tested in Node
+import { exampleRequest } from '@renovate/judge2/lld/send.js'
 import { isStale } from '@renovate/judge2/lld/sent.js'
 import { errorsOf, messageOf } from '@renovate/judge2/lld/view.js'
 import { failureOf } from '../../judge/messages.js'
@@ -42,6 +43,10 @@ export const otherCodeText = ({ earlier, sent }) => {
   if (earlier) return 'This is the result of an earlier Submit. Your new code was not submitted. Submit again to judge it.'
   return sent === null ? 'This result may be for other code: this browser does not know what was sent. Submit again to judge the code you have now.' : null
 }
+
+// Why: the shared rules give one example about `code` whatever the problem, so the words are ended with this endpoint's own request
+export const sendNote = (note, endpoint) =>
+  note.replace(/(Write it )?like \{"path": \{"code": "abc"\}\}\./, () => `Write it like ${JSON.stringify(JSON.parse(exampleRequest(endpoint)))}.`)
 
 // Why null at 0: "0%" looks stuck while the download has not reported yet
 export const loadingText = (load) => (load.state === 'loading' ? `Loading Python${load.pct ? ` (${load.pct}%)` : ''}` : null)

@@ -89,13 +89,18 @@ export function Description({ problem, extra }) {
         <h1>
           {number}. {title}
         </h1>
-        {['hld', 'lld'].map(
-          (half) =>
-            passed[half] && (
-              <span key={half} className="solvedtag">
-                {half.toUpperCase()} passed <Icon name="check" />
-              </span>
-            ),
+        {/* Why one box: the two marks then stand on one line, as in the list */}
+        {(passed.hld || passed.lld) && (
+          <span className="solvedtags">
+            {['hld', 'lld'].map(
+              (half) =>
+                passed[half] && (
+                  <span key={half} className="solvedtag">
+                    {half.toUpperCase()} passed <Icon name="check" />
+                  </span>
+                ),
+            )}
+          </span>
         )}
       </div>
       <div className="meta">

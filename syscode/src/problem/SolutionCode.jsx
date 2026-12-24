@@ -18,14 +18,14 @@ export default function SolutionCode({ files }) {
       <h3>Code</h3>
       {/* Why all names on screen: the reader sees at once how many parts have code */}
       <div className="codefiles" role="group" aria-label="Code files">
-        {files.map(({ name }) => (
+        {files.map(({ name, label = name }) => (
           <button key={name} type="button" className="tbtn" aria-pressed={name === file.name} onClick={() => setOpen(name)}>
-            {name}
+            {label}
           </button>
         ))}
       </div>
       <div className="codebox">
-        <Editor path={file.name} value={file.code} syntax={SYNTAX[file.name.split('.').pop()] ?? 'python'} readOnly label={`Code of ${file.name}`} describedBy="" onChange={() => {}} complete={complete} marks={NO_MARKS} />
+        <Editor path={file.name} value={file.code} syntax={SYNTAX[file.name.split('.').pop()] ?? 'python'} readOnly label={`Code of ${file.label ?? file.name}`} describedBy="" onChange={() => {}} complete={complete} marks={NO_MARKS} />
       </div>
     </section>
   )

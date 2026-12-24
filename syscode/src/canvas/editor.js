@@ -45,7 +45,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   // `spread` counts the adds that may land out of sight (a zone, a second copy), so the canvas knows when to look
   // `copies` counts the copied solutions, so the canvas knows when to fit; `copied` is true until the next edit, for its line with Undo
   // `drew` says which arrows were drawn by themselves, until the next edit, for its line with Undo
-  let state = { spread: 0, drew: '', copies: 0, copied: false, doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
+  let state = { spread: 0, drew: '', copies: 0, copied: false, what: 'solution', doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -166,7 +166,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   }
 
   // Why through commit: a copy is then one undo step and is saved like any other edit
-  function copyIn(drawing) {
+  function copyIn(drawing, what = 'solution') {
     const doc = copyOf(drawing)
     // the same drawing again would add an undo step that seems to do nothing
     const unchanged = sameDrawing(doc, state.doc)
@@ -175,7 +175,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     state = { ...state, selected: null, connecting: null }
     // no limit: the problem's own solution is never refused
     if (!unchanged) commit(() => ({ doc }), null, 0)
-    emit({ copies: state.copies + 1, copied: !unchanged, note: unchanged ? 'The solution is already on your canvas.' : '' })
+    emit({ copies: state.copies + 1, copied: !unchanged, what, note: unchanged ? `The ${what} is already on your canvas.` : '' })
   }
 
   // Why in the store: 2D and 3D mark and move to the same parts

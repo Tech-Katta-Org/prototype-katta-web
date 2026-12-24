@@ -57,7 +57,7 @@ export function useJudging(problem, editor, other) {
 
   const busy = state.phase === 'running'
   const run = () => can && judging.run(slug, JSON.parse(read()))
-  const submit = () => can && judging.submit(slug, JSON.parse(read()), () => editor.flush())
+  const submit = () => can && judging.submit(slug, JSON.parse(read()), () => editor.flush(), editor.getState().doc)
 
   // Why the worker is stopped on leaving: its answer would belong to another problem
   useEffect(() => () => judging.stop(), [judging])

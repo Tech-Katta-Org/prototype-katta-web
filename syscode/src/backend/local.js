@@ -1,7 +1,7 @@
 // Why this file: version 1 has no server, so this answers in the API's shapes from the browser's storage
 import { runner } from '../judge/run.js'
 import { activityOf } from './activity.js'
-import { FORMAT, isCode, isDesign, isEvent, isLessonDrawing, isObject, isSubmission, isTime, parseBackup, summaryOf } from './backup.js'
+import { FORMAT, isCode, isDesign, isEvent, isKept, isLessonDrawing, isObject, isSubmission, isTime, parseBackup, summaryOf } from './backup.js'
 import { BackendError } from './error.js'
 import { lessonStore } from './lessons.js'
 import { PREFIX, keys, read, readText, remove, write, writeText } from './store.js'
@@ -37,6 +37,30 @@ export const useJudge = (fn) => {
   judge = fn
 }
 
+// What was submitted (the drawing, or the code), so that a row can be opened again. Why one list, oldest first: one total limit then drops the oldest
+const WORK = 'subwork'
+// Why limits: browsers give a site about 5 MB, and copies of old work must not crowd out the work in hand. In characters of JSON
+export const WORK_EACH = 60_000
+export const WORK_ALL = 600_000
+const keptWork = () => read(WORK, Array.isArray, []).filter(isKept)
+
+// Why silent when it does not fit: the verdict and the row are stored either way, and the row then says that its work was not kept
+function keepWork(slug, id, work) {
+  if (!work || JSON.stringify(work).length > WORK_EACH) return
+  const all = [...keptWork(), { slug, id, work }]
+  while (JSON.stringify(all).length > WORK_ALL) all.shift()
+  // a full storage: older copies give way to newer ones
+  while (all.length && !write(WORK, all)) all.shift()
+}
+
+// Why the copies give way: when storage is full, the reader's current work matters more than an old submitted copy of it
+const room = (put) => put() || (keys().includes(WORK) && remove(WORK) && put())
+
+// The kept work of one problem, by the row's id. Why only here and not in remote.js: an account keeps none, and the page tells that by this name missing
+export async function getSubmitted(slug) {
+  return Object.fromEntries(keptWork().filter((k) => k.slug === slug).map((k) => [k.id, k.work]))
+}
+
 const newRow = (verdict, passed, brief) => {
   const createdAt = new Date().toISOString()
   const id = `${Date.parse(createdAt).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -54,10 +78,10 @@ function store(slug, row, { list, marksKey }) {
   tried[slug] ??= row.createdAt
   const events = read('activity', Array.isArray, [])
   const writes = [
-    write(`${list}.${slug}`, [row, ...rows(`${list}.${slug}`)].slice(0, KEPT)),
-    write('activity', [...events, { at: row.createdAt, accepted: row.passed }].slice(-KEPT_EVENTS)),
-    write('tried', tried),
-    !row.passed || write(marksKey, marked),
+    room(() => write(`${list}.${slug}`, [row, ...rows(`${list}.${slug}`)].slice(0, KEPT))),
+    room(() => write('activity', [...events, { at: row.createdAt, accepted: row.passed }].slice(-KEPT_EVENTS))),
+    room(() => write('tried', tried)),
+    !row.passed || room(() => write(marksKey, marked)),
   ]
   return { passedBefore: slug in marked, ...(writes.every(Boolean) ? {} : { saved: false }) }
 }
@@ -83,11 +107,12 @@ async function rememberPassed(slug, drawing) {
 }
 
 // Why judged before anything is written: a judge that fails must leave no trace. `saved: false` is added only when storage refused, so the verdict still shows.
-export async function submitHld(slug, design) {
+export async function submitHld(slug, design, { drawing } = {}) {
   const { result, brief } = await judge(slug, design)
   const passed = result.verdict === 'design_accepted'
   const row = newRow(result.verdict, passed, brief)
   const { passedBefore, ...saved } = store(slug, row, { list: 'subs', marksKey: 'solved' })
+  keepWork(slug, row.id, drawing && { drawing })
   // Why after the writes and not awaited: it may download a file, and neither the stored pass nor the verdict may wait for that
   if (passed) remembering = remembering.then(() => rememberPassed(slug, design))
   return {
@@ -114,7 +139,7 @@ export async function listLldSubmissions(slug) {
 }
 
 // Why the gate first, as the API does: a Submit of a drawing that has not passed HLD must not count as solved
-export async function submitLld(slug, { drawing }, { run }) {
+export async function submitLld(slug, { drawing }, { run, work }) {
   const gate = await askLldGate(slug, drawing)
   if (!gate.open) {
     const { FINISH_HLD, DESIGN_CHANGED } = await gateRules()
@@ -127,6 +152,7 @@ export async function submitLld(slug, { drawing }, { run }) {
   // Why the verdict as the title: the API's LLD rows have no other words
   const row = newRow(result.verdict, passed, { title: result.verdict, ...briefOf(result) })
   const { passedBefore, ...saved } = store(slug, row, { list: 'lldSubs', marksKey: 'lldSolved' })
+  keepWork(slug, row.id, work)
   return { submission: { id: row.id, createdAt: row.createdAt, verdict: row.verdict, passed, testsVersion: result.testsVersion, drawingHash: null }, result, ...saved }
 }
 
@@ -169,7 +195,7 @@ export async function getNote(slug) {
 
 // Why it throws: the Notes tab must not say "Saved" when storage refused
 export async function saveNote(slug, text) {
-  if (!writeText(`notes.${slug}`, text)) throw new BackendError({ status: 507, error: 'Your browser is not saving notes.' })
+  if (!room(() => writeText(`notes.${slug}`, text))) throw new BackendError({ status: 507, error: 'Your browser is not saving notes.' })
   return text
 }
 
@@ -178,7 +204,7 @@ export async function listSubmissions(slug) {
 }
 
 // Lessons: see lessons.js
-export const { getLessons, saveLesson, getLessonDrawing, saveLessonDrawing } = lessonStore({ read, write })
+export const { getLessons, saveLesson, getLessonDrawing, saveLessonDrawing } = lessonStore({ read, write: (key, value) => room(() => write(key, value)) })
 
 // no sign-in in version 1
 export async function getUser() {
@@ -209,7 +235,7 @@ export async function getMarks() {
 export async function setMark(slug, on) {
   const next = marks().filter((other) => other !== slug)
   if (on) next.push(slug)
-  if (!write('marks', next)) throw new BackendError({ status: 507, error: 'Your browser is not saving progress.' })
+  if (!room(() => write('marks', next))) throw new BackendError({ status: 507, error: 'Your browser is not saving progress.' })
   return next
 }
 
@@ -229,7 +255,7 @@ export async function saveCanvas(slug, canvas, version) {
   // Why the newer copy travels with the refusal: the page offers "load it" or "keep mine" without another read, as with the API
   if (version !== current.version) throw new BackendError({ status: 409, error: 'This drawing was changed in another tab.', body: current })
   const next = { doc: canvas, version: version + 1, updatedAt: new Date().toISOString() }
-  if (!write(`design.${slug}`, next)) throw new BackendError({ status: 507, error: 'Your browser is not saving drawings.' })
+  if (!room(() => write(`design.${slug}`, next))) throw new BackendError({ status: 507, error: 'Your browser is not saving drawings.' })
   return next
 }
 
@@ -249,7 +275,7 @@ export async function saveFiles(slug, doc, version) {
   const at = codeStored(slug)?.version ?? 0
   if (version !== at) throw new BackendError({ status: 409, error: 'This code was changed in another tab.', body: await getFiles(slug) })
   const next = { doc, version: at + 1, updatedAt: new Date().toISOString() }
-  if (!write(`files.${slug}`, next)) throw new BackendError({ status: 507, error: 'Your browser is not saving code.' })
+  if (!room(() => write(`files.${slug}`, next))) throw new BackendError({ status: 507, error: 'Your browser is not saving code.' })
   return { version: next.version, updatedAt: next.updatedAt }
 }
 
@@ -286,7 +312,7 @@ export function listWork() {
 }
 
 // Why these keys: the work made without signing in; the look and panel sizes belong to the device and are not anybody's work
-const OWN = /^(solved|tried|activity|marks|lldSolved|lessons)$|^(notes|subs|design|passed|files|lldSubs|lessonDrawing)\./
+const OWN = /^(solved|tried|activity|marks|lldSolved|lessons|subwork)$|^(notes|subs|design|passed|files|lldSubs|lessonDrawing)\./
 
 // Why counted in the reader's words: before removing it they must see what would go; anyone using this browser can see it
 export function signedOutWork() {
@@ -305,11 +331,11 @@ export function signedOutWork() {
 // Why the boolean: the screen must not say "removed" when storage refused
 export const removeSignedOutWork = () => keys().filter((key) => OWN.test(key)).every(remove)
 
-// Why one call for every note and submission: a page that lists them all must not ask problem by problem
+// Why one call for every note and submission: a page that lists them all must not ask problem by problem. `kind` says which judge a row is of
 export async function listRecords() {
   const notes = await byKind('notes', getNote)
-  const submissions = Object.entries(await byKind('subs', listSubmissions))
-    .flatMap(([slug, rows]) => rows.map((row) => ({ slug, ...row })))
+  const of = async (kind, key, list) => Object.entries(await byKind(key, list)).flatMap(([slug, rows]) => rows.map((row) => ({ slug, kind, ...row })))
+  const submissions = [...(await of('hld', 'subs', listSubmissions)), ...(await of('lld', 'lldSubs', listLldSubmissions))]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   return { notes, submissions }
 }
@@ -328,6 +354,7 @@ async function snapshot() {
     code: Object.fromEntries(Object.entries(await byKind('files', getFiles)).filter(([, c]) => isCode(c))),
     lldSolved: Object.fromEntries(times('lldSolved')),
     lldSubmissions: await byKind('lldSubs', listLldSubmissions),
+    submittedWork: keptWork(),
     lessons: await getLessons(),
     lessonDrawings: Object.fromEntries(slugsOf('lessonDrawing').map((name) => [name, read(`lessonDrawing.${name}`, isLessonDrawing, null)]).filter(([, doc]) => doc)),
   }
@@ -353,7 +380,8 @@ export async function checkProgress(text) {
 
 // Why these keys only: the look and panel sizes belong to the device and are not progress. Code and LLD are replaced only
 // by a file that has them, so an older file leaves them alone; `passed` is not in the file, so it always goes (the gate then opens for solved problems)
-const replacedBy = ({ code, lldSolved, lldSubmissions, lessons, lessonDrawings }) => (key) =>
+const replacedBy = ({ code, lldSolved, lldSubmissions, lessons, lessonDrawings, submittedWork }) => (key) =>
+  Boolean(submittedWork && key === WORK) ||
   /^(solved|tried|activity|marks)$|^(notes|subs|design|passed)\./.test(key) ||
   Boolean(code && key.startsWith('files.')) ||
   Boolean(lessons && key === 'lessons') ||
@@ -364,7 +392,7 @@ const replacedBy = ({ code, lldSolved, lldSubmissions, lessons, lessonDrawings }
 // Why the old text is held: storage can refuse half way (full), and then everything is put back as it was
 export async function importProgress(text) {
   const parsed = parseBackup(text)
-  const { solved, tried, activity, marks: marked, notes, submissions, designs, code, lldSolved, lldSubmissions, lessons, lessonDrawings } = parsed
+  const { solved, tried, activity, marks: marked, notes, submissions, designs, code, lldSolved, lldSubmissions, lessons, lessonDrawings, submittedWork } = parsed
   const isProgress = replacedBy(parsed)
   const next = [
     ['solved', JSON.stringify(solved)],
@@ -379,12 +407,13 @@ export async function importProgress(text) {
     ...Object.entries(code ?? {}).map(([slug, copy]) => [`files.${slug}`, JSON.stringify({ ...copy, version: Math.max(copy.version, codeStored(slug)?.version ?? 0) + 1 })]),
     ...(lldSolved ? [['lldSolved', JSON.stringify(lldSolved)]] : []),
     ...(lessons ? [['lessons', JSON.stringify(lessons)]] : []),
+    ...(submittedWork ? [[WORK, JSON.stringify(submittedWork)]] : []),
     ...Object.entries(lessonDrawings ?? {}).map(([name, doc]) => [`lessonDrawing.${name}`, JSON.stringify(doc)]),
     ...Object.entries(lldSubmissions ?? {}).map(([slug, list]) => [`lldSubs.${slug}`, JSON.stringify(list.slice(0, KEPT))]),
   ]
   const before = keys().filter(isProgress).map((key) => [key, readText(key, () => true, '')])
   // Why remove first: the old data's room is then free for the new
-  const replace = (entries) => keys().filter(isProgress).every(remove) && entries.every(([key, value]) => writeText(key, value))
+  const replace = (entries) => keys().filter(isProgress).every(remove) && entries.every(([key, value]) => room(() => writeText(key, value)))
   if (!replace(next)) {
     replace(before)
     throw new BackendError({ status: 507, error: 'Your browser could not save the file, so your progress is unchanged.' })

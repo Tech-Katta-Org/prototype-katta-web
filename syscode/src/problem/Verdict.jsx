@@ -4,11 +4,11 @@ import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { Numbers } from './Numbers.jsx'
-import { nextProblem, partsOf, passedText, zoneNote } from './results.js'
+import { headroomWords, nextProblem, partsOf, passedText, servesWords, stageShown, zoneNote } from './results.js'
 import { sayer } from './say.js'
 
 // Why a word with every state: tone is never carried by colour alone
-const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: 'not tested' }
+const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: 'not tested', partly: 'partly run' }
 // Why asked at each use: the source is chosen after this file is read
 const stageWord = (state) => (state === 'later' && HIDDEN_TESTS ? 'Runs on Submit' : STAGE_WORDS[state])
 const TEST_WORDS = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' }
@@ -88,8 +88,9 @@ export function Verdict({ problem, judging, onShow, onLld }) {
   // Why by mode: the count says "visible" unless the judge itself ran every test
   const count = countText(result, result.mode === 'submit')
   const states = stageStates(result)
-  const { nameOf, say } = sayer(judging.outcome.sent, problem.description.callers)
-  const headroom = say(headroomText(result))
+  const { nameOf, say: plain } = sayer(judging.outcome.sent, problem.description.callers)
+  const say = (text) => plain(servesWords(text, judging.outcome.sent))
+  const headroom = say(headroomWords(result, headroomText(result)))
   return (
     <div className="result">
       {judging.stale && <p className="stale">From an earlier drawing.</p>}
@@ -113,10 +114,10 @@ export function Verdict({ problem, judging, onShow, onLld }) {
       {accepted && <Next problem={problem} />}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
       <ol className="strip" aria-label="Stages">
-        {groupByStage(result).map(({ id, title }) => (
+        {groupByStage(result).map(({ id, title, tests }) => (
           <li key={id} className={states.get(id)}>
             <b>{title}</b>
-            <span>{stageWord(states.get(id))}</span>
+            <span>{stageWord(stageShown(states.get(id), tests))}</span>
           </li>
         ))}
       </ol>
