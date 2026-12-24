@@ -62,4 +62,16 @@ export function contract(name, api, setup) {
     assert.equal(await api.getNote('paste-bin'), 'use a key-value store')
     assert.deepEqual(await api.listSubmissions('paste-bin'), [])
   })
+
+  test(`${name}: a drawing starts empty, saves by version, and an old version is a 409 with the newer one`, async () => {
+    setup()
+    assert.deepEqual(await api.getWorkspace('paste-bin'), { doc: null, version: 0, updatedAt: null })
+    const doc = { v: 1, nodes: [{ id: 'n1', component: 'client', pos: [0, 0, 0] }], groups: [], edges: [] }
+    const saved = await api.saveCanvas('paste-bin', doc, 0)
+    assert.equal(saved.version, 1)
+    assert.ok(isTime(saved.updatedAt))
+    assert.deepEqual(await api.getWorkspace('paste-bin'), saved)
+    await assert.rejects(api.saveCanvas('paste-bin', doc, 0), (error) => error instanceof BackendError && error.status === 409 && error.body.version === 1 && Array.isArray(error.body.doc.nodes))
+    assert.equal((await api.saveCanvas('paste-bin', doc, 1)).version, 2)
+  })
 }

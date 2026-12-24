@@ -1,4 +1,4 @@
-// Why: arrows are calls with a direction: a flat ribbon with a cone at the receiving end, and dots for the requests
+// Why: arrows are calls with a direction: a flat ribbon with a cone at the receiving end, along an L route as renovate draws it
 import * as THREE from 'three'
 
 // renovate's sizes, raised after people said thin arrows were hard to see
@@ -32,7 +32,6 @@ function ribbon(points) {
   return g
 }
 
-// Why an L route: along x, then along z, as renovate draws it
 export function buildPath(T, kit, from, to) {
   const points = [new THREE.Vector3(from.x, 0.03, from.z), new THREE.Vector3(to.x, 0.03, from.z), new THREE.Vector3(to.x, 0.03, to.z)]
   const material = new THREE.MeshBasicMaterial({ color: T('s-path'), transparent: true, opacity: Number(T('s-path-op')), depthWrite: false, side: THREE.DoubleSide })
@@ -51,4 +50,46 @@ export function buildPath(T, kit, from, to) {
     material.dispose()
   }
   return { objects: [band, head], curve, dots: Math.min(8, Math.max(2, Math.round(length / 1.8))), dispose }
+}
+
+// Why a set of its own: only the arrows whose ends moved are rebuilt while a part is dragged
+export function makePaths(scene, kit) {
+  const paths = new Map()
+  let T = null
+
+  const drop = (path) => {
+    scene.remove(...path.objects)
+    path.dispose()
+  }
+  function sync(edges, parts) {
+    const seen = new Set()
+    for (const { from, to } of edges) {
+      const a = parts.get(from)
+      const b = parts.get(to)
+      if (!a || !b) continue
+      const id = `${from}>${to}`
+      const sig = `${a.x},${a.z},${b.x},${b.z}`
+      seen.add(id)
+      const old = paths.get(id)
+      if (old?.sig === sig) continue
+      if (old) drop(old)
+      const path = { sig, ...buildPath(T, kit, a, b) }
+      scene.add(...path.objects)
+      paths.set(id, path)
+    }
+    for (const [id, path] of paths) {
+      if (seen.has(id)) continue
+      drop(path)
+      paths.delete(id)
+    }
+  }
+  const clear = () => {
+    paths.forEach(drop)
+    paths.clear()
+  }
+  const relook = (tokens) => {
+    clear()
+    T = tokens
+  }
+  return { all: paths, sync, relook, clear }
 }

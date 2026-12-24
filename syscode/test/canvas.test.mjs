@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { createRequire, register } from 'node:module'
+import { join } from 'node:path'
+import { toSaveable } from '../../frontend/src/canvas/doc.js'
+import { toDesign } from '../../frontend/src/judge2/hld/design.js'
+import { findApi } from '../dev/data.mjs'
+import { kindOf } from '../src/scene/kinds.js'
+import { toDoc } from './design-doc.mjs'
+
+register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
+const { catalog } = await import('../src/canvas/catalog.js')
+const { startingDoc } = await import('../src/canvas/start.js')
+const { STATEMENTS } = await import('../src/data/statements.js')
+const api = findApi()
+
+test('the catalog holds the plain parts only, without internal notes', () => {
+  assert.equal(catalog.components.length, 35)
+  assert.doesNotMatch(JSON.stringify(catalog.components), /"_/)
+  assert.ok(catalog.components.every((c) => c.provider === null))
+})
+
+// Why: told apart by model, colour or name, and the common ten by model alone
+test('every kind has a model', () => {
+  const look = (c) => kindOf(c.id, c.category)
+  const shapes = readFileSync(new URL('../src/scene/models.js', import.meta.url), 'utf8')
+  for (const c of catalog.components) assert.match(shapes, new RegExp(`\\n  ${look(c).shape}\\(`), c.id)
+  const common = ['client', 'dns', 'load-balancer', 'server', 'worker', 'cache', 'sql-database', 'key-value-store', 'queue', 'event-stream', 'object-storage']
+  assert.equal(new Set(common.map((id) => look(catalog.byId.get(id)).shape)).size, common.length)
+  assert.equal(new Set(catalog.components.map((c) => `${look(c).shape} ${look(c).colour} ${c.title}`)).size, 35)
+})
+
+test("all 69 problems' starting drawings are valid as saved", async () => {
+  const slugs = Object.keys(STATEMENTS)
+  assert.equal(slugs.length, 69)
+  for (const slug of slugs) {
+    const { callers } = (await STATEMENTS[slug]()).default
+    const doc = startingDoc(callers)
+    assert.ok(doc.nodes.length > 0, slug)
+    assert.deepEqual(toSaveable(doc, catalog), doc, slug)
+  }
+})
+
+// Why: what is drawn here must be judged as the design it came from
+test('every correct design survives design -> drawing -> judge input', () => {
+  const YAML = createRequire(join(api, 'backend/x.js'))('yaml')
+  let count = 0
+  for (const slug of readdirSync(join(api, 'content/problems2'))) {
+    const dir = join(api, 'content/problems2', slug, 'hld/designs/correct')
+    if (!existsSync(dir)) continue
+    for (const file of readdirSync(dir)) {
+      const design = YAML.parse(readFileSync(join(dir, file), 'utf8'))
+      const saved = toSaveable(toDoc(design, catalog), catalog)
+      const keys = [...new Set(design.parts.flatMap((p) => p.serves ?? []))]
+      const out = toDesign(saved, catalog, { endpoints: keys.map((key) => ({ key, calledById: [] })) })
+      const where = `${slug}/${file}`
+      assert.deepEqual(out.arrows, design.arrows.map(({ from, to }) => ({ from, to })), where)
+      assert.equal(out.parts.length, design.parts.length, where)
+      design.parts.forEach((part, i) => {
+        const got = out.parts[i]
+        assert.deepEqual([got.id, got.kind, got.caller, got.zone ?? null], [part.id, part.kind, part.caller, part.zone ?? null], where)
+        // a size of one shard is the judge's reading of a missing one
+        for (const [size, value] of Object.entries(part.sizes ?? {})) assert.equal(got.sizes?.[size] ?? (size === 'shards' ? 1 : undefined), value, `${where} ${part.id} ${size}`)
+        if (part.serves) assert.deepEqual(got.serves, part.serves, where)
+      })
+      count += 1
+    }
+  }
+  assert.ok(count > 100, `${count} designs`)
+})

@@ -10,7 +10,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 // the only renovate files syscode may use (31-SYSCODE-PLAN.md section 6): none has interface code, so renovate's pages stay free to change
 const ALLOWED = [
-  'canvas/doc.js', 'canvas/connect.js', 'canvas/assist.js', 'canvas/geometry.js', 'canvas/history.js', 'problem/caps.js',
+  'canvas/doc.js', 'canvas/connect.js', 'canvas/assist.js', 'canvas/geometry.js', 'canvas/history.js', 'canvas/scene3d.js', 'problem/caps.js',
   'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js',
 ].map((file) => `@renovate/${file}`)
 
@@ -28,7 +28,7 @@ function problemWith(specifier, file) {
 // Why: a guard that accepts everything would look just as green
 test('the guard rejects what it must', () => {
   const file = join(src, 'pages', 'x.js')
-  for (const bad of ['../../../frontend/src/canvas/doc.js', '../../test/x.js', '/abs.js', '@renovate/App.jsx', '@renovate/canvas/scene3d.js', 'lodash']) assert.ok(problemWith(bad, file), bad)
+  for (const bad of ['../../../frontend/src/canvas/doc.js', '../../test/x.js', '/abs.js', '@renovate/App.jsx', '@renovate/world/world.js', 'lodash']) assert.ok(problemWith(bad, file), bad)
   for (const good of ['../router.js', './a.css', 'react', 'react-dom/client', '@renovate/canvas/doc.js']) assert.equal(problemWith(good, file), null, good)
   const sample = "import a from './a'\nimport 'b'\nimport('c')\nexport * from \"d\"\n@import url('e')\nnew URL('f', import.meta.url)"
   assert.deepEqual([...sample.matchAll(SPECIFIERS)].map((m) => m[1]), ['./a', 'b', 'c', 'd', 'e', 'f'])

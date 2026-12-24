@@ -1,0 +1,23 @@
+/* why: the drawing fills its panel, and a touch on it draws instead of scrolling the page */
+.draw { flex: 1; min-height: 0; position: relative; background: var(--s-floor); touch-action: none; user-select: none }
+.stage3, .flat { position: absolute; inset: 0; width: 100%; height: 100% }
+.stage3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab }
+.stage3:focus-visible, .flat:focus-visible { outline-offset: -2px }
+.save { font-size: 12px; color: var(--muted); padding-left: 8px }
+.dims { display: flex; gap: 2px }
+.dims [aria-pressed=true] { background: var(--chip); font-weight: 700 }
+.conflict { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--fail-soft); color: var(--fail); font-weight: 600 }
+.conflict .tbtn { background: var(--panel); color: var(--ink); height: 28px }
+
+/* why: sizes here are in drawing units, so text grows with its box */
+.flat .box rect { fill: var(--stripe); stroke: var(--node-line); stroke-width: 0.08 }
+.flat .box.zone rect { stroke-dasharray: 0.5 0.3 }
+.flat .box text { font-size: 0.65px; font-weight: 600; fill: var(--muted) }
+.flat .arrow line { stroke: var(--s-path); stroke-width: 0.16; opacity: var(--s-path-op) }
+.flat .arrow polygon { fill: var(--s-path) }
+.flat .node { cursor: move }
+.flat .node rect { fill: var(--pill-bg); stroke: var(--node-line); stroke-width: 0.1 }
+.flat .node.on rect, .flat .node:focus-visible rect { stroke: var(--s-sel); stroke-width: 0.28 }
+.flat .node:focus-visible { outline: none }
+.flat .node text { font-size: 0.72px; font-weight: 600; fill: var(--pill-ink); text-anchor: middle }
+.flat .node text.sub { font-size: 0.55px; font-weight: 400; fill: var(--pill-muted) }

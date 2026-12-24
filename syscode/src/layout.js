@@ -1,5 +1,5 @@
 // Why this file: panel sizes are a device setting like the look, remembered and kept in reach
-import { read, write } from './backend/store.js'
+import { read, readText, write, writeText } from './backend/store.js'
 
 const KEY = 'layout'
 // statement narrow, drawing wide: x is the statement's width, y the canvas's height, in percent (31-SYSCODE-PLAN.md section 4)
@@ -23,3 +23,7 @@ export function readLayout() {
 }
 
 export const saveLayout = (layout) => write(KEY, layout)
+
+// Why per device: 3D or 2D depends on the machine and the reader, not on the problem
+export const readDim = () => readText('dim', (v) => v === '2d' || v === '3d', '3d')
+export const saveDim = (dim) => writeText('dim', dim)

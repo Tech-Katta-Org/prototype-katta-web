@@ -51,10 +51,23 @@ export function buildData({ apiDir = findApi(), out = OUT } = {}) {
   return list
 }
 
+// Why only plain parts and these fields: cloud-vendor parts come later, and notes (keys starting with _) must not ship
+export function buildCatalogData({ apiDir = findApi(), out = join(root, 'src/data/catalog.js') } = {}) {
+  const { components } = JSON.parse(readFileSync(join(apiDir, 'content/components.json'), 'utf8'))
+  const prop = ({ key, kind, min, max, default: value }) => ({ key, kind, min, max, default: value })
+  const parts = components
+    .filter((c) => c.provider === null)
+    .map(({ id, title, category, role, props }) => ({ id, title, category, role, provider: null, props: (props ?? []).map(prop) }))
+  mkdirSync(dirname(out), { recursive: true })
+  writeFileSync(out, `// Made by dev/data.mjs from the API content. Do not edit.\nexport const CATALOG = ${JSON.stringify(parts)}\n`)
+  return parts
+}
+
 // Why one call for both: the list and the statements must come from the same checkout
 export async function buildAll() {
   const apiDir = findApi()
   const list = buildData({ apiDir })
+  buildCatalogData({ apiDir })
   await buildStatements({ apiDir, slugs: list.map((p) => p.slug) })
 }
 
