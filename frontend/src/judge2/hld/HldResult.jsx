@@ -4,7 +4,7 @@
 // judges share no code (21 section 8). Only plain pieces are shared: the page's names for parts (names.js) and its CSS.
 import { useMemo } from 'react'
 import { nameTable, partNames, plainText } from '../../problem/names.js'
-import { STAGES, countText, groupByStage, headroomText, percent, stageStates, toneOf, whyOf } from './view.js'
+import { STAGES, busiestText, countText, groupByStage, headroomText, percent, stageStates, toneOf, whyOf } from './view.js'
 
 // Why marks as well as colour: a test's state must read without colour (the same rule as the old result's marks)
 const MARK = { pass: '✓', fail: '✗', skip: '·' }
@@ -118,6 +118,7 @@ export const HldResult = ({ result, submitted = false, sentSince = false, doc, l
   const message = messageOf(result, submitted, sentSince)
   const headroom = !submitted ? headroomText(result) : ''
   const count = countText(result, submitted)
+  const busiest = busiestText(result, submitted, nameOf)
   return (
     <div className="result hld2-result" data-testid="hld2-result">
       <header className={`verdict tone-${toneOf(result)}`}>
@@ -126,6 +127,8 @@ export const HldResult = ({ result, submitted = false, sentSince = false, doc, l
         {count && <span className="count">{count}</span>}
       </header>
       {message && <p className="msg" data-testid="verdict-message">{message}</p>}
+      {/* here and not by the table: a reader of an accepted design does not scroll to "At the peak" */}
+      {busiest && <p className="msg small" data-testid="hld2-busiest">{busiest}</p>}
       <p className="small muted" data-testid="hld2-kind">
         {submitted ? 'Submit for HLD: every test, with the numbers as bands. Saved.' : 'Run for HLD: the visible tests, with exact numbers that are estimates. Nothing was saved.'}
       </p>

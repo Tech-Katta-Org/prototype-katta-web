@@ -64,6 +64,30 @@ export const whyOf = (test) => {
 // A busy fraction as a percentage. Why a ceiling: a part that gets thousands of times its capacity reads "over 999 %", not "100000 %"
 export const percent = (busy) => (busy > 9.99 ? 'over 999 %' : `${Math.round(busy * 100)} %`)
 
+// Why 4 %: our correct drawings' busiest part is 4.5 to 33 % busy at the peak, so only below that is "too big" a fair hint. The same edge as the judge's lowest band.
+const IDLE_BUSY = 0.04
+const IDLE_BAND = 'under 4 %'
+// Why "may": the judge has not run the smaller sizes, so the page must not promise they pass
+const SMALLER = 'so smaller sizes may pass too and cost less.'
+
+// The line under the verdict about the busiest part, or ''. Why: a much too big design passes every test, and only this tells the reader so without scrolling.
+export const busiestText = (result, submitted, nameOf) => {
+  const parts = (result && result.parts) || []
+  // Why nothing when a part is over 100 %: the failed tests already say it
+  if (!parts.length || parts.some((p) => p.over)) return ''
+  const accepted = result.verdict === 'design_accepted'
+  // Why bands only on Submit: a figure would tell what the hidden load does
+  if (submitted) return accepted && parts.every((p) => p.band === IDLE_BAND) ? `Every part is under 4 % busy at the peak, ${SMALLER}` : ''
+  // Why finite only: a part with no figure cannot be ranked
+  const known = parts.filter((p) => Number.isFinite(p.busy))
+  if (!known.length) return ''
+  const top = known.reduce((a, b) => (b.busy > a.busy ? b : a))
+  // Why not rounded below 1 %: "0 % busy" would read as not used at all
+  const share = top.busy < 0.01 ? 'under 1 %' : percent(top.busy)
+  const line = `Busiest part at the peak: ${nameOf(top.id)}, ${share} busy.`
+  return accepted && top.busy < IDLE_BUSY ? `${line} Every part is almost idle, ${SMALLER}` : line
+}
+
 // The "Headroom" numbers of a Run, when the judge sent them: how far the load can grow before something breaks
 export const headroomText = (result) => {
   const t = ((result && result.tests) || []).find((x) => x.id === 'H-G09' && x.details && x.details.data)
