@@ -27,3 +27,25 @@ test('the strip imports the 3D view lazily and a phone does not mount it', () =>
   assert.doesNotMatch(strip, /from '[^']*scene\/|from 'three/)
   assert.match(strip, /\{!phone && <Hero \/>\}/)
 })
+
+// Why: the problem page's bar must fit one line of a 320 wide phone with 40 px targets
+test('the problem bar drops or moves what a phone has no room for', () => {
+  const bar = read('problem/ProblemBar.jsx')
+  const css = read('problem/problem.css')
+  assert.match(bar, /\{!phone && <LookButton \/>\}/)
+  assert.match(bar, /<UserMenu look=\{phone\} \/>/)
+  assert.match(bar, /\{!stacked && \([\s\S]*?Reset layout/)
+  assert.match(css, /\.ptop \{ --ctl: 40px \}/)
+  assert.match(css, /\.ptop \.timer \{ display: none \}/)
+})
+
+// Why: on a stacked page the code column is far below, so the reason and "Go to HLD" must be with the buttons that stay at the top
+test('a closed gate is said under the sticky buttons of a stacked page', () => {
+  assert.match(read('problem/ProblemBar.jsx'), /\{stacked && <div className="gateslot" ref=\{gateRef\} \/>\}/)
+  assert.match(read('code/CodeScreen.jsx'), /createPortal\(inBar && <GateLine /)
+  const line = read('code/GateLine.jsx')
+  assert.match(line, /role="status"/)
+  assert.match(line, /Go to HLD/)
+  // the focus must not be lost with the button
+  assert.match(line, /\.mode button'\)\.focus\(\)/)
+})

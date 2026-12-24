@@ -38,6 +38,8 @@ export function Problem({ slug }) {
   // Why kept after leaving: the code screen holds Python, undo and the open file
   const [visited, setVisited] = useState(lld)
   const [code, setCode] = useState(LLD_OFF)
+  // the bar's line for a closed gate; only a stacked page has one
+  const [gateSlot, setGateSlot] = useState(null)
   const judging = useJudging(problem, editor, lld ? code : null)
   // a splitter the reader moved is left where they put it
   const [movedY, setMovedY] = useState(false)
@@ -109,7 +111,7 @@ export function Problem({ slug }) {
   const split = <Splitter axis="y" value={y} set={resize} label={lld ? 'Resize code panel' : 'Resize canvas panel'} />
   return (
     <div className="work" style={{ '--x': `${layout.x}%`, '--y': y }}>
-      <ProblemBar slug={slug} problems={problems} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={lld ? code : judging} mode={offered ? mode : null} setMode={setMode} />
+      <ProblemBar slug={slug} problems={problems} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={lld ? code : judging} mode={offered ? mode : null} setMode={setMode} gateRef={setGateSlot} />
       <div className="panes">
         <LeftPanel load={load} mode={mode} submits={lld ? code.submits : judging.submits} editor={editor} onCopied={() => (setMode('hld'), showCanvas())} {...frame('left')} />
         <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
@@ -121,7 +123,7 @@ export function Problem({ slug }) {
             <ErrorBoundary>
               <Suspense fallback={lld && <p className="quiet">Loading the code screen.</p>}>
                 {/* Why keyed: the gate, the files and Python belong to one problem, and the next one must ask its own gate */}
-                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} />
+                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} />
               </Suspense>
             </ErrorBoundary>
           )}

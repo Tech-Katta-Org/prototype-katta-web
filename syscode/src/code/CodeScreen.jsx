@@ -1,5 +1,6 @@
 // LLD mode's right column: the gate, then the code panel in the canvas's place and the results panel below it. A chunk of its own, fetched when LLD is first opened
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { toDesign } from '@renovate/judge2/hld/design.js'
 import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
@@ -9,6 +10,7 @@ import { LoadError } from '../Waiting.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { loadLld } from './data.js'
 import { checkGate } from './gate.js'
+import { GateLine } from './GateLine.jsx'
 import './code.css'
 
 // Why lazy inside the lazy screen: a closed gate needs no code, no editor and no Python rules
@@ -34,8 +36,9 @@ function useGate(slug, problem, editor, visible) {
   return gate
 }
 
-// `visible` is whether LLD is the mode on screen; `split` the splitter between the two panels; `onHld` goes back to the drawing
-export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls }) {
+// `visible` is whether LLD is the mode on screen; `split` the splitter between the two panels; `onHld` goes back to the drawing;
+// `gateSlot` is the place under the bar's buttons on a stacked page, else null
+export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot }) {
   const gate = useGate(slug, problem, editor, visible)
   // once open, the code stays loaded for the rest of the visit
   const [opened, setOpened] = useState(false)
@@ -45,7 +48,14 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
   const load = useLoad(() => (opened ? Promise.all([loadLld(slug), backend.getFiles(slug)]) : new Promise(() => {})), `${slug}:${opened}`)
   const shown = visible && Boolean(gate?.open)
 
-  const message = !gate ? (
+  // Why moved on a stacked page: this column is below the whole description there, so a press on LLD would seem to do nothing
+  const inBar = Boolean(gateSlot && visible && !gate?.open)
+  // Why one portal for checking and closed: the status line stays the same element, so a screen reader hears the answer
+  const line = gateSlot && createPortal(inBar && <GateLine gate={gate} onHld={onHld} />, gateSlot)
+  // Why an empty element and not null: the editor stays hidden behind a closed gate, wherever its words are shown
+  const message = inBar ? (
+    <></>
+  ) : !gate ? (
     <div className="soon">
       <p role="status">Checking your design.</p>
     </div>
@@ -61,7 +71,7 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
     </div>
   ) : null
 
-  const panel = { hidden: !visible, ...frame('code') }
+  const panel = { hidden: !visible || inBar, ...frame('code') }
   const results = { hidden: !visible, ...frame('results') }
   // Why no results panel while the gate is closed or not answered: there is nothing to run, so it would promise what it cannot do
   const waiting = (words) => (
@@ -88,12 +98,21 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
         <p role="status">Loading your code.</p>
       </div>
     ))
-  if (!opened || load.status !== 'ready' || !editor) return waiting(loading)
+  if (!opened || load.status !== 'ready' || !editor)
+    return (
+      <>
+        {line}
+        {waiting(loading)}
+      </>
+    )
 
   const [data, workspace] = load.data
   return (
-    <Suspense fallback={waiting(loading)}>
-      <Workbench slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} />
-    </Suspense>
+    <>
+      {line}
+      <Suspense fallback={waiting(loading)}>
+        <Workbench slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} />
+      </Suspense>
+    </>
   )
 }

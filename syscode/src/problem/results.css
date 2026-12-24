@@ -29,6 +29,7 @@
 .checks details[open] summary::after { content: 'Close' }
 .checks details p, .checks details .link { margin: 4px 0 0 26px }
 .checks b { font-weight: 600 }
+.checks .note { margin: 0 0 4px 26px; font-size: 13px; color: var(--muted) }
 .checks em { font-style: normal; color: var(--muted) }
 .checks .st { display: inline-flex; width: 18px; flex: none }
 .checks .pass .st { color: var(--pass) }

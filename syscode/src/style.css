@@ -1301,18 +1301,21 @@ p.warn {
   }
 
   /* why: the look entry reads like the links above it, also in a build without account.css */
-  .top .menu .look {
+  .top .menu .look,
+  .ptop .menu .look {
     min-height: var(--ctl);
     padding: 0 12px;
     border-radius: var(--r);
     text-align: left;
   }
 
-  .top .menu .look:hover {
+  .top .menu .look:hover,
+  .ptop .menu .look:hover {
     background: var(--hover);
   }
 
-  .top .menu .look:focus-visible {
+  .top .menu .look:focus-visible,
+  .ptop .menu .look:focus-visible {
     outline-offset: -2px;
   }
 

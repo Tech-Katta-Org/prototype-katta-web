@@ -1,7 +1,7 @@
 import { account } from '../account.js'
 import { Link } from '../Link.jsx'
 import { href, navigate } from '../router.js'
-import { STACKED, useMedia } from '../useMedia.js'
+import { PHONE, STACKED, useMedia } from '../useMedia.js'
 import { Icon, Mark } from '../shell/icons.jsx'
 import { LookButton } from '../shell/TopBar.jsx'
 import { UserMenu } from '../shell/UserMenu.jsx'
@@ -12,7 +12,8 @@ const WHY_OFF = 'Add a part to your drawing first'
 
 // Why its own bar: the workspace needs the way to other problems, Run and Submit, not the site's two places
 // `mode` is null until the visit has opened LLD: the bar is then as it has always been
-export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode }) {
+// `gateRef` takes the line under the buttons, where the code screen says why LLD is closed
+export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef }) {
   const at = problems.findIndex((p) => p.slug === slug)
   const go = (p) => navigate(href(`/problems/${p.slug}`))
   // Why wrapping: the arrows never lead to a dead end
@@ -25,6 +26,8 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
   const why = judging.why ?? WHY_OFF
   // Why outside the header when stacked: it stays at the top while the page scrolls, and a sticky part cannot leave its own parent
   const stacked = useMedia(STACKED)
+  // a phone's line has no room for the sun or moon, so it moves into the avatar's menu
+  const phone = useMedia(PHONE)
   const actions = (
     <div className={mode ? 'actions modes' : 'actions'}>
       {mode && (
@@ -50,6 +53,8 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
         <Icon name="up" />
         Submit{of}
       </button>
+      {/* Why inside this block: it sticks to the top with the buttons, so the reason is in sight wherever LLD was pressed, and Tab goes on into it */}
+      {stacked && <div className="gateslot" ref={gateRef} />}
     </div>
   )
   return (
@@ -74,12 +79,15 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
         {!stacked && actions}
         <div className="grow" />
         <Timer />
-        <button type="button" className="icon" aria-label="Reset layout" title="Reset layout" onClick={reset}>
-          <Icon name="layout" />
-        </button>
-        <LookButton />
+        {/* Why not when stacked: there are no splitters there, so there is no layout to reset */}
+        {!stacked && (
+          <button type="button" className="icon" aria-label="Reset layout" title="Reset layout" onClick={reset}>
+            <Icon name="layout" />
+          </button>
+        )}
+        {!phone && <LookButton />}
         {account && <account.SignInButton />}
-        <UserMenu />
+        <UserMenu look={phone} />
       </header>
       {stacked && actions}
     </>
