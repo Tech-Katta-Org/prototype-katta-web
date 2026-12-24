@@ -1,0 +1,125 @@
+import { countText, groupByStage, headroomText, stageStates, toneOf, whyOf } from '@renovate/judge2/hld/view.js'
+import { HIDDEN_TESTS } from '../backend/index.js'
+import { Link } from '../Link.jsx'
+import { useStore } from '../progress.js'
+import { Icon } from '../shell/icons.jsx'
+import { Numbers } from './Numbers.jsx'
+import { nextProblem, partsOf } from './results.js'
+
+// Why a word with every state: tone is never carried by colour alone
+const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: HIDDEN_TESTS ? 'Runs on Submit' : 'not tested' }
+const TEST_WORDS = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' }
+const ICONS = { pass: 'check', fail: 'x' }
+
+// Why: a row that passed needs nothing more; a failed one opens to what went wrong
+function Test({ test, result, nameOf, onShow }) {
+  const head = (
+    <>
+      <span className="st">
+        {ICONS[test.status] && <Icon name={ICONS[test.status]} />}
+        <span className="sr">{TEST_WORDS[test.status]}</span>
+      </span>
+      <b>{test.title}</b>
+      {test.status === 'skip' && <span className="quiet">skipped</span>}
+    </>
+  )
+  if (test.status !== 'fail') return <li className={test.status}>{<div className="row">{head}</div>}</li>
+  const errors = result.designErrors.filter((e) => e.rule === test.id)
+  const parts = partsOf(test, result)
+  return (
+    <li className="fail">
+      <details>
+        <summary className="row">{head}</summary>
+        {errors.length ? (
+          errors.map((e, i) => (
+            <p key={i}>
+              {/* the judge's sentence often names the part itself */}
+              {e.part && !e.message.includes(nameOf(e.part)) && <em>{nameOf(e.part)}: </em>}
+              {e.message}
+            </p>
+          ))
+        ) : (
+          <p>{whyOf(test)}</p>
+        )}
+        {parts.length > 0 && (
+          <button type="button" className="link" onClick={() => onShow(parts)}>
+            Show on canvas
+          </button>
+        )}
+      </details>
+    </li>
+  )
+}
+
+// Why its own component: the plan's next step is offered the moment a problem is done
+function Next({ problem }) {
+  const { problems, progress } = useStore()
+  const next = nextProblem(problem, problems, progress.hldPassed)
+  if (!next) return null
+  return (
+    <p className="nextstep">
+      <span className="quiet">Next in the {next.from === 'plan' ? 'study plan' : 'list'}: </span>
+      <Link className="link" to={`/problems/${next.problem.slug}`}>
+        {next.problem.number}. {next.problem.title}
+      </Link>
+    </p>
+  )
+}
+
+export function Verdict({ problem, judging, onShow }) {
+  const { result, kind, saved } = judging.outcome
+  const submitted = kind === 'submit'
+  const accepted = submitted && result.verdict === 'design_accepted'
+  // Why by mode: the count says "visible" unless the judge itself ran every test
+  const count = countText(result, result.mode === 'submit')
+  const states = stageStates(result)
+  const headroom = headroomText(result)
+  return (
+    <div className="result">
+      {judging.stale && <p className="stale">From an earlier drawing.</p>}
+      <div className={`verdict ${toneOf(result)}`}>
+        {accepted && (
+          // keyed by the verdict, so the mark draws again on the next pass
+          <svg key={judging.verdicts} className="drawn" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12.5l5 5L20 6.5" pathLength="1" />
+          </svg>
+        )}
+        <h2>{accepted ? 'Accepted' : result.verdictTitle}</h2>
+        <span className="quiet">{accepted ? '' : count}</span>
+      </div>
+      {accepted && <p>{HIDDEN_TESTS ? 'Passed all tests.' : 'Passed all visible tests. Hidden tests come with sign-in.'}</p>}
+      {accepted && <Next problem={problem} />}
+      {saved === false && <p className="stale">Your browser did not save this submission.</p>}
+      <ol className="strip" aria-label="Stages">
+        {groupByStage(result).map(({ id, title }) => (
+          <li key={id} className={states.get(id)}>
+            <b>{title}</b>
+            <span>{STAGE_WORDS[states.get(id)]}</span>
+          </li>
+        ))}
+      </ol>
+      {groupByStage(result).map(({ id, title, tests }) => (
+        <section key={id}>
+          <h3>{title}</h3>
+          <ul className="checks">
+            {tests.map((test) => (
+              <Test key={`${judging.verdicts}-${test.id}`} test={test} result={result} nameOf={judging.nameOf} onShow={onShow} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {headroom && <p>{headroom}</p>}
+      <Numbers result={result} nameOf={judging.nameOf} />
+      {result.warnings.length > 0 && (
+        <section className="quiet">
+          <h3>Warnings</h3>
+          <ul>
+            {result.warnings.map((w, i) => (
+              <li key={i}>{w.message}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}

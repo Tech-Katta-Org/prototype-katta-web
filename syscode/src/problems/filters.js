@@ -1,0 +1,63 @@
+// Why pure: what the list shows and what the address says are tested without a browser
+import { statusOf } from '../progress.js'
+import { isCompany, mentions } from './companies.js'
+
+// the values each choice accepts, with the words on screen; '' means all
+export const STATUSES = [['', 'All'], ['todo', 'To do'], ['tried', 'Attempted'], ['solved', 'Solved']]
+export const LEVELS = [['', 'All'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]
+export const SORTS = [['number', 'Number'], ['title', 'Title'], ['difficulty', 'Difficulty']]
+// easy first when sorting by difficulty
+const RANK = { easy: 0, medium: 1, hard: 2 }
+
+export const DEFAULTS = Object.freeze({ q: '', topic: '', company: '', status: '', diff: '', sort: 'number', later: false })
+
+// Why checked: a shared or hand-typed address must never give a broken screen
+export function parseFilters(search) {
+  const params = new URLSearchParams(search)
+  const one = (key, options) => (options.some(([v]) => v === params.get(key)) ? params.get(key) : DEFAULTS[key])
+  const company = params.get('company') ?? ''
+  return {
+    q: params.get('q') ?? '',
+    topic: params.get('topic') ?? '',
+    company: isCompany(company) ? company : '',
+    status: one('status', STATUSES),
+    diff: one('diff', LEVELS),
+    sort: one('sort', SORTS),
+    later: params.get('later') === '1',
+  }
+}
+
+// Why only what differs: the plain list keeps a plain address
+export function toSearch(filters) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) if (value !== DEFAULTS[key]) params.set(key, value === true ? '1' : value)
+  const text = params.toString()
+  return text && `?${text}`
+}
+
+// Why: today's problem is pinned only above the untouched list
+export const isPlain = (filters) => toSearch({ ...filters, q: filters.q.trim() }) === ''
+
+// Why one pass with set lookups: the list must stay smooth while typing; the input is already in number order
+export function applyFilters(list, filters, { progress, marks }) {
+  const q = filters.q.trim().toLowerCase()
+  const rows = list.filter(
+    (p) =>
+      (!q || `${p.number}. ${p.title}`.toLowerCase().includes(q)) &&
+      (!filters.diff || p.difficulty === filters.diff) &&
+      (!filters.status || statusOf(p.slug, progress) === filters.status) &&
+      (!filters.topic || p.topics.includes(filters.topic)) &&
+      (!filters.company || mentions(p.title, filters.company)) &&
+      (!filters.later || marks.has(p.slug)),
+  )
+  if (filters.sort === 'title') rows.sort((a, b) => a.title.localeCompare(b.title))
+  if (filters.sort === 'difficulty') rows.sort((a, b) => RANK[a.difficulty] - RANK[b.difficulty] || a.number - b.number)
+  return rows
+}
+
+// Why counted from the data: a new topic appears by itself, the biggest first
+export function topicCounts(list) {
+  const counts = new Map()
+  for (const p of list) for (const t of p.topics) counts.set(t, (counts.get(t) ?? 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1])
+}

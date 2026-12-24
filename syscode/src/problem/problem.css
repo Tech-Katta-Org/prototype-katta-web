@@ -1,0 +1,135 @@
+/* why: the problem screen fills the window and never scrolls as a page */
+body:has(.work) { background: var(--gutter) }
+.work { height: 100vh; height: 100dvh; display: flex; flex-direction: column }
+.work ul, .drawer ul { list-style: none }
+.work h2 { font-size: 13px }
+/* why: a storage warning must not push the fixed workspace off the screen */
+body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 30; border-radius: var(--r) }
+
+.ptop { position: relative; flex: none; height: 48px; display: flex; align-items: center; gap: 4px; padding: 0 8px }
+.ptop .brand { margin-right: 4px }
+/* why: chip colour equals the gutter in light, so buttons on this bar take the panel colour and a hairline */
+.ptop .avatar { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line) }
+/* why: Run and Submit read as one joined control in the middle of the bar */
+.actions { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 2px }
+.actions .btn:first-child { width: 40px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--r) 0 0 var(--r) }
+.actions .btn:last-child { border-radius: 0 var(--r) var(--r) 0; padding: 0 20px }
+.actions .btn:disabled { opacity: .5; cursor: default }
+.work button:disabled { opacity: .5; cursor: default; filter: none }
+.tbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: var(--ctl); height: var(--ctl); padding: 0 8px; border-radius: var(--r); font-weight: 500; white-space: nowrap }
+.tbtn:hover { background: var(--chip) }
+.timer { font-variant-numeric: tabular-nums }
+
+.panes { flex: 1; min-height: 0; display: flex; padding: 0 8px 8px }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden }
+.panel.left { width: var(--x); min-width: 400px; flex: none }
+.rightcol { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.panel.canvas { flex: var(--y) 1 0 }
+.panel.results { flex: calc(100 - var(--y)) 1 0 }
+.panel.max { position: fixed; inset: 8px; width: auto; z-index: 20; box-shadow: 0 0 0 8px var(--gutter) }
+.phead { flex: none; height: 34px; background: var(--bar); display: flex; align-items: center; gap: 4px; padding: 0 4px }
+.phead h2 { padding-left: 8px }
+.phead .icon { height: 28px }
+.pfoot { flex: none; height: 36px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-top: 1px solid var(--line) }
+.pfoot .tbtn, .pfoot .icon { height: 28px; font-size: 13px; color: var(--muted) }
+.soon { flex: 1; min-height: 0; display: grid; place-content: center; padding: 16px; color: var(--muted); text-align: center }
+
+.split { flex: none; position: relative; touch-action: none }
+.split::after { content: ""; position: absolute; background: var(--muted); opacity: .5; border-radius: 2px }
+.split.x { width: 8px; cursor: col-resize }
+.split.x::after { left: 3px; top: calc(50% - 16px); width: 2px; height: 32px }
+.split.y { height: 8px; cursor: row-resize }
+.split.y::after { top: 3px; left: calc(50% - 16px); height: 2px; width: 32px }
+.split:hover::after, .split:focus-visible::after { background: var(--focus); opacity: 1 }
+
+[role=tablist] { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none }
+[role=tab] { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px; border-radius: var(--r); color: var(--muted); font-weight: 500; font-size: 13px; white-space: nowrap }
+[role=tab][aria-selected=true] { color: var(--ink); font-weight: 700; background: var(--chip) }
+[role=tab]:hover { background: var(--chip) }
+[role=tab]:focus-visible { outline-offset: -2px }
+[role=tab] .ic { width: 14px; height: 14px }
+[role=tab] em { font-style: normal; font-size: 12px; font-weight: 400 }
+
+.scroll { flex: 1; min-height: 0; overflow: auto; padding: 16px; scrollbar-width: thin; overflow-wrap: anywhere }
+.scroll:focus-visible { outline-offset: -2px }
+.quiet { color: var(--muted) }
+/* why: bars the height of text lines, so nothing jumps when the text arrives */
+.bars { display: grid; gap: 12px }
+.bars i { height: 20px; border-radius: 4px; background: var(--stripe) }
+
+.ptitle { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px }
+.solvedtag { display: inline-flex; align-items: center; gap: 4px; color: var(--pass); font-size: 13px; font-weight: 600; white-space: nowrap }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center }
+.meta .more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; order: 1 }
+.meta small, .prose .who { color: var(--muted); font-size: 12px }
+.prose p, .prose .bullets { margin: 12px 0 }
+.prose .bullets { display: grid; gap: 4px; padding-left: 16px; list-style: disc }
+.prose ol.bullets { list-style: decimal }
+.prose h3 { margin: 20px 0 8px; display: flex; justify-content: space-between; gap: 8px; font-size: 14px }
+.prose h3 small { font-weight: 400; color: var(--muted); font-size: 12px; white-space: nowrap }
+.prose h4 { margin: 8px 0 4px; font-size: 12px }
+.prose code, .prose pre { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: 13px }
+.prose code { background: var(--bar); border-radius: 4px; padding: 0 4px }
+.prose pre { background: var(--bar); border-radius: var(--r); padding: 8px 12px; margin: 4px 0; white-space: pre-wrap }
+.endpoint code.line { display: block; background: var(--bar); padding: 4px 8px }
+.prose .endpoint p { margin: 4px 0 }
+.prose .endpoint .bullets { margin: 0 }
+.fields { display: grid; gap: 4px }
+.fields li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px }
+.fields em { font-style: normal; font-size: 12px; color: var(--muted) }
+.fields span { flex-basis: 100%; color: var(--muted); font-size: 13px }
+.fold { margin-top: 12px; background: var(--bar); border-radius: var(--r) }
+.fold summary { min-height: 36px; padding: 8px 12px; font-weight: 500; cursor: pointer }
+.fold > div { padding: 0 12px 12px }
+.fold pre { background: var(--panel) }
+.similar { display: flex; justify-content: space-between; gap: 12px; min-height: var(--ctl); align-items: center }
+.quick { margin-top: 20px; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px }
+.prose .quick h3 { margin: 0 }
+.prose .quick p { margin: 4px 0 8px }
+.choices { display: grid; gap: 8px }
+.choice { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: var(--ctl); padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r); text-align: left; font-weight: 500 }
+.choice:hover { background: var(--hover) }
+.choice em { font-style: normal; font-size: 12px; font-weight: 600 }
+.choice.right { border-color: var(--pass); box-shadow: inset 0 0 0 1px var(--pass) }
+.choice.right em { color: var(--pass) }
+.choice.wrong { border-color: var(--fail); box-shadow: inset 0 0 0 1px var(--fail) }
+.choice.wrong em { color: var(--fail) }
+
+.subs { display: grid; gap: 8px }
+.subs li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--r); background: var(--bar) }
+.notes { height: 100%; display: flex; flex-direction: column; gap: 8px }
+.notes textarea { flex: 1; min-height: 120px; resize: none; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px }
+.notes textarea::placeholder { color: var(--muted) }
+.saved { min-height: 21px; font-size: 13px; color: var(--muted) }
+.scroll[hidden] { display: none }
+
+/* why: the drawer covers the left edge only, so the drawing stays in sight behind a light scrim */
+.drawer { position: fixed; inset: 0 auto 0 0; width: 456px; height: 100%; max-height: 100%; max-width: 100%; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--ink); overflow: hidden }
+.drawer::backdrop { background: var(--scrim) }
+.dinner { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 8px }
+.dhead { display: flex; align-items: center; justify-content: space-between; padding-left: 4px }
+.dhead h2 { font-size: 15px }
+.dinner .search, .dinner [role=tablist] { flex: none }
+/* why: positioned, so hidden words in the rows scroll with the list and the current row can be measured */
+#dpane { position: relative; flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin }
+#dpane li:nth-child(odd) { background: var(--stripe); border-radius: var(--r) }
+#dpane a { display: grid; grid-template-columns: 20px minmax(0, 1fr) 40px; gap: 12px; align-items: center; min-height: 40px; padding: 4px 8px; border-radius: var(--r) }
+#dpane a:hover { background: var(--chip) }
+#dpane a:focus-visible { outline-offset: -2px }
+#dpane a[aria-current] { background: var(--chip); box-shadow: inset 3px 0 var(--accent-line) }
+#dpane a[aria-current] .title { font-weight: 700 }
+.dinner > .link { align-self: flex-start; min-height: var(--ctl); display: inline-flex; align-items: center }
+
+/* why: until the phone layout is designed, narrow screens read the panels one under another */
+@media (max-width: 900px) {
+  .work { height: auto; min-height: 100dvh }
+  .ptop { flex-wrap: wrap; height: auto; padding-block: 4px }
+  .actions { position: static; transform: none }
+  .panes, .rightcol { flex-direction: column; gap: 8px }
+  .panel.left { width: auto; min-width: 0 }
+  .panel.canvas, .panel.results { flex: none; min-height: 240px }
+  .split { display: none }
+}
+@media (max-width: 560px) {
+  .ptop .tbtn span { display: none }
+}

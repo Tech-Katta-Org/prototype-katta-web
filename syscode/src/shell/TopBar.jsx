@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '../Link.jsx'
+import { useStore } from '../progress.js'
 import { followSystem, toggleLook } from '../look.js'
 import { Icon, Mark } from './icons.jsx'
 import { UserMenu } from './UserMenu.jsx'
@@ -11,7 +12,7 @@ const PLACES = [
 ]
 
 // Why: the sun or moon overrides the system look, and must follow it until then
-function LookButton() {
+export function LookButton() {
   // index.html has already set the look, so the button starts from what is on screen
   const [look, setLook] = useState(() => document.documentElement.dataset.look)
   useEffect(() => followSystem(setLook), [])
@@ -20,6 +21,19 @@ function LookButton() {
     <button type="button" className="icon" aria-label="Dark mode" aria-pressed={dark} title="Light or dark" onClick={() => setLook(toggleLook())}>
       <Icon name={dark ? 'sun' : 'moon'} />
     </button>
+  )
+}
+
+// Why only above zero: no streak pressure on someone who has none
+function Streak() {
+  const days = useStore().streak
+  if (!days) return null
+  return (
+    <span className="streak" title="Day streak">
+      <Icon name="flame" />
+      <b>{days}</b>
+      <span className="sr"> day streak</span>
+    </span>
   )
 }
 
@@ -40,6 +54,7 @@ export function TopBar({ page }) {
           ))}
         </nav>
         <div className="grow" />
+        <Streak />
         <LookButton />
         <UserMenu />
       </div>

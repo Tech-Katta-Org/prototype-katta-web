@@ -7,7 +7,7 @@ on:
   push:
     branches: [claude/basic-frontend]
     # syscode itself, the renovate files it imports (a change there changes this build) and .api-ref (the judge will be bundled from that commit)
-    paths: ['syscode/**', '.api-ref', 'frontend/src/canvas/**', 'frontend/src/judge2/hld/**', 'frontend/src/problem/caps.js', '.github/workflows/deploy-syscode.yml']
+    paths: ['syscode/**', '.api-ref', 'frontend/src/canvas/**', 'frontend/src/judge2/hld/**', 'frontend/src/problem/caps.js', 'frontend/src/judge2/sizes.js', 'frontend/src/scale.js', '.github/workflows/deploy-syscode.yml']
   workflow_dispatch:
 
 # One deploy at a time and never cancel a running one: a half-done upload could leave old and new files mixed.
@@ -30,6 +30,20 @@ jobs:
       - name: Checkout
         # pinned by commit, so a moved tag cannot change what runs next to our token
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned prototype-katta-api commit
+        # the problem list is built from that commit, so CI and the deploy show the same problems
+        id: api
+        working-directory: .
+        run: |
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out prototype-katta-api at that commit
+        # its content and judge are read; persist-credentials false: nothing later needs to push
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: yashbhoomkar/prototype-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          path: _api
+          persist-credentials: false
       - name: Check the Cloudflare token exists
         # fail first with a clear message, instead of after the build with a less helpful authentication error
         env:
@@ -43,15 +57,25 @@ jobs:
           node-version-file: syscode/.nvmrc
           cache: npm
           cache-dependency-path: syscode/package-lock.json
+      - name: Install what the judge needs
+        # the statements are made with the API's own judge, which reads YAML through the API's node_modules (as in deploy-renovate.yml)
+        working-directory: _api/backend
+        run: npm ci --omit=dev
       - name: Install dependencies
         # exactly the lockfile, so the deployed build is the one that was tested
         run: npm ci
       - name: Tests
         # a broken rule (routes, storage, contrast, imports, first view size) stops the deploy before anything is uploaded
         run: npm test
+        env:
+          # where dev/data.mjs reads the problems from
+          API_DIR: ${{ github.workspace }}/_api
       - name: Build for /p/syscode/
         # writes dist/ with the pages, the deep link fallback and the headers
         run: npm run build
+        env:
+          # where dev/data.mjs reads the problems from
+          API_DIR: ${{ github.workspace }}/_api
       - name: Deploy
         # uploads dist/ as the prototype-syscode Worker; its route is made once outside this workflow
         run: npx --yes wrangler@4 deploy --config hosting/syscode.wrangler.jsonc

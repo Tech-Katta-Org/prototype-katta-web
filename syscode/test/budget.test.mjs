@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { buildSite } from '../dev/build.mjs'
+import { findApi } from '../dev/data.mjs'
 
 // the plan's limit for the JavaScript of the first view, compressed
 const LIMIT = 150 * 1024
@@ -19,6 +20,15 @@ test('the build has the hosted layout and a small first view', async (t) => {
   assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), readFileSync(join(out, 'index.html'), 'utf8'))
   assert.match(readFileSync(join(dist, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex\n\n\/p\/syscode\/assets\/\*\n {2}Cache-Control: public, max-age=3600\n$/)
   assert.ok(existsSync(join(out, 'favicon.svg')))
+
+  // Why ids and reasons: a hidden test in the build would let a design be tuned to it. Titles can be ordinary words of a statement, so they are not searched.
+  const problems = join(findApi(), 'content/problems2')
+  const secret = readdirSync(problems, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(problems, entry.name, 'hld/tests.hidden.yaml')))
+    .flatMap((entry) => [...readFileSync(join(problems, entry.name, 'hld/tests.hidden.yaml'), 'utf8').matchAll(/^(?:- id| {2}why): +([^>|\n]{8,})$/gm)].map((m) => m[1].trim()))
+  assert.ok(secret.length > 50, `${secret.length} hidden texts found`)
+  const shipped = readdirSync(dist, { recursive: true }).filter((file) => /\.(js|html|css|json)$/.test(file)).map((file) => readFileSync(join(dist, file), 'utf8')).join('\n')
+  assert.deepEqual(secret.filter((text) => shipped.includes(text)), [])
 
   // Why the walk: the first view is the entry and everything it imports statically; later chunks do not count
   const manifest = JSON.parse(readFileSync(join(out, '.vite', 'manifest.json'), 'utf8'))

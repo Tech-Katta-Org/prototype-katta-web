@@ -1,6 +1,15 @@
 # Rebuilt by `npm ci` and `npm run build`
 node_modules/
 dist/
+# Made from the API content by dev/data.mjs
+src/data/problems.js
+src/data/catalog.js
+src/data/statements.js
+src/data/statements/
+src/data/judge.js
+src/data/judge/
+*.tmp
+*.build-*
 # Local settings are never committed
 .env
 .env.*

@@ -1,0 +1,78 @@
+/* why: the drawing fills its panel, and a touch on it draws instead of scrolling the page */
+.draw { flex: 1; min-height: 0; position: relative; background: var(--s-floor); touch-action: none; user-select: none }
+.stage3, .flat { position: absolute; inset: 0; width: 100%; height: 100% }
+.stage3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab }
+.stage3:focus-visible, .flat:focus-visible { outline-offset: -2px }
+.save { font-size: 12px; color: var(--muted); padding-left: 8px }
+.dims { display: flex; gap: 2px }
+.dims [aria-pressed=true] { background: var(--chip); font-weight: 700 }
+.conflict { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--fail-soft); color: var(--fail); font-weight: 600 }
+.conflict .tbtn { background: var(--panel); color: var(--ink); height: 28px }
+
+/* why: sizes here are in drawing units, so text grows with its box */
+.flat .box rect { fill: var(--stripe); stroke: var(--node-line); stroke-width: 0.08 }
+.flat .box.zone rect { stroke-dasharray: 0.5 0.3 }
+.flat .box text { font-size: 0.65px; font-weight: 600; fill: var(--muted) }
+.flat .arrow line { stroke: var(--s-path); stroke-width: 0.16; opacity: var(--s-path-op) }
+.flat .arrow polygon { fill: var(--s-path) }
+.flat .node { cursor: move }
+.flat .node rect { fill: var(--pill-bg); stroke: var(--node-line); stroke-width: 0.1 }
+.flat .node.on rect, .flat .node:focus-visible rect { stroke: var(--s-sel); stroke-width: 0.28 }
+.flat .node:focus-visible { outline: none }
+/* why: a part the result names stands out in the colour of a failure, never red */
+.flat .node.bad rect { stroke: var(--s-fail); stroke-width: 0.3; stroke-dasharray: 0.6 0.3 }
+.flat .node text.flag { font-weight: 700; fill: var(--fail) }
+.flat .node text { font-size: 0.72px; font-weight: 600; fill: var(--pill-ink); text-anchor: middle }
+.flat .node text.sub { font-size: 0.55px; font-weight: 400; fill: var(--pill-muted) }
+
+/* why: one row of tools above the drawing; it wraps on a narrow panel so nothing is cut off */
+.tools { flex: none; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--line) }
+.tools [aria-pressed=true] { background: var(--chip); font-weight: 700 }
+.seg { display: flex; background: var(--chip); border-radius: var(--r); padding: 2px; margin-right: 8px }
+.seg button { min-width: 40px; height: 28px; border-radius: 6px; font-weight: 600; color: var(--muted) }
+.tools .seg [aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink) }
+.tools .icon:disabled, .stepper button:disabled { opacity: .35 }
+.keys { position: absolute; top: 100%; right: 8px; z-index: 6; margin: 0; padding: 8px 12px }
+.keys div { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0 }
+.keys dd { margin: 0; color: var(--muted) }
+
+.board { flex: 1; min-height: 0; display: flex }
+.palette { width: 168px; flex: none; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line) }
+.palette.closed { width: 44px }
+.ptoggle { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; font-weight: 600; color: var(--muted) }
+.pfind { margin: 0 8px 4px; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink) }
+.palette ul { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; margin: 0; padding: 0 4px 4px; list-style: none }
+.palette li button { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px; border-radius: var(--r); text-align: left; cursor: grab; touch-action: pan-y; user-select: none; line-height: 16px }
+.palette li button:hover { background: var(--hover) }
+.palette .pic { width: 28px; height: 28px; flex: none }
+.palette .dot { width: 10px; height: 10px; margin: 0 9px; border-radius: 3px; background: var(--c) }
+.palette .none { padding: 8px; color: var(--muted) }
+.ghost { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; padding: 4px 8px; background: var(--pill-bg); color: var(--pill-ink); border: 1px solid var(--s-sel); border-radius: var(--r); font-size: 12px; font-weight: 600 }
+
+.settings { position: absolute; top: 8px; right: 8px; width: 232px; max-height: calc(100% - 16px); overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; font-size: 13px; z-index: 3; touch-action: pan-y; user-select: text }
+.settings > * { flex: none; margin: 0 }
+.settings .row { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.settings select, .settings input[type=text] { min-width: 0; width: 140px; height: 28px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink) }
+.settings fieldset { border: 0; padding: 0; display: grid; gap: 4px }
+.settings legend { font-weight: 600; padding: 0 0 4px }
+.settings .check { display: flex; align-items: baseline; gap: 8px }
+.settings p { line-height: 17px }
+.settings .btn { height: 28px; min-height: 28px; justify-content: center; gap: 8px; display: flex; align-items: center }
+.settings .danger { color: var(--fail) }
+.stepper { display: inline-flex; align-items: center; background: var(--chip); border-radius: var(--r) }
+.stepper button { width: 28px; height: 28px; font-size: 16px }
+.stepper output { min-width: 32px; text-align: center; font-weight: 600 }
+.hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; margin: 0; width: max-content; max-width: calc(100% - 16px); padding: 4px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); font-size: 13px; text-align: center; pointer-events: none }
+.hint[hidden] { display: none }
+
+.flat.linking, .flat.linking .node { cursor: crosshair }
+.flat .box.on rect { stroke: var(--s-sel); stroke-width: 0.16 }
+.flat .box:focus-visible { outline: none }
+.flat .box:focus-visible > rect { stroke: var(--s-sel); stroke-width: 0.16 }
+.flat .box .corner { fill: var(--panel); stroke-dasharray: none; cursor: nwse-resize }
+.flat .arrow { cursor: pointer }
+.flat .arrow:focus-visible { outline: none }
+.flat .arrow.on line, .flat .arrow:focus-visible line { stroke: var(--s-sel); stroke-width: 0.28; opacity: 1 }
+.flat .arrow.on polygon { fill: var(--s-sel) }
+.flat .aim { stroke: var(--s-sel); stroke-width: 0.12; stroke-dasharray: 0.4 0.3; pointer-events: none }
+.flat .handle { fill: var(--s-sel); stroke: var(--pill-bg); stroke-width: 0.1; cursor: crosshair }

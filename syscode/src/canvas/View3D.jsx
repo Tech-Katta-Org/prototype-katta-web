@@ -1,0 +1,74 @@
+import { useEffect, useRef } from 'react'
+import { S3 } from '@renovate/canvas/scene3d.js'
+import { describer } from './describe.js'
+import { attachGestures } from './gestures.js'
+import { coveredBy } from './covered.js'
+
+// Why imperative: three.js owns its canvas; React only tells it what changed
+export function View3D({ editor, state, words, fit, surface, onFail }) {
+  const host = useRef(null)
+  const scene = useRef(null)
+
+  // Why lazy: three.js loads with the first 3D view; no WebGL or no file means the 2D view
+  useEffect(() => {
+    let gone = false
+    let detach = null
+    let unsubscribe = null
+    import('../scene/view.js')
+      .then(({ createScene }) => {
+        if (gone) return
+        const view = createScene(host.current, { scale: S3, describer: (doc) => describer(doc, words), onLost: onFail, nearest: 24 })
+        if (!view) return onFail()
+        scene.current = view
+        detach = attachGestures(host.current, view, editor, S3)
+        // what the toolbar and palette ask of whichever view is showing, in drawing units
+        surface.current = {
+          centre: () => view.getCamera().t.map((n) => n / S3),
+          at(x, y) {
+            const r = host.current.getBoundingClientRect()
+            return x < r.left || x > r.right || y < r.top || y > r.bottom ? null : view.groundAt(x, y)
+          },
+        }
+        // the store is followed directly, so a drag does not wait for React
+        let drawn = null
+        let selected = null
+        let connecting = null
+        let marks = null
+        // a view made after "Show on canvas" must not move for an old press
+        let shown = editor.getState().shown
+        const follow = () => {
+          const next = editor.getState()
+          if (next.doc !== drawn) view.setDoc((drawn = next.doc))
+          if (next.selected !== selected) view.setSelected((selected = next.selected))
+          if (next.marks !== marks) view.setStates((marks = next.marks))
+          if (next.shown !== shown) {
+            shown = next.shown
+            // a frame later the settings card is on screen, so the parts are centred in what it leaves free
+            requestAnimationFrame(() => !gone && view.showParts(Object.keys(marks), coveredBy(host.current)))
+          }
+          if (next.connecting !== connecting) {
+            connecting = next.connecting
+            view.preview()
+          }
+        }
+        unsubscribe = editor.subscribe(follow)
+        follow()
+      })
+      .catch(onFail)
+    return () => {
+      gone = true
+      unsubscribe?.()
+      detach?.()
+      surface.current = null
+      scene.current?.dispose()
+      scene.current = null
+    }
+  }, [editor])
+
+  // the Fit button counts presses
+  useEffect(() => {
+    if (fit) scene.current?.frame(coveredBy(host.current))
+  }, [fit])
+
+  return <div ref={host} className="stage3" tabIndex={-1} role="application" aria-label={`3D drawing with ${state.doc.nodes.length} parts. The 2D view works with the keyboard.`} />
+}

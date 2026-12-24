@@ -1,0 +1,47 @@
+/* why: compact, because this panel starts short */
+.results .scroll { padding: 8px 12px }
+.results h3 { font-size: 12px; color: var(--muted); margin: 8px 0 4px }
+.result { display: grid; gap: 8px }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px }
+.verdict h2 { font-size: 18px }
+/* why: green passed, amber a design that works but does not scale or survive, plum broken; red never means wrong */
+.verdict.ok h2 { color: var(--pass) }
+.verdict.warn h2 { color: var(--med) }
+.verdict.bad h2 { color: var(--fail) }
+.drawn { width: 22px; height: 22px; fill: none; stroke: var(--pass); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.drawn path { stroke-dasharray: 1; animation: draw .5s ease-out both }
+@keyframes draw { from { stroke-dashoffset: 1 } }
+@media (prefers-reduced-motion: reduce) { .drawn path { animation: none } }
+.stale { color: var(--med); font-weight: 600 }
+.running { color: var(--muted) }
+.failure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 12px; border-radius: var(--r); background: var(--fail-soft) }
+.strip { display: flex; flex-wrap: wrap; gap: 4px }
+.strip li { display: grid; padding: 4px 10px; border-radius: var(--r); background: var(--bar); border-top: 2px solid var(--line); font-size: 12px }
+.strip li span { color: var(--muted) }
+.strip li.pass { border-top-color: var(--pass) }
+.strip li.fail { border-top-color: var(--fail); background: var(--fail-soft) }
+.checks { display: grid; gap: 4px }
+.checks li { background: var(--bar); border-radius: var(--r); padding: 4px 12px }
+.checks li.fail { background: var(--fail-soft) }
+.checks .row { display: flex; align-items: center; gap: 8px; min-height: 24px }
+.checks summary { cursor: pointer }
+.checks summary::after { content: 'Details'; margin-left: auto; font-size: 12px; text-decoration: underline; color: var(--muted) }
+.checks details[open] summary::after { content: 'Close' }
+.checks details p, .checks details .link { margin: 4px 0 0 26px }
+.checks b { font-weight: 600 }
+.checks em { font-style: normal; color: var(--muted) }
+.checks .st { display: inline-flex; width: 18px; flex: none }
+.checks .pass .st { color: var(--pass) }
+.checks .fail .st { color: var(--fail) }
+.peak { display: grid; gap: 4px }
+.peak li { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto auto; align-items: center; gap: 12px }
+.peak.ends li { grid-template-columns: minmax(0, 1fr) auto auto }
+.peak i { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--pass) var(--busy), var(--chip) var(--busy)) }
+.peak b { font-weight: 500; grid-column: auto }
+.peak em { font-style: normal; font-size: 12px; color: var(--muted) }
+.peak .over i { background: var(--fail) }
+.peak .over b, .peak .over em { color: var(--fail) }
+.nextstep { margin: 0 }
+
+/* Why positioned: the hidden status words would otherwise stretch the page and make the fixed workspace scroll */
+.results .scroll { position: relative }

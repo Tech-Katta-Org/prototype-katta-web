@@ -1,0 +1,18 @@
+/* why: labels lie over the drawing and must never take a pointer meant for it */
+.labels3 { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+.labels3 > div { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; line-height: 16px }
+/* why: the margin centres the pill on the point above its model */
+.tag3 { width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end }
+.tag3 b, .tag3 span { background: var(--pill-bg); color: var(--pill-ink); border: 1px solid var(--pill-line); border-radius: 4px; padding: 0 6px; font-weight: 600 }
+.tag3 span { color: var(--pill-muted); font-size: 11px; font-weight: 400 }
+.tag3 span:empty { display: none }
+.tag3.on b { border-color: var(--s-sel); box-shadow: 0 0 0 1px var(--s-sel) }
+.tag3.bad b { background: var(--bad-bg); color: var(--bad-ink) }
+.tag3.warn b { border-color: var(--med); color: var(--med) }
+.zone3 { color: var(--muted); font-weight: 600; margin: -20px 0 0 6px }
+.zone3 span:empty { display: none }
+.labels3 [hidden] { display: none }
+.zone3.on b { color: var(--s-sel) }
+/* why: a 12 px dot in a 24 px target, the smallest comfortable one for a mouse */
+.labels3 > .handle3 { width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: auto; cursor: crosshair; background: radial-gradient(circle, var(--s-sel) 0 6px, var(--pill-bg) 6px 8px, transparent 8px) }
+.labels3 > .corner3 { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--pill-bg); border: 2px solid var(--s-sel) }

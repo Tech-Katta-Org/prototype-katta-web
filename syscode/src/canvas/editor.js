@@ -1,0 +1,175 @@
+// Why this store, free of React and three: one owner of the drawing, its selection, undo and saving, tested in Node
+import { idle, press } from '@renovate/canvas/connect.js'
+import { connect, toSaveable } from '@renovate/canvas/doc.js'
+import { emptyHistory, isEdit, record, redo, undo } from '@renovate/canvas/history.js'
+import { opened } from './start.js'
+
+// long enough that a drag or a run of arrow keys is one save, short enough that little is lost
+export const SAVE_AFTER_MS = 600
+
+// Why one shape for everything that can be picked: views, card and keys then agree on what is selected
+export const partRef = (id) => ({ kind: 'part', id })
+export const zoneRef = (id) => ({ kind: 'zone', id })
+export const arrowRef = (from, to) => ({ kind: 'arrow', id: `${from}>${to}` })
+
+// Why checked after every change: an undo or a delete must not leave the card on something that is gone
+const exists = (doc, ref) =>
+  Boolean(ref) &&
+  (ref.kind === 'part'
+    ? doc.nodes.some((n) => n.id === ref.id)
+    : ref.kind === 'zone'
+      ? doc.groups.some((g) => g.id === ref.id)
+      : doc.edges.some((e) => arrowRef(e.from, e.to).id === ref.id))
+const same = (a, b) => a?.kind === b?.kind && a?.id === b?.id
+
+// `save(canvas, version)` is the backend's saveCanvas for this problem; `timers` lets a test run time itself
+export function createEditor({ workspace, catalog, callers, save, timers = globalThis }) {
+  let history = emptyHistory()
+  let version = workspace.version
+  // the key of the last commit: commits with the same key are one undo step
+  let merging = null
+  let dirty = false
+  let saving = false
+  // the newer copy from a 409, until the reader chooses
+  let theirs = null
+  let timer = null
+  const listeners = new Set()
+  // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
+  let state = { doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: 'saved', canUndo: false, canRedo: false }
+
+  // Why a new object per change: React compares snapshots by identity
+  function emit(patch = {}) {
+    const status = theirs ? 'conflict' : saving ? 'saving' : dirty ? 'unsaved' : 'saved'
+    state = { ...state, ...patch, status, canUndo: history.past.length > 0, canRedo: history.future.length > 0 }
+    listeners.forEach((listener) => listener())
+  }
+
+  const schedule = () => {
+    timers.clearTimeout(timer)
+    timer = timers.setTimeout(flush, SAVE_AFTER_MS)
+  }
+
+  // Why one save at a time: each needs the version the one before it answered with
+  async function flush() {
+    timers.clearTimeout(timer)
+    if (!dirty || saving || theirs) return
+    dirty = false
+    saving = true
+    let failed = false
+    try {
+      // the call happens before the first await, so a page that is closing still writes
+      const answer = save(toSaveable(state.doc, catalog), version)
+      emit()
+      version = (await answer).version
+    } catch (error) {
+      failed = true
+      dirty = true
+      if (error?.status === 409 && error.body) theirs = error.body
+    }
+    saving = false
+    emit()
+    // a failed save waits for the next edit, so a full storage is not hammered
+    if (dirty && !failed) schedule()
+  }
+
+  // Why: every change to the drawing passes here, so undo and saving cannot miss one
+  function changed(doc, selected = state.selected) {
+    dirty = true
+    // Why the arrow too: ids are used again, so one started from a deleted part would start from the next part added
+    const from = state.connecting?.from
+    const connecting = from && !doc.nodes.some((n) => n.id === from) ? null : state.connecting
+    emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '' })
+    schedule()
+  }
+
+  // `edit` is one of doc.js's operations: it answers { doc, error? } and keeps the identity of what it did not touch
+  function commit(edit, key = null) {
+    const result = edit(state.doc)
+    // Why kept in the state: a refused edit says why in one line, whichever view asked for it
+    if (result.error) emit({ note: result.error })
+    if (result.error || !isEdit(state.doc, result.doc)) return result
+    history = key && key === merging ? { ...history, future: [] } : record(history, state.doc)
+    merging = key
+    changed(result.doc)
+    return result
+  }
+
+  const step = (move) => () => {
+    const next = move(history, state.doc)
+    if (!next) return
+    history = next.history
+    merging = null
+    state = { ...state, connecting: null }
+    changed(next.doc)
+  }
+
+  const select = (selected) => {
+    if (same(selected, state.selected)) return
+    merging = null
+    emit({ selected, note: '' })
+  }
+
+  // Why in the store: 2D, 3D and the keyboard share one half-made arrow
+  const startConnect = (from = null) => {
+    merging = null
+    emit({ connecting: { from }, note: '' })
+  }
+  const stopConnect = () => state.connecting && emit({ connecting: null })
+  function connectPress(id) {
+    if (!state.connecting) return
+    const next = press({ from: state.connecting.from }, id)
+    if (!next.connect) return emit({ connecting: next.state.from === idle().from ? null : next.state })
+    const [from, to] = next.connect
+    emit({ connecting: null })
+    merging = null
+    if (!commit((doc) => connect(doc, from, to)).error) select(partRef(to))
+  }
+
+  // Why in the store: 2D and 3D mark and move to the same parts
+  function show(ids) {
+    const found = ids.filter((id) => exists(state.doc, partRef(id)))
+    if (!found.length) return
+    merging = null
+    emit({ marks: Object.fromEntries(found.map((id) => [id, 'bad'])), shown: state.shown + 1, selected: partRef(found[0]), note: '' })
+  }
+  const unmark = () => Object.keys(state.marks).length && emit({ marks: {} })
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    commit,
+    // Why: the next commit with the same key starts a new undo step, as after letting go of a drag
+    seal: () => {
+      merging = null
+    },
+    select,
+    show,
+    unmark,
+    startConnect,
+    stopConnect,
+    connectPress,
+    undo: step(undo),
+    redo: step(redo),
+    flush,
+    // Why history is dropped: undoing into the replaced drawing would silently bring back what the reader gave up
+    takeTheirs() {
+      if (!theirs) return
+      const doc = opened(theirs.doc, callers, catalog)
+      version = theirs.version
+      theirs = null
+      dirty = false
+      history = emptyHistory()
+      emit({ doc, selected: null, connecting: null })
+    },
+    keepMine() {
+      if (!theirs) return
+      version = theirs.version
+      theirs = null
+      dirty = true
+      return flush()
+    },
+  }
+}
