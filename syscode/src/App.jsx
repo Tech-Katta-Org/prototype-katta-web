@@ -1,14 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { NotFound } from './pages/NotFound.jsx'
 import { Plan } from './pages/Plan.jsx'
 import { Problem } from './pages/Problem.jsx'
 import { Problems } from './pages/Problems.jsx'
-import { Profile } from './pages/Profile.jsx'
 import { store, useStore } from './progress.js'
 import { useRoute } from './router.js'
 import { TopBar } from './shell/TopBar.jsx'
 import { useToday } from './useToday.js'
+import { Skeleton } from './Waiting.jsx'
+
+// Why lazy: most visits never open it, so it stays out of the first view
+const Profile = lazy(() => import('./pages/Profile.jsx').then((m) => ({ default: m.Profile })))
 
 // one row per page of the router: what to draw and what the tab is called
 const PAGES = {
@@ -64,7 +67,9 @@ export function App() {
       <main ref={main} className={bare ? 'bare' : 'page'} tabIndex={-1}>
         {/* the key clears a shown error when the visitor goes elsewhere, and the bar stays usable */}
         <ErrorBoundary key={`${page}/${slug}`}>
-          <Page slug={slug} />
+          <Suspense fallback={<Skeleton rows={6} />}>
+            <Page slug={slug} />
+          </Suspense>
         </ErrorBoundary>
       </main>
     </>

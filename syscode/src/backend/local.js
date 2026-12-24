@@ -1,12 +1,11 @@
 // Why this file: version 1 has no server, so this answers in the API's shapes from the browser's storage
 import { runner } from '../judge/run.js'
 import { activityOf } from './activity.js'
+import { FORMAT, isDesign, isEvent, isObject, isSubmission, isTime, parseBackup, summaryOf } from './backup.js'
 import { BackendError } from './error.js'
-import { PREFIX, read, readText, write, writeText } from './store.js'
+import { PREFIX, keys, read, readText, remove, write, writeText } from './store.js'
 
 // Why checked entry by entry: storage is untrusted, and one hand-edited item must not throw away the rest
-const isTime = (at) => typeof at === 'string' && !Number.isNaN(Date.parse(at))
-const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const times = (key) => Object.entries(read(key, isObject, {})).filter(([, at]) => isTime(at))
 const marks = () => [...new Set(read('marks', Array.isArray, []).filter((slug) => typeof slug === 'string' && slug))]
 
@@ -88,8 +87,7 @@ export async function saveNote(slug, text) {
 
 // Why checked and sorted here: storage is untrusted, and the API answers newest first
 export async function listSubmissions(slug) {
-  const good = (s) => isObject(s) && typeof s.id === 'string' && isTime(s.createdAt) && typeof s.title === 'string' && typeof s.passed === 'boolean' && Number.isInteger(s.ok) && Number.isInteger(s.ran)
-  return read(`subs.${slug}`, Array.isArray, []).filter(good).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  return read(`subs.${slug}`, Array.isArray, []).filter(isSubmission).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 }
 
 // no sign-in in version 1
@@ -108,7 +106,7 @@ export async function getProgress() {
 
 // Why one entry per submission: days can then be grouped in any time zone
 export async function getActivity({ year, tz } = {}) {
-  const events = read('activity', Array.isArray, []).filter((e) => isObject(e) && isTime(e.at))
+  const events = read('activity', Array.isArray, []).filter(isEvent)
   return activityOf(events, { year, tz }, new Date())
 }
 
@@ -126,7 +124,7 @@ export async function setMark(slug, on) {
 
 // Why checked: storage is untrusted; anything that is not a saved drawing reads as "nothing saved yet"
 const workspace = (slug) => {
-  const stored = read(`design.${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version > 0, null)
+  const stored = read(`design.${slug}`, isDesign, null)
   return stored ? { doc: stored.doc ?? null, version: stored.version, updatedAt: isTime(stored.updatedAt) ? stored.updatedAt : null } : { doc: null, version: 0, updatedAt: null }
 }
 
@@ -142,6 +140,72 @@ export async function saveCanvas(slug, canvas, version) {
   const next = { doc: canvas, version: version + 1, updatedAt: new Date().toISOString() }
   if (!write(`design.${slug}`, next)) throw new BackendError({ status: 507, error: 'Your browser is not saving drawings.' })
   return next
+}
+
+// Why from the stored keys: one pass finds what exists, without asking about each of the problems
+const slugsOf = (kind) => keys().filter((key) => key.startsWith(`${kind}.`)).map((key) => key.slice(kind.length + 1))
+const byKind = async (kind, get) => Object.fromEntries(await Promise.all(slugsOf(kind).map(async (slug) => [slug, await get(slug)])))
+
+// Why one call for every note and submission: a page that lists them all must not ask problem by problem
+// (no API route yet: remote.js needs one)
+export async function listRecords() {
+  const notes = await byKind('notes', getNote)
+  const submissions = Object.entries(await byKind('subs', listSubmissions))
+    .flatMap(([slug, rows]) => rows.map((row) => ({ slug, ...row })))
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  return { notes, submissions }
+}
+
+// Why through the same readers: the file then holds only what the site would show, so it always loads again
+async function snapshot() {
+  return {
+    solved: Object.fromEntries(times('solved')),
+    tried: Object.fromEntries(times('tried')),
+    activity: read('activity', Array.isArray, []).filter(isEvent),
+    marks: marks(),
+    notes: await byKind('notes', getNote),
+    submissions: await byKind('subs', listSubmissions),
+    designs: Object.fromEntries(slugsOf('design').map((slug) => [slug, workspace(slug)]).filter(([, d]) => d.version > 0)),
+  }
+}
+
+// Why here: the page refuses a huge file before reading it
+export { MAX_FILE } from './backup.js'
+
+// Local only: exportProgress, checkProgress and importProgress exist because this browser is the only copy.
+// remote.js leaves them out, and the page then hides the buttons.
+export async function exportProgress() {
+  return JSON.stringify({ app: 'syscode', format: FORMAT, exportedAt: new Date().toISOString(), ...(await snapshot()) })
+}
+
+// Why separate from the import: the visitor sees what will be replaced before anything changes
+export async function checkProgress(text) {
+  return { file: summaryOf(parseBackup(text)), current: summaryOf(await snapshot()) }
+}
+
+// Why these keys only: the look and panel sizes belong to the device and are not progress
+const isProgress = (key) => /^(solved|tried|activity|marks)$|^(notes|subs|design)\./.test(key)
+
+// Why the old text is held: storage can refuse half way (full), and then everything is put back as it was
+export async function importProgress(text) {
+  const { solved, tried, activity, marks: marked, notes, submissions, designs } = parseBackup(text)
+  const next = [
+    ['solved', JSON.stringify(solved)],
+    ['tried', JSON.stringify(tried)],
+    ['activity', JSON.stringify(activity.slice(-KEPT_EVENTS))],
+    ['marks', JSON.stringify(marked)],
+    ...Object.entries(notes).map(([slug, note]) => [`notes.${slug}`, note]),
+    ...Object.entries(submissions).map(([slug, rows]) => [`subs.${slug}`, JSON.stringify(rows.slice(0, KEPT))]),
+    // Why a higher version: an open tab holding the same number would otherwise save over the loaded drawing without a conflict
+    ...Object.entries(designs).map(([slug, design]) => [`design.${slug}`, JSON.stringify({ ...design, version: Math.max(design.version, workspace(slug).version) + 1 })]),
+  ]
+  const before = keys().filter(isProgress).map((key) => [key, readText(key, () => true, '')])
+  // Why remove first: the old data's room is then free for the new
+  const replace = (entries) => keys().filter(isProgress).every(remove) && entries.every(([key, value]) => writeText(key, value))
+  if (!replace(next)) {
+    replace(before)
+    throw new BackendError({ status: 507, error: 'Your browser could not save the file, so your progress is unchanged.' })
+  }
 }
 
 // Why: another tab changed storage; key null means it was cleared

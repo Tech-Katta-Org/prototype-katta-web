@@ -27,7 +27,7 @@ export function Status({ status, daily }) {
 }
 
 // Why memo with plain values: a keystroke or one bookmark redraws only the rows that changed
-export const Row = memo(function Row({ problem, status, marked, daily, next, onMarked }) {
+export const Row = memo(function Row({ problem, status, marked, daily, next, tail, onMarked }) {
   const { number, slug, title, topics, difficulty } = problem
   // Why a button beside the link: a control inside a link cannot be used on its own
   const mark = () => {
@@ -41,7 +41,8 @@ export const Row = memo(function Row({ problem, status, marked, daily, next, onM
         <span className="title">
           {number}. {title}
         </span>
-        <span className="topic">{topics[0]}</span>
+        {/* Why replaceable: the profile says when it was solved, or the note, in the same column */}
+        <span className="topic">{tail ?? topics[0]}</span>
         <span className={difficulty}>{SHORT[difficulty]}</span>
       </Link>
       <button type="button" className="icon later" aria-pressed={marked} aria-label={`Revise later: ${title}`} title="Revise later" onClick={mark}>
