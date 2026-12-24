@@ -1,6 +1,7 @@
 import { account } from '../account.js'
 import { Link } from '../Link.jsx'
 import { href, navigate } from '../router.js'
+import { STACKED, useMedia } from '../useMedia.js'
 import { Icon, Mark } from '../shell/icons.jsx'
 import { LookButton } from '../shell/TopBar.jsx'
 import { UserMenu } from '../shell/UserMenu.jsx'
@@ -22,57 +23,65 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
   // Why the mode in the words: with two judges on one screen, a button must say which it presses
   const of = mode ? ` ${mode.toUpperCase()}` : ''
   const why = judging.why ?? WHY_OFF
-  return (
-    <header className="ptop">
-      <Link className="brand" to="/" aria-label="syscode, problem list page">
-        <Mark />
-      </Link>
-      <button ref={listButton} type="button" className="tbtn" aria-haspopup="dialog" onClick={openList}>
-        <Icon name="list" />
-        <span>Problem list</span>
-      </button>
-      <button type="button" className="icon" aria-label="Previous problem" title="Previous problem" disabled={off} onClick={() => step(-1)}>
-        <Icon name="left" />
-      </button>
-      <button type="button" className="icon" aria-label="Next problem" title="Next problem" disabled={off} onClick={() => step(1)}>
-        <Icon name="right" />
-      </button>
-      <button type="button" className="icon" aria-label="Random problem" title="Random problem" disabled={off} onClick={random}>
-        <Icon name="shuffle" />
-      </button>
-      <div className={mode ? 'actions modes' : 'actions'}>
-        {mode && (
-          <div className="seg mode" role="group" aria-label="Mode">
-            {['hld', 'lld'].map((value) => (
-              <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
-                {value.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        )}
-        {judging.busy ? (
-          <button type="button" className="btn run" aria-label="Stop" title="Stop" onClick={judging.stop}>
-            <Icon name="stop" />
-          </button>
-        ) : (
-          <button type="button" className="btn run" aria-label={`Run${of}`} title={judging.can.run ? 'Run (Ctrl/⌘ Enter)' : why} disabled={!judging.can.run} onClick={judging.run}>
-            <Icon name="play" />
-            {mode && <span>Run{of}</span>}
-          </button>
-        )}
-        <button type="button" className="btn primary" title={judging.can.submit ? 'Submit (Ctrl/⌘ Shift Enter)' : why} disabled={!judging.can.submit} onClick={judging.submit}>
-          <Icon name="up" />
-          Submit{of}
+  // Why outside the header when stacked: it stays at the top while the page scrolls, and a sticky part cannot leave its own parent
+  const stacked = useMedia(STACKED)
+  const actions = (
+    <div className={mode ? 'actions modes' : 'actions'}>
+      {mode && (
+        <div className="seg mode" role="group" aria-label="Mode">
+          {['hld', 'lld'].map((value) => (
+            <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
+              {value.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      )}
+      {judging.busy ? (
+        <button type="button" className="btn run" aria-label="Stop" title="Stop" onClick={judging.stop}>
+          <Icon name="stop" />
         </button>
-      </div>
-      <div className="grow" />
-      <Timer />
-      <button type="button" className="icon" aria-label="Reset layout" title="Reset layout" onClick={reset}>
-        <Icon name="layout" />
+      ) : (
+        <button type="button" className="btn run" aria-label={`Run${of}`} title={judging.can.run ? 'Run (Ctrl/⌘ Enter)' : why} disabled={!judging.can.run} onClick={judging.run}>
+          <Icon name="play" />
+          {mode && <span>Run{of}</span>}
+        </button>
+      )}
+      <button type="button" className="btn primary" title={judging.can.submit ? 'Submit (Ctrl/⌘ Shift Enter)' : why} disabled={!judging.can.submit} onClick={judging.submit}>
+        <Icon name="up" />
+        Submit{of}
       </button>
-      <LookButton />
-      {account && <account.SignInButton />}
-      <UserMenu />
-    </header>
+    </div>
+  )
+  return (
+    <>
+      <header className="ptop">
+        <Link className="brand" to="/" aria-label="syscode, problem list page">
+          <Mark />
+        </Link>
+        <button ref={listButton} type="button" className="tbtn" aria-haspopup="dialog" onClick={openList}>
+          <Icon name="list" />
+          <span>Problem list</span>
+        </button>
+        <button type="button" className="icon" aria-label="Previous problem" title="Previous problem" disabled={off} onClick={() => step(-1)}>
+          <Icon name="left" />
+        </button>
+        <button type="button" className="icon" aria-label="Next problem" title="Next problem" disabled={off} onClick={() => step(1)}>
+          <Icon name="right" />
+        </button>
+        <button type="button" className="icon" aria-label="Random problem" title="Random problem" disabled={off} onClick={random}>
+          <Icon name="shuffle" />
+        </button>
+        {!stacked && actions}
+        <div className="grow" />
+        <Timer />
+        <button type="button" className="icon" aria-label="Reset layout" title="Reset layout" onClick={reset}>
+          <Icon name="layout" />
+        </button>
+        <LookButton />
+        {account && <account.SignInButton />}
+        <UserMenu />
+      </header>
+      {stacked && actions}
+    </>
   )
 }

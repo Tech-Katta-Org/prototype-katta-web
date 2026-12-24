@@ -123,6 +123,7 @@ test('a failed save submits nothing and says why', async () => {
   assert.match(judging.getState().submit.failure.message, /changed somewhere else/)
   assert.deepEqual(log, [])
   assert.match(saveErrorText(new BackendError({ status: 507, error: 'Your browser is not saving code.' })), /not saving code/)
+  assert.equal(saveErrorText(new BackendError({ status: 401, error: 'You are signed out.' })), 'Sign in to submit. Your code is kept.')
 })
 
 // Why: a file over the server's limit would be refused after it was sent

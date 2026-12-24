@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { STAGES } from '@renovate/judge2/hld/view.js'
 import { Tabs } from '../Tabs.jsx'
 import { FullButton, Panel } from './Panel.jsx'
+import { STACKED } from '../useMedia.js'
 import { Verdict } from './Verdict.jsx'
 import './results.css'
 
@@ -55,7 +56,10 @@ export function ResultsPanel({ problem, judging, onShow, onLld, hidden, full, on
   const [tab, setTab] = useState('checks')
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
-    if (judging.phase !== 'idle') setTab('result')
+    if (judging.phase === 'idle') return
+    setTab('result')
+    // Why when stacked: the results are below the drawing, and a press on the bar's Run would seem to do nothing
+    if (judging.phase === 'running' && matchMedia(STACKED).matches) document.querySelector('.panel.results:not(.lld)')?.scrollIntoView({ block: 'start' })
   }, [judging.phase])
   const { phase, outcome, failure, busy } = judging
   return (

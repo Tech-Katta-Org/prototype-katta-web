@@ -95,7 +95,8 @@ export const shownOf = ({ last, run, submit, load }) => {
     return { ...none, ended, failed: submit.phase === 'failed', outcome: submit.outcome }
   }
   if (run.phase === 'done') return { ...none, outcome: { result: run.result, sent: run.sent, saved: true } }
+  // Why no detail for a failed load: it is the browser's own "Failed to fetch", and the sentence already says what to do
   // Why a load failure shows before any press: the reader should not learn it only after pressing Run
   const kind = run.phase === 'idle' ? (load.state === 'failed' ? 'load' : null) : run.phase
-  return { ...none, ended: endNote(kind, again), failed: Boolean(kind) && kind !== 'stopped', detail: (kind === 'load' ? (run.message ?? load.message) : kind === 'error' ? run.message : '') || '' }
+  return { ...none, ended: endNote(kind, again), failed: Boolean(kind) && kind !== 'stopped', detail: (kind === 'error' && run.message) || '' }
 }

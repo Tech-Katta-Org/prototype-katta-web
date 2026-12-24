@@ -141,12 +141,14 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 @media (max-width: 900px) {
   .work { height: auto; min-height: 100dvh }
   .ptop { flex-wrap: wrap; height: auto; padding-block: 4px }
-  .actions { position: static; transform: none }
+  /* why: the page is long here, so Run, Submit and the switch stay at the top; the padding keeps a focused control from going under them */
+  .actions { position: sticky; top: 0; transform: none; z-index: 10; flex: none; padding: 4px 8px; background: var(--gutter) }
+  html:has(.work) { scroll-padding-top: 56px }
   .panes, .rightcol { flex-direction: column; gap: 8px }
   .panel.left { width: auto; min-width: 0 }
   .panel.canvas, .panel.results, .panel.code { flex: none; min-height: 240px }
   /* why: a finger needs 40 px; the switch and both buttons then take a row of their own */
-  .actions { width: 100%; justify-content: center; order: 1 }
+  .actions { width: 100%; justify-content: center }
   .actions.modes .btn, .actions.modes .mode { height: 40px }
   .actions.modes .mode button { height: 36px }
   .split { display: none }

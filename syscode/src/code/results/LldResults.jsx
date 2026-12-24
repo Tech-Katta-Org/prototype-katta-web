@@ -1,6 +1,7 @@
 // Why this panel takes everything as props: it knows no worker and no backend, so any state of it can be drawn
 import { useEffect, useState } from 'react'
 import { FullButton, Panel } from '../../problem/Panel.jsx'
+import { STACKED } from '../../useMedia.js'
 import { Tabs } from '../../Tabs.jsx'
 import { Errors } from './Errors.jsx'
 import { Result } from './Result.jsx'
@@ -27,7 +28,7 @@ export function LldResults({ load, run, submit, last, presses, hiddenTests, file
     if (!presses) return
     setTab(PANES[0])
     // Why on a narrow screen: the panels are stacked, the results are below the editor, and a press on the bar's Run would seem to do nothing
-    if (matchMedia('(max-width: 900px)').matches) document.querySelector('.panel.lld')?.scrollIntoView({ block: 'start' })
+    if (matchMedia(STACKED).matches) document.querySelector('.panel.lld')?.scrollIntoView({ block: 'start' })
   }, [presses])
   const shown = shownOf({ last, run, submit, load })
   const groups = errorGroups({ run, submit, replies: send.replies }, files, canvas)

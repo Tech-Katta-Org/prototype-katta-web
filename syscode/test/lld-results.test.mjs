@@ -111,6 +111,9 @@ test('loading, running, stopped, time limit, load and judge failure', () => {
   }
   // a load failure shows before any press
   assert.match(draw({ phase: 'idle' }, { load: { state: 'failed', message: 'offline' } }), /Python could not load/)
+  // Why: the browser's own "Failed to fetch" tells a reader nothing the sentence has not said
+  assert.doesNotMatch(draw({ phase: 'idle' }, { load: { state: 'failed', message: 'Failed to fetch' } }), /Failed to fetch/)
+  assert.doesNotMatch(draw({ phase: 'load', message: 'Failed to fetch' }), /Failed to fetch/)
 })
 
 // Why: the wait is long on a server, and a limit has no failed test to open

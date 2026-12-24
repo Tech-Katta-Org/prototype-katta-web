@@ -52,6 +52,8 @@
 /* why: stopped is the reader's own choice, so it is not dressed as a failure */
 .lld .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 12px; border-radius: var(--r); background: var(--bar) }
 .lld .note p, .lld .failure p { margin: 0 }
+/* why: a long sentence wrapped under its own icon on a phone */
+.lld .failure p { flex: 1 1 200px }
 .lld .failure .why { flex-basis: 100% }
 
 /* why: two columns by the panel's own width, not the window's: the panel is narrow beside the statement even on a wide screen */

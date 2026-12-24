@@ -10,6 +10,8 @@ const IDLE = { phase: 'idle', outcome: null, failure: null, server: false, stage
 
 // Why its own words: a failed save is not the judge's refusal, and submitErrorText would read its 409 as "finish the HLD"
 export const saveErrorText = (error) => {
+  // Why the same words as a refused Submit: the session ran out, and whether the save or the send met it first is nothing to the reader
+  if (error?.status === 401) return 'Sign in to submit. Your code is kept.'
   if (error?.status === 409) return 'Your code or drawing was changed somewhere else, so nothing was submitted. Choose which copy to keep, then Submit again.'
   const why = typeof error?.error === 'string' ? ` ${error.error}` : ''
   return `Your work could not be saved, so nothing was submitted.${why}`
