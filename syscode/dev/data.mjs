@@ -103,8 +103,9 @@ export async function buildAll() {
   const slugs = list.map((p) => p.slug)
   await buildStatements({ apiDir, slugs })
   await buildJudge({ apiDir, slugs })
-  await buildSolutions({ apiDir, slugs })
+  // Why LLD first: the solutions name their code files with the LLD bundle this step makes, which a clean checkout lacks
   await buildLld({ apiDir, slugs })
+  await buildSolutions({ apiDir, slugs })
   await buildArticles({ apiDir, slugs })
 }
 
