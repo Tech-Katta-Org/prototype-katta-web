@@ -1,6 +1,7 @@
 // Why: the lesson words make claims about drawings and numbers; this holds each of them against the files and the real judge
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import './alias.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
@@ -195,4 +196,13 @@ test('the rules see a cloud service as the part it fills', async () => {
   assert.ok(brokenRule(most, { nodes: [node('s', serviceFor('server'), { instances: 4 })], edges: [] }))
   const only = [{ rule: 'calls-only', part: 'phone', component: 'load-balancer', say: 'one address' }]
   assert.equal(brokenRule(only, { nodes: [node('phone', 'client'), node('l', serviceFor('load-balancer'))], edges: [{ from: 'phone', to: 'l' }] }), undefined)
+})
+
+// Why: the rail jumps to these headings by id, and a renamed one would leave a link that does nothing
+test('every part the rail lists is a heading of the lesson page', () => {
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
+  const ids = [...read('learn/TrackRail.jsx').matchAll(/\['([a-z]+-h)', '/g)].map(([, id]) => id)
+  const pages = ['pages/Lesson.jsx', 'learn/LessonCheck.jsx', 'learn/LessonBoard.jsx'].map(read).join('')
+  assert.equal(ids.length, 4)
+  for (const id of ids) assert.match(pages, new RegExp(`<h2 id="${id}"`))
 })
