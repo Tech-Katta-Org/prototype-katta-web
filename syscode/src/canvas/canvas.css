@@ -67,6 +67,8 @@
 .stepper button { width: 28px; height: 28px; font-size: 16px }
 .stepper input { width: 44px; height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums }
 .hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; margin: 0; width: max-content; max-width: calc(100% - 16px); padding: 4px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); font-size: 13px; text-align: center; pointer-events: none }
+/* why: the line about a copied solution carries a button, so unlike the plain hint it takes the pointer */
+.hint.acts { display: flex; align-items: center; gap: 8px; padding-block: 0; pointer-events: auto }
 .hint[hidden] { display: none }
 
 .flat.linking, .flat.linking .node { cursor: crosshair }
