@@ -142,6 +142,11 @@ export async function saveCanvas(slug, canvas, version) {
   return next
 }
 
+// Why its own question: a saved drawing counts as having tried, and there is no list of drawings to read
+export async function hasDrawings() {
+  return keys().some((key) => key.startsWith('design.') && workspace(key.slice('design.'.length)).version > 0)
+}
+
 // Why from the stored keys: one pass finds what exists, without asking about each of the problems
 const slugsOf = (kind) => keys().filter((key) => key.startsWith(`${kind}.`)).map((key) => key.slice(kind.length + 1))
 const byKind = async (kind, get) => Object.fromEntries(await Promise.all(slugsOf(kind).map(async (slug) => [slug, await get(slug)])))

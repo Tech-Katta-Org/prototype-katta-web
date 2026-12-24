@@ -18,9 +18,11 @@ export function makeDots(scene, kit) {
   function move(paths, time) {
     let n = 0
     for (const path of paths.values()) {
+      // trip and scale are for the landing page: faster or slower, smaller or bigger dots
+      const { trip = TRIP_MS, scale = 1 } = path
       for (let i = 0; i < path.dots && n < MAX_DOTS; i++) {
-        path.curve.getPointAt((time / TRIP_MS + i / path.dots) % 1, point)
-        mesh.setMatrixAt(n++, matrix.makeTranslation(point.x, 0.12, point.z))
+        path.curve.getPointAt((time / trip + i / path.dots) % 1, point)
+        mesh.setMatrixAt(n++, matrix.makeScale(scale, scale, scale).setPosition(point.x, 0.12, point.z))
       }
     }
     mesh.count = n

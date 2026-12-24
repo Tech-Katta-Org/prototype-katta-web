@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '../Link.jsx'
+import { PATH } from '../plan/plan.js'
 import { useStore } from '../progress.js'
 import { followSystem, toggleLook } from '../look.js'
 import { Icon, Mark } from './icons.jsx'
@@ -7,7 +8,7 @@ import { UserMenu } from './UserMenu.jsx'
 
 // the two places of the site; a problem belongs to Problems
 const PLACES = [
-  ['/', 'Problems', ['problems', 'problem']],
+  ['/problems', 'Problems', ['problems', 'problem']],
   ['/plan', 'Study plan', ['plan']],
 ]
 
@@ -37,8 +38,18 @@ function Streak() {
   )
 }
 
+// Why from the store: the bar is in the first view, which must not carry the list of problems itself
+function StartSolving() {
+  const first = useStore().problems.find((p) => p.number === PATH[0])
+  return (
+    <Link className="btn primary" to={first ? `/problems/${first.slug}` : '/plan'}>
+      Start solving
+    </Link>
+  )
+}
+
 // Why: every page shares one bar, so the visitor always has the same way around
-export function TopBar({ page }) {
+export function TopBar({ page, start }) {
   return (
     <header className="top">
       <div className="inner">
@@ -57,6 +68,7 @@ export function TopBar({ page }) {
         <Streak />
         <LookButton />
         <UserMenu />
+        {start && <StartSolving />}
       </div>
     </header>
   )

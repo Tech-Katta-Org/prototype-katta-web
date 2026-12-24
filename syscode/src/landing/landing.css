@@ -1,0 +1,60 @@
+/* why: the floor is the page: one ground colour, no cards or bands */
+body:has(main.landing) { background: var(--s-floor) }
+main.landing { overflow-x: clip }
+.l-root { font-size: 18px; line-height: 1.5; color: var(--ink) }
+.l-root :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; list-style: none }
+.l-root a { color: inherit }
+.l-root a { text-decoration: none } .l-root a:not(.btn):hover, .l-root .all { text-decoration: underline }
+.l-root .btn.primary, body:has(main.landing) .top .btn.primary { background: var(--accent); color: var(--accent-ink) } .l-root .btn.big { height: 48px; padding: 0 22px; font-size: 18px }
+/* why: the drawing stays behind the words and never takes a click */
+.world { position: fixed; inset: 0; pointer-events: none; overflow: hidden }
+.world canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.world .tag3.ok b { color: var(--pass); border-color: var(--pass) }
+/* why: a section is only scroll length; its words stay pinned in the window and only fade, so they never slide over the drawing */
+.l-stop { height: 130vh; position: relative } .l-stop.s1 { height: 150vh } .l-stop.s2 { height: 100vh }
+.l-hold { position: fixed; inset: 48px 0 0; min-height: 600px; padding: 0 clamp(16px, 4.7vw, 64px); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: center; opacity: 0; pointer-events: none }
+.l-hold.live { opacity: 1 } .l-hold.live :is(a, button, .t, .console, footer) { pointer-events: auto }
+.l-root .t { text-shadow: 0 0 6px var(--s-floor), 0 0 14px var(--s-floor) } .l-root :is(.btn, .sw) { text-shadow: none }
+.l-root h1 { font-size: clamp(38px, 5.3vw, 72px); line-height: 1.02; letter-spacing: -.035em }
+.l-root h2 { font-size: clamp(30px, 3.3vw, 44px); line-height: 1.08; letter-spacing: -.025em }
+.l-root h3 { font-size: 40px; line-height: 1.1 } .l-root h3 b { font-weight: 500 }
+.l-root .sub { margin: 16px 0 10px; color: var(--muted); max-width: 40ch }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px }
+/* why: the hero's switches sit on solid ground at the foot of the window */
+.s0 .l-pitch { grid-column: 1 / 6; margin-top: -40px } .l-root .s0 h1 { max-width: 6.7em }
+.console { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 24px; padding: 14px clamp(16px, 4.7vw, 64px); min-height: 88px; background: var(--s-floor); border-top: 1px solid var(--line) }
+.switches { display: flex; flex-wrap: wrap; gap: 8px }
+.sw, .reset { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px 0 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; font-size: 16px; cursor: pointer } .reset { text-decoration: underline; font-weight: 400 }
+.sw i { position: relative; width: 30px; height: 18px; border-radius: 9px; background: var(--switch-off) }
+.sw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff }
+.sw[aria-checked=true] i { background: var(--accent) } .sw[aria-checked=true] i::after { left: 14px }
+.l-root .l-verdict { flex: 1; font-size: 16px; color: var(--muted) } .l-verdict b { margin-right: 8px; white-space: nowrap }
+.l-verdict:is(.fail, .pass) > span { color: var(--ink) } .l-verdict.fail b { color: var(--fail) } .l-verdict.pass b { color: var(--pass) }
+.flatbox { display: none }
+/* why: three groups at three heights, each where one of the load balancer's arrows ends */
+.s1 .head { position: absolute; left: clamp(16px, 4.7vw, 64px); top: 6%; width: 27% }
+.group { position: absolute; width: 27% } .group a { display: block; padding: 2px 0 }
+.g-easy { left: 6%; top: 64% } .g-medium { left: 39%; top: 69% } .g-hard { left: 71%; top: 65% }
+.s2 .t { grid-column: 1 / 6 } .l-root .s2 h2 { font-size: clamp(52px, 7vw, 96px); white-space: nowrap; margin-bottom: 28px }
+.s2 footer { position: absolute; inset: auto clamp(16px, 4.7vw, 64px) 18px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--muted) } .s2 footer span { margin-left: auto }
+/* why: without the 3D the page is an ordinary document with a flat drawing */
+.flat .world { display: none }
+.flat .l-stop { height: auto }
+.l-root.flat .l-hold { position: static; min-height: 0; padding-top: 48px; opacity: 1; pointer-events: auto }
+.flat .l-hold > * { grid-column: 1 / -1 }
+.flat .flatbox { display: block; width: 100%; max-width: 700px; margin-top: 24px }
+.l-root.flat :is(.console, footer, .group, .head), .l-root.flat .l-pitch { position: static; width: auto; margin-top: 16px; padding-inline: 0 }
+.flatbox path { stroke: var(--s-path); stroke-width: 2 } .flatbox rect { fill: var(--s-floor); stroke: var(--node-line) } .flatbox text { fill: var(--ink); font-size: 13px; text-anchor: middle } .flatbox .bad rect { stroke: var(--s-fail); stroke-width: 3 }
+/* why: a phone keeps the drawing in the top 42% and puts all text below it */
+@media (max-width: 759.9px) {
+  .l-root:not(.flat) .world { bottom: auto; height: 42vh; z-index: 2; background: var(--s-floor) }
+  .l-root .l-stop { height: auto }
+  .l-root .l-hold { position: static; min-height: 0; display: block; align-content: start; padding-block: 40px 16px }
+  .l-root:not(.flat) .l-hold { min-height: 100vh; padding-top: calc(42vh - 32px) }
+  .l-root .l-pitch { position: static; width: auto; margin-top: 0 }
+  .l-root :is(.console, footer, .group, .head) { position: static; width: auto; margin-top: 20px; padding-inline: 0 }
+  .console { border: 0; flex-direction: column; align-items: flex-start; gap: 8px }
+  .l-root .s2 h2 { font-size: 52px } .s2 footer span { margin-left: 0 }
+  /* why: the bar is full on a small phone, and the hero has the same button */
+  body:has(main.landing) .top .btn.primary { display: none }
+}

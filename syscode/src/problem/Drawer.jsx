@@ -64,7 +64,7 @@ export function Drawer({ slug, onClose }) {
           </ul>
           {status === 'ready' && !rows.length && <p>No problem matches.</p>}
         </div>
-        <Link className="link" to="/">
+        <Link className="link" to="/problems">
           Open full list
         </Link>
       </div>

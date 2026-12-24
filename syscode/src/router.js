@@ -15,8 +15,9 @@ export function parseRoute(pathname) {
   if (rest.length) return { page: 'notFound' }
   if (first === 'problems' && SLUG.test(second ?? '')) return { page: 'problem', slug: second }
   if (second !== undefined) return { page: 'notFound' }
-  if (first === '') return { page: 'problems' }
-  if (first === 'plan' || first === 'profile') return { page: first }
+  // '/' is the landing page or the list, decided by useHome from what the visitor has done
+  if (first === '') return { page: 'home' }
+  if (first === 'problems' || first === 'about' || first === 'plan' || first === 'profile') return { page: first }
   return { page: 'notFound' }
 }
 
@@ -40,9 +41,17 @@ export function onMove(listener) {
 export function navigate(url) {
   // the same address twice must not need two presses of Back
   const same = url === location.pathname + location.search
+  // the place left is kept with its history entry, so a page that loads late (the landing page) can return to it on Back
+  if (!same) history.replaceState({ y: scrollY }, '')
   history[same ? 'replaceState' : 'pushState'](null, '', url)
   // a new page starts at the top; Back keeps the browser's own scroll restore
   if (!same) scrollTo(0, 0)
+  dispatchEvent(new Event(MOVED))
+}
+
+// Why: a redirect must add no step to Back, yet the app must still draw the new page
+export function redirect(url) {
+  history.replaceState(null, '', url)
   dispatchEvent(new Event(MOVED))
 }
 

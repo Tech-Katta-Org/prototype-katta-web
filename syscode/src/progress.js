@@ -67,11 +67,17 @@ export function createStore(api) {
     emit({})
   }
 
+  // Why asked fresh and not read from the snapshot: the visitor may have drawn something a moment ago in this tab
+  async function hasTried() {
+    const [progress, saved, drawn] = await Promise.all([api.getProgress(), api.getMarks(), api.hasDrawings()])
+    return drawn || [progress.problems, progress.hldPassed].some((done) => Object.keys(done).length > 0) || saved.length > 0
+  }
+
   const subscribe = (listener) => {
     listeners.add(listener)
     return () => listeners.delete(listener)
   }
-  return { load, setMark, subscribe, get: () => state }
+  return { load, setMark, hasTried, subscribe, get: () => state }
 }
 
 export const store = createStore(backend)

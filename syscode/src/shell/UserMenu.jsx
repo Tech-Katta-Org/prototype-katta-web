@@ -8,6 +8,7 @@ const ITEMS = [
   ['/profile?tab=later', 'Revise later'],
   ['/profile?tab=notes', 'Notes'],
   ['/profile?tab=subs', 'Submissions'],
+  ['/about', 'How it works'],
 ]
 
 // Why its own menu: keyboard users need arrows, Escape and focus back on the button, the same in every browser

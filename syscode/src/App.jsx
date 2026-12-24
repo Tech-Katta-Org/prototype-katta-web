@@ -7,14 +7,20 @@ import { Problems } from './pages/Problems.jsx'
 import { store, useStore } from './progress.js'
 import { useRoute } from './router.js'
 import { TopBar } from './shell/TopBar.jsx'
+import { useHome } from './useHome.js'
 import { useToday } from './useToday.js'
 import { Skeleton } from './Waiting.jsx'
 
 // Why lazy: most visits never open it, so it stays out of the first view
 const Profile = lazy(() => import('./pages/Profile.jsx').then((m) => ({ default: m.Profile })))
 
+// Why lazy: only newcomers and /about need it, and it brings a 3D scene
+const Landing = lazy(() => import('./pages/Landing.jsx').then((m) => ({ default: m.Landing })))
+
 // one row per page of the router: what to draw and what the tab is called
 const PAGES = {
+  home: [null],
+  about: [null, 'How it works'],
   problems: [Problems, 'Problems'],
   problem: [Problem],
   plan: [Plan, 'Study plan'],
@@ -35,7 +41,10 @@ function SaveWarning() {
 // Why: one place that turns the address into the screen, its title and where focus goes
 export function App() {
   const { page, slug, moves } = useRoute()
-  const [Page, name] = PAGES[page]
+  const [Own, name] = PAGES[page]
+  const home = useHome(page)
+  const landing = home === 'landing'
+  const Page = landing ? Landing : Own
   const main = useRef(null)
   const seen = useRef(moves)
   const today = useToday()
@@ -47,8 +56,8 @@ export function App() {
 
   // the tab and the history list name the page
   useEffect(() => {
-    document.title = `${name ?? slug} · syscode`
-  }, [name, slug])
+    document.title = page === 'home' ? 'syscode' : `${name ?? slug} · syscode`
+  }, [page, name, slug])
 
   // after a move (not on first load) keyboard and screen reader users start at the new content
   useEffect(() => {
@@ -62,13 +71,14 @@ export function App() {
 
   return (
     <>
-      {!bare && <TopBar page={page} />}
+      {!bare && <TopBar page={page} start={landing} />}
       <SaveWarning />
-      <main ref={main} className={bare ? 'bare' : 'page'} tabIndex={-1}>
+      <main ref={main} className={bare ? 'bare' : landing || home === 'wait' ? 'landing' : 'page'} tabIndex={-1}>
         {/* the key clears a shown error when the visitor goes elsewhere, and the bar stays usable */}
         <ErrorBoundary key={`${page}/${slug}`}>
-          <Suspense fallback={<Skeleton rows={6} />}>
-            <Page slug={slug} />
+          <Suspense fallback={landing ? null : <Skeleton rows={6} />}>
+            {/* nothing under the bar until it is known which page '/' is */}
+            {home !== 'wait' && <Page slug={slug} />}
           </Suspense>
         </ErrorBoundary>
       </main>

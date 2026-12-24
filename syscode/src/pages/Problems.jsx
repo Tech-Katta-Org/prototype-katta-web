@@ -20,7 +20,7 @@ function useFilters() {
   const update = (patch) => {
     const next = { ...filters, ...patch }
     setFilters(next)
-    replaceSearch(href('/') + toSearch(next))
+    replaceSearch(href('/problems') + toSearch(next))
   }
   return [filters, update]
 }

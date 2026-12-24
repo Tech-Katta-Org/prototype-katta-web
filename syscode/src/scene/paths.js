@@ -33,16 +33,22 @@ function ribbon(points) {
 }
 
 export function buildPath(T, kit, from, to) {
-  const points = [new THREE.Vector3(from.x, 0.03, from.z), new THREE.Vector3(to.x, 0.03, from.z), new THREE.Vector3(to.x, 0.03, to.z)]
+  return buildRoute(T, kit, [from, { x: to.x, z: from.z }, to])
+}
+
+// Why apart from buildPath: the landing page's passages have longer routes than one corner
+export function buildRoute(T, kit, stops, back = HEAD_BACK) {
+  const points = stops.map((p) => new THREE.Vector3(p.x, 0.03, p.z))
+  const to = points.at(-1)
+  const last = points.findLast((p) => p.distanceTo(to) > 1e-6) ?? points[0]
   const material = new THREE.MeshBasicMaterial({ color: T('s-path'), transparent: true, opacity: Number(T('s-path-op')), depthWrite: false, side: THREE.DoubleSide })
   const band = new THREE.Mesh(ribbon(points), material)
   const head = new THREE.Mesh(kit.geo('cone', () => new THREE.ConeGeometry(HEAD_RADIUS, HEAD_LENGTH, 16)), material)
-  const along = Math.abs(to.z - from.z) > 1e-6 ? new THREE.Vector3(0, 0, Math.sign(to.z - from.z)) : new THREE.Vector3(Math.sign(to.x - from.x) || 1, 0, 0)
-  head.position.set(to.x - along.x * HEAD_BACK, HEAD_RADIUS, to.z - along.z * HEAD_BACK)
+  const along = new THREE.Vector3(to.x - last.x, 0, to.z - last.z).normalize()
+  head.position.set(to.x - along.x * back, HEAD_RADIUS, to.z - along.z * back)
   head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along)
   const curve = new THREE.CurvePath()
-  curve.add(new THREE.LineCurve3(points[0], points[1]))
-  curve.add(new THREE.LineCurve3(points[1], points[2]))
+  for (let i = 1; i < points.length; i++) curve.add(new THREE.LineCurve3(points[i - 1], points[i]))
   const length = Math.max(0.5, curve.getLength())
   // Why: paths are rebuilt while editing, so their buffers must be freed
   const dispose = () => {

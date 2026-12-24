@@ -3,9 +3,12 @@ import assert from 'node:assert/strict'
 import { href, isPlainClick, parseRoute } from '../src/router.js'
 
 // Why: deep links are answered by the host with the app, so this function alone decides what they show
-test('parseRoute knows the four pages under the base', () => {
-  assert.deepEqual(parseRoute('/p/syscode/'), { page: 'problems' })
-  assert.deepEqual(parseRoute('/p/syscode'), { page: 'problems' })
+test('parseRoute knows the pages under the base', () => {
+  assert.deepEqual(parseRoute('/p/syscode/'), { page: 'home' })
+  assert.deepEqual(parseRoute('/p/syscode'), { page: 'home' })
+  assert.deepEqual(parseRoute('/p/syscode/problems'), { page: 'problems' })
+  assert.deepEqual(parseRoute('/p/syscode/problems/'), { page: 'problems' })
+  assert.deepEqual(parseRoute('/p/syscode/about'), { page: 'about' })
   assert.deepEqual(parseRoute('/p/syscode/plan'), { page: 'plan' })
   assert.deepEqual(parseRoute('/p/syscode/profile/'), { page: 'profile' })
   assert.deepEqual(parseRoute('/p/syscode/problems/url-shortener'), { page: 'problem', slug: 'url-shortener' })
@@ -13,7 +16,7 @@ test('parseRoute knows the four pages under the base', () => {
 
 // Why: a mistyped address must say so instead of showing a wrong page
 test('parseRoute calls everything else not found', () => {
-  for (const path of ['/', '/p/syscodex', '/p/renovate/plan', '/p/syscode/nope', '/p/syscode/problems', '/p/syscode/problems/', '/p/syscode/problems/A_b', '/p/syscode/problems/a/b', '/p/syscode/plan/x', '/p/syscode//plan']) {
+  for (const path of ['/', '/p/syscodex', '/p/renovate/plan', '/p/syscode/nope', '/p/syscode/about/x', '/p/syscode/problems/A_b', '/p/syscode/problems/a/b', '/p/syscode/plan/x', '/p/syscode//plan']) {
     assert.deepEqual(parseRoute(path), { page: 'notFound' }, path)
   }
 })

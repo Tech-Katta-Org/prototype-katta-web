@@ -5,7 +5,7 @@ export const NotFound = () => (
   <>
     <h1>Page not found</h1>
     <p>
-      There is nothing at this address. <Link className="link" to="/">See all problems</Link>
+      There is nothing at this address. <Link className="link" to="/problems">See all problems</Link>
     </p>
   </>
 )
