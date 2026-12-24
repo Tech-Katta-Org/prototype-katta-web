@@ -10,8 +10,11 @@ import { buildCatalog } from '../../src/canvas/catalog.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
 import { BLOCKS, callerProblem, ensureFiles, judgeInput, planFiles } from '../../src/judge2/lld/model.js'
 import { submitBody } from '../../src/judge2/lld/submit.js'
+import { addKinds } from '../../src/judge2/lld/kinds.js'
 
 const load = hasApi ? createRequire(path.join(API_DIR, 'backend/package.json')) : null
+// as the page does when the code screen loads (useLld.js)
+if (hasApi) addKinds(load('./judge2/lld/notes').pageKinds())
 
 const node = (id, component, label, more = {}) => ({ id, component, label, pos: [0, 0, 0], ...more })
 // Why these parts: a vendor component (its block, not its id, decides the file), a queue with a worker and a function (their source and trigger come from the
@@ -71,4 +74,24 @@ test('shuffled drawings, two sources and two clients of one caller are judged th
   const said = callerProblem(judgeInput(more, split, { ...files, files: { ...files.files, 'lld/n9/web.py': 'x = 1' } }).canvas)
   assert.match(said, /different parts/)
   assert.equal(serve(split, { ...input.names, n9: 'web' }).error, said)
+})
+
+// Why: a pipeline's source is drawn, not typed, and its instance count is a size; both sides must read them the same
+test('a data pipeline is given its stream and its copies on both sides', { skip: skipNoApi }, () => {
+  const catalog = buildCatalog(JSON.parse(readFileSync(path.join(API_DIR, 'content/components.json'), 'utf8')))
+  const { canvasFromDrawing } = load('./judge2/lld/submit/drawing')
+  const { readCanvas } = load('./judge2/lld/build/canvas')
+  const doc = {
+    ...DOC,
+    groups: [],
+    nodes: [node('n1', 'client', 'phone', { app: 'customer' }), node('n2', 'server', 'api'), node('n3', 'event-stream', 'log'), node('n4', 'data-pipeline', 'job', { props: { instances: 3 } })],
+    edges: [['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4']].map(([from, to], i) => ({ id: `e${i}`, from, to })),
+  }
+  const drawing = toDesign(doc, catalog, { endpoints: [] })
+  const files = ensureFiles({ language: 'python', files: {}, notes: {} }, doc, catalog.blockOf, drawing, { slug: 'demo', endpoints: [] })
+  const input = judgeInput(planFiles(doc, catalog.blockOf, files), drawing, files)
+  const job = input.canvas.parts.find((p) => p.id === 'job')
+  assert.deepEqual([job.settings, job.sizes], [{ source: 'log' }, { copies: 3 }])
+  const body = submitBody(input, drawing)
+  assert.deepEqual(readCanvas(canvasFromDrawing({ drawing: body.drawing, names: body.names, blockOf: catalog.blockOf }).canvas), readCanvas(input.canvas))
 })

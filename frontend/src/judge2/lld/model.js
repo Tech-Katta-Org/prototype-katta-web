@@ -6,31 +6,10 @@ import { byteSize, FILE_LIMITS } from '../../problem/files.js'
 import { displayName, nodeKey, parsePath } from './paths.js'
 import { startingFile, untouched } from './notes.js'
 import { innerName, templateOf } from './templates.js'
+import { BLOCKS, CALLS, SOCKETS } from './kinds.js'
 
-// The kinds the judge simulates: the canvas block -> the file's extension. Why a closed table: a block with no simulator has no file and is left out of
-// a Run, with its name shown.
-export const BLOCKS = Object.freeze({
-  server: 'py',
-  function: 'py',
-  worker: 'py',
-  scheduler: 'yaml',
-  'sql-database': 'sql',
-  'wide-column-database': 'cql',
-  'key-value-store': 'yaml',
-  'document-database': 'yaml',
-  'object-storage': 'yaml',
-  'search-engine': 'yaml',
-  cache: 'yaml',
-  queue: 'yaml',
-  pubsub: 'yaml',
-  'event-stream': 'yaml',
-  'load-balancer': 'yaml',
-  'api-gateway': 'yaml',
-  cdn: 'yaml',
-  waf: 'yaml',
-  dns: 'yaml',
-  'external-service': 'yaml',
-})
+// The kinds that have a file (kinds.js holds them, as the API adds to them)
+export { BLOCKS }
 
 // Names a part's file may not have. Its name is a Python module name and, in the files of the parts that call it, a variable; the starting text must build
 const RESERVED = new Set([
@@ -59,7 +38,7 @@ export const stemFor = (label, block, taken) => {
   const squash = (name) => name.replace(/_/g, '')
   const used = new Set([...taken].map(squash))
   let out = stem
-  for (let n = 2; used.has(squash(out)) || RESERVED.has(out); n += 1) out = `${stem}_${n}`
+  for (let n = 2; used.has(squash(out)) || RESERVED.has(out) || CALLS.has(out); n += 1) out = `${stem}_${n}`
   return out
 }
 
@@ -209,6 +188,11 @@ export const followDrawing = (files, doc, blockOf, drawing, problem, notes, outs
 const SOURCES = new Set(['queue', 'event-stream'])
 const TRIGGER = { queue: 'queue', pubsub: 'pubsub', scheduler: 'schedule' }
 const settingsOf = (part, sizes, incoming) => {
+  // Why apart: a pipeline reads a stream or a bucket, never a queue (as the API's drawing.js)
+  if (part.block === 'data-pipeline') {
+    const from = incoming.find((p) => p.block === 'event-stream') || incoming.find((p) => p.block === 'object-storage')
+    return from ? { source: from.stem } : {}
+  }
   // Why a queue first for a function: it is the one feed that is both its trigger and its source (as the API's drawing.js)
   const queue = part.block === 'function' ? incoming.find((p) => p.block === 'queue') : null
   const feed = queue || incoming.find((p) => SOURCES.has(p.block))
@@ -232,10 +216,13 @@ const byEnds = (a, b) => byText(a.from, b.from) || byText(a.to, b.to)
 
 // Why: main.py lets a caller enter at one part. The API refuses such a Submit (drawing.js callerProblem), so the page says the same words first
 export const callerProblem = ({ parts, arrows }) => {
+  // Why left out: a caller's open socket sends no request into the design (the API's entryArrows)
+  const sockets = new Set(parts.filter((p) => SOCKETS.has(p.kind)).map((p) => p.id))
+  const entries = arrows.filter((a) => !sockets.has(a.to))
   const enters = new Map()
   for (const c of parts) {
     if (c.kind !== 'client' || !c.caller) continue
-    const at = JSON.stringify(arrows.filter((a) => a.from === c.id).map((a) => a.to).sort(byText))
+    const at = JSON.stringify(entries.filter((a) => a.from === c.id).map((a) => a.to).sort(byText))
     // Why skipped: a copy with no arrow sends nothing, so it chooses no entry
     if (at === '[]') continue
     if (enters.has(c.caller) && enters.get(c.caller) !== at) return `Two clients of the caller "${c.caller}" have arrows to different parts. A caller enters your design at one part, so point both at the same part`

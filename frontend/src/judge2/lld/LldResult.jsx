@@ -63,7 +63,7 @@ const Test = ({ test, open, canOpen, onOpen, say, titles }) => {
             <>
               <h5>{steps.length === 1 ? 'The request' : 'The requests'}</h5>
               <ol className="lld2-steps">
-                {steps.map((s, i) => <Step key={i} step={s} failed={test.status === 'fail' && d?.step === i} say={say} />)}
+                {steps.map((s, i) => <Step key={i} step={s} failed={test.status === 'fail' && Boolean(d?.request) && d.step === i} say={say} />)}
               </ol>
             </>
           )}

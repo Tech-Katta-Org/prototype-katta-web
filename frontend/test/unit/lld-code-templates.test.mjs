@@ -6,20 +6,27 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bundleJudge } from '../../dev/judge-bundle.mjs'
-import { BLOCKS, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
+import { BLOCKS, callerProblem, ensureFiles, followDrawing, judgeInput, planFiles, startingTexts } from '../../src/judge2/lld/model.js'
 import { parsePath } from '../../src/judge2/lld/paths.js'
 import { templateOf } from '../../src/judge2/lld/templates.js'
+import { addKinds } from '../../src/judge2/lld/kinds.js'
+import { pathRows } from '../../src/judge2/lld/send.js'
+import { stepsOf } from '../../src/judge2/lld/view.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
 const vendor = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/judge2/lld/vendor')
 const load = (name) => import(pathToFileURL(path.join(vendor, name)).href)
 
-let judge, data, runtime
+let judge, data, runtime, pageNotes
 // Why one Python for the file: loading it takes seconds, and each Run builds a fresh world of its own
 before(async () => {
   if (!hasApi) return
   await bundleJudge({ dir: API_DIR })
   judge = await load('lld-judge.js')
+  // as the page does when the code screen loads (useLld.js): the kinds and the notes come from the API
+  const page = await load('lld-page.js')
+  addKinds(page.codeKinds)
+  pageNotes = page.drawingNotes
   data = (await load('lld-problems.js')).default['url-shortener']
   const { loadPyodide } = await import('pyodide')
   const pyodide = await loadPyodide({ env: judge.PYODIDE_ENV, stdout: () => {}, stderr: () => {} })
@@ -38,7 +45,7 @@ const build = (list, arrows, edit = () => null) => {
     parts: parts.map(([id, kind, label, sizes]) => (kind === 'client' ? { id, kind, caller: id === 'n1' ? 'customer' : 'marketing' } : { id, kind, ...(sizes ? { sizes } : {}), ...(kind === 'server' ? { serves: EPS } : {}), ...(kind === 'function' ? { serves: [] } : {}) })),
     arrows: arrows.map(([from, to]) => ({ from, to })),
   }
-  const files = ensureFiles(empty, { nodes }, blockOf, drawing, data.problem)
+  const files = ensureFiles(empty, { nodes }, blockOf, drawing, data.problem, pageNotes)
   for (const at of Object.keys(files.files)) files.files[at] = edit(parsePath(at).name) ?? files.files[at]
   return judgeInput(planFiles({ nodes }, blockOf, files), drawing, files)
 }
@@ -47,9 +54,9 @@ const run = (input) => judge.runBrowser({ data, canvas: input.canvas, files: inp
 test('a design with one part of every simulated kind builds and wires from its starting files alone', { skip: skipNoApi }, async () => {
   const kinds = Object.keys(BLOCKS)
   const id = (b) => `n${kinds.indexOf(b) + 3}`
-  const stores = ['sql-database', 'wide-column-database', 'key-value-store', 'document-database', 'object-storage', 'search-engine', 'cache', 'queue', 'pubsub', 'event-stream', 'external-service', 'function', 'api-gateway']
+  const stores = ['sql-database', 'wide-column-database', 'key-value-store', 'document-database', 'object-storage', 'search-engine', 'cache', 'queue', 'pubsub', 'event-stream', 'external-service', 'function', 'api-gateway', 'realtime-gateway', 'notification', 'workflow', 'vector-database', 'time-series-database', 'graph-database', 'file-storage', 'coordination-service', 'identity', 'secrets', 'ml-model', 'monitoring', 'data-warehouse']
   const arrows = [['n1', id('load-balancer')], ['n2', id('load-balancer')], [id('load-balancer'), id('server')], ...stores.map((b) => [id('server'), id(b)]),
-    [id('queue'), id('worker')], [id('worker'), id('sql-database')], [id('scheduler'), id('function')], [id('pubsub'), id('queue')], [id('pubsub'), id('function')],
+    [id('queue'), id('worker')], [id('worker'), id('sql-database')], [id('event-stream'), id('data-pipeline')], [id('data-pipeline'), id('data-warehouse')], [id('scheduler'), id('function')], [id('pubsub'), id('queue')], [id('pubsub'), id('function')],
     [id('api-gateway'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
   const input = build(kinds.map((b) => [id(b), b, b, b === 'event-stream' ? { shards: 6 } : null]), arrows)
   const result = await run(input)
@@ -64,8 +71,8 @@ test('the starting files build when parts are labelled with Python words and the
   const kinds = Object.keys(BLOCKS)
   const id = (b) => `n${kinds.indexOf(b) + 3}`
   const arrows = [['n1', id('load-balancer')], ['n2', id('load-balancer')], [id('load-balancer'), id('server')],
-    ...kinds.filter((b) => !['server', 'load-balancer', 'worker', 'scheduler', 'cdn', 'waf', 'dns'].includes(b)).map((b) => [id('server'), id(b)]),
-    [id('queue'), id('worker')], [id('queue'), id('function')], [id('scheduler'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
+    ...kinds.filter((b) => !['server', 'load-balancer', 'worker', 'scheduler', 'cdn', 'waf', 'dns', 'data-pipeline'].includes(b)).map((b) => [id('server'), id(b)]),
+    [id('event-stream'), id('data-pipeline')], [id('queue'), id('worker')], [id('queue'), id('function')], [id('scheduler'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
   const words = ['Queue', 'Router', 'Class', 'SQL', 'Redis', 'Stream', 'Topic', 'KV', 'Docs', 'Blob', 'Search', 'CQL', 'HTTP', 'Handler', 'List', 'Str', 'Json',
     'Katta', 'Import', 'Return', 'True', 'Null', 'Logging', 'Requests', 'Types', 'IO']
   // why three turns: each word then names parts of different kinds, the ones that call and the ones that are called
@@ -290,6 +297,61 @@ test('the starting files of every AWS service build, run and call their part', {
   assert.ok(said.includes("ran ['Records']"), said)
 })
 
+const MANAGED = [
+  ['n3', 'server', 'Link API', EPS], ['n4', 'aws.appsync', 'Live'], ['n5', 'notification', 'Notify'], ['n6', 'workflow', 'Order flow'], ['n7', 'function', 'Charge'],
+]
+// the customer's app also holds a socket to the gateway, which is not how its requests enter
+const MANAGED_ARROWS = [['n1', 'n3'], ['n2', 'n3'], ['n1', 'n4'], ['n3', 'n4'], ['n3', 'n5'], ['n3', 'n6'], ['n6', 'n7']]
+
+test('the starting files of the realtime gateway, notification and workflow build, run and call their part', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(MANAGED, MANAGED_ARROWS)
+  // Why notify_2: a part named like the client would hide it in the calling file
+  for (const line of ['from katta import APIRouter, BaseModel, HTTPException, realtime, notify, workflow', 'live = realtime("live")', 'notify_2 = notify("notify_2")', 'order_flow = workflow("order_flow")']) {
+    assert.ok(made.text('link_api.py').includes(`\n${line}\n`), `${line} in:\n${made.text('link_api.py')}`)
+  }
+  assert.match(made.text('live.yaml'), /^auto_join: \[\]/m)
+  assert.match(made.text('notify_2.yaml'), /^rate_limit_per_s: \{\}/m)
+  assert.match(made.text('order_flow.yaml'), /^StartAt: Start$/m)
+  assert.equal(callerProblem(made.input().canvas), null)
+  assert.equal(judge.mainPyText({ problem: data.problem, canvas: made.input().canvas, runtime }).ok, true)
+  assert.deepEqual((await run(made.input())).errors, [])
+  // Why the Task as the file's comment shows it: the line offered must work when the reader turns it on
+  fill(made, 'order_flow.yaml', /^StartAt: Start$/m, 'StartAt: Work')
+  fill(made, 'order_flow.yaml', /# Work:/, 'Work:')
+  fill(made, 'charge.py', '    pass', '    print("charged")')
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([
+    'live.send_to_connection("c1", {"text": "hi"})', 'notify_2.send_email("asha@example.com", "Hello", "Your link")', 'order_flow.start_execution(input="{}")',
+    'return {"code": "abcd", "short_url": "x"}',
+  ]))
+  const sent = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.trace.error, null, JSON.stringify(sent.trace.error))
+  // the send panel says each call in words
+  const said = pathRows(sent.trace).map((r) => r.operation)
+  for (const words of ['send to one connection', 'send an email', 'start a run']) assert.ok(said.includes(words), `${words} in ${said}`)
+
+  // a problem's own test with the steps of a user's app and phone: it judges, and the result still draws
+  const steps = [
+    { connect: { id: 'c1' } }, { send: 'POST /links', body: { url: 'https://example.com/a' }, expect: { status: 201 } },
+    { received: { id: 'c1', messages: [{ text: 'hi' }] } }, { delivered: { to: 'asha@example.com', messages: [{}] } }, { disconnect: { id: 'c1' } },
+  ]
+  const own = { ...data, visible: [{ id: 'L-S-us-99', title: 'A new link is pushed', why: 'test', kind: 'example', catches: [], steps }] }
+  const result = await judge.runBrowser({ data: own, canvas: made.input().canvas, files: made.input().files, runtime })
+  const test99 = result.results.find((t) => t.id === 'L-S-us-99')
+  assert.equal(test99.status, 'pass', JSON.stringify(test99.details))
+  assert.equal(stepsOf(test99).length, 1)
+})
+
+// Why: a drawing saved while these parts had no simulator must open, gain only their files and keep the reader's code
+test('a saved drawing that already holds these parts gains their files and keeps the edited code', { skip: skipNoApi }, async () => {
+  const before = await cloudBuild(MANAGED.filter(([id]) => id === 'n3'), [['n1', 'n3'], ['n2', 'n3']])
+  fill(before, 'link_api.py', '    pass', '    return None')
+  const now = await cloudBuild(MANAGED, MANAGED_ARROWS, before.files)
+  assert.equal(now.text('link_api.py'), before.text('link_api.py'))
+  for (const name of ['live.yaml', 'notify_2.yaml', 'order_flow.yaml', 'charge.py']) assert.ok(now.file(name), name)
+  assert.match(now.starting().noteOf('n3').parts.live.join('\n'), /live = realtime\("live"\)|live\.send_to_group/)
+  assert.deepEqual((await run(now.input())).errors, [])
+})
+
 // Why: another cloud's parts and the generic ones must start as before
 test('parts with no library start with katta\'s clients, on Azure and elsewhere', { skip: skipNoApi }, async () => {
   const made = await cloudBuild(
@@ -298,7 +360,8 @@ test('parts with no library start with katta\'s clients, on Azure and elsewhere'
   )
   // aws.s3 has a library of its own now, so it alone starts with boto3
   assert.match(made.text('api.py'), /^from katta import APIRouter, BaseModel, HTTPException, redis, sql, queue$/m)
-  assert.match(made.text('api.py'), /^files = boto3\.client\("s3"\)$/m)
+  // files_2: `files` is the name of the shared file system's client, so a part labelled Files may not take it
+  assert.match(made.text('api.py'), /^files_2 = boto3\.client\("s3"\)$/m)
   assert.doesNotMatch(made.text('api.py'), /katta\.azure/)
   // a generic queue has no Azure trigger, so the function keeps the plain handler, which builds
   assert.match(made.text('consumer.py'), /def handler\(event, context=None\):/)
@@ -485,3 +548,65 @@ test('an edited function app stays one when an arrow from a generic stream is ad
   input.canvas.arrows = input.canvas.arrows.filter((x) => x.from !== 'log')
   assert.match(await createLink({ input: () => input }), /hi/)
 })
+
+// Why: these kinds have no table on the page, so the API's starting text and client line must reach the reader's files and work
+const DATA_KINDS = [['n3', 'server', 'Link API', EPS], ['n4', 'vector-database', 'Vectors'], ['n5', 'time-series-database', 'Metrics'], ['n6', 'graph-database', 'Graph'], ['n7', 'file-storage', 'Shared'], ['n8', 'coordination-service', 'Locks']]
+
+test('the starting files of the data kinds and the coordination service build, run and call their part', { skip: skipNoApi }, async () => {
+  const made = await cloudBuild(DATA_KINDS, [['n1', 'n3'], ['n2', 'n3'], ...['n4', 'n5', 'n6', 'n7', 'n8'].map((to) => ['n3', to])])
+  for (const line of ['vectors = vector("vectors")', 'metrics = timeseries("metrics")', 'graph_2 = graph("graph_2")', 'shared = files("shared")', 'locks = coordination("locks")']) {
+    assert.ok(made.text('link_api.py').includes(`\n${line}\n`), `${line} in:\n${made.text('link_api.py')}`)
+  }
+  assert.match(made.text('vectors.yaml'), /^collections:/m)
+  assert.match(made.text('locks.yaml'), /^\{\}/m)
+  assert.deepEqual((await run(made.input())).errors, [])
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([
+    'locks.put("leader", "a")', 'locks.lock("links").acquire(timeout=0)', 'return {"code": "abcd", "short_url": "x"}',
+  ]))
+  const sent = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.ok, true, JSON.stringify(sent.errors))
+  assert.equal(sent.trace.error, null, JSON.stringify(sent.trace.error))
+  assert.deepEqual(pathRows(sent.trace).filter((r) => String(r.part).includes('locks')).map((r) => r.operation).slice(0, 1), ['write a key'])
+})
+
+// ---- the identity, secrets, model, monitoring, warehouse and pipeline kinds, generic and as each cloud's service -----
+
+const LAST = {
+  generic: ['identity', 'secrets', 'monitoring', 'ml-model', 'data-warehouse', 'data-pipeline'],
+  AWS: ['aws.cognito', 'aws.iam', 'aws.secrets-manager', 'aws.kms', 'aws.cloudwatch', 'aws.x-ray', 'aws.bedrock', 'aws.sagemaker-ai', 'aws.redshift', 'aws.athena', 'aws.glue'],
+  'Google Cloud': ['gcp.identity-platform', 'gcp.secret-manager', 'gcp.cloud-kms', 'gcp.cloud-monitoring', 'gcp.cloud-logging', 'gcp.cloud-trace', 'gcp.gemini-enterprise-agent-platform', 'gcp.bigquery', 'gcp.dataflow'],
+  Azure: ['azure.entra-id', 'azure.key-vault', 'azure.monitor', 'azure.application-insights', 'azure.foundry', 'azure.machine-learning', 'azure.synapse-analytics', 'azure.stream-analytics'],
+}
+// Why from the note: the calls a reader is shown must run, as written, on the client the starting line made
+const examples = (note) => note.filter((l) => /^ {2}\S/.test(l) && !/^ {2}(from |Also works|Down:|Every |A call |Keep |For |Each |\w+ = (boto3\.client|initialize_app|\w+\.\w*Client|identity\(|monitoring\(|ml_model\(|genai\.Client|OpenAI|SecretClient|LogsIngestionClient|pyodbc\.connect)\()/.test(l))
+  .map((l) => l.trim().replace(/ {3}#.*$/, ''))
+
+// Why one service a drawing: two parts of one kind start with the same example names (a secret, a namespace), and a call by that name is refused as unclear
+const lastDrawing = async (component) => {
+  const pipe = /pipeline|glue|dataflow|stream-analytics/.test(component)
+  const made = await cloudBuild(
+    [['n3', 'server', 'Link API', EPS], ['n4', 'event-stream', 'Clicks'], ['n5', component, 'thing'], ...(pipe ? [['n6', 'data-warehouse', 'history']] : [])],
+    [['n1', 'n3'], ['n2', 'n3'], ['n3', 'n4'], ...(pipe ? [['n4', 'n5'], ['n5', 'n6']] : [['n3', 'n5']])],
+  )
+  assert.deepEqual((await run(made.input())).errors, [], component)
+  const calls = pipe ? [] : examples(made.starting().noteOf('n3').parts.thing ?? [])
+  assert.ok(pipe || calls.length, `${component} has no example call in its note`)
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([...calls, 'clicks.send(key="a", value="1").get()', 'return {"code": "abcd", "short_url": "x"}']))
+  if (pipe) fill(made, 'thing.py', 'def transform(record):\n    pass', 'def transform(record):\n    print("record", record.value)')
+  const sent = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.ok, true, `${component} ${JSON.stringify(sent.errors)}\n${calls.join('\n')}`)
+  assert.equal(sent.trace.error, null, `${component} ${JSON.stringify(sent.trace.error)}\n${calls.join('\n')}`)
+  const later = await send(made, 'GET', '/links/{code}')
+  const background = [...sent.background, ...later.background]
+  assert.deepEqual(background.map((d) => d.error).filter(Boolean), [], component)
+  if (pipe) assert.ok(background.flatMap((d) => d.logs || []).join('\n').includes('record 1'), `${component} did not read the stream: ${JSON.stringify(background).slice(0, 500)}`)
+}
+
+for (const [cloud, services] of Object.entries(LAST)) {
+  test(`the starting files of the last kinds build and run, ${cloud}`, { skip: skipNoApi }, async () => {
+    const failed = []
+    // Why every one tried: one run then names all the services that are broken
+    for (const component of services) await lastDrawing(component).catch((err) => failed.push(err.message.slice(0, 600)))
+    assert.deepEqual(failed, [])
+  })
+}
