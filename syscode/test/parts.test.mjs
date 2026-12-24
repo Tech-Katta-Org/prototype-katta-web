@@ -7,6 +7,7 @@ import { CATALOG } from '../src/data/catalog.js'
 import { kindOf } from '../src/scene/kinds.js'
 import { makeKit } from '../src/scene/kit.js'
 import { model } from '../src/scene/models.js'
+import { placePills } from '../src/scene/pills.js'
 
 const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8')
 // Why read from the file: a changed colour is then judged without being copied here
@@ -20,7 +21,8 @@ test('every catalog part has a behaviour whose colour token exists', () => {
 // Why: a part must stay cheap, inside the ring the arrow heads stop at, and two draw calls
 test('every part stays within its triangles, footprint and height', () => {
   const kit = makeKit()
-  for (const { id, category } of CATALOG) {
+  // Why the extra one: the stand-in for an unknown id must keep the same limits
+  for (const { id, category } of [...CATALOG, { id: 'not-a-part', category: 'compute' }]) {
     for (const fine of [true, false]) {
       const look = { ...kindOf(id, category), ...(id === 'event-stream' && { partitions: 3 }) }
       const part = model(() => '#808080', kit, look, { fine })
@@ -39,6 +41,29 @@ test('every part stays within its triangles, footprint and height', () => {
     }
   }
   kit.dispose()
+})
+
+// Why by the built pieces and not the shape's name: two names for one builder would still look the same
+test('every catalog part has a shape of its own, large and small', () => {
+  const kit = makeKit()
+  for (const fine of [true, false]) {
+    const seen = new Map()
+    for (const { id, category } of CATALOG) {
+      // one colour for all, so only the form can tell two apart
+      const part = model(() => '#808080', kit, kindOf(id, category), { fine })
+      const form = part.hits.map((m) => Array.from(m.geometry.getAttribute('position').array, (n) => n.toFixed(3)).join()).join('|')
+      assert.ok(!seen.has(form), `${id} looks like ${seen.get(form)}`)
+      seen.set(form, id)
+      part.dispose()
+    }
+  }
+  kit.dispose()
+})
+
+test('an unknown id takes its category colour on the neutral shape', () => {
+  assert.deepEqual(kindOf('not-a-part', 'data'), { shape: 'housing', colour: 'durable' })
+  assert.deepEqual(kindOf('not-a-part'), { shape: 'housing', colour: 'compute' })
+  assert.ok(CATALOG.every(({ id, category }) => kindOf(id, category).shape !== 'housing'))
 })
 
 // Why these floors: 3:1 on the white page's body. The dark looks use a lighter black, and there the rim light also draws the form, so 2.5:1
@@ -61,4 +86,25 @@ test('each colour stands out on the black body, and the body and the chip on the
 // Why: the old bright part colours and their outlines are gone, and nothing may bring them back
 test('no old part token is left', () => {
   assert.doesNotMatch(css, /--(e-|k-(server|lb|cache|db|queue|kafka|consumer|globe|laptop)\b|led\b|tick\b)/)
+})
+
+// Why on plain rectangles: the rule is where a name may go, not how it is drawn
+test('a name in the solution drawing clears its part, its neighbours and the arrow heads', () => {
+  const stage = { width: 400, height: 300 }
+  const size = { w: 60, h: 16 }
+  const meets = ([x, y], [l, t, r, b]) => x - 30 < r && x + 30 > l && y - 8 < b && y + 8 > t
+  const front = [180, 140, 220, 180]
+  // free: above
+  assert.ok(placePills([{ box: front, ...size }], stage)[0][1] < 140)
+  // an arrow head above: below
+  assert.ok(placePills([{ box: front, ...size }], { ...stage, heads: [[180, 115, 220, 138]] })[0][1] > 180)
+  // two parts one behind the other: neither name lies on a part or on the other name
+  const tags = [{ box: front, ...size }, { box: [180, 100, 220, 136], ...size }]
+  const [a, b] = placePills(tags, stage)
+  for (const at of [a, b]) for (const { box } of tags) assert.ok(!meets(at, box))
+  assert.ok(Math.abs(a[0] - b[0]) >= 60 || Math.abs(a[1] - b[1]) >= 16)
+  // a part zoomed out of view takes its name along, instead of leaving it at the edge
+  assert.ok(placePills([{ box: [500, 100, 540, 140], ...size }], stage)[0][0] > 430)
+  // at the stage's edge the name stays whole
+  assert.ok(placePills([{ box: [0, 0, 30, 30], ...size }], stage)[0].every((n, i) => n >= [30, 8][i]))
 })

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildJudge } from './judge.mjs'
+import { limitsOf } from './limits.mjs'
 import { buildLld } from './lld.mjs'
 import { buildSolutions } from './solutions.mjs'
 import { buildStatements } from './statements.mjs'
@@ -54,16 +55,43 @@ export function buildData({ apiDir = findApi(), out = OUT } = {}) {
   return list
 }
 
-// Why only plain parts and these fields: cloud-vendor parts come later, and notes (keys starting with _) must not ship
-export function buildCatalogData({ apiDir = findApi(), out = join(root, 'src/data/catalog.js') } = {}) {
+// the clouds the side bar can name; a service of any other could not be chosen or searched by its maker
+const PROVIDERS = ['aws', 'azure', 'gcp']
+
+// Why a build error: a service with no plain part behind it would be drawn, sized and judged as nothing
+function checkServices(plain, services) {
+  const blocks = new Set(plain.map((c) => c.id))
+  const seen = new Set(blocks)
+  for (const c of services) {
+    const bad = (what) => new Error(`components.json: ${c.id}: ${what}`)
+    if (seen.has(c.id)) throw bad('duplicate id')
+    seen.add(c.id)
+    if (!PROVIDERS.includes(c.provider)) throw bad(`unknown provider "${c.provider}"`)
+    if (!blocks.has(c.block)) throw bad(`block "${c.block}" is not a plain part`)
+    // the card shows it as a link, so nothing but a web address over TLS may get there
+    if (typeof c.docs !== 'string' || !c.docs.startsWith('https://') || !URL.canParse(c.docs)) throw bad('docs must be an https link')
+  }
+}
+
+// Why field by field: notes (keys starting with _) must not ship.
+// Why two files: a saved drawing loses every part the catalog does not know (toSaveable, toDesign), so which services exist must be there with
+// the canvas, or a drawing opened before a lazy file arrived would lose parts. The long words are only for search and the card, so they wait.
+// The limits are only for the card too, and go with them.
+export function buildCatalogData({ apiDir = findApi(), out = join(root, 'src/data/catalog.js'), detailsOut = join(dirname(out), 'services.js') } = {}) {
   const { components } = JSON.parse(readFileSync(join(apiDir, 'content/components.json'), 'utf8'))
   const prop = ({ key, kind, min, max, default: value }) => ({ key, kind, min, max, default: value })
-  const parts = components
-    .filter((c) => c.provider === null)
-    .map(({ id, title, category, role, aliases, summary, props }) => ({ id, title, category, role, provider: null, aliases: aliases ?? [], summary: summary ?? '', props: (props ?? []).map(prop) }))
+  const plain = components.filter((c) => c.provider === null)
+  const cloud = components.filter((c) => c.provider !== null)
+  checkServices(plain, cloud)
+  const parts = plain.map(({ id, title, category, role, aliases, summary, props }) => ({ id, title, category, role, provider: null, aliases: aliases ?? [], summary: summary ?? '', props: (props ?? []).map(prop) }))
+  const services = cloud.map(({ id, title, category, provider, block }) => ({ id, title, category, provider, block }))
+  const limits = limitsOf(apiDir, cloud)
+  const details = Object.fromEntries(cloud.map(({ id, aliases, summary, docs }) => [id, { aliases: aliases ?? [], summary: summary ?? '', docs, limits: limits[id] }]))
+  const made = '// Made by dev/data.mjs from the API content. Do not edit.\n'
   mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, `// Made by dev/data.mjs from the API content. Do not edit.\nexport const CATALOG = ${JSON.stringify(parts)}\n`)
-  return parts
+  writeFileSync(out, `${made}export const CATALOG = ${JSON.stringify(parts)}\nexport const SERVICES = ${JSON.stringify(services)}\n`)
+  writeFileSync(detailsOut, `${made}export default ${JSON.stringify(details)}\n`)
+  return { parts, services, details }
 }
 
 // Why one call for both: the list and the statements must come from the same checkout

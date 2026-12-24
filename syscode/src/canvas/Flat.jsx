@@ -8,9 +8,20 @@ import { arrowRef, partRef, zoneRef } from './editor.js'
 import { useShowMarked } from './useShowMarked.js'
 import { beginPress } from './press.js'
 
-// the most letters a part's box holds at its type size
-const FITS = 15
-const clip = (text) => (text.length > FITS ? `${text.slice(0, FITS - 1)}…` : text)
+// the most letters a part's box shows; a longer name is cut and the hover title gives it whole
+const FITS = 18
+// Why the words go first: several services open with them, and cut at the end they would all read the same
+const clip = (text) => {
+  const short = text.length > FITS ? text.replace(/^Managed Service for /, '') : text
+  return short.length > FITS ? `${short.slice(0, FITS - 1)}…` : short
+}
+// Why measured: letters differ too much in width to count them. A name wider than its box is pressed to fit, once per name
+const squeeze = (text) => {
+  if (text?.getComputedTextLength() > NODE_W - 0.4) {
+    text.setAttribute('textLength', NODE_W - 0.4)
+    text.setAttribute('lengthAdjust', 'spacingAndGlyphs')
+  }
+}
 
 // Why SVG of the same document: the accessible view, and the whole editor where 3D cannot run
 export function Flat({ editor, state, words, fit, surface }) {
@@ -186,8 +197,9 @@ export function Flat({ editor, state, words, fit, surface }) {
             <title>{look.title}</title>
             <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
             <Chip x={x - NODE_W / 2 + 0.22} y={z - NODE_H / 2 + 0.22} colour={look.colour} />
-            <text x={x} y={small ? z : z + 0.25}>
-              {clip(look.title)}
+            {/* keyed by the name, so a changed one is measured again */}
+            <text key={look.short} ref={squeeze} x={x} y={small ? z : z + 0.25}>
+              {clip(look.short)}
             </text>
             {small && (
               <text className="sub" x={x} y={z + 0.9}>

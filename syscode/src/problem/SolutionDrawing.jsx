@@ -99,8 +99,9 @@ function Stage({ doc, callers }) {
     <>
       {state === 'flat' && <SolutionFlat doc={forView(doc, LAYOUT[shape === 'wide' ? 'wide' : 'lines'])} />}
       <div className="solhost" ref={host} hidden={state === 'flat'} tabIndex={state === 'live' ? 0 : -1} role="img" aria-label={`Drawing of the solution. Arrow keys turn it, plus and minus zoom, 0 fits it. ${calls(doc)}.`} />
+      {/* why data-over: the names are placed clear of these buttons */}
       {state === 'live' && (
-        <div className="soltools">
+        <div className="soltools" data-over="">
           <button type="button" aria-label="Zoom out" onClick={() => zoom(STEP)}>
             −
           </button>

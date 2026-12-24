@@ -192,3 +192,6 @@ body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: tran
 .prose .sizes code { font-size: 12px; overflow-wrap: anywhere }
 /* why: a zone's name takes the page's muted ink, which is dark in the light look and would not read on the black stage */
 .solstage .zone3 { color: var(--stage-muted) }
+/* why: the panel is small, and a smaller pill covers less of the drawing */
+.solstage .labels3 > div { font-size: 11px; line-height: 14px }
+.solstage .tag3 b { padding: 0 4px }
