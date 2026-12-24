@@ -5,11 +5,11 @@ import { LookButton } from '../shell/TopBar.jsx'
 import { UserMenu } from '../shell/UserMenu.jsx'
 import { Timer } from './Timer.jsx'
 
-// why the buttons are off: there is nothing to run until the canvas exists
-const SOON = 'Coming with the canvas'
+// why Run and Submit can be off: a drawing with only its clients has nothing to judge
+const WHY_OFF = 'Add a part to your drawing first'
 
 // Why its own bar: the workspace needs the way to other problems, Run and Submit, not the site's two places
-export function ProblemBar({ slug, problems, listButton, openList, reset }) {
+export function ProblemBar({ slug, problems, listButton, openList, reset, judging }) {
   const at = problems.findIndex((p) => p.slug === slug)
   const go = (p) => navigate(href(`/problems/${p.slug}`))
   // Why wrapping: the arrows never lead to a dead end
@@ -36,10 +36,16 @@ export function ProblemBar({ slug, problems, listButton, openList, reset }) {
         <Icon name="shuffle" />
       </button>
       <div className="actions">
-        <button type="button" className="btn" aria-label="Run" title={SOON} disabled>
-          <Icon name="play" />
-        </button>
-        <button type="button" className="btn primary" title={SOON} disabled>
+        {judging.busy ? (
+          <button type="button" className="btn" aria-label="Stop" title="Stop" onClick={judging.stop}>
+            <Icon name="stop" />
+          </button>
+        ) : (
+          <button type="button" className="btn" aria-label="Run" title={judging.can ? 'Run (Ctrl/⌘ Enter)' : WHY_OFF} disabled={!judging.can} onClick={judging.run}>
+            <Icon name="play" />
+          </button>
+        )}
+        <button type="button" className="btn primary" title={judging.can ? 'Submit (Ctrl/⌘ Shift Enter)' : WHY_OFF} disabled={!judging.can} onClick={judging.submit}>
           <Icon name="up" />
           Submit
         </button>

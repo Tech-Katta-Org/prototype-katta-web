@@ -28,7 +28,7 @@ function hintOf({ doc, connecting, note }, words) {
 }
 
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
-export function Canvas({ problem, workspace, full, onFull }) {
+export function Canvas({ problem, workspace, onEditor, full, onFull }) {
   const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: problem.description.endpoints }), [problem])
   const [editor, state] = useEditor({
     workspace,
@@ -36,6 +36,11 @@ export function Canvas({ problem, workspace, full, onFull }) {
     callers: words.callers,
     save: (canvas, version) => backend.saveCanvas(problem.slug, canvas, version),
   })
+  // Why handed up: Run and Submit in the top bar judge this drawing
+  useEffect(() => {
+    onEditor(editor)
+    return () => onEditor(null)
+  }, [editor])
   const [dim, setDim] = useState(readDim)
   // 3D can fail on this visit; the reader's pick stays stored for a machine where it works
   const [noGl, setNoGl] = useState(false)

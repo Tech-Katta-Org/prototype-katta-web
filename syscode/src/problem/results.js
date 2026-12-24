@@ -1,0 +1,33 @@
+// Why this file: what the result screen reads out of a result, kept pure so it is tested in Node
+import { PATH } from '../plan/plan.js'
+
+// Why from the result only: "Show on canvas" points where the judge pointed and nowhere else. Submit's bands drop most of this, and then there is less to show.
+export function partsOf(test, result) {
+  const data = test.details?.data ?? {}
+  const found = [
+    ...result.designErrors.filter((e) => e.rule === test.id).map((e) => e.part),
+    ...(data.findings ?? []).map((f) => f.part),
+    data.part,
+    data.target,
+    // a weak "part" may be a list of parts in one text
+    ...(data.weak ?? []).flatMap((w) => w.part?.split(', ')),
+    // only the steady load tests carry their own table of parts
+    ...(Array.isArray(data.parts) ? data.parts.filter((p) => p.over).map((p) => p.id) : []),
+  ]
+  // Why the peak as a fallback: a banded load failure still says which parts are over
+  if (!found.some(Boolean) && test.stage === 'load') found.push(...result.parts.filter((p) => p.over).map((p) => p.id))
+  return [...new Set(found.filter(Boolean))]
+}
+
+// the next unsolved one of the study plan, else the next unsolved by number; null when all are done
+export function nextProblem(problem, problems, hldPassed) {
+  const open = (p) => p && p.slug !== problem.slug && !(p.slug in hldPassed)
+  const byNumber = new Map(problems.map((p) => [p.number, p]))
+  const at = PATH.indexOf(problem.number)
+  if (at >= 0) {
+    const planned = [...PATH.slice(at + 1), ...PATH.slice(0, at)].map((n) => byNumber.get(n)).find(open)
+    if (planned) return { problem: planned, from: 'plan' }
+  }
+  const list = [...problems.filter((p) => p.number > problem.number), ...problems.filter((p) => p.number < problem.number)].find(open)
+  return list ? { problem: list, from: 'list' } : null
+}

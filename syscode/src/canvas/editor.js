@@ -34,7 +34,8 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
   let theirs = null
   let timer = null
   const listeners = new Set()
-  let state = { doc: opened(workspace.doc, callers, catalog), selected: null, connecting: null, note: '', status: 'saved', canUndo: false, canRedo: false }
+  // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
+  let state = { doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
@@ -124,6 +125,15 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
     if (!commit((doc) => connect(doc, from, to)).error) select(partRef(to))
   }
 
+  // Why in the store: 2D and 3D mark and move to the same parts
+  function show(ids) {
+    const found = ids.filter((id) => exists(state.doc, partRef(id)))
+    if (!found.length) return
+    merging = null
+    emit({ marks: Object.fromEntries(found.map((id) => [id, 'bad'])), shown: state.shown + 1, selected: partRef(found[0]), note: '' })
+  }
+  const unmark = () => Object.keys(state.marks).length && emit({ marks: {} })
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -136,6 +146,8 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
       merging = null
     },
     select,
+    show,
+    unmark,
     startConnect,
     stopConnect,
     connectPress,

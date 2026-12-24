@@ -1,4 +1,5 @@
 // Why this file: version 1 has no server, so this answers in the API's shapes from the browser's storage
+import { runner } from '../judge/run.js'
 import { activityOf } from './activity.js'
 import { BackendError } from './error.js'
 import { PREFIX, read, readText, write, writeText } from './store.js'
@@ -14,6 +15,48 @@ const file = (loading) =>
   loading.catch(() => {
     throw new BackendError({ status: 0, error: 'This page could not be loaded. Check your connection and reload.' })
   })
+
+// version 1 has no hidden tests, so the screen must not speak of any
+export const HIDDEN_TESTS = false
+// the API's own limit per reader and problem
+const KEPT = 20
+// only the year map and streaks read these, so a very long history is cut at the old end
+const KEPT_EVENTS = 5000
+
+// the worker starts, and fetches the judge, only when something is judged
+let judge = (slug, design) => runner.run(slug, design, 'submit')
+// Why replaceable: Node has no Worker, and the contract test must not need one
+export const useJudge = (fn) => {
+  judge = fn
+}
+
+// Why judged before anything is written: a judge that fails must leave no trace. `saved: false` is added only when storage refused, so the verdict still shows.
+export async function submitHld(slug, design) {
+  const { result, brief } = await judge(slug, design)
+  const createdAt = new Date().toISOString()
+  const id = `${Date.parse(createdAt).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  const passed = result.verdict === 'design_accepted'
+  const row = { id, createdAt, verdict: result.verdict, passed, ...brief }
+  const solved = Object.fromEntries(times('solved'))
+  const tried = Object.fromEntries(times('tried'))
+  // Why the first time is kept: it is when the problem was solved, and a later Submit does not move it
+  if (passed) solved[slug] ??= createdAt
+  tried[slug] ??= createdAt
+  const events = read('activity', Array.isArray, [])
+  const writes = [
+    write(`subs.${slug}`, [row, ...(await listSubmissions(slug))].slice(0, KEPT)),
+    write('activity', [...events, { at: createdAt, accepted: passed }].slice(-KEPT_EVENTS)),
+    write('tried', tried),
+    !passed || write('solved', solved),
+  ]
+  return {
+    // Why drawingHash null: the API's hash needs its server-side canonical form, and nothing here reads it
+    submission: { id, createdAt, verdict: result.verdict, passed, testsVersion: result.testsVersion, drawingHash: null },
+    hldDone: passed || slug in solved,
+    result,
+    ...(writes.every(Boolean) ? {} : { saved: false }),
+  }
+}
 
 // Why lazy: the list is data, not part of the first code the page runs
 export async function listProblems() {

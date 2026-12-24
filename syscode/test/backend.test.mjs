@@ -1,11 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { BackendError } from '../src/backend/error.js'
 import { activityOf } from '../src/backend/activity.js'
 import * as local from '../src/backend/local.js'
 import { contract } from './contract.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
+// Why a fake judge: the seam's rules do not depend on what was drawn
+let passes = true
+const judged = async () => ({
+  result: { verdict: passes ? 'design_accepted' : 'design_error', verdictTitle: passes ? 'Design Accepted' : 'Design Error', testsVersion: 1, tests: [] },
+  brief: { title: passes ? 'Design Accepted' : 'Design Error', ran: 2, ok: passes ? 2 : 1, failed: [] },
+})
 const fresh = (initial) => {
+  passes = true
+  local.useJudge(judged)
   const storage = fakeStorage(initial)
   useStorage(() => storage)
   return storage
@@ -56,4 +65,35 @@ test('days are grouped in the time zone and streaks follow the API rules', () =>
   assert.equal(at('2026-12-03T13:00:00Z', 'Asia/Kolkata').totals.currentStreak, 3)
   assert.deepEqual(at('2026-12-04T13:00:00Z', 'Asia/Kolkata').totals, { submissions: 3, activeDays: 3, maxStreak: 3, currentStreak: 0 })
   assert.equal(activityOf(events, { year: '2025', tz: 'UTC' }, new Date('2026-12-04T00:00:00Z')).to, '2025-12-31')
+})
+
+// Why: the API keeps 20 rows, and the day a problem was first solved must not move
+test('local: keeps the last 20 submissions and the first pass', async () => {
+  fresh({ 'syscode.v1.solved': '{"a":"2026-01-01T00:00:00.000Z"}' })
+  for (let i = 0; i < 22; i++) await local.submitHld('a', {})
+  assert.equal((await local.listSubmissions('a')).length, 20)
+  assert.equal((await local.getProgress()).hldPassed.a, '2026-01-01T00:00:00.000Z')
+  passes = false
+  const answer = await local.submitHld('a', {})
+  // a later fail does not undo a solved problem
+  assert.deepEqual([answer.submission.passed, answer.hldDone], [false, true])
+})
+
+// Why: storage is untrusted and can be full; the verdict must still show, and a judge that fails must leave no trace
+test('local: full or broken storage and a failing judge', async () => {
+  fresh({ 'syscode.v1.subs.a': 'junk', 'syscode.v1.solved': '[]', 'syscode.v1.activity': '{}' })
+  assert.equal((await local.submitHld('a', {})).saved, undefined)
+  assert.equal((await local.listSubmissions('a')).length, 1)
+  const storage = fresh()
+  storage.setItem = () => {
+    throw new Error('full')
+  }
+  const answer = await local.submitHld('a', {})
+  assert.deepEqual([answer.saved, answer.result.verdict], [false, 'design_accepted'])
+  const kept = fresh()
+  local.useJudge(async () => {
+    throw new BackendError({ status: 500, error: 'broke' })
+  })
+  await assert.rejects(local.submitHld('a', {}), { status: 500 })
+  assert.equal(kept.data.size, 0)
 })

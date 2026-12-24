@@ -12,6 +12,8 @@ export const KEY_HELP = [
   ['F', 'Fit'],
   ['2 / 3', '2D or 3D view'],
   ['Esc', 'Stop connecting, let go'],
+  ['Ctrl/⌘ Enter', 'Run'],
+  ['Ctrl/⌘ Shift Enter', 'Submit'],
 ]
 
 // a text box has its own undo, arrows and letters; a checkbox has none of them
@@ -39,6 +41,9 @@ export function moveKey(editor, event) {
   }
   return true
 }
+
+// Why here with the other keys: 'run', 'submit' or null, so the "?" list and the handler cannot drift
+export const judgeKey = (event) => (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.repeat ? (event.shiftKey ? 'submit' : 'run') : null)
 
 // Why both modifiers and both redo keys: Windows, Linux and Mac habits
 export function canvasKey(editor, event, { fit, view }) {

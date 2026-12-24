@@ -14,6 +14,7 @@ body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: tran
 .actions { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 2px }
 .actions .btn:first-child { width: 40px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--r) 0 0 var(--r) }
 .actions .btn:last-child { border-radius: 0 var(--r) var(--r) 0; padding: 0 20px }
+.actions .btn:disabled { opacity: .5; cursor: default }
 .work button:disabled { opacity: .5; cursor: default; filter: none }
 .tbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: var(--ctl); height: var(--ctl); padding: 0 8px; border-radius: var(--r); font-weight: 500; white-space: nowrap }
 .tbtn:hover { background: var(--chip) }

@@ -4,6 +4,7 @@ import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, panBy, pxPerUnit, toWorld
 import { coveredBy } from './covered.js'
 import { describer } from './describe.js'
 import { arrowRef, partRef, zoneRef } from './editor.js'
+import { useShowMarked } from './useShowMarked.js'
 import { beginPress } from './press.js'
 
 // the most letters a part's box holds at its type size
@@ -41,6 +42,8 @@ export function Flat({ editor, state, words, fit, surface }) {
     // the drawing is centred in what the card leaves free
     setView({ ...framed, target: [framed.target[0] + right / 2 / pxPerUnit(framed.dist), framed.target[1], framed.target[2]] })
   }, [size, fit])
+
+  useShowMarked({ svg, size, state, moved, setView })
 
   const shown = view ?? DEFAULT_VIEW
   const box = size ?? { w: 600, h: 400 }
@@ -164,11 +167,11 @@ export function Flat({ editor, state, words, fit, surface }) {
           <g
             key={n.id}
             data-part={n.id}
-            className={picked('part', n.id) || connecting?.from === n.id ? 'node on' : 'node'}
+            className={`node${picked('part', n.id) || connecting?.from === n.id ? ' on' : ''}${state.marks[n.id] ? ' bad' : ''}`}
             tabIndex={0}
             role="button"
             aria-pressed={picked('part', n.id)}
-            aria-label={[look.title, small, callers.length ? `calls ${callers.join(', ')}` : ''].filter(Boolean).join(', ')}
+            aria-label={[look.title, small, callers.length ? `calls ${callers.join(', ')}` : '', state.marks[n.id] ? 'named in the result' : ''].filter(Boolean).join(', ')}
             onFocus={() => !press.current && editor.select(partRef(n.id))}
             onKeyDown={enter(partRef(n.id))}
           >
@@ -181,6 +184,12 @@ export function Flat({ editor, state, words, fit, surface }) {
             {small && (
               <text className="sub" x={x} y={z + 0.9}>
                 {small}
+              </text>
+            )}
+            {/* a sign beside the colour, so the mark does not rely on colour alone */}
+            {state.marks[n.id] && (
+              <text className="flag" x={x + NODE_W / 2 - 0.55} y={z - NODE_H / 2 + 0.85}>
+                !
               </text>
             )}
           </g>

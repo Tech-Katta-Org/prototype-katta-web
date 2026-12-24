@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildJudge } from './judge.mjs'
 import { buildStatements } from './statements.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -68,7 +69,9 @@ export async function buildAll() {
   const apiDir = findApi()
   const list = buildData({ apiDir })
   buildCatalogData({ apiDir })
-  await buildStatements({ apiDir, slugs: list.map((p) => p.slug) })
+  const slugs = list.map((p) => p.slug)
+  await buildStatements({ apiDir, slugs })
+  await buildJudge({ apiDir, slugs })
 }
 
 // Why the check: importing this file from a test must not write anything

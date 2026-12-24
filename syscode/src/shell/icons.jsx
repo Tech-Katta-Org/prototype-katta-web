@@ -9,6 +9,7 @@ const PATHS = {
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   play: 'M7 5l11 7-11 7Z',
+  stop: 'M7 7h10v10H7Z',
   mark: 'M7 4h10v16l-5-4-5 4Z',
   filter: 'M4 5h16l-6 7v6l-4 2v-8Z',
   sort: 'M8 5v14M4 9l4-4 4 4M16 19V5M12 15l4 4 4-4',

@@ -6,6 +6,10 @@ src/data/problems.js
 src/data/catalog.js
 src/data/statements.js
 src/data/statements/
+src/data/judge.js
+src/data/judge/
+*.tmp
+*.build-*
 # Local settings are never committed
 .env
 .env.*
