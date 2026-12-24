@@ -23,7 +23,8 @@ export const loadingText = (load) => (load.state === 'loading' ? `Loading Python
 // Why apart from view.messageOf: that speaks of a server that runs hidden tests, which is untrue without one (hiddenTests false) or without Submit
 export const verdictText = (result, { submitted, hiddenTests, canSubmit }) => {
   if (result.verdict !== 'Accepted') return messageOf(result, submitted)
-  if (submitted) return passedText(hiddenTests)
+  // Why its own words without a server: HLD's passedText promises hidden tests on sign-in, which LLD does not have yet
+  if (submitted) return hiddenTests ? passedText(true) : 'Passed all visible tests.'
   return hiddenTests && canSubmit ? messageOf(result, false) : ''
 }
 

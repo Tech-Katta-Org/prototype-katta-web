@@ -55,12 +55,12 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
             <Icon name="stop" />
           </button>
         ) : (
-          <button type="button" className="btn run" aria-label={`Run${of}`} title={judging.can ? 'Run (Ctrl/⌘ Enter)' : why} disabled={!judging.can} onClick={judging.run}>
+          <button type="button" className="btn run" aria-label={`Run${of}`} title={judging.can.run ? 'Run (Ctrl/⌘ Enter)' : why} disabled={!judging.can.run} onClick={judging.run}>
             <Icon name="play" />
             {mode && <span>Run{of}</span>}
           </button>
         )}
-        <button type="button" className="btn primary" title={judging.can ? 'Submit (Ctrl/⌘ Shift Enter)' : why} disabled={!judging.can} onClick={judging.submit}>
+        <button type="button" className="btn primary" title={judging.can.submit ? 'Submit (Ctrl/⌘ Shift Enter)' : why} disabled={!judging.can.submit} onClick={judging.submit}>
           <Icon name="up" />
           Submit{of}
         </button>

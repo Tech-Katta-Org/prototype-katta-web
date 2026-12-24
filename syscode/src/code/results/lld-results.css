@@ -57,7 +57,9 @@
 .lld .send form { display: grid; align-content: start; gap: 8px; min-width: 0 }
 .lld .send label { display: grid; gap: 4px; font-size: 12px; color: var(--muted) }
 .lld .send select, .lld .send textarea { width: 100%; min-width: 0; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
-.lld .send select { height: var(--ctl); padding: 0 8px; font: inherit; font-size: 13px }
+.lld .send select { height: var(--ctl); padding: 0 32px 0 8px; font: inherit; font-size: 13px; appearance: none; text-overflow: ellipsis }
+.lld .send .pick { position: relative; display: block; min-width: 0 }
+.lld .send .pick .ic { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none }
 .lld .send textarea { resize: vertical; padding: 8px 12px; line-height: 1.5 }
 .lld .send .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
 .lld .send .small { font-size: 12px; margin: 0 }
@@ -68,8 +70,8 @@
 .lld .answers .detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 4px 0 }
 .lld .answers .detail p { margin: 0 }
 .lld .status { display: inline-flex; align-items: center; gap: 4px; font-weight: 700 }
-.lld .status.ok, .lld .match { color: var(--pass) }
-.lld .status.warn, .lld .status.bad { color: var(--fail) }
+.lld .status.t-ok, .lld .match { color: var(--pass) }
+.lld .status.t-warn, .lld .status.t-bad { color: var(--fail) }
 .lld .match { display: flex; align-items: center; gap: 4px }
 .lld .mismatch { color: var(--med) }
 .lld .hops { display: grid; gap: 2px; padding: 0 }

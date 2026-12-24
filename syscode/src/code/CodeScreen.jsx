@@ -4,9 +4,9 @@ import { toDesign } from '@renovate/judge2/hld/design.js'
 import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
 import { useLoad } from '../useLoad.js'
+import { Panel } from '../problem/Panel.jsx'
 import { LoadError } from '../Waiting.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
-import { CodeResults } from './CodeResults.jsx'
 import { loadLld } from './data.js'
 import { checkGate } from './gate.js'
 import './code.css'
@@ -52,6 +52,8 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
   ) : !gate.open ? (
     <div className="soon gate">
       <p role="status">{gate.message}</p>
+      {/* why the files are not there yet: the gate is about the drawing, and the reader came for the code */}
+      <p>Your code files are made from a drawing that passed Submit HLD.</p>
       <button type="button" className="btn primary" onClick={onHld}>
         Go to HLD
       </button>
@@ -61,11 +63,18 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
 
   const panel = { hidden: !visible, ...frame('code') }
   const results = { hidden: !visible, ...frame('results') }
+  // Why no results panel while the gate is closed or not answered: there is nothing to run, so it would promise what it cannot do
   const waiting = (words) => (
     <>
       <CodeFrame {...panel}>{words}</CodeFrame>
-      {visible && split}
-      <CodeResults problem={problem} slug={slug} lld={null} data={null} onControls={onControls} {...results} />
+      {gate?.open && (
+        <>
+          {visible && split}
+          <Panel kind="results" label="LLD results" head={<h2>Result</h2>} {...results}>
+            <div className="scroll" />
+          </Panel>
+        </>
+      )}
     </>
   )
   const loading =

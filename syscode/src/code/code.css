@@ -97,6 +97,8 @@
   .panel.code .phead { height: 42px }
   .fopen { min-height: 44px }
   .facts { padding-bottom: 6px }
-  .ftitle { flex-basis: 100%; order: -1 }
+  /* why: the name and its Reset share the first line, and the other controls take the next */
+  .ftitle { flex-basis: calc(100% - 120px); order: -2 }
+  .fbar .reset { order: -1 }
   .panel.code .gate .btn { height: 40px }
 }

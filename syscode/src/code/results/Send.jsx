@@ -15,7 +15,8 @@ const MAX_ROWS = 60
 const Status = ({ status }) => {
   const tone = statusTone(status)
   return (
-    <span className={`status ${tone}`}>
+    // Why "t-": a bare "warn" is the site's floating save warning, and would lift the chip out of its row
+    <span className={`status t-${tone}`}>
       {(tone === 'bad' || tone === 'warn' || tone === 'muted') && <Icon name="x" />}
       {status ?? 'No answer'}
     </span>
@@ -175,13 +176,17 @@ export function Send({ send, load, files, canvas, names, onOpen, onStop }) {
       <form onSubmit={submit}>
         <label>
           <span>Endpoint</span>
-          <select value={send.picked} onChange={(event) => send.pick(event.target.value)}>
-            {send.endpoints.map((e) => (
-              <option key={endpointKey(e)} value={endpointKey(e)}>
-                {endpointKey(e)}: {e.title}
-              </option>
-            ))}
-          </select>
+          {/* the site's own arrow: the browser's sits against the edge and differs on every system */}
+          <span className="pick">
+            <select value={send.picked} onChange={(event) => send.pick(event.target.value)}>
+              {send.endpoints.map((e) => (
+                <option key={endpointKey(e)} value={endpointKey(e)}>
+                  {endpointKey(e)}: {e.title}
+                </option>
+              ))}
+            </select>
+            <Icon name="down" />
+          </span>
         </label>
         <label>
           <span>Request: path, query and body</span>

@@ -39,8 +39,9 @@ export function useLldJudging({ slug, lld, data, files, save }) {
   return {
     bar: {
       busy,
+      submits: state.submits,
       can: { run: canRun, submit: canRun && Boolean(backend.submitLld) },
-      why: !backend.submitLld ? SUBMIT_COMING : ready ? '' : 'Your files are still being made.',
+      why: !ready ? 'Your files are still being made.' : backend.submitLld ? '' : SUBMIT_COMING,
       run,
       submit,
       stop,

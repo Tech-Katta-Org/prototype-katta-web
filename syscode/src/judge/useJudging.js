@@ -89,5 +89,6 @@ export function useJudging(problem, editor, other) {
     return node ? titles(doc)(node) : id
   }
 
-  return { ...state, busy, can: can && !busy, stale, run, submit, stop: judging.stop, nameOf }
+  // Why two answers: the bar takes the same shape in both modes, and in LLD Run can be on while Submit is not
+  return { ...state, busy, can: { run: can && !busy, submit: can && !busy }, stale, run, submit, stop: judging.stop, nameOf }
 }

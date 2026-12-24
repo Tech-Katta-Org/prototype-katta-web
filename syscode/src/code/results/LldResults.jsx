@@ -20,7 +20,7 @@ const heard = (shown) => {
 }
 
 // `onOpen(path, line)` opens a file in the editor. `first` picks the tab the panel starts on
-export function LldResults({ load, run, submit, last, presses, hiddenTests, canSubmit, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, full, onFull, first = PANES[0] }) {
+export function LldResults({ load, run, submit, last, presses, hiddenTests, canSubmit, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, hidden, full, onFull, first = PANES[0] }) {
   const [tab, setTab] = useState(first)
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
@@ -40,6 +40,7 @@ export function LldResults({ load, run, submit, last, presses, hiddenTests, canS
     <Panel
       kind="results lld"
       label="LLD results"
+      hidden={hidden}
       full={full}
       head={
         <>

@@ -63,7 +63,9 @@ test('a passing Run and Submit, without claiming hidden tests', () => {
   assert.match(html, /Visible tests passed/)
   assert.doesNotMatch(html, /hidden test/i)
   const submitted = draw({ phase: 'idle' }, { last: 'submit', submit: { phase: 'done', outcome: { result: pass.result, sent: pass.sent, saved: true } }, files: pass.files, canvas: pass.sent.canvas })
-  assert.match(submitted, /Passed all visible tests\. Hidden tests come with sign-in\./)
+  // no sign-in brings hidden tests to LLD yet, so none are promised
+  assert.match(submitted, /Passed all visible tests\./)
+  assert.doesNotMatch(submitted, /hidden test/i)
   assert.match(submitted, /<h2>Accepted<\/h2>/)
   assert.equal(verdictText(pass.result, { submitted: false, hiddenTests: false, canSubmit: true }), '')
 })
@@ -127,4 +129,12 @@ test('a sent request shows status, time, body and what each part did', async () 
   const reply = await judge.sendBrowser({ data, canvas: pass.input.canvas, files: pass.input.files, runtime, endpoint: endpointKey(endpoint), send: request })
   const html = draw({ phase: 'idle' }, { send: send([{ n: 1, request, reply, sent: pass.sent }]), files: pass.files, canvas: pass.sent.canvas })
   for (const words of [/What each part did/, /Start fresh/, /\d+ ms/, /link_server#\d/, new RegExp(`Answer ${reply.trace.response.status_code}`)]) assert.match(html, words)
+})
+
+// Why: the page's Submit keys are read before the box sees them, and in "Send a request" they mean Send
+test('Ctrl + Enter in the request box is left to the box', async () => {
+  const { judgeKey } = await import('../src/canvas/keys.js')
+  const press = (target) => judgeKey({ key: 'Enter', ctrlKey: true, target })
+  assert.equal(press({ closest: (selector) => (selector === 'textarea[data-keys=send]' ? {} : null) }), null)
+  assert.equal(press({ closest: () => null }), 'run')
 })

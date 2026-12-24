@@ -14,9 +14,11 @@ import { catalog } from '../canvas/catalog.js'
 import { account } from '../account.js'
 import { Icon } from '../shell/icons.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
-import { CodeResults } from './CodeResults.jsx'
 import { FileRail } from './FileRail.jsx'
 import { createFiles } from './files.js'
+import { LldResults } from './results/LldResults.jsx'
+import { useLldJudging } from './results/useLldJudging.js'
+import { errorGroups } from './results/words.js'
 import { aboutFile, differWords, fileState, nameOf, partWords, saveWords, syntaxOf } from './rows.js'
 
 const Editor = lazy(() => import('./Editor.jsx'))
@@ -69,12 +71,34 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   const lld = useLld({ data, design, doc, catalog, files, setFiles: store.setFiles, visible: shown, ready: true, chosen })
   const { plan, active, mainPy, starting } = lld
   const [jump, setJump] = useState(null)
-  const [marks, setMarks] = useState(NO_MARKS)
   // Why the question in the page: the browser's own box looks like no part of this site and blocks the worker's answers
   const [ask, setAsk] = useState(null)
   const [railOpen, setRailOpen] = useState(() => !matchMedia(NARROW).matches)
   const asking = useRef(null)
   useEffect(() => asking.current?.querySelector('button:last-child').focus(), [ask])
+
+  // Why both: a Submit must judge only what was taken, the code and the drawing it was written for
+  const judging = useLldJudging({ slug, lld, data, files, save: () => Promise.all([store.saveNow(), editor.saveNow()]) })
+  const { run: ran, submit: submitted, send } = judging.panel
+  // Why old errors leave no mark: after an edit their line numbers may point at other text; the Errors tab still lists them
+  const marks = useMemo(() => {
+    const groups = errorGroups({ run: ran, submit: submitted, replies: send.replies }, files, lld.canvasKey)
+    const found = groups.filter((group) => !group.old).flatMap((group) => group.list.filter((e) => e.path))
+    // Why keyed: a Run and a Submit can find the same error, and the line says it once
+    const once = new Map(found.map((e) => [`${e.path}:${e.line}:${e.message}`, { path: e.path, line: e.line, message: e.message }]))
+    return once.size ? [...once.values()] : NO_MARKS
+  }, [ran, submitted, send.replies, files, lld.canvasKey])
+
+  // The bar's Run and Submit. Why through a ref and keyed on what the bar shows: handing up a new object on every render would render the page for ever
+  const bar = useRef(judging.bar)
+  bar.current = judging.bar
+  const { busy, why, submits } = judging.bar
+  // off while the gate is closed, for the buttons and the keys alike
+  const canRun = shown && judging.bar.can.run
+  const canSubmit = shown && judging.bar.can.submit
+  useEffect(() => {
+    onControls({ busy, why, submits, can: { run: canRun, submit: canSubmit }, run: () => canRun && bar.current.run(), submit: () => canSubmit && bar.current.submit(), stop: () => bar.current.stop() })
+  }, [busy, why, submits, canRun, canSubmit])
 
   // Why leaving the mode saves at once: the reader may close the tab from the drawing
   useEffect(() => {
@@ -135,10 +159,14 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
     store.setFiles((f) => renameOwnFile(f, path, stem))
     if (active === path) setChosen(ownPath(stem))
   }
+  // a full screen results panel would hide the line that was asked for
+  const openFromResults = (path, line) => {
+    if (results.full) results.onFull()
+    open(path, line)
+  }
   const addMissing = () => store.setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], joinNotes(missing), active, missing.map((o) => o.stem)) } }))
 
   const here = useMemo(() => (marks.length ? marks.filter((mark) => mark.path === active) : NO_MARKS), [marks, active])
-  const shared = { problem, slug, lld, files, data, store, onOpen: open, onMarks: setMarks, onControls }
 
   return (
     <>
@@ -174,8 +202,8 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                 </button>
               )}
               {part && !readOnly && (
-                <button type="button" className="tbtn lined" disabled={!starting} onClick={() => setAsk({ type: 'reset', path: active, question: `Replace ${name} with its starting file? Your changes to this file are lost.`, yes: 'Reset' })}>
-                  Reset to the starting file
+                <button type="button" className="tbtn lined reset" title="Replace with its starting file" disabled={!starting} onClick={() => setAsk({ type: 'reset', path: active, question: `Replace ${name} with its starting file? Your changes to this file are lost.`, yes: 'Reset' })}>
+                  Reset file
                 </button>
               )}
               <span className={saveWords(saving) === 'Not saved' ? 'save bad' : 'save'} role="status">
@@ -222,8 +250,8 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
             </div>
           </div>
       </CodeFrame>
-      {split}
-      <CodeResults {...shared} {...results} />
+      {!message && split}
+      <LldResults {...judging.panel} onOpen={openFromResults} {...results} hidden={results.hidden || Boolean(message)} />
     </>
   )
 }
