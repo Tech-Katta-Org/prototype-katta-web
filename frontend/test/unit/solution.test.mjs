@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalise } from '../../src/canvas/doc.js'
 import { purgeUserRecords, readLocal } from '../../src/problem/local.js'
-import { KEY_PREFIX, clearSnapshot } from '../../src/problem/solution.js'
+import { KEY_PREFIX, clearSnapshot, readSnapshot } from '../../src/problem/solution.js'
 
 // a minimal localStorage stand-in with the surface the modules use
 const fakeStorage = (entries = {}) => {
