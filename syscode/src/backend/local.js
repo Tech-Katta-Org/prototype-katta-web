@@ -147,14 +147,23 @@ const slugsOf = (kind) => keys().filter((key) => key.startsWith(`${kind}.`)).map
 const byKind = async (kind, get) => Object.fromEntries(await Promise.all(slugsOf(kind).map(async (slug) => [slug, await get(slug)])))
 
 // Why only real drawings: these are offered to an account after sign-in, and a canvas with only its clients holds no work
-export function listDrawings() {
+function listDrawings() {
   return slugsOf('design')
     .map((slug) => ({ slug, doc: workspace(slug).doc }))
     .filter(({ doc }) => doc?.nodes?.some((n) => n.component !== 'client') || doc?.groups?.length)
 }
 
+// Why apart: bookmarks and notes, with the drawings, are offered to an account after sign-in; blank notes hold nothing
+export function listWork() {
+  const notes = slugsOf('notes').map((slug) => ({ kind: 'note', slug, text: readText(`notes.${slug}`, () => true, '') }))
+  return [
+    ...listDrawings().map((drawing) => ({ kind: 'drawing', ...drawing })),
+    ...marks().map((slug) => ({ kind: 'mark', slug })),
+    ...notes.filter(({ text }) => text.trim()),
+  ]
+}
+
 // Why one call for every note and submission: a page that lists them all must not ask problem by problem
-// (no API route yet: remote.js needs one)
 export async function listRecords() {
   const notes = await byKind('notes', getNote)
   const submissions = Object.entries(await byKind('subs', listSubmissions))

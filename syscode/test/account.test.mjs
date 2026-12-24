@@ -4,13 +4,13 @@ import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import { watchOtherTabs } from '../src/account/tabs.js'
 import { apiAddress } from '../src/backend/address.js'
-import { createAuth } from '../src/backend/auth.js'
+import { createAuth, wasSignedIn } from '../src/backend/auth.js'
 import { choose } from '../src/backend/choose.js'
 import { createHttp } from '../src/backend/http.js'
 import * as seam from '../src/backend/index.js'
 import * as local from '../src/backend/local.js'
 import { createRemote } from '../src/backend/remote.js'
-import { uploadDrawings } from '../src/backend/upload.js'
+import { uploadWork } from '../src/backend/upload.js'
 import { contract } from './contract.mjs'
 import { fakeApi } from './fake-api.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
@@ -72,21 +72,140 @@ test('two people on one computer never see each other’s marks, notes or unsave
   assert.ok(![...fake.data.values()].some((value) => /session-|@example/.test(value)), 'no token or account detail is stored')
 })
 
+const drawing = (slug, value) => ({ kind: 'drawing', slug, doc: value })
+const note = (slug, text) => ({ kind: 'note', slug, text })
+const slugs = (items) => items.map((item) => `${item.kind} ${item.slug}`)
+
+// Why: the move must add what is missing and never replace what the account has
 test('upload adds only what the account does not have, waits out a 429 and reports failures', async () => {
   api.reset()
   storage()
   const account = person('a')
   await account.putCanvas('paste-bin', doc(2), 0)
+  await account.putNote('paste-bin', 'theirs')
   api.state().limited = { times: 1, seconds: 7 }
   const waits = []
-  const out = await uploadDrawings({
-    drawings: [{ slug: 'paste-bin', doc: doc(3) }, { slug: 'url-shortener', doc: doc(3) }, { slug: 'ticket-booking', doc: { v: 9 } }],
+  const out = await uploadWork({
+    items: [
+      drawing('paste-bin', doc(3)),
+      drawing('url-shortener', doc(3)),
+      drawing('ticket-booking', { v: 9 }),
+      { kind: 'mark', slug: 'paste-bin' },
+      { kind: 'mark', slug: 'no-such-problem' },
+      note('paste-bin', 'mine'),
+      note('url-shortener', 'x'.repeat(16_001)),
+      note('ticket-booking', 'y'.repeat(16_000)),
+    ],
     remote: account,
     sleep: async (seconds) => waits.push(seconds),
   })
-  assert.deepEqual(out, { added: ['url-shortener'], skipped: ['paste-bin'], failed: ['ticket-booking'] })
+  assert.deepEqual(slugs(out.added), ['drawing url-shortener', 'mark paste-bin', 'note ticket-booking'])
+  assert.deepEqual(slugs(out.skipped), ['drawing paste-bin', 'note paste-bin'])
+  assert.deepEqual(slugs(out.long), ['note url-shortener'])
+  assert.deepEqual(slugs(out.failed), ['drawing ticket-booking', 'mark no-such-problem'])
   assert.deepEqual(waits, [7])
   assert.equal((await account.getWorkspace('paste-bin')).doc.nodes.length, 2)
+  assert.equal(await account.getNote('paste-bin'), 'theirs')
+  assert.deepEqual(await account.getMarks(), ['paste-bin'])
+})
+
+// Why: the offer must appear for a browser that has only bookmarks or notes
+test('the work to move includes bookmarks and notes, but no blank note', async () => {
+  storage()
+  await local.setMark('paste-bin', true)
+  await local.saveNote('paste-bin', 'n')
+  await local.saveNote('url-shortener', '  ')
+  assert.deepEqual(slugs(local.listWork()), ['mark paste-bin', 'note paste-bin'])
+})
+
+// Why: a slow first request must not let the older text land last
+test('two saves of one note arrive in the order they were made', async () => {
+  api.reset()
+  storage()
+  const send = browser(api.signIn('a'))
+  let delay = 50
+  const request = createHttp({
+    base: api.url,
+    fetch: async (url, init) => {
+      const wait = delay
+      delay = 0
+      await new Promise((done) => setTimeout(done, wait))
+      return send(url, init)
+    },
+  })
+  const account = person('a', request)
+  await Promise.all([account.saveNote('paste-bin', 'old'), account.saveNote('paste-bin', 'new')])
+  assert.equal(api.account('a').notes.get('paste-bin').text, 'new')
+})
+
+// Why: the API's limit is exact, and the words over it must not be lost or cut
+test('16,000 characters are saved; 16,001 are kept in the browser, not sent, and said so', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  await account.saveNote('paste-bin', 'a'.repeat(16_000))
+  const sent = api.state().requests.length
+  const long = 'b'.repeat(16_001)
+  await assert.rejects(account.saveNote('paste-bin', long), { status: 400, error: /16,000 characters\. This one has 16,001\./ })
+  assert.equal(api.state().requests.length, sent)
+  const again = person('a')
+  assert.equal(await again.getNote('paste-bin'), long)
+  assert.equal(again.noteState('paste-bin'), 'send')
+})
+
+// Why: a kept copy is sent later only if the account has not changed since, else an older text would replace a newer one
+test('a note that did not arrive is sent later, or held when the account has moved on', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  await account.saveNote('paste-bin', 'first')
+  api.state().down = 503
+  await assert.rejects(account.saveNote('paste-bin', 'second'), { status: 503 })
+  api.state().down = null
+  const again = person('a')
+  assert.equal(await again.getNote('paste-bin'), 'second')
+  assert.equal(again.noteState('paste-bin'), 'send')
+  api.account('a').notes.set('paste-bin', { text: 'other device', updatedAt: new Date(Date.now() + 1000).toISOString() })
+  assert.equal(await again.getNote('paste-bin'), 'second')
+  assert.equal(again.noteState('paste-bin'), 'held')
+})
+
+// Why: only a browser that may hold a signed-in person's session is stopped when the API is down
+test('with the API down a visitor goes on; a signed-in browser gets the error; sign-out forgets', async () => {
+  api.reset()
+  storage()
+  const unreachable = () => createHttp({ base: 'http://localhost:1' })
+  assert.equal((await choose(unreachable())).remote, null)
+  api.state().down = 503
+  assert.equal((await choose(connect(''))).user, null)
+  api.state().down = null
+
+  const cookie = api.signIn('a')
+  await choose(connect(cookie))
+  assert.equal(wasSignedIn(), true)
+  await assert.rejects(choose(unreachable()), { status: 0 })
+  await createAuth(connect(cookie)).signOut()
+  assert.equal(wasSignedIn(), false)
+  assert.equal((await choose(unreachable())).user, null)
+
+  // signed in by the dialog, then found signed out by a check
+  const auth = createAuth(connect(''))
+  await auth.signIn('good-a', (await auth.config()).termsVersion)
+  assert.equal(wasSignedIn(), true)
+  assert.equal(await auth.me(), null)
+  assert.equal(wasSignedIn(), false)
+  // the seam goes back to the browser for the tests below
+  seam.use(local)
+})
+
+// Why: a server that accepts and never answers must not hold the first screen
+test('a hanging API is given up on after the limit', async () => {
+  api.reset()
+  const fake = storage()
+  api.state().down = 'hang'
+  assert.equal((await choose(connect(''), { limit: 50 })).user, null)
+  fake.setItem('syscode.v1.signedin', '1')
+  await assert.rejects(choose(connect(''), { limit: 50 }), { status: 0 })
 })
 
 // Why the editor too: the promise is about what the person sees, a save and then a conflict choice
@@ -118,13 +237,13 @@ test('a 401 while saving keeps the drawing; after sign-in it is saved, or confli
 })
 
 // Why last: it swaps the seam's source for the rest of this process
-test('signed out stays on the browser, a failed check is an error, signed in uses the API', async () => {
+test('signed out stays on the browser, also when the API is down; signed in uses the API', async () => {
   api.reset()
   storage()
   assert.equal((await choose(connect(''))).user, null)
   assert.equal(seam.getMarks, local.getMarks)
   assert.ok(seam.exportProgress)
-  await assert.rejects(choose(createHttp({ base: 'http://localhost:1' })), { status: 0 })
+  await choose(createHttp({ base: 'http://localhost:1' }))
   assert.equal(seam.getMarks, local.getMarks)
   await choose(connect(api.signIn('a')))
   assert.equal((await seam.getUser()).id, 'a')

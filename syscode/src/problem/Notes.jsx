@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { account } from '../account.js'
 import * as backend from '../backend/index.js'
 import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
@@ -14,15 +13,19 @@ function Editor({ slug, saved }) {
   // the text that still has to be saved, or null; so nothing is written until the reader types
   const waiting = useRef(null)
   const timer = useRef(null)
+  // counts saves, so an older answer never says "Saved" for newer words
+  const sent = useRef(0)
 
   const flush = () => {
     clearTimeout(timer.current)
     const next = waiting.current
     if (next === null) return
     waiting.current = null
+    const mine = ++sent.current
     backend.saveNote(slug, next).then(
-      () => setSaid(account?.user ? 'Saved on this device' : 'Saved'),
+      () => mine === sent.current && waiting.current === null && setSaid('Saved'),
       (error) => {
+        if (mine !== sent.current) return
         // kept, so leaving the box tries again
         waiting.current ??= next
         setSaid(`Not saved. ${error?.error ?? ''}`)
@@ -31,6 +34,13 @@ function Editor({ slug, saved }) {
   }
   // Why: leaving the page or the problem must not lose the last words
   useEffect(() => {
+    // a copy this browser kept because the account did not take it (remote.js)
+    const state = backend.noteState?.(slug)
+    if (state === 'send') {
+      waiting.current = saved
+      flush()
+    }
+    if (state === 'held') setSaid('Not saved. Your account has a different note. Type here to replace it with this one.')
     addEventListener('pagehide', flush)
     return () => {
       removeEventListener('pagehide', flush)

@@ -56,5 +56,6 @@ test('only src/backend touches storage or the network', () => {
   const uses = files.filter((file) => !file.startsWith('backend') && /\blocalStorage\b|\bfetch\s*\(/.test(code(file)))
   assert.deepEqual(uses, [])
   const importers = files.filter((file) => /from '[./]*(backend\/)?store\.js'/.test(code(file))).sort()
-  assert.deepEqual(importers, [join('backend', 'gaps.js'), join('backend', 'local.js'), 'layout.js', 'look.js'])
+  // auth.js keeps the one "signed in before" flag
+  assert.deepEqual(importers, [join('backend', 'auth.js'), join('backend', 'gaps.js'), join('backend', 'local.js'), 'layout.js', 'look.js'])
 })

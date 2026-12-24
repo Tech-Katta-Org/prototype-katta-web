@@ -167,7 +167,6 @@ export function Profile() {
             )}
           </section>
         )}
-        {account?.user && <p className="quiet">Revise later and notes are saved on this device.</p>}
         <Backup />
       </div>
       <div className="pmain">
