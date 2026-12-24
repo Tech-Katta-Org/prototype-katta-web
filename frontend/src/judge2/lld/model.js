@@ -188,6 +188,11 @@ export const followDrawing = (files, doc, blockOf, drawing, problem, notes, outs
 const SOURCES = new Set(['queue', 'event-stream'])
 const TRIGGER = { queue: 'queue', pubsub: 'pubsub', scheduler: 'schedule' }
 const settingsOf = (part, sizes, incoming) => {
+  // Why apart: a pipeline reads a stream or a bucket, never a queue (as the API's drawing.js)
+  if (part.block === 'data-pipeline') {
+    const from = incoming.find((p) => p.block === 'event-stream') || incoming.find((p) => p.block === 'object-storage')
+    return from ? { source: from.stem } : {}
+  }
   // Why a queue first for a function: it is the one feed that is both its trigger and its source (as the API's drawing.js)
   const queue = part.block === 'function' ? incoming.find((p) => p.block === 'queue') : null
   const feed = queue || incoming.find((p) => SOURCES.has(p.block))

@@ -9,6 +9,7 @@ export const CODE_BLOCKS = Object.freeze(['server', 'function'])
 // part always has its size, from the reader's setting or the setting's default; a setting a catalog does not have (an older list) gives no size and the judge reads 1.
 export const SIZE_PROPS = Object.freeze({
   server: { instances: 'copies' },
+  'data-pipeline': { instances: 'copies' },
   worker: { instances: 'copies' },
   function: { copies: 'copies' },
   cdn: { copies: 'copies' },

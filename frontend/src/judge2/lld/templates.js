@@ -163,8 +163,16 @@ const appFile = ({ stem, outgoing, cloud }) => {
 
 const yaml = (stem, first, lines) => `# ${stem}.yaml: ${first}\n${lines.join('\n')}\n`
 
+// A stream job: the runtime hands `transform` each record and `write` each window of its rows. Why two functions already there: the file does not build
+// without both
+const pipeline = ({ stem, outgoing, cloud }) => {
+  const made = clients(outgoing, cloud)
+  const head = [`# ${stem}.py: a job that reads records. Copies are set on the canvas.`, ...imports(made), ...(made.length ? ['', ...made.map((c) => c.line)] : [])].join('\n')
+  return `${head}\n\n\ndef transform(record):\n    pass\n\n\ndef write(window_start, rows):\n    pass\n`
+}
+
 // Why its own head: `#` is no comment in SQL or CQL, so a table file headed by it would not build
-const TABLES = { 'sql-database': 'sql', 'wide-column-database': 'cql' }
+const TABLES = { 'sql-database': 'sql', 'wide-column-database': 'cql', 'data-warehouse': 'sql' }
 const cloudSettings = ({ stem, block, cloud: { settings } }) => (TABLES[block] ? `-- ${stem}.${TABLES[block]}: ${settings.about}\n${settings.lines.join('\n')}\n` : yaml(stem, settings.about, settings.lines))
 
 // How a settings file names a part it sends to. Why the queue's own name: a queue is looked up by it, and a part with a second queue has no other
@@ -205,6 +213,7 @@ const gateway = ({ stem, outgoing, problem, servesOf }) => {
 const KINDS = {
   server,
   function: handlerFile('this function runs once for each event. Its limits are set on the canvas.', () => 'def handler(event, context=None):'),
+  'data-pipeline': pipeline,
   worker: handlerFile('called for each message. Return to delete it; raise to get it again.', (message) => `def on_message(msg${message ? `: ${message.type}` : ''}):`),
   'sql-database': ({ stem }) => [
     `-- ${stem}.sql: the tables of this database. Write CREATE TABLE and CREATE INDEX only.`,

@@ -54,9 +54,9 @@ const run = (input) => judge.runBrowser({ data, canvas: input.canvas, files: inp
 test('a design with one part of every simulated kind builds and wires from its starting files alone', { skip: skipNoApi }, async () => {
   const kinds = Object.keys(BLOCKS)
   const id = (b) => `n${kinds.indexOf(b) + 3}`
-  const stores = ['sql-database', 'wide-column-database', 'key-value-store', 'document-database', 'object-storage', 'search-engine', 'cache', 'queue', 'pubsub', 'event-stream', 'external-service', 'function', 'api-gateway', 'realtime-gateway', 'notification', 'workflow', 'vector-database', 'time-series-database', 'graph-database', 'file-storage', 'coordination-service']
+  const stores = ['sql-database', 'wide-column-database', 'key-value-store', 'document-database', 'object-storage', 'search-engine', 'cache', 'queue', 'pubsub', 'event-stream', 'external-service', 'function', 'api-gateway', 'realtime-gateway', 'notification', 'workflow', 'vector-database', 'time-series-database', 'graph-database', 'file-storage', 'coordination-service', 'identity', 'secrets', 'ml-model', 'monitoring', 'data-warehouse']
   const arrows = [['n1', id('load-balancer')], ['n2', id('load-balancer')], [id('load-balancer'), id('server')], ...stores.map((b) => [id('server'), id(b)]),
-    [id('queue'), id('worker')], [id('worker'), id('sql-database')], [id('scheduler'), id('function')], [id('pubsub'), id('queue')], [id('pubsub'), id('function')],
+    [id('queue'), id('worker')], [id('worker'), id('sql-database')], [id('event-stream'), id('data-pipeline')], [id('data-pipeline'), id('data-warehouse')], [id('scheduler'), id('function')], [id('pubsub'), id('queue')], [id('pubsub'), id('function')],
     [id('api-gateway'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
   const input = build(kinds.map((b) => [id(b), b, b, b === 'event-stream' ? { shards: 6 } : null]), arrows)
   const result = await run(input)
@@ -71,8 +71,8 @@ test('the starting files build when parts are labelled with Python words and the
   const kinds = Object.keys(BLOCKS)
   const id = (b) => `n${kinds.indexOf(b) + 3}`
   const arrows = [['n1', id('load-balancer')], ['n2', id('load-balancer')], [id('load-balancer'), id('server')],
-    ...kinds.filter((b) => !['server', 'load-balancer', 'worker', 'scheduler', 'cdn', 'waf', 'dns'].includes(b)).map((b) => [id('server'), id(b)]),
-    [id('queue'), id('worker')], [id('queue'), id('function')], [id('scheduler'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
+    ...kinds.filter((b) => !['server', 'load-balancer', 'worker', 'scheduler', 'cdn', 'waf', 'dns', 'data-pipeline'].includes(b)).map((b) => [id('server'), id(b)]),
+    [id('event-stream'), id('data-pipeline')], [id('queue'), id('worker')], [id('queue'), id('function')], [id('scheduler'), id('function')], [id('cdn'), id('load-balancer')], [id('waf'), id('load-balancer')], [id('dns'), id('load-balancer')]]
   const words = ['Queue', 'Router', 'Class', 'SQL', 'Redis', 'Stream', 'Topic', 'KV', 'Docs', 'Blob', 'Search', 'CQL', 'HTTP', 'Handler', 'List', 'Str', 'Json',
     'Katta', 'Import', 'Return', 'True', 'Null', 'Logging', 'Requests', 'Types', 'IO']
   // why three turns: each word then names parts of different kinds, the ones that call and the ones that are called
@@ -298,7 +298,7 @@ test('the starting files of every AWS service build, run and call their part', {
 })
 
 const MANAGED = [
-  ['n3', 'server', 'Link API', EPS], ['n4', 'aws.appsync', 'Live'], ['n5', 'notification', 'Notify'], ['n6', 'aws.step-functions', 'Order flow'], ['n7', 'function', 'Charge'],
+  ['n3', 'server', 'Link API', EPS], ['n4', 'aws.appsync', 'Live'], ['n5', 'notification', 'Notify'], ['n6', 'workflow', 'Order flow'], ['n7', 'function', 'Charge'],
 ]
 // the customer's app also holds a socket to the gateway, which is not how its requests enter
 const MANAGED_ARROWS = [['n1', 'n3'], ['n2', 'n3'], ['n1', 'n4'], ['n3', 'n4'], ['n3', 'n5'], ['n3', 'n6'], ['n6', 'n7']]
@@ -568,3 +568,45 @@ test('the starting files of the data kinds and the coordination service build, r
   assert.equal(sent.trace.error, null, JSON.stringify(sent.trace.error))
   assert.deepEqual(pathRows(sent.trace).filter((r) => String(r.part).includes('locks')).map((r) => r.operation).slice(0, 1), ['write a key'])
 })
+
+// ---- the identity, secrets, model, monitoring, warehouse and pipeline kinds, generic and as each cloud's service -----
+
+const LAST = {
+  generic: ['identity', 'secrets', 'monitoring', 'ml-model', 'data-warehouse', 'data-pipeline'],
+  AWS: ['aws.cognito', 'aws.iam', 'aws.secrets-manager', 'aws.kms', 'aws.cloudwatch', 'aws.x-ray', 'aws.bedrock', 'aws.sagemaker-ai', 'aws.redshift', 'aws.athena', 'aws.glue'],
+  'Google Cloud': ['gcp.identity-platform', 'gcp.secret-manager', 'gcp.cloud-kms', 'gcp.cloud-monitoring', 'gcp.cloud-logging', 'gcp.cloud-trace', 'gcp.gemini-enterprise-agent-platform', 'gcp.bigquery', 'gcp.dataflow'],
+  Azure: ['azure.entra-id', 'azure.key-vault', 'azure.monitor', 'azure.application-insights', 'azure.foundry', 'azure.machine-learning', 'azure.synapse-analytics', 'azure.stream-analytics'],
+}
+// Why from the note: the calls a reader is shown must run, as written, on the client the starting line made
+const examples = (note) => note.filter((l) => /^ {2}\S/.test(l) && !/^ {2}(from |Also works|Down:|Every |A call |Keep |For |Each |\w+ = (boto3\.client|initialize_app|\w+\.\w*Client|identity\(|monitoring\(|ml_model\(|genai\.Client|OpenAI|SecretClient|LogsIngestionClient|pyodbc\.connect)\()/.test(l))
+  .map((l) => l.trim().replace(/ {3}#.*$/, ''))
+
+// Why one service a drawing: two parts of one kind start with the same example names (a secret, a namespace), and a call by that name is refused as unclear
+const lastDrawing = async (component) => {
+  const pipe = /pipeline|glue|dataflow|stream-analytics/.test(component)
+  const made = await cloudBuild(
+    [['n3', 'server', 'Link API', EPS], ['n4', 'event-stream', 'Clicks'], ['n5', component, 'thing'], ...(pipe ? [['n6', 'data-warehouse', 'history']] : [])],
+    [['n1', 'n3'], ['n2', 'n3'], ['n3', 'n4'], ...(pipe ? [['n4', 'n5'], ['n5', 'n6']] : [['n3', 'n5']])],
+  )
+  assert.deepEqual((await run(made.input())).errors, [], component)
+  const calls = pipe ? [] : examples(made.starting().noteOf('n3').parts.thing ?? [])
+  assert.ok(pipe || calls.length, `${component} has no example call in its note`)
+  fill(made, 'link_api.py', /(def create_a_link\(.*\n) {4}"""[\s\S]*?"""\n {4}pass/, lines([...calls, 'clicks.send(key="a", value="1").get()', 'return {"code": "abcd", "short_url": "x"}']))
+  if (pipe) fill(made, 'thing.py', 'def transform(record):\n    pass', 'def transform(record):\n    print("record", record.value)')
+  const sent = await send(made, 'POST', '/links', { url: 'https://example.com/a' })
+  assert.equal(sent.ok, true, `${component} ${JSON.stringify(sent.errors)}\n${calls.join('\n')}`)
+  assert.equal(sent.trace.error, null, `${component} ${JSON.stringify(sent.trace.error)}\n${calls.join('\n')}`)
+  const later = await send(made, 'GET', '/links/{code}')
+  const background = [...sent.background, ...later.background]
+  assert.deepEqual(background.map((d) => d.error).filter(Boolean), [], component)
+  if (pipe) assert.ok(background.flatMap((d) => d.logs || []).join('\n').includes('record 1'), `${component} did not read the stream: ${JSON.stringify(background).slice(0, 500)}`)
+}
+
+for (const [cloud, services] of Object.entries(LAST)) {
+  test(`the starting files of the last kinds build and run, ${cloud}`, { skip: skipNoApi }, async () => {
+    const failed = []
+    // Why every one tried: one run then names all the services that are broken
+    for (const component of services) await lastDrawing(component).catch((err) => failed.push(err.message.slice(0, 600)))
+    assert.deepEqual(failed, [])
+  })
+}
