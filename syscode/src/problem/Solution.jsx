@@ -1,6 +1,7 @@
 // Why this file: the Solutions tab. Our answer is behind a press, so nobody sees it by only switching tabs.
 import { useEffect, useRef, useState } from 'react'
 import { getSolution } from '../backend/index.js'
+import { losesWork } from '../canvas/copy.js'
 import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
 import { Rich } from './Rich.jsx'
@@ -50,8 +51,64 @@ const Sizes = ({ rows }) => (
   </>
 )
 
+// Why in place and not a dialog: the reader keeps the answer and their drawing in view while deciding
+function CopyButton({ drawing, callers, editor, onCopied }) {
+  const [asking, setAsking] = useState(false)
+  const button = useRef(null)
+  const question = useRef(null)
+  // Why: the keyboard and a screen reader must land on the question, or a press would seem to do nothing
+  useEffect(() => {
+    if (asking) question.current.focus()
+  }, [asking])
+
+  // Why the focus first and without scrolling: on a narrow screen the page then moves to the canvas and stays there
+  const close = () => {
+    setAsking(false)
+    button.current.focus({ preventScroll: true })
+  }
+  const copy = () => {
+    editor.copyIn(drawing)
+    onCopied()
+  }
+  const press = () => (losesWork(editor.getState().doc, drawing, callers) ? setAsking(true) : copy())
+  // Why stopped here: Escape would otherwise also leave full screen or drop the canvas's pick
+  const keys = (event) => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+    close()
+  }
+
+  return (
+    <div className="copyrow">
+      {/* waits for the canvas, which holds the drawing that would be replaced */}
+      <button ref={button} type="button" className="tbtn" disabled={!editor} onClick={press}>
+        Copy to canvas
+      </button>
+      {asking && (
+        <div ref={question} className="ask" role="alertdialog" aria-labelledby="copyask" tabIndex={-1} onKeyDown={keys}>
+          <span id="copyask">Replace your drawing? Undo brings it back.</span>
+          <button
+            type="button"
+            className="tbtn"
+            onClick={() => {
+              close()
+              copy()
+            }}
+          >
+            Replace
+          </button>
+          <button type="button" className="tbtn" onClick={close}>
+            Keep mine
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Why its own component: nothing of a solution is downloaded before it mounts, which is at the press
-function Shown({ problem, active }) {
+function Shown({ problem, active, editor, onCopied }) {
   const load = useLoad(() => getSolution(problem.slug), problem.slug)
   const title = useRef(null)
   const ready = load.status === 'ready'
@@ -74,6 +131,7 @@ function Shown({ problem, active }) {
       <h2 ref={title} tabIndex={-1}>
         <Rich text={name} />
       </h2>
+      <CopyButton drawing={doc} callers={problem.description.callers} editor={editor} onCopied={onCopied} />
       <p>
         <Rich text={summary} />
       </p>
@@ -87,9 +145,9 @@ function Shown({ problem, active }) {
 }
 
 // Why the state lives here and nowhere else: once shown it stays while the page is open, and nothing is stored
-export function Solution({ problem, active }) {
+export function Solution({ problem, ...shownProps }) {
   const [shown, setShown] = useState(false)
-  if (shown) return <Shown problem={problem} active={active} />
+  if (shown) return <Shown problem={problem} {...shownProps} />
   return (
     <div className="prose cover">
       <h2>One way to solve it</h2>

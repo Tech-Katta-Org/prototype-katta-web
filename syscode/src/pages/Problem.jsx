@@ -79,11 +79,16 @@ export function Problem({ slug }) {
     if (full !== 'canvas') setFull(null)
     editor?.show(ids)
   }
+  // Why a frame later: a full screen panel must be gone before the narrow, stacked page can scroll to the canvas
+  const showCanvas = () => {
+    if (full !== 'canvas') setFull(null)
+    requestAnimationFrame(() => document.querySelector('.panel.canvas')?.scrollIntoView({ block: 'nearest' }))
+  }
   return (
     <div className="work" style={{ '--x': `${layout.x}%`, '--y': y }}>
       <ProblemBar slug={slug} problems={problems} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={judging} />
       <div className="panes">
-        <LeftPanel load={load} submits={judging.submits} {...frame('left')} />
+        <LeftPanel load={load} submits={judging.submits} editor={editor} onCopied={showCanvas} {...frame('left')} />
         <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
         <div className="rightcol">
           <CanvasPanel problem={problem} onEditor={setEditor} {...frame('canvas')} />
