@@ -26,7 +26,9 @@ class Fallback extends Component {
 function usePauseOffscreen(box, running) {
   useEffect(() => {
     if (!running) return
-    const seen = new IntersectionObserver(([entry]) => {
+    const seen = new IntersectionObserver((entries) => {
+      // Why the last: a busy page gets several at once, and only the newest is true
+      const entry = entries.at(-1)
       const svg = box.current?.querySelector('svg')
       if (entry.isIntersecting) svg?.unpauseAnimations()
       else svg?.pauseAnimations()
