@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalise } from '../../src/canvas/doc.js'
 import { purgeUserRecords, readLocal } from '../../src/problem/local.js'
-import { KEY_PREFIX, clearSnapshot, readSnapshot } from '../../src/problem/solution.js'
+import { KEY_PREFIX, clearKept, readKept } from '../../src/problem/solution.js'
 
 // a minimal localStorage stand-in with the surface the modules use
 const fakeStorage = (entries = {}) => {
@@ -31,12 +31,12 @@ test('sign-out purge removes the reader\'s solution records (time and snapshot) 
   assert.deepEqual(s.keys(), [openKey('b')])
 })
 
-// Intent: Start over clears the reader's copy of their own design for this problem, and only that one; blocked storage is not an error
-test('clearSnapshot removes one reader\'s snapshot of one problem', () => {
-  const s = fakeStorage({ [snapKey('u1', 'p')]: record('u1'), [snapKey('u2', 'p')]: record('u2'), [snapKey('u1', 'q')]: record('u1') })
-  clearSnapshot('p', 'u1', s)
+// Intent: Start over clears the reader's copies of their own designs for this problem, and only those; blocked storage is not an error
+test('clearKept removes one reader\'s records of one problem', () => {
+  const s = fakeStorage({ [snapKey('u1', 'p')]: record('u1'), [`${KEY_PREFIX}kept:u1:p`]: record('u1'), [snapKey('u2', 'p')]: record('u2'), [snapKey('u1', 'q')]: record('u1') })
+  clearKept('p', 'u1', s)
   assert.deepEqual(s.keys(), [snapKey('u2', 'p'), snapKey('u1', 'q')])
-  assert.doesNotThrow(() => clearSnapshot('p', 'u1', null))
+  assert.doesNotThrow(() => clearKept('p', 'u1', null))
 })
 
 // Intent: the flag is stored in the workspace record and read back as exactly true; a record without it, or with a truthy non-true value, is "no"
@@ -54,8 +54,8 @@ test('a normalised canvas from the server keeps its parts and has no camera, so 
   assert.equal(n.nodes.length, 1)
 })
 
-// Why: the old Copy to Canvas left its snapshot behind after a restore. Read as "the solution is in use", it would let the reader's own design be replaced without a copy
+// Why: the old Copy to Canvas left its snapshot behind after a restore, so it says nothing about what is on the canvas now
 test('a snapshot of the old Copy to Canvas is never taken for a kept design', () => {
   const s = fakeStorage({ [snapKey('u1', 'p')]: JSON.stringify({ user: 'u1', canvas: {}, files: {} }) })
-  assert.equal(readSnapshot('p', 'u1', s), null)
+  assert.deepEqual(readKept('p', 'u1', s), [])
 })

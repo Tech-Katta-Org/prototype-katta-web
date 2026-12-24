@@ -1,6 +1,6 @@
 // use: what "Use this solution" puts in the reader's workspace, as pure functions: the solution's drawing as a canvas document of the page's own form and its
 // files at the paths the code screen saves them under. Nothing of a solution may be dropped in silence, so whatever cannot be held throws; a unit test runs every problem.
-import { LIMITS, APP_REGEX, fingerprint } from '../canvas/doc.js'
+import { LIMITS, APP_REGEX, fingerprint, toSaveable } from '../canvas/doc.js'
 import { NODE_H, NODE_W } from '../canvas/geometry.js'
 import { zoneNames } from '../judge2/hld/design.js'
 import { SIZE_PROPS } from '../judge2/sizes.js'
@@ -9,6 +9,7 @@ import { untouched } from '../judge2/lld/notes.js'
 import { nodeKey, ownPath, parsePath } from '../judge2/lld/paths.js'
 import { checkFiles, emptyFiles, filesDiffer } from '../problem/files.js'
 import { isKit } from '../problem/kit.js'
+import { addKept, readKept, takeKept } from '../problem/solution.js'
 import { toDoc } from './layout.js'
 
 // Why left out on purpose: the canvas has no setting for a cache's replicas, and both judges pass every solution without it (test/unit/solution-use.test.mjs)
@@ -107,12 +108,28 @@ export const fromSolution = (solution, catalog) => {
   return { canvas: { v: 1, nodes, groups, edges }, files: filesOf(solution, idOf) }
 }
 
+// Whether two workspaces are the same work. Why the camera is left out: looking round is not work
+const sameWork = (a, b, catalog) => {
+  const unviewed = ({ view, ...doc }) => fingerprint(doc, catalog)
+  return unviewed(a.canvas) === unviewed(b.canvas) && filesDiffer(a.files, b.files).length === 0
+}
+
 // Whether replacing this workspace loses nothing of the reader's, so no question is asked and nothing is kept: the starting design (or an empty canvas) with only
-// generated files nobody edited, or exactly the solution that is about to be put (`next`), which can be had again. Why the camera is left out: looking round is not work
+// generated files nobody edited, or exactly what is about to be put (`next`), which can be had again
 export const nothingToLose = ({ canvas, files }, kit, next, catalog) => {
   const described = Object.values(files.notes || {}).some(Boolean)
   const blank = !canvas.nodes.length && !canvas.groups.length && !canvas.edges.length
   if (!described && (blank || isKit(canvas, kit)) && Object.values(files.files).every(untouched)) return true
-  const unviewed = ({ view, ...doc }) => fingerprint(doc, catalog)
-  return unviewed(canvas) === unviewed(next.canvas) && filesDiffer(files, next.files).length === 0
+  return sameWork({ canvas, files }, next, catalog)
+}
+
+// Keeps what is about to be replaced and takes the brought back design (`taken`, its time) out of the list. Answers false when the present work had to be kept
+// and could not be: then nothing may change. Why it never asks what the canvas holds: another device, a conflict or a sign-in can change it, so all work is kept
+export const keepBeforeReplacing = ({ slug, userId, present, next, taken, kit, catalog, storage }) => {
+  const held = () => readKept(slug, userId, storage).some((k) => sameWork(k, present, catalog))
+  if (!nothingToLose(present, kit, next, catalog) && !held()) {
+    return addKept(slug, userId, { canvas: toSaveable(present.canvas, catalog), files: present.files }, { instead: taken }, storage)
+  }
+  if (taken) takeKept(slug, userId, taken, storage)
+  return true
 }

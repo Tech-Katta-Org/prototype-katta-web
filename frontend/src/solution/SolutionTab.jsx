@@ -7,7 +7,7 @@ import { CodeEditor } from '../problem/FilePane.jsx'
 import { ErrorBox, Loading } from '../ui.jsx'
 import { releaseGuard } from '../release.js'
 import { toDoc } from './layout.js'
-import { fileNames, sizeRows } from './words.js'
+import { fileNames, keptLine, sizeRows } from './words.js'
 
 // Why here and not in state: a reader who has seen a solution keeps seeing it while the page is open, also after visiting another problem
 const shown = new Set()
@@ -121,18 +121,32 @@ export const SolutionView = ({ solution, catalog, headingRef, onUse }) => (
   </div>
 )
 
-// What the last press did, and the way back. Why apart from the solution and above the cover: the way back must be there after a reload, without showing the answer again
+// What the last press did, and the ways back. Why apart from the solution and above the cover: they must be there after a reload, without showing the answer again
 const Kept = ({ used, kept, problem, onRestore }) => (
-  <div className="solution-kept" role="status">
-    {problem && <p className="error">{problem}</p>}
-    {(used || kept) && <p>The solution is on your canvas. Submit for HLD, then go for LLD.</p>}
-    {kept && <button type="button" className="btn sm" onClick={onRestore}>Bring my design back</button>}
+  <div className="solution-kept">
+    {/* only the message is announced, not the whole list */}
+    <div role="status">
+      {problem && <p className="error">{problem}</p>}
+      {used && <p>The solution is on your canvas. Submit for HLD, then go for LLD.</p>}
+    </div>
+    {kept.length > 0 && (
+      <>
+        <h3>Your kept designs</h3>
+        <ul>
+          {kept.map((k) => {
+            const line = keptLine(k)
+            // the name starts with the button's words and holds the time, so the rows can be told apart by ear
+            return <li key={k.at}><span className="small">{line}</span><button type="button" className="btn sm" aria-label={`Bring back ${line}`} onClick={() => onRestore(k.at)}>Bring back</button></li>
+          })}
+        </ul>
+      </>
+    )}
   </div>
 )
 
 // `load` imports this problem's solution chunk; the page lists the tab only for a problem that has one, and keys this by slug. The rest is the page's, which owns the
-// reader's design: `onUse` (absent until the workspace is open), `kept` whether a copy of their own design is held, `used` after a press, `problem` why nothing changed
-export const SolutionTab = ({ slug, load, catalog, onUse, onRestore, kept = false, used = false, problem = '' }) => {
+// reader's design: `onUse` (absent until the workspace is open), `kept` the designs held in this browser, `used` after a press, `problem` why nothing changed
+export const SolutionTab = ({ slug, load, catalog, onUse, onRestore, kept = NONE, used = false, problem = '' }) => {
   const [open, setOpen] = useState(() => shown.has(slug))
   const [data, setData] = useState({ solution: null, failed: null })
   const heading = useRef(null)

@@ -16,8 +16,8 @@ import { startingFile } from '../../src/judge2/lld/notes.js'
 import { emptyFiles, normaliseFiles } from '../../src/problem/files.js'
 import { kitDoc } from '../../src/problem/kit.js'
 import { purgeUserRecords } from '../../src/problem/local.js'
-import { adoptSnapshot, readSnapshot, writeSnapshot } from '../../src/problem/solution.js'
-import { fromSolution, nothingToLose } from '../../src/solution/use.js'
+import { KEPT_LIMIT, addKept, adoptKept, countKept, readKept, takeKept } from '../../src/problem/solution.js'
+import { fromSolution, keepBeforeReplacing, nothingToLose } from '../../src/solution/use.js'
 import { API_DIR, fixtureCatalog, hasApi } from '../helpers.mjs'
 
 const problems = path.join(API_DIR, 'content/problems2')
@@ -155,20 +155,94 @@ const storage = () => {
   const map = new Map()
   return { get length() { return map.size }, key: (i) => [...map.keys()][i], getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: (k) => map.delete(k) }
 }
-test('a kept design belongs to who made it, goes into the account that takes the signed-out draft, and a full storage keeps nothing', () => {
+// one server of the reader's own, told apart by its code: the smallest work worth keeping
+const work = (text, view) => ({ canvas: { v: 1, nodes: [{ id: 'n1', component: 'server', pos: [0, 0, 0], label: 'api' }], groups: [], edges: [], ...(view ? { view } : {}) }, files: { ...emptyFiles(), files: { 'lld/n1/api.py': text } } })
+const texts = (s, userId = 'u1', slug = 'p') => readKept(slug, userId, s).map((k) => k.files.files['lld/n1/api.py'])
+const at = (n) => `2026-12-24T10:00:${String(n).padStart(2, '0')}.000Z`
+// what the page does at a press: `present` is on the canvas, `next` comes in, `taken` names the kept design it comes from
+const replace = (s, present, next, taken) => {
+  const c = realCatalog()
+  return keepBeforeReplacing({ slug: 'p', userId: 'u1', present, next, taken, kit: kitDoc({ functions: [{ client: 'u' }] }, c), catalog: c, storage: s })
+}
+
+// Why: another device, the conflict question or a sign-in can put anything on the canvas while a design is already kept, so it must be kept too
+test('work on the canvas is kept although a design is already kept', { skip }, () => {
   const s = storage()
-  const design = { canvas: emptyDoc(), files: emptyFiles() }
-  assert.equal(writeSnapshot('p', null, design, s), true)
-  assert.equal(readSnapshot('p', 'u1', s), null)
-  adoptSnapshot('p', 'u1', s)
-  assert.deepEqual([readSnapshot('p', null, s), readSnapshot('p', 'u1', s).user], [null, 'u1'])
-  assert.equal(readSnapshot('p', 'u2', s), null)
-  // the account's own is never written over
-  writeSnapshot('p', null, design, s)
-  adoptSnapshot('p', 'u1', s)
-  assert.ok(readSnapshot('p', null, s))
+  assert.equal(replace(s, work('mine'), work('solution')), true)
+  assert.equal(replace(s, work('from another device'), work('solution')), true)
+  assert.deepEqual(texts(s), ['from another device', 'mine'])
+})
+
+// Why: bringing back is a replacement too; the design brought back leaves the list only with the replaced one in it
+test('bringing a design back keeps what it replaces', { skip }, () => {
+  const s = storage()
+  replace(s, work('mine'), work('solution'))
+  const [mine] = readKept('p', 'u1', s)
+  assert.equal(replace(s, work('solution, changed'), mine, mine.at), true)
+  assert.deepEqual(texts(s), ['solution, changed'])
+  // nothing of the reader's on the canvas (just what comes in): the design is only taken out
+  const [changed] = readKept('p', 'u1', s)
+  replace(s, changed, changed, changed.at)
+  assert.deepEqual(texts(s), [])
+})
+
+// Why: pressing again and again must not fill the list with copies and push older designs out
+test('a design that is already kept is not kept twice, whatever the camera did', { skip }, () => {
+  const s = storage()
+  replace(s, work('mine'), work('solution'))
+  replace(s, work('mine', { target: [1, 0, 1], dist: 20, yaw: 0, pitch: 90 }), work('solution'))
+  assert.deepEqual(texts(s), ['mine'])
+})
+
+// Why: the list must stay small in browser storage, and a swap at the limit must not cost a design that could stay
+test('at the limit the oldest goes, and bringing one back drops no other', { skip }, () => {
+  const s = storage()
+  for (let n = 0; n <= KEPT_LIMIT; n += 1) assert.equal(addKept('p', 'u1', work(`d${n}`), { at: at(n) }, s), true)
+  assert.equal(texts(s).length, KEPT_LIMIT)
+  assert.equal(texts(s).includes('d0'), false)
+  // the oldest is brought back while the list is full
+  replace(s, work('present'), work('d1'), at(1))
+  assert.deepEqual(texts(s), ['present', 'd10', 'd9', 'd8', 'd7', 'd6', 'd5', 'd4', 'd3', 'd2'])
+  takeKept('p', 'u1', at(10), s)
+  assert.equal(texts(s).includes('d10'), false)
+})
+
+// Why: without the copy nothing of the reader's may be replaced, and the design asked for must stay in the list
+test('a full storage changes nothing', { skip }, () => {
+  const s = storage()
+  addKept('p', 'u1', work('older'), { at: at(1) }, s)
+  const full = { ...s, setItem: () => { throw new Error('full') } }
+  assert.equal(replace(full, work('mine'), work('solution')), false)
+  assert.equal(replace(full, work('mine'), work('older'), at(1)), false)
+  assert.deepEqual(texts(s), ['older'])
+})
+
+// Why: a shared device and a sign-in: an account reads only its own, and takes what was kept signed out with its own, in the order of time, each design once
+test('a sign-in merges the designs kept signed out into the account\'s', () => {
+  const s = storage()
+  addKept('p', null, work('anon old'), { at: at(1) }, s)
+  addKept('p', null, work('both'), { at: at(2) }, s)
+  addKept('p', 'u1', work('both'), { at: at(3) }, s)
+  addKept('p', 'u1', work('account new'), { at: at(4) }, s)
+  assert.deepEqual(texts(s), ['account new', 'both'])
+  adoptKept('p', 'u1', s)
+  assert.deepEqual([texts(s), texts(s, null)], [['account new', 'both', 'anon old'], []])
+  // a full storage leaves the signed-out list where it is
+  addKept('p', null, work('later'), { at: at(5) }, s)
+  adoptKept('p', 'u1', { ...s, setItem: () => { throw new Error('full') } })
+  assert.deepEqual(texts(s, null), ['later'])
+})
+
+// Why: the sign-out question names how many designs the sign-out deletes, over every problem, and the sign-out then deletes them
+test('the count for sign-out covers every problem of this account, and the sign-out removes them', () => {
+  const s = storage()
+  addKept('p', 'u1', work('a'), { at: at(1) }, s)
+  addKept('p', 'u1', work('b'), { at: at(2) }, s)
+  addKept('q', 'u1', work('c'), {}, s)
+  addKept('p', 'u2', work('d'), {}, s)
+  addKept('p', null, work('e'), {}, s)
+  assert.equal(countKept('u1', s), 3)
+  assert.equal(countKept('u1', null), 0)
   purgeUserRecords('u1', s)
-  assert.deepEqual([readSnapshot('p', 'u1', s), Boolean(readSnapshot('p', null, s))], [null, true])
-  assert.equal(writeSnapshot('p', 'u1', design, { setItem: () => { throw new Error('full') } }), false)
-  assert.equal(writeSnapshot('p', 'u1', design, null), false)
+  assert.deepEqual([countKept('u1', s), texts(s, 'u2'), texts(s, null)], [0, ['d'], ['e']])
 })
