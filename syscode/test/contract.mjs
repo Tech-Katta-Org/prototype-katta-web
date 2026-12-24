@@ -90,4 +90,14 @@ export function contract(name, api, setup) {
     assert.equal(progress.problems['paste-bin'].status, answer.submission.passed ? 'solved' : 'attempted')
     assert.equal((await api.getActivity({ tz: 'UTC' })).totals.submissions, 1)
   })
+
+  // Why: the profile lists every note and submission with one call
+  test(`${name}: all notes and submissions come in one answer, by slug`, async () => {
+    setup()
+    assert.deepEqual(await api.listRecords(), { notes: {}, submissions: [] })
+    await api.saveNote('paste-bin', 'n')
+    await api.submitHld('paste-bin', { parts: [{ id: 'n1', kind: 'client', caller: 'app' }], arrows: [] })
+    const { notes, submissions } = await api.listRecords()
+    assert.deepEqual([notes, submissions.length, submissions[0].slug], [{ 'paste-bin': 'n' }, 1, 'paste-bin'])
+  })
 }

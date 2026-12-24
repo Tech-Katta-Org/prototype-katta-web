@@ -44,3 +44,24 @@ export function write(key, value) {
     return false
   }
 }
+
+// Why: notes, submissions and drawings have one key per problem, so finding them means listing the keys
+export function keys() {
+  try {
+    return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+      .filter((key) => key.startsWith(PREFIX))
+      .map((key) => key.slice(PREFIX.length))
+  } catch {
+    return []
+  }
+}
+
+// Why the boolean: loading a file must know that the old data really went
+export function remove(key) {
+  try {
+    localStorage.removeItem(PREFIX + key)
+    return true
+  } catch {
+    return false
+  }
+}

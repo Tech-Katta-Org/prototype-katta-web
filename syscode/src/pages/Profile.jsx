@@ -1,7 +1,236 @@
-// Why a placeholder: the menu already leads here
-export const Profile = () => (
-  <>
-    <h1>Profile</h1>
-    <p>Coming soon: what you solved, your year of practice, Revise later, notes and submissions.</p>
-  </>
-)
+import { useEffect, useMemo, useState } from 'react'
+import * as backend from '../backend/index.js'
+import { localDate } from '../dates.js'
+import { Link } from '../Link.jsx'
+import { PATH } from '../plan/plan.js'
+import { Backup } from '../profile/Backup.jsx'
+import { profileStats } from '../profile/stats.js'
+import { YearMap } from '../profile/YearMap.jsx'
+import '../profile/profile.css'
+import { Row, SHORT } from '../problems/Row.jsx'
+import { statusOf, useStore } from '../progress.js'
+import { href, onMove, replaceSearch } from '../router.js'
+import { Icon } from '../shell/icons.jsx'
+import { Tabs } from '../Tabs.jsx'
+import { useLoad } from '../useLoad.js'
+import { LoadError, Skeleton } from '../Waiting.jsx'
+
+// Why these ids: the user menu links to them
+const TABS = [
+  ['recent', 'Recent', 'Nothing solved yet.'],
+  ['later', 'Revise later', 'Bookmark a problem to see it here.'],
+  ['notes', 'Notes', 'Notes you write on a problem appear here.'],
+  ['subs', 'Submissions', 'No submissions yet.'],
+]
+// an address typed by hand falls back to the first tab
+const tabIn = (search) => {
+  const asked = new URLSearchParams(search).get('tab')
+  return TABS.some(([id]) => id === asked) ? asked : 'recent'
+}
+
+// Why the year only when it is not this one: short dates read faster
+const when = (at) => {
+  const date = new Date(at)
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year })
+}
+
+// Why one arc of three parts: each part's length is its share of the problems, its fill the share solved
+function Arc({ levels, total }) {
+  let from = 0
+  return (
+    <svg className="arc" viewBox="0 0 120 120" aria-hidden="true">
+      {levels.map(([level, done, all]) => {
+        const length = (all / total) * 75 - 1.5
+        const offset = -from
+        from += length + 1.5
+        const part = (name, size) => size > 0 && <circle className={name} cx="60" cy="60" r="52" pathLength="100" strokeDasharray={`${size} 100`} strokeDashoffset={offset} />
+        return (
+          <g key={level}>
+            {part(`${level} track`, length)}
+            {part(level, (length * done) / all)}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+// Why a row of its own: a submission has a verdict, in a word and a mark so that it is not colour alone
+function Submission({ problem, row }) {
+  return (
+    <li>
+      <Link className="row" to={`/problems/${problem.slug}`}>
+        <span className={row.passed ? 'st ok' : 'st hard'}>
+          <Icon name={row.passed ? 'check' : 'x'} />
+        </span>
+        <span className="title">
+          {problem.number}. {problem.title}
+        </span>
+        <span className={row.passed ? 'verdict easy' : 'verdict hard'}>{row.title}</span>
+        <time dateTime={row.createdAt}>{when(row.createdAt)}</time>
+      </Link>
+    </li>
+  )
+}
+
+// Why one page for progress and the four personal lists: none of them then needs a page of its own
+export function Profile() {
+  const { status, error, code, problems, progress, activity, marks, streak } = useStore()
+  // Why keyed on progress: it changes whenever the store reloads (another tab, a loaded file)
+  const records = useLoad(backend.listRecords, progress)
+  const [tab, setTab] = useState(() => tabIn(location.search))
+  // the user menu moves between tabs while the page is open
+  useEffect(() => onMove(() => setTab(tabIn(location.search))), [])
+  const choose = (id) => {
+    setTab(id)
+    replaceSearch(`${href('/profile')}?tab=${id}`)
+  }
+
+  const stats = useMemo(() => profileStats(problems, progress, activity), [problems, progress, activity])
+  // looked up once, so no row searches the whole list
+  const bySlug = useMemo(() => new Map(problems.map((p) => [p.slug, p])), [problems])
+
+  if (status === 'error') return <LoadError error={error} code={code} />
+  if (records.status === 'error') return <LoadError {...records} />
+  if (status === 'loading') return <Skeleton rows={8} />
+
+  const ready = records.status === 'ready'
+  const { notes = {}, submissions = [] } = records.data ?? {}
+  const noted = problems.filter((p) => notes[p.slug]?.trim())
+  const later = problems.filter((p) => marks.has(p.slug))
+  // Why notes and bookmarks count too: someone who has them is not a newcomer, and must be able to find them
+  const fresh = ready && !stats.solved.length && !stats.attempting && !later.length && !noted.length && !submissions.length
+  const first = problems.find((p) => p.number === PATH[0])
+
+  // Why the same Row as the list: status, bookmark and link behave the same everywhere
+  const row = (p, tail) => <Row key={p.slug} problem={p} status={statusOf(p.slug, progress)} marked={marks.has(p.slug)} tail={tail} />
+  const lists = {
+    recent: stats.recent.map((p) => row(p, when(progress.hldPassed[p.slug]))),
+    later: later.map((p) => row(p)),
+    notes: noted.map((p) => row(p, notes[p.slug].trim().split('\n')[0])),
+    // a submission for a problem that is no longer listed has nowhere to lead
+    subs: submissions.flatMap((s) => (bySlug.has(s.slug) ? [<Submission key={`${s.slug}-${s.id}`} problem={bySlug.get(s.slug)} row={s} />] : [])),
+  }
+  const earned = stats.badges.filter((b) => b.earned).length
+
+  return (
+    <div className="profile">
+      <div className="who">
+        {/* Why "You": there is no sign-in yet, and no invented person */}
+        <div className="id">
+          <span className="face">
+            <Icon name="person" />
+          </span>
+          <h1>You</h1>
+        </div>
+        <dl className="facts">
+          {[
+            ['flame', 'Current streak', `${streak} ${streak === 1 ? 'day' : 'days'}`],
+            ['up', 'Longest streak', `${stats.maxStreak} ${stats.maxStreak === 1 ? 'day' : 'days'}`],
+            ['check', 'Solved', stats.solved.length],
+            ['mark', 'Revise later', later.length],
+          ].map(([icon, name, value]) => (
+            <div key={name}>
+              <dt>
+                <Icon name={icon} />
+                {name}
+              </dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {stats.topics.length > 0 && (
+          <section>
+            <h2>Solved by topic</h2>
+            <ul className="topiccounts">
+              {stats.topics.map(([topic, n]) => (
+                <li key={topic} className="chip">
+                  {topic}
+                  <em>×{n}</em>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <Backup />
+      </div>
+      <div className="pmain">
+        {!ready && <Skeleton rows={8} />}
+        {fresh && (
+          <section className="card newcomer">
+            <h2>Nothing here yet</h2>
+            <p>After your first Submit this page shows your solved count by difficulty, badges, a year map of your activity, and your recent, saved and noted problems.</p>
+            {first && (
+              <Link className="btn primary" to={`/problems/${first.slug}`}>
+                <Icon name="play" />
+                Start with problem {first.number}
+              </Link>
+            )}
+          </section>
+        )}
+        {ready && !fresh && (
+          <>
+            <div className="pair">
+              <section className="card solved" aria-label="Solved">
+                <div className="gauge">
+                  <Arc levels={stats.levels} total={problems.length} />
+                  <p>
+                    <b>{stats.solved.length}</b>/{problems.length}
+                    <span>Solved</span>
+                  </p>
+                  <small>{stats.attempting} attempting</small>
+                </div>
+                <dl>
+                  {stats.levels.map(([level, done, all]) => (
+                    <div key={level}>
+                      <dt className={level}>{SHORT[level]}</dt>
+                      <dd>
+                        {done}/{all}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+              <section className="card badges">
+                <h2>
+                  Badges <b>{earned}</b>
+                </h2>
+                <ul>
+                  {stats.badges.map((b) => (
+                    <li key={b.id} className={b.earned ? 'got' : undefined}>
+                      <Icon name={b.earned ? 'check' : 'clock'} />
+                      <b>{b.name}</b>
+                      <span>{b.rule}</span>
+                      <em>{b.earned ? 'Earned' : `${b.left} to go`}</em>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+            {activity && (
+              <section className="card">
+                <div className="yearhead">
+                  <h2>
+                    <b>{activity.totals.submissions}</b> {activity.totals.submissions === 1 ? 'submission' : 'submissions'} in the past year
+                  </h2>
+                  <p>
+                    Active days: <b>{activity.totals.activeDays}</b>
+                  </p>
+                </div>
+                {/* Why keyed by the last day: after midnight the map starts again on the new today */}
+                <YearMap key={localDate()} activity={activity} />
+              </section>
+            )}
+            <section className="card listcard">
+              <Tabs label="Your lists" panel="profile-pane" value={tab} onChange={choose} tabs={TABS.map(([id, text]) => ({ id, text, count: lists[id].length }))} />
+              <div id="profile-pane" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+                <ul className={`rows ${tab}`}>{lists[tab].length ? lists[tab] : <li className="empty">{TABS.find(([id]) => id === tab)[2]}</li>}</ul>
+              </div>
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

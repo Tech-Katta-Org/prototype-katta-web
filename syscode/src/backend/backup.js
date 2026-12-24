@@ -1,0 +1,59 @@
+// Why this file: a downloaded progress file is as untrusted as storage, so the rules for what may be in it are kept in one pure place
+import { BackendError } from './error.js'
+
+// Why a format number: a file from a later site may mean something else, and guessing could destroy data
+export const FORMAT = 1
+// Why a limit: browsers keep about 5 MB per site, so anything far bigger is not ours and must not freeze the page
+export const MAX_FILE = 10_000_000
+
+// Why checked entry by entry: storage and files are untrusted
+export const isTime = (at) => typeof at === 'string' && !Number.isNaN(Date.parse(at))
+export const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+// Why this shape: the list needs every one of these to draw a submission without failing
+export const isSubmission = (s) => isObject(s) && typeof s.id === 'string' && isTime(s.createdAt) && typeof s.title === 'string' && typeof s.passed === 'boolean' && Number.isInteger(s.ok) && Number.isInteger(s.ran)
+export const isEvent = (e) => isObject(e) && isTime(e.at)
+export const isDesign = (d) => isObject(d) && Number.isInteger(d.version) && d.version > 0
+// Why slugs only: these become storage keys, so a file must not be able to write any other key
+const isSlug = (slug) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+const bySlug = (value, valid) => isObject(value) && Object.entries(value).every(([slug, item]) => isSlug(slug) && valid(item))
+
+// Why one refusal shape: the page shows the sentence as it is
+const refuse = (error) => {
+  throw new BackendError({ status: 400, error })
+}
+const DAMAGED = 'This file is damaged, so nothing was loaded.'
+
+// Why all or nothing: loading half a file would replace good data with a part of it
+export function parseBackup(text) {
+  if (typeof text !== 'string' || text.length > MAX_FILE) refuse('This file is too large to be a syscode progress file.')
+  let file
+  try {
+    file = JSON.parse(text)
+  } catch {
+    refuse('This is not a syscode progress file.')
+  }
+  if (!isObject(file) || file.app !== 'syscode' || !Number.isInteger(file.format) || file.format < 1) refuse('This is not a syscode progress file.')
+  if (file.format > FORMAT) refuse('This file comes from a newer version of syscode. Reload the page and try again.')
+  const good =
+    bySlug(file.solved, isTime) &&
+    bySlug(file.tried, isTime) &&
+    Array.isArray(file.activity) && file.activity.every(isEvent) &&
+    Array.isArray(file.marks) && file.marks.every((slug) => typeof slug === 'string' && isSlug(slug)) &&
+    bySlug(file.notes, (note) => typeof note === 'string') &&
+    bySlug(file.submissions, (rows) => Array.isArray(rows) && rows.every(isSubmission)) &&
+    bySlug(file.designs, (d) => isDesign(d) && (d.doc === null || isObject(d.doc)))
+  if (!good) refuse(DAMAGED)
+  return file
+}
+
+// Why the same counts for the file and the browser: the visitor compares them before replacing
+export function summaryOf({ solved, tried, marks, notes, submissions, designs }) {
+  return {
+    solved: Object.keys(solved).length,
+    attempted: Object.keys(tried).filter((slug) => !(slug in solved)).length,
+    marks: new Set(marks).size,
+    notes: Object.values(notes).filter((note) => note.trim()).length,
+    submissions: Object.values(submissions).reduce((sum, rows) => sum + rows.length, 0),
+    drawings: Object.keys(designs).length,
+  }
+}
