@@ -9,7 +9,7 @@ import { LoadError, Skeleton } from '../Waiting.jsx'
 
 // Why a modal dialog: the browser traps focus and closes on Escape, and the drawing stays in sight behind it
 export function Drawer({ slug, onClose }) {
-  const { status, error, problems, progress } = useStore()
+  const { status, error, code, problems, progress } = useStore()
   const [q, setQ] = useState('')
   const [shown, setShown] = useState('')
   const dialog = useRef(null)
@@ -47,7 +47,7 @@ export function Drawer({ slug, onClose }) {
         </label>
         <Tabs label="Status" tabs={tabs} value={shown} onChange={setShown} panel="dpane" />
         <div ref={pane} id="dpane" role="tabpanel" aria-label="Problems">
-          {status === 'error' && <LoadError error={error} />}
+          {status === 'error' && <LoadError error={error} code={code} />}
           {status === 'loading' && <Skeleton rows={8} />}
           <ul>
             {rows.map((p) => (

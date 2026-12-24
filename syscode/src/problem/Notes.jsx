@@ -36,6 +36,18 @@ function Editor({ slug, saved }) {
       flush()
     }
   }, [])
+  // Why: the same note may be edited in another tab, and typing here must not bring its old text back; words still being typed here win
+  useEffect(
+    () =>
+      backend.subscribe(() =>
+        backend.getNote(slug).then(
+          (latest) => waiting.current === null && setText(latest),
+          // the box keeps what it shows; the next save reports a real problem
+          () => {},
+        ),
+      ),
+    [slug],
+  )
   const type = (value) => {
     setText(value)
     setSaid('')
@@ -55,6 +67,6 @@ function Editor({ slug, saved }) {
 
 export function Notes({ slug }) {
   const load = useLoad(() => backend.getNote(slug), slug)
-  if (load.status === 'error') return <LoadError error={load.error} retry={load.retry} />
+  if (load.status === 'error') return <LoadError error={load.error} code={load.code} retry={load.retry} />
   return load.status === 'ready' ? <Editor slug={slug} saved={load.data} /> : <p className="quiet">Loading your note.</p>
 }

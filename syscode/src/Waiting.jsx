@@ -10,11 +10,12 @@ export const Skeleton = ({ rows }) => (
 )
 
 // Why: a failed load must say what happened and offer a way on
-export const LoadError = ({ error, retry = store.load }) => (
+// Why a reload for code 0: after a deploy the old files are gone, and asking for them again can never work
+export const LoadError = ({ error, code, retry = store.load }) => (
   <div className="failed" role="alert">
     <p>{error}</p>
-    <button type="button" className="btn" onClick={retry}>
-      Try again
+    <button type="button" className="btn" onClick={code === 0 ? () => location.reload() : retry}>
+      {code === 0 ? 'Reload' : 'Try again'}
     </button>
   </div>
 )

@@ -72,7 +72,7 @@ export function LeftPanel({ load, full, onFull }) {
       {TABS.map(({ id }) => (
         // kept mounted once opened, so a half-typed note survives a look at the description
         <div key={id} role="tabpanel" id={`pane-${id}`} aria-labelledby={`tab-${id}`} className="scroll" hidden={id !== tab} tabIndex={0}>
-          {load.status === 'error' ? <LoadError error={load.error} retry={load.retry} /> : !problem ? <Waiting /> : opened[id] && panes[id]}
+          {load.status === 'error' ? <LoadError error={load.error} code={load.code} retry={load.retry} /> : !problem ? <Waiting /> : opened[id] && panes[id]}
         </div>
       ))}
     </Panel>

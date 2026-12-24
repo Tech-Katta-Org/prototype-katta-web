@@ -33,7 +33,7 @@ test('local: reading a note writes nothing, a blocked save is reported, submissi
   const storage = fresh()
   await local.getNote('paste-bin')
   assert.equal(storage.getItem('syscode.v1.notes.paste-bin'), null)
-  const one = (id, createdAt) => ({ id, createdAt, title: 't', passed: 1, ran: 2 })
+  const one = (id, createdAt) => ({ id, createdAt, title: 't', passed: false, ok: 1, ran: 2 })
   fresh({ 'syscode.v1.subs.a': JSON.stringify([one('old', '2026-12-01T10:00:00.000Z'), null, one('new', '2026-12-02T10:00:00.000Z')]) })
   assert.deepEqual((await local.listSubmissions('a')).map((s) => s.id), ['new', 'old'])
   useStorage(() => { throw new Error('blocked') })

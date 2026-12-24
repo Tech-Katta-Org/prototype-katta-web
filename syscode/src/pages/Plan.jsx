@@ -8,7 +8,7 @@ import { LoadError, Skeleton } from '../Waiting.jsx'
 
 // Why: the same rows in a fixed order, so there is nothing new to learn
 export function Plan() {
-  const { status, error, problems, progress, marks } = useStore()
+  const { status, error, code, problems, progress, marks } = useStore()
   // looked up once, so no row searches the whole list
   const byNumber = useMemo(() => new Map(problems.map((p) => [p.number, p])), [problems])
   const ready = status === 'ready'
@@ -28,7 +28,7 @@ export function Plan() {
           </Link>
         )}
       </header>
-      {status === 'error' && <LoadError error={error} />}
+      {status === 'error' && <LoadError error={error} code={code} />}
       {status === 'loading' && <Skeleton rows={PATH.length} />}
       {ready && (
         <>
