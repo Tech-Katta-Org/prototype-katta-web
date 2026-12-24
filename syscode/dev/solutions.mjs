@@ -39,6 +39,15 @@ async function read(apiDir, base) {
   }
 }
 
+// a file named in a text, such as `link_server.py`
+const FILE = /`([\w-]+)\.(?:py|sql|cql|yaml)`/g
+
+// Why: the texts are shared with renovate, which shows the code; here a reader sees only parts. So a part's file is called by the part's name,
+// and a sentence about a helper file that is no part (it only says where the code lies) is left out.
+export function withoutFiles(texts, partIds) {
+  return texts.filter((text) => [...text.matchAll(FILE)].every(([, name]) => partIds.has(name))).map((text) => text.replace(FILE, '`$1`'))
+}
+
 // Why all or nothing: a listed problem without a solution, or one the canvas cannot hold, must stop the build and not ship an empty tab
 export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'content/problems2'), out = SOLUTIONS, index = `${out}.js` }) {
   const missing = slugs.filter((slug) => !existsSync(join(base, slug, 'lld/solution.yaml')))
@@ -49,7 +58,11 @@ export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'conte
   const solutions = await read(apiDir, base)
   mkdirSync(out, { recursive: true })
   for (const slug of slugs) {
-    const { title, summary, how, why, tradeoffs, canvas } = solutions.get(slug)
+    const { title, canvas, ...texts } = solutions.get(slug)
+    const ids = new Set(canvas.parts.map((part) => part.id))
+    const [how, why, tradeoffs] = [texts.how, texts.why, texts.tradeoffs].map((list) => withoutFiles(list, ids))
+    const [summary] = withoutFiles([texts.summary], ids)
+    if (!summary || !how.length || !why.length || !tradeoffs.length) throw new Error(`${slug}: a text of the solution speaks only of code files`)
     let doc
     try {
       // Why no files: syscode has no code screen, so only the drawing is converted and shipped

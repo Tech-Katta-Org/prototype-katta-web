@@ -9,7 +9,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { findApi } from '../dev/data.mjs'
-import { buildSolutions } from '../dev/solutions.mjs'
+import { buildSolutions, withoutFiles } from '../dev/solutions.mjs'
 import { getSolution } from '../src/backend/local.js'
 import { PROBLEMS } from '../src/data/problems.js'
 import { SOLUTIONS } from '../src/data/solutions.js'
@@ -34,6 +34,13 @@ test('every listed problem has a solution with all its fields, and nothing more'
     for (const row of sizes) assert.ok(row.what && row.size, slug)
     assert.ok(doc.edges.length, slug)
   }
+})
+
+// Why: syscode shows no code, so a file name would point at something the reader cannot open
+test('the texts name parts and no code files', () => {
+  const texts = ['An open goes to `link_server.py`.', '`links.py` holds the queries.', 'No file here.']
+  assert.deepEqual(withoutFiles(texts, new Set(['link_server'])), ['An open goes to `link_server`.', 'No file here.'])
+  for (const slug of slugs) assert.doesNotMatch(module(slug), /`[\w-]+\.(py|sql|cql|yaml)`/, slug)
 })
 
 // Why: a slug from the address bar must not reach anything but a solution
