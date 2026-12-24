@@ -9,11 +9,15 @@ import { buildAll } from './data.mjs'
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 // Why these headers: the site must stay out of search engines until it is launched, and hashed files are cached for an hour, not a year:
-// a hashed file that is missing after a rollback is answered with index.html, and that wrong answer must not stay in a browser for long
+// a hashed file that is missing after a rollback is answered with index.html, and that wrong answer must not stay in a browser for long.
+// Pyodide's files keep their names across versions, so the same hour also bounds how long an old Python can be used
 const HEADERS = `/*
   X-Robots-Tag: noindex
 
 ${BASE}assets/*
+  Cache-Control: public, max-age=3600
+
+${BASE}pyodide/*
   Cache-Control: public, max-age=3600
 `
 

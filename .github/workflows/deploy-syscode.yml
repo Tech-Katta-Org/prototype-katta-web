@@ -7,7 +7,7 @@ on:
   push:
     branches: [claude/basic-frontend]
     # syscode itself, the renovate files it imports (a change there changes this build) and .api-ref (the judge will be bundled from that commit)
-    paths: ['syscode/**', '.api-ref', 'frontend/src/canvas/**', 'frontend/src/judge2/hld/**', 'frontend/src/problem/caps.js', 'frontend/src/judge2/sizes.js', 'frontend/src/scale.js', 'frontend/dev/judge-bundle.mjs', 'frontend/src/solution/**', 'frontend/src/judge2/lld/**', 'frontend/src/problem/files.js', 'frontend/src/problem/kit.js', 'frontend/src/problem/solution.js', '.github/workflows/deploy-syscode.yml']
+    paths: ['syscode/**', '.api-ref', 'frontend/src/canvas/**', 'frontend/src/judge2/hld/**', 'frontend/src/problem/caps.js', 'frontend/src/judge2/sizes.js', 'frontend/src/scale.js', 'frontend/dev/judge-bundle.mjs', 'frontend/src/solution/**', 'frontend/src/judge2/lld/**', 'frontend/src/pyodideLoad.js', 'frontend/package.json', 'frontend/src/problem/files.js', 'frontend/src/problem/kit.js', 'frontend/src/problem/solution.js', '.github/workflows/deploy-syscode.yml']
   workflow_dispatch:
 
 # One deploy at a time and never cancel a running one: a half-done upload could leave old and new files mixed.
