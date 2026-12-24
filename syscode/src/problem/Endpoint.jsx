@@ -1,5 +1,5 @@
 import { Rich } from './Rich.jsx'
-import { count } from './statement.js'
+import { count, fieldNote } from './statement.js'
 
 // Why a list and not a table: the statement panel is narrow
 function Fields({ rows }) {
@@ -11,7 +11,7 @@ function Fields({ rows }) {
           <em>{[r.type, r.where !== 'body' && r.where, r.optional && 'optional'].filter(Boolean).join(', ')}</em>
           {(r.description || r.limits.length > 0) && (
             <span>
-              <Rich text={[r.description, r.limits.join(', ')].filter(Boolean).join('. ')} />
+              <Rich text={fieldNote(r)} />
             </span>
           )}
         </li>

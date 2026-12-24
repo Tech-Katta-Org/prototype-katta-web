@@ -3,6 +3,7 @@ import { account } from '../account.js'
 import { useSession } from '../account/session.js'
 import * as backend from '../backend/index.js'
 import { store } from '../progress.js'
+import { ownWork, shownKinds } from './kept.js'
 import { saveFile } from './saveFile.js'
 
 // Why these words: the same counts for the file and for this browser, side by side
@@ -20,13 +21,13 @@ const KINDS = [
 // Why five lines each: the reader must see at a glance what the server holds and what only this browser holds
 const SIGNED_IN = [
   ['In your account', 'your name, email, picture link and accepted Terms.'],
-  ['In your account', 'your drawings, code and notes.'],
+  ['In your account', `${ownWork()}.`],
   ['In your account', 'your bookmarks, submissions, solved marks and activity.'],
   ['Only in this browser', 'lesson progress, theme and panel sizes.'],
   ['Only in this browser', 'work not yet saved to your account, and work made without signing in.'],
 ]
 const SIGNED_OUT = [
-  ['Only in this browser', 'your drawings, code and notes.'],
+  ['Only in this browser', `${ownWork()}.`],
   ['Only in this browser', 'your bookmarks, submissions, solved marks and activity.'],
   ['Only in this browser', 'lesson progress, theme and panel sizes.'],
   ['In an account', 'nothing, because you are not signed in.'],
@@ -159,7 +160,7 @@ function BrowserData() {
               </tr>
             </thead>
             <tbody>
-              {KINDS.map(([key, name]) => (
+              {shownKinds(KINDS, pending).map(([key, name]) => (
                 <tr key={key}>
                   <th scope="row">{name}</th>
                   <td>{pending.current[key]}</td>

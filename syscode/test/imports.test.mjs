@@ -97,7 +97,8 @@ test('only src/backend touches storage or the network', () => {
   const files = readdirSync(src, { recursive: true }).filter((file) => /\.(js|jsx)$/.test(file) && !file.startsWith('data'))
   // comments may name what the code must not call
   const code = (file) => readFileSync(join(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1')
-  const uses = files.filter((file) => !file.startsWith('backend') && /\blocalStorage\b|\bfetch\s*\(/.test(code(file)))
+  // fresh.js asks for the site's own index.html to see a new release: no reader's data goes through it
+  const uses = files.filter((file) => !file.startsWith('backend') && file !== 'fresh.js' && /\blocalStorage\b|\bfetch\s*\(/.test(code(file)))
   assert.deepEqual(uses, [])
   const importers = files.filter((file) => /from '[./]*(backend\/)?store\.js'/.test(code(file))).sort()
   // auth.js keeps the one "signed in before" flag

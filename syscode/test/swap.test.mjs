@@ -240,7 +240,8 @@ test('the 2D drawings of a solution draw services with their short names and the
   const { renderToStaticMarkup } = await import('react-dom/server')
   const doc = { v: 1, groups: [], edges: [], nodes: [{ id: 'a', component: 'aws.kinesis-data-streams', pos: [0, 0, 0] }, { id: 'b', component: 'aws.s3', pos: [10, 0, 0], label: 'Files' }] }
   const html = renderToStaticMarkup(createElement(SolutionFlat, { doc }))
-  assert.match(html, />Kinesis Data Streams</)
+  // a long name is on two lines, so the words are read without the tags between them
+  assert.match(html.replace(/<\/text><text[^>]*>/g, ' '), />Kinesis Data Streams</)
   assert.match(html, />Files</)
   const plain = renderToStaticMarkup(createElement(SolutionFlat, { doc: { ...doc, nodes: doc.nodes.map((n) => ({ ...n, component: catalog.blockOf(n.component), label: n.label ?? shortName(catalog.byId.get(n.component)) })) } }))
   assert.equal(html, plain)

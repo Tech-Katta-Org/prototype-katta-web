@@ -40,37 +40,56 @@ function Streak() {
   )
 }
 
+// Why the first stop of every page: the bar and the filters are dozens of Tab presses. It only moves the focus, so the address and history stay
+function SkipLink({ page }) {
+  const list = page === 'problems'
+  const skip = (event) => {
+    event.preventDefault()
+    // the first row, or the page itself while there are no rows
+    const to = (list && document.querySelector('main .rows a.row')) || document.querySelector('main')
+    to.focus()
+  }
+  return (
+    <a className="skip" href="#content" onClick={skip}>
+      {list ? 'Skip to problems' : 'Skip to content'}
+    </a>
+  )
+}
+
 // Why: every page shares one bar, so the visitor always has the same way around
 export function TopBar({ page, slug }) {
   // a phone's line has no room for the sun or moon, so it moves into the avatar's menu
   const phone = useMedia(PHONE)
   return (
-    <header className="top">
-      <div className="inner">
-        <Link className="brand" to="/">
-          <Mark />
-          <span>syscode</span>
-        </Link>
-        <nav aria-label="Main">
-          {PLACES.map(([to, label, pages]) => (
-            <Link key={to} to={to} aria-current={pages.includes(page) ? 'page' : undefined}>
-              {label}
-            </Link>
-          ))}
-          {/* shown where the bar has room for all four; else the menu after them is (style.css decides) */}
-          {TRACKS.map((track) => (
-            <Link key={track.slug} className="learnwide" to={`/learn/${track.slug}`} aria-current={page === 'learn' && slug === track.slug ? 'page' : undefined}>
-              {track.title}
-            </Link>
-          ))}
-          <LearnMenu page={page} slug={slug} />
-        </nav>
-        <div className="grow" />
-        <Streak />
-        {!phone && <LookButton />}
-        {account && <account.SignInButton />}
-        <UserMenu look={phone} />
-      </div>
-    </header>
+    <>
+      <SkipLink page={page} />
+      <header className="top">
+        <div className="inner">
+          <Link className="brand" to="/">
+            <Mark />
+            <span>syscode</span>
+          </Link>
+          <nav aria-label="Main">
+            {PLACES.map(([to, label, pages]) => (
+              <Link key={to} to={to} aria-current={pages.includes(page) ? 'page' : undefined}>
+                {label}
+              </Link>
+            ))}
+            {/* shown where the bar has room for all four; else the menu after them is (style.css decides) */}
+            {TRACKS.map((track) => (
+              <Link key={track.slug} className="learnwide" to={`/learn/${track.slug}`} aria-current={page === 'learn' && slug === track.slug ? 'page' : undefined}>
+                {track.title}
+              </Link>
+            ))}
+            <LearnMenu page={page} slug={slug} />
+          </nav>
+          <div className="grow" />
+          <Streak />
+          {!phone && <LookButton />}
+          {account && <account.SignInButton />}
+          <UserMenu look={phone} />
+        </div>
+      </header>
+    </>
   )
 }

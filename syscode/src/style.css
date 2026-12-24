@@ -1533,3 +1533,25 @@ p.warn {
     padding-block: 12px;
   }
 }
+
+/* why off screen and not hidden: the keyboard must be able to reach it, and only then is it shown */
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 40;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  transform: translateY(calc(-100% - 16px));
+}
+.skip:focus {
+  transform: none;
+}
+/* why: a row focused by the skip link must not lie under the sticky bar */
+.rows a.row {
+  scroll-margin-top: 64px;
+}

@@ -39,8 +39,10 @@ const forView = (doc, [across, down, turned]) => {
 }
 
 // Why words too: the 3D picture says nothing to a screen reader
-const calls = ({ nodes, edges }) => {
-  const names = new Map(nodes.map((n) => [n.id, n.label]))
+const calls = (doc, callers) => {
+  const say = describer(doc, { catalog, callers })
+  const names = new Map(doc.nodes.map((n) => [n.id, say(n).title]))
+  const { edges } = doc
   return edges.map((e) => `${names.get(e.from)} calls ${names.get(e.to)}`).join(', ')
 }
 
@@ -97,8 +99,8 @@ function Stage({ doc, callers }) {
   const zoom = (factor) => scene.current && zoomBy(scene.current, factor)
   return (
     <>
-      {state === 'flat' && <SolutionFlat doc={forView(doc, LAYOUT[shape === 'wide' ? 'wide' : 'lines'])} />}
-      <div className="solhost" ref={host} hidden={state === 'flat'} tabIndex={state === 'live' ? 0 : -1} role="img" aria-label={`Drawing of the solution. Arrow keys turn it, plus and minus zoom, 0 fits it. ${calls(doc)}.`} />
+      {state === 'flat' && <SolutionFlat doc={forView(doc, LAYOUT[shape === 'wide' ? 'wide' : 'lines'])} callers={callers} />}
+      <div className="solhost" ref={host} hidden={state === 'flat'} tabIndex={state === 'live' ? 0 : -1} role="img" aria-label={`Drawing of the solution. Arrow keys turn it, plus and minus zoom, 0 fits it. ${calls(doc, callers)}.`} />
       {/* why data-over: the names are placed clear of these buttons */}
       {state === 'live' && (
         <div className="soltools" data-over="">
