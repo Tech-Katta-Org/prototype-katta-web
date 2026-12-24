@@ -117,9 +117,10 @@ test('one-address: the old arrow left beside the new ones is told', () => {
 
 // Why both values: opening a track must be this one flag
 test('the gate follows the track’s open flag', (t) => {
-  assert.ok(TRACKS.every((track) => track.open === false), 'no track is open yet')
+  assert.deepEqual(TRACKS.filter((track) => track.open).map((track) => track.slug), [TRACK], 'only the track with articles is open')
   const track = trackOf(TRACK)
-  t.after(() => (track.open = false))
+  t.after(() => (track.open = true))
+  track.open = false
   assert.deepEqual([showsLessons(track, false), showsLessons(track, true), trackQuery(track), cardWords(track)], [false, true, '?draft=1', 'Coming soon'])
   track.open = true
   assert.deepEqual([showsLessons(track, false), showsLessons(track, true), trackQuery(track), cardWords(track)], [true, true, '', 'Start learning'])
