@@ -82,3 +82,33 @@
   .rows.subs .row { grid-template-columns: 20px minmax(0, 1fr) auto }
   .rows.subs time { display: none }
 }
+
+/* why: touch sizes and the narrow page; from 1024 up nothing changes */
+@media (max-width: 1023px) {
+  /* why: where an arrival by ?tab= stops, just under the 48 high bar */
+  .listcard { scroll-margin-top: 56px }
+  .listcard [role=tab] { min-width: var(--ctl); height: var(--ctl) }
+  /* why: the same gap as between the rows of chips */
+  .who section > .btn { margin-top: 8px }
+  /* why: these chips only tell, so they keep their size */
+  .page .topiccounts li { min-width: 0; height: auto; border-radius: var(--r) }
+  /* why: a line of its own, so a tapped day does not move the legend */
+  .legend .picked { flex-basis: 100%; margin-left: 0 }
+  /* why: a long verdict wraps and stays whole beside the title */
+  .page .rows.subs .verdict { max-width: 112px; line-height: 18px; text-align: right; white-space: normal }
+}
+
+/* why: a short head, so progress is on the first screen. 860 is NARROW in useMedia.js; change both together */
+@media (max-width: 860px) {
+  .face { width: 56px; height: 56px }
+  .face .ic { width: 28px; height: 28px }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px }
+  .facts div { flex-direction: column }
+  /* why: the cards inside the column are boxes already and need no line above */
+  .who > .pmain { padding-top: 0; border-top: 0 }
+}
+
+/* why: a tablet has room for the arc and the badges side by side */
+@media (min-width: 641px) and (max-width: 860px) {
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

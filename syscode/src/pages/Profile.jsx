@@ -10,10 +10,11 @@ import { YearMap } from '../profile/YearMap.jsx'
 import '../profile/profile.css'
 import { Row, SHORT } from '../problems/Row.jsx'
 import { statusOf, useStore } from '../progress.js'
-import { href, onMove, replaceSearch } from '../router.js'
+import { href, isPlaced, markPlaced, onMove, replaceSearch } from '../router.js'
 import { Icon } from '../shell/icons.jsx'
 import { Tabs } from '../Tabs.jsx'
 import { useLoad } from '../useLoad.js'
+import { NARROW, useMedia } from '../useMedia.js'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 
 // Why these ids: the user menu links to them
@@ -24,6 +25,7 @@ const TABS = [
   ['subs', 'Submissions', 'No submissions yet.'],
 ]
 // an address typed by hand falls back to the first tab
+const asksTab = (search) => new URLSearchParams(search).has('tab')
 const tabIn = (search) => {
   const asked = new URLSearchParams(search).get('tab')
   return TABS.some(([id]) => id === asked) ? asked : 'recent'
@@ -88,23 +90,70 @@ export function Profile() {
   if (records.status === 'ready') last.current = records.data
   const [tab, setTab] = useState(() => tabIn(location.search))
   const [allTopics, setAllTopics] = useState(false)
+  const narrow = useMedia(NARROW)
+  // Why a count and not a yes: each arrival asks for the lists once more, and 0 means nothing is owed
+  const [seek, setSeek] = useState(() => (asksTab(location.search) && !isPlaced() ? 1 : 0))
+  const card = useRef(null)
   // the user menu moves between tabs while the page is open
-  useEffect(() => onMove(() => setTab(tabIn(location.search))), [])
+  useEffect(
+    () =>
+      onMove((event) => {
+        setTab(tabIn(location.search))
+        // Why not on Back: the browser puts the reader where they were
+        if (event.type !== 'popstate' && asksTab(location.search)) setSeek((n) => n + 1)
+      }),
+    [],
+  )
   const choose = (id) => {
     setTab(id)
     replaceSearch(`${href('/profile')}?tab=${id}`)
+    // a tab chosen here is no arrival, so Back must not scroll to it
+    markPlaced()
   }
 
   const stats = useMemo(() => profileStats(problems, progress, activity), [problems, progress, activity])
   // looked up once, so no row searches the whole list
   const bySlug = useMemo(() => new Map(problems.map((p) => [p.slug, p])), [problems])
 
+  const ready = last.current !== null
+
+  // Why scrolled by script: on a narrow screen the lists asked for by the address are far down the page
+  useEffect(() => {
+    if (!seek) return
+    // Why given up on a touch or a wheel: a reader who moves first must not be pulled away
+    const drop = () => {
+      setSeek(0)
+      markPlaced()
+    }
+    addEventListener('touchstart', drop, { passive: true })
+    addEventListener('wheel', drop, { passive: true })
+    const frame = requestAnimationFrame(() => {
+      if (!card.current) return
+      if (narrow) card.current.scrollIntoView({ block: 'start' })
+      drop()
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      removeEventListener('touchstart', drop)
+      removeEventListener('wheel', drop)
+    }
+  }, [seek, ready, status, narrow])
+
+  // Why by hand: scrollIntoView would move the page too, and only the tab line should move
+  useEffect(() => {
+    const at = card.current?.querySelector('[aria-selected=true]')
+    if (!at) return
+    const line = at.parentElement
+    const inner = at.getBoundingClientRect()
+    const outer = line.getBoundingClientRect()
+    line.scrollLeft += Math.min(0, inner.left - outer.left) || Math.max(0, inner.right - outer.right)
+  }, [tab, ready, status])
+
   if (status === 'error') return <LoadError error={error} code={code} />
   // a failed refresh keeps what is already on screen
   if (records.status === 'error' && !last.current) return <LoadError {...records} />
   if (status === 'loading') return <Skeleton rows={8} />
 
-  const ready = last.current !== null
   const { notes = {}, submissions = [] } = last.current ?? {}
   const noted = problems.filter((p) => notes[p.slug]?.trim())
   const later = problems.filter((p) => marks.has(p.slug))
@@ -123,52 +172,8 @@ export function Profile() {
   }
   const earned = stats.badges.filter((b) => b.earned).length
 
-  return (
-    <div className="profile">
-      <div className="who">
-        {/* Why "You" when signed out: no invented person */}
-        <div className="id">
-          <span className="face">
-            <Icon name="person" />
-          </span>
-          <h1>{account?.user?.name || 'You'}</h1>
-        </div>
-        <dl className="facts">
-          {[
-            ['flame', 'Current streak', `${streak} ${streak === 1 ? 'day' : 'days'}`],
-            ['up', 'Longest streak', `${stats.maxStreak} ${stats.maxStreak === 1 ? 'day' : 'days'}`],
-            ['check', 'Solved', stats.solved.length],
-            ['mark', 'Revise later', later.length],
-          ].map(([icon, name, value]) => (
-            <div key={name}>
-              <dt>
-                <Icon name={icon} />
-                {name}
-              </dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        {stats.topics.length > 0 && (
-          <section>
-            <h2>Solved by topic</h2>
-            <ul className="topiccounts">
-              {(allTopics ? stats.topics : stats.topics.slice(0, FEW)).map(([topic, n]) => (
-                <li key={topic} className="chip">
-                  {topic}
-                  <em>×{n}</em>
-                </li>
-              ))}
-            </ul>
-            {stats.topics.length > FEW && (
-              <button type="button" className="btn" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
-                {allTopics ? 'Show fewer' : `Show all ${stats.topics.length}`}
-              </button>
-            )}
-          </section>
-        )}
-        <Backup />
-      </div>
+  // Why placed by script and not by CSS order: what is read and tabbed must be in the order that is seen
+  const main = (
       <div className="pmain">
         {!ready && <Skeleton rows={8} />}
         {fresh && (
@@ -236,7 +241,7 @@ export function Profile() {
                 <YearMap key={localDate()} activity={activity} />
               </section>
             )}
-            <section className="card listcard">
+            <section className="card listcard" ref={card}>
               <Tabs label="Your lists" panel="profile-pane" value={tab} onChange={choose} tabs={TABS.map(([id, text]) => ({ id, text, count: lists[id].length }))} />
               <div id="profile-pane" role="tabpanel" aria-labelledby={`tab-${tab}`}>
                 <ul className={`rows ${tab}`}>{lists[tab].length ? lists[tab] : <li className="empty">{TABS.find(([id]) => id === tab)[2]}</li>}</ul>
@@ -245,6 +250,57 @@ export function Profile() {
           </>
         )}
       </div>
+  )
+
+  return (
+    <div className="profile">
+      <div className="who">
+        {/* Why "You" when signed out: no invented person */}
+        <div className="id">
+          <span className="face">
+            <Icon name="person" />
+          </span>
+          <h1>{account?.user?.name || 'You'}</h1>
+        </div>
+        <dl className="facts">
+          {[
+            ['flame', 'Current streak', `${streak} ${streak === 1 ? 'day' : 'days'}`],
+            ['up', 'Longest streak', `${stats.maxStreak} ${stats.maxStreak === 1 ? 'day' : 'days'}`],
+            ['check', 'Solved', stats.solved.length],
+            ['mark', 'Revise later', later.length],
+          ].map(([icon, name, value]) => (
+            <div key={name}>
+              <dt>
+                <Icon name={icon} />
+                {name}
+              </dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {/* Why inside this column when narrow: the topics and the data stay mounted, so an open dialog survives a resize */}
+        {narrow && main}
+        {stats.topics.length > 0 && (
+          <section>
+            <h2>Solved by topic</h2>
+            <ul className="topiccounts">
+              {(allTopics ? stats.topics : stats.topics.slice(0, FEW)).map(([topic, n]) => (
+                <li key={topic} className="chip">
+                  {topic}
+                  <em>×{n}</em>
+                </li>
+              ))}
+            </ul>
+            {stats.topics.length > FEW && (
+              <button type="button" className="btn" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
+                {allTopics ? 'Show fewer' : `Show all ${stats.topics.length}`}
+              </button>
+            )}
+          </section>
+        )}
+        <Backup />
+      </div>
+      {!narrow && main}
     </div>
   )
 }

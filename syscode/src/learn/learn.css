@@ -195,7 +195,16 @@ span.lbicon { opacity: .35 }
   .lbvideo, .lblist span { display: none }
   .lbmid { gap: 0 }
   .lblist { padding: 0 10px }
+  /* why: the black button beside it goes to the same lesson, and the bar has no room for both */
+  .lblist + .lbicon { display: none }
+  /* why above the bar: inside it, the message would push the buttons over each other */
+  .lbnote:not(:empty) { position: absolute; right: 8px; bottom: calc(100% + 8px); padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
   .lbpop { left: 0; transform: none }
+}
+
+/* why: "All lessons" is the longest word of the bar's button, and the arrow is what can go */
+@media (max-width: 400px) {
+  .lbend .btn .ic { display: none }
 }
 
 /* why: on a phone the settings card lies over the foot of the board, not over its right two thirds */
@@ -204,14 +213,30 @@ span.lbicon { opacity: .35 }
   .lboard .settings { top: auto; bottom: 8px; left: 8px; width: auto; max-height: 55% }
 }
 
-/* why: a finger needs 44 px */
-@media (pointer: coarse) {
+/* why: a finger needs 44 px; under 1024 also with a mouse, as on every other page */
+@media (pointer: coarse), (max-width: 1023px) {
   .lesson .btn, .track .btn, .lesson .choice { min-height: 44px }
   .lboard .tools button, .lstage .soltools button { min-height: 44px; min-width: 44px }
   .lboard .settings button, .lboard .settings select { min-height: 44px }
   .lboard .settings .stepper button { min-width: 44px }
-  .lbar .lbicon, .lbar .lblist, .lbar .btn { min-height: 44px }
+  .lbar .lbicon, .lbar .lblist, .lbar .btn, .lbar .lbtrack, .lbar .lbvideo { min-width: 44px; min-height: 44px }
+  .lbar .lbtrack { align-content: center }
+  .ltoc summary { margin: -12px -16px; padding: 12px 16px }
+  .ltoc .lparts { margin-top: 20px }
   .litem, .lhome, .lparts a { min-height: 44px; align-content: center; align-items: center }
   .lmap summary { padding-block: 12px }
-  .lesson .lend a, .lesson .crumb a { display: inline-block; padding-block: 10px }
+  .lesson .lend a, .lesson .asources a { display: inline-block; padding-block: 12px }
+  /* why flex: the arrow stays level with the words in the taller target */
+  .lesson .crumb a { display: inline-flex; align-items: center; min-height: 44px }
+  .lused a { min-height: 44px }
+}
+
+/* why: the bar's buttons stay above an iPhone's home line */
+@media (max-width: 1023px) {
+  .lbar { height: calc(57px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom) }
+}
+
+/* why: between the two bars of a phone held sideways a whole drawing must fit, or it is never seen in one piece */
+@media (max-width: 1023px) and (max-height: 500px) {
+  .lfig { height: clamp(200px, calc(100dvh - 129px), 300px) }
 }
