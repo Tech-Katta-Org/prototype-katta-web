@@ -1,5 +1,7 @@
 // Why this file: what a reader does after "Copy to canvas" in LLD: the drawing makes its files, the shown code is pasted into them, and Run must accept it.
 // Only the built data is used. Shared by several test files, because Node runs files side by side.
+// Why: copy.js reads renovate's canvas by its short name, which only the site's bundler knows otherwise
+import './alias.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
