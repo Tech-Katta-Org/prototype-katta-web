@@ -36,6 +36,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
     workspace,
     catalog,
     callers: words.callers,
+    maxParts: problem.description.caps?.parts,
     save: (canvas, version) => backend.saveCanvas(problem.slug, canvas, version),
     keep: (canvas, version) => backend.keepUnsaved?.(problem.slug, canvas, version),
     discard: () => backend.dropUnsaved?.(problem.slug),
@@ -103,6 +104,8 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
   const hint = hintOf(state, words)
   // a refusal or a half-made arrow is more urgent than the line about the copy
   const copied = state.copied && !state.note && !state.connecting
+  const drew = !state.note && !state.connecting && state.drew
+  const said = copied ? 'The solution is on your canvas.' : drew
 
   // Why the focus moves: the button leaves with its line, and the keyboard goes on at the drawing
   const undoCopy = () => {
@@ -192,10 +195,10 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
           ) : (
             <Flat editor={editor} state={state} words={words} fit={fit} surface={surface} />
           )}
-          <p className={copied ? 'hint acts' : 'hint'} role="status" hidden={!hint && !copied}>
-            {copied ? (
+          <p className={said ? 'hint acts' : 'hint'} role="status" hidden={!hint && !said}>
+            {said ? (
               <>
-                The solution is on your canvas.
+                {said}
                 <button type="button" className="tbtn" onClick={undoCopy}>
                   Undo
                 </button>

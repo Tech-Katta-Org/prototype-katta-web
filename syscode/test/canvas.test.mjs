@@ -81,3 +81,25 @@ test('a label uses the word of the setting', async () => {
   const node = { id: 'n1', component: 'event-stream', pos: [0, 0, 0] }
   assert.equal(describer({ v: 1, nodes: [node], groups: [], edges: [] }, { catalog })(node).sizes, '6 partitions')
 })
+
+// Why: "App server" twice on one drawing gives a result nothing to point with
+test('two parts with one name are numbered, also in a service’s short name', async () => {
+  const { describer } = await import('../src/canvas/describe.js')
+  const nodes = ['server', 'server', 'sql-database'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i * 10, 0, 0] }))
+  const describe = describer({ v: 1, nodes, groups: [], edges: [] }, { catalog })
+  assert.deepEqual(nodes.map((n) => describe(n).title), ['App server 1', 'App server 2', 'SQL database'])
+  const service = catalog.components.find((c) => c.provider === 'aws')
+  const pair = [1, 2].map((i) => ({ id: `n${i}`, component: service.id, pos: [i * 10, 0, 0] }))
+  const short = describer({ v: 1, nodes: pair, groups: [], edges: [] }, { catalog })
+  assert.ok(short(pair[0]).short.endsWith(' 1') && short(pair[1]).short.endsWith(' 2'))
+})
+
+// Why: the reader never sees an id or a five-figure percentage
+test('a judge text speaks in names, also of a part deleted since', async () => {
+  const { sayer } = await import('../src/problem/say.js')
+  const sent = JSON.stringify({ parts: [{ id: 'n4', name: 'App server 1' }, { id: 'n5', name: 'Cache' }, { id: 'store', name: 'SQL database' }], arrows: [] })
+  const { say, nameOf } = sayer(sent, [{ id: 'mobile_app', name: 'Mobile app' }, { id: 'user', name: 'Visitor' }])
+  assert.equal(say('n4 is 2200 % busy. Losing all of n5 at 100,000 %.'), 'App server 1 is over 999 % busy. Losing all of Cache at over 999 %.')
+  assert.equal(say('mobile_app tells the user to store it, 999 % busy, not n41.'), 'Mobile app tells the user to store it, 999 % busy, not n41.')
+  assert.deepEqual([nameOf('n5'), nameOf('n9')], ['Cache', 'n9'])
+})
