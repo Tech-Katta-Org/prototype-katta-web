@@ -1,6 +1,8 @@
 // Why this file: without WebGL the reader still gets the solution's own drawing, as lines
 import { NODE_H, NODE_W, arrowHead, edgeLine } from '@renovate/canvas/geometry.js'
+import { catalog } from '../canvas/catalog.js'
 import { Chip } from '../canvas/Chip.jsx'
+import { shortName } from '../canvas/names.js'
 import { kindOf } from '../scene/kinds.js'
 
 // room round the outermost boxes, in drawing units
@@ -36,15 +38,20 @@ export function SolutionFlat({ doc }) {
           </g>
         )
       })}
-      {doc.nodes.map(({ id, component, pos: [x, , z], label }) => (
-        <g key={id}>
-          <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
-          <Chip x={x - NODE_W / 2 + 0.2} y={z - NODE_H / 2 + 0.2} colour={kindOf(component).colour} />
-          <text className="name" x={x} y={z + 0.3} {...(label.length > FITS ? { textLength: NODE_W - 0.6, lengthAdjust: 'spacingAndGlyphs' } : {})}>
-            {label}
-          </text>
-        </g>
-      ))}
+      {doc.nodes.map(({ id, component, pos: [x, , z], label }) => {
+        // a service looks like the plain part it fills, and goes by its short name when the drawing gives it none
+        const block = catalog.blockOf(component)
+        const name = label || shortName(catalog.byId.get(component))
+        return (
+          <g key={id}>
+            <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
+            <Chip x={x - NODE_W / 2 + 0.2} y={z - NODE_H / 2 + 0.2} colour={kindOf(block, catalog.byId.get(block).category).colour} />
+            <text className="name" x={x} y={z + 0.3} {...(name.length > FITS ? { textLength: NODE_W - 0.6, lengthAdjust: 'spacingAndGlyphs' } : {})}>
+              {name}
+            </text>
+          </g>
+        )
+      })}
     </svg>
   )
 }

@@ -3,10 +3,11 @@ import { capFor, limitsFor, sizeCapFor } from '@renovate/problem/caps.js'
 import { CODE_BLOCKS, SIZE_PROPS, defaultServes } from '@renovate/judge2/hld/design.js'
 import { unitLine } from '@renovate/judge2/hld/unitText.js'
 import { Icon } from '../shell/icons.jsx'
-import { duplicate, remove, reverse, setCaller, setServes, setSize } from './actions.js'
+import { duplicate, remove, reverse, setCaller, setServes, setService, setSize } from './actions.js'
 import { catalog } from './catalog.js'
 import { describer, sizeName } from './describe.js'
 import { useDetails } from './details.js'
+import { ServiceChoice, ServiceFacts } from './Service.jsx'
 import { STATELESS, copyToZone, nameZone, setZone, sizeZone } from './zones.js'
 
 // Why both: most sizes are a press or two away, but some problems need well over a hundred copies
@@ -62,9 +63,8 @@ export function servesOf(doc, node, endpoints) {
 function PartCard({ editor, doc, node, words, problem }) {
   const part = catalog.byId.get(node.component)
   const block = catalog.blockOf(node.component)
-  // a service's words arrive when its card first opens
-  const details = useDetails(Boolean(part?.provider))
-  const about = part?.provider ? details?.[part.id] : part
+  // a service's words arrive when its card first opens; its id, not a yes, so that picking another service tries a failed load again
+  const details = useDetails(part?.provider ? part.id : '')
   const { callers, endpoints } = words
   const fields = sizeFields(node, problem.caps)
   const rate = unitLine(block, problem.unitRates?.[block])
@@ -73,11 +73,12 @@ function PartCard({ editor, doc, node, words, problem }) {
   const serves = choose ? servesOf(doc, node, endpoints) : []
   return (
     <>
-      <p className="muted small">{about?.summary}</p>
-      {about?.docs && (
-        <a className="link small" href={about.docs} target="_blank" rel="noreferrer">
-          Documentation
-        </a>
+      <ServiceChoice part={part} block={block} onChange={(component) => setService(editor, node.id, component)} />
+      {part?.provider ? (
+        // keyed so that the limits of the next service start closed
+        <ServiceFacts key={part.id} part={part} about={details?.[part.id]} plain={catalog.byId.get(block).title} />
+      ) : (
+        <p className="muted small">{part?.summary}</p>
       )}
       {fields.map(({ def, label, value, min, max, hint }) => (
         <div key={def.key}>
