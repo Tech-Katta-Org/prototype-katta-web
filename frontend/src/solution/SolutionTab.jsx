@@ -1,5 +1,5 @@
-// SolutionTab: the left panel's Solution tab: one reference design of the problem, read only. It opens covered, so nobody sees an answer by switching tabs;
-// the solution's own chunk is downloaded on "Show solution". It never touches the reader's canvas, files or undo history: the drawing here has its own copy.
+// SolutionTab: the left panel's Solution tab: one reference design of the problem, shown read only. It opens covered, so nobody sees an answer by switching tabs;
+// the solution's own chunk is downloaded on "Show solution". It never touches the reader's canvas, files or undo history itself (the drawing here has its own copy): "Use this solution" asks the page to.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '../shell/icons.jsx'
 import { CanvasEditor } from '../problem/CanvasEditor.jsx'
@@ -94,10 +94,13 @@ const Files = ({ files, parts }) => {
 
 const List = ({ as: Tag = 'ul', items }) => <Tag>{items.map((t, i) => <li key={i}><Text>{t}</Text></li>)}</Tag>
 
-// The solution once shown. `headingRef` lets the tab move the focus here after "Show solution".
-export const SolutionView = ({ solution, catalog, headingRef }) => (
+// The solution once shown. `headingRef` lets the tab move the focus here after "Show solution"; `onUse(solution)` is the page's replacement of the reader's design.
+export const SolutionView = ({ solution, catalog, headingRef, onUse }) => (
   <div className="solution" data-testid="solution">
-    <h2 ref={headingRef} tabIndex={-1}><Text>{solution.title}</Text></h2>
+    <div className="solution-head">
+      <h2 ref={headingRef} tabIndex={-1}><Text>{solution.title}</Text></h2>
+      {onUse && <button type="button" className="btn sm" onClick={() => onUse(solution)}>Use this solution</button>}
+    </div>
     <p><Text>{solution.summary}</Text></p>
     <Drawing canvas={solution.canvas} catalog={catalog} />
     <h3>Sizes</h3>
@@ -118,8 +121,18 @@ export const SolutionView = ({ solution, catalog, headingRef }) => (
   </div>
 )
 
-// `load` imports this problem's solution chunk; the page lists the tab only for a problem that has one, and keys this by slug
-export const SolutionTab = ({ slug, load, catalog }) => {
+// What the last press did, and the way back. Why apart from the solution and above the cover: the way back must be there after a reload, without showing the answer again
+const Kept = ({ used, kept, problem, onRestore }) => (
+  <div className="solution-kept" role="status">
+    {problem && <p className="error">{problem}</p>}
+    {(used || kept) && <p>The solution is on your canvas. Submit for HLD, then go for LLD.</p>}
+    {kept && <button type="button" className="btn sm" onClick={onRestore}>Bring my design back</button>}
+  </div>
+)
+
+// `load` imports this problem's solution chunk; the page lists the tab only for a problem that has one, and keys this by slug. The rest is the page's, which owns the
+// reader's design: `onUse` (absent until the workspace is open), `kept` whether a copy of their own design is held, `used` after a press, `problem` why nothing changed
+export const SolutionTab = ({ slug, load, catalog, onUse, onRestore, kept = false, used = false, problem = '' }) => {
   const [open, setOpen] = useState(() => shown.has(slug))
   const [data, setData] = useState({ solution: null, failed: null })
   const heading = useRef(null)
@@ -152,23 +165,31 @@ export const SolutionTab = ({ slug, load, catalog }) => {
     wantFocus.current = true
     setOpen(true)
   }
-  if (!open) {
-    return (
-      <div className="solution-cover" data-testid="solution-cover">
-        <h2>Reference solution</h2>
-        <p className="muted">Other designs pass too: the judge checks the requirements, not this answer.</p>
-        <button type="button" className="btn primary" onClick={show}>Show solution</button>
-      </div>
-    )
+  const body = () => {
+    if (!open) {
+      return (
+        <div className="solution-cover" data-testid="solution-cover">
+          <h2>Reference solution</h2>
+          <p className="muted">Other designs pass too: the judge checks the requirements, not this answer.</p>
+          <button type="button" className="btn primary" onClick={show}>Show solution</button>
+        </div>
+      )
+    }
+    if (data.failed) {
+      return (
+        <ErrorBox error={data.failed} onRetry={fetchIt}>
+          {/* a button and no automatic reload: the reader is still working on this page */}
+          {outdated && <button type="button" className="btn sm" onClick={() => window.location.reload()}>Reload the page</button>}
+        </ErrorBox>
+      )
+    }
+    if (!data.solution) return <Loading what="Opening the solution" />
+    return <SolutionView solution={data.solution} catalog={catalog} headingRef={heading} onUse={onUse} />
   }
-  if (data.failed) {
-    return (
-      <ErrorBox error={data.failed} onRetry={fetchIt}>
-        {/* a button and no automatic reload: the reader is still working on this page */}
-        {outdated && <button type="button" className="btn sm" onClick={() => window.location.reload()}>Reload the page</button>}
-      </ErrorBox>
-    )
-  }
-  if (!data.solution) return <Loading what="Opening the solution" />
-  return <SolutionView solution={data.solution} catalog={catalog} headingRef={heading} />
+  return (
+    <>
+      <Kept used={used} kept={kept} problem={problem} onRestore={onRestore} />
+      {body()}
+    </>
+  )
 }

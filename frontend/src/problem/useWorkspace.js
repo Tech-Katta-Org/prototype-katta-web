@@ -9,6 +9,7 @@ import { releaseGuard } from '../release.js'
 import { emptyDoc, fingerprint, normalise, saveableBytes, toSaveable, LIMITS } from '../canvas/doc.js'
 import { emptyFiles, filesFingerprint, forSave, checkFiles, normaliseFiles } from './files.js'
 import { applyCanvasEdit } from './canvasEdit.js'
+import { adoptSnapshot } from './solution.js'
 import { clearLocal, markSaved, mergeDrafts, readLocal, remainingDraft, usableRecord, writeLocal } from './local.js'
 
 // slug -> the flush of the page just left (see cleanup); a page for the same slug waits for it before reading storage
@@ -73,6 +74,8 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       ctx.edited = merged.edited
       ctx.versions = merged.versions
       ctx.bases = merged.bases
+      // Why here: only the sign-in that takes the signed-out draft takes the design kept beside it
+      if (userId && (merged.took.canvas || merged.took.files)) adoptSnapshot(slug, userId)
       // the honest mark is the account's own: a signed-out draft never has it (the solution needs sign-in) and it is not laid over by one
       // Why still carried with no reader: earlier visits stored it (the old Copy to Canvas), and a save must not drop it
       ctx.fromSolution = Boolean(account && account.fromSolution)

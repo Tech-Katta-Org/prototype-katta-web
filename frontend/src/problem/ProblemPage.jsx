@@ -4,7 +4,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { STATUS_TEXT } from '../autosave.js'
-import { keepIds } from '../canvas/doc.js'
+import { keepIds, normalise, toSaveable } from '../canvas/doc.js'
 import * as hist from '../canvas/history.js'
 import { selectionExists } from '../canvas/scene3d.js'
 import { useAuth } from '../auth.jsx'
@@ -15,16 +15,17 @@ import { useProgress } from '../progress.jsx'
 import { DifficultyChip, ErrorBox, HldMark, LldMark, Loading, Tick, TopicChips } from '../ui.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { CanvasTab } from './CanvasTab.jsx'
-import { filesDiffer } from './files.js'
+import { filesDiffer, normaliseFiles } from './files.js'
 import { Divider } from './Divider.jsx'
 import { Drawer } from './Drawer.jsx'
+import { Modal } from './Modal.jsx'
 import { Panel } from './Panel.jsx'
 import { badgeOf, hldDone } from './submit.js'
 import { TopBar } from './TopBar.jsx'
 import { canDragH, canDragV, tracks } from './layout.js'
 import { kitDoc, roleTitles, runReady, shouldSeed, startOverNote } from './kit.js'
 import { useSettings } from './useSettings.js'
-import { clearSnapshot } from './solution.js'
+import { clearSnapshot, readSnapshot, writeSnapshot } from './solution.js'
 import { useLayout } from './useLayout.js'
 import { useWorkspace } from './useWorkspace.js'
 import { HldDescription } from '../judge2/hld/HldDescription.jsx'
@@ -39,6 +40,7 @@ import { askGate, designNote, drawingHash, readPassed, rememberPassed } from '..
 import { codeIds, displayName } from '../judge2/lld/paths.js'
 import { solvedTime } from '../judge2/lld/submit.js'
 import { SolutionTab } from '../solution/SolutionTab.jsx'
+import { fromSolution, nothingToLose } from '../solution/use.js'
 import solutions from '../solution/vendor/index.js'
 
 // The LLD code screen, fetched the first time "Go for LLD" opens it, so the problem page does not pay for it (21-JUDGE-REWRITE.md section 12)
@@ -212,7 +214,7 @@ const Fold = ({ title, children }) => (
 
 // Result is where Submit shows its progress and verdict (FRONTEND.md 7.3); Submissions lists the past ones of both judges (7.4).
 // Why the Solution tab is back: each problem now has one reference design of the new judges (content/problems2/*/lld/solution.yaml), checked by their
-// calibration. It is shown only for a problem that has one, and nothing copies it to the reader's canvas.
+// calibration. It is shown only for a problem that has one, and only "Use this solution" there copies it to the reader's canvas, after keeping their own design.
 const LEFT_TABS = [
   { id: 'description', label: 'Description' },
   { id: 'answer', label: 'Answer' },
@@ -220,6 +222,14 @@ const LEFT_TABS = [
   { id: 'solution', label: 'Solution' },
   { id: 'submissions', label: 'Submissions' },
 ]
+// Why fixed words here: each says what is lost before it is lost. `again`: their own design is already kept, so only changes to the solution go
+const QUESTIONS = {
+  use: { title: 'Use this solution?', body: 'It replaces your drawing and your code. Your own design is kept in this browser, and "Bring my design back" on this tab returns it.', yes: 'Use this solution' },
+  again: { title: 'Use this solution again?', body: 'Changes you made to the solution are lost. Your own design is still kept, and "Bring my design back" on this tab returns it.', yes: 'Use this solution' },
+  restore: { title: 'Bring your design back?', body: 'It replaces the solution and any changes you made to it.', yes: 'Bring my design back' },
+}
+const NOT_KEPT = 'Your design could not be kept in this browser, so nothing was changed. Free some storage or allow it, then try again.'
+
 const CONSOLE_TABS = [
   { id: 'testcase', label: 'Testcase' },
   { id: 'result', label: 'Test Result' },
@@ -458,8 +468,10 @@ const ProblemBody = ({ slug, data, catalog }) => {
           seedMode.current = 'off'
           return
         }
-        // a snapshot an earlier visit kept (the old Copy to Canvas) is a copy of the reader's design, so Start over clears it too
-        if (userId) clearSnapshot(slug, userId)
+        // a snapshot kept by "Use this solution" (or the old Copy to Canvas) is a copy of the reader's design, so Start over clears it too
+        clearSnapshot(slug, userId)
+        // a new object even when nothing was said, so the tab reads again that nothing is kept
+        setOutcome({ here })
         setStartNote(startOverNote(kit.nodes.length > 0))
       })
     }
@@ -468,6 +480,60 @@ const ProblemBody = ({ slug, data, catalog }) => {
   useEffect(() => {
     if (startNote && ws.canvas.nodes.length > kit.nodes.length) setStartNote('')
   }, [ws.canvas.nodes.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // ---- "Use this solution" and "Bring my design back" (solution/use.js): the page owns the replacement, as it owns the history and the seeding ----
+  // `ask` is the open question; `outcome` what the last press did, for this problem and account only
+  const [ask, setAsk] = useState(null)
+  const [outcome, setOutcome] = useState(null)
+  const here = `${userId}:${slug}`
+  const last = outcome?.here === here ? outcome : null
+  // Why read again after each press and each load: a press writes or removes it, and a sign-in moves it (useWorkspace)
+  const kept = useMemo(() => Boolean(readSnapshot(slug, userId)), [slug, userId, ws.phase, outcome])
+  useEffect(() => {
+    setAsk(null)
+    setOutcome(null)
+  }, [slug, userId])
+  // Canvas and files change together and autosave saves them. Why the history starts empty, as after Start over: Ctrl+Z must never bring a canvas back without its files
+  const replaceWorkspace = ({ canvas, files }) => {
+    history.current = hist.emptyHistory()
+    seedMode.current = 'off'
+    ws.setCanvas(canvas)
+    ws.setFiles(files)
+    setSelection(null)
+    setStartNote('')
+    // the views fit the new drawing, which has no camera of its own
+    setSeedFit((n) => n + 1)
+  }
+  const putSolution = (next) => {
+    replaceWorkspace(next)
+    setOutcome({ here, used: true })
+  }
+  const pressUse = (solution) => {
+    let next
+    try {
+      next = fromSolution(solution, catalog)
+    } catch (err) {
+      console.error(err)
+      return setOutcome({ here, problem: 'This solution cannot be put on the canvas. Nothing was changed. Reload the page and try again.' })
+    }
+    if (readSnapshot(slug, userId)) return setAsk({ kind: 'again', next })
+    if (nothingToLose({ canvas: ws.canvas, files: ws.files }, kit, next, catalog)) return putSolution(next)
+    return setAsk({ kind: 'use', next })
+  }
+  const restorePress = () => setAsk({ kind: 'restore' })
+  const confirmAsk = () => {
+    const { kind, next } = ask
+    setAsk(null)
+    if (kind === 'restore') {
+      const mine = readSnapshot(slug, userId)
+      if (!mine) return setOutcome({ here })
+      replaceWorkspace({ canvas: normalise(mine.canvas), files: normaliseFiles(mine.files) })
+      clearSnapshot(slug, userId)
+      return setOutcome({ here })
+    }
+    // The reader's own is kept first. Why checked again: an earlier snapshot is their design and is never overwritten while the solution is in use
+    if (!readSnapshot(slug, userId) && !writeSnapshot(slug, userId, { canvas: toSaveable(ws.canvas, catalog), files: ws.files })) return setOutcome({ here, problem: NOT_KEPT })
+    return putSolution(next)
+  }
   const closeDrawer = useCallback(() => setDrawer(false), [])
 
   // Narrow screens stack the panels and ignore folding and full size (FRONTEND.md 4.1), so those values are only read on the side-by-side layout.
@@ -548,7 +614,7 @@ const ProblemBody = ({ slug, data, catalog }) => {
       {/* mounted while hidden, so switching tabs does not rebuild the drawing; keyed so another problem starts covered */}
       {loadSolution && (
         <div className="pane scroll" role="tabpanel" id="pane-problem-solution" aria-labelledby="tab-problem-solution" hidden={shownTab !== 'solution'}>
-          <SolutionTab key={slug} slug={slug} load={loadSolution} catalog={catalog} />
+          <SolutionTab key={slug} slug={slug} load={loadSolution} catalog={catalog} onUse={ws.phase === 'ready' ? pressUse : undefined} onRestore={restorePress} kept={kept && ws.phase === 'ready'} used={Boolean(last?.used)} problem={last?.problem} />
         </div>
       )}
       <div className="pane scroll" role="tabpanel" id="pane-problem-submissions" aria-labelledby="tab-problem-submissions" hidden={shownTab !== 'submissions'}>
@@ -665,6 +731,16 @@ const ProblemBody = ({ slug, data, catalog }) => {
         </Suspense>
       )}
 
+      {ask && (
+        <Modal title={QUESTIONS[ask.kind].title} onClose={() => setAsk(null)}>
+          <p>{QUESTIONS[ask.kind].body}</p>
+          <div className="modal-actions">
+            {/* the safe choice has the focus, so Enter changes nothing */}
+            <button type="button" className="btn" data-autofocus onClick={() => setAsk(null)}>Cancel</button>
+            <button type="button" className="btn primary" onClick={confirmAsk}>{QUESTIONS[ask.kind].yes}</button>
+          </div>
+        </Modal>
+      )}
       {drawer && <Drawer current={slug} onClose={closeDrawer} />}
       {ws.conflict && <ConflictDialog conflict={ws.conflict} localFiles={ws.files} onChoose={(choice) => {
         history.current = hist.emptyHistory()
