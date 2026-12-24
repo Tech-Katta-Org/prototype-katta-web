@@ -74,4 +74,20 @@ export function contract(name, api, setup) {
     await assert.rejects(api.saveCanvas('paste-bin', doc, 0), (error) => error instanceof BackendError && error.status === 409 && error.body.version === 1 && Array.isArray(error.body.doc.nodes))
     assert.equal((await api.saveCanvas('paste-bin', doc, 1)).version, 2)
   })
+
+  test(`${name}: a Submit answers like the API, is listed, and counts for progress and activity`, async () => {
+    setup()
+    const design = { parts: [{ id: 'n1', kind: 'client', caller: 'app' }], arrows: [] }
+    const answer = await api.submitHld('paste-bin', design)
+    assert.deepEqual(Object.keys(answer).sort(), ['hldDone', 'result', 'submission'])
+    assert.deepEqual(Object.keys(answer.submission).sort(), ['createdAt', 'drawingHash', 'id', 'passed', 'testsVersion', 'verdict'])
+    assert.ok(isTime(answer.submission.createdAt) && typeof answer.result.verdictTitle === 'string' && Array.isArray(answer.result.tests))
+    assert.equal(answer.hldDone, answer.submission.passed)
+    const [row] = await api.listSubmissions('paste-bin')
+    assert.deepEqual(Object.keys(row).sort(), ['createdAt', 'failed', 'id', 'ok', 'passed', 'ran', 'title', 'verdict'])
+    assert.equal(row.id, answer.submission.id)
+    const progress = await api.getProgress()
+    assert.equal(progress.problems['paste-bin'].status, answer.submission.passed ? 'solved' : 'attempted')
+    assert.equal((await api.getActivity({ tz: 'UTC' })).totals.submissions, 1)
+  })
 }

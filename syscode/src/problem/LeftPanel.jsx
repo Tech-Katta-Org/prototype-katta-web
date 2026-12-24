@@ -36,7 +36,7 @@ function Later({ slug }) {
 }
 
 // Why one panel for the four tabs: what the reader reads and writes about the problem stays beside the drawing
-export function LeftPanel({ load, full, onFull }) {
+export function LeftPanel({ load, submits, full, onFull }) {
   const [tab, setTab] = useState('desc')
   // a tab that loads its own data does so when first opened
   const [opened, setOpened] = useState({ desc: true })
@@ -48,7 +48,7 @@ export function LeftPanel({ load, full, onFull }) {
   const panes = problem && {
     desc: <Description problem={problem} />,
     sol: <p className="quiet">There are no solutions for this problem yet.</p>,
-    subs: <Submissions slug={problem.slug} />,
+    subs: <Submissions slug={problem.slug} submits={submits} />,
     notes: <Notes slug={problem.slug} />,
   }
   return (

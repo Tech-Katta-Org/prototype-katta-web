@@ -10,6 +10,8 @@ export default defineConfig({
   // the site is served under prototype.katta.cc/p/syscode/, so assets and the router share this one value
   base: BASE,
   plugins: [react()],
+  // Why ES: the worker then fetches only the opened problem's texts, not all 69 in one file
+  worker: { format: 'es' },
   // the only door into renovate's code (31-SYSCODE-PLAN.md section 6); test/imports.test.mjs limits what goes through it
   resolve: { alias: { '@renovate': path('../frontend/src') } },
   // the manifest lets the budget test find exactly the JavaScript of the first view

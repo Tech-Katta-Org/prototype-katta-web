@@ -3,8 +3,8 @@ import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
 
 // Why a word with every row: a result must not rely on colour alone
-export function Submissions({ slug }) {
-  const load = useLoad(() => backend.listSubmissions(slug), slug)
+export function Submissions({ slug, submits }) {
+  const load = useLoad(() => backend.listSubmissions(slug), `${slug}:${submits}`)
   if (load.status === 'error') return <LoadError error={load.error} code={load.code} retry={load.retry} />
   if (load.status !== 'ready') return <p className="quiet">Loading your submissions.</p>
   if (!load.data.length) return <p className="quiet">No submissions yet. When you submit a design, it is listed here.</p>
@@ -14,7 +14,7 @@ export function Submissions({ slug }) {
         <li key={s.id}>
           <b className={s.passed ? 'easy' : 'hard'}>{s.title}</b>
           <span>
-            {s.ok} of {s.ran} checks
+            {s.ok} of {s.ran} tests
           </span>
           <time dateTime={s.createdAt}>{new Date(s.createdAt).toLocaleString()}</time>
         </li>

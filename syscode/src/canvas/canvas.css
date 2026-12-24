@@ -19,6 +19,9 @@
 .flat .node rect { fill: var(--pill-bg); stroke: var(--node-line); stroke-width: 0.1 }
 .flat .node.on rect, .flat .node:focus-visible rect { stroke: var(--s-sel); stroke-width: 0.28 }
 .flat .node:focus-visible { outline: none }
+/* why: a part the result names stands out in the colour of a failure, never red */
+.flat .node.bad rect { stroke: var(--s-fail); stroke-width: 0.3; stroke-dasharray: 0.6 0.3 }
+.flat .node text.flag { font-weight: 700; fill: var(--fail) }
 .flat .node text { font-size: 0.72px; font-weight: 600; fill: var(--pill-ink); text-anchor: middle }
 .flat .node text.sub { font-size: 0.55px; font-weight: 400; fill: var(--pill-muted) }
 

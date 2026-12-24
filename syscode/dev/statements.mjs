@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { registerHooks } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { PUBLIC_FILES } from './judge.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // renovate's own reader of problem.yaml, so both sites describe a problem the same way
@@ -12,7 +13,7 @@ export const STATEMENTS = join(root, 'src/data/statements')
 // the alias renovate's entry.js uses for the API's judge
 const JUDGE = '@katta/hld-judge/'
 // Why a fixed list: hidden tests sit in the same folder and must never be opened, so no file is found by listing
-const PUBLIC = { problemYaml: 'problem.yaml', hldYaml: 'hld/hld.yaml' }
+const PUBLIC = PUBLIC_FILES
 
 // Why temporary then rename: the tests run side by side, and none may read a half-written file
 function put(file, text) {
@@ -32,13 +33,20 @@ async function judgeOf(apiDir) {
   }
   hooked = apiDir
   const load = (name) => import(pathToFileURL(join(RENOVATE, name)))
-  const [{ judgedTargets, parseYaml, unitRates }, { describeProblem }] = await Promise.all([load('entry.js'), load('describe.js')])
-  return { judgedTargets, parseYaml, unitRates, describeProblem }
+  const [{ judgedTargets, parseYaml, runHld, unitRates }, { describeProblem }] = await Promise.all([load('entry.js'), load('describe.js')])
+  return { judgedTargets, parseYaml, runHld, unitRates, describeProblem }
+}
+
+// Why a run of the untouched drawing: it lists every visible test with the judge's own title and stage, so "Checks" needs no judge in the page
+async function checksOf(runHld, files, callers) {
+  const parts = callers.map((caller, i) => ({ id: `n${i + 1}`, kind: 'client', caller: caller.id }))
+  const { tests } = await runHld({ ...files, design: { parts, arrows: [] } })
+  return tests.map(({ id, title, stage }) => ({ id, title, stage }))
 }
 
 // Why all or nothing: a problem without a statement must stop the build, not ship as an empty page
 export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index = `${out}.js` }) {
-  const { judgedTargets, parseYaml, unitRates, describeProblem } = await judgeOf(apiDir)
+  const { judgedTargets, parseYaml, runHld, unitRates, describeProblem } = await judgeOf(apiDir)
   const rates = unitRates()
   const folder = (slug) => join(apiDir, 'content/problems2', slug)
   const missing = slugs.filter((slug) => Object.values(PUBLIC).some((file) => !existsSync(join(folder(slug), file))))
@@ -48,6 +56,7 @@ export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index =
     const files = Object.fromEntries(Object.entries(PUBLIC).map(([key, file]) => [key, readFileSync(join(folder(slug), file), 'utf8')]))
     const description = { ...describeProblem(parseYaml(files.problemYaml, `${slug}/problem.yaml`)), judged: await judgedTargets(files), unitRates: rates }
     // Why a module and not .json: Node wants an import attribute for JSON that the Vite dev server then refuses
+    description.checks = await checksOf(runHld, files, description.callers)
     put(join(out, `${slug}.js`), `export default ${JSON.stringify(description)}\n`)
   }
   // a removed problem must not linger

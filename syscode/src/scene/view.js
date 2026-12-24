@@ -218,6 +218,14 @@ export function createScene(host, { spin = false, labels = true, describer = pla
       redraw()
     },
     frame: frameAll,
+    // Why `moved`: the panel resizing afterwards must not pull the camera back to the whole drawing
+    showParts(ids, right = 0) {
+      const some = new Map(ids.map((id) => [id, parts.all.get(id)]).filter(([, part]) => part))
+      if (!some.size || !width || !height) return
+      camera.fit(corners(some, new Map()), width, height, { right, nearest })
+      moved = true
+      redraw()
+    },
     relook,
     dispose,
   }

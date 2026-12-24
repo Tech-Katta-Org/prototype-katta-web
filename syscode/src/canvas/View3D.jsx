@@ -33,10 +33,19 @@ export function View3D({ editor, state, words, fit, surface, onFail }) {
         let drawn = null
         let selected = null
         let connecting = null
+        let marks = null
+        // a view made after "Show on canvas" must not move for an old press
+        let shown = editor.getState().shown
         const follow = () => {
           const next = editor.getState()
           if (next.doc !== drawn) view.setDoc((drawn = next.doc))
           if (next.selected !== selected) view.setSelected((selected = next.selected))
+          if (next.marks !== marks) view.setStates((marks = next.marks))
+          if (next.shown !== shown) {
+            shown = next.shown
+            // a frame later the settings card is on screen, so the parts are centred in what it leaves free
+            requestAnimationFrame(() => !gone && view.showParts(Object.keys(marks), coveredBy(host.current)))
+          }
           if (next.connecting !== connecting) {
             connecting = next.connecting
             view.preview()

@@ -5,10 +5,10 @@ import { LoadError } from '../Waiting.jsx'
 import { FullButton, Panel } from './Panel.jsx'
 
 // Why the slug travels with the answer: right after a problem changes, the hook still holds the last one's drawing
-export function CanvasPanel({ problem, full, onFull }) {
+export function CanvasPanel({ problem, onEditor, full, onFull }) {
   const slug = problem?.slug
   const load = useLoad(() => (slug ? backend.getWorkspace(slug).then((workspace) => ({ slug, workspace })) : new Promise(() => {})), slug)
-  if (load.status === 'ready' && load.data.slug === slug) return <Canvas key={slug} problem={problem} workspace={load.data.workspace} full={full} onFull={onFull} />
+  if (load.status === 'ready' && load.data.slug === slug) return <Canvas key={slug} problem={problem} workspace={load.data.workspace} onEditor={onEditor} full={full} onFull={onFull} />
   return (
     <Panel
       kind="canvas"
