@@ -3,6 +3,8 @@
 import { Component } from 'react'
 import { errorKind, errorText } from './hooks.js'
 import { BASE } from './paths.js'
+import { releaseGuard } from './release.js'
+import { Loading } from './ui.jsx'
 
 // Why `resetKey`: the boundary around the page is keyed by the route, so moving to another page clears the failure while the header
 // (outside the boundary) stays usable; without it a failed page would keep showing its error for every later page.
@@ -18,6 +20,21 @@ export class ErrorBoundary extends Component {
   componentDidCatch(error, info) {
     // eslint-disable-next-line no-console
     console.error('Page failed to render', error, info && info.componentStack)
+    // Only here does a failed download reload the page by itself: the reader has nothing left to work on. A render error is not one, and does nothing
+    releaseGuard.chunkFailed(error, () => this.mounted && this.state.error === error)
+    // the check has just started: draw the skeleton now, before the error page is painted
+    this.forceUpdate()
+  }
+
+  // the check of a failed chunk ends later than the error arrives, so the boundary must hear of it to swap the skeleton for the error page
+  componentDidMount() {
+    this.mounted = true
+    this.unsubscribe = releaseGuard.subscribe(() => this.state.error && this.forceUpdate())
+  }
+
+  componentWillUnmount() {
+    this.mounted = false
+    this.unsubscribe()
   }
 
   componentDidUpdate(prev) {
@@ -29,6 +46,8 @@ export class ErrorBoundary extends Component {
     if (!error) return this.props.children
     const kind = errorKind(error)
     const network = kind !== 'other'
+    // while we ask whether a new release is out (and maybe reload), an error page would only flash and alarm
+    if (network && releaseGuard.checking()) return <div className="page narrow"><Loading rows={5} /></div>
     return (
       <div className="page narrow" role="alert">
         <h1>{kind === 'offline' ? 'You are offline' : 'Something went wrong'}</h1>

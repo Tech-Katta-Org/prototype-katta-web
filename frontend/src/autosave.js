@@ -303,7 +303,12 @@ export const createSaver = ({
       for (let round = 0; round < 5; round += 1) {
         await Promise.all(names.map((n) => s[n].promise))
         const todo = names.filter((n) => isDirty(s[n]) && !s[n].blocked && !s[n].inFlight)
-        if (todo.length === 0) break
+        if (todo.length === 0) {
+          // another flush may have started a send while this one waited: go round and wait for it too, or the caller would
+          // hear "unsaved" (and might dispose the saver) while the request is still out
+          if (names.some((n) => s[n].inFlight)) continue
+          break
+        }
         await Promise.all(todo.map((n) => sendNow(n)))
         if (todo.some((n) => s[n].offline || s[n].blocked)) break
       }

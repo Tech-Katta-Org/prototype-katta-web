@@ -51,11 +51,15 @@ export const readLocal = (slug, anon = false, storage = store()) => {
   }
 }
 
+// Answers whether the copy was written: a signed-out page must not be reloaded by itself when it was not
 export const writeLocal = (slug, record, anon = false) => {
   try {
-    store()?.setItem(key(slug, anon), JSON.stringify({ v: 1, ...record }))
+    const storage = store()
+    storage?.setItem(key(slug, anon), JSON.stringify({ v: 1, ...record }))
+    return Boolean(storage)
   } catch {
     // a full or blocked storage only loses the offline copy; the server save still works
+    return false
   }
 }
 

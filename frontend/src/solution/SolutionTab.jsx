@@ -5,6 +5,7 @@ import { Icon } from '../shell/icons.jsx'
 import { CanvasEditor } from '../problem/CanvasEditor.jsx'
 import { CodeEditor } from '../problem/FilePane.jsx'
 import { ErrorBox, Loading } from '../ui.jsx'
+import { releaseGuard } from '../release.js'
 import { toDoc } from './layout.js'
 import { fileNames, sizeRows } from './words.js'
 
@@ -123,6 +124,16 @@ export const SolutionTab = ({ slug, load, catalog }) => {
   const [data, setData] = useState({ solution: null, failed: null })
   const heading = useRef(null)
   const wantFocus = useRef(false)
+  // true once a failed download turns out to be from a release that is gone, where Retry cannot work
+  const [outdated, setOutdated] = useState(false)
+  useEffect(() => {
+    if (!data.failed) return undefined
+    let current = true
+    releaseGuard.newRelease().then((yes) => current && setOutdated(yes))
+    return () => {
+      current = false
+    }
+  }, [data.failed])
   const fetchIt = useCallback(() => {
     setData({ solution: null, failed: null })
     load().then((m) => setData({ solution: m.default, failed: null }), (failed) => setData({ solution: null, failed }))
@@ -150,7 +161,14 @@ export const SolutionTab = ({ slug, load, catalog }) => {
       </div>
     )
   }
-  if (data.failed) return <ErrorBox error={data.failed} onRetry={fetchIt} />
+  if (data.failed) {
+    return (
+      <ErrorBox error={data.failed} onRetry={fetchIt}>
+        {/* a button and no automatic reload: the reader is still working on this page */}
+        {outdated && <button type="button" className="btn sm" onClick={() => window.location.reload()}>Reload the page</button>}
+      </ErrorBox>
+    )
+  }
   if (!data.solution) return <Loading what="Opening the solution" />
   return <SolutionView solution={data.solution} catalog={catalog} headingRef={heading} />
 }

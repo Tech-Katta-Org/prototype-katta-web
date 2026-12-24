@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
 import { onBeforeSignOut } from '../auth.jsx'
 import { createSaver, loadRetryDelay, planLoad } from '../autosave.js'
+import { releaseGuard } from '../release.js'
 import { emptyDoc, fingerprint, normalise, saveableBytes, toSaveable, LIMITS } from '../canvas/doc.js'
 import { emptyFiles, filesFingerprint, forSave, checkFiles, normaliseFiles } from './files.js'
 import { applyCanvasEdit } from './canvasEdit.js'
@@ -12,6 +13,11 @@ import { clearLocal, markSaved, mergeDrafts, readLocal, remainingDraft, usableRe
 
 // slug -> the flush of the page just left (see cleanup); a page for the same slug waits for it before reading storage
 const pendingFlush = new Map()
+// an automatic reload (release.js) must also wait for the save of a page already left, and hear if it failed
+releaseGuard.onBeforeReload(async () => {
+  const left = await Promise.all(pendingFlush.values())
+  return { unsaved: left.some((r) => r.unsaved) }
+})
 
 export const useWorkspace = ({ slug, user, catalog }) => {
   const userId = user ? user.id : null
@@ -77,7 +83,7 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       // every edit and every confirmed save lands here first (localStorage before the server, API-DESIGN 3.3)
       const persist = () => {
         // an account's copy goes under the account's key and a signed-out draft under the :anon key, never over each other
-        writeLocal(slug, {
+        return writeLocal(slug, {
           user: userId,
           canvas: toSaveable(ctx.canvas, catalog),
           answer: ctx.answer,
@@ -315,7 +321,16 @@ export const useWorkspace = ({ slug, user, catalog }) => {
       ctx.saver ? ctx.saver.flush() : { unsaved: ctx.edited.canvas || ctx.edited.answer || ctx.edited.files },
     )
 
+    // before an automatic reload: signed in, the server must have everything; signed out, this device's copy must really be written
+    // (nothing edited, nothing to lose)
+    const offBeforeReload = releaseGuard.onBeforeReload(() => {
+      if (ctx.saver) return ctx.saver.flush()
+      const edited = ctx.edited.canvas || ctx.edited.answer || ctx.edited.files
+      return { unsaved: edited && (Boolean(userId) || !ctx.persist?.()) }
+    })
+
     return () => {
+      offBeforeReload()
       window.removeEventListener('pagehide', leave)
       document.removeEventListener('visibilitychange', onHidden)
       window.removeEventListener('online', onOnline)

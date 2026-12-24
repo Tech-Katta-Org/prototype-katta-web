@@ -19,10 +19,11 @@ export const Loading = ({ what = 'Loading', rows = 3 }) => (
 
 // Why a Retry and a friendly line: an API that is down or a lost connection is common, and the reader needs a next step, not a raw error.
 // `onRetry` is optional because some errors (a 4xx the API explained) are not fixed by asking again.
-export const ErrorBox = ({ error, onRetry }) => (
+export const ErrorBox = ({ error, onRetry, children }) => (
   <div className="state error-box" role="alert">
     <p className="error">{errorText(error)}</p>
     {onRetry && <button type="button" className="btn sm" onClick={onRetry}>Retry</button>}
+    {children}
   </div>
 )
 
