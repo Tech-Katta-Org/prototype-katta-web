@@ -64,16 +64,22 @@ export function createRemote({ request, user }) {
   const putNote = (slug, text) => request('PUT', `/v1/me/notes/${encodeURIComponent(slug)}`, { body: { text }, keepalive: true })
 
   // Why per problem: `seen` is the account's time of the note as last read or saved; `latest` the newest text on its way;
-  // `states` what the editor must do with a copy found in this browser
+  // `states` what the editor must do with a copy found in this browser: 'send' it, or ask ({ account } is the account's text)
   const seen = new Map()
   const latest = new Map()
   const states = new Map()
 
   // Why the browser's copy wins only if the account has not moved on (same time, or it holds what we sent):
-  // else an old text would land over a newer one from another device, so it is shown and left for the reader to send
+  // else an old text would land over a newer one from another device, so the reader is asked which to keep
   async function getNote(slug) {
     states.delete(slug)
-    if (lines.has(`note.${slug}`)) return latest.get(slug)
+    if (lines.has(`note.${slug}`)) {
+      // Why the kept copy: a text over the limit is never in `latest`, and showing the older one would let a key replace it
+      const kept = gaps.note(slug)
+      if (!kept) return latest.get(slug)
+      states.set(slug, 'send')
+      return kept.text
+    }
     const note = (await accountNotes())[slug] ?? NO_NOTE
     seen.set(slug, note.updatedAt)
     const draft = gaps.note(slug)
@@ -82,8 +88,15 @@ export function createRemote({ request, user }) {
       gaps.dropNote(slug)
       return note.text
     }
-    states.set(slug, note.updatedAt === draft.base || note.text === draft.sent ? 'send' : 'held')
+    states.set(slug, note.updatedAt === draft.base || note.text === draft.sent ? 'send' : { account: note.text })
     return draft.text
+  }
+
+  // the reader chose the account's note: this browser's copy goes, and other tabs hear of it
+  function dropNote(slug) {
+    states.delete(slug)
+    gaps.dropNote(slug)
+    gaps.changed()
   }
 
   // Why kept first and without an await before it: a closing page, a lost connection or a text over the limit still leaves the words here
@@ -169,6 +182,7 @@ export function createRemote({ request, user }) {
     getNote,
     saveNote,
     noteState: (slug) => states.get(slug) ?? null,
+    dropNote,
     // for the move of this browser's work (upload.js)
     accountNotes,
     putNote,

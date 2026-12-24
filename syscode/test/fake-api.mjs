@@ -4,7 +4,9 @@ import { createServer } from 'node:http'
 import { activityOf } from '../src/backend/activity.js'
 import { PROBLEMS } from '../src/data/problems.js'
 
-// the API's rules for marks and notes (marksNotesController.js, models/Note.js)
+// the API's rules for marks and notes (marksNotesController.js, models/Note.js) and for slugs (routes/me.js, models/rules.js)
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+const NOT_FOUND = [404, { error: 'Problem not found' }]
 const KNOWN = new Set(PROBLEMS.map((p) => p.slug))
 const MAX_NOTE = 16_000
 
@@ -60,8 +62,8 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     }
     if (area === 'marks') {
       if (read) return [200, { marks: [...data.marks].filter((s) => KNOWN.has(s)) }]
-      // only adding needs a real problem, as the API's route does
-      if (req.method === 'PUT' && !KNOWN.has(slug)) return [404, { error: 'Problem not found' }]
+      // only adding needs a real problem; removing needs a slug's shape, so a removed problem's mark can be cleared
+      if (req.method === 'PUT' ? !KNOWN.has(slug) : !SLUG.test(slug)) return NOT_FOUND
       req.method === 'PUT' ? data.marks.add(slug) : data.marks.delete(slug)
       return [204, null]
     }
@@ -85,6 +87,7 @@ export async function fakeApi({ origin, judge, port = 0 }) {
       return [200, data.ticks[a]]
     }
     if (a === 'workspace') {
+      if (!KNOWN.has(slug)) return NOT_FOUND
       const canvas = data.canvas.get(slug)
       if (read) return [200, { workspace: canvas ? { canvas } : null }]
       if (!Number.isInteger(body.version) || body.canvas?.v !== 1) return [400, { error: 'canvas.v must be 1' }]
@@ -96,6 +99,7 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     }
     if (a === 'hld' && b === 'submissions') {
       if (read) return [200, { submissions: data.subs[slug] ?? [] }]
+      if (!KNOWN.has(slug)) return NOT_FOUND
       const { result, brief } = await judge(slug, body.design)
       const createdAt = new Date().toISOString()
       const passed = result.verdict === PASSED
@@ -119,7 +123,14 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     state.requests.push(`${req.method} ${req.url}`)
     if (state.down === 'hang') return
     if (state.down) return res.writeHead(state.down, { 'content-type': 'application/json' }).end('{"error":"unavailable"}')
-    const [status, body, headers = {}] = await answer(req, new URL(req.url, 'http://localhost'), text ? JSON.parse(text) : {})
+    // Why caught: as the API, a broken body is the sender's fault, and it must not crash the test run
+    let parsed
+    try {
+      parsed = text ? JSON.parse(text) : {}
+    } catch {
+      return res.writeHead(400, { 'content-type': 'application/json' }).end('{"error":"Invalid JSON"}')
+    }
+    const [status, body, headers = {}] = await answer(req, new URL(req.url, 'http://localhost'), parsed)
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }).end(body === null ? undefined : JSON.stringify(body))
   })
   await new Promise((done) => server.listen(port, done))

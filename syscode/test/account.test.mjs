@@ -167,7 +167,77 @@ test('a note that did not arrive is sent later, or held when the account has mov
   assert.equal(again.noteState('paste-bin'), 'send')
   api.account('a').notes.set('paste-bin', { text: 'other device', updatedAt: new Date(Date.now() + 1000).toISOString() })
   assert.equal(await again.getNote('paste-bin'), 'second')
-  assert.equal(again.noteState('paste-bin'), 'held')
+  assert.deepEqual(again.noteState('paste-bin'), { account: 'other device' })
+})
+
+// Why: coming back while an older save is under way must not show that older text over a kept long one
+test('a long text is shown again while an older save is under way', async () => {
+  api.reset()
+  storage()
+  const account = person('a')
+  const first = account.saveNote('paste-bin', 'short')
+  const long = 'c'.repeat(16_001)
+  await assert.rejects(account.saveNote('paste-bin', long), { status: 400 })
+  assert.equal(await account.getNote('paste-bin'), long)
+  assert.equal(account.noteState('paste-bin'), 'send')
+  await first
+})
+
+// Why: both choices for a held note must end with one text, and nothing is sent before one is made
+test('a held note: the account’s is taken, or this browser’s is sent', async () => {
+  const hold = async () => {
+    api.reset()
+    storage()
+    const account = person('a')
+    api.state().down = 503
+    await assert.rejects(account.saveNote('paste-bin', 'mine'), { status: 503 })
+    api.state().down = null
+    api.account('a').notes.set('paste-bin', { text: 'theirs', updatedAt: new Date().toISOString() })
+    assert.equal(await account.getNote('paste-bin'), 'mine')
+    assert.ok(!api.state().requests.slice(1).some((r) => r.startsWith('PUT')))
+    return account
+  }
+  const takes = await hold()
+  takes.dropNote('paste-bin')
+  assert.equal(await takes.getNote('paste-bin'), 'theirs')
+  const keeps = await hold()
+  await keeps.saveNote('paste-bin', 'mine')
+  assert.equal(api.account('a').notes.get('paste-bin').text, 'mine')
+  assert.equal(await keeps.getNote('paste-bin'), 'mine')
+  assert.equal(keeps.noteState('paste-bin'), null)
+})
+
+// Why rendered through Vite: the read-only box and the two buttons are what stops a key from sending the old text
+test('the notes box is read-only and offers both choices while a note is held', async (t) => {
+  const { createServer } = await import('vite')
+  const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false, watch: null } })
+  t.after(() => vite.close())
+  const { use } = await vite.ssrLoadModule('/src/backend/index.js')
+  const { Editor } = await vite.ssrLoadModule('/src/problem/Notes.jsx')
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const render = (state) => {
+    use({ noteState: () => state })
+    return renderToStaticMarkup(createElement(Editor, { slug: 'paste-bin', saved: 'mine' }))
+  }
+  const held = render({ account: 'theirs' })
+  assert.equal(held.match(/readOnly=""/gi).length, 2)
+  for (const words of ['theirs', 'mine', 'Use the account’s note', 'Keep this one']) assert.ok(held.includes(words), words)
+  assert.ok(!/readonly|Keep this one/i.test(render(null)))
+})
+
+// Why: the stand-in must refuse what the API refuses, or a wrong request would pass here
+test('the fake API answers 400 to bad JSON and 404 to an unknown problem', async () => {
+  api.reset()
+  const cookie = api.signIn('a')
+  const status = async (method, path, body) => (await browser(cookie)(api.url + path, { method, headers: { 'content-type': 'application/json' }, body })).status
+  assert.equal(await status('PUT', '/v1/me/notes/paste-bin', '{'), 400)
+  assert.equal(await status('GET', '/v1/me/problems/nope/workspace'), 404)
+  assert.equal(await status('PUT', '/v1/me/problems/nope/workspace/canvas', '{}'), 404)
+  assert.equal(await status('POST', '/v1/me/problems/nope/hld/submissions', '{}'), 404)
+  // as the API: a well-shaped name can always be unmarked
+  assert.equal(await status('DELETE', '/v1/me/marks/Nope_'), 404)
+  assert.equal(await status('DELETE', '/v1/me/marks/gone-problem'), 204)
 })
 
 // Why: only a browser that may hold a signed-in person's session is stopped when the API is down

@@ -100,6 +100,8 @@ body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: tran
 .notes { height: 100%; display: flex; flex-direction: column; gap: 8px }
 .notes textarea { flex: 1; min-height: 120px; resize: none; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px }
 .notes textarea::placeholder { color: var(--muted) }
+/* why: the panel can be narrow, so the two choices go under the sentence */
+.notes .conflict { flex-wrap: wrap; border-radius: var(--r) }
 .saved { min-height: 21px; font-size: 13px; color: var(--muted) }
 .scroll[hidden] { display: none }
 
