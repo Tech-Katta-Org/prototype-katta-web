@@ -13,6 +13,8 @@ const ALLOWED = [
   'canvas/doc.js', 'canvas/connect.js', 'canvas/assist.js', 'canvas/geometry.js', 'canvas/history.js', 'canvas/scene3d.js', 'problem/caps.js',
   // the side bar's search compares words the way renovate's does
   'canvas/search.js',
+  // two parts with one name are numbered, and a judge text's ids become names
+  'problem/names.js',
   'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js', 'judge2/hld/unitText.js',
   // the LLD mode's state and rules (31-SYSCODE-PLAN.md section 12.2); renovate's screens and its API calls stay out
   ...['model', 'templates', 'header', 'notes', 'paths', 'kinds', 'mainpy', 'gate', 'runner', 'send', 'sent', 'view', 'submit', 'useLld', 'useLldSend'].map((name) => `judge2/lld/${name}.js`),
@@ -95,7 +97,8 @@ test('only src/backend touches storage or the network', () => {
   const files = readdirSync(src, { recursive: true }).filter((file) => /\.(js|jsx)$/.test(file) && !file.startsWith('data'))
   // comments may name what the code must not call
   const code = (file) => readFileSync(join(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1')
-  const uses = files.filter((file) => !file.startsWith('backend') && /\blocalStorage\b|\bfetch\s*\(/.test(code(file)))
+  // fresh.js asks for the site's own index.html to see a new release: no reader's data goes through it
+  const uses = files.filter((file) => !file.startsWith('backend') && file !== 'fresh.js' && /\blocalStorage\b|\bfetch\s*\(/.test(code(file)))
   assert.deepEqual(uses, [])
   const importers = files.filter((file) => /from '[./]*(backend\/)?store\.js'/.test(code(file))).sort()
   // auth.js keeps the one "signed in before" flag

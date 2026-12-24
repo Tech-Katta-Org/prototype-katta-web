@@ -42,9 +42,7 @@ const Sizes = ({ rows }) => (
       <tbody>
         {rows.map(({ id, what, size }) => (
           <tr key={id}>
-            <th scope="row">
-              <code>{id}</code>
-            </th>
+            <th scope="row">{id}</th>
             <td>{what}</td>
             <td>{size}</td>
           </tr>

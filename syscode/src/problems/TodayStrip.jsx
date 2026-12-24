@@ -4,6 +4,7 @@ import { Icon } from '../shell/icons.jsx'
 import { FOLDED, PHONE, useMedia } from '../useMedia.js'
 import { Drawing } from './Drawing.jsx'
 import { NEUTRAL } from './neutral.js'
+import { sparing, whenCalm } from './whenCalm.js'
 
 // Why its own framing: the neutral design is wide and low, so the usual air would shrink it, and the sway moves its far ends the most
 const BANNER = { air: [20, 20], holdSway: true }
@@ -25,17 +26,23 @@ export function Hero({ doc = NEUTRAL, still }) {
       view = null
       setState('none')
     }
-    import('../scene/view.js')
-      .then(({ createScene }) => {
-        if (gone) return
-        view = createScene(host.current, { spin: true, labels: false, onLost: lost, ...(doc === NEUTRAL && BANNER) })
-        if (!view) return setState('none')
-        view.setDoc(doc)
-        setState('live')
-      })
-      .catch(lost)
+    const load = () =>
+      import('../scene/view.js')
+        .then(({ createScene }) => {
+          if (gone) return
+          view = createScene(host.current, { spin: true, labels: false, onLost: lost, ...(doc === NEUTRAL && BANNER) })
+          if (!view) return setState('none')
+          view.setDoc(doc)
+          setState('live')
+        })
+        .catch(lost)
+    // Why the banner and not the host: the host has no size until the view is in it
+    let cancel = () => {}
+    if (sparing(navigator.connection)) setState('none')
+    else cancel = whenCalm(host.current.parentElement, load)
     return () => {
       gone = true
+      cancel()
       view?.dispose()
     }
   }, [doc])

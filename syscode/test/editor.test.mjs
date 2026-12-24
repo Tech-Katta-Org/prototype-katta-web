@@ -6,7 +6,7 @@ import { addNode, connect, toSaveable } from '../../frontend/src/canvas/doc.js'
 // the sources import renovate through the alias Vite resolves, so Node is told the same
 register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
 const { createEditor, SAVE_AFTER_MS } = await import('../src/canvas/editor.js')
-const { moveTo, remove, addAt, clearDrawing } = await import('../src/canvas/actions.js')
+const { moveTo, remove, addAt, clearDrawing, duplicate } = await import('../src/canvas/actions.js')
 const { boxAt, addZone, setZone, copyToZone, moveZone, settleZones, resizeZone, zoneHit, arrowAt } = await import('../src/canvas/zones.js')
 const { catalog } = await import('../src/canvas/catalog.js')
 const { startingDoc, opened } = await import('../src/canvas/start.js')
@@ -264,4 +264,66 @@ test('a zone that grows for a new part takes in the parts it now covers', () => 
   setZone(editor, cache, zone)
   const { doc } = editor.getState()
   for (const n of doc.nodes) if (n.component !== 'client') assert.equal(n.parent, boxAt(doc.groups, n.pos)?.id, n.component)
+})
+
+const zonesOf = (editor) => editor.getState().doc.groups
+// Why: two zones asked for must give two, however many parts are copied
+test('copying a second part to a second zone reuses the two zones', () => {
+  const { editor } = setup()
+  const lb = addAt(editor, 'load-balancer', { pos: [20, 0] })
+  copyToZone(editor, lb)
+  editor.select(null)
+  const server = addAt(editor, 'server', { pos: [20, 20] })
+  copyToZone(editor, server)
+  assert.equal(zonesOf(editor).length, 2)
+  for (const zone of zonesOf(editor)) {
+    assert.deepEqual(editor.getState().doc.nodes.filter((n) => n.parent === zone.id).map((n) => n.component).sort(), ['load-balancer', 'server'])
+  }
+  editor.undo()
+  assert.deepEqual([zonesOf(editor).length, partOf(editor, server).parent], [2, undefined])
+})
+
+// Why: a zone that grows over a part changes what the judge reads, without the reader doing anything to that part
+test('a full zone grows away from the parts beside it', () => {
+  const { editor } = setup()
+  const server = addAt(editor, 'server', { pos: [20, 0] })
+  setZone(editor, server, 'new')
+  editor.select(null)
+  const db = addAt(editor, 'sql-database', { pos: [20, 5] })
+  const cache = addAt(editor, 'cache', { pos: [40, 0] })
+  setZone(editor, cache, zonesOf(editor)[0].id)
+  assert.equal(partOf(editor, cache).parent, zonesOf(editor)[0].id)
+  assert.equal(partOf(editor, db).parent, undefined)
+  assert.ok(zonesOf(editor)[0].pos.every(Number.isInteger))
+})
+
+// Why: an arrow drawn for the reader is said, and Undo there keeps the part
+test('a part wired by itself says so, and one undo takes back only the arrow', () => {
+  const { editor } = setup()
+  const server = addAt(editor, 'server', { pos: [20, 0] })
+  assert.equal(editor.getState().drew, '')
+  const db = addAt(editor, 'sql-database', { pos: [30, 0] })
+  assert.equal(editor.getState().drew, 'Connected App server to SQL database.')
+  assert.deepEqual(editor.getState().doc.edges, [{ from: server, to: db }])
+  editor.undo()
+  assert.deepEqual([editor.getState().doc.edges, editor.getState().drew, Boolean(partOf(editor, db))], [[], '', true])
+})
+
+// Why: the problem's part limit holds for every press, and never locks a drawing already over it
+test('a press past the part limit adds nothing and says why', () => {
+  const nodes = [{ id: 'n1', component: 'client', app: 'app', pos: [0, 0, 0] }, { id: 'n2', component: 'server', pos: [20, 0, 0] }]
+  const full = createEditor({ workspace: fresh, catalog, callers, maxParts: 1, timers: { setTimeout() {}, clearTimeout() {} }, save: async () => ({ version: 1 }) })
+  const id = addAt(full, 'server', { pos: [20, 0] })
+  for (const press of [() => addAt(full, 'cache', { pos: [30, 0] }), () => duplicate(full, id), () => copyToZone(full, id)]) {
+    press()
+    assert.deepEqual([full.getState().doc.nodes.length, full.getState().doc.groups.length], [2, 0])
+    assert.equal(full.getState().note, 'This problem allows at most 1 parts. Remove one to add another.')
+  }
+  full.copyIn({ v: 1, nodes: [...nodes, { id: 'n3', component: 'cache', pos: [30, 0, 0] }], groups: [], edges: [] })
+  assert.equal(full.getState().doc.nodes.length, 3)
+  moveTo(full, 'n2', 50, 0)
+  assert.equal(partOf(full, 'n2').pos[0], 50)
+  full.commit((doc) => connect(doc, 'n2', 'n3'))
+  remove(full, { kind: 'part', id: 'n3' })
+  assert.equal(full.getState().doc.nodes.length, 2)
 })

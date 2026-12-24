@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { account } from '../account.js'
+import { ownWork } from '../profile/kept.js'
 import { saveFile } from '../profile/saveFile.js'
 import { Dialog } from './Dialog.jsx'
 import { inWords } from './left.js'
@@ -74,7 +75,7 @@ export function DeleteAccount({ onClose }) {
       <p>This cannot be undone. It deletes from our server:</p>
       <ul>
         <li>your name, email and picture link</li>
-        <li>your drawings, code and notes</li>
+        <li>{ownWork()}</li>
         <li>your bookmarks, submissions and solved marks</li>
         <li>your activity history</li>
       </ul>

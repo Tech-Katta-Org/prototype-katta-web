@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { registerHooks } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { PATTERNS } from '../src/problem/statement.js'
 import { PUBLIC_FILES } from './judge.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -44,6 +45,13 @@ async function checksOf(runHld, files, callers) {
   return tests.map(({ id, title, stage }) => ({ id, title, stage }))
 }
 
+// Why a build error: a new pattern would reach readers as a regular expression
+export function checkPatterns(slug, { endpoints }) {
+  for (const limit of endpoints.flatMap((e) => [...e.request, ...e.response.rows]).flatMap((row) => row.limits)) {
+    if (limit.startsWith('pattern ') && !PATTERNS[limit.slice('pattern '.length)]) throw new Error(`${slug}: no words for the ${limit}; add them in src/problem/statement.js`)
+  }
+}
+
 // Why all or nothing: a problem without a statement must stop the build, not ship as an empty page
 export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index = `${out}.js` }) {
   const { judgedTargets, parseYaml, runHld, unitRates, describeProblem } = await judgeOf(apiDir)
@@ -55,6 +63,7 @@ export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index =
   for (const slug of slugs) {
     const files = Object.fromEntries(Object.entries(PUBLIC).map(([key, file]) => [key, readFileSync(join(folder(slug), file), 'utf8')]))
     const description = { ...describeProblem(parseYaml(files.problemYaml, `${slug}/problem.yaml`)), judged: await judgedTargets(files), unitRates: rates }
+    checkPatterns(slug, description)
     // Why a module and not .json: Node wants an import attribute for JSON that the Vite dev server then refuses
     description.checks = await checksOf(runHld, files, description.callers)
     put(join(out, `${slug}.js`), `export default ${JSON.stringify(description)}\n`)

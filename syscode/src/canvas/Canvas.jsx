@@ -18,13 +18,19 @@ import './canvas.css'
 
 const SAVE_WORDS = { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved' }
 
+// Why said: parts in 3D cannot be reached by keyboard, and nothing else says where they can
+const TIP = 'Press 2 for the 2D view, where Tab reaches every part.'
+
 // one line under the drawing: why something was refused, or what to do next
-function hintOf({ doc, connecting, note }, words) {
+// `tip` is for the keyboard in 3D only, so a mouse user never reads it
+function hintOf({ doc, connecting, note }, words, tip) {
   if (note) return note
   if (connecting) {
     const from = doc.nodes.find((n) => n.id === connecting.from)
-    return from ? `Now pick where ${describer(doc, words)(from).title} calls. Esc cancels.` : 'Pick the caller first. Esc cancels.'
+    const next = from ? `Now pick where ${describer(doc, words)(from).title} calls. Esc cancels.` : 'Pick the caller first. Esc cancels.'
+    return tip ? `${next} ${TIP}` : next
   }
+  if (tip) return TIP
   return doc.nodes.every((n) => n.component === 'client') && !doc.groups.length ? 'Add a part, then connect it.' : ''
 }
 
@@ -36,6 +42,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
     workspace,
     catalog,
     callers: words.callers,
+    maxParts: problem.description.caps?.parts,
     save: (canvas, version) => backend.saveCanvas(problem.slug, canvas, version),
     keep: (canvas, version) => backend.keepUnsaved?.(problem.slug, canvas, version),
     discard: () => backend.dropUnsaved?.(problem.slug),
@@ -55,6 +62,12 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
   // what the showing view can tell: its centre, and the floor point under the screen
   const surface = useRef(null)
   const shown = noGl ? '2d' : dim
+  // whether the 3D stage has the keyboard's focus, and whether connect mode was started by a key
+  const [onStage, setOnStage] = useState(false)
+  const [byKey, setByKey] = useState(false)
+  useEffect(() => {
+    if (!state.connecting) setByKey(false)
+  }, [state.connecting])
 
   const pick = (next) => {
     setDim(next)
@@ -67,14 +80,26 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
     if (state.copies) fitAll()
   }, [state.copies])
 
+  // Why after the render: the settings card is then on screen. A view that already shows everything is left alone
+  useEffect(() => {
+    if (state.spread && surface.current?.cut?.()) fitAll()
+  }, [state.spread])
+
   // Why on the window: the keys must work wherever the focus is, except in a text box or a dialog
   useEffect(() => {
     // Why: Delete or Ctrl Z pressed in LLD mode must not change a drawing that is out of sight
     if (hidden) return
     const keys = (event) => {
       if (event.defaultPrevented || document.querySelector('dialog[open]')) return
-      if (!canvasKey(editor, event, { fit: fitAll, view: (v) => !(v === '3d' && noGl) && pick(v) })) return
+      const view = (v) => {
+        if (v === '3d' && noGl) return
+        // Why: the 3D stage goes with its focus, and the next Tab must go on into the 2D drawing
+        if (v === '2d' && event.target.classList?.contains('stage3')) body.current.focus({ preventScroll: true })
+        pick(v)
+      }
+      if (!canvasKey(editor, event, { fit: fitAll, view })) return
       event.preventDefault()
+      if (event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey) setByKey(true)
       // a removed part would take the focus with it
       if (event.key === 'Delete' || event.key === 'Backspace') body.current.focus()
     }
@@ -100,9 +125,11 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
     return () => removeEventListener('keydown', shut, true)
   }, [help, hidden])
 
-  const hint = hintOf(state, words)
+  const hint = hintOf(state, words, shown === '3d' && (onStage || Boolean(state.connecting && byKey)))
   // a refusal or a half-made arrow is more urgent than the line about the copy
   const copied = state.copied && !state.note && !state.connecting
+  const drew = !state.note && !state.connecting && state.drew
+  const said = copied ? 'The solution is on your canvas.' : drew
 
   // Why the focus moves: the button leaves with its line, and the keyboard goes on at the drawing
   const undoCopy = () => {
@@ -135,7 +162,12 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
             </button>
           ))}
         </div>
-        <button type="button" className="tbtn" aria-pressed={Boolean(state.connecting)} onClick={() => (state.connecting ? editor.stopConnect() : editor.startConnect(state.selected?.kind === 'part' ? state.selected.id : null))}>
+        <button type="button" className="tbtn" aria-pressed={Boolean(state.connecting)} onClick={(event) => {
+          if (state.connecting) return editor.stopConnect()
+          // a press by Enter or Space counts no clicks
+          setByKey(event.detail === 0)
+          editor.startConnect(state.selected?.kind === 'part' ? state.selected.id : null)
+        }}>
           <Icon name="link" />
           Connect
         </button>
@@ -188,14 +220,14 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
         <Palette editor={editor} callers={words.callers} surface={surface} onAdded={fitAll} />
         <div className="draw" ref={body} tabIndex={-1} onKeyDown={(event) => moveKey(editor, event) && event.preventDefault()}>
           {shown === '3d' ? (
-            <View3D editor={editor} state={state} words={words} fit={fit} surface={surface} onFail={() => setNoGl(true)} />
+            <View3D editor={editor} state={state} words={words} fit={fit} surface={surface} onKeyboard={setOnStage} onFail={() => setNoGl(true)} />
           ) : (
             <Flat editor={editor} state={state} words={words} fit={fit} surface={surface} />
           )}
-          <p className={copied ? 'hint acts' : 'hint'} role="status" hidden={!hint && !copied}>
-            {copied ? (
+          <p className={said ? 'hint acts' : 'hint'} role="status" hidden={!hint && !said}>
+            {said ? (
               <>
-                The solution is on your canvas.
+                {said}
                 <button type="button" className="tbtn" onClick={undoCopy}>
                   Undo
                 </button>

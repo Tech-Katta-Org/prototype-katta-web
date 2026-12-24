@@ -40,6 +40,33 @@ function beside(doc, [w]) {
 
 const newZone = (doc, pos, size) => addGroup(doc, { kind: 'zone', label: `Zone ${doc.groups.filter((g) => g.kind === 'zone').length + 1}`, pos, size })
 
+// Why these four, down first: a full zone grows the way it always did, unless that would take in something that stood outside
+const WAYS = [[0, 4], [0, -4], [8, 0], [-8, 0]]
+
+const box = ([x, , z], [w, h]) => [x - w / 2, x + w / 2, z - h / 2, z + h / 2]
+const meets = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
+
+// Why only the added strip is checked: what already reaches over an edge is not the growth's doing
+function grow(doc, id, except) {
+  const g = doc.groups.find((x) => x.id === id)
+  const old = box(g.pos, g.size)
+  const within = (b) => b[0] >= old[0] && b[1] <= old[1] && b[2] >= old[2] && b[3] <= old[3]
+  const others = [
+    // clients count: a zone must not be drawn over a caller either
+    ...doc.nodes.filter((n) => n.id !== except && !(Math.abs(n.pos[0] - g.pos[0]) <= g.size[0] / 2 && Math.abs(n.pos[2] - g.pos[2]) <= g.size[1] / 2)).map((n) => box(n.pos, [NODE_W, NODE_H])),
+    ...doc.groups.filter((o) => o.id !== id).map((o) => box(o.pos, o.size)).filter((b) => !within(b)),
+  ]
+  const grown = ([dx, dz]) => ({ size: [g.size[0] + Math.abs(dx), g.size[1] + Math.abs(dz)], pos: [g.pos[0] + dx / 2, 0, g.pos[2] + dz / 2] })
+  const clear = ([dx, dz]) => {
+    const all = box(grown([dx, dz]).pos, grown([dx, dz]).size)
+    const strip = dz > 0 ? [all[0], all[1], old[3], all[3]] : dz < 0 ? [all[0], all[1], all[2], old[2]] : dx > 0 ? [old[1], all[1], all[2], all[3]] : [all[0], old[0], all[2], all[3]]
+    return !others.some((b) => meets(strip, b))
+  }
+  const { size, pos } = grown(WAYS.find(clear) ?? WAYS[0])
+  const sized = setGroupSize(doc, id, size).doc
+  return { ...sized, groups: sized.groups.map((x) => (x.id === id ? { ...x, pos } : x)) }
+}
+
 // Why the box grows when full: a part chosen for a zone must land inside it
 function roomIn(doc, id, except) {
   let next = doc
@@ -52,9 +79,7 @@ function roomIn(doc, id, except) {
         if (free && boxAt(next.groups, [x, 0, z])?.id === id) return { doc: next, pos: [x, z] }
       }
     }
-    const height = g.size[1] + 4
-    next = setGroupSize(next, id, [g.size[0], height]).doc
-    next = { ...next, groups: next.groups.map((x) => (x.id === id ? { ...x, pos: [x.pos[0], 0, x.pos[2] + 2] } : x)) }
+    next = grow(next, id, except)
   }
   const g = next.groups.find((x) => x.id === id)
   return { doc: next, pos: [g.pos[0], g.pos[2]] }
@@ -66,7 +91,10 @@ export function addZone(editor, around = [0, 0]) {
     return made.id ? { doc: settle(made.doc), id: made.id } : made
   })
   editor.seal()
-  if (!result.error) editor.select(zoneRef(result.id))
+  if (!result.error) {
+    editor.select(zoneRef(result.id))
+    editor.spread()
+  }
   return result.id
 }
 
@@ -119,6 +147,8 @@ export function setZone(editor, partId, value) {
     return { doc: settle(setNodeParent(moveNode(room.doc, partId, room.pos).doc, partId, target).doc) }
   })
   editor.seal()
+  // a new zone is made beside everything, which may be out of sight
+  if (value === 'new') editor.spread()
 }
 
 // Why one commit: "one more in another zone" is one action, so one undo takes all of it back
@@ -127,7 +157,14 @@ export function copyToZone(editor, partId) {
     let next = doc
     let source = doc.nodes.find((n) => n.id === partId)
     const zones = () => next.groups.filter((g) => g.kind === 'zone')
-    if (!zones().some((g) => g.id === source.parent)) {
+    // Why the part itself moves: with zones drawn, one left outside would make three places out of two
+    if (zones().length && !zones().some((g) => g.id === source.parent)) {
+      const home = (zones().find((g) => !next.nodes.some((n) => n.parent === g.id && n.component === source.component)) ?? zones()[0]).id
+      const room = roomIn(next, home, partId)
+      next = settle(setNodeParent(moveNode(room.doc, partId, room.pos).doc, partId, home).doc)
+      source = next.nodes.find((n) => n.id === partId)
+    }
+    if (!zones().length) {
       const first = newZone(next, [source.pos[0], source.pos[2]], TIGHT)
       if (!first.id) return first
       next = settle(first.doc)
@@ -153,7 +190,9 @@ export function copyToZone(editor, partId) {
     return { doc: settle(next), id: added.id }
   })
   editor.seal()
-  if (!result.error) editor.select(partRef(result.id))
+  if (result.error) return
+  editor.select(partRef(result.id))
+  editor.spread()
 }
 
 // what of a zone is under the point: a corner of the chosen one, any zone's edge, the chosen one's floor, or null
