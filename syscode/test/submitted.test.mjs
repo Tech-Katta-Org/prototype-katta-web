@@ -5,7 +5,7 @@ import './alias.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
 const local = await import('../src/backend/local.js')
-const { openedWork, rowsOf } = await import('../src/problem/submitted.js')
+const { addUndo, openedWork, rowsOf, undoNote, whenText } = await import('../src/problem/submitted.js')
 const { withSubmitted, withoutSubmitted } = await import('../src/code/files.js')
 const { headroomWords, servesWords, stageShown } = await import('../src/problem/results.js')
 const { sendNote } = await import('../src/code/results/words.js')
@@ -32,7 +32,7 @@ test('both halves are listed, marked, and each row gives back what was sent', as
   assert.equal(account, false)
   const [hld, lld] = ['hld', 'lld'].map((kind) => openedWork(rows.find((r) => r.kind === kind), account))
   assert.equal(hld.drawing.nodes[0].component, 'client')
-  assert.deepEqual(lld.files, [{ name: 'lld/n2/a.py', code: 'mine' }])
+  assert.deepEqual(lld.files, [{ name: 'lld/n2/a.py', label: 'a.py', code: 'mine' }])
 })
 
 // Why: rows from before this, and an account's rows, must say why nothing can be shown
@@ -101,4 +101,35 @@ test('the words of a result and of a bad request fit the page', () => {
   const endpoint = { path: '/u', response: { status: 200 }, examples: [{ request: { query: { userId: '1' } }, response: { status: 200 } }] }
   assert.equal(sendNote('The request is not valid JSON. Write it like {"path": {"code": "abc"}}.', endpoint), 'The request is not valid JSON. Write it like {"query":{"userId":"1"}}.')
   assert.doesNotMatch(sendNote('The request must be an object, like {"path": {"code": "abc"}}.', endpoint), /abc/)
+})
+
+// Why: a full storage refused a bookmark or a lesson step while old copies were taking the room
+test('a full storage drops the kept copies before it refuses a bookmark or a lesson step', async () => {
+  for (const save of [() => local.setMark('a', true), () => local.saveLesson('t', 'l', { step: 1 }), () => local.saveLessonDrawing('t', 'l', DRAWING)]) {
+    const storage = fresh()
+    await local.submitHld('a', DESIGN, { drawing: DRAWING })
+    const set = storage.setItem
+    storage.setItem = (key, value) => {
+      if (storage.data.has('syscode.v1.subwork')) throw new Error('full')
+      return set(key, value)
+    }
+    await save()
+    assert.equal(storage.getItem('syscode.v1.subwork'), null)
+  }
+})
+
+test('only the restored row says that its code is in, and one Undo takes back both Replaces', () => {
+  const done = []
+  const first = addUndo(null, 'lld:a', () => done.push('a'))
+  assert.deepEqual([undoNote(first, 'lld:a'), undoNote(first, 'lld:b')], ['In your code.', ''])
+  addUndo(first, 'lld:b', () => done.push('b')).run()
+  assert.deepEqual(done, ['b', 'a'])
+})
+
+test('submitted files go by their names, two of one name apart, and times in the site’s date form', () => {
+  const doc = { language: 'python', files: { 'lld/n2/a.py': '1', 'lld/n3/a.py': '2' }, notes: {} }
+  assert.deepEqual(openedWork({ kind: 'lld', work: { files: doc } }).files.map((f) => f.label), ['a.py', 'a.py (2)'])
+  const now = new Date(2026, 11, 30)
+  assert.match(whenText(new Date(2026, 11, 24, 21, 43, 49), now), /^24 Dec\D+21:43$/)
+  assert.match(whenText(new Date(2025, 0, 2, 9, 5), now), /^2 Jan 2025\D+09:05$/)
 })

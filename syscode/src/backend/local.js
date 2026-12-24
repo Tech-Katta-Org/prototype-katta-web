@@ -204,7 +204,7 @@ export async function listSubmissions(slug) {
 }
 
 // Lessons: see lessons.js
-export const { getLessons, saveLesson, getLessonDrawing, saveLessonDrawing } = lessonStore({ read, write })
+export const { getLessons, saveLesson, getLessonDrawing, saveLessonDrawing } = lessonStore({ read, write: (key, value) => room(() => write(key, value)) })
 
 // no sign-in in version 1
 export async function getUser() {
@@ -235,7 +235,7 @@ export async function getMarks() {
 export async function setMark(slug, on) {
   const next = marks().filter((other) => other !== slug)
   if (on) next.push(slug)
-  if (!write('marks', next)) throw new BackendError({ status: 507, error: 'Your browser is not saving progress.' })
+  if (!room(() => write('marks', next))) throw new BackendError({ status: 507, error: 'Your browser is not saving progress.' })
   return next
 }
 
@@ -413,7 +413,7 @@ export async function importProgress(text) {
   ]
   const before = keys().filter(isProgress).map((key) => [key, readText(key, () => true, '')])
   // Why remove first: the old data's room is then free for the new
-  const replace = (entries) => keys().filter(isProgress).every(remove) && entries.every(([key, value]) => writeText(key, value))
+  const replace = (entries) => keys().filter(isProgress).every(remove) && entries.every(([key, value]) => room(() => writeText(key, value)))
   if (!replace(next)) {
     replace(before)
     throw new BackendError({ status: 507, error: 'Your browser could not save the file, so your progress is unchanged.' })

@@ -7,13 +7,13 @@ import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
 import { CopyButton } from './Solution.jsx'
 import { SolutionDrawing } from './SolutionDrawing.jsx'
-import { openedWork, rowsOf } from './submitted.js'
+import { addUndo, openedWork, rowsOf, undoNote, whenText } from './submitted.js'
 
 // Why lazy: the editor is fetched only when submitted code is opened
 const SolutionCode = lazy(() => import('./SolutionCode.jsx'))
 
 // Why its own component: the question and the way back belong to one opened row
-function UseCode({ work, restore, mode, onLld, undo, setUndo }) {
+function UseCode({ rowKey, work, restore, mode, onLld, undo, setUndo }) {
   const [asking, setAsking] = useState(false)
   const question = useRef(null)
   useEffect(() => {
@@ -45,7 +45,7 @@ function UseCode({ work, restore, mode, onLld, undo, setUndo }) {
               setAsking(false)
               // Why chained: after a second Replace one Undo still leads to the files from before the first
               const back = restore(work)
-              setUndo((was) => () => (back(), was?.()))
+              setUndo((was) => addUndo(was, rowKey, back))
             }}
           >
             Replace
@@ -57,12 +57,12 @@ function UseCode({ work, restore, mode, onLld, undo, setUndo }) {
       )}
       {undo && (
         <span role="status">
-          In your code.{' '}
+          {undoNote(undo, rowKey)}{' '}
           <button
             type="button"
             className="link"
             onClick={() => {
-              undo()
+              undo.run()
               setUndo(null)
             }}
           >
@@ -75,9 +75,14 @@ function UseCode({ work, restore, mode, onLld, undo, setUndo }) {
 }
 
 // What one row had and what was sent with it
-function Opened({ row, problem, account, mode, active, editor, onCopied, restore, onLld, undo, setUndo, onBack }) {
+function Opened({ focus, row, problem, account, mode, active, editor, onCopied, restore, onLld, undo, setUndo, onBack }) {
   const title = useRef(null)
-  useEffect(() => title.current.focus({ preventScroll: true }), [])
+  // Why only for a row the reader has just opened: the editor must never lose its keys to this tab
+  useEffect(() => {
+    if (!focus.current) return
+    focus.current = false
+    title.current.focus({ preventScroll: true })
+  }, [])
   const lld = row.kind === 'lld'
   const { drawing, files, missing } = openedWork(row, account)
   return (
@@ -89,7 +94,7 @@ function Opened({ row, problem, account, mode, active, editor, onCopied, restore
         {row.kind.toUpperCase()}: <span className={row.passed ? 'easy' : 'hard'}>{row.title}</span>
       </h3>
       <p className="quiet">
-        {row.ok} of {row.ran} tests, <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString()}</time>
+        {row.ok} of {row.ran} tests, <time dateTime={row.createdAt}>{whenText(row.createdAt)}</time>
       </p>
       {missing && <p>{missing}</p>}
       <ErrorBoundary>
@@ -101,7 +106,7 @@ function Opened({ row, problem, account, mode, active, editor, onCopied, restore
         )}
         {lld && files && (
           <>
-            <UseCode work={row.work.files} restore={restore} mode={mode} onLld={onLld} undo={undo} setUndo={setUndo} />
+            <UseCode rowKey={row.key} work={row.work.files} restore={restore} mode={mode} onLld={onLld} undo={undo} setUndo={setUndo} />
             <Suspense fallback={<p className="quiet">Loading the code.</p>}>
               <SolutionCode files={files} />
             </Suspense>
@@ -119,6 +124,11 @@ export function Submissions({ problem, mode, submits, active, ...opened }) {
   const [open, setOpen] = useState(() => new URLSearchParams(location.search).get('sub'))
   // Why held here and not with the opened row: going back to the list must not lose the way back to the reader's own code
   const [undo, setUndo] = useState(null)
+  // Why the last rows are kept: every Submit loads again, and the opened row must not close and reopen under the reader
+  const last = useRef(null)
+  if (load.status === 'ready') last.current = load.data
+  // true from the reader's press (or their link to a row) until the row has taken the focus
+  const focus = useRef(open !== null)
   const list = useRef(null)
   const left = useRef(null)
   // Why: Back must put the keyboard on the row it came from
@@ -127,9 +137,8 @@ export function Submissions({ problem, mode, submits, active, ...opened }) {
     list.current?.querySelector(`[data-key="${CSS.escape(left.current)}"]`)?.focus()
     left.current = null
   }, [open])
-  if (load.status === 'error') return <LoadError error={load.error} code={load.code} retry={load.retry} />
-  if (load.status !== 'ready') return <p className="quiet">Loading your submissions.</p>
-  const { rows, account } = load.data
+  if (!last.current) return load.status === 'error' ? <LoadError error={load.error} code={load.code} retry={load.retry} /> : <p className="quiet">Loading your submissions.</p>
+  const { rows, account } = last.current
   const chosen = rows.find((row) => row.key === open)
   const back = () => {
     left.current = open
@@ -139,19 +148,22 @@ export function Submissions({ problem, mode, submits, active, ...opened }) {
     params.delete('sub')
     replaceSearch(location.pathname + (params.size ? `?${params}` : ''))
   }
-  if (chosen) return <Opened key={chosen.key} row={chosen} problem={problem} account={account} mode={mode} active={active} {...opened} undo={undo} setUndo={setUndo} onBack={back} />
+  if (chosen) return <Opened key={chosen.key} focus={focus} row={chosen} problem={problem} account={account} mode={mode} active={active} {...opened} undo={undo} setUndo={setUndo} onBack={back} />
   if (!rows.length) return <p className="quiet">No submissions yet. When you submit a design or your code, it is listed here.</p>
   return (
     <ul className="subs" ref={list}>
       {rows.map((s) => (
         <li key={s.key}>
-          <button type="button" data-key={s.key} onClick={() => setOpen(s.key)}>
+          <button type="button" data-key={s.key} onClick={() => {
+            focus.current = true
+            setOpen(s.key)
+          }}>
             <span className="subkind">{s.kind.toUpperCase()}</span>
             <b className={s.passed ? 'easy' : 'hard'}>{s.title}</b>
             <span>
               {s.ok} of {s.ran} tests
             </span>
-            <time dateTime={s.createdAt}>{new Date(s.createdAt).toLocaleString()}</time>
+            <time dateTime={s.createdAt}>{whenText(s.createdAt)}</time>
             {!s.work && <small>{s.kind === 'lld' ? 'Code' : 'Drawing'} not kept</small>}
           </button>
         </li>
