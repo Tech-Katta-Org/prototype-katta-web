@@ -12,12 +12,23 @@ const script = /<script id="boot-rescue">([\s\S]*?)<\/script>/.exec(html)[1]
 const ENTRY = { tagName: 'SCRIPT', type: 'module', src: '/a/index.js' }
 const SHEET = { tagName: 'LINK', rel: 'stylesheet', href: '/a/index.css' }
 
+// a stylesheet tag in a fake <head>, so a swap can be seen
+const sheetIn = (head, more = {}) => {
+  const tag = { ...SHEET, crossOrigin: '', ...more, parentNode: null, remove() { head.splice(head.indexOf(this), 1) } }
+  tag.parentNode = { insertBefore: (link, old) => { link.parentNode = tag.parentNode; link.remove = tag.remove; head.splice(head.indexOf(old), 0, link) } }
+  head.push(tag)
+  return tag
+}
+
 // why: a fake page with a clock the test drives, so 90 seconds take no time; `answer(url, now)` is the host
-const page = ({ answer = () => 'text/javascript', online = true, store = new Map(), storage = true } = {}) => {
+const page = ({ answer = () => 'text/javascript', online = true, store = new Map(), storage = true, body = 0, abort = AbortController, onFetch } = {}) => {
   const seen = { fetched: [], reloads: 0 }
   let now = 1e6
   const listeners = {}
   let timers = []
+  let ids = 0
+  // timers ordered by their time, as a browser runs them
+  const later = (fn, ms) => { timers.push({ fn, at: now + ms, id: ++ids }); timers.sort((a, b) => a.at - b.at || a.id - b.id); return ids }
   // just enough of an element for the script: children and text
   const element = () => ({
     children: [],
@@ -33,23 +44,27 @@ const page = ({ answer = () => 'text/javascript', online = true, store = new Map
   vm.runInNewContext(script, {
     document: {
       getElementById: () => root,
-      createElement: element,
+      createElement: (tag) => Object.assign(element(), { tagName: tag.toUpperCase() }),
       addEventListener: (type, fn, capture) => { assert.equal(capture, true); listeners[type] = fn },
     },
-    setTimeout: (fn, ms) => timers.push({ fn, at: now + ms }),
+    setTimeout: (fn, ms) => later(fn, ms),
+    clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id) },
     Date: { now: () => now },
-    AbortSignal,
+    AbortController: abort,
     navigator,
     location: { reload: () => { seen.reloads += 1 } },
     sessionStorage: {
       getItem: (k) => { if (!storage) throw new Error('blocked'); return store.get(k) ?? null },
       setItem: (k, v) => store.set(k, v),
     },
+    // 'hang' is a host that sends no headers until aborted; `body` is how long the file takes after them
     fetch: async (url, opts) => {
       assert.equal(opts.cache, 'reload')
       seen.fetched.push(url)
+      onFetch?.(root)
       const type = answer(url, now - 1e6)
-      return { ok: true, headers: { get: () => type }, text: async () => '' }
+      if (type === 'hang') return new Promise((ok, no) => opts.signal.addEventListener('abort', () => no(new Error('aborted'))))
+      return { ok: true, headers: { get: () => type }, text: () => new Promise((ok) => (body ? later(ok, body) : ok(''))) }
     },
   })
   return {
@@ -61,6 +76,7 @@ const page = ({ answer = () => 'text/javascript', online = true, store = new Map
     line: () => root.textContent,
     // runs every due timer in order until none is left; a loop that never ends would trip the guard
     async run() {
+      await new Promise((r) => setImmediate(r))
       for (let i = 0; timers.length; i++) {
         assert.ok(i < 100, 'the looking never ends')
         const next = timers.shift()
@@ -154,6 +170,69 @@ test('reload limit: three a tab in five minutes, none without storage', async ()
     await p.run()
     assert.equal(p.seen.reloads, want)
   }
+})
+
+// why: a reader may be typing on the unstyled page: never a reload there, the styles arrive by themselves
+test('a running app is never reloaded: the stylesheet tag is swapped when it answers CSS', async () => {
+  const head = []
+  const p = page({ answer: (url, at) => (at < 8000 ? 'text/html' : 'text/css') })
+  const old = sheetIn(head)
+  p.fail(old)
+  p.root.children = [{ textContent: 'app' }]
+  await p.run()
+  assert.equal(p.seen.reloads, 0)
+  assert.equal(head.length, 1)
+  assert.notEqual(head[0], old)
+  assert.deepEqual([head[0].rel, head[0].href, head[0].rescue, p.line()], ['stylesheet', SHEET.href, true, 'app'])
+})
+
+// why: the app can start while the file is being fetched; that last moment counts too
+test('an app that starts during the look is not reloaded', async () => {
+  const head = []
+  const p = page({ answer: () => 'text/css', onFetch: (root) => { root.children = [{ textContent: 'app' }] } })
+  p.fail(sheetIn(head))
+  await p.run()
+  assert.equal(p.seen.reloads, 0)
+  assert.equal(head[0].rescue, true)
+})
+
+// why: the fresh tag can still meet an old edge; it is looked at again, and the 90 seconds still end it
+test('a fresh stylesheet that comes empty is tried again, never for ever', async () => {
+  const head = []
+  const p = page({ answer: () => 'text/css' })
+  p.fail(sheetIn(head))
+  p.root.children = [{ textContent: 'app' }]
+  let rounds = 0
+  for (let took = 0; rounds < 50; rounds++) {
+    took = await p.run()
+    if (took >= 90000) break
+    p.loaded(Object.assign(head[0], { sheet: { cssRules: [] } }))
+  }
+  await p.run()
+  assert.ok(rounds > 5 && rounds < 40, `${rounds}`)
+  assert.equal(p.seen.reloads, 0)
+})
+
+// why: Safari before 16 has no AbortSignal.timeout, and anything else missing must not leave "One moment..." for ever
+test('a browser that throws while looking still reaches the final line', async () => {
+  const p = page({ abort: null })
+  p.fail(ENTRY)
+  await p.run()
+  assert.equal(p.line(), 'The page did not load. Reload the page')
+  assert.doesNotMatch(script, /AbortSignal/)
+})
+
+// why: the time limit is for a dead connection, not for a slow one: a long download is neither restarted nor called failed
+test('a slow body is waited for; missing headers are given up on', async () => {
+  const slow = page({ body: 200000 })
+  slow.fail(ENTRY)
+  assert.equal(await slow.run(), 203000)
+  assert.deepEqual([slow.seen.fetched.length, slow.seen.reloads, slow.line()], [1, 1, 'A new version is arriving. One moment...'])
+  const dead = page({ answer: () => 'hang' })
+  dead.fail(ENTRY)
+  await dead.run()
+  assert.equal(dead.line(), 'The page did not load. Reload the page')
+  assert.ok(dead.seen.fetched.length > 3)
 })
 
 // why: a failed preload hint alone must not reload an app that then started fine

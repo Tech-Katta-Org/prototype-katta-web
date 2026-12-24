@@ -24,8 +24,8 @@
          Must stay above the tags Vite adds, to hear their errors. test/unit/boot-rescue.test.mjs runs this exact text. -->
     <script id="boot-rescue">
       (function () {
-        // failed URLs; whether a stylesheet is among them; our line; when to give up
-        var bad = [], css = false, note, end;
+        // failed URLs; the stylesheet tags among them; our line; when to give up; whether a look is due
+        var bad = [], sheets = [], note, end, looking;
         // why: once the app has drawn, #root is React's and must not be touched
         function started() {
           var c = document.getElementById('root');
@@ -64,35 +64,67 @@
             return true;
           } catch (e) { return false; }
         }
-        // why: reload only when every failed file really is there, not the HTML fallback
-        function look() {
-          if (started() && !css) return;
-          if (navigator.onLine === false) return fail();
-          Promise.all(bad.map(function (url) {
+        // whether this file really is there now, not the HTML fallback; it never rejects, so one bad file cannot cut off another
+        function there(url) {
+          var timer;
+          // a throw in here (an old browser) becomes a "no", so the retries and the final line still come
+          return new Promise(function (done) {
+            var stop = new AbortController();
+            // why: only the wait for the headers is limited; a slow body must be left to finish
+            timer = setTimeout(function () { stop.abort(); }, 10000);
             // 'reload' skips the browser's copy and replaces it with the good file
-            return fetch(url, { cache: 'reload', signal: AbortSignal.timeout(10000) }).then(function (res) {
-              if (!res.ok || !/javascript|css/i.test(res.headers.get('content-type'))) throw 0;
-              return res.text();
-            });
-          })).then(function () {
-            if (started() && !css) return;
-            if (may()) location.reload(); else fail();
-          }, function () {
-            if (Date.now() < end) setTimeout(look, 5000); else fail();
+            done(fetch(url, { cache: 'reload', signal: stop.signal }).then(function (res) {
+              clearTimeout(timer);
+              if (!res.ok || !/javascript|css/i.test(res.headers.get('content-type'))) return false;
+              return res.text().then(function () { return true; });
+            }));
+          }).catch(function () { clearTimeout(timer); return false; });
+        }
+        // why: under a running app a reload could lose typed text, so only the stylesheet tags are swapped for fresh ones
+        function restyle() {
+          sheets.splice(0).forEach(function (old) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.crossOrigin = old.crossOrigin;
+            link.href = old.href;
+            // lets hear() listen to this one although the app runs
+            link.rescue = true;
+            // same place, so the order of the styles stays
+            old.parentNode.insertBefore(link, old);
+            old.remove();
+          });
+          // a fresh tag that fails too starts over, within the same 90 s
+          bad = [];
+        }
+        // one look at every failed file, then mend, wait or give up
+        function look() {
+          looking = false;
+          if (started() && !sheets.length) return;
+          if (navigator.onLine === false) return fail();
+          looking = true;
+          Promise.all(bad.map(there)).then(function (found) {
+            looking = false;
+            if (found.indexOf(false) > -1) {
+              if (Date.now() < end) later(5000); else fail();
+            } else if (started()) restyle();
+            else if (may()) location.reload();
+            else fail();
           });
         }
+        // one look at a time
+        function later(ms) { looking = true; setTimeout(look, ms); }
         // one tag of ours that did not arrive
         function hear(e) {
           var t = e.target, rel = t.tagName === 'LINK' && t.rel, sheet = rel === 'stylesheet';
           // why: a stylesheet answered with HTML raises no error, it "loads" with no rules
           if (e.type === 'load' && !(sheet && t.sheet && !t.sheet.cssRules.length)) return;
-          if (!(sheet || rel === 'modulepreload' || (t.tagName === 'SCRIPT' && t.type === 'module')) || started()) return;
-          css = css || sheet;
+          if (!(sheet || rel === 'modulepreload' || (t.tagName === 'SCRIPT' && t.type === 'module')) || (started() && !t.rescue)) return;
+          if (sheet) sheets.push(t);
           bad.push(t.src || t.href);
-          if (end) return;
-          end = Date.now() + 9e4;
+          end = end || Date.now() + 9e4;
+          if (looking || Date.now() >= end) return;
           say('A new version is arriving. One moment...');
-          setTimeout(look, navigator.onLine === false ? 0 : 3000);
+          later(navigator.onLine === false ? 0 : 3000);
         }
         // capture on document: neither event bubbles, and a tag's load never reaches window
         document.addEventListener('error', hear, true);
