@@ -17,6 +17,88 @@
     </script>
     <!-- the page colour before the stylesheet arrives (dev server, slow network), so a dark page is never white for a moment -->
     <style>html { background: #121218; } html[data-theme="light"] { background: #FAF8F5; }</style>
+    <!-- the line of boot-rescue below, readable on both page colours before any stylesheet -->
+    <style>#boot-note { margin: 40vh 16px 0; text-align: center; font: 16px/1.5 system-ui, sans-serif; color: #EDEBF2; } html[data-theme="light"] #boot-note { color: #1C1B22; } #boot-note a { color: inherit; }</style>
+    <!-- For about a minute after a deploy an edge can serve the new HTML while its entry script or CSS still answers HTML: then
+         none of our bundle runs, so src/release.js cannot help. Inline so it needs no file; it only listens on a healthy load.
+         Must stay above the tags Vite adds, to hear their errors. test/unit/boot-rescue.test.mjs runs this exact text. -->
+    <script id="boot-rescue">
+      (function () {
+        // failed URLs; whether a stylesheet is among them; our line; when to give up
+        var bad = [], css = false, note, end;
+        // why: once the app has drawn, #root is React's and must not be touched
+        function started() {
+          var c = document.getElementById('root');
+          c = c && c.firstElementChild;
+          return c && c !== note;
+        }
+        // one line in place of the empty page, announced by screen readers; link only when the reader has to act
+        function say(text, link) {
+          var root = document.getElementById('root');
+          // an error can beat the parser to #root
+          if (!root) return document.addEventListener('DOMContentLoaded', function () { say(text, link); });
+          if (started()) return;
+          if (!note) {
+            note = document.createElement('p');
+            note.id = 'boot-note';
+            note.setAttribute('role', 'alert');
+            root.appendChild(note);
+          }
+          note.textContent = text;
+          if (link) {
+            var a = document.createElement('a');
+            a.href = '';
+            a.textContent = 'Reload the page';
+            note.appendChild(a);
+          }
+        }
+        // the end of automatic tries
+        function fail() { say('The page did not load. ', true); }
+        // why: at most 3 reloads a tab in 5 minutes, and none without a memory of them, so it can never loop
+        function may() {
+          try {
+            var now = Date.now(), key = 'tk:boot-reload';
+            var past = JSON.parse(sessionStorage.getItem(key) || '[]').filter(function (at) { return now - at < 3e5; });
+            if (past.length > 2) return false;
+            sessionStorage.setItem(key, JSON.stringify(past.concat(now)));
+            return true;
+          } catch (e) { return false; }
+        }
+        // why: reload only when every failed file really is there, not the HTML fallback
+        function look() {
+          if (started() && !css) return;
+          if (navigator.onLine === false) return fail();
+          Promise.all(bad.map(function (url) {
+            // 'reload' skips the browser's copy and replaces it with the good file
+            return fetch(url, { cache: 'reload', signal: AbortSignal.timeout(10000) }).then(function (res) {
+              if (!res.ok || !/javascript|css/i.test(res.headers.get('content-type'))) throw 0;
+              return res.text();
+            });
+          })).then(function () {
+            if (started() && !css) return;
+            if (may()) location.reload(); else fail();
+          }, function () {
+            if (Date.now() < end) setTimeout(look, 5000); else fail();
+          });
+        }
+        // one tag of ours that did not arrive
+        function hear(e) {
+          var t = e.target, rel = t.tagName === 'LINK' && t.rel, sheet = rel === 'stylesheet';
+          // why: a stylesheet answered with HTML raises no error, it "loads" with no rules
+          if (e.type === 'load' && !(sheet && t.sheet && !t.sheet.cssRules.length)) return;
+          if (!(sheet || rel === 'modulepreload' || (t.tagName === 'SCRIPT' && t.type === 'module')) || started()) return;
+          css = css || sheet;
+          bad.push(t.src || t.href);
+          if (end) return;
+          end = Date.now() + 9e4;
+          say('A new version is arriving. One moment...');
+          setTimeout(look, navigator.onLine === false ? 0 : 3000);
+        }
+        // capture on document: neither event bubbles, and a tag's load never reaches window
+        document.addEventListener('error', hear, true);
+        document.addEventListener('load', hear, true);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
