@@ -1,8 +1,9 @@
 // Why this file: version 1 has no server, so this answers in the API's shapes from the browser's storage
 import { runner } from '../judge/run.js'
 import { activityOf } from './activity.js'
-import { FORMAT, isCode, isDesign, isEvent, isObject, isSubmission, isTime, parseBackup, summaryOf } from './backup.js'
+import { FORMAT, isCode, isDesign, isEvent, isLessonDrawing, isObject, isSubmission, isTime, parseBackup, summaryOf } from './backup.js'
 import { BackendError } from './error.js'
+import { lessonStore } from './lessons.js'
 import { PREFIX, keys, read, readText, remove, write, writeText } from './store.js'
 
 // Why checked entry by entry: storage is untrusted, and one hand-edited item must not throw away the rest
@@ -169,6 +170,9 @@ export async function listSubmissions(slug) {
   return rows(`subs.${slug}`)
 }
 
+// Lessons: see lessons.js
+export const { getLessons, saveLesson, getLessonDrawing, saveLessonDrawing } = lessonStore({ read, write })
+
 // no sign-in in version 1
 export async function getUser() {
   return null
@@ -297,6 +301,8 @@ async function snapshot() {
     code: Object.fromEntries(Object.entries(await byKind('files', getFiles)).filter(([, c]) => isCode(c))),
     lldSolved: Object.fromEntries(times('lldSolved')),
     lldSubmissions: await byKind('lldSubs', listLldSubmissions),
+    lessons: await getLessons(),
+    lessonDrawings: Object.fromEntries(slugsOf('lessonDrawing').map((name) => [name, read(`lessonDrawing.${name}`, isLessonDrawing, null)]).filter(([, doc]) => doc)),
   }
 }
 
@@ -313,23 +319,25 @@ export async function exportProgress() {
 export async function checkProgress(text) {
   const file = parseBackup(text)
   const current = await snapshot()
-  const { code, lldSolved, lldSubmissions } = current
+  const { code, lldSolved, lldSubmissions, lessons } = current
   // Why this browser's parts under the file's: what an older file does not name stays, so the File column shows what will be there
-  return { file: summaryOf({ code, lldSolved, lldSubmissions, ...file }), current: summaryOf(current) }
+  return { file: summaryOf({ code, lldSolved, lldSubmissions, lessons, ...file }), current: summaryOf(current) }
 }
 
 // Why these keys only: the look and panel sizes belong to the device and are not progress. Code and LLD are replaced only
 // by a file that has them, so an older file leaves them alone; `passed` is not in the file, so it always goes (the gate then opens for solved problems)
-const replacedBy = ({ code, lldSolved, lldSubmissions }) => (key) =>
+const replacedBy = ({ code, lldSolved, lldSubmissions, lessons, lessonDrawings }) => (key) =>
   /^(solved|tried|activity|marks)$|^(notes|subs|design|passed)\./.test(key) ||
   Boolean(code && key.startsWith('files.')) ||
+  Boolean(lessons && key === 'lessons') ||
+  Boolean(lessonDrawings && key.startsWith('lessonDrawing.')) ||
   Boolean(lldSolved && key === 'lldSolved') ||
   Boolean(lldSubmissions && key.startsWith('lldSubs.'))
 
 // Why the old text is held: storage can refuse half way (full), and then everything is put back as it was
 export async function importProgress(text) {
   const parsed = parseBackup(text)
-  const { solved, tried, activity, marks: marked, notes, submissions, designs, code, lldSolved, lldSubmissions } = parsed
+  const { solved, tried, activity, marks: marked, notes, submissions, designs, code, lldSolved, lldSubmissions, lessons, lessonDrawings } = parsed
   const isProgress = replacedBy(parsed)
   const next = [
     ['solved', JSON.stringify(solved)],
@@ -343,6 +351,8 @@ export async function importProgress(text) {
     // the same for code
     ...Object.entries(code ?? {}).map(([slug, copy]) => [`files.${slug}`, JSON.stringify({ ...copy, version: Math.max(copy.version, codeStored(slug)?.version ?? 0) + 1 })]),
     ...(lldSolved ? [['lldSolved', JSON.stringify(lldSolved)]] : []),
+    ...(lessons ? [['lessons', JSON.stringify(lessons)]] : []),
+    ...Object.entries(lessonDrawings ?? {}).map(([name, doc]) => [`lessonDrawing.${name}`, JSON.stringify(doc)]),
     ...Object.entries(lldSubmissions ?? {}).map(([slug, list]) => [`lldSubs.${slug}`, JSON.stringify(list.slice(0, KEPT))]),
   ]
   const before = keys().filter(isProgress).map((key) => [key, readText(key, () => true, '')])

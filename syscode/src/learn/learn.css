@@ -1,0 +1,86 @@
+/* why: the track and lesson pages; colours come from theme.css */
+.track, .lesson { max-width: 1080px; margin: 0 auto }
+.track { max-width: 760px }
+.page .draft { display: inline-block; margin: 4px 0; padding: 0 8px; border: 1px solid var(--med); border-radius: var(--r); color: var(--med); font-size: 12px; font-weight: 600 }
+/* why: the shared button shape, also on a link */
+.track .btn, .lesson a.btn { display: inline-flex }
+.chapters { list-style: none }
+.chapters > li { margin-top: 24px }
+.page .chapters p { margin: 2px 0 8px }
+.lrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: var(--r); font-size: 15px; font-weight: 500 }
+.lrow:hover { background: var(--hover) }
+.chapters ul li:nth-child(odd) { background: var(--stripe); border-radius: var(--r) }
+.lrow em { flex: none; font-style: normal; font-size: 12px; font-weight: 600; color: var(--pass) }
+.page .chapters .soonly { font-size: 12px }
+
+/* why: a comfortable line length for everything that is read */
+.lesson p, .lesson li { max-width: 70ch }
+.lesson section { margin-top: 32px }
+.lesson h2 { font-size: 18px; margin-bottom: 8px }
+.lesson h3 { font-size: 14px; margin-top: 16px }
+.lesson .crumb { margin: 0 }
+
+/* why: words left and drawing right; the drawing is first in the page's order only for the phone, where it sits on top */
+.lesson .lsteps { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; margin-top: 12px }
+.lstage.solstage { grid-column: 2; grid-row: 1; height: clamp(320px, 56vh, 460px); margin: 0 }
+/* why: at least the drawing's height, so a longer step does not move what is below */
+.lwords { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: clamp(320px, 56vh, 460px) }
+.lesson .lwords p { font-size: 16px; line-height: 1.6; color: var(--ink) }
+.lnav { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 12px; font-variant-numeric: tabular-nums }
+.lnav [aria-disabled=true] { opacity: .4; cursor: default }
+.solflat g.bad > rect:first-child { stroke: var(--stage-ink); stroke-width: 0.2; stroke-dasharray: 0.5 0.3 }
+.solflat.lflat text { font-size: 0.9px }
+.solflat.lflat text.name { font-size: 0.95px; font-weight: 600 }
+.solflat.lflat text.note { font-size: 0.7px }
+
+.lesson .quick { max-width: 640px }
+/* why: the page breaks long words anywhere, which would cut "Right" in two */
+.lesson .choice em { flex: none; white-space: nowrap }
+.lesson .quick h2 { margin: 0 }
+.lesson .quick .why:empty { display: none }
+.lesson .quick .why { color: var(--ink) }
+
+/* why: a fixed height the reader can always scroll past; canvas.css gives the views the rest */
+.lboard { display: flex; flex-direction: column; height: clamp(360px, 60vh, 500px); overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
+/* why: the tools wrap on a phone, and each row taken from them is drawing */
+.lboard .tools { gap: 2px; padding-inline: 4px }
+.lboard .seg { margin-right: 2px }
+.lboard .draw.locked { touch-action: pan-y }
+.unlock { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; touch-action: pan-y }
+.unlock span { padding: 8px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); font-weight: 600 }
+.lacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px }
+.lresult:empty { display: none }
+.lresult { margin-top: 12px; max-width: 70ch; padding: 4px 16px; border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--r) }
+/* why: the words "Passed" and "Not yet" say it too */
+.lresult.ok { border-left-color: var(--pass) }
+.lresult.no { border-left-color: var(--fail) }
+.page .lresult p { color: var(--ink) }
+.page .lesson .idea { font-size: 18px; font-weight: 600; color: var(--ink) }
+.lend ul { list-style: none }
+.lend li { margin: 4px 0 }
+.lmove { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 24px }
+.lmove .btn:last-child { margin-left: auto }
+/* why: long lesson titles must wrap inside their button and not widen the page */
+.lesson .lmove .btn { height: auto; min-height: var(--ctl); padding-block: 6px; white-space: normal; text-align: left }
+
+/* why: one column; the drawing stays in sight above the words it goes with */
+@media (max-width: 760px) {
+  .lesson .lsteps { display: block }
+  .lstage.solstage { position: sticky; top: 48px; z-index: 2; height: max(280px, 40vh); margin-bottom: 8px }
+  .lwords { min-height: 280px }
+}
+
+/* why: on a phone the settings card lies over the foot of the board, not over its right two thirds */
+@media (max-width: 640px) {
+  .lboard { height: clamp(420px, 70vh, 560px) }
+  .lboard .settings { top: auto; bottom: 8px; left: 8px; width: auto; max-height: 55% }
+}
+
+/* why: a finger needs 44 px */
+@media (pointer: coarse) {
+  .lesson .btn, .track .btn, .lesson .choice { min-height: 44px }
+  .lboard .tools button, .lstage .soltools button { min-height: 44px; min-width: 44px }
+  .lboard .settings button, .lboard .settings select { min-height: 44px }
+  .lboard .settings .stepper button { min-width: 44px }
+  .lesson .lend a, .lesson .crumb a { display: inline-block; padding-block: 10px }
+}

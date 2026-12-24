@@ -57,7 +57,8 @@ export function createRunner({ spawn, limit = LIMIT_MS, timers = globalThis }) {
     return worker
   }
 
-  function run(slug, design, mode = 'run') {
+  // Why `files` is not in the key: a lesson's slug is "lesson:<slug>", and its texts change only with the build
+  function run(slug, design, mode = 'run', files) {
     if (pending) return Promise.reject(judgeError('busy'))
     const key = `${mode} ${slug} ${JSON.stringify(design)}`
     if (last.get(mode)?.key === key) return Promise.resolve(last.get(mode).answer)
@@ -73,7 +74,7 @@ export function createRunner({ spawn, limit = LIMIT_MS, timers = globalThis }) {
         timer: timers.setTimeout(() => drop('timeout'), limit),
       }
       if (!start()) return drop('missing')
-      worker.postMessage({ id, slug, design, mode })
+      worker.postMessage(files ? { id, slug, design, mode, files } : { id, slug, design, mode })
     })
   }
 

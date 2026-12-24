@@ -13,12 +13,18 @@ export const isObject = (value) => value !== null && typeof value === 'object' &
 export const isSubmission = (s) => isObject(s) && typeof s.id === 'string' && isTime(s.createdAt) && typeof s.title === 'string' && typeof s.passed === 'boolean' && Number.isInteger(s.ok) && Number.isInteger(s.ran)
 export const isEvent = (e) => isObject(e) && isTime(e.at)
 export const isDesign = (d) => isObject(d) && Number.isInteger(d.version) && d.version > 0
+// Why this much and no more: the editor normalises what it opens, so only a shape it cannot read is refused here
+export const isLessonDrawing = (d) => isObject(d) && d.v === 1 && ['nodes', 'groups', 'edges'].every((key) => Array.isArray(d[key])) && d.nodes.every((n) => isObject(n) && typeof n.id === 'string' && typeof n.component === 'string' && Array.isArray(n.pos))
+export const isLessonProgress = (p) => isObject(p) && Number.isInteger(p.step) && p.step >= 0 && (p.done === null || isTime(p.done))
 const isTexts = (value) => isObject(value) && Object.values(value).every((text) => typeof text === 'string')
 // Why the whole shape: a loaded copy replaces the code in the browser, so anything that would open as less code is refused
 export const isCode = (c) => isDesign(c) && isObject(c.doc) && typeof c.doc.language === 'string' && isTexts(c.doc.files) && isTexts(c.doc.notes)
 // Why slugs only: these become storage keys, so a file must not be able to write any other key
 const isSlug = (slug) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
 const bySlug = (value, valid) => isObject(value) && Object.entries(value).every(([slug, item]) => isSlug(slug) && valid(item))
+
+// "<track>/<lesson>", both slugs, because it becomes part of a storage key
+const byLesson = (value, valid) => isObject(value) && Object.entries(value).every(([name, item]) => name.split('/').length === 2 && name.split('/').every(isSlug) && valid(item))
 
 // Why one refusal shape: the page shows the sentence as it is
 const refuse = (error) => {
@@ -51,13 +57,15 @@ export function parseBackup(text) {
     bySlug(file.designs, (d) => isDesign(d) && (d.doc === null || isObject(d.doc))) &&
     optional(file.code, isCode) &&
     optional(file.lldSolved, isTime) &&
-    optional(file.lldSubmissions, isRows)
+    optional(file.lldSubmissions, isRows) &&
+    (file.lessons === undefined || byLesson(file.lessons, isLessonProgress)) &&
+    (file.lessonDrawings === undefined || byLesson(file.lessonDrawings, isLessonDrawing))
   if (!good) refuse(DAMAGED)
   return file
 }
 
 // Why the same counts for the file and the browser: the visitor compares them before replacing
-export function summaryOf({ solved, tried, marks, notes, submissions, designs, code = {}, lldSubmissions = {} }) {
+export function summaryOf({ solved, tried, marks, notes, submissions, designs, code = {}, lldSubmissions = {}, lessons = {} }) {
   return {
     solved: Object.keys(solved).length,
     attempted: Object.keys(tried).filter((slug) => !(slug in solved)).length,
@@ -67,5 +75,6 @@ export function summaryOf({ solved, tried, marks, notes, submissions, designs, c
     submissions: [...Object.values(submissions), ...Object.values(lldSubmissions)].reduce((sum, rows) => sum + rows.length, 0),
     drawings: Object.keys(designs).length,
     code: Object.keys(code).length,
+    lessons: Object.keys(lessons).length,
   }
 }

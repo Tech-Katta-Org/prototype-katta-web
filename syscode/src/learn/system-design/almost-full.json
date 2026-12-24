@@ -1,0 +1,302 @@
+{
+  "slug": "almost-full",
+  "title": "Why a nearly full server is slow",
+  "drawings": {
+    "all": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "text": [
+        "It is afternoon. 180 requests arrive each second, and our one server can answer 200. Nobody gets an error.",
+        "Still, people write to us that the app is slow. Why?"
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "90 % busy"
+      },
+      "proof": {
+        "peak": 180,
+        "busy": {
+          "server": 90
+        },
+        "dropped": 0
+      }
+    },
+    {
+      "text": [
+        "Requests do not arrive one by one at equal distances. For a moment there are none, then several come together.",
+        "The server can work on only a few at once, so the others wait in line. This line is called a **queue**."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "some wait in line"
+      }
+    },
+    {
+      "text": [
+        "Most people do not wait, so an average hides the problem. We look at the slow end: the time that 99 of 100 requests stay under. It is called **p99**.",
+        "At 20 % busy our model gives a p99 of 39 ms. At 50 % it is 59 ms. The line is short."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "50 % busy, p99 59 ms"
+      },
+      "proof": {
+        "peak": 100,
+        "busy": {
+          "server": 50
+        },
+        "p99": 59,
+        "also": [
+          {
+            "peak": 40,
+            "p99": 39
+          }
+        ]
+      }
+    },
+    {
+      "text": [
+        "Now add traffic. At 75 % busy p99 is 107 ms. At 90 % it is 245 ms. At 95 % it is 476 ms.",
+        "From 90 % to 95 % is only 10 more requests a second, and the slow end takes almost twice as long."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "95 % busy, p99 476 ms"
+      },
+      "bad": [
+        "server"
+      ],
+      "proof": {
+        "peak": 190,
+        "busy": {
+          "server": 95
+        },
+        "p99": 476,
+        "also": [
+          {
+            "peak": 150,
+            "p99": 107
+          },
+          {
+            "peak": 180,
+            "p99": 245
+          }
+        ]
+      }
+    },
+    {
+      "text": [
+        "At 20 % busy the server has 80 % of its time free to finish a line. At 95 % it has 5 %, so a line stays much longer.",
+        "A server therefore needs free time to be fast. Our model expects requests at random moments. Real traffic often comes in bigger waves, and then the wait is longer still."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "needs free time"
+      }
+    }
+  ],
+  "check": {
+    "question": "A server is 50 % busy and its p99 is 59 ms. Traffic grows until it is 95 % busy. What happens to p99?",
+    "options": [
+      {
+        "text": "It stays the same until the server is 100 % busy",
+        "why": "The line starts to grow long before 100 %.",
+        "right": false
+      },
+      {
+        "text": "It about doubles, like the traffic",
+        "why": "The traffic about doubles, but the waiting grows much faster than the traffic.",
+        "right": false
+      },
+      {
+        "text": "It becomes about 8 times as long",
+        "why": "Yes. 476 ÷ 59 is about 8, for less than twice the traffic.",
+        "right": true
+      }
+    ]
+  },
+  "try": {
+    "task": "180 requests arrive each second, and 99 of 100 must be answered within 100 ms. Make this system fast enough.",
+    "hint": "No request is refused here, so look at how busy the server is. What would make it less busy?",
+    "start": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    },
+    "answer": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 2
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    },
+    "parts": [],
+    "peak": 180,
+    "target": 100,
+    "tests": [
+      "H-G06",
+      "H-G07"
+    ],
+    "done": "With two copies each one is 45 % busy, and p99 falls from 245 ms to 35 ms.",
+    "proof": {
+      "busy": {
+        "server": 45
+      },
+      "p99": 35
+    }
+  },
+  "idea": "Waiting grows slowly at first and then very fast. Leave a server some free time.",
+  "method": "The times come from the same model that judges the problems on this site: a queue with random arrivals (M/M/c), plus the time each part and each call needs.",
+  "sources": [
+    {
+      "text": "A machine with 2 vCPU and 8 GiB: Amazon EC2, m6i.large",
+      "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/gp.html"
+    }
+  ],
+  "more": {
+    "title": "Numbers to know: what one machine can really do",
+    "url": "https://tech.katta.cc/learn/concepts/numbers-to-know"
+  },
+  "practise": {
+    "slug": "url-shortener",
+    "why": "Opening a link must take at most 100 ms. Watch what happens to the speed check when a part gets too busy."
+  }
+}

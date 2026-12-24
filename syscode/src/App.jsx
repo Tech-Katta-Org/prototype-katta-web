@@ -4,7 +4,8 @@ import { account } from './account.js'
 import './canvas/canvas.css'
 import './problem/results.css'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
-import { trackOf } from './learn/tracks.js'
+import { titleOfLesson } from './learn/system-design/lessons.js'
+import { showsLessons, trackOf } from './learn/tracks.js'
 import { Learn } from './pages/Learn.jsx'
 import { NotFound } from './pages/NotFound.jsx'
 import { Plan } from './pages/Plan.jsx'
@@ -42,7 +43,7 @@ function SaveWarning() {
 
 // Why: one place that turns the address into the screen, its title and where focus goes
 export function App() {
-  const { page, slug, moves } = useRoute()
+  const { page, slug, lesson, draft, moves } = useRoute()
   const [Page, name] = PAGES[page]
   const main = useRef(null)
   const seen = useRef(moves)
@@ -55,9 +56,10 @@ export function App() {
 
   // the tab and the history list name the page
   useEffect(() => {
-    // a track is named by its title; a problem, which has no name here, by its slug
-    document.title = `${name ?? (page === 'learn' ? trackOf(slug).title : slug)} · syscode`
-  }, [page, name, slug])
+    // a track is named by its title; a problem, which has no name here, by its slug. A lesson is named only when it shows
+    const learn = () => (lesson && showsLessons(trackOf(slug), draft) && titleOfLesson(lesson)) || trackOf(slug).title
+    document.title = `${name ?? (page === 'learn' ? learn() : slug)} · syscode`
+  }, [page, name, slug, lesson, draft])
 
   // after a move (not on first load) keyboard and screen reader users start at the new content
   useEffect(() => {
@@ -76,9 +78,9 @@ export function App() {
       {account && <account.Overlays />}
       <main ref={main} className={bare ? 'bare' : 'page'} tabIndex={-1}>
         {/* the key clears a shown error when the visitor goes elsewhere, and the bar stays usable */}
-        <ErrorBoundary key={`${page}/${slug}`}>
+        <ErrorBoundary key={`${page}/${slug}/${lesson}`}>
           <Suspense fallback={<Skeleton rows={6} />}>
-            <Page slug={slug} />
+            <Page slug={slug} lesson={lesson} draft={draft} />
           </Suspense>
         </ErrorBoundary>
       </main>

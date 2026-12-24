@@ -1,0 +1,302 @@
+{
+  "slug": "how-busy",
+  "title": "How much can one server do?",
+  "drawings": {
+    "all": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "text": [
+        "Our server needs about 10 ms of processor time to answer one menu request. This is our own estimate for ordinary code that reads one thing and sends it back.",
+        "For your own code, measure it. Everything below follows from this one number."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "10 ms per request"
+      }
+    },
+    {
+      "text": [
+        "The server has 2 virtual processors (2 vCPU). Each one has 1,000 ms to give in every second, so together 2 × 1,000 = 2,000 ms.",
+        "2,000 ÷ 10 = **200 requests a second**. Then the server is full."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "at most 200 a second"
+      }
+    },
+    {
+      "text": [
+        "On a quiet morning 40 requests arrive each second. 40 ÷ 200 = 20 %.",
+        "We say the server is **20 % busy**. For the rest of the time it has nothing to do."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "20 % busy"
+      },
+      "proof": {
+        "peak": 40,
+        "busy": {
+          "server": 20
+        }
+      }
+    },
+    {
+      "text": [
+        "At dinner 480 requests arrive each second. 480 ÷ 200 = 240 %.",
+        "Nothing can be 240 % busy. The server answers 200, and the other 280 get an error or no answer. That is 58 of every 100 people."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "240 % needed"
+      },
+      "bad": [
+        "server"
+      ],
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "server": 240
+        },
+        "dropped": 58.3
+      }
+    },
+    {
+      "text": [
+        "Is the database in trouble too? Reading one menu by its key costs it about 0.4 ms, so 2,000 ÷ 0.4 = 5,000 reads a second.",
+        "480 ÷ 5,000 is about 10 %. A bigger database would change nothing tonight. Look for the busiest part first, and fix that one."
+      ],
+      "draw": "all",
+      "notes": {
+        "server": "240 % needed",
+        "db": "10 % busy"
+      },
+      "bad": [
+        "server"
+      ],
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "server": 240,
+          "db": 9.6
+        }
+      }
+    }
+  ],
+  "check": {
+    "question": "A new feature makes every request cost 20 ms instead of 10. How many requests a second can one server answer now?",
+    "options": [
+      {
+        "text": "400",
+        "why": "More work for each request means fewer requests, not more.",
+        "right": false
+      },
+      {
+        "text": "200",
+        "why": "That was at 10 ms. The server still has 2,000 ms in a second, but each request now takes 20 of them.",
+        "right": false
+      },
+      {
+        "text": "100",
+        "why": "Yes. 2,000 ÷ 20 = 100. Twice the work, half the requests.",
+        "right": true
+      }
+    ]
+  },
+  "try": {
+    "task": "Dinner is coming: 480 requests a second. Give the server more copies. Find the smallest number that is enough.",
+    "hint": "Select the server and raise Copies in its settings. Divide 480 by what one server can do, then round up.",
+    "start": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    },
+    "answer": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -10,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "server",
+          "component": "server",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "label": "Server",
+          "props": {
+            "instances": 3
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            10,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "server"
+        },
+        {
+          "from": "server",
+          "to": "db"
+        }
+      ]
+    },
+    "parts": [],
+    "peak": 480,
+    "tests": [
+      "H-G06"
+    ],
+    "rules": [
+      {
+        "rule": "at-most",
+        "component": "server",
+        "prop": "instances",
+        "value": 3,
+        "say": "That is enough, but not the smallest number. Every copy costs money: try one fewer."
+      }
+    ],
+    "done": "480 ÷ 200 = 2.4, and there is no 0.4 of a server, so 3. Each copy is now 80 % busy.",
+    "proof": {
+      "busy": {
+        "server": 80
+      }
+    }
+  },
+  "idea": "Busy = the work that arrives ÷ the work that fits. Fix the busiest part first.",
+  "sources": [
+    {
+      "text": "A machine with 2 vCPU and 8 GiB: Amazon EC2, m6i.large",
+      "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/gp.html"
+    },
+    {
+      "text": "The same size on Azure: Standard_D2s_v5",
+      "url": "https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/dsv5-series"
+    },
+    {
+      "text": "The same size on Google Cloud: n2-standard-2",
+      "url": "https://docs.cloud.google.com/compute/docs/general-purpose-machines"
+    }
+  ],
+  "more": {
+    "title": "Numbers to know: what one machine can really do",
+    "url": "https://tech.katta.cc/learn/concepts/numbers-to-know"
+  },
+  "practise": {
+    "slug": "paste-bin",
+    "why": "Read the peak in the statement and calculate the number of servers before you draw."
+  }
+}

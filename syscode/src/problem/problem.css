@@ -170,7 +170,7 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 .ask { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
 /* why: the question on a line of its own keeps the two answers side by side in the narrow panel */
 .ask span { flex-basis: 100%; font-size: 13px }
-/* why: the same black stage as today's strip, in both looks; its tokens are in theme.css */
+/* why: the same floor as the canvas, in both looks; its tokens are in theme.css */
 .solstage { position: relative; height: 280px; margin: 16px 0; overflow: hidden; background: var(--stage); color: var(--stage-ink); border: 1px solid var(--stage-line); border-radius: var(--r) }
 /* why: a vertical swipe still scrolls the text; sideways turns the drawing and two fingers zoom it */
 .solhost { position: absolute; inset: 0; touch-action: pan-y; cursor: grab }
@@ -179,7 +179,7 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 .solhost canvas, .solflat { position: absolute; inset: 0; width: 100%; height: 100% }
 .solhost[hidden] { display: none }
 .soltools { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px }
-.soltools button { min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--stage-line); border-radius: var(--r); background: var(--stage); color: var(--stage-muted); font-size: 13px; font-weight: 600 }
+.soltools button { min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--stage-line); border-radius: var(--r); background: var(--panel); color: var(--stage-muted); font-size: 13px; font-weight: 600 }
 .soltools button:hover { color: var(--stage-ink) }
 .solflat { padding: 8px; fill: none; stroke: var(--stage-muted); stroke-width: 0.08 }
 .solflat polygon { fill: var(--stage-muted) }
@@ -192,8 +192,6 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 .sizes thead th { color: var(--muted); font-size: 12px }
 .sizes th:last-child, .sizes td:last-child { padding-right: 0 }
 .prose .sizes code { font-size: 12px; overflow-wrap: anywhere }
-/* why: a zone's name takes the page's muted ink, which is dark in the light look and would not read on the black stage */
-.solstage .zone3 { color: var(--stage-muted) }
 /* why: the panel is small, and a smaller pill covers less of the drawing */
 .solstage .labels3 > div { font-size: 11px; line-height: 14px }
 .solstage .tag3 b { padding: 0 4px }

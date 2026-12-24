@@ -52,11 +52,13 @@ html[data-look=dark] {
   --grid-2d: radial-gradient(#2E2E33 1px, transparent 1px); --grid-2d-size: 22px 22px;
 }
 
-/* why: today's strip is our signature (and the drawing of a solution uses it too), so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
-html[data-look] :is(.today, .solstage) {
+/* why: today's strip is our signature, so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
+html[data-look] .today {
   --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
   --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
   --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;
   /* why: the black strip is darker still than the dark canvas */
   --m-body: #2A2B30; --m-body2: #141518; --m-trim: #51535C; --m-rim: #737884;
 }
+/* why: a read-only drawing sits in the text, so it wears the page's look like the canvas beside it; a black box stood out on the light page */
+.solstage { --stage: var(--s-floor); --stage-ink: var(--ink); --stage-muted: var(--muted); --stage-line: var(--line) }
