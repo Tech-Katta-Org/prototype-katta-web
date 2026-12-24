@@ -40,11 +40,7 @@ const PARTS = {
   monitoring: ['monitor', 'operations'],
   'ml-model': ['chip', 'ai'],
 }
-// Why: a cloud vendor's service is drawn as the plain part it corresponds to. Adding one is one line here, such as
-// 'aws-sqs': 'queue', so no shape or colour is ever copied. Empty until the services are in the content
-export const SAME_AS = {}
-
-// Why: an id that neither table knows still gets its category's colour, on the neutral shape, so it passes for no real part
+// Why: an id the table does not know still gets its category's colour, on the neutral shape, so it passes for no real part
 const FAMILY = {
   edge: ['housing', 'traffic'],
   compute: ['housing', 'compute'],
@@ -57,6 +53,6 @@ const FAMILY = {
 
 export function kindOf(component, category) {
   // Why the last pair: a drawing from elsewhere may name a part and no category, and must still be drawn
-  const [shape, colour] = PARTS[SAME_AS[component] ?? component] ?? FAMILY[category] ?? FAMILY.compute
+  const [shape, colour] = PARTS[component] ?? FAMILY[category] ?? FAMILY.compute
   return { shape, colour }
 }

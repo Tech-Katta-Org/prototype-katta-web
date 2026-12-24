@@ -6,6 +6,7 @@ import { Icon } from '../shell/icons.jsx'
 import { duplicate, remove, reverse, setCaller, setServes, setSize } from './actions.js'
 import { catalog } from './catalog.js'
 import { describer, sizeName } from './describe.js'
+import { useDetails } from './details.js'
 import { STATELESS, copyToZone, nameZone, setZone, sizeZone } from './zones.js'
 
 // Why both: most sizes are a press or two away, but some problems need well over a hundred copies
@@ -61,6 +62,9 @@ export function servesOf(doc, node, endpoints) {
 function PartCard({ editor, doc, node, words, problem }) {
   const part = catalog.byId.get(node.component)
   const block = catalog.blockOf(node.component)
+  // a service's words arrive when its card first opens
+  const details = useDetails(Boolean(part?.provider))
+  const about = part?.provider ? details?.[part.id] : part
   const { callers, endpoints } = words
   const fields = sizeFields(node, problem.caps)
   const rate = unitLine(block, problem.unitRates?.[block])
@@ -69,10 +73,15 @@ function PartCard({ editor, doc, node, words, problem }) {
   const serves = choose ? servesOf(doc, node, endpoints) : []
   return (
     <>
-      <p className="muted small">{part?.summary}</p>
+      <p className="muted small">{about?.summary}</p>
+      {about?.docs && (
+        <a className="link small" href={about.docs} target="_blank" rel="noreferrer">
+          Documentation
+        </a>
+      )}
       {fields.map(({ def, label, value, min, max, hint }) => (
         <div key={def.key}>
-          {node.component === 'coordination-service' ? (
+          {block === 'coordination-service' ? (
             // Why a choice of two: a cluster that votes has 3 or 5 members
             <label className="row">
               <span>{label}</span>

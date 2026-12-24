@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { CATALOG } from '../src/data/catalog.js'
-import { SAME_AS, kindOf } from '../src/scene/kinds.js'
+import { kindOf } from '../src/scene/kinds.js'
 import { makeKit } from '../src/scene/kit.js'
 import { model } from '../src/scene/models.js'
 import { placePills } from '../src/scene/pills.js'
@@ -66,16 +66,6 @@ test('an unknown id takes its category colour on the neutral shape', () => {
   assert.ok(CATALOG.every(({ id, category }) => kindOf(id, category).shape !== 'housing'))
 })
 
-// Why a made-up entry: the table is empty until the cloud services are in the content, and the lookup must work then
-test('a service listed as a plain part takes its shape and colour', () => {
-  SAME_AS['made-up-queue'] = 'queue'
-  try {
-    assert.deepEqual(kindOf('made-up-queue', 'messaging'), kindOf('queue', 'messaging'))
-  } finally {
-    delete SAME_AS['made-up-queue']
-  }
-})
-
 // Why these floors: 3:1 on the white page's body. The dark looks use a lighter black, and there the rim light also draws the form, so 2.5:1
 test('each colour stands out on the black body, and the body and the chip on their sheets', () => {
   const light = (hex) => {
@@ -113,6 +103,8 @@ test('a name in the solution drawing clears its part, its neighbours and the arr
   const [a, b] = placePills(tags, stage)
   for (const at of [a, b]) for (const { box } of tags) assert.ok(!meets(at, box))
   assert.ok(Math.abs(a[0] - b[0]) >= 60 || Math.abs(a[1] - b[1]) >= 16)
+  // a part zoomed out of view takes its name along, instead of leaving it at the edge
+  assert.ok(placePills([{ box: [500, 100, 540, 140], ...size }], stage)[0][0] > 430)
   // at the stage's edge the name stays whole
   assert.ok(placePills([{ box: [0, 0, 30, 30], ...size }], stage)[0].every((n, i) => n >= [30, 8][i]))
 })

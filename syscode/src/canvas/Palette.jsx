@@ -1,17 +1,35 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { readCloud, saveCloud } from '../layout.js'
 import { Icon } from '../shell/icons.jsx'
 import { addAt } from './actions.js'
 import { catalog } from './catalog.js'
+import { CloudChoice } from './CloudChoice.jsx'
+import { useDetails } from './details.js'
+import { search } from './find.js'
+import { sectionsOf } from './groups.js'
 import { kindOf } from '../scene/kinds.js'
 
-// the parts most designs are made of, shown before any search
-const COMMON = ['client', 'cdn', 'load-balancer', 'server', 'cache', 'sql-database', 'key-value-store', 'queue', 'event-stream', 'worker']
+// how a result says whose part it is
+const MAKERS = { aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud' }
 
-export function matching(query) {
-  const q = query.trim().toLowerCase()
-  if (!q) return COMMON.map((id) => catalog.byId.get(id)).filter(Boolean)
-  return catalog.components.filter((c) => [c.title, ...c.aliases].some((word) => word.toLowerCase().includes(q)))
-}
+// Why the block's picture: a service is drawn as its plain part, so there are 35 pictures at most and never 188
+const blocksOf = (parts) => [...new Set(parts.map((p) => catalog.blockOf(p.id)))].map((id) => catalog.byId.get(id))
+
+// Why memo: typing changes the list on every key, and most rows stay as they were
+const Row = memo(function Row({ part, picture, summary, maker }) {
+  const block = catalog.blockOf(part.id)
+  return (
+    <li>
+      <button type="button" data-add={part.id} title={summary || `Add ${part.title}`}>
+        {picture ? <img className="pic" src={picture} alt="" draggable="false" /> : <span className="pic dot" style={{ '--c': `var(--k-${kindOf(block, catalog.byId.get(block).category).colour})` }} />}
+        <span className="pname">
+          <span>{part.title}</span>
+          {maker && <small>{maker}</small>}
+        </span>
+      </button>
+    </li>
+  )
+})
 
 // Why the pictures come later and may not come: three.js loads lazily, and without WebGL a dot in the part's colour does
 function usePictures(parts) {
@@ -41,12 +59,31 @@ export function Palette({ editor, callers, surface, onAdded }) {
   const [query, setQuery] = useState('')
   const [ghost, setGhost] = useState(null)
   const dragged = useRef(false)
-  const shown = matching(query)
-  const pictures = usePictures(shown)
+  const [choice, setChoice] = useState(readCloud)
+  const searching = Boolean(query.trim())
+  // Why a word and not a yes: the services' own words are wanted once a cloud is chosen or something is typed, and each new such moment retries a failed load
+  const details = useDetails(`${choice === 'plain' ? '' : choice}${searching ? '?' : ''}`)
+  const found = useMemo(() => search(query, choice, details), [query, choice, details])
+  const sections = useMemo(() => (found ? [{ parts: found }] : sectionsOf(choice)), [found, choice])
+  const pictures = usePictures(useMemo(() => blocksOf(sections.flatMap((s) => s.parts)), [sections]))
+  const list = useRef(null)
+  // a new list is read from its top
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0
+  }, [choice, query])
+  const choose = (next) => {
+    setChoice(next)
+    saveCloud(next)
+  }
+  // Why on the list and not on each row: rows then take no handlers, so one that did not change is not drawn again
+  const rowOf = (e) => catalog.byId.get(e.target.closest('[data-add]')?.dataset.add)
+
+  const row = (part) => <Row key={part.id} part={part} picture={pictures[catalog.blockOf(part.id)]} summary={part.provider ? details?.[part.id]?.summary : part.summary} maker={found ? MAKERS[part.provider] : undefined} />
 
   // Why pointer events and not HTML drag and drop: that one does not work with a finger
-  const press = (part) => (e) => {
-    if (e.button) return
+  const press = (e) => {
+    const part = rowOf(e)
+    if (e.button || !part) return
     dragged.current = false
     const start = [e.clientX, e.clientY]
     const move = (m) => {
@@ -66,7 +103,9 @@ export function Palette({ editor, callers, surface, onAdded }) {
     addEventListener('pointerup', end)
     addEventListener('pointercancel', end)
   }
-  const click = (part) => () => {
+  const click = (e) => {
+    const part = rowOf(e)
+    if (!part) return
     if (dragged.current) return void (dragged.current = false)
     addAt(editor, part.id, { around: surface.current?.centre(), callers })
     onAdded()
@@ -81,17 +120,16 @@ export function Palette({ editor, callers, surface, onAdded }) {
       {open && (
         <>
           <input type="search" className="pfind" placeholder="Search all parts" aria-label="Search all parts" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <ul>
-            {shown.map((part) => (
-              <li key={part.id}>
-                <button type="button" data-add={part.id} title={`Add ${part.title}`} onPointerDown={press(part)} onClick={click(part)}>
-                  {pictures[part.id] ? <img className="pic" src={pictures[part.id]} alt="" draggable="false" /> : <span className="pic dot" style={{ '--c': `var(--k-${kindOf(part.id, part.category).colour})` }} />}
-                  <span>{part.title}</span>
-                </button>
-              </li>
+          <CloudChoice value={choice} onChange={choose} />
+          <div className="plist" ref={list} onPointerDown={press} onClick={click}>
+            {sections.map(({ title, parts }) => (
+              <section key={title ?? 'found'}>
+                {title && <h3>{title}</h3>}
+                <ul aria-label={title ?? 'Search results'}>{parts.map(row)}</ul>
+              </section>
             ))}
-            {!shown.length && <li className="none">No part by that name.</li>}
-          </ul>
+            {found && !found.length && <p className="none">No part by that name.</p>}
+          </div>
         </>
       )}
       {ghost && (

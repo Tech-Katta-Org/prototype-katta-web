@@ -34,10 +34,12 @@ export function placePills(tags, { width, height, heads = [], taken = [] }) {
   // Why the front part first: it is the largest on screen and has the fewest other places for its name
   for (const i of tags.map((_, k) => k).sort((a, b) => parts[b][3] - parts[a][3])) {
     const { box, w, h } = tags[i]
+    const inView = box[0] < width && box[2] > 0
     let best = null
     for (const [sx, y, price] of spots(box, w, h)) {
-      // Why held inside sideways first: a part at the edge then keeps its name whole and above it
-      const x = Math.min(width - w / 2 - 1, Math.max(w / 2 + 1, sx))
+      // Why held inside sideways first: a part at the edge then keeps its name whole and above it.
+      // Why only a part in view: the name of one outside would stand at the edge and seem to name something else
+      const x = inView ? Math.min(width - w / 2 - 1, Math.max(w / 2 + 1, sx)) : sx
       const pill = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]
       let cost = price + (w * h - area(pill, [0, 0, width, height])) * OFF_STAGE
       for (const p of parts) cost += area(pill, p)

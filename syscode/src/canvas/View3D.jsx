@@ -17,7 +17,15 @@ export function View3D({ editor, state, words, fit, surface, onFail }) {
     import('../scene/view.js')
       .then(({ createScene }) => {
         if (gone) return
-        const view = createScene(host.current, { scale: S3, describer: (doc) => describer(doc, words), onLost: onFail, nearest: 24 })
+        // Why swapped here: the scene writes `title` on its labels, and on the drawing a service goes by its short name
+        const labelled = (doc) => {
+          const describe = describer(doc, words)
+          return (node) => {
+            const look = describe(node)
+            return { ...look, title: look.short }
+          }
+        }
+        const view = createScene(host.current, { scale: S3, describer: labelled, onLost: onFail, nearest: 24 })
         if (!view) return onFail()
         scene.current = view
         detach = attachGestures(host.current, view, editor, S3)
