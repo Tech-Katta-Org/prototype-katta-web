@@ -8,6 +8,8 @@ src/data/statements.js
 src/data/statements/
 src/data/judge.js
 src/data/judge/
+src/data/solutions.js
+src/data/solutions/
 *.tmp
 *.build-*
 # Local settings are never committed

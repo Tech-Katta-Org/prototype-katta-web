@@ -6,6 +6,7 @@ import { LoadError } from '../Waiting.jsx'
 import { Description } from './Description.jsx'
 import { Notes } from './Notes.jsx'
 import { FullButton, Panel } from './Panel.jsx'
+import { Solution } from './Solution.jsx'
 import { Submissions } from './Submissions.jsx'
 
 const TABS = [
@@ -47,7 +48,8 @@ export function LeftPanel({ load, submits, full, onFull }) {
   const problem = load.data
   const panes = problem && {
     desc: <Description problem={problem} />,
-    sol: <p className="quiet">There are no solutions for this problem yet.</p>,
+    // Why keyed: "shown" belongs to one problem, and a link to a similar problem must start at the cover again
+    sol: <Solution key={problem.slug} problem={problem} active={tab === 'sol'} />,
     subs: <Submissions slug={problem.slug} submits={submits} />,
     notes: <Notes slug={problem.slug} />,
   }

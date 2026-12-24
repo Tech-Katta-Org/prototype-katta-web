@@ -44,8 +44,8 @@ html[data-look=dark] {
   --e-server: #BDE6FF; --e-lb: #E8D2FF; --e-cache: #FFD7B0; --e-db: #B4F3D6; --e-queue: #FFF0A8; --e-kafka: #FFF0A8; --e-consumer: #E2F9B8; --e-globe: #FFC6E6; --e-laptop: #CFCFCF; --k-laptop: #5C5C5C;
 }
 
-/* why: today's strip is our signature, so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
-html[data-look] .today {
+/* why: today's strip is our signature (and the drawing of a solution uses it too), so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
+html[data-look] :is(.today, .solstage) {
   --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
   --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
   --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;

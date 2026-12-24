@@ -11,6 +11,13 @@ on:
       - 'frontend/src/problem/caps.js'
       - 'frontend/src/judge2/sizes.js'
       - 'frontend/src/scale.js'
+      # what dev/solutions.mjs imports to finish each solution's drawing
+      - 'frontend/dev/judge-bundle.mjs'
+      - 'frontend/src/solution/**'
+      - 'frontend/src/judge2/lld/**'
+      - 'frontend/src/problem/files.js'
+      - 'frontend/src/problem/kit.js'
+      - 'frontend/src/problem/solution.js'
       - '.github/workflows/deploy-syscode.yml'
       - '.github/workflows/syscode.yml'
 
