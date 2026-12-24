@@ -213,3 +213,8 @@ test('partPrices gives each billed part its breakdown price and nothing while th
   assert.equal(partPrices(meterView({ phase: 'loading' }, undefined), String).size, 0)
   assert.equal(partPrices(meterView({ phase: 'ready', meter: { table } }, null), String).size, 0)
 })
+
+// Why: a charge with no single price (a text message) must not read "at $null"
+test('a charge that is not counted and has no price says so without a number', () => {
+  assert.equal(lineText({ id: 'sms', status: 'not_counted', usd: null }, { lines: [{ id: 'sms', unit: 'SMS', why: 'by country' }] }), 'SMS: not counted (by country)')
+})
