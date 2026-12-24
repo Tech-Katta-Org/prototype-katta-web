@@ -27,6 +27,20 @@ jobs:
       - name: Checkout
         # pinned by commit, so a moved tag cannot change what runs
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned prototype-katta-api commit
+        # the problem list is built from that commit, so CI and the deploy show the same problems
+        id: api
+        working-directory: .
+        run: |
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out prototype-katta-api at that commit
+        # only its content is read, so nothing is installed there; persist-credentials false: nothing later needs to push
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: yashbhoomkar/prototype-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          path: _api
+          persist-credentials: false
       - name: Set up Node.js
         # the same Node version as the deploy
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -40,6 +54,12 @@ jobs:
       - name: Tests
         # includes the import guard and the first view budget
         run: npm test
+        env:
+          # where dev/data.mjs reads the problems from
+          API_DIR: ${{ github.workspace }}/_api
       - name: Build
         # proves the deploy's build step works before it is merged
         run: npm run build
+        env:
+          # where dev/data.mjs reads the problems from
+          API_DIR: ${{ github.workspace }}/_api

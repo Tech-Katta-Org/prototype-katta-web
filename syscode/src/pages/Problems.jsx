@@ -1,7 +1,188 @@
-// Why a placeholder: the address works now; the list arrives with the problem data
-export const Problems = () => (
-  <>
-    <h1>Problems</h1>
-    <p>Coming soon: today's problem, every problem with search and filters, and your calendar.</p>
-  </>
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Calendar } from '../problems/Calendar.jsx'
+import { Companies } from '../problems/Companies.jsx'
+import { Dropdown } from '../problems/Dropdown.jsx'
+import { DEFAULTS, LEVELS, SORTS, STATUSES, applyFilters, isPlain, parseFilters, toSearch, topicCounts } from '../problems/filters.js'
+import { Row } from '../problems/Row.jsx'
+import { TodayStrip } from '../problems/TodayStrip.jsx'
+import { statusOf, useStore } from '../progress.js'
+import { href, navigate, onMove, replaceSearch } from '../router.js'
+import { Icon } from '../shell/icons.jsx'
+import { todaysProblem } from '../today.js'
+import { useToday } from '../useToday.js'
+import { LoadError, Skeleton } from '../Waiting.jsx'
+
+// Why the address holds the filters: a reload, Back or a shared link keeps the same view
+function useFilters() {
+  const [filters, setFilters] = useState(() => parseFilters(location.search))
+  // pressing "Problems" while here empties the address, and the screen must follow
+  useEffect(() => onMove(() => setFilters(parseFilters(location.search))), [])
+  const update = (patch) => {
+    const next = { ...filters, ...patch }
+    setFilters(next)
+    replaceSearch(href('/') + toSearch(next))
+  }
+  return [filters, update]
+}
+
+// Why: the solved count at a glance without a line of its own
+const Ring = ({ part }) => (
+  <svg className="ring" width="16" height="16" viewBox="0 0 36 36" aria-hidden="true">
+    <circle cx="18" cy="18" r="15" />
+    {part > 0 && <circle cx="18" cy="18" r="15" pathLength="100" strokeDasharray={`${part * 100} 100`} />}
+  </svg>
 )
+
+// Why: the start screen is a tool: today's problem, topics, one control row and the list
+export function Problems() {
+  const [filters, update] = useFilters()
+  const [allTopics, setAllTopics] = useState(false)
+  const data = useStore()
+  const { problems, progress, marks } = data
+  const today = useToday()
+  const topics = useMemo(() => topicCounts(problems), [problems])
+  const later = useRef(null)
+  const search = useRef(null)
+
+  if (data.status !== 'ready')
+    return (
+      <div className="home">
+        <div>
+          <h1 className="sr">Problems</h1>
+          {data.status === 'error' ? (
+            <LoadError error={data.error} />
+          ) : (
+            <>
+              {/* the strip, the topics line and the control row keep their room */}
+              <div className="today" />
+              <div className="gap" />
+              <Skeleton rows={10} />
+            </>
+          )}
+        </div>
+      </div>
+    )
+
+  const daily = todaysProblem(problems, today)
+  const rows = applyFilters(problems, filters, data)
+  const solved = problems.reduce((n, p) => n + (p.slug in progress.hldPassed), 0)
+
+  // a narrowing that the control row does not show is named under it and can be taken off
+  const chips = [
+    ['status', filters.status && STATUSES.find(([v]) => v === filters.status)[1]],
+    ['diff', filters.diff && LEVELS.find(([v]) => v === filters.diff)[1]],
+    ['topic', filters.topic],
+    ['company', filters.company],
+  ].filter(([, text]) => text)
+
+  // an unmarked row leaves the filtered list, so focus goes to the filter instead of being lost
+  const afterMark = filters.later ? (was) => was && later.current.focus() : undefined
+
+  const row = (p, pinned) => (
+    <Row key={pinned ? 'today' : p.slug} problem={p} daily={pinned} status={statusOf(p.slug, progress)} marked={marks.has(p.slug)} onMarked={afterMark} />
+  )
+
+  return (
+    <div className="home">
+      <div>
+        <h1 className="sr">Problems</h1>
+        {daily && <TodayStrip problem={daily} day={today} />}
+        <section className={allTopics ? 'topics all' : 'topics'} aria-label="Topics">
+          <div className="chips">
+            {topics.map(([topic, count]) => (
+              <button key={topic} type="button" className="topicbtn" aria-pressed={filters.topic === topic} onClick={() => update({ topic: filters.topic === topic ? '' : topic })}>
+                {topic}
+                <em>{count}</em>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="link" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
+            {allTopics ? 'Collapse' : 'Expand'}
+          </button>
+        </section>
+
+        <div className="toolbar">
+          <label className="search">
+            <Icon name="search" />
+            <input ref={search} type="search" placeholder="Search problems" aria-label="Search problems" value={filters.q} onChange={(e) => update({ q: e.target.value })} />
+          </label>
+          <Dropdown id="sortpop" icon="sort" name="Sort" label="Sort problems" groups={[{ legend: 'Sort by', options: SORTS, value: filters.sort, pick: (sort) => update({ sort }) }]} />
+          <Dropdown
+            id="filterpop"
+            icon="filter"
+            name="Filter"
+            label="Filter problems"
+            on={Boolean(filters.status || filters.diff)}
+            groups={[
+              { legend: 'Status', options: STATUSES, value: filters.status, pick: (status) => update({ status }) },
+              { legend: 'Difficulty', options: LEVELS, value: filters.diff, pick: (diff) => update({ diff }) },
+            ]}
+          />
+          <button ref={later} type="button" className="pill marks" aria-pressed={filters.later} onClick={() => update({ later: !filters.later })}>
+            <Icon name="mark" />
+            Revise later
+            <em>{marks.size}</em>
+          </button>
+          <span className="count">
+            <Ring part={solved / problems.length} />
+            {solved}/{problems.length} Solved
+          </span>
+          <button
+            type="button"
+            className="round"
+            aria-label="Random problem"
+            title="Random problem"
+            disabled={!rows.length}
+            onClick={() => navigate(href(`/problems/${rows[Math.floor(Math.random() * rows.length)].slug}`))}
+          >
+            <Icon name="shuffle" />
+          </button>
+        </div>
+
+        {chips.length > 0 && (
+          <div className="filtered">
+            {chips.map(([key, text]) => (
+              <button
+                key={key}
+                type="button"
+                className="chip"
+                aria-label={`Remove filter ${text}`}
+                onClick={() => {
+                  update({ [key]: '' })
+                  search.current.focus()
+                }}
+              >
+                {text}
+                <Icon name="x" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <ul className="rows" aria-label="Problems">
+          {rows.length > 0 && isPlain(filters) && row(daily, true)}
+          {rows.map((p) => row(p, false))}
+          {!rows.length && (
+            <li className="empty">
+              <p>No problem matches these filters.</p>
+              <button
+                type="button"
+                className="pill"
+                onClick={() => {
+                  update(DEFAULTS)
+                  search.current.focus()
+                }}
+              >
+                Clear filters
+              </button>
+            </li>
+          )}
+        </ul>
+      </div>
+      <aside className="side">
+        <Calendar today={today} days={data.days} />
+        <Companies problems={problems} value={filters.company} pick={(company) => update({ company })} />
+      </aside>
+    </div>
+  )
+}

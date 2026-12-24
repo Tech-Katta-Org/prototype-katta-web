@@ -4,16 +4,17 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node dev/data.mjs && vite",
     "build": "node dev/build.mjs",
     "preview": "vite preview",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node dev/data.mjs && node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.3.1",

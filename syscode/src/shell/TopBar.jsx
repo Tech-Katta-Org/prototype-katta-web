@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '../Link.jsx'
+import { useStore } from '../progress.js'
 import { followSystem, toggleLook } from '../look.js'
 import { Icon, Mark } from './icons.jsx'
 import { UserMenu } from './UserMenu.jsx'
@@ -23,6 +24,19 @@ function LookButton() {
   )
 }
 
+// Why only above zero: no streak pressure on someone who has none
+function Streak() {
+  const days = useStore().streak
+  if (!days) return null
+  return (
+    <span className="streak" title="Day streak">
+      <Icon name="flame" />
+      <b>{days}</b>
+      <span className="sr"> day streak</span>
+    </span>
+  )
+}
+
 // Why: every page shares one bar, so the visitor always has the same way around
 export function TopBar({ page }) {
   return (
@@ -40,6 +54,7 @@ export function TopBar({ page }) {
           ))}
         </nav>
         <div className="grow" />
+        <Streak />
         <LookButton />
         <UserMenu />
       </div>

@@ -1,5 +1,5 @@
 // Why this file: light or dark follows the system until the visitor picks one, and the pick is remembered
-import { readText, writeText } from './store.js'
+import { readText, writeText } from './backend/store.js'
 
 const KEY = 'look'
 // the query that both the first paint and the live follow use

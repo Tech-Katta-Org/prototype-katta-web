@@ -231,3 +231,760 @@ main:focus {
     display: none;
   }
 }
+
+/* why: read by screen readers only */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page .warn {
+  margin: 0 0 8px;
+}
+
+.warn {
+  padding: 4px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--fail);
+  background: var(--fail-soft);
+}
+
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  color: var(--med);
+}
+
+/* why: more shared controls, for the list and the plan */
+.pill,
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--chip);
+  white-space: nowrap;
+  font-weight: 500;
+  flex: none;
+}
+
+.pill {
+  padding: 0 12px;
+}
+
+.round {
+  width: 30px;
+  position: relative;
+}
+
+.pill:hover,
+.round:not(:disabled):hover {
+  filter: var(--btn-hover);
+}
+
+.pill em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.page ul {
+  list-style: none;
+}
+
+.page h2 {
+  font-size: 15px;
+}
+
+.card {
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.card h2 {
+  margin: 0 4px 12px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--chip);
+  color: var(--muted);
+}
+
+.search:focus-within {
+  outline: 2px solid var(--focus);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+/* why: a filled shape reads as "on" without relying on colour alone */
+.later .ic {
+  color: var(--muted);
+}
+
+.later[aria-pressed=true] .ic {
+  color: var(--accent-line);
+  fill: var(--accent-line);
+}
+
+/* why: sort and filter are native popovers in the top layer, placed by the script */
+.drop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: 0 12px 32px var(--scrim);
+}
+
+.drop:popover-open {
+  display: grid;
+  gap: 12px;
+}
+
+.drop fieldset {
+  border: 0;
+}
+
+.drop legend {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.drop fieldset div {
+  display: flex;
+  gap: 4px;
+}
+
+.opt {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--chip);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.opt[aria-pressed=true] {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+/* why: problems screen, list first with a narrow side column */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px;
+  align-items: start;
+  margin-top: -8px;
+}
+
+.today {
+  display: grid;
+  grid-template-columns: 304px minmax(0, 1fr);
+  height: 200px;
+  overflow: hidden;
+  background: var(--stage, var(--chip));
+  color: var(--stage-ink);
+  border: 1px solid var(--stage-line, var(--line));
+  border-radius: var(--r);
+}
+
+.pitch {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 0;
+  padding: 16px 0 16px 20px;
+}
+
+.today h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.page .eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--stage-muted);
+}
+
+.solve {
+  margin-top: auto;
+  gap: 8px;
+  height: 36px;
+  padding: 0 24px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.solve .ic {
+  fill: currentColor;
+}
+
+.hero {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hero .live,
+.hero canvas,
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.drawing {
+  fill: none;
+  stroke: var(--stage-muted);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.topics {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.topics .chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  max-height: var(--ctl);
+  overflow: hidden;
+}
+
+.topics.all .chips {
+  max-height: none;
+}
+
+.topics .link {
+  min-height: var(--ctl);
+}
+
+.topicbtn {
+  height: var(--ctl);
+  padding: 0 8px;
+  border-radius: var(--r);
+  white-space: nowrap;
+}
+
+.topicbtn em,
+.companies em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.topicbtn em {
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--chip);
+}
+
+.topicbtn:hover {
+  background: var(--chip);
+}
+
+.topicbtn[aria-pressed=true] {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+.topicbtn[aria-pressed=true] em {
+  background: none;
+  color: inherit;
+}
+
+.topicbtn:focus-visible {
+  outline-offset: -2px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.toolbar .search {
+  flex: 0 1 264px;
+}
+
+.round.on::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-line);
+}
+
+.round:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.marks[aria-pressed=true] {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+.marks[aria-pressed=true] em {
+  color: inherit;
+}
+
+.count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ring {
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke: var(--chip);
+  stroke-width: 5;
+}
+
+.ring circle + circle {
+  stroke: var(--pass);
+  stroke-linecap: round;
+}
+
+.filtered {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--chip);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chip .ic {
+  width: 13px;
+  height: 13px;
+}
+
+.side {
+  display: grid;
+  gap: 16px;
+}
+
+.calhead {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.calhead h2 {
+  flex: 1;
+  margin: 0 4px;
+}
+
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px 0;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal b {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.day {
+  position: relative;
+  justify-self: center;
+  width: 32px;
+  height: 32px;
+  line-height: 28px;
+  border-radius: 50%;
+}
+
+.day i {
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--pass);
+}
+
+.day.now {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-weight: 700;
+}
+
+.day.now i {
+  background: var(--btn-ink);
+}
+
+.companies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 4px;
+  margin-top: 12px;
+}
+
+.companies button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--chip);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.companies button:hover {
+  filter: var(--btn-hover);
+}
+
+.companies button[aria-pressed=true] {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+.companies button[aria-pressed=true] em {
+  color: inherit;
+}
+
+.page .fine {
+  margin: 12px 4px 0;
+  font-size: 12px;
+}
+
+/* why: the dense borderless list: a faint fill on every other row carries the eye across */
+.rows li {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding-right: 8px;
+  border-radius: var(--r);
+}
+
+.rows li:nth-child(odd) {
+  background: var(--stripe);
+}
+
+.rows:not(.skeleton) li:not(.empty):hover {
+  background: var(--chip);
+}
+
+/* why: room for what is still loading, so nothing jumps when it arrives */
+.gap {
+  height: 88px;
+}
+
+.failed {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 32px 0;
+}
+
+.rows .row {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 144px 48px;
+  gap: 12px;
+  align-items: center;
+  padding: 0 12px 0 16px;
+  border-radius: var(--r);
+  font-size: 15px;
+}
+
+.rows .row:focus-visible,
+.rows button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* why: a column of empty bookmarks is noise, so one shows on hover, keyboard focus, or when it is on; touch screens have no hover */
+@media (hover: hover) {
+  .rows .later[aria-pressed=false] {
+    opacity: 0;
+  }
+
+  .rows li:hover .later,
+  .rows li:focus-within .later {
+    opacity: 1;
+  }
+}
+
+.title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topic {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.easy {
+  color: var(--pass);
+}
+
+.medium {
+  color: var(--med);
+}
+
+.hard {
+  color: var(--fail);
+}
+
+.st {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+}
+
+.st.ok {
+  color: var(--pass);
+}
+
+.st.daily {
+  color: var(--accent-line);
+}
+
+/* why: a hard stop draws the half ring of an attempted problem */
+.half {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.75px solid var(--med);
+  background: linear-gradient(90deg, var(--med) 50%, transparent 50%);
+}
+
+.rows li.empty {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  align-content: center;
+  height: 128px;
+  color: var(--muted);
+}
+
+/* why: study plan, one narrow column so the route reads top to bottom */
+.plan {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.planhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.planhead p {
+  margin: 0;
+}
+
+.btn.primary {
+  gap: 8px;
+  padding: 0 16px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn.primary:hover {
+  filter: var(--primary-hover);
+}
+
+.page .done {
+  color: var(--pass);
+  font-weight: 600;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.progress i {
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+}
+
+.progress i b {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--off-heat);
+}
+
+.progress i b.on {
+  background: var(--pass);
+}
+
+.plan h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0 8px;
+  padding: 0 16px;
+}
+
+.plan h2 span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* why: a line through the status column turns four rows into a path */
+.path li {
+  position: relative;
+}
+
+.path li + li::before,
+.path li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 25.5px;
+  width: 1px;
+  height: 11px;
+  background: var(--muted);
+  opacity: .5;
+}
+
+.path li + li::before {
+  top: 0;
+}
+
+.path li:not(:last-child)::after {
+  bottom: 0;
+}
+
+.path .st.todo::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.75px solid var(--muted);
+}
+
+.path li.next {
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+/* why: on a narrow screen the side column goes under the list and the strip drops its picture, so nothing scrolls sideways */
+@media (max-width: 860px) {
+  .home,
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pitch {
+    padding-right: 20px;
+  }
+
+  .hero {
+    display: none;
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .rows .row {
+    grid-template-columns: 20px minmax(0, 1fr) 40px;
+  }
+
+  .rows .topic {
+    display: none;
+  }
+
+  .planhead {
+    flex-wrap: wrap;
+  }
+}

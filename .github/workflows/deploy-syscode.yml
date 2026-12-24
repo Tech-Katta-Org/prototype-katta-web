@@ -30,6 +30,20 @@ jobs:
       - name: Checkout
         # pinned by commit, so a moved tag cannot change what runs next to our token
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the pinned prototype-katta-api commit
+        # the problem list is built from that commit, so CI and the deploy show the same problems
+        id: api
+        working-directory: .
+        run: |
+          echo "ref=$(tr -d '[:space:]' < .api-ref)" >> "$GITHUB_OUTPUT"
+      - name: Check out prototype-katta-api at that commit
+        # only its content is read, so nothing is installed there; persist-credentials false: nothing later needs to push
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: yashbhoomkar/prototype-katta-api
+          ref: ${{ steps.api.outputs.ref }}
+          path: _api
+          persist-credentials: false
       - name: Check the Cloudflare token exists
         # fail first with a clear message, instead of after the build with a less helpful authentication error
         env:
@@ -49,9 +63,15 @@ jobs:
       - name: Tests
         # a broken rule (routes, storage, contrast, imports, first view size) stops the deploy before anything is uploaded
         run: npm test
+        env:
+          # where dev/data.mjs reads the problems from
+          API_DIR: ${{ github.workspace }}/_api
       - name: Build for /p/syscode/
         # writes dist/ with the pages, the deep link fallback and the headers
         run: npm run build
+        env:
+          # where dev/data.mjs reads the problems from
+          API_DIR: ${{ github.workspace }}/_api
       - name: Deploy
         # uploads dist/ as the prototype-syscode Worker; its route is made once outside this workflow
         run: npx --yes wrangler@4 deploy --config hosting/syscode.wrangler.jsonc
