@@ -4,12 +4,12 @@ import { store } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 
 // the short words that fit the difficulty column
-const SHORT = { easy: 'Easy', medium: 'Med.', hard: 'Hard' }
+export const SHORT = { easy: 'Easy', medium: 'Med.', hard: 'Hard' }
 // what the status column says to screen readers
 const SAID = { solved: 'Solved', tried: 'Attempted', todo: 'Not started' }
 
 // Why a mark and a word: status must not rely on colour alone
-function Status({ status, daily }) {
+export function Status({ status, daily }) {
   if (daily)
     return (
       <span className="st daily">

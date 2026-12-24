@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { store, useStore } from '../progress.js'
+import { Icon } from '../shell/icons.jsx'
+import { Tabs } from '../Tabs.jsx'
+import { LoadError } from '../Waiting.jsx'
+import { Description } from './Description.jsx'
+import { Notes } from './Notes.jsx'
+import { FullButton, Panel } from './Panel.jsx'
+import { Submissions } from './Submissions.jsx'
+
+const TABS = [
+  { id: 'desc', text: 'Description', icon: 'text' },
+  { id: 'sol', text: 'Solutions', icon: 'flask' },
+  { id: 'subs', text: 'Submissions', icon: 'clock' },
+  { id: 'notes', text: 'Notes', icon: 'text' },
+]
+
+// Why the bars of the story: the text arrives where they stand
+const Waiting = () => (
+  <div className="bars" aria-busy="true" aria-label="Loading">
+    {Array.from({ length: 8 }, (_, i) => (
+      <i key={i} />
+    ))}
+  </div>
+)
+
+// Why its own component: the mark comes from the shared store, so the list shows it at once
+function Later({ slug }) {
+  const marked = useStore().marks.has(slug)
+  return (
+    <button type="button" className="tbtn later" aria-pressed={marked} onClick={() => store.setMark(slug, !marked)}>
+      <Icon name="mark" />
+      <span>Revise later</span>
+    </button>
+  )
+}
+
+// Why one panel for the four tabs: what the reader reads and writes about the problem stays beside the drawing
+export function LeftPanel({ load, full, onFull }) {
+  const [tab, setTab] = useState('desc')
+  // a tab that loads its own data does so when first opened
+  const [opened, setOpened] = useState({ desc: true })
+  const show = (id) => {
+    setTab(id)
+    setOpened((was) => ({ ...was, [id]: true }))
+  }
+  const problem = load.data
+  const panes = problem && {
+    desc: <Description problem={problem} />,
+    sol: <p className="quiet">There are no solutions for this problem yet.</p>,
+    subs: <Submissions slug={problem.slug} />,
+    notes: <Notes slug={problem.slug} />,
+  }
+  return (
+    <Panel
+      kind="left"
+      label="Problem"
+      full={full}
+      head={<Tabs label="Problem" tabs={TABS} value={tab} onChange={show} />}
+      foot={
+        <>
+          {problem && <Later slug={problem.slug} />}
+          <button type="button" className="tbtn" onClick={() => show('notes')}>
+            <Icon name="text" />
+            <span>Notes</span>
+          </button>
+          <div className="grow" />
+          <FullButton name="problem" full={full} onFull={onFull} />
+        </>
+      }
+    >
+      {TABS.map(({ id }) => (
+        // kept mounted once opened, so a half-typed note survives a look at the description
+        <div key={id} role="tabpanel" id={`pane-${id}`} aria-labelledby={`tab-${id}`} className="scroll" hidden={id !== tab} tabIndex={0}>
+          {load.status === 'error' ? <LoadError error={load.error} code={load.code} retry={load.retry} /> : !problem ? <Waiting /> : opened[id] && panes[id]}
+        </div>
+      ))}
+    </Panel>
+  )
+}

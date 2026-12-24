@@ -15,7 +15,7 @@ export function createStore(api) {
   // how many bookmarks were saved, so a load can tell that its own list is older
   let saves = 0
   let watching = false
-  let state = { status: 'loading', error: null, saveError: null, problems: [], progress: { problems: {}, hldPassed: {} }, days: new Set(), streak: 0, marks }
+  let state = { status: 'loading', error: null, code: null, saveError: null, problems: [], progress: { problems: {}, hldPassed: {} }, days: new Set(), streak: 0, marks }
 
   // Why one place: every change makes one new snapshot with the pending bookmarks on top
   const emit = (patch) => {
@@ -46,7 +46,7 @@ export function createStore(api) {
       emit({ status: 'ready', error: null, problems, progress, days, streak: activity.totals.currentStreak })
     } catch (error) {
       // a failed refresh keeps what is already on screen
-      if (mine === request && state.status !== 'ready') emit({ status: 'error', error: say(error) })
+      if (mine === request && state.status !== 'ready') emit({ status: 'error', error: say(error), code: error?.status })
     }
   }
 

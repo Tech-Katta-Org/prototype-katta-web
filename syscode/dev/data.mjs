@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildStatements } from './statements.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // git-ignored: it is rebuilt from the API, never edited
@@ -50,5 +51,12 @@ export function buildData({ apiDir = findApi(), out = OUT } = {}) {
   return list
 }
 
+// Why one call for both: the list and the statements must come from the same checkout
+export async function buildAll() {
+  const apiDir = findApi()
+  const list = buildData({ apiDir })
+  await buildStatements({ apiDir, slugs: list.map((p) => p.slug) })
+}
+
 // Why the check: importing this file from a test must not write anything
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) buildData()
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildAll()

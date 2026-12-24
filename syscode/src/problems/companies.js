@@ -10,6 +10,9 @@ export const isCompany = (name) => PATTERNS.has(name)
 
 export const mentions = (title, name) => PATTERNS.get(name).test(title)
 
+// Why the same matcher as the list: a problem's chips and the list's counts must agree
+export const companiesOf = (title) => NAMES.filter((name) => mentions(title, name))
+
 // Why sorted by count: the ones with the most to practise come first
 export const companyCounts = (list) =>
   NAMES.map((name) => [name, list.filter((p) => mentions(p.title, name)).length])

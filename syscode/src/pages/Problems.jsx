@@ -50,7 +50,7 @@ export function Problems() {
         <div>
           <h1 className="sr">Problems</h1>
           {data.status === 'error' ? (
-            <LoadError error={data.error} />
+            <LoadError error={data.error} code={data.code} />
           ) : (
             <>
               {/* the strip, the topics line and the control row keep their room */}
