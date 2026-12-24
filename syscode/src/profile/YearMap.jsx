@@ -45,7 +45,10 @@ export function YearMap({ activity }) {
         {count(submissions, 'submission')} on {count(activeDays, 'day')} between {LONG.format(new Date(activity.from))} and {LONG.format(new Date(activity.to))}. Use the arrow keys on the map to read each day.
       </p>
       <div className="heatwrap" ref={box}>
-        <div className="heat" ref={grid} role="group" aria-label="Activity by day" onKeyDown={keys} onMouseLeave={() => setShown(null)}>
+        <div className="heat" ref={grid} role="group" aria-label="Activity by day" onKeyDown={keys}
+          // Why only the mouse: a finger leaves the map as soon as it is lifted, and the tapped words would vanish
+          onPointerLeave={(event) => event.pointerType === 'mouse' && setShown(null)}
+        >
           {Array.from({ length: lead }, (_, i) => (
             <span key={i} />
           ))}
@@ -58,6 +61,8 @@ export function YearMap({ activity }) {
               tabIndex={i === at ? 0 : -1}
               className={d.accepted ? 'on' : d.submissions ? 'some' : undefined}
               onMouseEnter={() => setShown(i)}
+              // Why: a tap does not always focus or hover a square, on iPhones above all
+              onClick={() => setShown(i)}
               onFocus={() => {
                 setAt(i)
                 setShown(i)

@@ -139,3 +139,9 @@
   .litem, .lhome, .lparts a { min-height: 44px; align-content: center; align-items: center }
   .lesson .lend a, .lesson .crumb a { display: inline-block; padding-block: 10px }
 }
+
+/* why: the track page under 1024, also with a mouse: its button and, where the rail shows, the rail's links get 44 px */
+@media (max-width: 1023px) {
+  .track .btn { min-height: 44px }
+  .litem, .lhome { min-height: 44px; align-content: center; align-items: center }
+}

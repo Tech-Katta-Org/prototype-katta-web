@@ -1501,3 +1501,35 @@ p.warn {
     height: 133px;
   }
 }
+
+/* why: the coming page keeps its drawing; a tablet shows it as the laptop does */
+@media (min-width: 641px) and (max-width: 860px) {
+  .coming .today {
+    grid-template-columns: 304px minmax(0, 1fr);
+    min-height: 248px;
+  }
+
+  .coming .pitch {
+    padding-right: 0;
+  }
+
+  .coming .hero {
+    display: block;
+  }
+}
+
+/* why: on a phone the drawing stands under the words, in the same stage */
+@media (max-width: 640px) {
+  .coming .hero {
+    display: block;
+    height: 180px;
+  }
+}
+
+/* why: the one link of the not found page, as tall as a finger needs */
+@media (max-width: 1023px) {
+  .page .lost .link {
+    display: inline-block;
+    padding-block: 12px;
+  }
+}
