@@ -39,7 +39,9 @@ export function makeCamera(scene) {
   }
 
   // Why it measures the projected corners: any drawing then fits any panel shape
-  function fit(points, width, height) {
+  // `right` is the width a floating card covers; `nearest` keeps a drawing of one or two parts from filling the panel
+  function fit(points, width, height, { right = 0, nearest = NEAREST } = {}) {
+    const free = width - right
     camera.aspect = width / height
     camera.updateProjectionMatrix()
     if (!points.length) return set({ t: [0, 0], dist: 30 })
@@ -67,12 +69,12 @@ export function makeCamera(scene) {
         y1 = Math.max(y1, sy)
       }
       const perPx = (2 * view.dist * Math.tan(rad(FOV / 2))) / height
-      const ox = ((x0 + x1) / 2 - width / 2) * perPx
+      const ox = ((x0 + x1) / 2 - free / 2) * perPx
       const oy = (((y0 + y1) / 2 - height / 2) * perPx) / Math.sin(rad(view.el))
       const a = rad(view.az)
       view.t = [view.t[0] + Math.cos(a) * ox + Math.sin(a) * oy, view.t[1] - Math.sin(a) * ox + Math.cos(a) * oy]
       // 24 px of air around the drawing
-      view.dist = Math.min(farthest, Math.max(NEAREST, view.dist * Math.max((x1 - x0) / Math.max(60, width - 48), (y1 - y0) / Math.max(60, height - 48))))
+      view.dist = Math.min(farthest, Math.max(nearest, view.dist * Math.max((x1 - x0) / Math.max(60, free - 48), (y1 - y0) / Math.max(60, height - 48))))
     }
     place()
   }

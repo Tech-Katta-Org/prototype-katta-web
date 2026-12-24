@@ -11,7 +11,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 // the only renovate files syscode may use (31-SYSCODE-PLAN.md section 6): none has interface code, so renovate's pages stay free to change
 const ALLOWED = [
   'canvas/doc.js', 'canvas/connect.js', 'canvas/assist.js', 'canvas/geometry.js', 'canvas/history.js', 'canvas/scene3d.js', 'problem/caps.js',
-  'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js',
+  'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js', 'judge2/hld/unitText.js',
 ].map((file) => `@renovate/${file}`)
 
 // Why: every way a source file can pull in another one

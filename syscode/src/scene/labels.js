@@ -35,7 +35,7 @@ export function makeLabels(host) {
     el.style.transform = `translate(${Math.round(((v.x + 1) / 2) * width)}px, ${Math.round(((1 - v.y) / 2) * height)}px)`
   }
 
-  function update({ parts, zones, camera, width, height, pxPerUnit, selected, hovered, states }) {
+  function update({ parts, zones, camera, width, height, pxPerUnit, selected, zone: chosen, hovered, states }) {
     const seen = new Set()
     const crowded = pxPerUnit < CROWDED_PX
     for (const part of parts.values()) {
@@ -46,11 +46,26 @@ export function makeLabels(host) {
       const el = label(`p${part.id}`, `tag3${state}${part.id === selected ? ' on' : ''}`, title, [sizes, serves].filter(Boolean).join(' · '))
       at(el, camera, part.x, part.model.top + 0.25, part.z, width, height)
       seen.add(`p${part.id}`)
+      if (part.id === selected) {
+        // Why an element in the label layer: it follows the camera, and it alone takes the pointer
+        const handle = label('handle', 'handle3', '', '')
+        handle.dataset.handle = part.id
+        handle.title = 'Drag to connect'
+        at(handle, camera, part.x + 1.05, part.model.top / 2, part.z, width, height)
+        seen.add('handle')
+      }
     }
     for (const [id, zone] of zones) {
-      const el = label(`z${id}`, 'zone3', zone.name, '')
+      const el = label(`z${id}`, id === chosen ? 'zone3 on' : 'zone3', zone.name, '')
       at(el, camera, zone.corner[0], 0.02, zone.corner[1], width, height)
       seen.add(`z${id}`)
+      if (id !== chosen) continue
+      // the four corners that resize it
+      for (const [i, sx, sz] of [[0, -1, -1], [1, 1, -1], [2, -1, 1], [3, 1, 1]]) {
+        const corner = label(`c${i}`, 'corner3', '', '')
+        at(corner, camera, zone.box.x + (sx * zone.box.w) / 2, 0.02, zone.box.z + (sz * zone.box.d) / 2, width, height)
+        seen.add(`c${i}`)
+      }
     }
     for (const [key, el] of labels) {
       if (seen.has(key)) continue

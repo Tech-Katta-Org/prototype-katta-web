@@ -1,11 +1,10 @@
-// Why this file: the edits the views make, written once so 3D, 2D and the keyboard cannot differ
-import { moveNode, removeNode, setNodeParent, snap } from '@renovate/canvas/doc.js'
-
-// Why the smallest box: with nested zones and regions a part belongs to the innermost one it stands in
-export function boxAt(groups, [x, , z]) {
-  const holds = groups.filter((g) => Math.abs(x - g.pos[0]) <= g.size[0] / 2 && Math.abs(z - g.pos[2]) <= g.size[1] / 2)
-  return holds.sort((a, b) => a.size[0] * a.size[1] - b.size[0] * b.size[1])[0]
-}
+// Why this file: the edits the views make, written once so 3D, 2D, the card and the keyboard cannot differ
+import { addPart } from '@renovate/canvas/assist.js'
+import { addNode, connect, freeSpot, moveNode, removeEdge, removeGroup, removeNode, setNodeApp, setNodeParent, setNodeProp, setNodeServes, snap } from '@renovate/canvas/doc.js'
+import { catalog } from './catalog.js'
+import { partRef, arrowRef } from './editor.js'
+import { startingDoc } from './start.js'
+import { boxAt, settle } from './zones.js'
 
 // Why the parent follows the position: the judge reads a part's zone from its parent, which must match what is on screen
 export function moveTo(editor, id, x, z, key) {
@@ -19,31 +18,60 @@ export function moveTo(editor, id, x, z, key) {
   }, key)
 }
 
-export const remove = (editor, id) => editor.commit((doc) => removeNode(doc, id))
-
-// one grid unit per press, so the keyboard places parts as exactly as the mouse
-const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
-
-// Why in one place: the same keys work in both views; true means the key was used
-export function partKey(editor, event) {
-  const { doc, selected } = editor.getState()
-  const node = doc.nodes.find((n) => n.id === selected)
-  if (!node || event.ctrlKey || event.metaKey || event.altKey) return false
-  const step = STEPS[event.key]
-  if (step) moveTo(editor, node.id, node.pos[0] + step[0], node.pos[2] + step[1], `keys:${node.id}`)
-  else if (event.key === 'Delete' || event.key === 'Backspace') remove(editor, node.id)
-  else if (event.key === 'Escape') editor.select(null)
-  else return false
-  return true
+// Why `pos` or `around`: a drop lands where it was let go, a click at a free spot near what the reader is looking at
+export function addAt(editor, component, { pos = null, around = [0, 0], callers = [] } = {}) {
+  const { selected } = editor.getState()
+  const result = editor.commit((doc) => {
+    // wiring is only addPart's own, and only while the reader is working on a part
+    const added = addPart(doc, catalog, component, { pos, around: around.map(Math.round), wire: selected?.kind === 'part' })
+    if (added.error) return added
+    let next = settle(added.doc, [added.id])
+    // with one caller there is nothing to ask
+    if (component === 'client' && callers.length === 1) next = setNodeApp(next, added.id, callers[0].id).doc
+    return { doc: next, id: added.id }
+  })
+  editor.seal()
+  if (result.id && !result.error) editor.select(partRef(result.id))
+  return result.id
 }
 
-// Why both modifiers and both redo keys: Windows, Linux and Mac habits
-export function historyKey(editor, event) {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return false
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable) return false
-  const key = event.key.toLowerCase()
-  if (key === 'z') (event.shiftKey ? editor.redo : editor.undo)()
-  else if (key === 'y') editor.redo()
-  else return false
-  return true
+export function duplicate(editor, id) {
+  const result = editor.commit((doc) => {
+    const source = doc.nodes.find((n) => n.id === id)
+    const added = addNode(doc, source.component, freeSpot(doc, [source.pos[0], source.pos[2]]))
+    if (!added.id) return added
+    const { id: _id, pos: _pos, parent: _parent, ...kept } = source
+    const nodes = added.doc.nodes.map((n) => (n.id === added.id ? { ...n, ...kept } : n))
+    return { doc: settle({ ...added.doc, nodes }, [added.id]), id: added.id }
+  })
+  editor.seal()
+  if (!result.error) editor.select(partRef(result.id))
+}
+
+export function reverse(editor, from, to) {
+  const result = editor.commit((doc) => connect(removeEdge(doc, from, to).doc, to, from))
+  editor.seal()
+  if (!result.error) editor.select(arrowRef(to, from))
+}
+
+// Why the parts inside a removed zone are settled again: they may still stand in an outer box
+export function remove(editor, ref = editor.getState().selected) {
+  if (!ref) return
+  editor.commit((doc) => {
+    if (ref.kind === 'part') return removeNode(doc, ref.id)
+    if (ref.kind === 'arrow') return removeEdge(doc, ...ref.id.split('>'))
+    const inside = doc.nodes.filter((n) => n.parent === ref.id).map((n) => n.id)
+    return { doc: settle(removeGroup(doc, ref.id).doc, inside) }
+  })
+  editor.seal()
+}
+
+export const setSize = (editor, id, def, value) => editor.commit((doc) => setNodeProp(doc, id, def, value), `size:${id}:${def.key}`)
+export const setCaller = (editor, id, app) => editor.commit((doc) => setNodeApp(doc, id, app || null))
+export const setServes = (editor, id, list) => editor.commit((doc) => setNodeServes(doc, id, list))
+
+// Why back to the starting drawing and not empty: the callers of the problem are never drawn by the reader
+export function clearDrawing(editor, callers) {
+  editor.commit(() => ({ doc: startingDoc(callers) }))
+  editor.seal()
 }

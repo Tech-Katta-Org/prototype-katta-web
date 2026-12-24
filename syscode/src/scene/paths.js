@@ -91,5 +91,13 @@ export function makePaths(scene, kit) {
     clear()
     T = tokens
   }
-  return { all: paths, sync, relook, clear }
+  // Why after every sync: a rebuilt arrow has a new material
+  const paint = (chosen) => {
+    for (const [id, path] of paths) {
+      const material = path.objects[0].material
+      material.color.set(T(id === chosen ? 's-sel' : 's-path'))
+      material.opacity = id === chosen ? 1 : Number(T('s-path-op'))
+    }
+  }
+  return { all: paths, sync, paint, relook, clear }
 }

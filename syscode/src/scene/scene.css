@@ -12,3 +12,7 @@
 .zone3 { color: var(--muted); font-weight: 600; margin: -20px 0 0 6px }
 .zone3 span:empty { display: none }
 .labels3 [hidden] { display: none }
+.zone3.on b { color: var(--s-sel) }
+/* why: a 12 px dot in a 24 px target, the smallest comfortable one for a mouse */
+.labels3 > .handle3 { width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: auto; cursor: crosshair; background: radial-gradient(circle, var(--s-sel) 0 6px, var(--pill-bg) 6px 8px, transparent 8px) }
+.labels3 > .corner3 { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--pill-bg); border: 2px solid var(--s-sel) }

@@ -23,7 +23,7 @@ const SWAY_MS = 4000
 const plain = () => (node) => ({ ...kindOf(node.component), title: '', sizes: '', serves: '' })
 
 // `describer(doc)` answers each part's look and words; `scale` turns document units into scene units. Null without WebGL.
-export function createScene(host, { spin = false, labels = true, describer = plain, scale = 0.6, onLost } = {}) {
+export function createScene(host, { spin = false, labels = true, describer = plain, scale = 0.6, nearest, onLost } = {}) {
   const settings = quality()
   const canvas = document.createElement('canvas')
   const stage = makeStage(canvas, settings)
@@ -44,7 +44,8 @@ export function createScene(host, { spin = false, labels = true, describer = pla
 
   let T = null
   let doc = null
-  const marks = { selected: null, hovered: null, states: {} }
+  // `selected` is a part's id; a chosen zone or arrow is kept apart from it
+  const marks = { selected: null, zone: null, arrow: null, hovered: null, states: {} }
   let frame = 0
   let last = 0
   let onScreen = false
@@ -93,8 +94,8 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     stage.shadows(x, z, span)
     floor.cover(x, z, span)
   }
-  function frameAll() {
-    if (width && height) camera.fit(corners(parts.all, zones.all), width, height)
+  function frameAll(right = 0) {
+    if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, nearest })
     moved = false
     redraw()
   }
@@ -105,6 +106,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     zones.sync(doc.groups, scale)
     paths.sync(doc.edges, parts.all)
     parts.paint(marks)
+    paths.paint(marks.arrow)
   }
 
   // Why no full rebuild: each set updates only what differs, so dragging one of 150 parts stays smooth
@@ -119,6 +121,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   const mark = (patch) => {
     Object.assign(marks, patch)
     parts.paint(marks)
+    paths.paint(marks.arrow)
     redraw()
   }
 
@@ -200,7 +203,10 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   const pointing = makePointing({ canvas, camera, parts, scale })
   return {
     setDoc,
-    setSelected: (selected) => mark({ selected }),
+    setSelected: (ref) => {
+      const id = (kind) => (ref?.kind === kind ? ref.id : null)
+      mark({ selected: id('part'), zone: id('zone'), arrow: id('arrow') })
+    },
     setHovered: (hovered) => hovered !== marks.hovered && mark({ hovered }),
     setStates: (states) => mark({ states: states ?? {} }),
     ...pointing,
