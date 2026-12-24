@@ -82,6 +82,8 @@ export function Flat({ editor, state, words, fit, surface }) {
   const down = (e) => {
     // Why one pointer and the main button: a second finger or a right click must not drag what the first one holds
     if (e.button !== 0 || press.current) return
+    // Why first: a number still being typed is saved to its own part when the box loses focus, before this press selects another
+    svg.current.focus({ preventScroll: true })
     svg.current.setPointerCapture(e.pointerId)
     const [x, y] = at(e)
     const handle = e.target.closest('[data-handle]')?.dataset.handle ?? null
