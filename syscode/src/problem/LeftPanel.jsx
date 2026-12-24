@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { store, useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { Tabs } from '../Tabs.jsx'
@@ -8,6 +8,9 @@ import { Notes } from './Notes.jsx'
 import { FullButton, Panel } from './Panel.jsx'
 import { Solution } from './Solution.jsx'
 import { Submissions } from './Submissions.jsx'
+
+// Why lazy: it belongs to LLD mode, of which the first view carries nothing
+const Demands = lazy(() => import('./Demands.jsx').then((m) => ({ default: m.Demands })))
 
 const TABS = [
   { id: 'desc', text: 'Description', icon: 'text' },
@@ -37,7 +40,7 @@ function Later({ slug }) {
 }
 
 // Why one panel for the four tabs: what the reader reads and writes about the problem stays beside the drawing
-export function LeftPanel({ load, submits, editor, onCopied, full, onFull }) {
+export function LeftPanel({ load, mode, submits, editor, onCopied, full, onFull }) {
   const [tab, setTab] = useState('desc')
   // a tab that loads its own data does so when first opened
   const [opened, setOpened] = useState({ desc: true })
@@ -47,10 +50,10 @@ export function LeftPanel({ load, submits, editor, onCopied, full, onFull }) {
   }
   const problem = load.data
   const panes = problem && {
-    desc: <Description problem={problem} />,
+    desc: <Description problem={problem} extra={mode === 'lld' && <Suspense fallback={null}><Demands key={problem.slug} slug={problem.slug} /></Suspense>} />,
     // Why keyed: "shown" belongs to one problem, and a link to a similar problem must start at the cover again
     sol: <Solution key={problem.slug} problem={problem} active={tab === 'sol'} editor={editor} onCopied={onCopied} />,
-    subs: <Submissions slug={problem.slug} submits={submits} />,
+    subs: <Submissions slug={problem.slug} mode={mode} submits={submits} />,
     notes: <Notes slug={problem.slug} />,
   }
   return (

@@ -1,0 +1,275 @@
+import { useMemo } from 'react'
+import { isStale } from '@renovate/judge2/lld/sent.js'
+import { bodyText, byCause, countText, errorLine, plainWords, sortedTests, sourceWords, stageStates, STAGES, stepsOf, toneOf, verdictTitle } from '@renovate/judge2/lld/view.js'
+import { Icon } from '../../shell/icons.jsx'
+import { ErrorRows } from './Errors.jsx'
+import { Where } from './Where.jsx'
+import { loadingText, pathIn, SUBMIT_COMING, verdictText } from './words.js'
+
+// Why a word with every state: tone is never carried by colour alone
+const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run' }
+const TEST_WORDS = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' }
+const ICONS = { pass: 'check', fail: 'x' }
+
+// Why a bar as well as the number: the download is large, and a moving bar says it is not stuck
+const Loading = ({ load, onStop }) => (
+  <div className="loading">
+    <p>{loadingText(load)}</p>
+    <div className="meter" role="progressbar" aria-label="Loading Python" aria-valuemin={0} aria-valuemax={100} aria-valuenow={load.pct || 0}>
+      <i style={{ width: `${load.pct || 0}%` }} />
+    </div>
+    <p className="quiet">Python runs in your browser. Your run starts when it is ready.</p>
+    <button type="button" className="tbtn quietbtn" onClick={onStop}>
+      Stop
+    </button>
+  </div>
+)
+
+// Why its own component: what was sent and what came back line up under each other, so the difference is seen at once
+const Compare = ({ request, expected, actual }) => (
+  <dl className="compare">
+    {request && (
+      <>
+        <dt>Sent</dt>
+        <dd>
+          <code>
+            {request.method} {request.path} {bodyText(request.body)}
+          </code>
+        </dd>
+      </>
+    )}
+    {[
+      ['Expected', expected],
+      ['Got', actual],
+    ].map(
+      ([word, value]) =>
+        value && (
+          <div className="pair" key={word}>
+            <dt>{word}</dt>
+            <dd>
+              <code>
+                {value.status} {bodyText(value.body)}
+              </code>
+            </dd>
+          </div>
+        ),
+    )}
+  </dl>
+)
+
+// `line` is set when the cause is said once above the row; `open` starts the first failed test with its answer in view
+function Test({ test, open, line, say, titles, pathOf, onOpen }) {
+  // Why built here: only a test on screen needs its steps
+  const steps = useMemo(() => stepsOf(test), [test])
+  const d = test.details
+  const hidden = test.visibility === 'hidden'
+  const head = (
+    <>
+      <span className="st">
+        {ICONS[test.status] && <Icon name={ICONS[test.status]} />}
+        <span className="sr">{TEST_WORDS[test.status]}</span>
+      </span>
+      <b>
+        {say(test.title)}
+        {line ? <span className="quiet">: {say(line)}</span> : null}
+      </b>
+      {test.status === 'skip' && <span className="quiet">skipped</span>}
+      {hidden && <span className="quiet">hidden</span>}
+    </>
+  )
+  // Why only failed rows open: a passed test needs nothing more, and a hidden one says only its title and rule
+  if (test.status !== 'fail')
+    return (
+      <li className={test.status}>
+        <div className="row">{head}</div>
+      </li>
+    )
+  return (
+    <li className="fail">
+      <details open={open || undefined}>
+        <summary className="row">{head}</summary>
+        {hidden ? (
+          <p>{test.why ?? "One of this problem's own rules: see Rules and the endpoints in the description."}</p>
+        ) : (
+          <div className="detail">
+            {d ? (
+              <>
+                <p>
+                  {d.step != null && d.request ? `Step ${d.step + 1}: ` : ''}
+                  {say(d.reason)}
+                </p>
+                {d.source && <p className="quiet">{sourceWords(say(d.source), titles)}</p>}
+                {(d.request || d.expected || d.actual) && <Compare request={d.request} expected={d.expected} actual={d.actual} />}
+                {d.path?.length > 0 && <p className="quiet">Path: {say(d.path.join(' → '))}</p>}
+                {d.error && (
+                  <p className="err">
+                    {d.error.file && (
+                      <>
+                        <Where file={d.error.file} path={pathOf(d.error.file)} line={d.error.line} onOpen={onOpen} />:{' '}
+                      </>
+                    )}
+                    <code>
+                      {d.error.kind}: {say(d.error.message)}
+                    </code>
+                  </p>
+                )}
+              </>
+            ) : (
+              <p>{say(test.summary)}</p>
+            )}
+            {steps.length > 0 && (
+              <details className="steps">
+                <summary>{steps.length === 1 ? 'The request' : `The ${steps.length} requests`}</summary>
+                <ol>
+                  {steps.map((step, i) => (
+                    <li key={i}>
+                      <code>
+                        {say(step.sent)}
+                        {step.status !== null && ` → ${step.status} ${bodyText(step.body)}`}
+                      </code>
+                      {step.path && <span className="quiet">Path: {say(step.path)}</span>}
+                      {step.error && (
+                        <span className="quiet">
+                          {step.error.kind}: {say(step.error.message)}
+                        </span>
+                      )}
+                      {step.logs.length > 0 && (
+                        <pre className="code" aria-label="Printed by your code" tabIndex={0}>
+                          {step.logs.join('\n')}
+                        </pre>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+          </div>
+        )}
+      </details>
+    </li>
+  )
+}
+
+function Tests({ result, ...rest }) {
+  // Failed first: the reader opens the result to see what went wrong. One cause said once, then the rest
+  const { causes, others } = useMemo(() => {
+    const all = sortedTests(result.results)
+    const failed = all.filter((t) => t.status === 'fail' && t.visibility !== 'hidden')
+    const grouped = byCause(failed)
+    return { causes: grouped.causes, others: [...grouped.others, ...all.filter((t) => !failed.includes(t))] }
+  }, [result])
+  return (
+    <>
+      {causes.map((cause) => (
+        <section key={cause.text} className="cause">
+          <p>
+            <b>One cause for {cause.rows.length} failed tests:</b> {rest.say(cause.text)}
+          </p>
+          <ul className="checks">
+            {cause.rows.map(({ test, line }) => (
+              <Test key={`${test.id}-${test.case ?? ''}`} test={test} line={line} {...rest} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {others.length > 0 && (
+        <ul className="checks" aria-label="Tests">
+          {others.map((test, i) => (
+            <Test key={`${test.id}-${test.case ?? i}`} test={test} open={i === 0 && test.status === 'fail'} {...rest} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+// Why one piece for Run and Submit: both answer with the same result shape, and must read alike
+function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests, canSubmit, onOpen }) {
+  const { result, sent, saved } = outcome
+  const say = (text) => plainWords(text, names)
+  const pathOf = (file) => pathIn(file, sent, files)
+  const stages = stageStates(result)
+  const count = countText(result)
+  const words = verdictText(result, { submitted, hiddenTests, canSubmit })
+  const notWritten = result.notWritten ?? []
+  return (
+    <div className="result">
+      {isStale(sent, files, canvas) && <p className="stale">You changed your code or drawing since. {submitted ? 'Submit' : 'Run'} again to judge it.</p>}
+      <div className={`verdict ${toneOf(result)}`}>
+        {toneOf(result) === 'ok' ? <Icon name="check" /> : toneOf(result) === 'bad' && <Icon name="x" />}
+        <h2>{verdictTitle(result, submitted)}</h2>
+        <span className="quiet">{count}</span>
+      </div>
+      {words && <p>{words}</p>}
+      {saved === false && <p className="stale">Your browser did not save this submission.</p>}
+      {/* Why none after a Submit with hidden tests: a hidden test names no stage, so a stage could show passed where one failed */}
+      {!(submitted && hiddenTests) && (
+        <ol className="strip" aria-label="Stages">
+          {STAGES.map(([id, title]) => (
+            <li key={id} className={stages.get(id)}>
+              <b>{title}</b>
+              <span>{STAGE_WORDS[stages.get(id)]}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {notWritten.length > 0 && (
+        <p>
+          Not written: {notWritten.join(', ')}. The tests that send to {notWritten.length === 1 ? 'it' : 'them'} were not run.
+        </p>
+      )}
+      {result.errors?.length > 0 && (
+        <section>
+          <h3>To fix</h3>
+          <ErrorRows
+            list={result.errors.map((e) => ({ ...e, path: pathOf(e.file), message: errorLine({ ...e, file: null, kind: null }) }))}
+            names={names}
+            onOpen={onOpen}
+          />
+        </section>
+      )}
+      <Tests result={result} say={say} titles={titles} pathOf={pathOf} onOpen={onOpen} />
+    </div>
+  )
+}
+
+// Why busy first: while judging, the old verdict would pass for the new one
+export function Result({ shown, load, onRun, onSubmit, onStop, ...rest }) {
+  const { submitted, busy, ended, failed, detail, outcome } = shown
+  if (busy === 'loading') return <Loading load={load} onStop={onStop} />
+  if (busy)
+    return (
+      <div className="running">
+        <p>{busy === 'submitting' ? 'Submitting: your code is being judged' : 'Running the visible tests'}</p>
+        <button type="button" className="tbtn quietbtn" onClick={onStop}>
+          Stop
+        </button>
+      </div>
+    )
+  return (
+    <>
+      {ended && (
+        <div className={failed ? 'failure' : 'note'} role={failed ? 'alert' : 'status'}>
+          {failed && <Icon name="x" />}
+          <p>{ended}</p>
+          <button type="button" className="btn" onClick={submitted ? onSubmit : onRun}>
+            {submitted ? 'Submit again' : 'Run again'}
+          </button>
+          {/* the judge's own words, so a report of a broken Run says what broke */}
+          {detail && <p className="quiet why">{detail.slice(0, 300)}</p>}
+        </div>
+      )}
+      {outcome ? (
+        // a new judging passes through the running state above, so opened rows never carry over to the next answer
+        <Verdict outcome={outcome} submitted={submitted} {...rest} />
+      ) : (
+        !ended && (
+          <>
+            <p className="quiet">{loadingText(load) ?? 'Run checks your code and drawing against the visible tests, here in your browser.'}</p>
+            <p className="quiet">{rest.canSubmit ? (rest.hiddenTests ? 'Submit also runs the hidden tests.' : 'Submit records it.') : SUBMIT_COMING}</p>
+          </>
+        )
+      )}
+    </>
+  )
+}
