@@ -1,20 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HANDLE_OFFSET, handlePoints } from '@renovate/canvas/connect.js'
-import { NODE_H, NODE_W, arrowHead, edgeLine, fitView, panBy, pxPerUnit, toWorld, zoomAt, DEFAULT_VIEW } from '@renovate/canvas/geometry.js'
-import { coveredBy } from './covered.js'
+import { NODE_H, NODE_W, arrowHead, fitView, panBy, pxPerUnit, toWorld, zoomAt, DEFAULT_VIEW } from '@renovate/canvas/geometry.js'
+import { coveredBy, cut } from './covered.js'
 import { describer } from './describe.js'
 import { Chip } from './Chip.jsx'
 import { arrowRef, partRef, zoneRef } from './editor.js'
+import { wrap } from './names.js'
+import { routes } from './routes.js'
 import { useShowMarked } from './useShowMarked.js'
 import { beginPress } from './press.js'
+import { straight } from './zones.js'
 
-// the most letters a part's box shows; a longer name is cut and the hover title gives it whole
-const FITS = 18
-// Why the words go first: several services open with them, and cut at the end they would all read the same
-const clip = (text) => {
-  const short = text.length > FITS ? text.replace(/^Managed Service for /, '') : text
-  return short.length > FITS ? `${short.slice(0, FITS - 1)}…` : short
-}
 // Why measured: letters differ too much in width to count them. A name wider than its box is pressed to fit, once per name
 const squeeze = (text) => {
   if (text?.getComputedTextLength() > NODE_W - 0.4) {
@@ -37,6 +33,10 @@ export function Flat({ editor, state, words, fit, surface }) {
   const { doc, selected, connecting } = state
   const picked = (kind, id) => selected?.kind === kind && selected.id === id
   const describe = useMemo(() => describer(doc, words), [doc, words])
+  // Why by nodes and edges: a new pick or a renamed zone moves no arrow
+  const drawn = useMemo(() => routes(doc), [doc.nodes, doc.edges])
+  // a press asks for the arrow as it is drawn, round the boxes
+  const route = (a, b) => drawn.get(`${a.id}>${b.id}`) ?? straight(a, b)
 
   useEffect(() => {
     const el = svg.current
@@ -82,6 +82,8 @@ export function Flat({ editor, state, words, fit, surface }) {
   useEffect(() => {
     surface.current = {
       centre: () => [shown.target[0], shown.target[2]],
+      // whether any of the drawing is under the card or outside the panel
+      cut: () => Boolean(size) && cut(editor.getState().doc, shown, size, coveredBy(svg.current)),
       at(x, y) {
         const r = svg.current.getBoundingClientRect()
         return x < r.left || x > r.right || y < r.top || y > r.bottom ? null : toWorld(shown, box, x - r.left, y - r.top)
@@ -100,7 +102,7 @@ export function Flat({ editor, state, words, fit, surface }) {
     const [x, y] = at(e)
     const handle = e.target.closest('[data-handle]')?.dataset.handle ?? null
     const id = handle ? null : (e.target.closest('[data-part]')?.dataset.part ?? null)
-    press.current = { pointer: e.pointerId, x, y, startX: x, startY: y, act: beginPress(editor, { id, handle, point: toWorld(shown, box, x, y) }) }
+    press.current = { pointer: e.pointerId, x, y, startX: x, startY: y, act: beginPress(editor, { id, handle, point: toWorld(shown, box, x, y), route }) }
   }
   const move = (e) => {
     const [x, y] = at(e)
@@ -166,12 +168,14 @@ export function Flat({ editor, state, words, fit, surface }) {
         const a = nodes.get(e.from)
         const b = nodes.get(e.to)
         if (!a || !b) return null
-        const line = edgeLine(a, b)
-        const head = arrowHead(line, 0.8, 0.6)
+        const points = route(a, b)
+        const [[x1, z1], [x2, z2]] = points.slice(-2)
+        // the head sits on the last piece, and the line stops at its base
+        const head = arrowHead({ x1, z1, x2, z2 }, 0.8, 0.6)
         const ref = arrowRef(e.from, e.to)
         return (
           <g key={ref.id} data-arrow={ref.id} className={picked('arrow', ref.id) ? 'arrow on' : 'arrow'} tabIndex={0} role="button" aria-pressed={picked('arrow', ref.id)} aria-label={`Arrow from ${describe(a).title} to ${describe(b).title}`} onFocus={() => !press.current && editor.select(ref)} onKeyDown={enter(ref)}>
-            <line x1={line.x1} y1={line.z1} x2={head.x2} y2={head.z2} />
+            <polyline points={[...points.slice(0, -1), [head.x2, head.z2]].join(' ')} />
             <polygon points={head.points} />
           </g>
         )
@@ -182,6 +186,9 @@ export function Flat({ editor, state, words, fit, surface }) {
         const small = [look.sizes, look.serves].filter(Boolean).join(' · ')
         const [x, , z] = n.pos
         const callers = doc.edges.filter((e) => e.from === n.id).map((e) => describe(nodes.get(e.to)).title)
+        const name = wrap(look.short)
+        // Why: two lines and the small line need the whole box, so the first starts just under the chip
+        const lines = name.length > 1 ? (small ? [-0.1, 0.64] : [0.02, 0.82]) : [small ? 0 : 0.25]
         return (
           <g
             key={n.id}
@@ -197,12 +204,14 @@ export function Flat({ editor, state, words, fit, surface }) {
             <title>{look.title}</title>
             <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
             <Chip x={x - NODE_W / 2 + 0.22} y={z - NODE_H / 2 + 0.22} colour={look.colour} />
-            {/* keyed by the name, so a changed one is measured again */}
-            <text key={look.short} ref={squeeze} x={x} y={small ? z : z + 0.25}>
-              {clip(look.short)}
-            </text>
+            {/* keyed by the words, so a changed line is measured again */}
+            {name.map((line, i) => (
+              <text key={`${i} ${line}`} ref={squeeze} x={x} y={z + lines[i]}>
+                {line}
+              </text>
+            ))}
             {small && (
-              <text className="sub" x={x} y={z + 0.9}>
+              <text className="sub" x={x} y={z + (name.length > 1 ? 1.29 : 0.9)}>
                 {small}
               </text>
             )}

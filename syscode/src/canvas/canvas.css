@@ -15,7 +15,8 @@
 .flat .box rect { fill: var(--stripe); stroke: var(--node-line); stroke-width: 0.08 }
 .flat .box.zone rect { stroke-dasharray: 0.5 0.3 }
 .flat .box text { font-size: 0.65px; font-weight: 600; fill: var(--muted) }
-.flat .arrow line { stroke: var(--s-path); stroke-width: 0.16; opacity: var(--s-path-op) }
+.flat .arrow polyline { fill: none; stroke-linejoin: round; stroke-linecap: round }
+.flat .arrow line, .flat .arrow polyline { stroke: var(--s-path); stroke-width: 0.16; opacity: var(--s-path-op) }
 .flat .arrow polygon { fill: var(--s-path) }
 .flat .node { cursor: move }
 /* why :focus and not :focus-visible: Chromium rings a focused SVG item after a mouse click too, in drawing units, which is a black
@@ -92,7 +93,7 @@
 .flat .box:focus-visible > rect { stroke: var(--s-sel); stroke-width: 0.16 }
 .flat .box .corner { fill: var(--panel); stroke-dasharray: none; cursor: nwse-resize }
 .flat .arrow { cursor: pointer }
-.flat .arrow.on line, .flat .arrow:focus-visible line { stroke: var(--s-sel); stroke-width: 0.28; opacity: 1 }
+.flat .arrow.on line, .flat .arrow:focus-visible line, .flat .arrow.on polyline, .flat .arrow:focus-visible polyline { stroke: var(--s-sel); stroke-width: 0.28; opacity: 1 }
 .flat .arrow.on polygon { fill: var(--s-sel) }
 .flat .aim { stroke: var(--s-sel); stroke-width: 0.12; stroke-dasharray: 0.4 0.3; pointer-events: none }
 .flat .handle { fill: var(--s-sel); stroke: var(--pill-bg); stroke-width: 0.1; cursor: crosshair }

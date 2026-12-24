@@ -9,13 +9,16 @@ import { makeStage } from './stage.js'
 const SIZE = 144
 const made = new Map()
 
+// Why a few at a time: each is shown soon after it is drawn, and React does not redraw the list 35 times
+const BATCH = 6
+
 // Why a pause between pictures: all of them in one task froze a slow laptop for a second while the page opened
 const breathe = () => new Promise((done) => setTimeout(done))
 
 // Why one after another: each run holds a WebGL context, and a browser that has too many open drops the oldest, which can be the drawing itself
 let last = Promise.resolve()
-export function pictures(parts) {
-  const run = last.then(() => draw(parts))
+export function pictures(parts, onSome) {
+  const run = last.then(() => draw(parts, onSome))
   // a run that failed must not stop the next one
   last = run.catch(() => {})
   return run
@@ -37,8 +40,9 @@ function frame(camera, group) {
   camera.updateProjectionMatrix()
 }
 
-// `parts` are catalog entries; answers { id: data URL }, or {} without WebGL so the palette keeps its plain dots
-async function draw(parts) {
+// `parts` are catalog entries; answers { id: data URL }, or null without WebGL so the palette shows its plain dots.
+// `onSome` is given what is ready so far, every few pictures
+async function draw(parts, onSome) {
   const look = document.documentElement.dataset.look
   if (!made.has(look)) made.set(look, {})
   const done = made.get(look)
@@ -46,7 +50,7 @@ async function draw(parts) {
   if (!missing.length) return { ...done }
   const canvas = document.createElement('canvas')
   const stage = makeStage(canvas, { pixelRatio: 1, shadowSize: 256 })
-  if (!stage) return {}
+  if (!stage) return null
   const kit = makeKit()
   // Why finally: the context must be given back even when one model fails
   try {
@@ -57,6 +61,7 @@ async function draw(parts) {
     stage.shadows(0, 0, 4)
     stage.renderer.setSize(SIZE, SIZE, false)
     const camera = new THREE.OrthographicCamera(-1.16, 1.16, 1.16, -1.16, 0.1, 40)
+    let fresh = 0
     for (const part of missing) {
       await breathe()
       // the colours are read as they are now, so a look changed meanwhile must not be stored under the old one
@@ -69,6 +74,7 @@ async function draw(parts) {
       stage.renderer.render(stage.scene, camera)
       done[part.id] = canvas.toDataURL()
       stage.scene.remove(built.group)
+      if (++fresh % BATCH === 0) onSome?.({ ...done })
     }
   } finally {
     kit.dispose()

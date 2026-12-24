@@ -91,7 +91,10 @@ export function addZone(editor, around = [0, 0]) {
     return made.id ? { doc: settle(made.doc), id: made.id } : made
   })
   editor.seal()
-  if (!result.error) editor.select(zoneRef(result.id))
+  if (!result.error) {
+    editor.select(zoneRef(result.id))
+    editor.spread()
+  }
   return result.id
 }
 
@@ -144,6 +147,8 @@ export function setZone(editor, partId, value) {
     return { doc: settle(setNodeParent(moveNode(room.doc, partId, room.pos).doc, partId, target).doc) }
   })
   editor.seal()
+  // a new zone is made beside everything, which may be out of sight
+  if (value === 'new') editor.spread()
 }
 
 // Why one commit: "one more in another zone" is one action, so one undo takes all of it back
@@ -185,7 +190,9 @@ export function copyToZone(editor, partId) {
     return { doc: settle(next), id: added.id }
   })
   editor.seal()
-  if (!result.error) editor.select(partRef(result.id))
+  if (result.error) return
+  editor.select(partRef(result.id))
+  editor.spread()
 }
 
 // what of a zone is under the point: a corner of the chosen one, any zone's edge, the chosen one's floor, or null
