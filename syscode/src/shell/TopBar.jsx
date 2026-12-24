@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { account } from '../account.js'
 import { TRACKS } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
-import { followSystem, toggleLook } from '../look.js'
+import { toggleLook } from '../look.js'
 import { PHONE, useMedia } from '../useMedia.js'
 import { Icon, Mark } from './icons.jsx'
 import { LearnMenu } from './LearnMenu.jsx'
@@ -15,11 +15,10 @@ const PLACES = [
   ['/plan', 'Study plan', ['plan']],
 ]
 
-// Why: the sun or moon overrides the system look, and must follow it until then
+// Why: the site opens dark, and this is the way to the light look and back
 export function LookButton() {
   // index.html has already set the look, so the button starts from what is on screen
   const [look, setLook] = useState(() => document.documentElement.dataset.look)
-  useEffect(() => followSystem(setLook), [])
   const dark = look === 'dark'
   return (
     <button type="button" className="icon" aria-label="Dark mode" aria-pressed={dark} title="Light or dark" onClick={() => setLook(toggleLook())}>
