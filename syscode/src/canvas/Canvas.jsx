@@ -49,6 +49,7 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
   const [noGl, setNoGl] = useState(false)
   const [fit, setFit] = useState(0)
   const [help, setHelp] = useState(false)
+  const helpButton = useRef(null)
   const body = useRef(null)
   // what the showing view can tell: its centre, and the floor point under the screen
   const surface = useRef(null)
@@ -72,6 +73,22 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
     addEventListener('keydown', keys)
     return () => removeEventListener('keydown', keys)
   }, [editor, noGl])
+
+  // Why capture: the panel covers the drawing, so while it is open Escape must reach it before the card, connect mode, the selection and full screen
+  useEffect(() => {
+    if (!help) return
+    const shut = (event) => {
+      // a dialog lies above the panel, so Escape is the dialog's
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      setHelp(false)
+      // keyboard users go on from the button that opened it
+      helpButton.current.focus()
+    }
+    addEventListener('keydown', shut, true)
+    return () => removeEventListener('keydown', shut, true)
+  }, [help])
 
   const hint = hintOf(state, words)
 
@@ -121,7 +138,7 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
         <button type="button" className="tbtn" onClick={() => clearDrawing(editor, words.callers)}>
           Clear drawing
         </button>
-        <button type="button" className="icon" aria-label="Keyboard keys" aria-expanded={help} onClick={() => setHelp(!help)}>
+        <button ref={helpButton} type="button" className="icon" aria-label="Keyboard keys" aria-expanded={help} onClick={() => setHelp(!help)}>
           ?
         </button>
         {help && (
