@@ -7,6 +7,7 @@ import { toSaveable } from '../../frontend/src/canvas/doc.js'
 import { toDesign } from '../../frontend/src/judge2/hld/design.js'
 import { findApi } from '../dev/data.mjs'
 import { kindOf } from '../src/scene/kinds.js'
+import { SHAPES } from '../src/scene/shapes.js'
 import { toDoc } from './design-doc.mjs'
 
 register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
@@ -28,8 +29,8 @@ test('the catalog holds the plain parts first, then the cloud services, without 
 // Why: told apart by model, colour or name, and the common ten by model alone
 test('every kind has a model', () => {
   const look = (c) => kindOf(c.id, c.category)
-  const shapes = ['models', 'shapes'].map((file) => readFileSync(new URL(`../src/scene/${file}.js`, import.meta.url), 'utf8')).join('\n')
-  for (const c of plain) assert.match(shapes, new RegExp(`\\n  ${look(c).shape}\\(`), c.id)
+  // Why asked of the table itself: the builders are spread over several files
+  for (const c of catalog.components) assert.equal(typeof SHAPES[look(c).shape], 'function', c.id)
   const common = ['client', 'dns', 'load-balancer', 'server', 'worker', 'cache', 'sql-database', 'key-value-store', 'queue', 'event-stream', 'object-storage']
   assert.equal(new Set(common.map((id) => look(catalog.byId.get(id)).shape)).size, common.length)
   assert.equal(new Set(plain.map((c) => `${look(c).shape} ${look(c).colour} ${c.title}`)).size, 35)

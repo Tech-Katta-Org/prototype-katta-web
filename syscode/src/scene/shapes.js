@@ -1,55 +1,18 @@
-// Why this file: every part is one family of small detailed machines: the 12 most used have shapes of their own, the rest share one per category. The camera sees the top, the +x side and the +z side, so the details are there.
+// Why this file: every part is one family of small detailed machines: every catalog part has a shape of its own: the 12 most used are here, the rest in the three shapes-*.js files by family. The camera sees the top, the +x side and the +z side, so the details are there.
 // Tones: body, inset (darker), trim (lighter edges) and face (a step between) are the look's material; `light` is the part's one colour, carried by whole working pieces, a quarter to a third of what is seen.
 // Every footprint stays inside 0.85 of the middle, where the arrow heads stop. `fine` false is the small drawer picture: finest pieces left out and the colour wider, or it would vanish.
 import * as THREE from 'three'
-import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
-import { prism } from './solid.js'
-
-// the outline of a toothed wheel
-function teeth(n, outer, inner) {
-  const step = (Math.PI * 2) / n
-  return Array.from({ length: n }, (_, i) =>
-    [[0.05, inner], [0.22, outer], [0.55, outer], [0.72, inner]].map(([t, r]) => [r * Math.cos((i + t) * step), r * Math.sin((i + t) * step)]),
-  ).flat()
-}
-// an outline's points; `cw` makes a hole
-const circle = (r, n, cw = false) => Array.from({ length: n }, (_, i) => [r * Math.cos((i / n) * Math.PI * 2), (cw ? -r : r) * Math.sin((i / n) * Math.PI * 2)])
-
-// a flat band of even width along [x, z] points, for the channels
-function band(points, width) {
-  const side = (sign) =>
-    points.map(([x, z], i) => {
-      const [ax, az] = points[Math.max(0, i - 1)]
-      const [bx, bz] = points[Math.min(points.length - 1, i + 1)]
-      const d = Math.hypot(bx - ax, bz - az)
-      return [x - (sign * (bz - az) * width) / d / 2, z + (sign * (bx - ax) * width) / d / 2]
-    })
-  return [...side(1), ...side(-1).reverse()]
-}
-
-// Why chamfered by hand: a sharp octahedron or icosahedron looks like a toy beside the bevelled machines. Each face is pulled in by `cut` and the hull closes the bevels.
-// `inlay` picks the faces that carry a coloured plate, by their number and the way they look
-function jewel(p, solid, y, cut, inlaid, inlay) {
-  const at = solid.getAttribute('position')
-  const faces = Array.from({ length: at.count / 3 }, (_, f) => [0, 1, 2].map((i) => new THREE.Vector3().fromBufferAttribute(at, f * 3 + i)))
-  solid.dispose()
-  const shrunk = (face, k) => {
-    const middle = face[0].clone().add(face[1]).add(face[2]).divideScalar(3)
-    return face.map((v) => v.clone().lerp(middle, k))
-  }
-  p.add(new ConvexGeometry(faces.flatMap((face) => shrunk(face, cut))), 'face', 0, y, 0)
-  faces.forEach((face, f) => {
-    const normal = face[0].clone().add(face[1]).add(face[2]).normalize()
-    if (!inlaid(normal, f)) return
-    // lifted a hair, so it never flickers against the face under it
-    const plate = new THREE.BufferGeometry().setFromPoints(shrunk(face, inlay).map((v) => v.addScaledVector(normal, 0.008)))
-    plate.computeVertexNormals()
-    p.add(plate, 'light', 0, y, 0)
-  })
-}
+import { band, circle, prism, teeth } from './solid.js'
+import { DATA_SHAPES } from './shapes-data.js'
+import { FLOW_SHAPES } from './shapes-flow.js'
+import { GATE_SHAPES } from './shapes-gates.js'
 
 // each builder adds its pieces and answers the part's height, which labels and the camera need
 export const SHAPES = {
+  // Why spread: the families were built apart, and one table still answers for every shape
+  ...DATA_SHAPES,
+  ...FLOW_SHAPES,
+  ...GATE_SHAPES,
   laptop(p, { fine }) {
     p.box(1.56, 0.11, 1.06, 'body', 0, 0, 0.14, 0.05, 2)
     // the deck: a key field sunk behind, a trackpad in front
@@ -352,82 +315,16 @@ export const SHAPES = {
     block(0.3, 0.36, 0.66, -0.3)
     return 1.2
   },
-  // ---- one shape per category, for the parts told apart by name ----
-  // a gateway that requests pass through: two posts, a lintel and three barrier bars across
-  gate(p, { fine }) {
-    p.box(0.72, 0.1, 1.68, 'body', 0, 0, 0, 0.04, 2)
-    for (const z of [-0.69, 0.69]) p.box(0.46, 1.1, 0.26, 'body', 0, 0.08, z, 0.07, 3)
-    p.box(0.56, 0.24, 1.68, 'body', 0, 1.14, 0, 0.08, 3)
-    p.box(0.3, 0.014, 1.3, 'light', 0, 1.378, 0, 0.005)
-    for (let i = 0; i < 3; i++) {
-      p.box(0.18, 0.2, 1.12, 'light', 0, 0.2 + i * 0.31, 0, 0.05, 2)
-      if (fine) for (const z of [-0.4, 0.4]) p.box(0.012, 0.07, 0.07, 'lightHi', 0.092, 0.265 + i * 0.31, z, 0)
-    }
-    if (fine) for (const z of [-0.69, 0.69]) p.box(0.012, 0.7, 0.09, 'inset', 0.232, 0.28, z, 0)
-    return 1.4
-  },
-  // a five-sided column in three storeys, the middle one in colour
-  pillar(p, { fine }) {
-    // Why turned: a face then looks at the camera, not an edge
-    const five = (r) => circle(r, 5).map(([x, z]) => [x * 0.988 - z * 0.156, x * 0.156 + z * 0.988])
-    p.add(prism(five(0.8), 0.14, 0.045), 'body', 0, 0, 0)
-    p.add(prism(five(0.66), 0.36, 0.05), 'body', 0, 0.13, 0)
-    p.add(prism(five(0.57), 0.08, 0.01), 'inset', 0, 0.48, 0)
-    p.add(prism(five(0.69), 0.3, 0.06), 'light', 0, 0.55, 0)
-    p.add(prism(five(0.57), 0.08, 0.01), 'inset', 0, 0.84, 0)
-    p.add(prism(five(0.66), 0.2, 0.06), 'body', 0, 0.91, 0)
-    p.cyl(0.24, 0.05, 'light', 0, 1.09, 0, 0.02, 24)
-    if (fine) p.cyl(0.1, 0.02, 'body', 0, 1.135, 0, 0.006, 16)
-    return 1.15
-  },
-  // three stacked tiles, narrower upwards, the middle one in colour
-  plates(p, { fine }) {
-    for (const [size, y, tone] of [[1.52, 0, 'body'], [1.24, 0.33, 'light'], [0.9, 0.66, 'body']]) {
-      p.box(size, 0.25, size, tone, 0, y, 0, 0.07, 3)
-      // the narrower dark neck that keeps two tiles apart
-      if (y) p.box(size - 0.36, 0.1, size - 0.36, 'inset', 0, y - 0.09, 0, 0.02)
-    }
-    p.box(0.52, 0.02, 0.52, 'light', 0, 0.905, 0, 0.008)
-    if (fine) for (let i = 0; i < 4; i++) p.box(0.012, 0.09, 0.07, 'trim', 0.762, 0.08, -0.45 + i * 0.13, 0)
-    return 0.93
-  },
-  // a three-sided hub, pointing on the way messages go, with a raised coloured core
-  prism(p, { fine }) {
-    const three = (r) => circle(r, 3)
-    p.add(prism(three(0.88), 0.38, 0.07), 'body', -0.01, 0, 0)
-    p.add(prism(three(0.64), 0.03, 0.008), 'inset', 0.03, 0.37, 0)
-    p.add(prism(three(0.56), 0.2, 0.05), 'light', 0.02, 0.385, 0)
-    p.cyl(0.15, 0.05, 'body', 0.02, 0.575, 0, 0.015, 20)
-    if (fine) p.cyl(0.06, 0.02, 'lightHi', 0.02, 0.62, 0, 0.006, 12)
-    return 0.65
-  },
-  // a cut stone on a foot, with coloured facets: identity and secrets
-  diamond(p) {
-    p.cyl(0.46, 0.14, 'body', 0, 0, 0, 0.05, 32)
-    p.cyl(0.2, 0.1, 'trim', 0, 0.12, 0, 0.02, 20)
-    // Why turned: seen face on, an octahedron is a flat hexagon; turned, two faces meet at the front and are lit differently
-    // The coloured faces go like a chess board, high on one side and low on the next
-    jewel(p, new THREE.OctahedronGeometry(0.66).rotateY(Math.PI / 4), 0.82, 0.07, (n) => (Math.abs(n.x) > Math.abs(n.z)) === n.y > 0, 0.16)
-    return 1.48
-  },
-  // a slanted instrument panel with a trace on its screen
-  console(p, { fine }) {
-    p.box(1.64, 0.3, 1.34, 'body', 0, 0, 0, 0.09, 3)
-    p.inFrame(0, 0.42, -0.2, 0.5, () => {
-      p.box(1.48, 0.16, 0.8, 'body', 0, -0.08, 0, 0.05, 2)
-      p.box(1.32, 0.012, 0.66, 'light', 0, 0.077, 0, 0.005)
-      const trace = [[-0.56, 0.14], [-0.34, 0.14], [-0.2, -0.16], [-0.02, 0.2], [0.14, 0], [0.3, -0.04], [0.56, -0.2]]
-      p.add(prism(band(trace, fine ? 0.06 : 0.1), 0.012, 0), 'lightInk', 0, 0.086, 0)
-    })
-    for (let i = 0; i < 3; i++) p.cyl(0.085, 0.07, i ? 'trim' : 'light', -0.5 + i * 0.26, 0.28, 0.45, 0.02, 16)
-    p.box(0.5, 0.03, 0.14, 'inset', 0.42, 0.29, 0.45, 0.01)
-    return 0.7
-  },
-  // a many-sided stone with coloured facets: a trained model
-  gem(p) {
-    p.cyl(0.46, 0.14, 'body', 0, 0, 0, 0.05, 32)
-    p.cyl(0.2, 0.14, 'trim', 0, 0.12, 0, 0.02, 20)
-    jewel(p, new THREE.IcosahedronGeometry(0.66), 0.82, 0.06, (n, f) => f % 3 === 0, 0.14)
-    return 1.45
+  // ---- the stand-in for an id the table does not know ----
+  // Why so plain: it must not pass for any real part. Its colour still says the category
+  housing(p, { fine }) {
+    p.box(1.56, 0.12, 1.4, 'body', 0, 0, 0, 0.05, 2)
+    p.box(1.3, 0.72, 1.14, 'body', 0, 0.1, 0, 0.14, 3)
+    p.box(0.96, 0.05, 0.8, 'face', 0, 0.8, 0, 0.02)
+    // the coloured front panel, towards +x, which the camera sees best
+    p.box(0.05, 0.46, 0.86, 'light', 0.65, 0.23, 0, 0.022, 2)
+    // Why left out in the small picture: slots this fine are a grey smear at 36 px
+    if (fine) for (let i = 0; i < 4; i++) p.box(0.6, 0.012, 0.07, 'inset', 0, 0.85, -0.24 + i * 0.16, 0.004)
+    return 0.86
   },
 }

@@ -134,3 +134,34 @@ export function sculptor(tones) {
     )
   return { add, box, cyl, inFrame, done }
 }
+
+// ---- outlines, shared by the shapes files. Why here: two files using one helper must not import each other ----
+
+// Why prism turned up: a sheet, a shield, a card or a gable stands. The outline is [x, height], `depth` thick towards +z
+export function upright(points, depth, bevel = 0.02, holes = []) {
+  const down = (list) => list.map(([x, y]) => [x, -y])
+  return prism(down(points), depth, bevel, holes.map(down)).rotateX(Math.PI / 2)
+}
+
+// an outline's points; `cw` makes a hole
+export const circle = (r, n, cw = false) => Array.from({ length: n }, (_, i) => [r * Math.cos((i / n) * Math.PI * 2), (cw ? -r : r) * Math.sin((i / n) * Math.PI * 2)])
+
+// the outline of a toothed wheel
+export function teeth(n, outer, inner) {
+  const step = (Math.PI * 2) / n
+  return Array.from({ length: n }, (_, i) =>
+    [[0.05, inner], [0.22, outer], [0.55, outer], [0.72, inner]].map(([t, r]) => [r * Math.cos((i + t) * step), r * Math.sin((i + t) * step)]),
+  ).flat()
+}
+
+// a flat band of even width along [x, z] points, for channels, graph lines and brackets
+export function band(points, width) {
+  const side = (sign) =>
+    points.map(([x, z], i) => {
+      const [ax, az] = points[Math.max(0, i - 1)]
+      const [bx, bz] = points[Math.min(points.length - 1, i + 1)]
+      const d = Math.hypot(bx - ax, bz - az)
+      return [x - (sign * (bz - az) * width) / d / 2, z + (sign * (bx - ax) * width) / d / 2]
+    })
+  return [...side(1), ...side(-1).reverse()]
+}
