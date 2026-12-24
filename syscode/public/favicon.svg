@@ -1,0 +1,4 @@
+<!-- why: the top bar mark (two offset cubes), on its own so the browser tab shows our shape -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" stroke="#D4282B" stroke-width="2" stroke-linejoin="round">
+  <path transform="translate(0 2)" d="M9 2l7 4v8l-7 4-7-4V6ZM2 6l7 4 7-4M9 10v8M19 9l7 4v6l-7 4-7-4v-1.5M26 13l-7 4-3-1.7M19 17v6"/>
+</svg>

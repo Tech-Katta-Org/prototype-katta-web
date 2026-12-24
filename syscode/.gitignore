@@ -1,0 +1,6 @@
+# Rebuilt by `npm ci` and `npm run build`
+node_modules/
+dist/
+# Local settings are never committed
+.env
+.env.*
