@@ -74,7 +74,10 @@ export function createEditor({ workspace, catalog, callers, save, timers = globa
   // Why: every change to the drawing passes here, so undo and saving cannot miss one
   function changed(doc, selected = state.selected) {
     dirty = true
-    emit({ doc, selected: exists(doc, selected) ? selected : null, note: '' })
+    // Why the arrow too: ids are used again, so one started from a deleted part would start from the next part added
+    const from = state.connecting?.from
+    const connecting = from && !doc.nodes.some((n) => n.id === from) ? null : state.connecting
+    emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '' })
     schedule()
   }
 

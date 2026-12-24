@@ -115,7 +115,8 @@ export function setZone(editor, partId, value) {
       return { doc: setNodeParent(moveNode(next, partId, pos).doc, partId, undefined).doc }
     }
     const room = roomIn(next, target, partId)
-    return { doc: setNodeParent(moveNode(room.doc, partId, room.pos).doc, partId, target).doc }
+    // a box that grew may now hold its neighbours too
+    return { doc: settle(setNodeParent(moveNode(room.doc, partId, room.pos).doc, partId, target).doc) }
   })
   editor.seal()
 }
@@ -149,7 +150,7 @@ export function copyToZone(editor, partId) {
       if (e.from === partId) next = connect(next, added.id, e.to).doc
       else if (e.to === partId) next = connect(next, e.from, added.id).doc
     }
-    return { doc: next, id: added.id }
+    return { doc: settle(next), id: added.id }
   })
   editor.seal()
   if (!result.error) editor.select(partRef(result.id))

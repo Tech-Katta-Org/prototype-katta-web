@@ -127,10 +127,11 @@ export function Flat({ editor, state, words, fit, surface }) {
 
   return (
     <svg ref={svg} className={connecting ? 'flat linking' : 'flat'} viewBox={viewBox} tabIndex={-1} role="group" aria-label="Drawing. Tab moves between parts and arrows, arrow keys move one, C connects, Delete removes it." onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {/* focus picks only for the keyboard: a press decides by itself, and one that pans must pick nothing */}
       {groups.map((g) => {
         const [left, top] = [g.pos[0] - g.size[0] / 2, g.pos[2] - g.size[1] / 2]
         return (
-          <g key={g.id} data-zone={g.id} className={`box ${g.kind}${picked('zone', g.id) ? ' on' : ''}`} tabIndex={0} role="button" aria-pressed={picked('zone', g.id)} aria-label={g.label || g.kind} onFocus={() => editor.select(zoneRef(g.id))}>
+          <g key={g.id} data-zone={g.id} className={`box ${g.kind}${picked('zone', g.id) ? ' on' : ''}`} tabIndex={0} role="button" aria-pressed={picked('zone', g.id)} aria-label={g.label || g.kind} onFocus={() => !press.current && editor.select(zoneRef(g.id))}>
             <rect x={left} y={top} width={g.size[0]} height={g.size[1]} rx="0.4" />
             <text x={left + 0.4} y={top + 0.9}>
               {g.label || g.kind}
@@ -147,7 +148,7 @@ export function Flat({ editor, state, words, fit, surface }) {
         const head = arrowHead(line, 0.8, 0.6)
         const ref = arrowRef(e.from, e.to)
         return (
-          <g key={ref.id} data-arrow={ref.id} className={picked('arrow', ref.id) ? 'arrow on' : 'arrow'} tabIndex={0} role="button" aria-pressed={picked('arrow', ref.id)} aria-label={`Arrow from ${describe(a).title} to ${describe(b).title}`} onFocus={() => editor.select(ref)} onKeyDown={enter(ref)}>
+          <g key={ref.id} data-arrow={ref.id} className={picked('arrow', ref.id) ? 'arrow on' : 'arrow'} tabIndex={0} role="button" aria-pressed={picked('arrow', ref.id)} aria-label={`Arrow from ${describe(a).title} to ${describe(b).title}`} onFocus={() => !press.current && editor.select(ref)} onKeyDown={enter(ref)}>
             <line x1={line.x1} y1={line.z1} x2={head.x2} y2={head.z2} />
             <polygon points={head.points} />
           </g>
@@ -168,7 +169,7 @@ export function Flat({ editor, state, words, fit, surface }) {
             role="button"
             aria-pressed={picked('part', n.id)}
             aria-label={[look.title, small, callers.length ? `calls ${callers.join(', ')}` : ''].filter(Boolean).join(', ')}
-            onFocus={() => editor.select(partRef(n.id))}
+            onFocus={() => !press.current && editor.select(partRef(n.id))}
             onKeyDown={enter(partRef(n.id))}
           >
             <title>{look.title}</title>

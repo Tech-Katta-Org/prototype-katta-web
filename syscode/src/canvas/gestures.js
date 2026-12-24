@@ -36,6 +36,9 @@ export function attachGestures(host, scene, editor, scale) {
     host.setPointerCapture(e.pointerId)
     host.focus({ preventScroll: true })
     if (pointers.size > 1) {
+      // the first finger's work is finished, not dropped: a moved zone must still take in its parts
+      gesture?.end?.(null, true)
+      editor.seal()
       gesture = { pinch: true }
       return
     }

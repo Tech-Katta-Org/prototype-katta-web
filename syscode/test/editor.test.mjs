@@ -243,3 +243,25 @@ test('clearing the drawing is one undo step', () => {
   editor.undo()
   assert.deepEqual(editor.getState().doc, before)
 })
+
+// Why: ids are used again, so the next part added would inherit the half-made arrow
+test('deleting the part an arrow starts from gives the arrow up', () => {
+  const { editor } = setup()
+  const id = addAt(editor, 'server', { pos: [20, 0] })
+  editor.startConnect(id)
+  editor.commit((doc) => ({ doc: { ...doc, nodes: doc.nodes.filter((n) => n.id !== id) } }))
+  assert.equal(editor.getState().connecting, null)
+})
+
+// Why: the judge reads the zone from the parent, so a part drawn inside a box must belong to it
+test('a zone that grows for a new part takes in the parts it now covers', () => {
+  const { editor } = setup()
+  const server = addAt(editor, 'server', { pos: [20, 0] })
+  setZone(editor, server, 'new')
+  const zone = editor.getState().doc.groups[0].id
+  addAt(editor, 'sql-database', { pos: [20, 5] })
+  const cache = addAt(editor, 'cache', { pos: [40, 0] })
+  setZone(editor, cache, zone)
+  const { doc } = editor.getState()
+  for (const n of doc.nodes) if (n.component !== 'client') assert.equal(n.parent, boxAt(doc.groups, n.pos)?.id, n.component)
+})

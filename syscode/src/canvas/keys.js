@@ -14,12 +14,17 @@ export const KEY_HELP = [
   ['Esc', 'Stop connecting, let go'],
 ]
 
-const typing = (target) => /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName) || Boolean(target?.isContentEditable)
+// a text box has its own undo, arrows and letters; a checkbox has none of them
+const typing = (target) => (target?.tagName === 'INPUT' && target.type !== 'checkbox') || target?.tagName === 'TEXTAREA' || Boolean(target?.isContentEditable)
+// a list uses letters and arrows to choose, but has no undo of its own
+const choosing = (target) => target?.tagName === 'SELECT'
 
 // Why on the drawing only: elsewhere the arrow keys must keep scrolling the page
 export function moveKey(editor, event) {
   const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
   const step = STEPS[event.key]
+  // the card sits on the drawing, and its fields need the arrow keys themselves
+  if (typing(event.target) || choosing(event.target)) return false
   if (!step || event.ctrlKey || event.metaKey || event.altKey) return false
   const { doc, selected } = editor.getState()
   // one grid unit per press, so the keyboard places things as exactly as the mouse
@@ -43,7 +48,7 @@ export function canvasKey(editor, event, { fit, view }) {
   if (event.ctrlKey || event.metaKey) {
     if (event.altKey || (key !== 'z' && key !== 'y')) return false
     ;(key === 'y' || event.shiftKey ? editor.redo : editor.undo)()
-  } else if (event.altKey) return false
+  } else if (event.altKey || choosing(event.target)) return false
   else if ((key === 'delete' || key === 'backspace') && selected) remove(editor)
   else if (key === 'escape' && (connecting || selected)) {
     if (connecting) editor.stopConnect()
