@@ -26,7 +26,7 @@
 .page .draft { display: inline-block; margin: 0 0 12px; padding: 0 8px; border: 1px solid var(--med); border-radius: var(--r); color: var(--med); font-size: 12px; font-weight: 600 }
 /* why: the shared button shape, also on a link */
 .track .btn, .lesson a.btn { display: inline-flex }
-/* why: the banner is black in both looks, so its line takes the stage's ink and not the page's */
+/* why: the banner has a ground of its own, so its line takes the stage's ink and not the page's */
 .page .track .what { margin: 4px 0; color: var(--stage-muted) }
 .chapter { margin-top: 32px }
 .page .chapter h2 { margin: 0; font-size: 18px }

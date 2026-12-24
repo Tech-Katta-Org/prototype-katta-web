@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { ART } from '../learn/art.js'
 import { LearnRow } from '../learn/LearnRow.jsx'
+import { useLook } from '../learn/useLook.js'
 import { TRACK } from '../learn/system-design/lessons.js'
 import { TRACKS, showsLessons, trackOf } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
@@ -18,11 +19,12 @@ export function Learn({ slug, lesson, draft }) {
 
 // Why so bare: it must be honest that nothing is here yet, so it takes no e-mail and names no date
 function ComingSoon({ slug }) {
+  const look = useLook()
   // the router lets only listed slugs through, so the track is always there
   const { title, about, drawing } = trackOf(slug)
   return (
     <div className="coming">
-      {/* today's black stage with this track's parts, so the page is plainly the same site */}
+      {/* today's stage with this track's parts, so the page is plainly the same site */}
       <section className="today" aria-labelledby="coming-h">
         <div className="pitch">
           <p className="eyebrow">Coming soon</p>
@@ -34,8 +36,7 @@ function ComingSoon({ slug }) {
             Practise problems
           </Link>
         </div>
-        {/* the dark picture in both looks, because the stage is always black */}
-        <Hero doc={drawing} still={ART[slug].dark} />
+        <Hero doc={drawing} still={ART[slug][look]} />
       </section>
       <LearnRow tracks={TRACKS.filter((track) => track.slug !== slug)} label="Other tracks" />
     </div>

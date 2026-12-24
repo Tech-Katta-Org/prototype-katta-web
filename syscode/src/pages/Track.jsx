@@ -1,5 +1,6 @@
 // Why this file: the track page, the chapters in the order they are meant to be read
 import { ART } from '../learn/art.js'
+import { useLook } from '../learn/useLook.js'
 import { LESSONS, TRACK, outline } from '../learn/system-design/lessons.js'
 import { trackOf, trackQuery } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
@@ -18,13 +19,14 @@ const LATER = CHAPTERS.filter((chapter) => !chapter.lessons.length)
 
 // `isDone` and `isStarted` take a lesson's slug
 export function Track({ isDone, isStarted }) {
+  const look = useLook()
   const open = LESSONS.find((lesson) => !isDone(lesson.slug))
   const next = open ?? LESSONS[0]
   const started = LESSONS.some((lesson) => isStarted(lesson.slug))
   return (
     <div className="track">
       <Draft />
-      {/* the black stage of the start page, so the track is plainly the same site */}
+      {/* the stage of the start page, so the track is plainly the same site */}
       <section className="today" aria-labelledby="track-h">
         <div className="pitch">
           <p className="eyebrow">{`${CHAPTERS.length} chapters, ${LESSONS.length} lessons ready`}</p>
@@ -35,8 +37,7 @@ export function Track({ isDone, isStarted }) {
             {open ? (started ? 'Continue' : 'Start') : 'Read again'}
           </Link>
         </div>
-        {/* the dark picture in both looks, because the stage is always black */}
-        <Hero doc={trackOf(TRACK).drawing} still={ART[TRACK].dark} />
+        <Hero doc={trackOf(TRACK).drawing} still={ART[TRACK][look]} />
       </section>
       {READY.map((chapter) => (
         <section key={chapter.title} className="chapter" aria-labelledby={`ch-${chapter.no}`}>

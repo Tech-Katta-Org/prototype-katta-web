@@ -52,8 +52,10 @@ html[data-look=dark] {
   --grid-2d: radial-gradient(#2E2E33 1px, transparent 1px); --grid-2d-size: 22px 22px;
 }
 
-/* why: today's strip is our signature, so it is a black stage in both modes; the 3D scene reads these tokens from the strip itself */
-html[data-look] .today {
+/* why: a black banner did not suit the light page, so there it is a white sheet; its floor is as white, so the drawing has no edge */
+html[data-look=light] .today { --stage: var(--panel); --stage-ink: var(--ink); --stage-muted: var(--muted); --stage-line: var(--line); --s-floor: #FFFFFF }
+/* why: in the dark look the banner is a black stage; the 3D scene reads these tokens from the strip itself */
+html[data-look=dark] .today {
   --stage: #0B0B0D; --stage-ink: #FFFFFF; --stage-muted: #B4B4BC; --stage-line: #2E2E34; --focus: #FFFFFF;
   --s-floor: #0B0B0D; --s-grid: #FFFFFF; --s-grid-op: .09; --s-major: #FFFFFF; --s-major-op: 0; --s-path: #EDEDEF; --s-path-op: .7; --s-dot: #FF5A55;
   --s-shadow: .5; --s-hemi: 1.05; --s-sun: 1.2; --s-ground: #26262C;
