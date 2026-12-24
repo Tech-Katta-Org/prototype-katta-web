@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildJudge } from './judge.mjs'
+import { limitsOf } from './limits.mjs'
 import { buildLld } from './lld.mjs'
 import { buildSolutions } from './solutions.mjs'
 import { buildStatements } from './statements.mjs'
@@ -75,6 +76,7 @@ function checkServices(plain, services) {
 // Why field by field: notes (keys starting with _) must not ship.
 // Why two files: a saved drawing loses every part the catalog does not know (toSaveable, toDesign), so which services exist must be there with
 // the canvas, or a drawing opened before a lazy file arrived would lose parts. The long words are only for search and the card, so they wait.
+// The limits are only for the card too, and go with them.
 export function buildCatalogData({ apiDir = findApi(), out = join(root, 'src/data/catalog.js'), detailsOut = join(dirname(out), 'services.js') } = {}) {
   const { components } = JSON.parse(readFileSync(join(apiDir, 'content/components.json'), 'utf8'))
   const prop = ({ key, kind, min, max, default: value }) => ({ key, kind, min, max, default: value })
@@ -83,7 +85,8 @@ export function buildCatalogData({ apiDir = findApi(), out = join(root, 'src/dat
   checkServices(plain, cloud)
   const parts = plain.map(({ id, title, category, role, aliases, summary, props }) => ({ id, title, category, role, provider: null, aliases: aliases ?? [], summary: summary ?? '', props: (props ?? []).map(prop) }))
   const services = cloud.map(({ id, title, category, provider, block }) => ({ id, title, category, provider, block }))
-  const details = Object.fromEntries(cloud.map(({ id, aliases, summary, docs }) => [id, { aliases: aliases ?? [], summary: summary ?? '', docs }]))
+  const limits = limitsOf(apiDir, cloud)
+  const details = Object.fromEntries(cloud.map(({ id, aliases, summary, docs }) => [id, { aliases: aliases ?? [], summary: summary ?? '', docs, limits: limits[id] }]))
   const made = '// Made by dev/data.mjs from the API content. Do not edit.\n'
   mkdirSync(dirname(out), { recursive: true })
   writeFileSync(out, `${made}export const CATALOG = ${JSON.stringify(parts)}\nexport const SERVICES = ${JSON.stringify(services)}\n`)
