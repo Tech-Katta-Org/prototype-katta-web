@@ -1,6 +1,8 @@
 # Rebuilt by `npm ci` and `npm run build`
 node_modules/
 dist/
+# Made from the API content by dev/data.mjs
+src/data/problems.js
 # Local settings are never committed
 .env
 .env.*

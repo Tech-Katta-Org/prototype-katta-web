@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 import { BASE } from '../src/base.js'
+import { buildData } from './data.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -18,6 +19,8 @@ ${BASE}assets/*
 
 // Why a parameter: the tests build into a temporary folder, so they never judge a stale dist/
 export async function buildSite(dist = join(root, 'dist')) {
+  // the app imports the generated list, so it must exist and be current before Vite reads it
+  buildData()
   const out = join(dist, BASE)
   // a file removed from the app must not linger in what gets uploaded
   rmSync(dist, { recursive: true, force: true })

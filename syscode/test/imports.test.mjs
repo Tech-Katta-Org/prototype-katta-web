@@ -28,7 +28,7 @@ function problemWith(specifier, file) {
 // Why: a guard that accepts everything would look just as green
 test('the guard rejects what it must', () => {
   const file = join(src, 'pages', 'x.js')
-  for (const bad of ['../../../frontend/src/canvas/doc.js', '../../test/x.js', '/abs.js', '@renovate/App.jsx', '@renovate/canvas/scene3d.js', 'three']) assert.ok(problemWith(bad, file), bad)
+  for (const bad of ['../../../frontend/src/canvas/doc.js', '../../test/x.js', '/abs.js', '@renovate/App.jsx', '@renovate/canvas/scene3d.js', 'lodash']) assert.ok(problemWith(bad, file), bad)
   for (const good of ['../router.js', './a.css', 'react', 'react-dom/client', '@renovate/canvas/doc.js']) assert.equal(problemWith(good, file), null, good)
   const sample = "import a from './a'\nimport 'b'\nimport('c')\nexport * from \"d\"\n@import url('e')\nnew URL('f', import.meta.url)"
   assert.deepEqual([...sample.matchAll(SPECIFIERS)].map((m) => m[1]), ['./a', 'b', 'c', 'd', 'e', 'f'])
@@ -36,7 +36,8 @@ test('the guard rejects what it must', () => {
 
 // Why: keeps the two sites apart except for the judged core
 test('src imports only its own files, its dependencies and the allow list', () => {
-  const files = readdirSync(src, { recursive: true }).filter((file) => /\.(js|jsx|css)$/.test(file)).map((file) => join(src, file))
+  // the generated list is data, and its titles can look like imports
+  const files = readdirSync(src, { recursive: true }).filter((file) => /\.(js|jsx|css)$/.test(file) && !file.startsWith('data')).map((file) => join(src, file))
   const failures = files.flatMap((file) =>
     [...readFileSync(file, 'utf8').matchAll(SPECIFIERS)]
       .map((match) => [match[1], problemWith(match[1], file)])
@@ -45,4 +46,15 @@ test('src imports only its own files, its dependencies and the allow list', () =
   )
   assert.ok(files.length > 5)
   assert.deepEqual(failures, [])
+})
+
+// Why one door (31-SYSCODE-PLAN.md section 6.1): connecting to the API must mean changing src/backend only
+test('only src/backend touches storage or the network', () => {
+  const files = readdirSync(src, { recursive: true }).filter((file) => /\.(js|jsx)$/.test(file) && !file.startsWith('data'))
+  // comments may name what the code must not call
+  const code = (file) => readFileSync(join(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1')
+  const uses = files.filter((file) => !file.startsWith('backend') && /\blocalStorage\b|\bfetch\s*\(/.test(code(file)))
+  assert.deepEqual(uses, [])
+  const importers = files.filter((file) => /from '[./]*(backend\/)?store\.js'/.test(code(file))).sort()
+  assert.deepEqual(importers, [join('backend', 'local.js'), 'look.js'])
 })

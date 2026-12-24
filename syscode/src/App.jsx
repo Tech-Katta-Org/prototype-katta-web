@@ -5,8 +5,10 @@ import { Plan } from './pages/Plan.jsx'
 import { Problem } from './pages/Problem.jsx'
 import { Problems } from './pages/Problems.jsx'
 import { Profile } from './pages/Profile.jsx'
+import { store, useStore } from './progress.js'
 import { useRoute } from './router.js'
 import { TopBar } from './shell/TopBar.jsx'
+import { useToday } from './useToday.js'
 
 // one row per page of the router: what to draw and what the tab is called
 const PAGES = {
@@ -17,12 +19,28 @@ const PAGES = {
   notFound: [NotFound, 'Page not found'],
 }
 
+// Why one quiet line: the visitor must know that a change was not kept
+function SaveWarning() {
+  const { saveError } = useStore()
+  return saveError ? (
+    <p className="warn" role="status">
+      {saveError}
+    </p>
+  ) : null
+}
+
 // Why: one place that turns the address into the screen, its title and where focus goes
 export function App() {
   const { page, slug, moves } = useRoute()
   const [Page, name] = PAGES[page]
   const main = useRef(null)
   const seen = useRef(moves)
+  const today = useToday()
+
+  // the data is loaded once, and again on a new day so the streak and calendar move on
+  useEffect(() => {
+    store.load()
+  }, [today])
 
   // the tab and the history list name the page
   useEffect(() => {
@@ -39,6 +57,7 @@ export function App() {
   return (
     <>
       <TopBar page={page} />
+      <SaveWarning />
       <main ref={main} className="page" tabIndex={-1}>
         {/* the key clears a shown error when the visitor goes elsewhere, and the bar stays usable */}
         <ErrorBoundary key={`${page}/${slug}`}>

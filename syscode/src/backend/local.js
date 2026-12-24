@@ -1,0 +1,58 @@
+// Why this file: version 1 has no server, so this answers in the API's shapes from the browser's storage
+import { activityOf } from './activity.js'
+import { BackendError } from './error.js'
+import { PREFIX, read, write } from './store.js'
+
+// Why checked entry by entry: storage is untrusted, and one hand-edited item must not throw away the rest
+const isTime = (at) => typeof at === 'string' && !Number.isNaN(Date.parse(at))
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const times = (key) => Object.entries(read(key, isObject, {})).filter(([, at]) => isTime(at))
+const marks = () => [...new Set(read('marks', Array.isArray, []).filter((slug) => typeof slug === 'string' && slug))]
+
+// Why lazy: the list is data, not part of the first code the page runs
+export async function listProblems() {
+  const { PROBLEMS } = await import('../data/problems.js')
+  // acceptance needs other people's submissions, which only a server has
+  return PROBLEMS.map(({ slug, number, title, difficulty, topics }) => ({ slug, number, title, difficulty, topics, acceptance: null }))
+}
+
+// no sign-in in version 1
+export async function getUser() {
+  return null
+}
+
+// Why two lists: `solved` holds passed designs, `tried` the ones only attempted; a pass wins
+export async function getProgress() {
+  const passed = times('solved')
+  const problems = {}
+  for (const [slug, at] of times('tried')) problems[slug] = { status: 'attempted', at }
+  for (const [slug, at] of passed) problems[slug] = { status: 'solved', at }
+  return { problems, hldPassed: Object.fromEntries(passed) }
+}
+
+// Why one entry per submission: days can then be grouped in any time zone
+export async function getActivity({ year, tz } = {}) {
+  const events = read('activity', Array.isArray, []).filter((e) => isObject(e) && isTime(e.at))
+  return activityOf(events, { year, tz }, new Date())
+}
+
+export async function getMarks() {
+  return marks()
+}
+
+// Why it throws: the screen must not show a bookmark as kept when storage is full or blocked
+export async function setMark(slug, on) {
+  const next = marks().filter((other) => other !== slug)
+  if (on) next.push(slug)
+  if (!write('marks', next)) throw new BackendError({ status: 507, error: 'Your browser is not saving progress.' })
+  return next
+}
+
+// Why: another tab changed storage; key null means it was cleared
+export function subscribe(callback) {
+  const changed = (event) => {
+    if (event.key === null || event.key.startsWith(PREFIX)) callback()
+  }
+  globalThis.addEventListener?.('storage', changed)
+  return () => globalThis.removeEventListener?.('storage', changed)
+}

@@ -1,0 +1,78 @@
+// Why one store above the backend: the list, the plan, the bar and the calendar load once and never disagree
+import { useSyncExternalStore } from 'react'
+import * as backend from './backend/index.js'
+
+// words for a failure that brought none, such as a lost connection
+const say = (error) => error?.error ?? 'Something went wrong.'
+
+// Why a factory: tests give it a backend that fails
+export function createStore(api) {
+  const listeners = new Set()
+  // bookmarks being saved: shown at once, dropped again if the save fails
+  const pending = new Map()
+  let marks = new Set()
+  let request = 0
+  let watching = false
+  let state = { status: 'loading', error: null, saveError: null, problems: [], progress: { problems: {}, hldPassed: {} }, days: new Set(), streak: 0, marks }
+
+  // Why one place: every change makes one new snapshot with the pending bookmarks on top
+  const emit = (patch) => {
+    const shown = new Set(marks)
+    for (const [slug, on] of pending) on ? shown.add(slug) : shown.delete(slug)
+    state = { ...state, ...patch, marks: shown }
+    for (const listener of listeners) listener()
+  }
+
+  // Why the counter: a slow older answer must not overwrite a newer one
+  async function load() {
+    const mine = ++request
+    if (!watching) {
+      watching = true
+      // another tab, or later another device, changed the data
+      api.subscribe(load)
+    }
+    if (state.status === 'error') emit({ status: 'loading', error: null })
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+      const [problems, progress, activity, saved] = await Promise.all([api.listProblems(), api.getProgress(), api.getActivity({ tz }), api.getMarks()])
+      if (mine !== request) return
+      marks = new Set(saved)
+      // a day counts as solved only when something on it was accepted
+      const days = new Set(activity.days.filter((d) => d.accepted > 0).map((d) => d.date))
+      emit({ status: 'ready', error: null, problems, progress, days, streak: activity.totals.currentStreak })
+    } catch (error) {
+      // a failed refresh keeps what is already on screen
+      if (mine === request && state.status !== 'ready') emit({ status: 'error', error: say(error) })
+    }
+  }
+
+  // Why optimistic: a bookmark must answer at once, even over a slow network
+  async function setMark(slug, on) {
+    pending.set(slug, on)
+    emit({})
+    try {
+      await api.setMark(slug, on)
+      on ? marks.add(slug) : marks.delete(slug)
+      state = { ...state, saveError: null }
+    } catch (error) {
+      state = { ...state, saveError: say(error) }
+    }
+    // a newer press for the same problem stays pending
+    if (pending.get(slug) === on) pending.delete(slug)
+    emit({})
+  }
+
+  const subscribe = (listener) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+  return { load, setMark, subscribe, get: () => state }
+}
+
+export const store = createStore(backend)
+
+// Why: every component reads the same snapshot and redraws together
+export const useStore = () => useSyncExternalStore(store.subscribe, store.get)
+
+// Why hldPassed: "solved" here means the design passed; the API's own "solved" also counts code
+export const statusOf = (slug, { problems, hldPassed }) => (slug in hldPassed ? 'solved' : slug in problems ? 'tried' : 'todo')

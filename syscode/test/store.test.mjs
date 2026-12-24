@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { read, readText, write, writeText } from '../src/store.js'
+import { read, readText, write, writeText } from '../src/backend/store.js'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
 const isList = Array.isArray
