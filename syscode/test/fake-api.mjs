@@ -2,6 +2,8 @@
 // so remote.js and the pages are tried over real HTTP with cookies and the origin check. The pinned API itself needs a database to start.
 import { createServer } from 'node:http'
 import { activityOf } from '../src/backend/activity.js'
+import { drawingHash } from '../../frontend/src/judge2/lld/gate.js'
+import { LLD_PATH_REGEX, PATH_REGEX, canonicalFiles, checkFiles } from '../../frontend/src/problem/files.js'
 import { PROBLEMS } from '../src/data/problems.js'
 
 // the API's rules for marks and notes (marksNotesController.js, models/Note.js) and for slugs (routes/me.js, models/rules.js)
@@ -22,7 +24,7 @@ export async function fakeApi({ origin, judge, port = 0 }) {
 
   // Why: everything the API keeps per account
   const account = (id) => {
-    if (!state.users.has(id)) state.users.set(id, { user: { id, email: `${id}@example.com`, name: `Person ${id}`, picture: 'https://pictures.invalid/a.png' }, marks: new Set(), notes: new Map(), canvas: new Map(), ticks: {}, passed: {}, subs: {}, events: [] })
+    if (!state.users.has(id)) state.users.set(id, { user: { id, email: `${id}@example.com`, name: `Person ${id}`, picture: 'https://pictures.invalid/a.png' }, marks: new Set(), notes: new Map(), canvas: new Map(), ticks: {}, passed: {}, subs: {}, events: [], files: new Map(), hashes: {}, lldPassed: {}, lldSubs: {} })
     return state.users.get(id)
   }
 
@@ -80,7 +82,7 @@ export async function fakeApi({ origin, judge, port = 0 }) {
       return [200, { text, updatedAt }]
     }
     if (area === 'progress') {
-      if (!slug) return [200, { articles: {}, problems: data.ticks, accepted: {}, hldPassed: data.passed }]
+      if (!slug) return [200, { articles: {}, problems: data.ticks, accepted: {}, hldPassed: data.passed, lldPassed: data.lldPassed }]
       // progress/problems/:slug
       if (read) return [200, data.ticks[a] ?? { status: null }]
       data.ticks[a] = { status: body.status, at: new Date().toISOString() }
@@ -88,15 +90,40 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     }
     if (a === 'workspace') {
       if (!KNOWN.has(slug)) return NOT_FOUND
-      const canvas = data.canvas.get(slug)
-      if (read) return [200, { workspace: canvas ? { canvas } : null }]
-      if (!Number.isInteger(body.version) || body.canvas?.v !== 1) return [400, { error: 'canvas.v must be 1' }]
-      if (body.version !== (canvas?.version ?? 0)) return [409, { error: 'version_conflict', workspace: canvas ? { canvas } : null }]
-      const next = { doc: body.canvas, version: body.version + 1, updatedAt: new Date().toISOString() }
-      data.canvas.set(slug, next)
-      data.ticks[slug] ??= { status: 'attempted', at: next.updatedAt }
-      return [200, { canvas: next }]
+      const EMPTY = { doc: null, version: 0, updatedAt: null }
+      const both = () => (data.canvas.has(slug) || data.files.has(slug) ? { canvas: data.canvas.get(slug) ?? EMPTY, files: data.files.get(slug) ?? EMPTY } : null)
+      if (read) return [200, { workspace: both() }]
+      // workspace/canvas or workspace/files: the same versioned save
+      const half = b
+      if (!Number.isInteger(body.version) || body.version < 0) return [400, { error: 'version must be an integer of 0 or more' }]
+      let doc = body[half]
+      if (half === 'canvas' && doc?.v !== 1) return [400, { error: 'canvas.v must be 1' }]
+      if (half === 'files') {
+        const paths = Object.keys(doc?.files ?? {})
+        const bad = doc?.language !== 'python' || !paths.every((path) => (PATH_REGEX.test(path) || LLD_PATH_REGEX.test(path)) && typeof doc.files[path] === 'string')
+        if (bad) return [400, { error: 'files are not as the API takes them' }]
+        const over = checkFiles(doc)
+        if (over) return [400, { error: over }]
+        // as models/Files.js: sorted, empty notes dropped
+        doc = canonicalFiles(doc)
+      }
+      const current = data[half].get(slug)
+      if (body.version !== (current?.version ?? 0)) return [409, { error: 'version_conflict', workspace: both() }]
+      // only the save that creates the row marks the problem attempted
+      const created = !both()
+      const next = { doc, version: body.version + 1, updatedAt: new Date().toISOString() }
+      data[half].set(slug, next)
+      if (created) data.ticks[slug] ??= { status: 'attempted', at: next.updatedAt }
+      return [200, { [half]: next }]
     }
+    if (a === 'lld' && b === 'gate') {
+      if (!KNOWN.has(slug)) return NOT_FOUND
+      if (!Array.isArray(body.drawing?.parts) || !Array.isArray(body.drawing?.arrows)) return [400, { error: 'the drawing must have a parts list and an arrows list' }]
+      if (data.hashes[slug]?.has(drawingHash(body.drawing))) return [200, { open: true }]
+      const reason = slug in data.passed ? 'design_changed' : 'no_record'
+      return [200, { open: false, reason, message: reason }]
+    }
+    if (a === 'lld' && b === 'submissions' && read) return [200, { submissions: data.lldSubs[slug] ?? [] }]
     if (a === 'hld' && b === 'submissions') {
       if (read) return [200, { submissions: data.subs[slug] ?? [] }]
       if (!KNOWN.has(slug)) return NOT_FOUND
@@ -106,7 +133,10 @@ export async function fakeApi({ origin, judge, port = 0 }) {
       const id = `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 8)}`
       data.subs[slug] = [{ id, createdAt, verdict: result.verdict, passed, ...brief }, ...(data.subs[slug] ?? [])].slice(0, 20)
       data.events.push({ at: createdAt, accepted: passed })
-      if (passed) data.passed[slug] ??= createdAt
+      if (passed) {
+        data.passed[slug] ??= createdAt
+        ;(data.hashes[slug] ??= new Set()).add(drawingHash(body.design))
+      }
       return [200, { submission: { id, createdAt, verdict: result.verdict, passed, testsVersion: result.testsVersion, drawingHash: 'fake' }, hldDone: slug in data.passed, result }]
     }
     return [404, { error: 'Not found' }]

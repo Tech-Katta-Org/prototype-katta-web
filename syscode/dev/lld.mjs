@@ -1,5 +1,5 @@
 // Why this file: LLD mode judges Python in the browser, so renovate's engine, each problem's public data and Python itself are made here at build time
-import { mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { put, renovateBundle } from './renovate.mjs'
@@ -29,5 +29,9 @@ export async function buildLld({ apiDir, slugs, out = LLD, index = `${out}.js`, 
   const loaders = slugs.map((slug) => `  ${JSON.stringify(slug)}: () => import('./lld/${slug}.js'),`)
   mkdirSync(dirname(index), { recursive: true })
   put(index, `// Made by dev/lld.mjs. Do not edit.\nexport const LLD = {\n${loaders.join('\n')}\n}\n`)
+  // Why wrapped as text: the API's file is CommonJS with no imports, so a function around it makes a module of a few hundred bytes,
+  // with no judge loaded for a list row and no rule copied into this repo
+  const brief = readFileSync(join(apiDir, 'backend/judge2/lld/submit/brief.js'), 'utf8')
+  put(`${out}-brief.js`, `// Made by dev/lld.mjs. Do not edit.\nconst module = { exports: {} }\n;((module) => {\n${brief}\n})(module)\nexport const { briefOf } = module.exports\n`)
   copyPyodide({ from: join(root, 'node_modules/pyodide'), to: pyodide })
 }

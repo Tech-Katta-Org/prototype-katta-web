@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { BackendError } from '../src/backend/error.js'
 import { activityOf } from '../src/backend/activity.js'
 import * as local from '../src/backend/local.js'
+import { FILE_LIMITS } from '../../frontend/src/problem/files.js'
+import './alias.mjs'
 import { contract } from './contract.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
@@ -19,7 +21,135 @@ const fresh = (initial) => {
   useStorage(() => storage)
   return storage
 }
-contract('local', local, () => fresh())
+const DRAWING = { parts: [{ id: 'n1', kind: 'client', caller: 'app' }], arrows: [] }
+const OTHER = { parts: [...DRAWING.parts, { id: 'n2', kind: 'server' }], arrows: [] }
+// the LLD judge's result, as a page's Python worker would answer it
+const lldResult = (verdict = 'Accepted') => ({ verdict, testsVersion: 3, results: [{ title: 'a', status: verdict === 'Accepted' ? 'pass' : 'fail' }, { title: 'b', status: 'skip' }] })
+const submitLld = (slug, drawing = DRAWING, verdict) => local.submitLld(slug, { drawing }, { run: async () => lldResult(verdict) })
+const CODE = { language: 'python', files: { 'lld/n2/a.py': 'mine' }, notes: {} }
+
+contract('local', local, () => fresh(), {
+  passLld: (slug) => submitLld(slug),
+  damage: (slug, doc) => localStorage.setItem(`syscode.v1.files.${slug}`, JSON.stringify({ doc, version: 1 })),
+})
+
+// Why: someone who solved HLD before hashes were kept must not be locked out of LLD
+test('local: a problem solved before the gate kept hashes is open for any drawing', async () => {
+  const storage = fresh({ 'syscode.v1.solved': '{"a":"2026-01-01T00:00:00.000Z"}' })
+  assert.deepEqual(await local.askLldGate('a', OTHER), { open: true })
+  // Why: from the first hash on, the gate knows which drawing passed
+  await local.submitHld('a', DRAWING)
+  assert.equal((await local.askLldGate('a', OTHER)).reason, 'design_changed')
+  assert.equal(JSON.parse(storage.getItem('syscode.v1.passed.a')).length, 1)
+})
+
+// Why bounded and open on a failed write: the list must not grow for ever, nor say "changed" about a drawing that just passed
+test('local: at most 20 passed drawings are kept, and a list that cannot be written is dropped', async () => {
+  const storage = fresh()
+  for (let i = 0; i < 22; i++) await local.submitHld('a', { parts: [{ id: `n${i}`, kind: 'server' }], arrows: [] })
+  // the gate waits until the last hash is written
+  await local.askLldGate('a', OTHER)
+  assert.equal(JSON.parse(storage.getItem('syscode.v1.passed.a')).length, 20)
+  const write = storage.setItem
+  storage.setItem = (key, value) => {
+    if (key.startsWith('syscode.v1.passed.')) throw new Error('full')
+    write(key, value)
+  }
+  await local.submitHld('a', OTHER)
+  assert.deepEqual(await local.askLldGate('a', OTHER), { open: true })
+})
+
+// Why: an LLD Submit counts for the streak and the tried mark like an HLD one, and only a pass counts as LLD solved
+test('local: submitLld stores a row, an activity event and the first pass; a closed gate runs nothing', async () => {
+  fresh()
+  let ran = 0
+  await assert.rejects(local.submitLld('a', { drawing: DRAWING }, { run: async () => ran++ }), { status: 409, error: 'Finish the HLD first' })
+  await local.submitHld('a', DRAWING)
+  await assert.rejects(local.submitLld('a', { drawing: OTHER }, { run: async () => ran++ }), (error) => error.status === 409 && error.body.reason === 'design_changed')
+  assert.equal(ran, 0)
+  const failed = await submitLld('a', DRAWING, 'Wrong Answer')
+  assert.deepEqual([failed.submission.passed, failed.submission.testsVersion, failed.saved, (await local.getProgress()).lldPassed], [false, 3, undefined, {}])
+  const first = await submitLld('a')
+  await submitLld('a')
+  assert.equal((await local.getProgress()).lldPassed.a, first.submission.createdAt)
+  const rows = await local.listLldSubmissions('a')
+  assert.deepEqual([rows.length, rows.at(-1).failed, rows.at(-1).ran], [3, ['a'], 1])
+  assert.equal((await local.getActivity({ tz: 'UTC' })).totals.submissions, 4)
+  for (let i = 0; i < 20; i++) await submitLld('a')
+  assert.equal((await local.listLldSubmissions('a')).length, 20)
+  // Why: a judge that fails must leave no trace
+  const before = JSON.stringify([...localStorage.data])
+  await assert.rejects(local.submitLld('a', { drawing: DRAWING }, { run: async () => Promise.reject(new BackendError({ status: 500, error: 'broke' })) }), { status: 500 })
+  assert.equal(JSON.stringify([...localStorage.data]), before)
+})
+
+// Why: the browser is a visitor's only copy, so it takes what the server would refuse
+test('local: code over the server’s limits is saved, a blocked save is reported', async () => {
+  fresh()
+  const big = { ...CODE, files: { 'lld/n2/a.py': 'x'.repeat(FILE_LIMITS.fileBytes + 1) } }
+  await local.saveFiles('a', big, 0)
+  assert.equal((await local.getFiles('a')).doc.files['lld/n2/a.py'].length, FILE_LIMITS.fileBytes + 1)
+  useStorage(() => { throw new Error('blocked') })
+  await assert.rejects(local.saveFiles('a', CODE, 0), { status: 507 })
+})
+
+// Why one browser with all kinds of work: a file is only safe if it carries, keeps and puts back each of them
+const worked = async () => {
+  const storage = fresh()
+  await local.submitHld('a', DRAWING)
+  await local.saveCanvas('a', { v: 1, nodes: [], groups: [], edges: [] }, 0)
+  await local.saveFiles('a', CODE, 0)
+  await submitLld('a')
+  return storage
+}
+
+test('local: the progress file carries code and LLD work, and loading it replaces them', async () => {
+  await worked()
+  const text = await local.exportProgress()
+  const file = JSON.parse(text)
+  assert.deepEqual([file.format, Object.keys(file.code), Object.keys(file.lldSolved), file.lldSubmissions.a.length], [1, ['a'], ['a'], 1])
+  const storage = fresh()
+  await local.saveFiles('b', CODE, 0)
+  const { file: summary, current } = await local.checkProgress(text)
+  assert.deepEqual([summary.code, current.code, summary.submissions], [1, 1, 2])
+  await local.importProgress(text)
+  assert.deepEqual([(await local.getFiles('a')).doc, (await local.getFiles('b')).doc], [CODE, null])
+  assert.ok((await local.getProgress()).lldPassed.a)
+  assert.equal((await local.listLldSubmissions('a')).length, 1)
+  assert.equal(storage.getItem('syscode.v1.passed.a'), null)
+})
+
+// Why: a file from before LLD says nothing about code, so it must not remove any
+test('local: an old file leaves code, LLD marks and LLD submissions as they are, and clears the passed drawings', async () => {
+  const storage = await worked()
+  const { code, lldSolved, lldSubmissions, ...old } = JSON.parse(await local.exportProgress())
+  const kept = () => ['files.a', 'lldSolved', 'lldSubs.a'].map((key) => storage.getItem(`syscode.v1.${key}`))
+  const before = kept()
+  const { file, current } = await local.checkProgress(JSON.stringify(old))
+  assert.deepEqual([file.code, file.submissions], [current.code, current.submissions])
+  await local.importProgress(JSON.stringify(old))
+  assert.deepEqual(kept(), before)
+  assert.equal(storage.getItem('syscode.v1.passed.a'), null)
+})
+
+// Why: loading half a file would replace good code with a part of it
+test('local: a damaged code part refuses the whole file, and a full browser keeps what it had', async () => {
+  const storage = await worked()
+  const file = JSON.parse(await local.exportProgress())
+  for (const bad of [{ code: { a: { version: 1, doc: { language: 'python', files: { 'lld/n2/a.py': 7 }, notes: {} } } } }, { code: [] }, { lldSolved: { a: 'x' } }, { lldSubmissions: { a: [{}] } }]) {
+    await assert.rejects(local.importProgress(JSON.stringify({ ...file, ...bad })), { status: 400 })
+  }
+  const before = new Map(storage.data)
+  const write = storage.setItem
+  let writes = 0
+  // the first write of the new code fails, the put-back succeeds
+  storage.setItem = (key, value) => {
+    if (key === 'syscode.v1.files.a' && writes++ === 0) throw new Error('full')
+    write(key, value)
+  }
+  await assert.rejects(local.importProgress(JSON.stringify(file)), { status: 507 })
+  assert.deepEqual(new Map([...storage.data].sort()), new Map([...before].sort()))
+})
 
 // Why: stored values are untrusted, and good entries must survive bad neighbours
 test('local: broken storage gives what is still good', async () => {
