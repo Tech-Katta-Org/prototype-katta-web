@@ -4,10 +4,11 @@ import { Calendar } from '../problems/Calendar.jsx'
 import { Companies } from '../problems/Companies.jsx'
 import { COMPANIES_TITLE } from '../problems/companies.js'
 import { Dropdown, Sheet } from '../problems/Dropdown.jsx'
-import { DEFAULTS, LEVELS, SORTS, STATUSES, applyFilters, isPlain, parseFilters, toSearch, topicCounts } from '../problems/filters.js'
+import { DEFAULTS, LEVELS, SORTS, applyFilters, isPlain, parseFilters, statusesFor, toSearch, topicCounts } from '../problems/filters.js'
 import { Row } from '../problems/Row.jsx'
 import { TodayStrip } from '../problems/TodayStrip.jsx'
-import { statusOf, useStore } from '../progress.js'
+import { lldOffered } from '../problem/mode.js'
+import { halfCounts, halfWords, statusOf, useStore } from '../progress.js'
 import { href, navigate, onMove, replaceSearch } from '../router.js'
 import { Icon } from '../shell/icons.jsx'
 import { todaysProblem } from '../today.js'
@@ -71,11 +72,14 @@ export function Problems() {
 
   const daily = todaysProblem(problems, today)
   const rows = applyFilters(problems, filters, data)
-  const solved = problems.reduce((n, p) => n + (p.slug in progress.hldPassed), 0)
+  const lld = lldOffered(location.search)
+  const statuses = statusesFor(lld)
+  const counts = halfCounts(problems, progress)
+  const solved = counts.hld
 
   // a narrowing that the control row does not show is named under it and can be taken off
   const chips = [
-    ['status', filters.status && STATUSES.find(([v]) => v === filters.status)[1]],
+    ['status', filters.status && statuses.find(([v]) => v === filters.status)[1]],
     ['diff', filters.diff && LEVELS.find(([v]) => v === filters.diff)[1]],
     ['topic', filters.topic],
     ['company', filters.company],
@@ -85,7 +89,7 @@ export function Problems() {
   const afterMark = filters.later ? (was) => was && later.current.focus() : undefined
 
   const row = (p, pinned) => (
-    <Row key={pinned ? 'today' : p.slug} problem={p} daily={pinned} status={statusOf(p.slug, progress)} marked={marks.has(p.slug)} onMarked={afterMark} />
+    <Row key={pinned ? 'today' : p.slug} problem={p} daily={pinned} status={statusOf(p.slug, progress)} halves={lld ? halfWords(p.slug, progress) : ''} marked={marks.has(p.slug)} onMarked={afterMark} />
   )
 
   const topicButtons = (close) =>
@@ -116,7 +120,7 @@ export function Problems() {
   const count = (
     <span className="count">
       <Ring part={solved / problems.length} />
-      {solved}/{problems.length} Solved
+      {lld ? `HLD ${counts.hld} of ${problems.length}, LLD ${counts.lld} of ${problems.length}` : `${solved}/${problems.length} Solved`}
     </span>
   )
 
@@ -153,7 +157,7 @@ export function Problems() {
             sheet={folded}
             on={Boolean(filters.status || filters.diff)}
             groups={[
-              { legend: 'Status', options: STATUSES, value: filters.status, pick: (status) => update({ status }) },
+              { legend: 'Status', options: statuses, value: filters.status, pick: (status) => update({ status }) },
               { legend: 'Difficulty', options: LEVELS, value: filters.diff, pick: (diff) => update({ diff }) },
             ]}
           />

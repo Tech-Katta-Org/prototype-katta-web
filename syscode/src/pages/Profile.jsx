@@ -9,7 +9,8 @@ import { profileStats } from '../profile/stats.js'
 import { YearMap } from '../profile/YearMap.jsx'
 import '../profile/profile.css'
 import { Row, SHORT } from '../problems/Row.jsx'
-import { statusOf, useStore } from '../progress.js'
+import { lldOffered } from '../problem/mode.js'
+import { halfCounts, halfWords, statusOf, useStore } from '../progress.js'
 import { href, isPlaced, markPlaced, onMove, replaceSearch } from '../router.js'
 import { Icon } from '../shell/icons.jsx'
 import { Tabs } from '../Tabs.jsx'
@@ -116,6 +117,9 @@ export function Profile() {
   const bySlug = useMemo(() => new Map(problems.map((p) => [p.slug, p])), [problems])
 
   const ready = last.current !== null
+  const lld = lldOffered(location.search)
+  // Why the list's own count: this page, the list and the plan must say the same numbers
+  const counts = halfCounts(problems, progress)
 
   // Why scrolled by script: on a narrow screen the lists asked for by the address are far down the page
   useEffect(() => {
@@ -162,7 +166,7 @@ export function Profile() {
   const first = problems.find((p) => p.number === PATH[0])
 
   // Why the same Row as the list: status, bookmark and link behave the same everywhere
-  const row = (p, tail) => <Row key={p.slug} problem={p} status={statusOf(p.slug, progress)} marked={marks.has(p.slug)} tail={tail} />
+  const row = (p, tail) => <Row key={p.slug} problem={p} status={statusOf(p.slug, progress)} halves={lld ? halfWords(p.slug, progress) : ''} marked={marks.has(p.slug)} tail={tail} />
   const lists = {
     recent: stats.recent.map((p) => row(p, when(progress.hldPassed[p.slug]))),
     later: later.map((p) => row(p)),
@@ -196,7 +200,7 @@ export function Profile() {
                   <Arc levels={stats.levels} total={problems.length} />
                   <p>
                     <b>{stats.solved.length}</b>/{problems.length}
-                    <span>Solved</span>
+                    <span>{lld ? 'HLD solved' : 'Solved'}</span>
                   </p>
                   <small>{stats.attempting} attempting</small>
                 </div>
@@ -266,7 +270,13 @@ export function Profile() {
           {[
             ['flame', 'Current streak', `${streak} ${streak === 1 ? 'day' : 'days'}`],
             ['up', 'Longest streak', `${stats.maxStreak} ${stats.maxStreak === 1 ? 'day' : 'days'}`],
-            ['check', 'Solved', stats.solved.length],
+            // Why two lines: HLD and LLD are never added into one number
+            ...(lld
+              ? [
+                  ['check', 'HLD solved', `${counts.hld} of ${problems.length}`],
+                  ['check', 'LLD solved', `${counts.lld} of ${problems.length}`],
+                ]
+              : [['check', 'Solved', stats.solved.length]]),
             ['mark', 'Revise later', later.length],
           ].map(([icon, name, value]) => (
             <div key={name}>

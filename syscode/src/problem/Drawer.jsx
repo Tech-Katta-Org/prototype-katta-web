@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '../Link.jsx'
-import { statusOf, useStore } from '../progress.js'
-import { STATUSES } from '../problems/filters.js'
-import { SHORT, Status } from '../problems/Row.jsx'
+import { halfWords, statusOf, useStore } from '../progress.js'
+import { hasStatus, statusesFor } from '../problems/filters.js'
+import { SHORT, Status, Title } from '../problems/Row.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { Tabs } from '../Tabs.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
+import { lldOffered } from './mode.js'
 
 // Why a modal dialog: the browser traps focus and closes on Escape, and the drawing stays in sight behind it
 export function Drawer({ slug, onClose }) {
@@ -28,8 +29,9 @@ export function Drawer({ slug, onClose }) {
 
   const query = q.trim().toLowerCase()
   const found = problems.filter((p) => `${p.number}. ${p.title}`.toLowerCase().includes(query))
-  const tabs = STATUSES.map(([id, text]) => ({ id, text, count: found.filter((p) => !id || statusOf(p.slug, progress) === id).length }))
-  const rows = found.filter((p) => !shown || statusOf(p.slug, progress) === shown)
+  const lld = lldOffered(location.search)
+  const tabs = statusesFor(lld).map(([id, text]) => ({ id, text, count: found.filter((p) => hasStatus(p.slug, progress, id)).length }))
+  const rows = found.filter((p) => hasStatus(p.slug, progress, shown))
   const close = () => dialog.current.close()
   return (
     // a press on the scrim lands on the dialog itself
@@ -54,9 +56,9 @@ export function Drawer({ slug, onClose }) {
               <li key={p.slug}>
                 <Link to={`/problems/${p.slug}`} aria-current={p.slug === slug ? 'page' : undefined} onClick={close}>
                   <Status status={statusOf(p.slug, progress)} />
-                  <span className="title">
+                  <Title halves={lld ? halfWords(p.slug, progress) : ''}>
                     {p.number}. {p.title}
-                  </span>
+                  </Title>
                   <span className={p.difficulty}>{SHORT[p.difficulty]}</span>
                 </Link>
               </li>

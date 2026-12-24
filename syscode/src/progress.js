@@ -84,3 +84,15 @@ export const statusOf = (slug, { problems, hldPassed }) => (slug in hldPassed ? 
 
 // Why hasOwn and both apart: lists show HLD and LLD separately, and "solved" above stays HLD alone
 export const halvesOf = (slug, { hldPassed, lldPassed = {} }) => ({ hld: Object.hasOwn(hldPassed, slug), lld: Object.hasOwn(lldPassed, slug) })
+
+// Why a string: a row is memoised on plain values. Why words: which half is passed must not depend on colour
+export function halfWords(slug, progress) {
+  const { hld, lld } = halvesOf(slug, progress)
+  return hld && lld ? 'HLD and LLD' : hld ? 'HLD' : lld ? 'LLD' : ''
+}
+
+// Why one function: the list, the plan and the profile then count the same way and cannot disagree
+export function halfCounts(problems, progress) {
+  const passed = problems.map((p) => halvesOf(p.slug, progress))
+  return { hld: passed.filter((p) => p.hld).length, lld: passed.filter((p) => p.lld).length }
+}
