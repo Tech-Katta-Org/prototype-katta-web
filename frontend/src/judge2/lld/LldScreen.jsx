@@ -6,12 +6,12 @@ import { STATUS_TEXT } from '../../autosave.js'
 import { Icon } from '../../shell/icons.jsx'
 import { CodeEditor } from '../../problem/FilePane.jsx'
 import { stripControl } from '../../problem/files.js'
-import { PANEL, SIDE, nudgeSize } from '../../problem/lldLayout.js'
+import { PANEL, SIDE, nudgeSize, panelHeight } from '../../problem/lldLayout.js'
 import { usePhone } from '../../problem/usePhone.js'
 import { addOwnFile, callerProblem, deleteFile, deleteQuestion, ownNameProblem, readOnlyFile, renameOwnFile, saveProblem } from './model.js'
 import { Files, OwnFiles } from './FileList.jsx'
 import { fromProblemLine, headerOf, limitLine } from './header.js'
-import { addNotes, completionsFrom, missingNotes, notesEnd } from './notes.js'
+import { addNotes, completionsFrom, joinNotes, missingNotes, notesEnd } from './notes.js'
 import { sdkCalls } from './vendor/lld-page.js'
 import { SettingsStrip } from './SettingsStrip.jsx'
 import { MAIN } from './mainpy.js'
@@ -230,6 +230,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
   }, [phone, drawer])
 
   const panelOpen = lay.layout.panel.open
+  const panelRem = panelHeight(lay.layout.panel, Boolean(result || submit.result), window.innerHeight, remPx())
   const pickTab = (id) => {
     setTab(id)
     lay.panelOpen(true)
@@ -288,9 +289,10 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
         {offers.length > 0 && (
           <div className="lld2-offers small" data-testid="lld-offers">
             <span>This file has no notes for:</span>
-            {offers.map((o) => (
-              <button key={o.stem} type="button" className="btn sm" onClick={() => setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], o.lines, active, o.stem) } }))}>Add the notes for {o.stem}</button>
-            ))}
+            {/* why one button from two parts on: a row of them pushed the editor down */}
+            <button type="button" className="btn sm" title={offers.map((o) => o.stem).join(', ')} onClick={() => setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], joinNotes(offers), active, offers.map((o) => o.stem)) } }))}>
+              {offers.length === 1 ? `Add the notes for ${offers[0].stem}` : `Add the missing notes (${offers.length})`}
+            </button>
           </div>
         )}
         <div className="lld-editor">
@@ -307,7 +309,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
         </div>
 
         <section className={`lld-panel ${panelOpen ? 'is-open' : ''}`} aria-label="Console">
-          {panelOpen && !phone && <Handle axis="y" label="Resize the bottom panel" value={lay.layout.panel.h} limits={PANEL} onChange={lay.resizePanel} />}
+          {panelOpen && !phone && <Handle axis="y" label="Resize the bottom panel" value={panelRem} limits={PANEL} onChange={lay.resizePanel} />}
           <div className="lld-panel-tabs" role="tablist" aria-label="Console tabs">
             {PANEL_TABS.map(([id, label]) => (
               <button key={id} type="button" role="tab" id={`lld2-tab-${id}`} aria-selected={panelOpen && tab === id} aria-controls={`lld2-pane-${id}`} className={`tab ${panelOpen && tab === id ? 'on' : ''}`} onClick={() => pickTab(id)}>
@@ -325,7 +327,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
               <Icon name={panelOpen ? 'collapse' : 'expand'} size={16} />
             </button>
           </div>
-          <div className={`lld-panel-body${emptyTab ? ' is-empty' : ''}`} hidden={!panelOpen} style={phone ? undefined : { height: `${lay.layout.panel.h}rem` }}>
+          <div className={`lld-panel-body${emptyTab ? ' is-empty' : ''}`} hidden={!panelOpen} style={phone ? undefined : { height: `${panelRem}rem` }}>
             <div className="pane scroll" role="tabpanel" id="lld2-pane-result" aria-labelledby="lld2-tab-result" hidden={tab !== 'result'}>
               <p className="muted small" role="status" data-testid="lld-run-status">
                 {loading}

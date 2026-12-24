@@ -1,7 +1,7 @@
 // lldLayout: the code screen's layout rules (FRONTEND.md 6.4): the stored layout, the strip's buttons and resize limits. Pure, so no browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_LLD_LAYOUT, LLD_LAYOUT_KEY, PANEL, SIDE, nudgeSize, parseLldLayout, serializeLldLayout, setPanelHeight, setPanelOpen, setWidth, toggleView } from '../../src/problem/lldLayout.js'
+import { DEFAULT_LLD_LAYOUT, LLD_LAYOUT_KEY, PANEL, SIDE, nudgeSize, panelHeight, parseLldLayout, serializeLldLayout, setPanelHeight, setPanelOpen, setWidth, toggleView } from '../../src/problem/lldLayout.js'
 import { LAYOUT_KEY } from '../../src/problem/layout.js'
 
 // ---------- the stored layout ----------
@@ -73,4 +73,19 @@ test('arrows nudge a size by a rem, Home and End go to the limits, other keys do
   assert.equal(nudgeSize(15, 'Home', lim, 'ArrowRight', 'ArrowLeft'), lim.min)
   assert.equal(nudgeSize(15, 'End', lim, 'ArrowRight', 'ArrowLeft'), lim.max)
   assert.equal(nudgeSize(15, 'a', lim, 'ArrowRight', 'ArrowLeft'), null)
+})
+
+// why: a result opens at a readable height, and a height the reader dragged to is never taken from them, after a reload too
+test('a result opens the panel at 45 % of the window unless the reader chose a height', () => {
+  const fresh = DEFAULT_LLD_LAYOUT.panel
+  assert.equal(panelHeight(fresh, false, 900, 16), PANEL.def)
+  assert.equal(panelHeight(fresh, true, 900, 16), (900 * 0.45) / 16)
+  assert.equal(panelHeight(fresh, true, 3000, 16), PANEL.max)
+  const chosen = setPanelHeight(DEFAULT_LLD_LAYOUT, 14).panel
+  assert.equal(panelHeight(chosen, true, 900, 16), 14)
+  // chosen even when it is the default height
+  assert.equal(panelHeight(parseLldLayout(serializeLldLayout(setPanelHeight(DEFAULT_LLD_LAYOUT, PANEL.def))).panel, true, 900, 16), PANEL.def)
+  // saved before the mark: any other height than the default was dragged to
+  assert.equal(parseLldLayout('{"panel":{"h":20}}').panel.sized, true)
+  assert.equal(parseLldLayout(`{"panel":{"h":${PANEL.def}}}`).panel.sized, undefined)
 })

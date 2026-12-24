@@ -187,6 +187,50 @@ test('the starting files of every Azure service build, run and call their part',
   for (const word of ['got QueueMessage', 'got ServiceBusReceivedMessage', 'got EventData', 'ran on_mail_jobs', 'ran on_bus_orders', 'ran on_audit_log', 'ran on_event']) assert.ok(said.includes(word), `${word} in:\n${said}`)
 })
 
+// Why every problem: a field called `from` (a word of Python) once made the untouched file of a problem fail to compile. Why the cloud function forms too:
+// they are built from the same endpoints
+test('the untouched files of every problem compile, whatever its fields are called', { skip: skipNoApi }, async () => {
+  const all = (await load('lld-problems.js')).default
+  const { loadPyodide } = await import('pyodide')
+  const python = await loadPyodide({ env: judge.PYODIDE_ENV, stdout: () => {}, stderr: () => {} })
+  const compile = python.runPython('lambda text, name: compile(text, name, "exec") and None')
+  const forms = [['server', 'server'], ['azure.functions', 'function'], ['gcp.cloud-run-functions', 'function']]
+  let odd = 0
+  for (const [slug, { problem }] of Object.entries(all)) {
+    const serves = (problem.endpoints || []).map((e) => `${e.method} ${e.path}`)
+    for (const [component, kind] of forms) {
+      const nodes = [{ id: 'n1', component: 'client', label: 'phone' }, { id: 'n2', component, label: 'api' }]
+      const drawing = { parts: [{ id: 'n1', kind: 'client' }, { id: 'n2', kind: component, serves }], arrows: [{ from: 'n1', to: 'n2' }] }
+      const made = ensureFiles(empty, { nodes }, (c) => (c === component ? kind : c), drawing, problem, pageNotes)
+      const python_ = Object.entries(made.files).filter(([at]) => at.endsWith('.py'))
+      assert.ok(python_.length, `${slug}: no .py file for ${component}`)
+      for (const [at, text] of python_) {
+        assert.doesNotThrow(() => compile(text, at), `${slug}, ${component}:\n${text}`)
+        if (text.includes('is a word of Python')) odd += 1
+      }
+    }
+  }
+  // Why: proves the walk met such a field and did not pass for lack of one
+  assert.ok(odd > 0)
+})
+
+// Why the judge too: compiling does not show that the runtime accepts `request: Request` and a dict body in these files
+test('the untouched server of a problem with a field named from builds in the judge', { skip: skipNoApi }, async () => {
+  const all = (await load('lld-problems.js')).default
+  for (const slug of ['gmail-search', 'google-analytics-visitors', 'tinder-matching']) {
+    const d = all[slug]
+    const serves = d.problem.endpoints.map((e) => `${e.method} ${e.path}`)
+    const callers = [...new Set(d.problem.endpoints.flatMap((e) => e.called_by))]
+    const nodes = [...callers.map((c, i) => ({ id: `n${i + 1}`, component: 'client', label: c })), { id: 'n9', component: 'server', label: 'api' }]
+    const drawing = { parts: [...callers.map((c, i) => ({ id: `n${i + 1}`, kind: 'client', caller: c })), { id: 'n9', kind: 'server', serves }], arrows: callers.map((c, i) => ({ from: `n${i + 1}`, to: 'n9' })) }
+    const files = ensureFiles(empty, { nodes }, blockOf, drawing, d.problem, pageNotes)
+    const input = judgeInput(planFiles({ nodes }, blockOf, files), drawing, files)
+    const result = await judge.runBrowser({ data: d, canvas: input.canvas, files: input.files, runtime })
+    assert.deepEqual(result.errors, [], slug)
+    assert.deepEqual(result.notWritten, serves, slug)
+  }
+})
+
 // Why: a reader should see what to write as on LeetCode: typed signature, one worked example, the errors; and problem.yaml's words must never break the file
 test('a server handler starts with its signature, an example and its errors, whatever the words are', () => {
   const body = { type: 'object', fields: { code: { type: 'string' } } }
@@ -610,3 +654,11 @@ for (const [cloud, services] of Object.entries(LAST)) {
     assert.deepEqual(failed, [])
   })
 }
+
+// Why: body["from"] on an optional field would answer 500 to a valid request that leaves it out
+test('the comment on a field Python cannot name reads an optional one with .get', () => {
+  const body = { type: 'object', fields: { from: { type: 'string', optional: true }, class: { type: 'string' } } }
+  const text = templateOf({ stem: 'api', name: 'api', block: 'server', problem: { endpoints: [{ method: 'POST', path: '/x', title: 'X', request: { body }, response: { status: 200 } }] }, serves: ['POST /x'], servesOf: () => [], outgoing: [], incoming: [] })
+  assert.match(text, /read it as body\.get\("from"\)\./)
+  assert.match(text, /read it as body\["class"\]\./)
+})

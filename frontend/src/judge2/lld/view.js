@@ -56,6 +56,43 @@ export const countText = (result) => {
 const ORDER = { fail: 0, pass: 1, skip: 2 }
 export const sortedTests = (results) => [...results].sort((a, b) => ORDER[a.status] - ORDER[b.status])
 
+// The engine's own sentence for a part that is too full (api engine/explain.js overload): who, how much arrives, of what, and what the part takes.
+// Why this shape only: it names the resource and its ceiling exactly, so two failures are called one cause by those and never by likeness of words
+const OVERLOAD = /\b([a-z][a-z0-9_]*)(, the [a-z]+ with one much-read key)?: ([\d,.]+) ([a-z]+) a second arrive and it takes ([\d,.]+) \((?:[\d,.]+ %|far over 100 %) busy\)\./
+// Why: the failure test's sentence names the part it stopped (api tests/kinds/chaos.js), which need not be the one that is too full
+const DIED = /^At [\d,.]+ s one [a-z]+ of ([a-z][a-z0-9_]*) dies\b/
+
+const causeOf = (reason) => {
+  const m = OVERLOAD.exec(reason || '')
+  if (!m) return null
+  // Why the demand is no part of the key: a test at twice the peak meets the same ceiling with twice the load
+  return { key: [m[1], m[2] || '', m[4], m[5]].join('|'), part: m[1], demand: Number(m[3].replaceAll(',', '')), text: reason.slice(m.index), before: reason.slice(0, m.index) }
+}
+// Why cut after one sentence: a row says what this test did; what is wrong is said once above
+const firstSentence = (text) => text.split(/(?<=\.)\s+(?=[A-Z])/)[0].replace(/[\s,:]+$/, '')
+
+// The failed tests of one list by cause: { causes: [{ text, rows: [{ test, line }] }], others: [test] }. A cause is one only when two or more tests share it
+export const byCause = (failed) => {
+  const found = failed.map((test) => ({ test, cause: causeOf(test.details?.reason) }))
+  const shared = new Map()
+  for (const f of found) if (f.cause) shared.set(f.cause.key, [...(shared.get(f.cause.key) || []), f])
+  for (const [key, list] of shared) if (list.length < 2) shared.delete(key)
+  const causes = [...shared.values()].map((list) => {
+    // Why only a bare sentence (the peak as it is): a test of twice the peak or of grown data, whose sentence says so first, does not show the part was full
+    // before anything was stopped
+    const without = list.some((f) => f.test.stage !== 'fault' && !f.cause.before.trim())
+    return {
+      // Why the least load: that is the design as it is at the peak, the plainest numbers
+      text: list.reduce((a, b) => (b.cause.demand < a.cause.demand ? b : a)).cause.text,
+      rows: list.map(({ test, cause }) => {
+        const died = DIED.exec(test.details.reason)?.[1]
+        return { test, line: died && died !== cause.part && without ? 'It fails for the cause above, not for the part that dies.' : firstSentence(cause.before) }
+      }),
+    }
+  })
+  return { causes, others: found.filter((f) => !f.cause || !shared.has(f.cause.key)).map((f) => f.test) }
+}
+
 const hopName = (h) => (h.part === 'main.py' ? h.part : `${h.part}#${h.copy}`)
 
 // One test's requests from its traces: what was sent, what came back, the parts it went through, what the code printed and any error

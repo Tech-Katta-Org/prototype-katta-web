@@ -156,7 +156,8 @@ export const ProblemDescription = ({ spec, demands = null }) => (
     {demands && (
       <section>
         <h2>Every design must also...</h2>
-        <p className="muted small">Submit for LLD checks these too, some with hidden tests.</p>
+        {/* why the first words: beside a drawing this list was read as rules for the drawing */}
+        <p className="muted small">These are for your code, not the drawing. Submit for LLD checks them too, some with hidden tests.</p>
         <DemandList demands={demands} />
       </section>
     )}

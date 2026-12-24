@@ -108,3 +108,37 @@ test('"Your files" is shown with no file, and each file has Rename and Delete as
   for (const word of ['Rename', 'Delete']) assert.match(some, new RegExp(`<button type="button"[^>]*aria-label="${word} a\\.py"`))
   assert.doesNotMatch(some, /Put classes/)
 })
+
+// Why (third first-user test): one full store failed six tests, its sentence read six times, the test of a dead balancer blamed the balancer, and each row
+// had an empty "Path:"
+test('failed tests with one cause say it once; a test that stops a part does not blame that part', async () => {
+  const { LldResult } = await server.ssrLoadModule('/src/judge2/lld/LldResult.jsx')
+  const full = (n, busy) => `pair_store: ${n} writes a second arrive and it takes 40,000 (${busy} % busy). Each POST /swipes makes 1 write of pair_store.`
+  const failed = (id, title, stage, reason) => ({ id, title, stage, visibility: 'visible', status: 'fail', summary: `${title}: ${reason}`, details: { reason, path: [] } })
+  const results = [
+    failed('a', 'Headroom', 'design', `The design breaks at about 0.7 x the peak; it must take 2 x. At 2 x: ${full('108,000', 270)}`),
+    failed('b', 'The peak', 'design', full('54,000', 135)),
+    failed('c', 'A part dies at the peak', 'fault', `At 10 s one node of lb dies, and 40 s later 26 % of requests still fail (the limit is 1 %). ${full('54,000', 135)}`),
+    // another ceiling on the same part is another cause
+    failed('d', 'Slow database', 'fault', 'pair_store: 54,000 writes a second arrive and it takes 8,000 (675 % busy).'),
+  ]
+  const draw = (list) => renderToStaticMarkup(createElement(LldResult, { result: { verdict: "Doesn't Scale", stage: 'design', errors: [], endpoints: {}, parts: {}, results: list }, names: new Map(), canOpen: () => true, onOpen: () => {} }))
+  const html = draw(results)
+  assert.match(html, /One cause for 3 failed tests:<\/strong> pair_store: 54,000 writes/)
+  assert.match(html, /Headroom: The design breaks at about 0\.7 x the peak; it must take 2 x\.<\/summary>/)
+  assert.match(html, /The peak<\/summary>/)
+  assert.match(html, /A part dies at the peak: It fails for the cause above, not for the part that dies\./)
+  // what a row leaves out is still inside it: it can hold advice of its own
+  const heads = html.replace(/<\/summary>[\s\S]*?<\/details>/g, '')
+  assert.doesNotMatch(heads, /node of lb|108,000/)
+  assert.match(html, /one node of lb dies/)
+  assert.match(html, /Slow database: pair_store: 54,000 writes a second arrive and it takes 8,000/)
+  assert.doesNotMatch(html, /Path:/)
+  // one test alone keeps its whole text
+  assert.doesNotMatch(draw([results[2]]), /One cause/)
+  assert.match(draw([results[2]]), /one node of lb dies/)
+  // full only at twice the peak: the dead part may well be what fills it at the peak, so it is still named
+  assert.doesNotMatch(draw([results[0], results[2]]), /not for the part that dies/)
+  // only tests that stop a part share it: nothing shows it was full before, so what they stopped is still said
+  assert.match(draw([results[2], { ...results[2], id: 'e', title: 'Again' }]), /one node of lb dies/)
+})

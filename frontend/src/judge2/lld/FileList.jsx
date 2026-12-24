@@ -14,8 +14,13 @@ const Rows = ({ rows, active, onOpen, onRename, onDelete }) => (
           {r.kind && <span className="lld2-kind">{r.kind}</span>}
           {r.bad && <span className="tab-dot error" role="img" aria-label="Has an error" />}
         </button>
-        {onRename && <button type="button" className="btn ghost sm" aria-label={`Rename ${r.name}`} onClick={(e) => onRename(r.id, e.currentTarget)}>Rename</button>}
-        {onDelete && <button type="button" className="btn ghost sm" aria-label={`Delete ${r.name}`} onClick={() => onDelete(r.id, r.name)}>Delete</button>}
+        {/* why one box: the two wrap together under a long name, never one by one */}
+        {(onRename || onDelete) && (
+          <span className="lld2-file-actions">
+            {onRename && <button type="button" className="btn ghost sm" aria-label={`Rename ${r.name}`} onClick={(e) => onRename(r.id, e.currentTarget)}>Rename</button>}
+            {onDelete && <button type="button" className="btn ghost sm" aria-label={`Delete ${r.name}`} onClick={() => onDelete(r.id, r.name)}>Delete</button>}
+          </span>
+        )}
       </li>
     ))}
   </ul>
