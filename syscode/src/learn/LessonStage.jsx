@@ -1,4 +1,4 @@
-// Why this file: the drawing beside a lesson's steps: one 3D scene for the whole lesson, told what each step shows
+// Why this file: the drawing under a step of a lesson: one 3D scene, with that step's notes and marks
 import { useEffect, useRef, useState } from 'react'
 import { S3 } from '@renovate/canvas/scene3d.js'
 import { catalog } from '../canvas/catalog.js'
@@ -7,7 +7,7 @@ import { STEP, attachOrbit, fitHome, zoomBy } from '../scene/orbit.js'
 import { LessonFlat } from './LessonFlat.jsx'
 
 // How far apart parts are put for the screen, as [across, down, turned]; turned, a column becomes a row, so a narrow stage reads from top to bottom
-const LAYOUT = Object.freeze({ wide: [1, 1.15, false], narrow: [1.55, 0.8, true] })
+const LAYOUT = Object.freeze({ wide: [1, 1.6, false], narrow: [1.55, 0.8, true] })
 // below this width in px the columns of a lesson's drawing are too close for their names
 const TALL_BELOW = 520
 
@@ -33,7 +33,7 @@ export function LessonStage({ doc, notes, bad }) {
   const [state, setState] = useState('loading')
   const [shape, setShape] = useState('wide')
 
-  // Why lazy and once: three.js loads with the first lesson; browsers cap live WebGL contexts, so steps reuse this one
+  // Why lazy and once: three.js loads with the first lesson, and a turned or resized drawing keeps its scene
   useEffect(() => {
     let gone = false
     let detach = null
