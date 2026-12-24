@@ -1,0 +1,637 @@
+{
+  "slug": "one-address",
+  "title": "One address for three servers",
+  "drawings": {
+    "one": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -6
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            6
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "a"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        }
+      ]
+    },
+    "direct": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -6
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            6
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "a"
+        },
+        {
+          "from": "phone",
+          "to": "b"
+        },
+        {
+          "from": "phone",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        }
+      ]
+    },
+    "lb": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -6
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            6
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "a"
+        },
+        {
+          "from": "lb",
+          "to": "b"
+        },
+        {
+          "from": "lb",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "text": [
+        "Dinner again: 480 requests a second. This time we have three servers, and each can answer 200. Together that is 600, so it should be enough.",
+        "But the app on the phones knows only one address, the one of server A."
+      ],
+      "draw": "one"
+    },
+    {
+      "text": [
+        "So all 480 requests go to server A. It answers 200 and refuses 280, while B and C have nothing to do.",
+        "More servers do not help if nobody shares out the work."
+      ],
+      "draw": "one",
+      "notes": {
+        "a": "240 % needed",
+        "b": "0 % busy",
+        "c": "0 % busy"
+      },
+      "bad": [
+        "a"
+      ],
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "a": 240,
+          "b": 0,
+          "c": 0
+        },
+        "dropped": 58.3
+      }
+    },
+    {
+      "text": [
+        "We could put all three addresses into the app. Then every new server needs a new version of the app on every phone.",
+        "And when server B breaks, a third of the phones still call it."
+      ],
+      "draw": "direct",
+      "notes": {
+        "b": "broken"
+      },
+      "bad": [
+        "b"
+      ]
+    },
+    {
+      "text": [
+        "It is better to put one part in front. The phones know only its address, and it passes each request to one of the servers, for example to each in turn.",
+        "This part is called a **load balancer**. Each server now gets 480 ÷ 3 = 160 requests a second: 80 % busy."
+      ],
+      "draw": "lb",
+      "notes": {
+        "a": "80 % busy",
+        "b": "80 % busy",
+        "c": "80 % busy"
+      },
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "a": 80,
+          "b": 80,
+          "c": 80
+        },
+        "dropped": 0
+      }
+    },
+    {
+      "text": [
+        "It also asks each server every few seconds if it is well. This is a **health check**. A server that does not answer gets no more requests.",
+        "Any server can take any request only because the menus are in the database and not on one of the servers. That was lesson 1."
+      ],
+      "draw": "lb",
+      "notes": {
+        "lb": "checks the servers"
+      }
+    },
+    {
+      "text": [
+        "Is the load balancer the next part to be full? It only passes requests on, which is little work. We count 10,000 requests a second for one node, so 480 is about 5 %.",
+        "But now every request goes through this one part. What if it stops?"
+      ],
+      "draw": "lb",
+      "notes": {
+        "lb": "5 % busy"
+      },
+      "proof": {
+        "peak": 480,
+        "busy": {
+          "lb": 4.8
+        }
+      }
+    }
+  ],
+  "check": {
+    "question": "Sofia's first request went to server A, the next one goes to server C. Why does that work?",
+    "options": [
+      {
+        "text": "The servers copy their menus to each other",
+        "why": "They keep no menus, so there is nothing to copy.",
+        "right": false
+      },
+      {
+        "text": "Every server reads the menus from the same database",
+        "why": "Yes. The servers keep nothing of their own, so it does not matter which one answers.",
+        "right": true
+      },
+      {
+        "text": "It does not. A person must always reach the same server",
+        "why": "That is only true when a server keeps something about the person. Ours keeps nothing.",
+        "right": false
+      }
+    ]
+  },
+  "try": {
+    "task": "Three servers, but every request goes to server A. Put a load balancer between the phone and all three servers.",
+    "hint": "Take away the arrow from the phone to server A. Then connect the phone to the load balancer, and the load balancer to A, B and C.",
+    "start": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -6
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            6
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "a"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        }
+      ]
+    },
+    "answer": {
+      "v": 1,
+      "nodes": [
+        {
+          "id": "phone",
+          "component": "client",
+          "pos": [
+            -15,
+            0,
+            0
+          ],
+          "label": "Phone",
+          "app": "phone"
+        },
+        {
+          "id": "lb",
+          "component": "load-balancer",
+          "pos": [
+            -5,
+            0,
+            0
+          ],
+          "label": "Load balancer"
+        },
+        {
+          "id": "a",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            -6
+          ],
+          "label": "Server A",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "b",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            0
+          ],
+          "label": "Server B",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "c",
+          "component": "server",
+          "pos": [
+            5,
+            0,
+            6
+          ],
+          "label": "Server C",
+          "props": {
+            "instances": 1
+          }
+        },
+        {
+          "id": "db",
+          "component": "sql-database",
+          "pos": [
+            15,
+            0,
+            0
+          ],
+          "label": "Database"
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "phone",
+          "to": "lb"
+        },
+        {
+          "from": "lb",
+          "to": "a"
+        },
+        {
+          "from": "lb",
+          "to": "b"
+        },
+        {
+          "from": "lb",
+          "to": "c"
+        },
+        {
+          "from": "a",
+          "to": "db"
+        },
+        {
+          "from": "b",
+          "to": "db"
+        },
+        {
+          "from": "c",
+          "to": "db"
+        }
+      ]
+    },
+    "parts": [
+      "load-balancer"
+    ],
+    "peak": 480,
+    "tests": [
+      "H-G06"
+    ],
+    "rules": [
+      {
+        "rule": "calls-only",
+        "part": "phone",
+        "component": "load-balancer",
+        "say": "The phone should know one address only: that of the load balancer. Take away its other arrows."
+      }
+    ],
+    "done": "The three servers share the work: 160 requests a second each, 80 % busy.",
+    "proof": {
+      "busy": {
+        "a": 80,
+        "b": 80,
+        "c": 80
+      }
+    }
+  },
+  "idea": "A load balancer gives the callers one address and shares the work among the servers.",
+  "sources": [
+    {
+      "text": "Health checks of a load balancer, Google Cloud",
+      "url": "https://docs.cloud.google.com/load-balancing/docs/health-check-concepts"
+    },
+    {
+      "text": "What one load balancer node carries: Azure Application Gateway v2. The 10,000 requests a second are our own estimate from its 500 Mbps",
+      "url": "https://learn.microsoft.com/en-us/azure/application-gateway/understanding-pricing"
+    }
+  ],
+  "more": {
+    "title": "Networking for system design",
+    "url": "https://tech.katta.cc/learn/concepts/networking-essentials"
+  },
+  "practise": {
+    "slug": "google-maps-hours",
+    "why": "35,000 requests a second need many servers behind one address."
+  }
+}

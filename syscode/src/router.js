@@ -1,6 +1,7 @@
 // Why a small router of our own: a handful of addresses do not justify a library
 import { useEffect, useState } from 'react'
 import { BASE } from './base.js'
+import { TRACK, isLesson } from './learn/system-design/lessons.js'
 import { trackOf } from './learn/tracks.js'
 
 // problem slugs are lower case words joined by hyphens; anything else cannot be a problem
@@ -13,6 +14,8 @@ export function parseRoute(pathname) {
   // the address without the last slash is the start page too
   if (pathname !== BASE.slice(0, -1) && !pathname.startsWith(BASE)) return { page: 'notFound' }
   const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
+  // lessons are one step deeper, and only those of the outline
+  if (first === 'learn' && second === TRACK && rest.length === 1 && isLesson(rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
   if (rest.length) return { page: 'notFound' }
   if (first === 'problems' && SLUG.test(second ?? '')) return { page: 'problem', slug: second }
   // only the listed tracks exist, and there is no page at bare /learn
@@ -60,10 +63,11 @@ export function replaceSearch(url) {
 
 // Why the count: it tells the app that a move happened (to place focus), even to the same address
 export function useRoute() {
-  const [where, setWhere] = useState(() => ({ pathname: location.pathname, moves: 0 }))
+  const [where, setWhere] = useState(() => ({ pathname: location.pathname, search: location.search, moves: 0 }))
   useEffect(() => {
-    const moved = () => setWhere((last) => ({ pathname: location.pathname, moves: last.moves + 1 }))
+    const moved = () => setWhere((last) => ({ pathname: location.pathname, search: location.search, moves: last.moves + 1 }))
     return onMove(moved)
   }, [])
-  return { ...parseRoute(where.pathname), moves: where.moves }
+  // Why here and not in parseRoute: the draft gate is a switch on a page, not another page
+  return { ...parseRoute(where.pathname), draft: new URLSearchParams(where.search).get('draft') === '1', moves: where.moves }
 }

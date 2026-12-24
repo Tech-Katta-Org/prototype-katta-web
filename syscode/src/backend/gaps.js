@@ -3,12 +3,15 @@
 import { BackendError } from './error.js'
 import { PREFIX, read, readText, remove, write, writeText } from './store.js'
 import { isObject } from './backup.js'
+import { lessonStore } from './lessons.js'
 
 export function createGaps(userId) {
   // Why checked: the id becomes part of a storage key
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(userId)) throw new BackendError({ status: 500, error: 'Something went wrong on the server. Try again.' })
   const at = `u.${userId}.`
   return {
+    // Why kept here even signed in: the API has no route for lessons
+    lessons: lessonStore({ read, write }, at),
     // a note the server has not confirmed: { text, base, sent }, see remote.js
     note: (slug) => read(`${at}draft.${slug}`, (v) => isObject(v) && typeof v.text === 'string', null),
     keepNote: (slug, draft) => write(`${at}draft.${slug}`, draft),
