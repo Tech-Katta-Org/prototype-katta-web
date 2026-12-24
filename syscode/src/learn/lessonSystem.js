@@ -83,10 +83,13 @@ function named(doc, text) {
 
 const sizeOf = (node, prop) => node.props?.[prop] ?? catalog.propsOf(node.component).find((def) => def.key === prop)?.default
 
+// Why the block: the card can swap a server for a cloud's own one, and it is still a server for the lesson
+const kindIs = (node, component) => Boolean(node) && catalog.blockOf(node.component) === component
+
 // Why checked on the drawing and not by the judge: "no bigger than needed" and "one address" are the lesson's aims, not a test of the system
 const RULES = {
-  'at-most': (rule, doc) => doc.nodes.every((node) => node.component !== rule.component || sizeOf(node, rule.prop) <= rule.value),
-  'calls-only': (rule, doc) => doc.edges.filter((edge) => edge.from === rule.part).every((edge) => doc.nodes.find((node) => node.id === edge.to)?.component === rule.component),
+  'at-most': (rule, doc) => doc.nodes.every((node) => !kindIs(node, rule.component) || sizeOf(node, rule.prop) <= rule.value),
+  'calls-only': (rule, doc) => doc.edges.filter((edge) => edge.from === rule.part).every((edge) => kindIs(doc.nodes.find((node) => node.id === edge.to), rule.component)),
 }
 export const brokenRule = (rules = [], doc) => rules.find((rule) => !RULES[rule.rule](rule, doc))
 
@@ -100,7 +103,7 @@ export function reading(task, doc, result) {
     return errors.length ? errors.map((error) => error.message) : [whyOf(test)]
   })
   // Why also beside a failure: "take the other arrows away" helps a reader who has added the right part but kept the old arrow
-  const hint = rule && (judged || (rule.rule === 'calls-only' && doc.nodes.some((node) => node.component === rule.component)))
+  const hint = rule && (judged || (rule.rule === 'calls-only' && doc.nodes.some((node) => kindIs(node, rule.component))))
   return {
     passed: judged && !rule,
     sentences: [...new Set([...texts.filter(Boolean).map((text) => named(doc, text)), ...(hint ? [rule.say] : [])])],

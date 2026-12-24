@@ -185,3 +185,14 @@ test('progress: the downloaded file carries the lessons, and an older file leave
     await assert.rejects(local.importProgress(JSON.stringify({ ...older, ...bad })), { status: 400 })
   }
 })
+
+// Why: the card can swap a part for a cloud's own one, and a rule that looked at its name would then be dodged or wrongly broken
+test('the rules see a cloud service as the part it fills', async () => {
+  const { SERVICES } = await import('../src/data/catalog.js')
+  const serviceFor = (block) => SERVICES.find((service) => service.block === block).id
+  const node = (id, component, props) => ({ id, component, pos: [0, 0, 0], ...(props && { props }) })
+  const most = [{ rule: 'at-most', component: 'server', prop: 'instances', value: 3, say: 'fewer' }]
+  assert.ok(brokenRule(most, { nodes: [node('s', serviceFor('server'), { instances: 4 })], edges: [] }))
+  const only = [{ rule: 'calls-only', part: 'phone', component: 'load-balancer', say: 'one address' }]
+  assert.equal(brokenRule(only, { nodes: [node('phone', 'client'), node('l', serviceFor('load-balancer'))], edges: [{ from: 'phone', to: 'l' }] }), undefined)
+})
