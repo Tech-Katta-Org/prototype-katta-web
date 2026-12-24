@@ -42,3 +42,6 @@
 .peak .over i { background: var(--fail) }
 .peak .over b, .peak .over em { color: var(--fail) }
 .nextstep { margin: 0 }
+
+/* Why positioned: the hidden status words would otherwise stretch the page and make the fixed workspace scroll */
+.results .scroll { position: relative }
