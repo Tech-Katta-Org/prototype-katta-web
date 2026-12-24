@@ -40,6 +40,10 @@ export const createReleaseGuard = ({ running, origin, fetchHtml, fetchChunk, onl
   const savers = new Set()
   // error pages waiting to hear that the check is over
   const listeners = new Set()
+  // the errors that really are failed imports, each with the save started the moment it failed
+  const failed = new WeakMap()
+  // "is your error page still up?", one per page waiting on the check that is running
+  const waiting = new Set()
   let checking = null
 
   // Saves everything that registered; anything thrown, refused or too slow counts as not saved, because reloading could then lose it
@@ -98,12 +102,14 @@ export const createReleaseGuard = ({ running, origin, fetchHtml, fetchChunk, onl
     }
   }
 
+  // a reader who has moved to a working page meanwhile must not be reloaded under their hands
+  const stillBroken = () => [...waiting].some((shown) => shown())
+
   const decide = async (error) => {
     if (!online()) return 'stay'
-    // Why saved now as well as before the reload: the error replaces the page that holds the work, and its saver is gone a moment later
-    const first = flush()
+    const first = failed.get(error)
     if (!(await worthReloading(chunkOf(error, origin())))) return 'stay'
-    if (!(await first) || !(await flush())) return 'stay'
+    if (!(await first) || !(await flush()) || !stillBroken()) return 'stay'
     if (reloadedLately()) return 'stay'
     reload()
     return 'reload'
@@ -114,14 +120,22 @@ export const createReleaseGuard = ({ running, origin, fetchHtml, fetchChunk, onl
       savers.add(fn)
       return () => savers.delete(fn)
     },
-    // one check however many chunks fail together
-    chunkFailed(error) {
+    // An import failed, handled or not: only remember it and save. Why saved already here: an error page replaces the page that holds the work,
+    // and its saver is gone before the boundary hears of the error. Never reloads: most callers handle the failure on a page still in use.
+    noted(error) {
+      if (error && typeof error === 'object' && online()) failed.set(error, flush())
+    },
+    // For an error page only: does nothing unless the error is a noted import. `shown` says the page is still up. One check however many fail together.
+    chunkFailed(error, shown = () => true) {
+      if (!failed.has(error)) return Promise.resolve('stay')
+      waiting.add(shown)
       checking ||= decide(error)
         .catch(() => 'stay')
         .then((result) => {
           // Why kept after 'reload': the page is going away, and the error page must not flash first
           if (result !== 'reload') {
             checking = null
+            waiting.clear()
             listeners.forEach((fn) => fn())
           }
           return result
@@ -129,6 +143,8 @@ export const createReleaseGuard = ({ running, origin, fetchHtml, fetchChunk, onl
       return checking
     },
     checking: () => checking !== null,
+    // for a failure shown in place: only asks whether another release is out, and reloads nothing
+    newRelease: () => (online() ? worthReloading(null) : Promise.resolve(false)),
     subscribe(fn) {
       listeners.add(fn)
       return () => listeners.delete(fn)
@@ -160,5 +176,5 @@ export const releaseGuard = createReleaseGuard({
 })
 
 // Vite sends this for every failed dynamic import and its CSS. Why no preventDefault: the import must still fail, so a fallback (Monaco to the
-// plain editor) and the error page work as before; the check only runs beside them.
-export const watchReleases = (target = window) => target.addEventListener('vite:preloadError', (event) => void releaseGuard.chunkFailed(event.payload))
+// plain editor) and the error page work as before. It never reloads; the ErrorBoundary asks for that when the failure reaches it.
+export const watchReleases = (target = window, guard = releaseGuard) => target.addEventListener('vite:preloadError', (event) => guard.noted(event.payload))

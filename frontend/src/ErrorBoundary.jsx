@@ -20,14 +20,20 @@ export class ErrorBoundary extends Component {
   componentDidCatch(error, info) {
     // eslint-disable-next-line no-console
     console.error('Page failed to render', error, info && info.componentStack)
+    // Only here does a failed download reload the page by itself: the reader has nothing left to work on. A render error is not one, and does nothing
+    releaseGuard.chunkFailed(error, () => this.mounted && this.state.error === error)
+    // the check has just started: draw the skeleton now, before the error page is painted
+    this.forceUpdate()
   }
 
   // the check of a failed chunk ends later than the error arrives, so the boundary must hear of it to swap the skeleton for the error page
   componentDidMount() {
+    this.mounted = true
     this.unsubscribe = releaseGuard.subscribe(() => this.state.error && this.forceUpdate())
   }
 
   componentWillUnmount() {
+    this.mounted = false
     this.unsubscribe()
   }
 
