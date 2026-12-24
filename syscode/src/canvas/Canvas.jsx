@@ -78,8 +78,10 @@ export function Canvas({ problem, workspace, onEditor, full, onFull }) {
   useEffect(() => {
     if (!help) return
     const shut = (event) => {
-      // a dialog lies above the panel, so Escape is the dialog's
-      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+      if (event.key !== 'Escape') return
+      // a dialog, an open user menu or another full screen panel is in front of this one, so Escape is theirs
+      const full = document.querySelector('.panel.max')
+      if (document.querySelector('dialog[open]') || event.target.closest?.('.user') || (full && !full.contains(helpButton.current))) return
       event.preventDefault()
       event.stopPropagation()
       setHelp(false)
