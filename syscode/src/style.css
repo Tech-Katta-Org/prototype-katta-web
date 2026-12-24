@@ -224,3 +224,10 @@ main:focus {
 .page p a {
   color: var(--ink);
 }
+
+/* why: until the phone layout is designed, the bar must at least fit a phone without sideways scroll */
+@media (max-width: 460px) {
+  .top .brand span {
+    display: none;
+  }
+}

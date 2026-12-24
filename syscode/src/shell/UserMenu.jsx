@@ -51,13 +51,13 @@ export function UserMenu() {
     if (!event.currentTarget.contains(event.relatedTarget)) setAt(null)
   }
 
+  // Why preventDefault on mousedown: Safari does not focus what is clicked, so a press on the button or a link would blur the menu shut before the click lands
   return (
-    <div className="user" onKeyDown={keys} onBlur={left}>
+    <div className="user" onKeyDown={keys} onBlur={left} onMouseDown={(event) => event.preventDefault()}>
       <button ref={button} type="button" className="avatar" aria-label="Your pages" aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setAt(0))}>
         <Icon name="person" />
       </button>
-      {/* preventDefault on mousedown: some browsers do not focus a clicked link, which would close the menu before the click lands */}
-      <div ref={list} className="menu" role="menu" aria-label="Your pages" hidden={!open} onMouseDown={(event) => event.preventDefault()}>
+      <div ref={list} className="menu" role="menu" aria-label="Your pages" hidden={!open}>
         {ITEMS.map(([to, label]) => (
           <Link key={to} to={to} role="menuitem" tabIndex={-1} onClick={close}>
             {label}
