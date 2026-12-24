@@ -198,11 +198,11 @@ test('the rules see a cloud service as the part it fills', async () => {
   assert.equal(brokenRule(only, { nodes: [node('phone', 'client'), node('l', serviceFor('load-balancer'))], edges: [{ from: 'phone', to: 'l' }] }), undefined)
 })
 
-// Why: the rail jumps to these headings by id, and a renamed one would leave a link that does nothing
-test('every part the rail lists is a heading of the lesson page', () => {
+// Why: the list beside the text jumps to these headings by id, and a renamed one would leave a link that does nothing
+test('every part listed beside the text is a heading of the lesson page', () => {
   const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
-  const ids = [...read('learn/TrackRail.jsx').matchAll(/\['([a-z]+-h)', '/g)].map(([, id]) => id)
-  const pages = ['pages/Lesson.jsx', 'learn/LessonCheck.jsx', 'learn/LessonBoard.jsx'].map(read).join('')
+  const ids = [...read('learn/LessonAside.jsx').matchAll(/\['([a-z]+-h)', '/g)].map(([, id]) => id)
+  const pages = ['pages/Lesson.jsx', 'learn/LessonText.jsx', 'learn/LessonCheck.jsx', 'learn/LessonBoard.jsx'].map(read).join('')
   assert.equal(ids.length, 4)
   for (const id of ids) assert.match(pages, new RegExp(`<h2 id="${id}"`))
 })
