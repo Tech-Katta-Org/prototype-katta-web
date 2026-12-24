@@ -18,7 +18,7 @@ import { callerFile, describeProblem } from '../../src/judge2/hld/describe.js'
 import { toDesign } from '../../src/judge2/hld/design.js'
 import { clearServes, migrateServes, readServes, servesKey } from '../../src/judge2/hld/servesStore.js'
 import { SUBMIT_LIMITS_TEXT, submitErrorText } from '../../src/judge2/hld/submitText.js'
-import { CHECKING, CHECK_FAILED, FINISH_FIRST, LLD_COMING, STAGES, countText, groupByStage, headroomText, lldNote, percent, stageStates, toneOf, whyOf } from '../../src/judge2/hld/view.js'
+import { CHECKING, CHECK_FAILED, FINISH_FIRST, LLD_COMING, STAGES, busiestText, countText, groupByStage, headroomText, lldNote, percent, stageStates, toneOf, whyOf } from '../../src/judge2/hld/view.js'
 import { kitDoc } from '../../src/problem/kit.js'
 import { API_DIR, hasApi, skipNoApi } from '../helpers.mjs'
 
@@ -190,6 +190,43 @@ test('a Submit shows bands, not figures, and says its hidden tests are hidden', 
 })
 
 // ---- the pure rules ----
+
+// Intent: a Run names the busiest part, and only an accepted and almost idle design is told that smaller sizes may pass
+test('the busiest part line of a Run', () => {
+  const nameOf = (id) => ({ a: 'App server', b: 'Link cache' })[id]
+  const run = (verdict, ...busy) => busiestText({ verdict, parts: busy.map((x, i) => ({ id: 'ab'[i], busy: x, over: x > 1 })) }, false, nameOf)
+  const idle = ' Every part is almost idle, so smaller sizes may pass too and cost less.'
+  assert.equal(run('design_accepted', 0.23, 0.1), 'Busiest part at the peak: App server, 23 % busy.')
+  assert.equal(run('design_accepted', 0.01, 0.03), `Busiest part at the peak: Link cache, 3 % busy.${idle}`)
+  // under 1 % is never "0 %"
+  assert.equal(run('design_accepted', 0.001), `Busiest part at the peak: App server, under 1 % busy.${idle}`)
+  // the edge itself is not idle, and a design that failed is not told to shrink
+  assert.equal(run('design_accepted', 0.04), 'Busiest part at the peak: App server, 4 % busy.')
+  assert.equal(run('not_fault_tolerant', 0.02), 'Busiest part at the peak: App server, 2 % busy.')
+  // a part without a figure is left out; no parts or an overloaded part gives no line
+  assert.equal(run('design_accepted', undefined, 0.23), 'Busiest part at the peak: Link cache, 23 % busy.')
+  // and with one left out, nothing is said about every part
+  assert.equal(run('design_accepted', undefined, 0.02), 'Busiest part at the peak: Link cache, 2 % busy.')
+  assert.equal(run('design_accepted', undefined), '')
+  assert.equal(run('design_accepted'), '')
+  assert.equal(run('doesnt_scale', 0.2, 1.3), '')
+})
+
+// Intent: Submit never shows a figure: the hint comes only when it is accepted and every part is in the lowest band
+test('the busiest part line of a Submit', () => {
+  const sub = (verdict, ...bands) => busiestText({ verdict, parts: bands.map((band) => ({ id: 'a', band, over: false })) }, true, () => 'App server')
+  assert.equal(sub('design_accepted', 'under 4 %', 'under 4 %'), 'Every part is under 4 % busy at the peak, so smaller sizes may pass too and cost less.')
+  assert.equal(sub('design_accepted', 'under 4 %', 'under 70 %'), '')
+  assert.equal(sub('not_fault_tolerant', 'under 4 %'), '')
+  assert.equal(sub('design_accepted'), '')
+})
+
+// Intent: the line is on the screen, with the reader's name for the part
+test('the result screen shows the busiest part', () => {
+  const result = { verdict: 'design_accepted', verdictTitle: 'Design Accepted', tests: [], endpoints: [], parts: [{ id: 'n1', kind: 'server', units: 1, busy: 0.23, over: false }] }
+  const doc = { nodes: [{ id: 'n1', component: 'server', label: 'App server' }], edges: [], groups: [] }
+  assert.match(html({ result, doc }), /data-testid="hld2-busiest">Busiest part at the peak: App server, 23 % busy\.</)
+})
 
 // Intent: a stage that failed is marked even when an earlier stage decided the verdict, a stage with nothing run is "not run"
 test('stage states come from the tests, not from the verdict', () => {
