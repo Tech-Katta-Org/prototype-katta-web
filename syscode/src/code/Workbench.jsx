@@ -15,7 +15,7 @@ import { account } from '../account.js'
 import { Icon } from '../shell/icons.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { FileRail } from './FileRail.jsx'
-import { createFiles } from './files.js'
+import { createFiles, withSubmitted, withoutSubmitted } from './files.js'
 import { LldResults } from './results/LldResults.jsx'
 import { useLldJudging } from './results/useLldJudging.js'
 import { errorGroups } from './results/words.js'
@@ -102,9 +102,20 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   // off while the gate is closed, for the buttons and the keys alike
   const canRun = shown && judging.bar.can.run
   const canSubmit = shown && judging.bar.can.submit
+  // Puts submitted code into the workspace and answers the way back, for the Submissions tab. Why saved at once: the reader may leave next
+  const restore = (sent) => {
+    const before = store.getState().files
+    store.setFiles((f) => withSubmitted(f, sent))
+    store.flush()
+    return () => {
+      store.setFiles((f) => withoutSubmitted(f, before, sent))
+      store.flush()
+    }
+  }
   useEffect(() => {
-    onControls({ busy, why, submits, can: { run: canRun, submit: canSubmit }, run: () => canRun && bar.current.run(), submit: () => canSubmit && bar.current.submit(), stop: () => bar.current.stop() })
-  }, [busy, why, submits, canRun, canSubmit])
+    // `restore` only while the code is on screen: the reader must see what was put there
+    onControls({ busy, why, submits, restore: shown ? restore : null, can: { run: canRun, submit: canSubmit }, run: () => canRun && bar.current.run(), submit: () => canSubmit && bar.current.submit(), stop: () => bar.current.stop() })
+  }, [busy, why, submits, shown, canRun, canSubmit])
 
   // Why leaving the mode saves at once: the reader may close the tab from the drawing
   useEffect(() => {

@@ -77,8 +77,8 @@ export function createLldJudging({ backend, engine, onSubmitted }) {
       emit({ last: 'run', asked: true, presses: state.presses + 1, submit: state.submit.phase === 'done' ? state.submit : { ...state.submit, phase: 'idle', failure: null } })
       engine().doRun()
     },
-    // `save` flushes the files and the drawing
-    async submit(slug, save) {
+    // `save` flushes the files and the drawing; `work` gives the code as it is judged, kept with the row so that it can be opened again
+    async submit(slug, save, work) {
       // Why read once: the page swaps the source only before the first screen, and a missing one means Submit is off
       const send = backend.submitLld
       if (busy() || !send) return
@@ -107,7 +107,7 @@ export function createLldJudging({ backend, engine, onSubmitted }) {
       let answer
       try {
         away = server
-        answer = await send(slug, submitBody(input, engine().drawing()), { run, sent, ...listen(mine) })
+        answer = await send(slug, submitBody(input, engine().drawing()), { run, sent, work: work?.(), ...listen(mine) })
       } catch (error) {
         // a worker's failure carries a kind, the server's refusal a status
         if (mine !== current) return

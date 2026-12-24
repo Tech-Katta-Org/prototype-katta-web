@@ -64,13 +64,15 @@ function Arc({ levels, total }) {
 function Submission({ problem, row }) {
   return (
     <li>
-      <Link className="row" to={`/problems/${problem.slug}`}>
+      {/* Why the row's id in the address: the problem page then opens on what was submitted */}
+      <Link className="row" to={`/problems/${problem.slug}?${row.kind === 'lld' ? 'mode=lld&' : ''}sub=${row.kind}:${encodeURIComponent(row.id)}`}>
         <span className={row.passed ? 'st ok' : 'st hard'}>
           <Icon name={row.passed ? 'check' : 'x'} />
         </span>
         <span className="title">
           {problem.number}. {problem.title}
         </span>
+        <span className="subkind">{row.kind.toUpperCase()}</span>
         <span className={row.passed ? 'verdict easy' : 'verdict hard'}>{row.title}</span>
         <time dateTime={row.createdAt}>{when(row.createdAt)}</time>
       </Link>
@@ -172,7 +174,7 @@ export function Profile() {
     later: later.map((p) => row(p)),
     notes: noted.map((p) => row(p, notes[p.slug].trim().split('\n')[0])),
     // a submission for a problem that is no longer listed has nowhere to lead
-    subs: submissions.flatMap((s) => (bySlug.has(s.slug) ? [<Submission key={`${s.slug}-${s.id}`} problem={bySlug.get(s.slug)} row={s} />] : [])),
+    subs: submissions.flatMap((s) => (bySlug.has(s.slug) ? [<Submission key={`${s.slug}-${s.kind}-${s.id}`} problem={bySlug.get(s.slug)} row={s} />] : [])),
   }
   const earned = stats.badges.filter((b) => b.earned).length
 

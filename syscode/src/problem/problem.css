@@ -73,6 +73,7 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 /* why: with "HLD passed" and "LLD passed" the marks take a line of their own and the title keeps the width */
 .ptitle { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px }
 .ptitle h1 { flex: 1 1 260px }
+.solvedtags { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .solvedtag { display: inline-flex; align-items: center; gap: 4px; color: var(--pass); font-size: 13px; font-weight: 600; white-space: nowrap }
 .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center }
 .meta .more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; order: 1 }
@@ -224,3 +225,15 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 /* why: the panel is small, and a smaller pill covers less of the drawing */
 .solstage .labels3 > div { font-size: 11px; line-height: 14px }
 .solstage .tag3 b { padding: 0 4px }
+/* why: a whole row is one button, so the pointer and the keyboard open it the same way */
+.subs li > button { width: 100% }
+.subs li { padding: 0 }
+.subs li > button { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--r); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
+.subs li > button:hover { box-shadow: inset 0 0 0 1px var(--line) }
+.subs time { margin-left: auto }
+.subs small { flex-basis: 100%; color: var(--muted) }
+/* why: which half a row is of, in words */
+.subkind { flex: none; font-size: 12px; font-weight: 700; color: var(--muted) }
+.submitted { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: stretch }
+.submitted > .link { justify-self: start }
+.submitted .solstage { margin: 8px 0 }

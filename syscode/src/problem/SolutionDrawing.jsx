@@ -34,7 +34,7 @@ const forView = (doc, [across, down, turned]) => {
   return {
     ...doc,
     nodes: doc.nodes.map((n) => ({ ...n, pos: place(n.pos) })),
-    groups: doc.groups.map((g) => ({ ...g, pos: place(g.pos), size: size(g.size), label: `Zone ${g.label}` })),
+    groups: doc.groups.map((g) => ({ ...g, pos: place(g.pos), size: size(g.size), label: !g.kind || g.kind === 'zone' ? `Zone ${g.label}` : g.label })),
   }
 }
 
@@ -47,7 +47,7 @@ const calls = (doc, callers) => {
 }
 
 // Why mounted only while its tab shows: browsers cap live WebGL contexts, and unmounting gives this one back
-function Stage({ doc, callers }) {
+function Stage({ doc, callers, name }) {
   const host = useRef(null)
   const scene = useRef(null)
   const [state, setState] = useState('loading')
@@ -100,7 +100,7 @@ function Stage({ doc, callers }) {
   return (
     <>
       {state === 'flat' && <SolutionFlat doc={forView(doc, LAYOUT[shape === 'wide' ? 'wide' : 'lines'])} callers={callers} />}
-      <div className="solhost" ref={host} hidden={state === 'flat'} tabIndex={state === 'live' ? 0 : -1} role="img" aria-label={`Drawing of the solution. Arrow keys turn it, plus and minus zoom, 0 fits it. ${calls(doc, callers)}.`} />
+      <div className="solhost" ref={host} hidden={state === 'flat'} tabIndex={state === 'live' ? 0 : -1} role="img" aria-label={`${name}. Arrow keys turn it, plus and minus zoom, 0 fits it. ${calls(doc, callers)}.`} />
       {/* why data-over: the names are placed clear of these buttons */}
       {state === 'live' && (
         <div className="soltools" data-over="">
@@ -120,6 +120,6 @@ function Stage({ doc, callers }) {
 }
 
 // Why the box stays when the drawing goes: the text below must not jump when the reader comes back to the tab
-export function SolutionDrawing({ doc, callers, active }) {
-  return <div className="solstage">{active && <Stage doc={doc} callers={callers} />}</div>
+export function SolutionDrawing({ doc, callers, active, name = 'Drawing of the solution' }) {
+  return <div className="solstage">{active && <Stage doc={doc} callers={callers} name={name} />}</div>
 }

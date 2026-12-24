@@ -11,6 +11,8 @@ export const isTime = (at) => typeof at === 'string' && !Number.isNaN(Date.parse
 export const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 // Why this shape: the list needs every one of these to draw a submission without failing
 export const isSubmission = (s) => isObject(s) && typeof s.id === 'string' && isTime(s.createdAt) && typeof s.title === 'string' && typeof s.passed === 'boolean' && Number.isInteger(s.ok) && Number.isInteger(s.ran)
+// Why this shape: the submitted drawing or code of one row, kept in the browser and found again by the problem and the row's id
+export const isKept = (k) => isObject(k) && typeof k.slug === 'string' && typeof k.id === 'string' && isObject(k.work)
 export const isEvent = (e) => isObject(e) && isTime(e.at)
 export const isDesign = (d) => isObject(d) && Number.isInteger(d.version) && d.version > 0
 // Why this much and no more: the editor normalises what it opens, so only a shape it cannot read is refused here
@@ -58,6 +60,7 @@ export function parseBackup(text) {
     optional(file.code, isCode) &&
     optional(file.lldSolved, isTime) &&
     optional(file.lldSubmissions, isRows) &&
+    (file.submittedWork === undefined || (Array.isArray(file.submittedWork) && file.submittedWork.every(isKept))) &&
     (file.lessons === undefined || byLesson(file.lessons, isLessonProgress)) &&
     (file.lessonDrawings === undefined || byLesson(file.lessonDrawings, isLessonDrawing))
   if (!good) refuse(DAMAGED)

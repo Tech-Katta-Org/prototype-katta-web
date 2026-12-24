@@ -40,12 +40,13 @@ export function createJudging({ backend, runner, onSubmitted }) {
     },
     run: (slug, design) => go('run', design, async () => ({ result: (await runner.run(slug, design, 'run')).result })),
     // Why saved first: the drawing that was judged is then the one a reload brings back
-    submit: (slug, design, save) =>
+    // `drawing` is the canvas as it was at the press, kept with the row so that it can be opened again
+    submit: (slug, design, save, drawing) =>
       go('submit', design, async (mine) => {
         await save()
         // stopped while saving: nothing is judged
         if (mine !== current) return null
-        const answer = await backend.submitHld(slug, design)
+        const answer = await backend.submitHld(slug, design, { drawing })
         // Why even when stopped meanwhile: the Submit is stored, so the list and the ticks must show it
         emit({ submits: state.submits + 1 })
         onSubmitted()

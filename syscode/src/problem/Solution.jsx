@@ -53,7 +53,7 @@ const Sizes = ({ rows }) => (
 )
 
 // Why in place and not a dialog: the reader keeps the answer and their drawing in view while deciding
-function CopyButton({ drawing, callers, editor, onCopied }) {
+export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy to canvas', what }) {
   const [asking, setAsking] = useState(false)
   const button = useRef(null)
   const question = useRef(null)
@@ -68,7 +68,7 @@ function CopyButton({ drawing, callers, editor, onCopied }) {
     button.current.focus({ preventScroll: true })
   }
   const copy = () => {
-    editor.copyIn(drawing)
+    editor.copyIn(drawing, what)
     onCopied()
   }
   const press = () => (losesWork(editor.getState().doc, drawing, callers) ? setAsking(true) : copy())
@@ -84,7 +84,7 @@ function CopyButton({ drawing, callers, editor, onCopied }) {
     <div className="copyrow">
       {/* waits for the canvas, which holds the drawing that would be replaced */}
       <button ref={button} type="button" className="tbtn" disabled={!editor} onClick={press}>
-        Copy to canvas
+        {text}
       </button>
       {asking && (
         <div ref={question} className="ask" role="alertdialog" aria-labelledby="copyask" tabIndex={-1} onKeyDown={keys}>

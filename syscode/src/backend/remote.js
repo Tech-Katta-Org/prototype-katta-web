@@ -177,6 +177,12 @@ export function createRemote({ request, user, page, timers }) {
     return { problems: all, hldPassed, lldPassed }
   }
 
+  // Why only finished rows: a waiting one has no verdict or counts yet. The API's rows have no title, so the verdict is it, as in local.js
+  async function listLldSubmissions(slug) {
+    const { submissions } = await request('GET', `${path(slug)}/lld/submissions`)
+    return submissions.filter((row) => row.status === 'done').map(({ status, ...row }) => ({ ...row, title: row.verdict }))
+  }
+
   const listSubmissions = async (slug) => (await request('GET', `${path(slug)}/hld/submissions`)).submissions
 
   // Why: the API marks a problem attempted only when a drawing is first saved, so a failed Submit of an untouched drawing would not count.
@@ -207,18 +213,19 @@ export function createRemote({ request, user, page, timers }) {
       const { open, reason } = await request('POST', `${path(slug)}/lld/gate`, { body: { drawing } })
       return open ? { open } : { open, reason }
     },
-    // Why only finished rows: a waiting one has no verdict or counts yet. The API's rows have no title, so the verdict is it, as in local.js
-    async listLldSubmissions(slug) {
-      const { submissions } = await request('GET', `${path(slug)}/lld/submissions`)
-      return submissions.filter((row) => row.status === 'done').map(({ status, ...row }) => ({ ...row, title: row.verdict }))
-    },
+    listLldSubmissions,
     // submitLld and resumeLld: see lld-submit.js
     ...createLldSubmit({ request, gaps, path, page, timers }),
     async listRecords() {
-      const [saved, { problems }] = await Promise.all([accountNotes(), getProgress()])
+      const [saved, { problems, lldPassed }] = await Promise.all([accountNotes(), getProgress()])
       // the page wants the words only
       const notes = Object.fromEntries(Object.entries(saved).map(([slug, { text }]) => [slug, text]))
-      const lists = await pooled(Object.keys(problems), async (slug) => (await listSubmissions(slug)).map((row) => ({ slug, ...row })))
+      // Why 404 is an empty list: a server without the LLD judge still has the HLD rows
+      const lld = (slug) => listLldSubmissions(slug).catch((error) => (error.status === 404 ? [] : Promise.reject(error)))
+      const lists = await pooled(Object.keys({ ...problems, ...lldPassed }), async (slug) => {
+        const [hld, rows] = await Promise.all([listSubmissions(slug), lld(slug)])
+        return [...hld.map((row) => ({ slug, kind: 'hld', ...row })), ...rows.map((row) => ({ slug, kind: 'lld', ...row }))]
+      })
       return { notes, submissions: lists.flat().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) }
     },
     getMarks,
