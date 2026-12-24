@@ -555,6 +555,13 @@ main:focus {
   height: 100%;
 }
 
+/* why: the picture is made for a card, so on the stage it stands in the middle at its own shape */
+.herostill {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
 .drawing {
   fill: none;
   stroke: var(--stage-muted);

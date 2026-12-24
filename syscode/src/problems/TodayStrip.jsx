@@ -10,25 +10,27 @@ const BANNER = { air: [20, 20], holdSway: true }
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 // Why lazy: three.js must not be part of the first view. `doc` must be a constant, or the scene is built again.
-export function Hero({ doc = NEUTRAL }) {
+// Why `still`: the line drawing shows the neutral design, so a page with a drawing of its own brings its own picture for when 3D cannot run
+export function Hero({ doc = NEUTRAL, still }) {
   const host = useRef(null)
-  const [live, setLive] = useState(false)
+  // 'loading', 'live' or 'none'
+  const [state, setState] = useState('loading')
   useEffect(() => {
     let view = null
     let gone = false
-    // Why: a failed download or a lost context leaves the line drawing
+    // Why: a failed download or a lost context leaves the still picture
     const lost = () => {
       view?.dispose()
       view = null
-      setLive(false)
+      setState('none')
     }
     import('../scene/view.js')
       .then(({ createScene }) => {
         if (gone) return
         view = createScene(host.current, { spin: true, labels: false, onLost: lost, ...(doc === NEUTRAL && BANNER) })
-        if (!view) return
+        if (!view) return setState('none')
         view.setDoc(doc)
-        setLive(true)
+        setState('live')
       })
       .catch(lost)
     return () => {
@@ -38,7 +40,9 @@ export function Hero({ doc = NEUTRAL }) {
   }, [doc])
   return (
     <div className="hero" aria-hidden="true">
-      {!live && <Drawing />}
+      {doc === NEUTRAL && state !== 'live' && <Drawing />}
+      {/* only after a failure: shown while loading, it would jump to the 3D view a moment later */}
+      {still && state === 'none' && <img className="herostill" src={still} width="150" height="124" alt="" draggable="false" />}
       <div className="live" ref={host} />
     </div>
   )
