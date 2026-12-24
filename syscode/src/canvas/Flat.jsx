@@ -186,7 +186,7 @@ export function Flat({ editor, state, words, fit, surface }) {
             <rect x={x - NODE_W / 2} y={z - NODE_H / 2} width={NODE_W} height={NODE_H} rx="0.4" />
             <circle cx={x - NODE_W / 2 + 0.55} cy={z - NODE_H / 2 + 0.55} r="0.22" style={{ fill: `var(--k-${look.colour})` }} />
             <text x={x} y={small ? z : z + 0.25}>
-              {clip(look.title)}
+              {clip(look.short)}
             </text>
             {small && (
               <text className="sub" x={x} y={z + 0.9}>

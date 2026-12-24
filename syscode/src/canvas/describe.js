@@ -2,6 +2,7 @@
 import { modelOf, titleOf } from '@renovate/canvas/scene3d.js'
 import { CODE_BLOCKS, SIZE_PROPS, defaultServes } from '@renovate/judge2/hld/design.js'
 import { kindOf } from '../scene/kinds.js'
+import { shortName } from './names.js'
 
 // how each size reads on a label; a size of one (or no replica) says nothing
 const SIZE_WORDS = {
@@ -34,12 +35,18 @@ export function describer(doc, { catalog, callers = [], endpoints = [] }) {
   return (node) => {
     const shape = modelOf(node, catalog)
     const served = starting && code.has(node.id) ? (node.serves ?? starting.get(node.id) ?? []).length : null
+    // a service looks like the plain part it fills
+    const block = catalog.blockOf(node.component)
+    const part = catalog.byId.get(node.component)
+    const title = titleOf(node, catalog, roles)
     return {
-      ...kindOf(node.component, catalog.byId.get(node.component)?.category),
+      ...kindOf(block, catalog.byId.get(block)?.category),
       // database discs and stream logs follow the sizes, as on renovate
       layers: shape.layers,
       partitions: shape.partitions,
-      title: titleOf(node, catalog, roles),
+      title,
+      // what the drawing writes: the reader's own label is never cut down
+      short: part?.provider && !node.label ? shortName(part) : title,
       sizes: sizesText(node, catalog),
       serves: served === null ? '' : `Serves ${served} of ${endpoints.length}`,
     }
