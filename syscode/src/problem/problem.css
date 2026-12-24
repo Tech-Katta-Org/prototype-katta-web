@@ -12,9 +12,19 @@ body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: tran
 .ptop .avatar { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line) }
 /* why: Run and Submit read as one joined control in the middle of the bar */
 .actions { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 2px }
-.actions .btn:first-child { width: 40px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--r) 0 0 var(--r) }
+.actions .run { width: 40px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--r) 0 0 var(--r) }
 .actions .btn:last-child { border-radius: 0 var(--r) var(--r) 0; padding: 0 20px }
 .actions .btn:disabled { opacity: .5; cursor: default }
+/* why: with the switch the buttons carry words, so Run is as wide as its words; the switch is part of the same control group */
+.actions.modes .run { width: auto; gap: 8px; padding: 0 12px }
+.actions.modes .primary { padding: 0 14px }
+.actions .mode { margin-right: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); height: var(--ctl) }
+.actions .mode button { min-width: 44px; padding: 0 8px; font-size: 13px }
+.actions .mode [aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink) }
+/* why: between a narrow laptop's edges the longer middle group would run into the buttons beside it, so those keep their icons only */
+@media (min-width: 901px) and (max-width: 1240px) {
+  .ptop:has(.modes) .tbtn span { display: none }
+}
 .work button:disabled { opacity: .5; cursor: default; filter: none }
 .tbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: var(--ctl); height: var(--ctl); padding: 0 8px; border-radius: var(--r); font-weight: 500; white-space: nowrap }
 .tbtn:hover { background: var(--chip) }
@@ -25,6 +35,9 @@ body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: tran
 .panel.left { width: var(--x); min-width: 400px; flex: none }
 .rightcol { flex: 1; min-width: 0; display: flex; flex-direction: column }
 .panel.canvas { flex: var(--y) 1 0 }
+.panel.code { flex: var(--y) 1 0 }
+/* why: the panel of the other mode keeps its state and takes no room; .panel sets display, which would beat the attribute */
+.panel[hidden] { display: none }
 .panel.results { flex: calc(100 - var(--y)) 1 0 }
 .panel.max { position: fixed; inset: 8px; width: auto; z-index: 20; box-shadow: 0 0 0 8px var(--gutter) }
 .phead { flex: none; height: 34px; background: var(--bar); display: flex; align-items: center; gap: 4px; padding: 0 4px }
@@ -129,7 +142,11 @@ body:has(.work) .warn { position: fixed; left: 50%; bottom: 8px; transform: tran
   .actions { position: static; transform: none }
   .panes, .rightcol { flex-direction: column; gap: 8px }
   .panel.left { width: auto; min-width: 0 }
-  .panel.canvas, .panel.results { flex: none; min-height: 240px }
+  .panel.canvas, .panel.results, .panel.code { flex: none; min-height: 240px }
+  /* why: a finger needs 40 px; the switch and both buttons then take a row of their own */
+  .actions { width: 100%; justify-content: center; order: 1 }
+  .actions.modes .btn, .actions.modes .mode { height: 40px }
+  .actions.modes .mode button { height: 36px }
   .split { display: none }
 }
 @media (max-width: 560px) {

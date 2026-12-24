@@ -11,8 +11,8 @@ import { runner } from './run.js'
 
 const none = () => () => {}
 
-// `problem` is null while loading and `editor` until the canvas is ready
-export function useJudging(problem, editor) {
+// `problem` is null while loading and `editor` until the canvas is ready. `other` is given while LLD is shown: the keys then call it and not the drawing's judge
+export function useJudging(problem, editor, other) {
   const slug = problem?.slug
   // a new problem starts with no result
   const judging = useMemo(() => createJudging({ backend, runner, onSubmitted: () => store.load() }), [slug])
@@ -75,7 +75,8 @@ export function useJudging(problem, editor) {
       if (!what || document.querySelector('dialog[open]')) return
       event.preventDefault()
       event.stopPropagation()
-      what === 'run' ? run() : submit()
+      const target = other ?? { run, submit }
+      what === 'run' ? target.run() : target.submit()
     }
     addEventListener('keydown', keys, true)
     return () => removeEventListener('keydown', keys, true)

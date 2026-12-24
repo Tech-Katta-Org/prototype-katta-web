@@ -53,9 +53,14 @@ test('the build has the hosted layout and a small first view', async (t) => {
   const bytes = [...first].reduce((sum, key) => sum + gzipSync(readFileSync(join(out, manifest[key].file))).length, 0)
   t.diagnostic(`first view JavaScript: ${(bytes / 1024).toFixed(1)} KB gzipped`)
   assert.ok(bytes < LIMIT, `${bytes} bytes`)
+  // Why: LLD mode's screen and its editor are chunks of their own, for readers who open that mode
+  for (const source of ['src/code/CodeScreen.jsx', 'src/code/Workbench.jsx', 'src/code/Editor.jsx']) {
+    assert.ok(manifest[source]?.isDynamicEntry, `${source} is a chunk of its own`)
+    assert.ok(!first.has(source), source)
+  }
   // Why by name and by content: LLD's data, judge and Python are for readers who open that mode, and a static import would pull them into every visit
   for (const key of first) {
     assert.doesNotMatch(key, /lld/i)
-    assert.doesNotMatch(readFileSync(join(out, manifest[key].file), 'utf8'), /loadPyodide|katta\/|"demands":|demands:\{/, key)
+    assert.doesNotMatch(readFileSync(join(out, manifest[key].file), 'utf8'), /loadPyodide|katta\/|"demands":|demands:\{|cm-content|lld\/own\//, key)
   }
 })
