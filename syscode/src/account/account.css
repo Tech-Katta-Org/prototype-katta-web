@@ -16,3 +16,12 @@ dialog.account progress { width: 100% }
 .menu button { min-height: var(--ctl); padding: 0 12px; border: 0; border-radius: var(--r); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer }
 .menu button:hover, .menu button:focus-visible { background: var(--line) }
 .initials { font-weight: 600; font-size: 13px }
+/* why: the delete dialog's list, its typed words and its refusal */
+dialog.account p { margin: 8px 0 }
+dialog.account ul { margin: 8px 0; padding-left: 20px; list-style: disc }
+dialog.account label.typed { flex-direction: column; margin-top: 12px }
+dialog.account label.typed input { width: 100%; height: var(--ctl); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: inherit; font: inherit }
+dialog.account .said.bad { color: var(--fail) }
+dialog.account .said:empty { margin: 0 }
+dialog.account button:disabled { opacity: 0.45; cursor: default }
+dialog.account .acts { flex-wrap: wrap }

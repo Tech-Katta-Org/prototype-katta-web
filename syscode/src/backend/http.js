@@ -59,5 +59,7 @@ export function createHttp({ base, fetch = (...args) => globalThis.fetch(...args
     return () => listeners.delete(listener)
   }
   request.end = end
+  // Why asked by the account's deletion: once over, a 401 is this page's own answer and says nothing about the server
+  request.isOver = () => ended
   return request
 }
