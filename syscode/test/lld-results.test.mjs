@@ -64,14 +64,18 @@ test('a passing Run and Submit, without claiming hidden tests', () => {
   const submitted = draw({ phase: 'idle' }, { last: 'submit', submit: { phase: 'done', outcome: { result: pass.result, sent: pass.sent, saved: true } }, files: pass.files, canvas: pass.sent.canvas })
   // the words HLD uses
   assert.match(submitted, /Passed all visible tests\.(?! Hidden)/)
-  assert.match(submitted, /<h2>Accepted<\/h2>/)
+  assert.match(submitted, /<h2>Accepted<\/h2><strong class="nohidden">Hidden tests did not run<\/strong>/)
+  // the sent request's claim and the skip reason are the page's own words
+  const skipped = draw({ phase: 'done', result: { ...pass.result, results: [{ id: 'x', title: 'Caches', summary: 'Caches: your design has no cache', status: 'skip', visibility: 'visible', endpoints: [] }] }, sent: pass.sent })
+  assert.match(skipped, /skipped: no cache/)
+  assert.match(skipped, /Not run: your design has no cache\./)
   assert.equal(verdictText(pass.result, { submitted: false, hiddenTests: false }), '')
 })
 
 // Why: the failed row is what the reader works from
 test('a failed test shows what was sent, expected and came back, with a word for the failure', () => {
   const html = draw(fail)
-  for (const words of [/<details open="">/, /<dt>Sent<\/dt>/, /<dt>Expected<\/dt>/, /<dt>Got<\/dt>/, /Failed/, /tests passed/]) assert.match(html, words)
+  for (const words of [/<details open="">/, /<dt>Sent<\/dt>/, /<dt>Expected<\/dt>/, /<dt>Got<\/dt>/, /Failed/, /\d+ passed, \d+ failed/]) assert.match(html, words)
   assert.ok(html.indexOf('<li class="fail"><details') < html.indexOf('<li class="pass"><div class="row">'), 'failed first')
 })
 

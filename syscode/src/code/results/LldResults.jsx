@@ -21,7 +21,7 @@ const heard = (shown) => {
 }
 
 // `onOpen(path, line)` opens a file in the editor. `first` picks the tab the panel starts on
-export function LldResults({ load, run, submit, last, presses, hiddenTests, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, hidden, full, onFull, first = PANES[0] }) {
+export function LldResults({ load, run, submit, runStamp, last, presses, hiddenTests, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, hidden, full, onFull, first = PANES[0] }) {
   const [tab, setTab] = useState(first)
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
@@ -30,7 +30,7 @@ export function LldResults({ load, run, submit, last, presses, hiddenTests, file
     // Why on a narrow screen: the panels are stacked, the results are below the editor, and a press on the bar's Run would seem to do nothing
     if (matchMedia(STACKED).matches) document.querySelector('.panel.lld')?.scrollIntoView({ block: 'start' })
   }, [presses])
-  const shown = shownOf({ last, run, submit, load })
+  const shown = shownOf({ last, run, submit, load, runStamp })
   const groups = errorGroups({ run, submit, replies: send.replies }, files, canvas)
   const errors = countErrors(groups)
   const tabs = [

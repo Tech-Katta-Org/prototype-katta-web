@@ -52,6 +52,7 @@ export function useLldJudging({ slug, lld, data, files, save }) {
       load: lld.load,
       run: lld.run,
       submit: state.submit,
+      runStamp: state.runStamp,
       last: state.last,
       presses: state.presses,
       hiddenTests: backend.HIDDEN_TESTS,

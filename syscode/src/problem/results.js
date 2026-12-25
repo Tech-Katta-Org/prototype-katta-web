@@ -11,6 +11,10 @@ export const passedText = (hiddenTests, signIn = Boolean(account)) => (hiddenTes
 export const zoneNote = (test, sent) =>
   (test.id === 'H-G13' || /loss of a zone$/.test(test.title ?? '')) && test.status === 'pass' && JSON.parse(sent).parts.every((part) => !part.zone) ? 'No zones drawn: every part counts as spread over all zones.' : ''
 
+// Why renamed: the stage is called "Headroom" too, and two rows of one name read as one check shown twice
+const NAMES = { 'H-G09': 'Room to grow' }
+export const titleOf = (test) => NAMES[test.id] ?? test.title
+
 // The two words-only rules of the HLD result: the judge's results stay as they are.
 // Why: below 1 the judge's figure rounds to "0 ×", which reads as nonsense; the fact is that the peak is already too much
 export const headroomWords = (result, text) => {

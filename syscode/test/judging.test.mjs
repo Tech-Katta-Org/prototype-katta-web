@@ -80,6 +80,8 @@ test('Submit saves first, refreshes, and reports what the backend says', async (
   assert.deepEqual([judging.getState().phase, judging.getState().submits, judging.getState().outcome.saved], ['done', 1, true])
   refuse = new BackendError({ status: 503, error: 'judge_busy' })
   await judging.submit('a', { parts: [] }, async () => {})
+  // Why numbered: two equal results must be told apart
+  assert.equal(judging.getState().outcome.stamp.n, 1)
   // the last verdict stays on screen under the message
   assert.deepEqual([judging.getState().phase, judging.getState().outcome.result.mode], ['failed', 'submit'])
 })

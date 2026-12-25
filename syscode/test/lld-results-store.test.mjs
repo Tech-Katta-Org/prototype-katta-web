@@ -42,6 +42,11 @@ test('a second press does nothing until the Run has answered', () => {
   judging.run()
   assert.deepEqual(log, ['doRun', 'doRun'])
   assert.equal(judging.getState().presses, 2)
+  // Why: each answer names its Run and time, so two equal ones are told apart
+  judging.sync({ phase: 'running' })
+  judging.sync({ phase: 'done' })
+  assert.equal(judging.getState().runStamp.n, 2)
+  assert.ok(judging.getState().runStamp.at > 0)
 })
 
 // Why: useLld does nothing without an input, and the buttons would then stay busy for good

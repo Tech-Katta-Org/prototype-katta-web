@@ -3,6 +3,7 @@ import { STAGES } from '@renovate/judge2/hld/view.js'
 import { Tabs } from '../Tabs.jsx'
 import { FullButton, Panel } from './Panel.jsx'
 import { STACKED } from '../useMedia.js'
+import { titleOf } from './results.js'
 import { Verdict } from './Verdict.jsx'
 import './results.css'
 
@@ -23,7 +24,7 @@ const Checks = ({ checks }) => (
             .filter((c) => c.stage === id)
             .map((c) => (
               <li key={c.id}>
-                <div className="row">{c.title}</div>
+                <div className="row">{titleOf(c)}</div>
               </li>
             ))}
         </ul>

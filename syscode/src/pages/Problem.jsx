@@ -23,9 +23,6 @@ const LLD_OFF = { busy: false, can: { run: false, submit: false }, why: 'Your co
 // nothing copied yet
 const NOT_COPIED = { views: 0, again: 0, told: '' }
 
-// the canvas's share once a verdict is on screen: the results get 56 %
-const GROWN_Y = 44
-
 // Why one shell for loading, error and ready: the panels are in place from the first paint, so nothing jumps
 export function Problem({ slug }) {
   const load = useLoad(() => backend.getProblem(slug), slug)
@@ -48,8 +45,6 @@ export function Problem({ slug }) {
   // the bar's line for a closed gate; only a stacked page has one
   const [gateSlot, setGateSlot] = useState(null)
   const judging = useJudging(problem, editor, lld ? code : null)
-  // a splitter the reader moved is left where they put it
-  const [movedY, setMovedY] = useState(false)
   const listButton = useRef(null)
   const missing = load.code === 404
 
@@ -95,7 +90,6 @@ export function Problem({ slug }) {
     )
 
   const resize = (axis, value) => {
-    if (axis === 'y') setMovedY(true)
     const next = { ...layout, [axis]: value }
     setLayout(next)
     saveLayout(next)
@@ -110,8 +104,6 @@ export function Problem({ slug }) {
     setDrawer(false)
     listButton.current?.focus()
   }
-  // Why derived and not saved: a verdict gets 56 % of the height without changing what the reader has chosen
-  const y = !lld && judging.outcome && !movedY && layout.y === DEFAULT_LAYOUT.y ? GROWN_Y : layout.y
   // the canvas must be visible for what it is asked to show
   const show = (ids) => {
     if (full !== 'canvas') setFull(null)
@@ -132,9 +124,10 @@ export function Problem({ slug }) {
     },
     onUndone: () => setCopy((was) => ({ ...was, again: was.again + 1, told: '' })),
   }
-  const split = <Splitter axis="y" value={y} set={resize} label={lld ? 'Resize code panel' : 'Resize canvas panel'} />
+  // Why a verdict changes no height: a taller result panel moved the parts from under the pointer and cut off the selected part's settings
+  const split = <Splitter axis="y" value={layout.y} set={resize} label={lld ? 'Resize code panel' : 'Resize canvas panel'} />
   return (
-    <div className="work" style={{ '--x': `${layout.x}%`, '--y': y }}>
+    <div className="work" style={{ '--x': `${layout.x}%`, '--y': layout.y }}>
       <ProblemBar slug={slug} problems={problems} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={lld ? code : judging} mode={offered ? mode : null} setMode={setMode} gateRef={setGateSlot} />
       <div className="panes">
         <LeftPanel load={load} mode={mode} submits={`${judging.submits}:${code.submits ?? 0}`} restore={lld ? code.restore : null} onLld={() => setMode('lld')} editor={editor} onCopied={() => (setMode('hld'), showCanvas())} lldCopy={lldCopy} {...frame('left')} />

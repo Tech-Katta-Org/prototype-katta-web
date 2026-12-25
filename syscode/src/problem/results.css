@@ -8,6 +8,9 @@
 .verdict.ok h2 { color: var(--pass) }
 .verdict.warn h2 { color: var(--med) }
 .verdict.bad h2 { color: var(--fail) }
+/* why: as large as body text and boxed, so it reads together with "Accepted" */
+.nohidden { padding: 2px 8px; border: 1px solid var(--med); border-radius: var(--r); color: var(--med); font-size: 14px }
+.stamp { font-size: 12px; margin: -4px 0 0 }
 .drawn { width: 22px; height: 22px; fill: none; stroke: var(--pass); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
 .drawn path { stroke-dasharray: 1; animation: draw .5s ease-out both }
 @keyframes draw { from { stroke-dashoffset: 1 } }
