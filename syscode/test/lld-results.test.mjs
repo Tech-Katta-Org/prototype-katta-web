@@ -76,7 +76,23 @@ test('a passing Run and Submit, without claiming hidden tests', () => {
 test('a failed test shows what was sent, expected and came back, with a word for the failure', () => {
   const html = draw(fail)
   for (const words of [/<details open="">/, /<dt>Sent<\/dt>/, /<dt>Expected<\/dt>/, /<dt>Got<\/dt>/, /Failed/, /\d+ passed, \d+ failed/]) assert.match(html, words)
-  assert.ok(html.indexOf('<li class="fail"><details') < html.indexOf('<li class="pass"><div class="row">'), 'failed first')
+  assert.ok(html.indexOf('<li class="fail"><details') < html.indexOf('<li class="pass"><details'), 'failed first')
+})
+
+// Why: nobody could see what a passed test sends, and a generic repeat stood above the test that shows the fault
+test('a passed visible test opens to its requests, a hidden one does not, and a generic repeat names the test it repeats', () => {
+  assert.match(draw(pass), /<li class="pass"><details><summary class="row">[\s\S]*?<div class="detail"><ol><li><code>/)
+  const trace = { hops: [{ operation: 'GET /x', part: 'a', copy: 1 }] }
+  const row = (id, extra) => ({ id, title: `title ${id}`, status: 'pass', visibility: 'visible', endpoints: [], summary: id, traces: [trace], ...extra })
+  const results = [
+    row('L-G05', { generic: 'L-G05', status: 'fail', details: { reason: 'r', source: 'L-S-a' } }),
+    row('L-S-a', { status: 'fail', details: { reason: 'own' } }),
+    row('L-S-h', { visibility: 'hidden', traces: undefined }),
+  ]
+  const html = draw({ phase: 'done', result: { ...pass.result, verdict: 'Wrong Answer', results }, sent: pass.sent })
+  assert.ok(html.indexOf('<b>title L-S-a') < html.indexOf('<b>title L-G05'))
+  assert.match(html, /repeats: title L-S-a/)
+  assert.match(html, /<li class="pass"><div class="row">/)
 })
 
 // Why: an error is only useful if a press leads to its line

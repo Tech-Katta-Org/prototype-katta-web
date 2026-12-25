@@ -1,5 +1,5 @@
 // Why this file: the edits the views make, written once so 3D, 2D, the card and the keyboard cannot differ
-import { addPart, autoWire } from '@renovate/canvas/assist.js'
+import { addPart } from '@renovate/canvas/assist.js'
 import { addNode, connect, freeSpot, moveNode, removeEdge, removeGroup, removeNode, setNodeApp, setNodeParent, setNodeProp, setNodeServes, snap } from '@renovate/canvas/doc.js'
 import { catalog } from './catalog.js'
 import { describer } from './describe.js'
@@ -19,17 +19,8 @@ export function moveTo(editor, id, x, z, key) {
   }, key)
 }
 
-// Why said in words: an arrow the reader did not draw must not appear unnoticed
-function drewText(doc, id, drawn) {
-  const describe = describer(doc, { catalog })
-  const roles = (x) => describe(doc.nodes.find((n) => n.id === x)).title
-  if (drawn.length > 2) return `Connected ${roles(id)} with ${drawn.length} arrows.`
-  return `Connected ${drawn.map(([from, to]) => `${roles(from)} to ${roles(to)}`).join(' and ')}.`
-}
-
 // Why `pos` or `around`: a drop lands where it was let go, a click at a free spot near what the reader is looking at
 export function addAt(editor, component, { pos = null, around = [0, 0], callers = [] } = {}) {
-  const { selected } = editor.getState()
   const result = editor.commit((doc) => {
     const added = addPart(doc, catalog, component, { pos, around: around.map(Math.round), wire: false })
     if (added.error) return added
@@ -40,14 +31,10 @@ export function addAt(editor, component, { pos = null, around = [0, 0], callers 
   })
   editor.seal()
   if (!result.id || result.error) return
-  // wiring is only the shared code's own, and only while the reader is working on a part
-  const wired = selected?.kind === 'part' ? autoWire(editor.getState().doc, catalog, result.id) : null
-  // Why a second commit: Undo then takes back the arrows and keeps the part
-  if (wired) {
-    editor.commit(() => ({ doc: wired.doc }))
-    editor.seal()
-    editor.tell(drewText(wired.doc, result.id, wired.drawn))
-  }
+  // Why no arrow is ever drawn for the reader: some pairs were joined and others not (a database but never the balancer), and which depended on what was
+  // selected. Why said: a part that looks joined to nothing must not be a surprise at Run
+  const { doc } = editor.getState()
+  if (doc.nodes.length > 1) editor.tell(`Added ${describer(doc, { catalog })(doc.nodes.find((n) => n.id === result.id)).title}. Nothing is connected to it: press Connect to draw arrows.`)
   editor.select(partRef(result.id))
   return result.id
 }

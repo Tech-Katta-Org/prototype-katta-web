@@ -16,7 +16,8 @@ import { View3D } from './View3D.jsx'
 import { addZone } from './zones.js'
 import './canvas.css'
 
-const SAVE_WORDS = { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved' }
+// Why "Saving" for a pending edit, as the code screen says: "Not saved" is kept for a save that failed, or a copy that must be chosen
+const saveWords = ({ status, failed }) => (status === 'conflict' || (status === 'unsaved' && failed) ? 'Not saved' : status === 'saved' ? 'Saved' : 'Saving…')
 
 // Why said: parts in 3D cannot be reached by keyboard, and nothing else says where they can
 const TIP = 'Press 2 for the 2D view, where Tab reaches every part.'
@@ -28,7 +29,8 @@ function hintOf({ doc, connecting, note }, words, tip) {
   if (connecting) {
     const from = doc.nodes.find((n) => n.id === connecting.from)
     // Why both ends named: the reader must know whether this click is the start or the end of the arrow
-    const next = from ? `From ${describer(doc, words)(from).title}. Now click the part it calls (to). Esc cancels.` : 'Click the part that calls (from). Esc cancels.'
+    const end = connecting.keep ? 'Esc ends Connect.' : 'Esc cancels.'
+    const next = from ? `From ${describer(doc, words)(from).title}. Now click the part it calls (to). ${end}` : `Click the part that calls (from). ${end}`
     return tip ? `${next} ${TIP}` : next
   }
   if (tip) return TIP
@@ -37,7 +39,7 @@ function hintOf({ doc, connecting, note }, words, tip) {
 
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
 // `hidden` while LLD mode has its place: it then keeps the drawing but hears no keys
-export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
+export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, locks }) {
   const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: problem.description.endpoints }), [problem])
   const [editor, state] = useEditor({
     workspace,
@@ -126,6 +128,16 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
     return () => removeEventListener('keydown', shut, true)
   }, [help, hidden])
 
+  // Why closed by a press anywhere else and by a new part: the list covers the drawing, and only its own button closed it
+  useEffect(() => {
+    if (!help) return
+    const away = (event) => !event.target.closest?.('.keys, [aria-label="Keyboard keys"]') && setHelp(false)
+    addEventListener('pointerdown', away, true)
+    return () => removeEventListener('pointerdown', away, true)
+  }, [help])
+  const parts = state.doc.nodes.length
+  useEffect(() => setHelp(false), [parts])
+
   const hint = hintOf(state, words, shown === '3d' && (onStage || Boolean(state.connecting && byKey)))
   // a refusal or a half-made arrow is more urgent than the line about the copy
   const copied = state.copied && !state.note && !state.connecting
@@ -148,7 +160,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
         <>
           <h2>Design</h2>
           <span className="save" role="status">
-            {SAVE_WORDS[state.status]}
+            {saveWords(state)}
           </span>
           <div className="grow" />
           <FullButton name="design" full={full} onFull={onFull} />
@@ -168,7 +180,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
           // a press by Enter or Space counts no clicks
           setByKey(event.detail === 0)
           // Why no source: a part left selected after adding or editing it drew arrows nobody asked for. The C key still starts from the selection
-          editor.startConnect()
+          editor.startConnect(null, true)
         }}>
           <Icon name="link" />
           Connect
@@ -238,7 +250,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
               hint
             )}
           </p>
-          <Card editor={editor} state={state} words={words} problem={problem.description} />
+          <Card editor={editor} state={state} words={words} problem={problem.description} locks={locks} />
         </div>
       </div>
     </Panel>

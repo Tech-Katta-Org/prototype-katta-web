@@ -18,8 +18,17 @@ export const titleOf = (test) => NAMES[test.id] ?? test.title
 // The two words-only rules of the HLD result: the judge's results stay as they are.
 // Why: below 1 the judge's figure rounds to "0 ×", which reads as nonsense; the fact is that the peak is already too much
 export const headroomWords = (result, text) => {
-  const d = result.tests.find((t) => t.id === 'H-G09' && t.details?.data)?.details.data
-  return text && d.breakingMultiplier < 1 ? `The design cannot carry the peak; the problem asks for ${d.required} × the peak.` : text
+  const test = result.tests.find((t) => t.id === 'H-G09')
+  const d = test?.details?.data
+  const words = text && d.breakingMultiplier < 1 ? `The design cannot carry the peak; the problem asks for ${d.required} × the peak.` : text
+  if (test?.status !== 'fail') return words
+  // Why also from the summary: a Submit's answer has no numbers, only the judge's sentence, which names the part (its id is put into words by `say`)
+  const part = d?.part ?? /first part to break is ([\w-]+)/i.exec(test.summary ?? '')?.[1]
+  if (!part) return words
+  const asked = d?.required ?? 2
+  // Why a division: the load on every part grows with the peak, so a part full at N x the peak is asked/N busy at `asked` x
+  const share = d?.breakingMultiplier ? `about ${Math.round((100 * asked) / d.breakingMultiplier).toLocaleString('en-US')} %` : 'over 100 %'
+  return [words, `${part} fills first: ${share} busy at ${asked} × the peak.`].filter(Boolean).join(' ')
 }
 
 // Why: a part's card shows a Serves list only when there are two or more servers to choose between, so with fewer the words must not send the reader to it

@@ -27,10 +27,14 @@ const phrase = (rate) => `about ${rate.value.toLocaleString('en-US')} ${COUNTED[
 // the data (replicas) never raise it and a reader must add shards instead.
 export const unitLine = (block, rates) => {
   if (!rates || !rates.length) return ''
-  const own = rates.filter((r) => r.scope !== 'shard')
-  const primary = rates.filter((r) => r.scope === 'shard')
+  // Why apart: a size is not a rate, and it is held by each shard
+  const stored = rates.find((r) => r.name === 'max_storage_tib')
+  const speeds = rates.filter((r) => r !== stored)
+  const own = speeds.filter((r) => r.scope !== 'shard')
+  const primary = speeds.filter((r) => r.scope === 'shard')
   const lines = []
   if (own.length) lines.push(`${UNIT[block] || 'One of these'}: ${own.map(phrase).join(', ')}.`)
   if (primary.length) lines.push(`Only the primary writes (one per shard): ${primary.map(phrase).join(', ')}.`)
+  if (stored) lines.push(`One shard holds at most ${stored.value.toLocaleString('en-US')} TiB of data.`)
   return lines.join(' ')
 }

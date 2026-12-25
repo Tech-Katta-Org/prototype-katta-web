@@ -36,10 +36,25 @@ function useGate(slug, problem, editor, visible, again) {
   return gate
 }
 
+// Why in words of its own: the reader is sent to the drawing only if the check fails, and must know the code waits
+const AGAIN = 'One press checks your drawing again and brings you back to your code.'
+
+// `resubmit` submits the drawing for HLD and answers whether it passed.
 // `visible` is whether LLD is the mode on screen; `split` the splitter between the two panels; `onHld` goes back to the drawing;
 // `gateSlot` is the place under the bar's buttons on a stacked page, else null
-export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened }) {
-  const answer = useGate(slug, problem, editor, visible, copy.again)
+export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened, resubmit }) {
+  // Why counted: a passed check must ask the gate again, as a copied solution does
+  const [passes, setPasses] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const answer = useGate(slug, problem, editor, visible, `${copy.again}:${passes}`)
+  // Why the drawing is shown only on a fail: its results say what to mend
+  const submitAgain = async () => {
+    setChecking(true)
+    const passed = await resubmit()
+    setChecking(false)
+    if (passed) setPasses((n) => n + 1)
+    else onHld()
+  }
   const gate = afterCopy(answer, copy.told, answer?.drawing)
   const told = gate?.copied
   // once open, the code stays loaded for the rest of the visit
@@ -55,7 +70,7 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
   // Why moved on a stacked page: this column is below the whole description there, so a press on LLD would seem to do nothing
   const inBar = Boolean(gateSlot && visible && !gate?.open)
   // Why one portal for checking and closed: the status line stays the same element, so a screen reader hears the answer
-  const line = gateSlot && createPortal(inBar && <GateLine gate={gate} onHld={onHld} />, gateSlot)
+  const line = gateSlot && createPortal(inBar && <GateLine gate={gate} onHld={onHld} onResubmit={submitAgain} checking={checking} />, gateSlot)
   // Why an empty element and not null: the editor stays hidden behind a closed gate, wherever its words are shown
   const message = inBar ? (
     <></>
@@ -68,7 +83,15 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
       <p role="status">{gate.message}</p>
       {/* why the files are not there yet: the gate is about the drawing, and the reader came for the code */}
       {!told && <p>Your code files are made from a drawing that passed Submit HLD.</p>}
-      <button type="button" className="btn primary" onClick={onHld}>
+      {gate.unpassed && (
+        <>
+          <p>{AGAIN}</p>
+          <button type="button" className="btn primary" disabled={checking} onClick={submitAgain}>
+            {checking ? 'Checking your drawing' : 'Submit HLD and come back'}
+          </button>
+        </>
+      )}
+      <button type="button" className={gate.unpassed ? 'btn' : 'btn primary'} onClick={onHld}>
         Go to HLD
       </button>
       {gate.kept && <p className="quiet">Your code is kept.</p>}

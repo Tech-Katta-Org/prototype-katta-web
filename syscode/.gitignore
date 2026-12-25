@@ -15,6 +15,9 @@ src/data/solution-code.js
 src/data/solution-code/
 src/data/lld.js
 src/data/lld/
+src/data/lld-hidden.js
+src/data/lld-hidden/
+src/data/judge-hidden/
 src/data/lld-brief.js
 src/data/lld-can-use.js
 src/data/article-list.js

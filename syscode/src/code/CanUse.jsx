@@ -31,6 +31,13 @@ export function CanUse({ limits, blocks, calls }) {
           <h4>Key-value store, with kv(name)</h4>
           <ul>
             <li>Calls: {kv.calls.join(', ')}.</li>
+            {/* Why its own line: an update that counts needs the new value, and nothing comes back unless asked */}
+            {kv.returns && (
+              <li>
+                update_item gives nothing back unless asked: ReturnValues="UPDATED_NEW" (or {kv.returns.filter((w) => w !== 'UPDATED_NEW').join(', ')}) puts the values in
+                result["Attributes"].
+              </li>
+            )}
             {!kv.transactions && <li>One call changes one item. There is no transaction across items.</li>}
             <li>One item is at most {kv.itemKb} KB.</li>
             {kv.refused.map((line) => (

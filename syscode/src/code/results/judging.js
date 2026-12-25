@@ -97,7 +97,7 @@ export function createLldJudging({ backend, engine, onSubmitted, now = Date.now 
       const fail = (message) => submitted({ phase: 'failed', stage: null, failure: { message } })
       // Why told apart here: only a source that can find a job again judges on a server
       const server = Boolean(backend.resumeLld)
-      emit({ last: 'submit', presses: state.presses + 1, submit: { ...state.submit, phase: 'running', failure: null, server, stage: null } })
+      emit({ last: 'submit', presses: state.presses + 1, submit: { ...state.submit, phase: 'running', failure: null, server, stage: null, at: null } })
       try {
         await save()
       } catch (error) {
@@ -112,7 +112,10 @@ export function createLldJudging({ backend, engine, onSubmitted, now = Date.now 
       const problem = submitProblem(input)
       if (problem) return fail(`${problem.replace(/\.$/, '')}. Nothing was submitted.`)
       // Why checked inside: a Stop before the run starts would otherwise start a fresh worker and judge, and the pass would be stored
-      const run = () => (mine === current ? engine().call({ t: 'run', canvas: input.canvas, files: input.files }) : Promise.reject(Object.assign(new Error(), { kind: 'stopped' })))
+      // `hidden` is given by the browser's own source, and then every test runs (worker.js 'submit'); each test is told to the panel
+      const run = (hidden) => (mine === current
+        ? engine().call({ t: hidden ? 'submit' : 'run', canvas: input.canvas, files: input.files, ...(hidden && { hidden }) }, (at) => mine === current && submitted({ at }))
+        : Promise.reject(Object.assign(new Error(), { kind: 'stopped' })))
       const sent = sentOf(input)
       let answer
       try {
@@ -122,7 +125,7 @@ export function createLldJudging({ backend, engine, onSubmitted, now = Date.now 
         // a worker's failure carries a kind, the server's refusal a status
         if (mine !== current) return
         away = false
-        fail(endNote(error?.kind, 'Submit') ?? failureText(error))
+        fail(endNote(error?.kind, 'Submit', error) ?? failureText(error))
         return
       }
       stored()
