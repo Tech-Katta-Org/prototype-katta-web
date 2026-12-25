@@ -132,7 +132,15 @@ function PartCard({ editor, doc, node, words, problem }) {
           ))}
         </fieldset>
       )}
-      <button type="button" className="btn" onClick={() => editor.startConnect(node.id)}>
+      {/* why the focus moves first: the card goes while an arrow is drawn, and the focus must not fall to the page */}
+      <button
+        type="button"
+        className="btn"
+        onClick={(event) => {
+          event.currentTarget.closest('.draw')?.focus()
+          editor.startConnect(node.id)
+        }}
+      >
         <Icon name="link" />
         Connect from here
       </button>
@@ -154,7 +162,8 @@ function PartCard({ editor, doc, node, words, problem }) {
 export function Card({ editor, state, words, problem, locks }) {
   const { doc, selected } = state
   const describe = useMemo(() => describer(doc, words), [doc, words])
-  if (!selected) return null
+  // Why none while an arrow is drawn: the card covers the right-hand parts, and a press meant for one of them did nothing
+  if (!selected || state.connecting) return null
   const node = selected.kind === 'part' && doc.nodes.find((n) => n.id === selected.id)
   const zone = selected.kind === 'zone' && doc.groups.find((g) => g.id === selected.id)
   const [from, to] = selected.kind === 'arrow' ? selected.id.split('>') : []
@@ -162,7 +171,7 @@ export function Card({ editor, state, words, problem, locks }) {
   const title = node ? describe(node).title : zone ? zone.label || zone.kind : 'Arrow'
   // Why back to the item: Escape in the card returns to where Enter came from; in 3D, with no such item, Escape lets go as before
   const back = (event) => {
-    if (event.key !== 'Escape' || state.connecting) return
+    if (event.key !== 'Escape') return
     const item = [...event.currentTarget.parentElement.querySelectorAll('.flat [role=button]')].find((el) => (el.dataset.part ?? el.dataset.arrow ?? el.dataset.zone) === selected.id)
     if (!item) return
     event.preventDefault()

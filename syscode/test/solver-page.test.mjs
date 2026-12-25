@@ -215,3 +215,15 @@ test('Limits per part says what one of each part can do, from the judge numbers'
   assert.equal(lines.length, Object.keys(description.unitRates).length)
   assert.match(read('problem/Sheet.jsx'), /rateLines\(description\.unitRates/)
 })
+
+// Why: the card covered the parts on the right, so a click meant to end an arrow did nothing and said nothing
+test('the settings card is away while an arrow is drawn, and back after', async () => {
+  const { Card } = await import('../src/canvas/Card.jsx')
+  const nodes = ['server', 'sql-database'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i * 4, 0, 0], props: {} }))
+  const doc = { v: 1, nodes, edges: [{ from: 'n1', to: 'n2' }], groups: [] }
+  // an arrow's card: a part's card loads a service's words, which a server render cannot
+  const draw = (connecting) => renderToStaticMarkup(createElement(Card, { editor: {}, state: { doc, selected: { kind: 'arrow', id: 'n1>n2' }, connecting }, words: { catalog, callers: [], endpoints: [] }, problem: { caps: {} } }))
+  assert.match(draw(null), /Reverse/)
+  assert.equal(draw({ from: null, keep: true }), '')
+  assert.equal(draw({ from: 'n1' }), '')
+})
