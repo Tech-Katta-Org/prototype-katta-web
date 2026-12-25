@@ -204,3 +204,14 @@ test('a changed drawing is warned of, and the gate offers one press that checks 
   const line = renderToStaticMarkup(createElement(GateLine, { gate: { message: 'Your design changed', unpassed: true }, onHld() {}, onResubmit() {} }))
   assert.match(line, /Submit HLD and come back/)
 })
+
+// Why: ten solvers sized their first design by guessing what one copy can do, which only a part already on the canvas said
+test('Limits per part says what one of each part can do, from the judge numbers', async () => {
+  const { rateLines } = await import('../src/problem/sheet.js')
+  const { default: description } = await import('../src/data/statements/url-shortener.js')
+  const lines = rateLines(description.unitRates, (block) => catalog.byId.get(block)?.title ?? block)
+  const each = description.unitRates.server[0].value.toLocaleString('en-US')
+  assert.ok(lines.includes(`${catalog.byId.get('server').title}. One instance: about ${each} requests a second (estimate).`), lines.join('\n'))
+  assert.equal(lines.length, Object.keys(description.unitRates).length)
+  assert.match(read('problem/Sheet.jsx'), /rateLines\(description\.unitRates/)
+})
