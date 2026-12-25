@@ -12,6 +12,7 @@ import { stripControl } from '@renovate/problem/files.js'
 import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
 import { account } from '../account.js'
+import { STACKED } from '../useMedia.js'
 import { Icon } from '../shell/icons.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { FileRail } from './FileRail.jsx'
@@ -62,8 +63,22 @@ function useFiles(slug, workspace) {
   return [store, state]
 }
 
-export default function Workbench({ slug, problem, editor, data, workspace, visible, shown, message, split, panel, results, onControls }) {
+export default function Workbench({ slug, problem, editor, data, workspace, visible, shown, message, split, panel, results, onControls, hold, copies }) {
   const [store, saving] = useFiles(slug, workspace)
+  // Why handed up: "Copy LLD Solution" in the left panel writes through this store, or two owners would meet in a conflict
+  useEffect(() => {
+    hold.current = store
+    return () => {
+      hold.current = null
+    }
+  }, [store])
+  // Why scrolled on a stacked page: the code is below the solution the reader copied from, and the press would seem to do nothing
+  const viewed = useRef(0)
+  useEffect(() => {
+    if (!shown || viewed.current === copies) return
+    viewed.current = copies
+    if (matchMedia(STACKED).matches) requestAnimationFrame(() => document.querySelector('.panel.code')?.scrollIntoView({ block: 'start' }))
+  }, [shown, copies])
   const files = saving.files
   const doc = useSyncExternalStore(editor.subscribe, () => editor.getState().doc)
   const design = useMemo(() => toDesign(doc, catalog, { endpoints: problem.description.endpoints }), [doc, problem])

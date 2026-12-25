@@ -9,7 +9,12 @@ export const SAVE_AFTER_MS = 600
 export const limitOf = (files) => saveProblem(files) ?? checkFiles(files)
 
 // The workspace with submitted code over it. Why over and not instead: files made since the Submit must stay
-export const withSubmitted = (current, sent) => ({ ...current, files: { ...current.files, ...sent.files }, notes: { ...current.notes, ...sent.notes } })
+// `sent.gone` are paths the new code takes the place of under another name (copySolution.js)
+export function withSubmitted(current, sent) {
+  const files = { ...current.files, ...sent.files }
+  for (const path of sent.gone ?? []) delete files[path]
+  return { ...current, files, notes: { ...current.notes, ...sent.notes } }
+}
 
 // The way back. Why file by file: a file typed in since is newer work, so it is left as it is
 export function withoutSubmitted(current, before, sent) {
@@ -22,7 +27,10 @@ export function withoutSubmitted(current, before, sent) {
     }
     return out
   }
-  return { ...current, files: back('files'), notes: back('notes') }
+  const files = back('files')
+  // Why only where nothing is: a file of that path made since is newer work
+  for (const path of sent.gone ?? []) if (!Object.hasOwn(files, path) && Object.hasOwn(before.files, path)) files[path] = before.files[path]
+  return { ...current, files, notes: back('notes') }
 }
 
 // `save(doc, version)` is the backend's saveFiles for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself

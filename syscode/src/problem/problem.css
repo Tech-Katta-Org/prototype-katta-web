@@ -196,6 +196,10 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 /* why: a quiet button, a hairline and no colour, so it does not compete with Run and Submit */
 .copyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 }
 .copyrow .tbtn { box-shadow: inset 0 0 0 1px var(--line) }
+/* why: the two copies stand side by side; each one's question and line go under both, never between them */
+.copyrow.both > .copyrow { display: contents }
+.copyrow .ask, .copyrow .copied { order: 1 }
+.copyrow .copied { flex-basis: 100%; font-size: 13px }
 /* why: the question takes a row of its own, so its two answers never move the button */
 .ask { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
 /* why: the question on a line of its own keeps the two answers side by side in the narrow panel */

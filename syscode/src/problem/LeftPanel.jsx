@@ -40,7 +40,7 @@ function Later({ slug }) {
 }
 
 // Why one panel for the four tabs: what the reader reads and writes about the problem stays beside the drawing
-export function LeftPanel({ load, mode, submits, editor, onCopied, restore, onLld, full, onFull }) {
+export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, restore, onLld, full, onFull }) {
   // Why from the address: the profile's row of a submission leads straight to it
   const [first] = useState(() => (new URLSearchParams(location.search).has('sub') ? 'subs' : 'desc'))
   const [tab, setTab] = useState(first)
@@ -54,7 +54,7 @@ export function LeftPanel({ load, mode, submits, editor, onCopied, restore, onLl
   const panes = problem && {
     desc: <Description problem={problem} extra={mode === 'lld' && <Suspense fallback={null}><Demands key={problem.slug} slug={problem.slug} /></Suspense>} />,
     // Why keyed: "shown" belongs to one problem, and a link to a similar problem must start at the cover again
-    sol: <Solution key={problem.slug} problem={problem} mode={mode} active={tab === 'sol'} editor={editor} onCopied={onCopied} />,
+    sol: <Solution key={problem.slug} problem={problem} mode={mode} active={tab === 'sol'} editor={editor} onCopied={onCopied} lldCopy={lldCopy} />,
     subs: <Submissions key={problem.slug} problem={problem} mode={mode} submits={submits} active={tab === 'subs'} editor={editor} onCopied={onCopied} restore={restore} onLld={onLld} />,
     notes: <Notes slug={problem.slug} />,
   }

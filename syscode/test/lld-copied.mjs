@@ -1,4 +1,4 @@
-// Why this file: what a reader does after "Copy to canvas" in LLD: the drawing makes its files, the shown code is pasted into them, and Run must accept it.
+// Why this file: what "Copy LLD Solution" leaves on an empty problem must be accepted by Run, for every problem.
 // Only the built data is used. Shared by several test files, because Node runs files side by side.
 // Why: copy.js reads renovate's canvas by its short name, which only the site's bundler knows otherwise
 import './alias.mjs'
@@ -9,11 +9,12 @@ const judge = await import('../../frontend/src/judge2/lld/vendor/lld-judge.js')
 const { default: runtimeFiles } = await import('../../frontend/src/judge2/lld/vendor/lld-runtime.js')
 const { codeKinds, drawingNotes } = await import('../../frontend/src/judge2/lld/vendor/lld-page.js')
 const { addKinds } = await import('../../frontend/src/judge2/lld/kinds.js')
-const { ensureFiles, judgeInput, planFiles, addOwnFile, ownNameProblem, ownStem } = await import('../../frontend/src/judge2/lld/model.js')
-const { ownPath } = await import('../../frontend/src/judge2/lld/paths.js')
+const { ensureFiles, followDrawing, judgeInput, planFiles } = await import('../../frontend/src/judge2/lld/model.js')
 const { toDesign } = await import('../../frontend/src/judge2/hld/design.js')
 const { emptyFiles } = await import('../../frontend/src/problem/files.js')
 const { copyOf } = await import('../src/canvas/copy.js')
+const { changeFor, solutionFiles } = await import('../src/code/copySolution.js')
+const { withSubmitted } = await import('../src/code/files.js')
 const { catalog } = await import('../src/canvas/catalog.js')
 const { PROBLEMS } = await import('../src/data/problems.js')
 const { LLD } = await import('../src/data/lld.js')
@@ -26,28 +27,22 @@ const { loadPyodide } = await import('../node_modules/pyodide/pyodide.mjs')
 // as useLld.js does when it loads
 addKinds(codeKinds)
 
-// The judge's input of a reader who copied the drawing and pasted every shown file
-function pasted(data, endpoints, drawing, shown) {
+// The judge's input of a reader who pressed "Copy LLD Solution" on an empty problem and then opened the code screen
+function copied(data, endpoints, drawing, shown) {
   const doc = copyOf(drawing)
   const design = toDesign(doc, catalog, { endpoints })
   const outside = data.lld.outside_service?.file
-  let files = ensureFiles(emptyFiles(), doc, catalog.blockOf, design, data.problem, drawingNotes, outside)
-  const made = planFiles(doc, catalog.blockOf, files, outside)
-  const left = new Map(shown.map((file) => [file.name, file.code]))
-  for (const part of made.parts) {
-    assert.ok(left.has(part.name), `the drawing asks for ${part.name}, which is not shown`)
-    files = { ...files, files: { ...files.files, [part.path]: left.get(part.name) } }
-    left.delete(part.name)
-  }
-  // the rest are helpers, added under "Your files"
-  for (const [name, code] of left) {
-    assert.match(name, /\.py$/, `${name} has no part`)
-    const stem = ownStem(name)
-    assert.equal(ownNameProblem(stem, made, files), null)
-    files = addOwnFile(files, stem)
-    files.files[ownPath(stem)] = code
-  }
-  return judgeInput(planFiles(doc, catalog.blockOf, files, outside), design, files)
+  const wanted = solutionFiles(drawing, shown, data, endpoints)
+  const written = withSubmitted(emptyFiles(), changeFor(emptyFiles(), wanted))
+  // what the screen does on opening: files for parts that have none, then files nobody edited follow the drawing
+  const files = followDrawing(ensureFiles(written, doc, catalog.blockOf, design, data.problem, drawingNotes, outside), doc, catalog.blockOf, design, data.problem, drawingNotes, outside)
+  // Why: the code on screen after the pass must be the copied code, never the templates
+  for (const [path, text] of Object.entries(wanted.files)) assert.equal(files.files[path], text, path)
+  const plan = planFiles(doc, catalog.blockOf, files, outside)
+  // every shown file landed, and nothing is left over as unused
+  assert.deepEqual([...plan.parts.map((p) => p.name), ...plan.own.map((path) => path.split('/').at(-1))].sort(), shown.map((f) => f.name).sort())
+  assert.deepEqual([...plan.unused, ...plan.old], [])
+  return judgeInput(plan, design, files)
 }
 
 // `share` of `shares`: every problem falls in exactly one, taken in turn so that no file gets all the slow ones
@@ -56,9 +51,9 @@ export function copiedShare(share, shares) {
   let started
   const python = () => (started ??= loadPyodide({ env: { ...judge.PYODIDE_ENV }, stdout: () => {}, stderr: () => {} }).then((py) => judge.createBrowserRuntime(py, runtimeFiles)))
   for (const slug of PROBLEMS.map((p) => p.slug).filter((_, i) => i % shares === share)) {
-    test(`${slug}: the copied drawing with the shown code is Accepted`, async () => {
+    test(`${slug}: the copied solution code is Accepted`, async () => {
       const [{ default: data }, { default: solution }, { default: code }, { default: statement }] = await Promise.all([LLD[slug](), SOLUTIONS[slug](), SOLUTION_CODE[slug](), STATEMENTS[slug]()])
-      const { canvas, files } = pasted(data, statement.endpoints, solution.doc, code.files)
+      const { canvas, files } = copied(data, statement.endpoints, solution.doc, code.files)
       const result = await judge.runBrowser({ data, canvas, files, runtime: await python() })
       assert.equal(result.verdict, 'Accepted', JSON.stringify(result).slice(0, 2000))
     })
