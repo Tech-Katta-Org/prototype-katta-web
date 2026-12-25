@@ -28,7 +28,7 @@ rules:
   - A player who starts another game leaves the first game's list.
   - "Equal scores: the lower `player_id` first, compared as text."
   - Under 100 players, all are listed. No scores gives an empty list.
-  - A list, or a kept copy, is at most 5 seconds old.
+  - A top list is at most 5 seconds old.
   - "A lost score is fine: the player's next answer sends it again."
   - The design keeps working if any one part, a zone or the cache fails.
   - Scores are kept in a database, not only in a cache.

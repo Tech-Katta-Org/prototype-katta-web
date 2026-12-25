@@ -21,7 +21,7 @@ examples:
 # Why: what a name is, who has it and when it is free
 rules:
   - "`Maria.Lopez` and `maria.lopez` are the same name."
-  - A name has a to z, numbers, dots, low lines; answers use small letters.
+  - A name has a to z, numbers, dots and underscores; answers use small letters.
   - One person has one name.
   - Taking a new name gives up the old one in the same step.
   - A given up name stays closed for 30 days, for everyone.
