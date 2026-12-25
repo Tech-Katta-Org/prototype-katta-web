@@ -64,15 +64,19 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
   const pending = Boolean(recheck && answer && answer !== judged && answer.message === DESIGN_CHANGED && drawingHash(answer.drawing) !== failed.current)
   useEffect(() => {
     if (!pending) return
+    // Why: after leaving LLD and coming back, a newer check owns the screen; this one's late end must not undo its answer
+    let gone = false
     recheck().then((passed) => {
       if (passed) return setPasses((n) => n + 1)
+      if (passed === false) failed.current = drawingHash(answer.drawing)
+      if (gone) return
       setJudged(answer)
       if (passed === null) return
-      failed.current = drawingHash(answer.drawing)
       onHld()
       // Why: on a stacked page the result is below the drawing
       if (matchMedia(STACKED).matches) requestAnimationFrame(() => document.querySelector('.panel.results:not(.lld)')?.scrollIntoView({ block: 'start' }))
     })
+    return () => (gone = true)
   }, [answer])
   // Why null while judging: the screen says it is checking, not that the reader must do something
   const gate = pending ? null : afterCopy(answer, copy.told, answer?.drawing)
