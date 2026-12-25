@@ -1,0 +1,31 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design AWS CloudTrail: "Who deleted that server?" Every change is written down, never edited.
+  Auditors list changes by the thing touched, or by person and day.
+
+# Why in this order: write, then the cases that decide the design: an old change that arrives late and a repeated one
+examples:
+  - request: { method: POST, path: /changes, body: { change_key: k-1, who: ana, what: deleted, item_id: i-1, at: 100 } }
+    response: { status: 201, body: { change_id: ana-id } }
+  - given: "`ben`'s older change arrives late."
+    setup:
+      - request: { method: POST, path: /changes, body: { change_key: k-2, who: ben, what: made, item_id: i-1, at: 50 } }
+        response: { status: 201, body: { change_id: ben-id } }
+    later_seconds: 30
+    request: { method: GET, path: "/items/i-1/changes?after=start" }
+    response: { status: 200, body: { changes: [{ change_id: ben-id, who: ben, what: made }, { change_id: ana-id, who: ana, what: deleted }], next: end } }
+  - request: { method: POST, path: /changes, body: { change_key: k-1, who: ana, what: stopped, item_id: i-1, at: 100 } }
+    response: { status: 201, body: { change_id: ana-id } }
+    why: "Same `change_key`."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - An answered change is never lost or altered, even if a machine or zone is.
+  - 'A repeated `change_key` gets the first `change_id`, even if fields differ.'
+  - Lists are oldest first by `at`, not by arrival.
+  - A change is in both lists within 30 seconds of its answer.
+  - Day 0 is the first 86400 seconds; day 1 starts at second 86400.
+  - 'A page has 50 changes; the last, even a full one, has `next: end`.'
+  - 'No changes means an empty list and `next: end`.'

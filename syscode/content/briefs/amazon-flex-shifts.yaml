@@ -1,0 +1,37 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design Amazon Flex shifts, which delivery drivers pick themselves. Planners put shifts up, drivers take a place or
+  give it back, and anyone looks. Next week opens on Sunday at 18:00, and good shifts fill in seconds.
+
+# Why in this order: put up and take, then the two cases that decide the design: a full shift and an overlap
+examples:
+  - request: { method: POST, path: /shifts, body: { starts_at: 1000, ends_at: 2000, places: 2 } }
+    response: { status: 201, body: { shift_id: shift-id } }
+  - request: { method: POST, path: /shifts/shift-id/drivers, body: { driver_id: d-1 } }
+    response: { status: 201, body: { shift_id: shift-id, driver_id: d-1 } }
+  - given: "Driver `d-2` took the other place."
+    setup:
+      - request: { method: POST, path: /shifts/shift-id/drivers, body: { driver_id: d-2 } }
+        response: { status: 201, body: { shift_id: shift-id, driver_id: d-2 } }
+    request: { method: POST, path: /shifts/shift-id/drivers, body: { driver_id: d-3 } }
+    response: { status: 409, body: { error: full } }
+  - given: "Another shift, `late-id`, runs from 1500 to 2500."
+    setup:
+      - request: { method: POST, path: /shifts, body: { starts_at: 1500, ends_at: 2500, places: 1 } }
+        response: { status: 201, body: { shift_id: late-id } }
+    request: { method: POST, path: /shifts/late-id/drivers, body: { driver_id: d-1 } }
+    response: { status: 409, body: { error: overlaps } }
+    why: "`d-1` already works from 1000 to 2000."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - A shift never has more drivers than places.
+  - A driver never has two shifts that overlap.
+  - Two shifts overlap if each starts before the other ends.
+  - A shift that starts when another ends does not overlap it.
+  - A driver who has a place gets `201` again, without a second place.
+  - "Checks in order: `not_found`, place already held here, `overlaps`, `full`."
+  - A place given back is free at once, and its driver may take an overlapping shift.
+  - No answered shift or place is lost, even if a machine or zone is.

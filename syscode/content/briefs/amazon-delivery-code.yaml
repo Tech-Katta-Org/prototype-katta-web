@@ -1,0 +1,43 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the Amazon delivery code. The customer gets four digits on the phone and reads them to the driver at the door.
+  The right code closes the delivery. Nobody may try codes until one fits.
+
+# Why in this order: make, a wrong try and success, then the case that decides the design: too many wrong tries
+examples:
+  - request: { method: POST, path: /deliveries, body: { order_id: o-1 } }
+    response: { status: 201, body: { delivery_id: delivery-id, code: "4821" } }
+  - request: { method: POST, path: /deliveries/delivery-id/confirm, body: { code: "1111" } }
+    response: { status: 403, body: { error: wrong_code } }
+  - request: { method: POST, path: /deliveries/delivery-id/confirm, body: { code: "4821" } }
+    response: { status: 200, body: { delivered: true } }
+  - given: "Another delivery, `other-id` with code `7302`, got 5 wrong codes."
+    setup:
+      - request: { method: POST, path: /deliveries, body: { order_id: o-2 } }
+        response: { status: 201, body: { delivery_id: other-id, code: "7302" } }
+      - request: { method: POST, path: /deliveries/other-id/confirm, body: { code: "0000" } }
+        response: { status: 403, body: { error: wrong_code } }
+      - request: { method: POST, path: /deliveries/other-id/confirm, body: { code: "0000" } }
+        response: { status: 403, body: { error: wrong_code } }
+      - request: { method: POST, path: /deliveries/other-id/confirm, body: { code: "0000" } }
+        response: { status: 403, body: { error: wrong_code } }
+      - request: { method: POST, path: /deliveries/other-id/confirm, body: { code: "0000" } }
+        response: { status: 403, body: { error: wrong_code } }
+      - request: { method: POST, path: /deliveries/other-id/confirm, body: { code: "0000" } }
+        response: { status: 403, body: { error: wrong_code } }
+    request: { method: POST, path: /deliveries/other-id/confirm, body: { code: "7302" } }
+    response: { status: 423, body: { error: blocked } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - Every create call makes a new delivery, also for the same order.
+  - The code is four digits chosen at random.
+  - Each wrong code before success is one try.
+  - Tries 1 to 5 answer `403`; every request after the 5th answers `423`.
+  - Tries that come at the same moment all count.
+  - After success, the right code answers `200` again.
+  - After success, a wrong code answers `403` and is not counted.
+  - A delivery and its code are kept at least 7 days.
+  - No answered delivery or try is lost, even if a machine or zone is.
