@@ -21,6 +21,11 @@ const Profile = lazy(() => import('./pages/Profile.jsx').then((m) => ({ default:
 // Why lazy: the canvas brings the catalog of 188 parts, which the list, the plan and the lessons never use
 const Problem = lazy(() => import('./pages/Problem.jsx').then((m) => ({ default: m.Problem })))
 
+// Why the literal test and not CONTESTS: only this lets the build drop the chunks (as main.jsx does for the account)
+const contests = import.meta.env.VITE_CONTESTS === '1' && import.meta.env.VITE_API_URL
+const ContestList = contests ? lazy(() => import('./contest/ContestList.jsx').then((m) => ({ default: m.ContestList }))) : null
+const ContestPage = contests ? lazy(() => import('./contest/ContestPage.jsx').then((m) => ({ default: m.ContestPage }))) : null
+
 // one row per page of the router: what to draw and what the tab is called
 const PAGES = {
   problems: [Problems, 'Problems'],
@@ -29,6 +34,8 @@ const PAGES = {
   learn: [Learn],
   profile: [Profile, 'Profile'],
   notFound: [NotFound, 'Page not found'],
+  // the router names these two only with the flag
+  ...(contests && { contests: [ContestList, 'Contests'], contest: [ContestPage, 'Contest'] }),
 }
 
 // Why one quiet line: the visitor must know that a change was not kept

@@ -10,6 +10,8 @@ System design practice. Version 1 runs wholly in the browser. It can use `protot
 `VITE_API_URL`: the API's origin, `https://…` or `http://localhost:…`, no path (`src/backend/address.js` stops the build otherwise).
 Empty (default): no sign-in, no requests, no account code in the build (`src/main.jsx`).
 
+`VITE_CONTESTS=1` with `VITE_API_URL` adds the contest pages (`src/contest/`, the API's `/v1/contests`). Without both, the build has no tab, address or code for them.
+
 ## The seam
 Pages use only `src/backend/index.js`. It starts as `local.js` (browser storage). With an API, `src/account/start.js` asks
 `GET /v1/auth/me` once (`backend/choose.js`): signed in swaps to `backend/remote.js`, signed out stays local.
