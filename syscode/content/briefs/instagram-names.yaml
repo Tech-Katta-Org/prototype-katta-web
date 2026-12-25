@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: one owner for a name, and a waiting time after it is given up
+brief: >-
+  Design user names for a photo app: see whether a name is free, take it, give it up.
+
+# Why this order: take and give up, then the case that decides the design: nobody gets the name for 30 days
+examples:
+  - request: { method: PUT, path: /names/Maria.Lopez, body: { person_id: p-1 } }
+    response: { status: 201, body: { name: maria.lopez } }
+  - request: { method: DELETE, path: /names/maria.lopez, body: { person_id: p-1 } }
+    response: { status: 200, body: { free_from: 1769817602 } }
+  - request: { method: PUT, path: /names/maria.lopez, body: { person_id: p-2 } }
+    response: { status: 409, body: { error: taken } }
+    why: A given up name is closed for 30 days.
+  - later_days: 31
+    request: { method: PUT, path: /names/maria.lopez, body: { person_id: p-2 } }
+    response: { status: 201, body: { name: maria.lopez } }
+
+# Why: what a name is, who has it and when it is free
+rules:
+  - "`Maria.Lopez` and `maria.lopez` are the same name."
+  - A name has a to z, numbers, dots, low lines; answers use small letters.
+  - One person has one name.
+  - Taking a new name gives up the old one in the same step.
+  - A given up name stays closed for 30 days, for everyone.
+  - Taking the name you have gives `201` again and changes nothing.
+  - A refused request changes nothing.
+  - Only the person who has a name can give it up.
+  - "`available` is right as soon as a name was taken or given up."
+  - No taken or given up name is lost, even if a machine or zone is.

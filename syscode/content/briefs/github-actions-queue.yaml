@@ -28,6 +28,5 @@ rules:
   - A late `done` counts if the job was not handed out again.
   - "`done` sent again by the finishing take answers `200`."
   - A done job never returns.
-  - A repeated `job_key` in a pool adds nothing.
-  - It answers the old `job_id`, even if done.
+  - A repeated `job_key` in a pool adds nothing and answers the old `job_id`, even if done.
   - No job is lost, even if a machine or zone is.

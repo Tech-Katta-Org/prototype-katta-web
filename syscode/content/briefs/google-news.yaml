@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: many papers and repeated stories in, one ordered list of pages out
+brief: >-
+  Design a news service for thousands of newspapers.
+  Readers see the newest articles by topic, page by page.
+
+# Why this order: add, the same url again, then an older article that arrives late, and the page that shows the order
+examples:
+  - request: { method: POST, path: /articles, body: { source: daily, url: "https://daily.example/chip", title: New chip, topic: tech, published_at: 200 } }
+    response: { status: 201, body: { article_id: chip-id, new: true } }
+  - request: { method: POST, path: /articles, body: { source: daily, url: "https://daily.example/chip", title: Chip again, topic: tech, published_at: 300 } }
+    response: { status: 201, body: { article_id: chip-id, new: false } }
+  # Why `given` and `setup`: the order shows only with a second article; the page says it in one line
+  - given: "`Old phone`, published at 100, arrives late."
+    setup:
+      - request: { method: POST, path: /articles, body: { source: star, url: "https://star.example/phone", title: Old phone, topic: tech, published_at: 100 } }
+        response: { status: 201, body: { article_id: phone-id, new: true } }
+    request: { method: GET, path: "/news/all?after=start" }
+    response: { status: 200, body: { articles: [{ article_id: chip-id, title: New chip }, { article_id: phone-id, title: Old phone }], next: end } }
+
+# Why: order and paging decide the design; what an address and a topic may be is in the fold of errors
+rules:
+  - One url is one article.
+  - A known url answers its `article_id` with `new` false and changes nothing.
+  - Newest `published_at` comes first, also when an article arrives late.
+  - "Equal `published_at`: ordered by url, in ABC order."
+  - A page has 20 articles.
+  - The topic `all` has every article.
+  - The next page goes on after the last article of the page before, even if newer ones arrived.
+  - "`next` is `end` on the last page, even a full one."
+  - "A topic without articles answers an empty list and `next: end`."
+  - A new article shows within 60 seconds.
+  - No added article is lost, even if a machine or zone is.

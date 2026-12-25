@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: many phones fill one cart until the lock closes it
+brief: >-
+  Design a shared shopping cart for a family. One person opens the cart and shares its id.
+  Everyone adds products until the owner locks it.
+
+# Why this order: open, add and lock, then the case that decides the design: the same add sent again after the lock
+examples:
+  - request: { method: POST, path: /group-carts, body: { owner: ana } }
+    response: { status: 201, body: { cart_id: cart-id } }
+  - request: { method: POST, path: /group-carts/cart-id/items, body: { person: ben, product_id: milk, item_key: k-1 } }
+    response: { status: 201, body: { item_id: item-id } }
+  - request: { method: POST, path: /group-carts/cart-id/lock, body: { person: ana } }
+    response: { status: 200, body: { locked: true, item_count: 1 } }
+  - request: { method: POST, path: /group-carts/cart-id/items, body: { person: ben, product_id: milk, item_key: k-1 } }
+    response: { status: 201, body: { item_id: item-id } }
+    why: This `item_key` was added before the lock.
+
+# Why: repeats, the lock, order and how long a cart lives
+rules:
+  - Nothing is added after the lock.
+  - The `item_count` in the lock answer is final.
+  - The same `item_key` in the same cart adds one item only.
+  - Sending an `item_key` again gives the same `item_id`, also after the lock.
+  - The same `item_key` in another cart is another item.
+  - The owner may lock again and gets the same answer.
+  - An empty cart can be locked.
+  - The list has the items in the order they were added.
+  - A cart is kept for 30 days.
+  - No cart or item is lost, even if a machine or zone is.
