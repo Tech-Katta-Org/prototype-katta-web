@@ -1,0 +1,28 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a crashed app says nothing, so silence alone must turn the dot grey
+brief: >-
+  Design the green dot of Microsoft Teams. Each app reports every 20 seconds that its person is there, and asks which
+  people of a list are online. An app that crashes never says goodbye.
+
+# Why in this order: report and ask first, then the case that decides the design: the reports stop
+examples:
+  - request: { method: PUT, path: /people/ana/here }
+    response: { status: 200, body: { online: true } }
+  - request: { method: POST, path: /people/online, body: { ids: [ana, ben] } }
+    response: { status: 200, body: { people: [{ person_id: ana, online: true, last_seen: 1767225601 }, { person_id: ben, online: false }] } }
+    why: "`ben` never reported."
+  # Why 60 seconds: without a report for this long the dot is grey
+  - later_seconds: 60
+    request: { method: POST, path: /people/online, body: { ids: [ana] } }
+    response: { status: 200, body: { people: [{ person_id: ana, online: false, last_seen: 1767225601 }] } }
+
+# Why first when the dot is green, then what `last_seen` promises
+rules:
+  - A person is online if the last report arrived less than 60 seconds ago.
+  - Without a report for 60 seconds, the dot is grey.
+  - Several apps of one person count for the same dot.
+  - A report shows in the very next answer.
+  - A person who never reported is offline, not an error.
+  - "`last_seen` is never in the future and never goes back."

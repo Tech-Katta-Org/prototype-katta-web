@@ -1,0 +1,36 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the import is too long to wait for, and one bad row must not spoil it
+brief: >-
+  Design the import of a shop's product list, which can have 50,000 rows. The list is imported in the background.
+  The owner sees the progress and the bad rows, and buyers see the products.
+
+# Why in this order: the start and the progress first, then the case that decides the design: a list with one bad row
+examples:
+  - request: { method: POST, path: /imports, body: { import_key: k-1, rows: [{ product_id: p-1, name: cup, cents: 500 }, { product_id: p-2, name: mug, cents: -5 }] } }
+    response: { status: 202, body: { import_id: i1 } }
+  # Why 60 seconds: a list this short is finished by then
+  - later_seconds: 60
+    request: { method: GET, path: /imports/i1 }
+    response: { status: 200, body: { status: finished, done: 1, failed: 1, total: 2 } }
+  - request: { method: GET, path: /imports/i1/errors }
+    response: { status: 200, body: { errors: [{ row: 2, reason: invalid_cents }] } }
+  - request: { method: GET, path: /products/p-1 }
+    response: { status: 200, body: { name: cup, cents: 500 } }
+
+# Why first what a bad row is, then the progress, then which product counts, then crashes
+rules:
+  - Rows are numbered from 1.
+  - A row with `cents` below 0 is bad, with the reason `invalid_cents`.
+  - A bad row is not imported and does not stop the others.
+  - A used `import_key` gives the same `import_id` and imports nothing again.
+  - The status is `running` until every row is imported or failed, then `finished`.
+  - When an import is finished, `done` + `failed` = `total`.
+  - A list of up to 1,000 rows finishes within 60 seconds after it was accepted.
+  - A product shows as soon as its row is imported, which can be before the import finishes.
+  - A later import changes a product that is already there.
+  - In one list, the later row of a product counts.
+  - Of two imports that run at the same time, either may count.
+  - After a crash an import goes on. No product is there twice, no row counted twice.
+  - An accepted list is not lost, even if a machine or zone is.

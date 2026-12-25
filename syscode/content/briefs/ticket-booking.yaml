@@ -1,0 +1,31 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: everybody comes at 10 am and wants the same few shows, and a seat may be sold once
+brief: >-
+  Design ticket booking for the IPL final. Fans see the seat map and book seats. At 10 am sharp, crowds come,
+  and a few shows get almost all the traffic.
+
+# Why in this order: a booking, then a second fan for the same seat, then what the map shows
+examples:
+  - request: { method: POST, path: /shows/ipl-final/bookings, body: { seat_id: ipl-final-A12, fan_id: fan-1 } }
+    response: { status: 200, body: { booking_id: b-1, show_id: ipl-final, seat_id: ipl-final-A12, fan_id: fan-1 } }
+  - request: { method: POST, path: /shows/ipl-final/bookings, body: { seat_id: ipl-final-A12, fan_id: fan-2 } }
+    response: { status: 409, body: { error: seat_taken } }
+  # Why 2 seconds: the oldest a seat map may be
+  - later_seconds: 2
+    request: { method: GET, path: /shows/ipl-final/seats }
+    response: { status: 200, body: { show_id: ipl-final, booked: [ipl-final-A12] } }
+
+# Why first who gets a seat, then how old the map may be, then what may not be lost
+rules:
+  - A seat is never sold twice, even if the fan's map is old.
+  - The map is only a guide. The booking decides.
+  - Asking again for your own seat gives the same booking.
+  - A fan may book several seats, one booking each.
+  - Any `seat_id` of any show is free until booked.
+  - Bookings never end, and there is no cancel.
+  - A booking id opens its booking.
+  - The seat map may be at most 2 seconds old.
+  - A confirmed booking survives losing a machine or zone, or emptying a cache.
+  - The design keeps working when any one part or a whole zone is lost.
