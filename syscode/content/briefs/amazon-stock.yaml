@@ -23,7 +23,7 @@ rules:
   - A set count replaces the number left; it is not added.
   - Sales never exceed the stock, also when orders come together.
   - 'One `order_id` takes a product once: a repeat gets the first `201` again.'
-  - That holds also when nothing is left or the stock was reset.
+  - Repeats answer so even when nothing is left or the stock was reset.
   - A refused order is not remembered; it may retry.
   - The number `GET` shows may be 5 seconds old.
   - A sale decides on the newest number.

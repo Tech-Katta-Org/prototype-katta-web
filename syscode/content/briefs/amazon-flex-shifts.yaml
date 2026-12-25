@@ -33,6 +33,5 @@ rules:
   - A shift that starts when another ends does not overlap it.
   - A driver who has a place gets `201` again, without a second place.
   - "Checks in order: `not_found`, place already held here, `overlaps`, `full`."
-  - A place given back can be taken again at once.
-  - Its driver may then take an overlapping shift.
+  - A place given back is free at once, and its driver may take an overlapping shift.
   - No answered shift or place is lost, even if a machine or zone is.

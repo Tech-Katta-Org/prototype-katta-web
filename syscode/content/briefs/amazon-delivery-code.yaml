@@ -35,7 +35,7 @@ rules:
   - Every create call makes a new delivery, also for the same order.
   - The code is four digits chosen at random.
   - Each wrong code before success is one try.
-  - The first 5 answer `403`; every request after the 5th answers `423`.
+  - Tries 1 to 5 answer `403`; every request after the 5th answers `423`.
   - Tries that come at the same moment all count.
   - After success, the right code answers `200` again.
   - After success, a wrong code answers `403` and is not counted.
