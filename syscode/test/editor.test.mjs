@@ -44,15 +44,17 @@ test('an untouched problem starts with one client per caller and writes nothing'
   assert.deepEqual([saves.length, due(), editor.getState().status], [0, null, 'saved'])
 })
 
-test('edits are saved once, 600 ms after the last, with the version', async () => {
+// Why at once for a new part and later for a move: parts are what closing a tab must not lose, and a drag is a stream of edits
+test('new parts are saved at once, a move 600 ms after the last, with the version', async () => {
   const { editor, saves, run, due } = setup()
   add(editor)
   add(editor)
   assert.equal(editor.getState().status, 'unsaved')
-  assert.equal(due().ms, SAVE_AFTER_MS)
+  assert.equal(due().ms, 0)
   await run()
   assert.deepEqual([saves.length, saves[0].version, saves[0].canvas.nodes.length, editor.getState().status], [1, 0, 3, 'saved'])
-  add(editor)
+  moveTo(editor, 'n1', 9, 9, 'drag:1')
+  assert.equal(due().ms, SAVE_AFTER_MS)
   await run()
   assert.equal(saves[1].version, 1)
 })
@@ -297,16 +299,15 @@ test('a full zone grows away from the parts beside it', () => {
   assert.ok(zonesOf(editor)[0].pos.every(Number.isInteger))
 })
 
-// Why: an arrow drawn for the reader is said, and Undo there keeps the part
-test('a part wired by itself says so, and one undo takes back only the arrow', () => {
+// Why: no arrow is drawn for the reader, and the line about the new part offers to take it back
+test('a new part says it is not connected, and one undo takes it back', () => {
   const { editor } = setup()
-  const server = addAt(editor, 'server', { pos: [20, 0] })
-  assert.equal(editor.getState().drew, '')
+  addAt(editor, 'server', { pos: [20, 0] })
   const db = addAt(editor, 'sql-database', { pos: [30, 0] })
-  assert.equal(editor.getState().drew, 'Connected App server to SQL database.')
-  assert.deepEqual(editor.getState().doc.edges, [{ from: server, to: db }])
+  assert.match(editor.getState().drew, /Nothing is connected/)
+  assert.deepEqual(editor.getState().doc.edges, [])
   editor.undo()
-  assert.deepEqual([editor.getState().doc.edges, editor.getState().drew, Boolean(partOf(editor, db))], [[], '', true])
+  assert.deepEqual([editor.getState().drew, Boolean(partOf(editor, db))], ['', false])
 })
 
 // Why: the problem's part limit holds for every press, and never locks a drawing already over it

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { capFor, limitsFor, sizeCapFor } from '@renovate/problem/caps.js'
 import { CODE_BLOCKS, SIZE_PROPS, defaultServes } from '@renovate/judge2/hld/design.js'
 import { unitLine } from '@renovate/judge2/hld/unitText.js'
+import { WORKER_MAX } from '../problem/statement.js'
 import { Icon } from '../shell/icons.jsx'
 import { duplicate, remove, reverse, setCaller, setServes, setService, setSize } from './actions.js'
 import { catalog } from './catalog.js'
@@ -29,8 +30,9 @@ function Stepper({ label, value, min, max, step = 1, onChange }) {
         <button type="button" aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, Math.min(max, value - step)))}>
           −
         </button>
-        {/* Why not type=number: the wheel would change the size while the card is scrolled */}
-        <input inputMode="numeric" aria-label={label} value={typed ?? value} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
+        {/* Why not type=number: the wheel would change the size while the card is scrolled. Why a title and a boxed look: solvers pressed + 200 times,
+            not seeing that the number can be typed */}
+        <input inputMode="numeric" title={`Type a number from ${min.toLocaleString('en-US')} to ${max.toLocaleString('en-US')}`} aria-label={label} value={typed ?? value} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
         <button type="button" aria-label={`More: ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>
           +
         </button>
@@ -48,8 +50,11 @@ export function sizeFields(node, caps) {
     if (!def) return []
     const own = limitsFor(def, null)
     const cap = sizeCapFor(judge, block, prop) ?? capFor(judge, prop)
-    const max = cap !== null && cap < own.max ? Math.max(own.min, cap) : own.max
-    return [{ def, label: sizeName(prop, size), value: node.props?.[prop] ?? def.default, min: own.min, max, hint: max < own.max ? `This problem allows at most ${cap}` : '' }]
+    const capped = cap !== null && cap < own.max ? Math.max(own.min, cap) : own.max
+    // Why lower for a worker: the code judge takes no more (statement.js WORKER_MAX)
+    const max = block === 'worker' && prop === 'instances' ? Math.min(capped, WORKER_MAX) : capped
+    const hint = max < capped ? `A background worker has at most ${max.toLocaleString('en-US')} copies` : max < own.max ? `This problem allows at most ${cap}` : ''
+    return [{ def, label: sizeName(prop, size), value: node.props?.[prop] ?? def.default, min: own.min, max, hint }]
   })
 }
 

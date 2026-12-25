@@ -44,19 +44,19 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   // `marks` are the parts a result points at, by id; `shown` counts the presses of "Show on canvas", so the views know when to move
   // `spread` counts the adds that may land out of sight (a zone, a second copy), so the canvas knows when to look
   // `copies` counts the copied solutions, so the canvas knows when to fit; `copied` is true until the next edit, for its line with Undo
-  // `drew` says which arrows were drawn by themselves, until the next edit, for its line with Undo
+  // `drew` is the line about the last part added, until the next edit, for its line with Undo
   let state = { spread: 0, drew: '', copies: 0, copied: false, what: 'solution', doc: opened(workspace.doc, callers, catalog), marks: {}, shown: 0, selected: null, connecting: null, note: '', status: dirty ? 'unsaved' : 'saved', canUndo: false, canRedo: false }
 
   // Why a new object per change: React compares snapshots by identity
   function emit(patch = {}) {
     const status = theirs ? 'conflict' : saving ? 'saving' : dirty ? 'unsaved' : 'saved'
-    state = { ...state, ...patch, status, canUndo: history.past.length > 0, canRedo: history.future.length > 0 }
+    state = { ...state, ...patch, status, failed: Boolean(failure), canUndo: history.past.length > 0, canRedo: history.future.length > 0 }
     listeners.forEach((listener) => listener())
   }
 
-  const schedule = () => {
+  const schedule = (after = SAVE_AFTER_MS) => {
     timers.clearTimeout(timer)
-    timer = timers.setTimeout(flush, SAVE_AFTER_MS)
+    timer = timers.setTimeout(flush, after)
   }
 
   // Why one save at a time: each needs the version the one before it answered with
@@ -112,12 +112,15 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
 
   // Why: every change to the drawing passes here, so undo and saving cannot miss one
   function changed(doc, selected = state.selected) {
+    // Why at once for a part or an arrow more or fewer: a drawing is built by adding them one after another, and each press put the save off again,
+    // so closing the tab then could lose them all. Moves and numbers, which come in streams, still wait
+    const built = doc.nodes.length !== state.doc.nodes.length || doc.edges.length !== state.doc.edges.length
     dirty = true
     // Why the arrow too: ids are used again, so one started from a deleted part would start from the next part added
     const from = state.connecting?.from
     const connecting = from && !doc.nodes.some((n) => n.id === from) ? null : state.connecting
     emit({ doc, selected: exists(doc, selected) ? selected : null, connecting, note: '', copied: false, drew: '' })
-    schedule()
+    schedule(built ? 0 : SAVE_AFTER_MS)
   }
 
   // `edit` is one of doc.js's operations: it answers { doc, error? } and keeps the identity of what it did not touch
@@ -150,19 +153,23 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   }
 
   // Why in the store: 2D, 3D and the keyboard share one half-made arrow
-  const startConnect = (from = null) => {
+  // `keep` (the Connect button and the C key): the mode stays for the next line until Escape or Connect again, so a design is wired in one go
+  const startConnect = (from = null, keep = false) => {
     merging = null
-    emit({ connecting: { from }, note: '' })
+    emit({ connecting: { from, ...(keep && { keep }) }, note: '' })
   }
   const stopConnect = () => state.connecting && emit({ connecting: null })
   function connectPress(id) {
     if (!state.connecting) return
     const next = press({ from: state.connecting.from }, id)
-    if (!next.connect) return emit({ connecting: next.state.from === idle().from ? null : next.state })
+    const { keep } = state.connecting
+    const again = keep ? { from: null, keep } : null
+    if (!next.connect) return emit({ connecting: next.state.from === idle().from ? again : { ...next.state, ...(keep && { keep }) } })
     const [from, to] = next.connect
-    emit({ connecting: null })
+    emit({ connecting: again })
     merging = null
-    if (!commit((doc) => connect(doc, from, to)).error) select(partRef(to))
+    // Why nothing is selected while the mode stays: the settings card would cover the parts the next line goes to
+    if (!commit((doc) => connect(doc, from, to)).error && !keep) select(partRef(to))
   }
 
   // Why through commit: a copy is then one undo step and is saved like any other edit
