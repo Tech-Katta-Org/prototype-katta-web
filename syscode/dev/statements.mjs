@@ -53,6 +53,19 @@ export function checkPatterns(slug, { endpoints }) {
   }
 }
 
+// What a design must hold beyond its peak, from the judge's generic tests with this problem's own settings and skips.
+// Why read and not typed: a problem may retune a number in its hld.yaml, and the page must say what its judge asks
+export function holdsOf(generic, hld) {
+  const own = hld?.generic ?? {}
+  const of = (id) => {
+    const row = generic.tests.find((t) => t.id === id)
+    // Why a build error: a renamed test would otherwise drop its line from every page without a word
+    if (!row) throw new Error(`hld/tests/generic.yaml has no ${id}`)
+    return own[id]?.skip ? null : { ...row.params, ...own[id]?.settings }
+  }
+  return { headroom: of('H-G09')?.min_multiplier ?? null, rush: of('H-G08')?.multiplier ?? null, part: Boolean(of('H-G12')), zone: Boolean(of('H-G13')) }
+}
+
 // Why all or nothing: a problem without a statement must stop the build, not ship as an empty page
 export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index = `${out}.js` }) {
   const { judgedTargets, parseYaml, runHld, unitRates, describeProblem } = await judgeOf(apiDir)
@@ -61,12 +74,14 @@ export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index =
   const missing = slugs.filter((slug) => Object.values(PUBLIC).some((file) => !existsSync(join(folder(slug), file))))
   if (missing.length) throw new Error(`No description for: ${missing.join(', ')}`)
   mkdirSync(out, { recursive: true })
+  const generic = parseYaml(readFileSync(join(apiDir, 'backend/judge2/hld/tests/generic.yaml'), 'utf8'), 'generic.yaml')
   for (const slug of slugs) {
     const files = Object.fromEntries(Object.entries(PUBLIC).map(([key, file]) => [key, readFileSync(join(folder(slug), file), 'utf8')]))
     const description = { ...describeProblem(parseYaml(files.problemYaml, `${slug}/problem.yaml`)), judged: await judgedTargets(files), unitRates: rates }
     // Why added here: renovate's describer leaves the drain limit out, though the judge tests it
     const drain = parseYaml(files.problemYaml, `${slug}/problem.yaml`).targets?.queue_drain_within_s
     if (drain) description.targets.queueDrainWithinS = drain
+    description.holds = holdsOf(generic, parseYaml(files.hldYaml, `${slug}/hld.yaml`))
     checkPatterns(slug, description)
     // Why here: a wrong example stops the build, and the page gets its words with the statement it already loads
     description.sheet = briefOf({ apiDir, slug, problemYaml: files.problemYaml, parseYaml })

@@ -1,6 +1,6 @@
 // Why pure: the short page's lines are made from the description's own values, so no number or field is typed twice, and Node tests them
 
-import { drainLine } from './statement.js'
+import { drainLine, holdLines } from './statement.js'
 
 // Why spaces and one line: an example is read, not copied, and must take as little height as it can
 export function oneLine(value) {
@@ -36,7 +36,7 @@ const span = (days) => (days % 365 === 0 ? `${days / 365} years` : `${short(days
 export const returned = (endpoint) => endpoint.response.rows.map((row) => row.name).filter((name) => !/[.[]/.test(name))
 
 // Why numbers only and the busiest first: a design is sized from these lines
-export function numberLines({ endpoints, traffic, data, skew, targets }) {
+export function numberLines({ endpoints, traffic, data, skew, targets, holds }) {
   const busiest = [...endpoints].sort((a, b) => parseFloat(b.share) - parseFloat(a.share))
   const entities = data.entities
   const label = labels(endpoints)
@@ -49,6 +49,7 @@ export function numberLines({ endpoints, traffic, data, skew, targets }) {
   // Why "something" and not "a machine or zone": the judge breaks other parts too
   if (targets) lines.push(`While something is broken: at most ${targets.maxErrorPercent} errors; back to normal in ${short(targets.recoverWithinS)} s`)
   if (targets?.queueDrainWithinS) lines.push(drainLine(targets.queueDrainWithinS))
+  lines.push(...holdLines(holds))
   return lines
 }
 

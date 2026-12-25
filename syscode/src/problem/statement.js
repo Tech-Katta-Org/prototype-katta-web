@@ -11,6 +11,18 @@ export const count = (n) => Number(n).toLocaleString('en-US')
 export const RUSH = { times: 3, seconds: 10 }
 export const drainLine = (seconds) => `After a ${RUSH.seconds} s rush at ${RUSH.times} × the peak, waiting work is done within ${count(seconds)} s`
 
+// Why "room to grow" and "rush hour", as LLD's list says them: one asks only that nothing fills up, the other also for the time targets,
+// and two unnamed multiples of the peak read as a contradiction
+export function holdLines(holds) {
+  if (!holds) return []
+  const lost = [holds.part && 'one copy of any part (the whole part if it has one)', holds.zone && 'any one zone'].filter(Boolean)
+  return [
+    holds.headroom && `Room to grow: nothing may fill up below ${holds.headroom} × the peak.`,
+    holds.rush && `Rush hour, a separate check: at ${holds.rush} × the peak nothing may be over 100 % busy and time targets still hold.`,
+    lost.length > 0 && `The design must survive losing ${lost.join(', and losing ')}.`,
+  ].filter(Boolean)
+}
+
 // Why words: a reader must not decode a regular expression. The limits come from renovate's file, which its site shows too, so they are changed here only.
 // `said`: a description with these words has told it already
 export const PATTERNS = {
@@ -39,7 +51,7 @@ export function quickCheck(endpoints) {
 }
 
 // Why sentences: the reader needs the limits a design is judged on, in words
-export function constraints({ rules, traffic, data, skew, targets, caps }) {
+export function constraints({ rules, traffic, data, skew, targets, caps, holds }) {
   const out = [...rules]
   if (traffic.peakRps) out.push(`At the peak there are ${count(traffic.peakRps)} requests a second.`)
   if (traffic.note) out.push(traffic.note)
@@ -54,6 +66,7 @@ export function constraints({ rules, traffic, data, skew, targets, caps }) {
   if (skew?.note) out.push(skew.note)
   if (targets) out.push(`While something is broken, at most ${targets.maxErrorPercent} of requests may fail, and the system must recover within ${count(targets.recoverWithinS)} seconds.`)
   if (targets?.queueDrainWithinS) out.push(`${drainLine(targets.queueDrainWithinS)}.`)
+  out.push(...holdLines(holds))
   if (caps) out.push(`One part may have at most ${count(caps.copies)} copies, ${count(caps.replicas)} read replicas, ${count(caps.nodes)} nodes and ${count(caps.shards)} shards. A design may have at most ${count(caps.parts)} parts.`)
   return out
 }
