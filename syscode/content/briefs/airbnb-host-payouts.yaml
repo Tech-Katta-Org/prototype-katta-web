@@ -25,9 +25,8 @@ examples:
 # Why: every rule of problem.yaml, once
 rules:
   - An `entry_key` counts once for one host and day.
-  - A sender repeats an entry with the same day.
-  - A counted entry sent again answers `201`, also after the close.
-  - After the close, no entry joins that day.
+  - A repeat of a counted entry has the same `day` and answers `201`, even after the close.
+  - After the close, a new entry answers `409 day_closed` and is not counted.
   - 'One payout per host and day: the sum of its entries.'
   - A payout is ready at most 60 seconds after the close; until then `404`.
   - A payout, once shown, never changes.

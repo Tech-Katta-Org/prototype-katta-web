@@ -26,9 +26,9 @@ examples:
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
   - 'One review per guest and home: a new one replaces it, also in the average.'
-  - A replaced review counts as written at the change, so it is newest.
+  - Every accepted `PUT` makes that review the newest, even with unchanged words.
   - The average is rounded down to a tenth.
-  - A home without reviews has average 0, count 0, an empty list.
+  - A home without reviews has `average_tenths` 0, `count` 0 and an empty list.
   - Lists are newest first, 20 on a page.
   - 'The last page, even a full one, has `next: end`.'
   - A change shows within 10 seconds.

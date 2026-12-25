@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildData, findApi } from '../dev/data.mjs'
 import { buildStatements } from '../dev/statements.mjs'
-import { numberLines } from '../src/problem/sheet.js'
+import { noteLines, numberLines } from '../src/problem/sheet.js'
 import { RUSH, constraints, drainLine, quickCheck } from '../src/problem/statement.js'
 
 // one build of all statements into a temporary folder, shared by the checks below
@@ -66,6 +66,10 @@ test('no statement holds the former product name', () => {
 test('constraints read as sentences for all 69 and the quick check has a clear answer', () => {
   for (const slug of slugs) {
     const description = JSON.parse(text(slug))
+    const notes = noteLines(description)
+    assert.equal(new Set(notes.map((line) => line.slice(line.indexOf(': ') + 2))).size, notes.length, slug)
+    for (const line of notes) assert.match(line, /^(At the peak|Popular data|One [a-z ]+): ./, slug)
+    for (const line of [...numberLines(description), ...notes]) assert.doesNotMatch(line, /\bK B\b|daies/, slug)
     const lines = constraints(description)
     assert.ok(lines.length > 3, slug)
     for (const line of lines) assert.doesNotMatch(line, /undefined|NaN|null|\[object/, slug)

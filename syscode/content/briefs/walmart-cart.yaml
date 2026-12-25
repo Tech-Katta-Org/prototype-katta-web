@@ -26,7 +26,7 @@ rules:
   - Setting a count replaces the product's old count.
   - A cart holds at most 30 different products.
   - Only products in the cart now count towards the 30.
-  - Two devices changing different products at once are both kept.
+  - When two devices change different products at once, both changes are kept.
   - Taking out a missing product gives the same answer.
   - A customer who never added anything has an empty cart.
   - The cart shows every change already answered.

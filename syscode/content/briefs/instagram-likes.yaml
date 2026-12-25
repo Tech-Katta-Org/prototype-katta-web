@@ -24,6 +24,6 @@ rules:
   - One person is one like.
   - Taking back a like that is not there changes nothing and gives the same answer.
   - "`liked_by_viewer` shows a like or a taking back as soon as it was answered."
-  - "`count` may be up to 10 seconds old, and is exact after that."
+  - "`count` shows a like or a taking back at most 10 seconds after it was answered."
   - A photo nobody has liked gives `count` 0 and `liked_by_viewer` false.
   - No like is lost, even if a machine or zone is.

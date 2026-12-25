@@ -14,7 +14,7 @@ examples:
     response: { status: 201, body: { number: 1 } }
     why: "`o-1` already has an invoice, so no number is used."
   # Why `given` and `setup`: a refused request must leave no gap; the page tells it in one line
-  - given: "`o-2` with 0 cents is refused."
+  - given: "Before this, `o-2` with 0 cents was refused."
     setup:
       - request: { method: POST, path: /shops/s-1/invoices, body: { order_id: o-2, cents: 0 } }
         response: { status: 400, body: { error: invalid_amount } }

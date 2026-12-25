@@ -21,10 +21,9 @@ examples:
 # Why: what a viewer may rely on while asking again and again; the text limit is in the fold of errors
 rules:
   - The same `comment_key` in the same show answers the same `comment_id` and adds nothing.
-  - "`after` is `start`, then the `next` you got. `start` begins at the first comment."
+  - "`after` is `start`, for the first comment, or a `next` you got, however old."
   - Comments come oldest first, at most 20 an answer.
   - A viewer who keeps asking sees every comment once, in the same order as others.
   - A comment shows within 3 seconds.
-  - With nothing new, the list is empty and `next` asks from the same point.
-  - "`next` works at any later time, so it is never `end`."
+  - "`next` is never `end`. With nothing new, the list is empty and `next` asks from the same point."
   - No comment is lost, even if a machine or zone is.

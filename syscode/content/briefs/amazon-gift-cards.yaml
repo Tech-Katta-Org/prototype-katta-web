@@ -24,8 +24,8 @@ rules:
   - Nobody can work out a code from other codes.
   - A card never goes below zero.
   - The money left is the start minus all spending.
-  - An order spends once on a card.
-  - A repeat, even with another amount or an empty card, answers `201` with the first `left`.
+  - An order spends once per card; it may use another card too.
+  - A repeat answers `201` with the first answer's `left`, even with another amount or an empty card.
   - A refused order takes nothing and may retry.
   - A look shows every spending already answered.
   - Nothing answered is lost, even if a machine or zone is.

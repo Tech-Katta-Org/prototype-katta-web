@@ -21,11 +21,11 @@ examples:
 # Why first how a match is made, then what a later swipe does, then who sees what
 rules:
   - A match needs a yes from both.
-  - "The swipe that gives the second yes answers `match: true`, the other `false`."
-  - "Exactly one swipe answers `match: true`, also when both come in the same moment."
+  - "Of the two yeses, only the second answers `match: true`, also when both come at once."
   - Until there is a match, a person's last swipe on the other counts.
   - A match stays. A later swipe between the two changes nothing.
-  - "After a match, only the person whose yes made it gets `match: true` again."
+  - "Later swipes by the person whose yes made the match answer `match: true`."
+  - "Later swipes by the other person answer `match: false`."
   - A yes is never shown to the other person before the match.
   - A match shows as soon as the swipe that made it was answered.
   - A person nobody has heard of has an empty list.

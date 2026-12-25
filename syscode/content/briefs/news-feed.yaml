@@ -26,11 +26,10 @@ examples:
 
 # Why: what a feed shows first, then how fresh it is, then what may never be lost
 rules:
-  - A post sent after an answered one comes before it.
+  - A post sent after another was answered comes before it in the feed.
   - Every post gets its own `id`, even with the same text.
   - A `text` comes back exactly as sent.
   - A user with no posts has an empty feed.
   - An accepted post shows within 30 seconds.
   - No accepted post is lost with a machine, zone or cache.
-  - A feed only in a cache is not kept.
   - The design keeps working when any one part fails.

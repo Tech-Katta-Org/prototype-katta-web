@@ -26,10 +26,10 @@ rules:
   - One `idempotency_key` makes one order, even when two requests arrive together.
   - The same key with the same customer and restaurant answers the same order.
   - A refused request does not use up its key.
-  - A change shows at once in the status and the history, never an old kept copy.
+  - A change shows at once in the status and the history.
   - Every change after placing is told with one push notification, once.
   - A message delivered twice must not send two notifications.
   - A placed order and an accepted change are never lost, even if a whole zone is.
-  - A status still shows, and a change is accepted, when a kept copy does not answer.
+  - A status still shows, and a change is accepted, when a cache does not answer.
   - The design keeps working when the customer briefly loses connection.
   - The design keeps working when any one part fails or a whole zone is lost.

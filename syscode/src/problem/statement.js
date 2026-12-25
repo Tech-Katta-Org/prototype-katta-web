@@ -30,11 +30,21 @@ export const PATTERNS = {
   '^https?://[^/\\s]+': { words: 'starts with http:// or https:// and a host', said: 'http:// or https://' },
 }
 
+// Why separators: "1000000" is miscounted at a glance
+const grouped = (limit) => limit.replace(/\d{4,}/g, (n) => count(n))
+
+// Why whole words, without case and commas: "0 to 10,000" says "0 to 10000", but "110 to 300" does not say "10 to 30"
+const plain = (text) => text.toLowerCase().replaceAll(',', '')
+const says = (description, limit) =>
+  new RegExp(`(?<![\\w.-])${plain(limit).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-]|\\.\\d)`).test(plain(description))
+
 // One field's note: its description, then its limits as a sentence of their own
 export function fieldNote({ description, limits }) {
   const words = limits.flatMap((limit) => {
-    const known = limit.startsWith('pattern ') && PATTERNS[limit.slice('pattern '.length)]
-    if (!known) return [limit]
+    const pattern = limit.startsWith('pattern ')
+    const known = pattern && PATTERNS[limit.slice('pattern '.length)]
+    // Why a pattern is never changed: its digits are part of the expression, not an amount
+    if (!known) return pattern ? [limit] : says(description, limit) ? [] : [grouped(limit)]
     return known.said && description.includes(known.said) ? [] : [known.words]
   })
   const sentence = words.join(', ')
