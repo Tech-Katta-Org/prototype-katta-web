@@ -1,8 +1,10 @@
 // Why this file: what the result screen reads out of a result, kept pure so it is tested in Node
+import { account } from '../account.js'
 import { PATH } from '../plan/plan.js'
 
 // Why in one place: HLD's Verdict and LLD's results must say the same, and never claim hidden tests that did not run
-export const passedText = (hiddenTests) => (hiddenTests ? 'Passed all tests.' : 'Passed all visible tests. Hidden tests come with sign-in.')
+// Why `signIn`: with accounts switched off nobody can sign in, so the hint would lead nowhere
+export const passedText = (hiddenTests, signIn = Boolean(account)) => (hiddenTests ? 'Passed all tests.' : `Passed all visible tests.${signIn ? ' Hidden tests come with sign-in.' : ''}`)
 
 // Why said at all: a zone loss that passes on a drawing without zones looks like a free pass. The judge counts such a part as spread over all zones
 // Why by title too: each problem has its own row such as "A created link survives the loss of a zone", and a result carries no kind to tell it by
