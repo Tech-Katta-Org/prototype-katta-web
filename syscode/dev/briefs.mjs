@@ -8,7 +8,7 @@ export const BRIEFS = fileURLToPath(new URL('../content/briefs', import.meta.url
 // Why four: the page shows one small story, not a test suite (S24)
 const MOST_EXAMPLES = 4
 // Why closed lists: a mistyped key would silently drop a sentence or a time step
-const KEYS = { sheet: ['brief', 'examples', 'rules'], example: ['given', 'setup', 'later_days', 'later_seconds', 'request', 'response', 'why'] }
+const KEYS = { sheet: ['brief', 'examples', 'rules'], example: ['given', 'setup', 'later_days', 'later_seconds', 'clock', 'request', 'response', 'why'] }
 
 const said = (text) => typeof text === 'string' && text.trim() !== ''
 const onlyKeys = (what, object, keys, bad) => {
@@ -53,8 +53,18 @@ function unknownFields(shape, value, at, bad) {
   }
 }
 
+// Why: `clock` names a time the service makes and how many seconds after the request it lies; the example test holds it to the judge's clock.
+// A field the response does not have, or one that is no number, would never be checked
+function checkClock({ clock, response }, at, bad) {
+  for (const [name, seconds] of Object.entries(clock ?? {})) {
+    if (!name.endsWith('_at') || typeof response?.body?.[name] !== 'number') bad(`${at}: "clock" names "${name}", which is no time of this response given as a number`)
+    else if (!Number.isFinite(seconds)) bad(`${at}: "clock" of "${name}" is not a number of seconds`)
+  }
+}
+
 function checkStep(spec, step, at, shapeProblems, bad) {
   const { request, response } = step
+  checkClock(step, at, bad)
   const endpoint = request && endpointOf(spec, request)
   if (!endpoint) return bad(`${at}: no endpoint ${request?.method} ${request?.path}`)
   const status = response?.status
