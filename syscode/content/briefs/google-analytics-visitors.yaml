@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: counting different people, not visits, is the whole problem
+brief: >-
+  Design the visitor count of a website. It takes each visit and tells how many different people visited a page,
+  on one day or over several days.
+
+# Why this order: one visit and its day first, then several days, where one person must count once
+examples:
+  - request: { method: POST, path: /visits, body: { person_id: ana, page: home, day: "2026-12-01" } }
+    response: { status: 202, body: { saved: true } }
+  - request: { method: GET, path: /pages/home/visitors/2026-12-01 }
+    response: { status: 200, body: { visitors: 1 } }
+    why: The count may be up to one minute old.
+  - given: "On `home`, `ben` also visits on 2026-12-01 and `ana` again on 2026-12-02."
+    setup:
+      - request: { method: POST, path: /visits, body: { person_id: ben, page: home, day: "2026-12-01" } }
+        response: { status: 202, body: { saved: true } }
+      - request: { method: POST, path: /visits, body: { person_id: ana, page: home, day: "2026-12-02" } }
+        response: { status: 202, body: { saved: true } }
+    request: { method: GET, path: /pages/home/visitors/2026-12-01/2026-12-02 }
+    response: { status: 200, body: { visitors: 2 } }
+    why: "`ana` counts once."
+
+# Why: how people are counted and how exact the number is; the date errors are in the fold
+rules:
+  - A person counts once for each page and day, and once in a range of days.
+  - A range includes both days and has at most 31 days.
+  - The number may be 2 % off and one minute old.
+  - A page or day without visits has 0 visitors.
+  - No accepted visit is lost, even if a machine or zone is.

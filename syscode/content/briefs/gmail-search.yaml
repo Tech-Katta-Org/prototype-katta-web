@@ -1,0 +1,33 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: mails change and are deleted while people search them
+brief: >-
+  Design mail search: it takes new, changed and deleted mails,
+  and finds a person's mails by words.
+
+# Why this order: save and find first, then a changed mail that the old word no longer finds
+examples:
+  - request: { method: PUT, path: /mails/m-1, body: { owner: ana, text: "A boat on Friday", sent_on: "2026-12-01" } }
+    response: { status: 200, body: { mail_id: m-1 } }
+  - request: { method: POST, path: /search, body: { owner: ana, words: [BOAT, friday], from: "2026-12-01", to: "2026-12-31" } }
+    response: { status: 200, body: { mail_ids: [m-1], next: end } }
+  # Why a set-up: the change itself shows nothing new; what matters is the search after it
+  - given: "`m-1` is saved again, now with the text `A car`."
+    setup:
+      - request: { method: PUT, path: /mails/m-1, body: { owner: ana, text: "A car", sent_on: "2026-12-01" } }
+        response: { status: 200, body: { mail_id: m-1 } }
+    request: { method: POST, path: /search, body: { owner: ana, words: [boat], from: "2026-12-01", to: "2026-12-31" } }
+    response: { status: 200, body: { mail_ids: [], next: end } }
+
+# Why: what matches, the order and how fresh a search is; the page size and `after` are in the fold of fields
+rules:
+  - A word is a run of letters and digits. Capitals do not count.
+  - A mail matches when its text has every asked word.
+  - Only the owner's mails from `from` to `to`, both included, are found.
+  - Latest `sent_on` first; same day, larger `mail_id` first.
+  - "The last page, even if full, has `next: end`."
+  - Saving a `mail_id` again replaces the mail, also after a delete.
+  - A new or changed text is found within 30 seconds.
+  - A deleted or replaced text is not found after 30 seconds.
+  - No saved mail is lost, even if a machine or zone is.

@@ -1,0 +1,30 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: viewers ask all the time and get only what is new, which decides the design
+brief: >-
+  Design the comments of a live video show. A viewer writes a comment.
+  Every viewer's app asks every two seconds for the comments that are new since its last question.
+
+# Why this order: write and read first, then a comment sent again, which adds nothing new
+examples:
+  - request: { method: POST, path: /shows/s-1/comments, body: { comment_key: k-41, person: ana, text: hi } }
+    response: { status: 201, body: { comment_id: first-id } }
+  - request: { method: GET, path: "/shows/s-1/comments?after=start" }
+    response: { status: 200, body: { comments: [{ comment_id: first-id, text: hi }], next: c1 } }
+  - request: { method: POST, path: /shows/s-1/comments, body: { comment_key: k-41, person: ana, text: hi } }
+    response: { status: 201, body: { comment_id: first-id } }
+    why: The same `comment_key` is the same comment.
+  - request: { method: GET, path: "/shows/s-1/comments?after=c1" }
+    response: { status: 200, body: { comments: [], next: c1 } }
+
+# Why: what a viewer may rely on while asking again and again; the text limit is in the fold of errors
+rules:
+  - The same `comment_key` in the same show answers the same `comment_id` and adds nothing.
+  - "`after` is `start`, then the `next` you got. `start` begins at the first comment."
+  - Comments come oldest first, at most 20 an answer.
+  - A viewer who keeps asking sees every comment once, in the same order as others.
+  - A comment shows within 3 seconds.
+  - With nothing new, the list is empty and `next` asks from the same point.
+  - "`next` works at any later time, so it is never `end`."
+  - No comment is lost, even if a machine or zone is.
