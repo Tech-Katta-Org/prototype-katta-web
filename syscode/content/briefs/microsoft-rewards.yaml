@@ -23,7 +23,7 @@ examples:
 # Why: when points live, how they are spent, repeats, then the read and the promises
 rules:
   - Points can be spent from their earning day to 365 days after.
-  - A day's balance is what is left now of the points usable on that day.
+  - A day's balance is what is left of points usable that day.
   - A spending takes that day's points, oldest first.
   - A `purchase_id` or `spend_key` counts once per customer.
   - A repeat answers the current balance of the first request's day.

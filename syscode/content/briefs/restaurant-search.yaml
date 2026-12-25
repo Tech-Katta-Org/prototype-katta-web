@@ -24,7 +24,7 @@ examples:
 # Why first what matches and in which order, then listing and opening, then how late and what may fail
 rules:
   - A match is open, delivers to `area` and has the dish.
-  - "One word finds whole words: `thai` finds `pad thai`, `th` does not."
+  - "One word matches a whole space-separated word: `thai` finds `pad thai`, `th` does not."
   - "Several words must be the whole dish: `green curry` misses `thai green curry`."
   - "Order: whole-dish match, soonest delivery, name, id."
   - A restaurant shows once.
@@ -34,4 +34,4 @@ rules:
   - Closing or opening twice is fine.
   - "Two mistakes in a listing: either error."
   - Every change is searchable within a minute.
-  - The design keeps working if any one part, kept copy or zone fails, and loses no accepted listing.
+  - The design keeps working if any one part or zone fails, and loses no accepted listing.

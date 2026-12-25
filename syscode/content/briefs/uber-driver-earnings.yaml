@@ -20,8 +20,7 @@ examples:
 
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
-  - A driver is paid once per trip.
-  - "A repeated `trip_id` answers `201` and adds nothing, even with another amount or day."
+  - "A repeated `trip_id` for one driver answers `201` and adds nothing, even with another amount or day."
   - A week is always the sum of its days.
   - Weeks run Monday to Sunday, numbered as in ISO 8601.
   - A day or week without trips has `cents` 0 and `trips` 0.

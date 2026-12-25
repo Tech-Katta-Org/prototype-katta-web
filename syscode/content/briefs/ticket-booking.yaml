@@ -20,7 +20,6 @@ examples:
 # Why first who gets a seat, then how old the map may be, then what may not be lost
 rules:
   - A seat is never sold twice, even if the fan's map is old.
-  - The map is only a guide. The booking decides.
   - Asking again for your own seat gives the same booking.
   - A fan may book several seats, one booking each.
   - Any `seat_id` of any show is free until booked.

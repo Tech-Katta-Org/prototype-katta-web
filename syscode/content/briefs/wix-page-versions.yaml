@@ -14,7 +14,7 @@ examples:
   - request: { method: PUT, path: /sites/s-1/draft, body: { blocks: [bye], based_on: 0 } }
     response: { status: 409, body: { error: draft_changed } }
     why: "A second editor started before version 1."
-  - given: "Draft `sale` was then saved and published as page 2."
+  - given: "Then a draft with the one block `sale` was saved and published as page 2."
     setup:
       - request: { method: PUT, path: /sites/s-1/draft, body: { blocks: [sale], based_on: 1 } }
         response: { status: 200, body: { draft_version: 2 } }
@@ -29,10 +29,9 @@ rules:
   - Two editors never overwrite each other without knowing it.
   - "Resending the current draft's save, same `based_on` and `blocks`, changes nothing and answers its version."
   - Draft and page versions count up from 1 for each site.
-  - Every publish makes a new page version and keeps the older ones.
+  - Every publish and restore makes a new page version and keeps the older ones.
   - Publishing and restoring leave the draft unchanged.
-  - A restore makes a new page version.
   - Customers see one whole version, never part of a new one.
   - A publish or restore shows within 60 seconds.
-  - "Over 100 blocks, or a block over 500 characters: `422`."
+  - "Over 100 blocks, a block over 500 characters, or `based_on` below 0: `422`."
   - No saved draft or page version is lost, even if a machine or zone is.

@@ -23,7 +23,7 @@ rules:
   - Tokens cannot be worked out from other tokens.
   - A link ends `hours` after it was made, or when revoked, if earlier.
   - A revoked link answers `410` at most 5 seconds after the revoke's answer.
-  - Ended and revoked links answer `410`, not `404`, until at least 30 days old.
+  - Ended and revoked links answer `410`, not `404`, for at least 30 days after they were made.
   - Revoking an ended or revoked link answers `200`.
   - Revoking one link leaves the trip's other links working.
   - No made link is lost, even if a machine or zone is.

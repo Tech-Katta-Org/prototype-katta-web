@@ -20,13 +20,14 @@ examples:
 # Why first the split, then the balance, then repeats and what must be seen
 rules:
   - The people in `shared_by` split a bill equally.
-  - Cents that do not divide go one each to the first people in `shared_by`.
+  - Leftover cents go one each to the first people in `shared_by`.
   - A name twice in `shared_by` counts once.
-  - A balance is what a person paid minus their parts, over all bills.
+  - A balance is all a person paid minus all their parts.
   - A group's balances add up to zero.
   - A person without bills has 0.
   - A `bill_key` counts once per group, also when sent twice at once.
   - A repeated `bill_key` gets the same `201` and `bill_id`.
   - Other groups may use the same `bill_key`.
-  - Balances show every bill already answered.
+  - "`bill_key`, `cents` or `shared_by` out of limits: `422`."
+  - Balances show every answered bill.
   - A group survives losing a machine or zone.

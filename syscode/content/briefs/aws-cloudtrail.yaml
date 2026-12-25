@@ -24,7 +24,7 @@ examples:
 rules:
   - An answered change is never lost or altered, even if a machine or zone is.
   - 'A repeated `change_key` gets the first `change_id` and changes nothing.'
-  - Lists are oldest first by `at`, not by arrival; equal `at` in any order.
+  - Lists are oldest first by `at`, not arrival; ties in any order.
   - A change is in both lists within 30 seconds of its answer.
   - Day 0 starts at second 0, day 1 at second 86400.
   - 'A page has 50 changes; the last, even a full one, has `next: end`.'
