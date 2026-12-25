@@ -26,8 +26,7 @@ examples:
 rules:
   - The largest `placed_at` comes first; at the same time, the larger `order_id` as text.
   - "`after` is `start`, then the `next` you got."
-  - The next page starts after the last order of the page before.
-  - A new order between two pages makes no order repeat or go missing.
+  - The next page starts after the last order of the page before, so none repeats or goes missing.
   - "The last page, even one with 50 orders, has `next: end`."
   - "A customer without orders gets an empty list and `next: end`."
   - A repeated `order_id` of this customer changes nothing, even with another time or seller.

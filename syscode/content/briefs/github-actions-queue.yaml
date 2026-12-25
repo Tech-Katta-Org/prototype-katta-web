@@ -20,11 +20,11 @@ examples:
   - request: { method: POST, path: /takes/take-1/done }
     response: { status: 409, body: { error: taken_over } }
 
-# Why: the order of the queue, who may finish a job and repeats; the hold limits are in the fold
+# Why: the order of the queue, who may finish a job and repeats; what a hold outside its limits gets is in the fold
 rules:
   - A take gets the oldest job neither done nor held.
-  - A take holds its job `hold_seconds`. Two runners never hold one job.
-  - A job not done in time goes back to the front.
+  - A take holds its job `hold_seconds`, 5 to 600. Two runners never hold one job.
+  - A job not done in time waits again; its age still counts from when it was added.
   - A late `done` counts if the job was not handed out again.
   - "`done` sent again by the finishing take answers `200`."
   - A done job never returns.
