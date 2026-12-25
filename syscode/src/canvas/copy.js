@@ -1,4 +1,4 @@
-// Why this file: the rules of "Copy to canvas", free of React so they are tested in Node
+// Why this file: the rules of "Copy HLD Solution", free of React so they are tested in Node
 import { fingerprint, toSaveable } from '@renovate/canvas/doc.js'
 import { catalog } from './catalog.js'
 

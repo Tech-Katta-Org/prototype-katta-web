@@ -1,4 +1,4 @@
-// Why: "Copy to canvas" replaces a drawing, so it must never lose work, share the solution or hand Run something else than what is shown
+// Why: "Copy HLD Solution" replaces a drawing, so it must never lose work, share the solution or hand Run something else than what is shown
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'

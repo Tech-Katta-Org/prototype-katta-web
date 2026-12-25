@@ -9,15 +9,15 @@ import { Panel } from '../problem/Panel.jsx'
 import { LoadError } from '../Waiting.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { loadLld } from './data.js'
-import { checkGate } from './gate.js'
+import { afterCopy, checkGate } from './gate.js'
 import { GateLine } from './GateLine.jsx'
 import './code.css'
 
 // Why lazy inside the lazy screen: a closed gate needs no code, no editor and no Python rules
 const Workbench = lazy(() => import('./Workbench.jsx'))
 
-// Why asked on every entry: the drawing, or the reader, may have changed since the last one
-function useGate(slug, problem, editor, visible) {
+// Why asked on every entry: the drawing, or the reader, may have changed since the last one. `again` changes when a copy changed it in this mode
+function useGate(slug, problem, editor, visible, again) {
   const [gate, setGate] = useState(null)
   useEffect(() => {
     if (!visible || !editor || !problem) return
@@ -27,24 +27,28 @@ function useGate(slug, problem, editor, visible) {
     checkGate(backend.askLldGate, slug, drawing).then(async (answer) => {
       // Why asked here: a reader who is turned away must know that what they wrote is still there
       const kept = answer.open ? false : await backend.getFiles(slug).then(({ doc }) => Object.keys(doc?.files ?? {}).length > 0, () => false)
-      if (!gone) setGate({ ...answer, kept })
+      if (!gone) setGate({ ...answer, kept, drawing })
     })
     return () => {
       gone = true
     }
-  }, [slug, editor, visible, problem])
+  }, [slug, editor, visible, problem, again])
   return gate
 }
 
 // `visible` is whether LLD is the mode on screen; `split` the splitter between the two panels; `onHld` goes back to the drawing;
 // `gateSlot` is the place under the bar's buttons on a stacked page, else null
-export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot }) {
-  const gate = useGate(slug, problem, editor, visible)
+export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened }) {
+  const answer = useGate(slug, problem, editor, visible, copy.again)
+  const gate = afterCopy(answer, copy.told, answer?.drawing)
+  const told = gate?.copied
   // once open, the code stays loaded for the rest of the visit
   const [opened, setOpened] = useState(false)
   useEffect(() => {
-    if (gate?.open) setOpened(true)
-  }, [gate])
+    if (!answer?.open) return
+    setOpened(true)
+    onOpened()
+  }, [answer])
   const load = useLoad(() => (opened ? Promise.all([loadLld(slug), backend.getFiles(slug)]) : new Promise(() => {})), `${slug}:${opened}`)
   const shown = visible && Boolean(gate?.open)
 
@@ -63,7 +67,7 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
     <div className="soon gate">
       <p role="status">{gate.message}</p>
       {/* why the files are not there yet: the gate is about the drawing, and the reader came for the code */}
-      <p>Your code files are made from a drawing that passed Submit HLD.</p>
+      {!told && <p>Your code files are made from a drawing that passed Submit HLD.</p>}
       <button type="button" className="btn primary" onClick={onHld}>
         Go to HLD
       </button>
@@ -111,7 +115,7 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
     <>
       {line}
       <Suspense fallback={waiting(loading)}>
-        <Workbench slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} />
+        <Workbench slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} hold={hold} copies={copy.views} />
       </Suspense>
     </>
   )

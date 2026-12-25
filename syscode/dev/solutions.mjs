@@ -83,7 +83,7 @@ export function plainly(text, ids, files) {
     .replace(/`([^`]+)`/g, (code, word, at, all) => (ids.has(word) ? said(word, all.slice(0, at)) : code))
 }
 
-// Why: Copy to canvas gives a part the plain name as its label, and LLD names its file, and what code calls, from the label (model.js ensureFiles).
+// Why: Copy HLD Solution gives a part the plain name as its label, and LLD names its file, and what code calls, from the label (model.js ensureFiles).
 // `ids` are the parts' own names in the solution, in the order of `nodes`; the result maps each to that file
 function stemsOf(ids, nodes, { stemFor, BLOCKS }, blockOf) {
   const taken = new Set()

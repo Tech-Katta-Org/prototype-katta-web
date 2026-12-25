@@ -1,6 +1,7 @@
 // Why this file: the Solutions tab. Our answer is behind a press, so nobody sees it by only switching tabs.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { getSolution, getSolutionCode } from '../backend/index.js'
+import * as backend from '../backend/index.js'
+import { loadLld } from '../code/data.js'
 import { losesWork } from '../canvas/copy.js'
 import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
@@ -53,7 +54,7 @@ const Sizes = ({ rows }) => (
 )
 
 // Why in place and not a dialog: the reader keeps the answer and their drawing in view while deciding
-export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy to canvas', what }) {
+export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy HLD Solution', what }) {
   const [asking, setAsking] = useState(false)
   const button = useRef(null)
   const question = useRef(null)
@@ -108,12 +109,120 @@ export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy to
   )
 }
 
+// The second button: the solution's code into the reader's files, with the drawing it was written for when theirs is another
+function CopyLld({ problem, drawing, editor, lld }) {
+  const [asking, setAsking] = useState(null)
+  const [busy, setBusy] = useState(false)
+  // Why held here: the tab stays mounted, so the way back lasts while the problem is open
+  const [done, setDone] = useState(null)
+  const button = useRef(null)
+  const question = useRef(null)
+  useEffect(() => {
+    if (asking) question.current.focus()
+  }, [asking])
+  const close = () => {
+    setAsking(null)
+    button.current.focus({ preventScroll: true })
+  }
+  const { slug } = problem
+  const { endpoints, callers } = problem.description
+  // Why tracked: the page is made anew for another problem, and a press still under way must then change nothing
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+    }
+  }, [])
+  const left = () => gone.current
+  // Why one catch for all steps: a file of the site or the account may not answer, and the press must then say so
+  const run = async (work) => {
+    setBusy(true)
+    try {
+      await work()
+    } catch (error) {
+      setDone((was) => ({ ...was, note: error?.message || 'This could not be copied. Try again.' }))
+    }
+    setBusy(false)
+  }
+  // Why `yes` reads everything again: the drawing or the files may have changed while the question stood
+  const press = (yes) =>
+    run(async () => {
+      const rules = await import('../code/copySolution.js')
+      if (left()) return
+      const result = await rules.pressCopy({ backend, slug, loadData: loadLld, editor, drawing, endpoints, callers, held: lld.held, yes, left })
+      if (!result) return
+      if (result.ask) return setAsking(result.ask)
+      if (result.refused) return setDone((was) => ({ ...was, note: result.failed }))
+      // Why chained: after a second copy one Undo still leads to what was there before the first
+      setDone((was) => ({
+        note: result.failed || 'Copied into your code.',
+        undo: async () => {
+          const problemNow = await result.undo()
+          if (problemNow === null || !was?.undo) return problemNow
+          const earlier = await was.undo()
+          return earlier === null ? null : earlier || problemNow
+        },
+      }))
+      lld.onCopied(result.hash)
+    })
+  const undo = () =>
+    run(async () => {
+      const failed = await done.undo()
+      if (failed === null) return
+      setDone({ note: failed || 'Yours is back.' })
+      lld.onUndone()
+    })
+  // Why stopped here: Escape would otherwise also leave full screen or drop the canvas's pick
+  const keys = (event) => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+    close()
+  }
+  return (
+    <div className="copyrow">
+      <button ref={button} type="button" className="tbtn" disabled={!editor || busy} onClick={() => press(false)}>
+        Copy LLD Solution
+      </button>
+      {asking && (
+        <div ref={question} className="ask" role="alertdialog" aria-labelledby="copylldask" tabIndex={-1} onKeyDown={keys}>
+          <span id="copylldask">{asking}</span>
+          <button
+            type="button"
+            className="tbtn"
+            onClick={() => {
+              close()
+              press(true)
+            }}
+          >
+            Replace
+          </button>
+          <button type="button" className="tbtn" onClick={close}>
+            Keep mine
+          </button>
+        </div>
+      )}
+      {done && (
+        <span className="copied" role="status">
+          {done.note}{' '}
+          {done.undo && (
+            <button type="button" className="link" disabled={busy} onClick={undo}>
+              Undo
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  )
+}
+
 // Why its own component: nothing of a solution is downloaded before it mounts, which is at the press
-function Shown({ problem, mode, active, editor, onCopied }) {
-  const load = useLoad(() => getSolution(problem.slug), problem.slug)
+function Shown({ problem, mode, active, editor, onCopied, lldCopy }) {
+  const load = useLoad(() => backend.getSolution(problem.slug), problem.slug)
   const lld = mode === 'lld'
   // Why apart: HLD shows the drawing alone and must download no code
-  const code = useLoad(() => (lld ? getSolutionCode(problem.slug) : Promise.resolve(null)), `${problem.slug}:${lld}`)
+  const code = useLoad(() => (lld ? backend.getSolutionCode(problem.slug) : Promise.resolve(null)), `${problem.slug}:${lld}`)
   const title = useRef(null)
   const ready = load.status === 'ready'
   // Why: the button that had the focus is gone, so the keyboard and a screen reader carry on from the answer's title
@@ -138,7 +247,11 @@ function Shown({ problem, mode, active, editor, onCopied }) {
       <h2 ref={title} tabIndex={-1}>
         <Rich text={name} />
       </h2>
-      <CopyButton drawing={doc} callers={problem.description.callers} editor={editor} onCopied={onCopied} />
+      {/* Why both in both modes: either half of the answer can be taken from either side */}
+      <div className="copyrow both">
+        <CopyButton drawing={doc} callers={problem.description.callers} editor={editor} onCopied={onCopied} />
+        <CopyLld problem={problem} drawing={doc} editor={editor} lld={lldCopy} />
+      </div>
       <p>
         <Rich text={summary} />
       </p>
