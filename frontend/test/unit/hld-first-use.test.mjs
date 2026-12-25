@@ -37,7 +37,7 @@ test('the judged targets are the judge\'s own, with a problem\'s own busy day', 
 // why: the card says what one unit can do, with the primary's writes said apart because replicas never raise them
 test('a part\'s unit line comes from the capacity table and marks estimates', { skip: skipNoApi }, async () => {
   const rates = judge.unitRates()
-  assert.equal(unitLine('sql-database', rates['sql-database']), 'One node: about 5,000 reads a second (estimate), about 100 text searches a second (estimate). Only the primary writes (one per shard): about 1,000 writes a second (estimate).')
+  assert.equal(unitLine('sql-database', rates['sql-database']), 'One node: about 5,000 reads a second (estimate), about 100 text searches a second (estimate). Only the primary writes (one per shard): about 1,000 writes a second (estimate). One shard holds at most 32 TiB of data.')
   assert.match(unitLine('key-value-store', rates['key-value-store']), /^One partition: about 3,000 reads a second, about 1,000 writes a second \(estimate\)\.$/)
   assert.equal(unitLine('client', rates.client), '')
 })
