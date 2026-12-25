@@ -1,0 +1,33 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the Walmart cart. You fill it on the phone and finish on the laptop, and both show the same cart.
+  A shopper puts products in, changes counts, takes products out and looks.
+
+# Why in this order: put and change, then two devices in one cart, then take out
+examples:
+  - request: { method: PUT, path: /carts/c-1/items/milk, body: { count: 2 } }
+    response: { status: 200, body: { product_id: milk, count: 2 } }
+  - request: { method: PUT, path: /carts/c-1/items/milk, body: { count: 3 } }
+    response: { status: 200, body: { product_id: milk, count: 3 } }
+    why: "The count is replaced, not added."
+  - given: "The laptop puts 1 `bread` in."
+    setup:
+      - request: { method: PUT, path: /carts/c-1/items/bread, body: { count: 1 } }
+        response: { status: 200, body: { product_id: bread, count: 1 } }
+    request: { method: GET, path: /carts/c-1 }
+    response: { status: 200, body: { items: [{ product_id: bread, count: 1 }, { product_id: milk, count: 3 }] } }
+  - request: { method: DELETE, path: /carts/c-1/items/milk }
+    response: { status: 200, body: { removed: true } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - Setting a count replaces the product's old count.
+  - A cart holds at most 30 different products.
+  - Only products in the cart now count towards the 30.
+  - Two devices changing different products at once are both kept.
+  - Taking out a missing product gives the same answer.
+  - A customer who never added anything has an empty cart.
+  - The cart shows every change already answered.
+  - A saved cart survives losing any one part, machine or zone.

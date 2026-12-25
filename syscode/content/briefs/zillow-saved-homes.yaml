@@ -1,0 +1,41 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the saved homes of Zillow. A tap on a home's heart saves it or takes it away.
+  The saved homes show newest first, on every device.
+
+# Why in this order: save and show, then the two cases that decide the design: saving twice, and saving again after a removal
+examples:
+  - request: { method: PUT, path: /people/p-1/saved/h-1 }
+    response: { status: 200, body: { saved: true } }
+  - given: "`h-2` is saved next."
+    setup:
+      - request: { method: PUT, path: /people/p-1/saved/h-2 }
+        response: { status: 200, body: { saved: true } }
+    request: { method: GET, path: /people/p-1/saved }
+    response: { status: 200, body: { home_ids: [h-2, h-1] } }
+  - request: { method: PUT, path: /people/p-1/saved/h-1 }
+    response: { status: 200, body: { saved: true } }
+    why: "`h-1` is already saved, so it does not move."
+  - given: "`h-1` is then taken out and saved again."
+    setup:
+      - request: { method: DELETE, path: /people/p-1/saved/h-1 }
+        response: { status: 200, body: { saved: false } }
+      - request: { method: PUT, path: /people/p-1/saved/h-1 }
+        response: { status: 200, body: { saved: true } }
+    request: { method: GET, path: /people/p-1/saved }
+    response: { status: 200, body: { home_ids: [h-1, h-2] } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - The list is newest first.
+  - A list holds at most 50 homes.
+  - Saving a saved home never moves it, and works even when full.
+  - A home taken out and saved again is the newest.
+  - Homes taken out do not count towards the 50.
+  - Saves from two devices at once are both kept.
+  - Taking out a home not in the list gives the same answer.
+  - A person who never saved a home has an empty list.
+  - The list shows every change already answered.
+  - No saved home is lost, even if a machine or zone is.
