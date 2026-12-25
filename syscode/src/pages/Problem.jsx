@@ -140,7 +140,7 @@ export function Problem({ slug }) {
             <ErrorBoundary>
               <Suspense fallback={lld && <p className="quiet">Loading the code screen.</p>}>
                 {/* Why keyed: the gate, the files and Python belong to one problem, and the next one must ask its own gate */}
-                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} resubmit={judging.submit} onOpened={() => setCopy((was) => (was.told ? { ...was, told: '' } : was))} />
+                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} resubmit={judging.submit} recheck={judging.recheck} onOpened={() => setCopy((was) => (was.told ? { ...was, told: '' } : was))} />
               </Suspense>
             </ErrorBoundary>
           )}

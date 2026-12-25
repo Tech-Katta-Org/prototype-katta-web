@@ -1,9 +1,11 @@
 // LLD mode's right column: the gate, then the code panel in the canvas's place and the results panel below it. A chunk of its own, fetched when LLD is first opened
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toDesign } from '@renovate/judge2/hld/design.js'
+import { DESIGN_CHANGED, drawingHash } from '@renovate/judge2/lld/gate.js'
 import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
+import { STACKED } from '../useMedia.js'
 import { useLoad } from '../useLoad.js'
 import { Panel } from '../problem/Panel.jsx'
 import { LoadError } from '../Waiting.jsx'
@@ -39,10 +41,10 @@ function useGate(slug, problem, editor, visible, again) {
 // Why in words of its own: the reader is sent to the drawing only if the check fails, and must know the code waits
 const AGAIN = 'One press checks your drawing again and brings you back to your code.'
 
-// `resubmit` submits the drawing for HLD and answers whether it passed.
+// `resubmit` submits the drawing for HLD and answers whether it passed; `recheck`, when the drawing is judged in this browser, checks it without a Submit.
 // `visible` is whether LLD is the mode on screen; `split` the splitter between the two panels; `onHld` goes back to the drawing;
 // `gateSlot` is the place under the bar's buttons on a stacked page, else null
-export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened, resubmit }) {
+export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened, resubmit, recheck }) {
   // Why counted: a passed check must ask the gate again, as a copied solution does
   const [passes, setPasses] = useState(0)
   const [checking, setChecking] = useState(false)
@@ -55,7 +57,29 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
     if (passed) setPasses((n) => n + 1)
     else onHld()
   }
-  const gate = afterCopy(answer, copy.told, answer?.drawing)
+  // A changed drawing is judged by itself on the way in, so a changed number costs no press. Why not a drawing that already failed here:
+  // Back would return to LLD and be thrown to HLD again, for ever
+  const [judged, setJudged] = useState(null)
+  const failed = useRef('')
+  const pending = Boolean(recheck && answer && answer !== judged && answer.message === DESIGN_CHANGED && drawingHash(answer.drawing) !== failed.current)
+  useEffect(() => {
+    if (!pending) return
+    // Why: after leaving LLD and coming back, a newer check owns the screen; this one's late end must not undo its answer
+    let gone = false
+    recheck().then((passed) => {
+      if (passed) return setPasses((n) => n + 1)
+      if (passed === false) failed.current = drawingHash(answer.drawing)
+      if (gone) return
+      setJudged(answer)
+      if (passed === null) return
+      onHld()
+      // Why: on a stacked page the result is below the drawing
+      if (matchMedia(STACKED).matches) requestAnimationFrame(() => document.querySelector('.panel.results:not(.lld)')?.scrollIntoView({ block: 'start' }))
+    })
+    return () => (gone = true)
+  }, [answer])
+  // Why null while judging: the screen says it is checking, not that the reader must do something
+  const gate = pending ? null : afterCopy(answer, copy.told, answer?.drawing)
   const told = gate?.copied
   // once open, the code stays loaded for the rest of the visit
   const [opened, setOpened] = useState(false)

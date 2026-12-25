@@ -102,6 +102,8 @@ function PartCard({ editor, doc, node, words, problem }) {
         </div>
       ))}
       {rate && <p className="muted small">{rate}</p>}
+      {/* why said in HLD already: HLD counts a CDN as caching, and origin parts sized for that fail in LLD until the rules exist. Not in a lesson, which has no LLD */}
+      {block === 'cdn' && problem.sheet && <p className="muted small">In LLD it caches nothing until you write its rules in cdn.yaml.</p>}
       {block === 'client' ? (
         <label className="row">
           <span>Caller</span>
@@ -132,7 +134,15 @@ function PartCard({ editor, doc, node, words, problem }) {
           ))}
         </fieldset>
       )}
-      <button type="button" className="btn" onClick={() => editor.startConnect(node.id)}>
+      {/* why the focus moves first: the card goes while an arrow is drawn, and the focus must not fall to the page */}
+      <button
+        type="button"
+        className="btn"
+        onClick={(event) => {
+          event.currentTarget.closest('.draw')?.focus()
+          editor.startConnect(node.id)
+        }}
+      >
         <Icon name="link" />
         Connect from here
       </button>
@@ -154,7 +164,8 @@ function PartCard({ editor, doc, node, words, problem }) {
 export function Card({ editor, state, words, problem, locks }) {
   const { doc, selected } = state
   const describe = useMemo(() => describer(doc, words), [doc, words])
-  if (!selected) return null
+  // Why none while an arrow is drawn: the card covers the right-hand parts, and a press meant for one of them did nothing
+  if (!selected || state.connecting) return null
   const node = selected.kind === 'part' && doc.nodes.find((n) => n.id === selected.id)
   const zone = selected.kind === 'zone' && doc.groups.find((g) => g.id === selected.id)
   const [from, to] = selected.kind === 'arrow' ? selected.id.split('>') : []
@@ -162,7 +173,7 @@ export function Card({ editor, state, words, problem, locks }) {
   const title = node ? describe(node).title : zone ? zone.label || zone.kind : 'Arrow'
   // Why back to the item: Escape in the card returns to where Enter came from; in 3D, with no such item, Escape lets go as before
   const back = (event) => {
-    if (event.key !== 'Escape' || state.connecting) return
+    if (event.key !== 'Escape') return
     const item = [...event.currentTarget.parentElement.querySelectorAll('.flat [role=button]')].find((el) => (el.dataset.part ?? el.dataset.arrow ?? el.dataset.zone) === selected.id)
     if (!item) return
     event.preventDefault()
@@ -182,7 +193,7 @@ export function Card({ editor, state, words, problem, locks }) {
         </button>
       </div>
       {/* Why said here, before a size or a part is changed: the code screen locks on any change to a passed drawing, and nobody expected it */}
-      {locks && <p className="muted small">LLD asks for Submit HLD again after a change here; one press there does it. Your code is kept.</p>}
+      {locks && <p className="muted small">After a change here, LLD needs the drawing to pass HLD again. Your code is kept.</p>}
       {node && <PartCard key={node.id} editor={editor} doc={doc} node={node} words={words} problem={problem} />}
       {from && (
         <>
