@@ -238,3 +238,11 @@ test('a result of a changed drawing says so', () => {
 test('the settings of a CDN say that LLD caches nothing until cdn.yaml has rules', () => {
   assert.match(read('canvas/Card.jsx'), /block === 'cdn' && problem\.sheet && <p[^>]*>In LLD it caches nothing until you write its rules in cdn\.yaml\./)
 })
+
+// Why: whether input past a limit must be answered was guessed, problem by problem
+test('the constraints say that requests stay inside the limits', async () => {
+  const { INSIDE_LIMITS, constraints } = await import('../src/problem/statement.js')
+  const { default: description } = await import('../src/data/statements/url-shortener.js')
+  assert.equal(constraints(description).filter((line) => line === INSIDE_LIMITS).length, 1)
+  assert.match(read('problem/Sheet.jsx'), /<li>\{INSIDE_LIMITS\}<\/li>/)
+})

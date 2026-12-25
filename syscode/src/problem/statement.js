@@ -51,6 +51,9 @@ export function quickCheck(endpoints) {
 }
 
 // Why sentences: the reader needs the limits a design is judged on, in words
+// Why the same line for every problem: a solver could not tell whether input outside a stated limit has to be answered, when no error is listed for it
+export const INSIDE_LIMITS = 'Requests stay inside these limits unless the API lists an error for it.'
+
 // Why a number of its own: the LLD judge's simulator refuses more worker processes than this (the API's runtime/katta/parts/worker.py), while the HLD
 // judge takes up to the problem's copies, so a design above it passes HLD and can never pass LLD
 export const WORKER_MAX = 1000
@@ -70,7 +73,7 @@ export function constraints({ rules, traffic, data, skew, targets, caps, holds }
   if (skew?.note) out.push(skew.note)
   if (targets) out.push(`While something is broken, at most ${targets.maxErrorPercent} of requests may fail, and the system must recover within ${count(targets.recoverWithinS)} seconds.`)
   if (targets?.queueDrainWithinS) out.push(`${drainLine(targets.queueDrainWithinS)}.`)
-  out.push(...holdLines(holds))
+  out.push(...holdLines(holds), INSIDE_LIMITS)
   // Why "in Limits per part": which parts count which number is listed there once (sheet.js capLines)
   if (caps) out.push(`One part may have at most ${count(caps.copies)} copies${caps.copies > WORKER_MAX ? ` (a background worker ${count(WORKER_MAX)})` : ''}, ${count(caps.replicas)} replicas, ${count(caps.nodes)} nodes and ${count(caps.shards)} shards or partitions (see Limits per part). A design may have at most ${count(caps.parts)} parts.`)
   return out

@@ -2,6 +2,7 @@
 import { catalog } from '../canvas/catalog.js'
 import { Fields } from './Endpoint.jsx'
 import { Rich } from './Rich.jsx'
+import { INSIDE_LIMITS } from './statement.js'
 import { capLines, noteLines, numberLines, oneLine, rateLines, returned } from './sheet.js'
 
 // Why seconds too: a rule such as "shows within 10 seconds" needs an example that waits that long, not a day
@@ -165,6 +166,7 @@ export function Sheet({ description, mode }) {
             {numberLines(description).map((line) => (
               <li key={line}>{line}</li>
             ))}
+            <li>{INSIDE_LIMITS}</li>
           </ul>
         </div>
       </details>
