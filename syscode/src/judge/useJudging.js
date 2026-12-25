@@ -1,11 +1,10 @@
 // Why this hook: the top bar, the results and the canvas share one judging session for the problem on screen
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { toDesign } from '@renovate/judge2/hld/design.js'
-import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
 import { describer } from '../canvas/describe.js'
 import { judgeKey } from '../canvas/keys.js'
-import { store } from '../progress.js'
+import { useWork } from '../problem/work.js'
 import { createJudging } from './judging.js'
 import { runner } from './run.js'
 
@@ -13,9 +12,10 @@ const none = () => () => {}
 
 // `problem` is null while loading and `editor` until the canvas is ready. `other` is given while LLD is shown: the keys then call it and not the drawing's judge
 export function useJudging(problem, editor, other) {
+  const { backend, submitted } = useWork()
   const slug = problem?.slug
   // a new problem starts with no result
-  const judging = useMemo(() => createJudging({ backend, runner, onSubmitted: () => store.load() }), [slug])
+  const judging = useMemo(() => createJudging({ backend, runner, onSubmitted: submitted }), [slug])
   const state = useSyncExternalStore(judging.subscribe, judging.getState)
 
   // the words each part has on the canvas

@@ -33,7 +33,7 @@ test('the problem bar drops or moves what a phone has no room for', () => {
   const bar = read('problem/ProblemBar.jsx')
   const css = read('problem/problem.css')
   assert.match(bar, /\{!phone && <LookButton \/>\}/)
-  assert.match(bar, /<UserMenu look=\{phone\} \/>/)
+  assert.match(bar, /<UserMenu look=\{phone\}[^>]*\/>/)
   assert.match(bar, /\{!stacked && \([\s\S]*?Reset layout/)
   assert.match(css, /\.ptop \{ --ctl: 40px \}/)
   assert.match(css, /\.ptop \.timer \{ display: none \}/)

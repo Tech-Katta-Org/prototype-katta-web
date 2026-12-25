@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { account } from '../account.js'
+import { CONTESTS } from '../contest/flag.js'
 import { TRACKS } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
@@ -9,10 +10,11 @@ import { Icon, Mark } from './icons.jsx'
 import { LearnMenu } from './LearnMenu.jsx'
 import { UserMenu } from './UserMenu.jsx'
 
-// the two places of the site; a problem belongs to Problems
+// the places of the site; a problem belongs to Problems
 const PLACES = [
   ['/', 'Problems', ['problems', 'problem']],
   ['/plan', 'Study plan', ['plan']],
+  ...(CONTESTS ? [['/contest', 'Contest', ['contests', 'contest']]] : []),
 ]
 
 // Why: the site opens dark, and this is the way to the light look and back
@@ -63,7 +65,8 @@ export function TopBar({ page, slug }) {
   return (
     <>
       <SkipLink page={page} />
-      <header className="top">
+      {/* `many`: the extra tab needs the logo's room on a narrow phone (style.css) */}
+      <header className={CONTESTS ? 'top many' : 'top'}>
         <div className="inner">
           <Link className="brand" to="/">
             <Mark />

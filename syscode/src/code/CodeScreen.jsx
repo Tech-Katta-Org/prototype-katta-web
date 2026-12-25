@@ -3,11 +3,11 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toDesign } from '@renovate/judge2/hld/design.js'
 import { DESIGN_CHANGED, drawingHash } from '@renovate/judge2/lld/gate.js'
-import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
 import { STACKED } from '../useMedia.js'
 import { useLoad } from '../useLoad.js'
 import { Panel } from '../problem/Panel.jsx'
+import { useWork } from '../problem/work.js'
 import { LoadError } from '../Waiting.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { loadLld } from './data.js'
@@ -20,6 +20,7 @@ const Workbench = lazy(() => import('./Workbench.jsx'))
 
 // Why asked on every entry: the drawing, or the reader, may have changed since the last one. `again` changes when a copy changed it in this mode
 function useGate(slug, problem, editor, visible, again) {
+  const { backend } = useWork()
   const [gate, setGate] = useState(null)
   useEffect(() => {
     if (!visible || !editor || !problem) return
@@ -44,7 +45,8 @@ const AGAIN = 'One press checks your drawing again and brings you back to your c
 // `resubmit` submits the drawing for HLD and answers whether it passed; `recheck`, when the drawing is judged in this browser, checks it without a Submit.
 // `visible` is whether LLD is the mode on screen; `split` the splitter between the two panels; `onHld` goes back to the drawing;
 // `gateSlot` is the place under the bar's buttons on a stacked page, else null
-export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened, resubmit, recheck }) {
+export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened, resubmit, recheck, contest }) {
+  const { backend } = useWork()
   // Why counted: a passed check must ask the gate again, as a copied solution does
   const [passes, setPasses] = useState(0)
   const [checking, setChecking] = useState(false)
@@ -162,7 +164,7 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
     <>
       {line}
       <Suspense fallback={waiting(loading)}>
-        <Workbench slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} hold={hold} copies={copy.views} />
+        <Workbench slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} hold={hold} copies={copy.views} contest={contest} />
       </Suspense>
     </>
   )

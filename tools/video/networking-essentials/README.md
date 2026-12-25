@@ -4,6 +4,9 @@ The narrated video for `concepts/networking-essentials`. It runs 8:53 at 1920×1
 was made the way tech-katta-context `07-ARTICLES-AND-VIDEOS.md` describes; follow that file for a new video, and copy
 this folder as the starting point.
 
+The article no longer uses most of this video's drawings (`nw-tcp`, `nw-ws`, `lb-algos`, `cdn-edge` and the rest), and
+they are removed from `frontend/src/figs`. To render it again, take the figures from commit `660b080`, the last one with them.
+
 ```
 scenes.json            the chapters: id, heading, narration (what the voice says), visuals (what the screen shows)
 audio/<id>.mp3         the voice-over, one clip per chapter (ElevenLabs, voice "Ava", eleven_v4)

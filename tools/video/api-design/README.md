@@ -5,6 +5,8 @@ an opening, the article's nine sections, and a recap. It was made the way tech-k
 `08-VIDEOS-AND-REELS.md` describes, from the `networking-essentials` folder. There is no reel for this article:
 a reel must send people to a free article.
 
+Its drawing `nw-overfetch` is removed from `frontend/src/figs`; commit `660b080` is the last one with it.
+
 ```
 scenes.json            the chapters: id, heading, narration (what the voice says), visuals (what the screen shows)
 audio/<id>.mp3         the voice-over, one clip per chapter

@@ -12,7 +12,11 @@ const chunkFileNames = (chunk) => (/src\/data\/(lld|judge)-hidden\//.test(chunk.
 
 export default defineConfig(({ mode }) => ({
   // Why defined even when empty: the build can then drop all account code, and a bad address stops the build
-  define: { 'import.meta.env.VITE_API_URL': JSON.stringify(apiAddress(loadEnv(mode, path('.'), 'VITE_').VITE_API_URL)) },
+  // and the contests' switch too, so that unset it is a known '' and their code is dropped
+  define: {
+    'import.meta.env.VITE_API_URL': JSON.stringify(apiAddress(loadEnv(mode, path('.'), 'VITE_').VITE_API_URL)),
+    'import.meta.env.VITE_CONTESTS': JSON.stringify(loadEnv(mode, path('.'), 'VITE_').VITE_CONTESTS ?? ''),
+  },
   // the site is served under prototype.katta.cc/p/syscode/, so assets and the router share this one value
   base: BASE,
   plugins: [react()],

@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import * as backend from '../backend/index.js'
 import { DEFAULT_LAYOUT, readLayout, saveLayout } from '../layout.js'
 import { CanvasPanel } from '../problem/CanvasPanel.jsx'
 import { Drawer } from '../problem/Drawer.jsx'
@@ -8,6 +7,7 @@ import { useMode } from '../problem/mode.js'
 import { ProblemBar } from '../problem/ProblemBar.jsx'
 import { ResultsPanel } from '../problem/ResultsPanel.jsx'
 import { Splitter } from '../problem/Splitter.jsx'
+import { useWork } from '../problem/work.js'
 import { useJudging } from '../judge/useJudging.js'
 import { useStore } from '../progress.js'
 import { ErrorBoundary } from '../ErrorBoundary.jsx'
@@ -24,7 +24,9 @@ const LLD_OFF = { busy: false, can: { run: false, submit: false }, why: 'Your co
 const NOT_COPIED = { views: 0, again: 0, told: '' }
 
 // Why one shell for loading, error and ready: the panels are in place from the first paint, so nothing jumps
-export function Problem({ slug }) {
+// `contest` is set only on a contest's workspace (contest/ContestProblem.jsx): it takes the ways to other problems and to solutions away
+export function Problem({ slug, contest }) {
+  const { backend } = useWork()
   const load = useLoad(() => backend.getProblem(slug), slug)
   const problem = load.data ?? null
   const { problems, progress } = useStore()
@@ -128,19 +130,20 @@ export function Problem({ slug }) {
   const split = <Splitter axis="y" value={layout.y} set={resize} label={lld ? 'Resize code panel' : 'Resize canvas panel'} />
   return (
     <div className="work" style={{ '--x': `${layout.x}%`, '--y': layout.y }}>
-      <ProblemBar slug={slug} problems={problems} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={lld ? code : judging} mode={offered ? mode : null} setMode={setMode} gateRef={setGateSlot} />
+      <ProblemBar contest={contest} slug={slug} problems={problems} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={lld ? code : judging} mode={offered ? mode : null} setMode={setMode} gateRef={setGateSlot} />
+      {contest?.notice}
       <div className="panes">
-        <LeftPanel load={load} mode={mode} submits={`${judging.submits}:${code.submits ?? 0}`} restore={lld ? code.restore : null} onLld={() => setMode('lld')} editor={editor} onCopied={() => (setMode('hld'), showCanvas())} lldCopy={lldCopy} {...frame('left')} />
+        <LeftPanel contest={contest} load={load} mode={mode} submits={`${judging.submits}:${code.submits ?? 0}`} restore={lld ? code.restore : null} onLld={() => setMode('lld')} editor={editor} onCopied={() => (setMode('hld'), showCanvas())} lldCopy={lldCopy} {...frame('left')} />
         <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
         <div className="rightcol">
-          <CanvasPanel problem={problem} onEditor={setEditor} hidden={lld} locks={offered && Boolean(progress?.hldPassed && Object.hasOwn(progress.hldPassed, slug))} {...frame('canvas')} />
+          <CanvasPanel problem={problem} onEditor={setEditor} hidden={lld} locks={offered && (contest ? contest.hldSolved() : Boolean(progress?.hldPassed && Object.hasOwn(progress.hldPassed, slug)))} {...frame('canvas')} />
           {!lld && split}
-          <ResultsPanel key={slug} problem={problem} judging={judging} onShow={show} onLld={offered ? () => setMode('lld') : null} hidden={lld} {...frame('results')} />
+          <ResultsPanel key={slug} contest={contest} problem={problem} judging={judging} onShow={show} onLld={offered ? () => setMode('lld') : null} hidden={lld} {...frame('results')} />
           {(lld || visited) && (
             <ErrorBoundary>
               <Suspense fallback={lld && <p className="quiet">Loading the code screen.</p>}>
                 {/* Why keyed: the gate, the files and Python belong to one problem, and the next one must ask its own gate */}
-                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} resubmit={judging.submit} recheck={judging.recheck} onOpened={() => setCopy((was) => (was.told ? { ...was, told: '' } : was))} />
+                <CodeScreen key={slug} contest={contest} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} resubmit={judging.submit} recheck={judging.recheck} onOpened={() => setCopy((was) => (was.told ? { ...was, told: '' } : was))} />
               </Suspense>
             </ErrorBoundary>
           )}

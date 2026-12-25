@@ -1,8 +1,8 @@
 // Building blocks shared by every article figure: 640-wide viewBox, SMIL animation on a loop,
 // nothing animated when the figure is `still` (reduced motion).
 //   Dot  a packet travelling x1→x2 (and y→y2) between fractions t0 and t1 of the loop
-//   Box  a labelled component box centred vertically on y · Arr a labelled arrow (marker id m)
-//   Glow outlines a box during [t0,t1] · Show shows its children during [t0,t1] · Mark the arrowhead
+//   Arr a labelled arrow (marker id m)
+//   Glow outlines a box during [t0,t1] · Show shows its children during [t0,t1]
 // How things move (one grammar for every figure, spec §4.8 "the request"): a step fades in instead of blinking on; a request dot eases along its path with a short trail; a line on the path that works (BLUE) carries a
 // glint travelling in its direction. Under reduced motion none of this is drawn (figures draw their still version).
 import React from"react";import{BG,BLUE,ACCENT_MID as GLOW,FB,GREY,INK,LB,LR,RED}from"./palette.js";
@@ -34,7 +34,6 @@ return <g pointerEvents="none" opacity="0"><animate attributeName="opacity" {...
 export const Dot=({x1,x2,y,y2=y,t0,t1,dur=LOOP})=>{if(brutal())return <Chip x1={x1} x2={x2} y={y} y2={y2} t0={t0} t1={t1} dur={dur}/>;const d=Math.min(.02,(t1-t0)/6),p={x1,x2,y,y2,dur};return <g pointerEvents="none">
 <Bead {...p} t0={t0} t1={t1} r={9} o={.22} fill={GLOW}/>{t1+2*d<=1&&<><Bead {...p} t0={t0+2*d} t1={t1+2*d} r={2} o={.35} fill={BLUE}/><Bead {...p} t0={t0+d} t1={t1+d} r={3} o={.6} fill={BLUE}/></>}
 <Bead {...p} t0={t0} t1={t1} r={4.5} o={1} fill={BLUE}/></g>};
-export const Box=({x,y,w=124,t,blue})=><g><rect x={x} y={y-17} width={w} height="34" rx="7" fill={blue?LB:BG} stroke={blue?BLUE:GREY} strokeWidth={blue?1.5:1}/><text x={x+w/2} y={y+4} textAnchor="middle" className="fb">{t}</text></g>;
 export const Arr=({x1,x2,y,t,dash,ty,m="ah"})=><g><line x1={x1} y1={y} x2={x2} y2={y} stroke={INK} strokeDasharray={dash?"4 3":undefined} markerEnd={`url(#${m})`}/>{t&&<text x={(x1+x2)/2} y={ty??y-6} textAnchor="middle" className="fl">{t}</text>}</g>;
 export const Glow=({x,y,w,h,t0,t1,dur})=>{const f=win(t0,t1,dur);if(brutal()){const c=cut(t0,t1);return <g pointerEvents="none" opacity="0"><animate attributeName="opacity" {...c} dur={dur} repeatCount="indefinite"/><rect x={x+1} y={y+1} width={w+6} height={h+6} rx="3" fill="none" stroke={GLOW} strokeWidth="4"/><rect x={x-4} y={y-4} width={w+8} height={h+8} rx="3" fill="none" stroke={INK} strokeWidth="3"/></g>}return <g pointerEvents="none"><rect x={x-5} y={y-5} width={w+10} height={h+10} rx="10" fill={GLOW} opacity="0"><animate attributeName="opacity" values={f.values.split(";").map(v=>v*.22).join(";")} keyTimes={f.keyTimes} dur={dur} repeatCount="indefinite"/></rect><rect x={x-3} y={y-3} width={w+6} height={h+6} rx="9" fill="none" stroke={BLUE} strokeWidth="2" opacity="0"><animate attributeName="opacity" {...f} dur={dur} repeatCount="indefinite"/></rect></g>};
 // (fade only, no movement: a step often draws a box's new state exactly over its old one, so they must stay aligned)
@@ -42,7 +41,6 @@ export const Show=({t0,t1,dur,children})=>brutal()?<Press t0={t0} t1={t1} dur={d
 // brutal: the step cuts in 3 px up-left of its place and lands there 0.12 s later, like a key pressed into its shadow
 const Press=({t0,t1,dur,children})=>{const e=Math.min(.12/(parseFloat(dur)||8),(t1-t0)/4),j=`${+t0.toFixed(4)};${+(t0+e).toFixed(4)}`;
 return <g opacity="0"><animate attributeName="opacity" {...cut(t0,t1)} dur={dur} repeatCount="indefinite"/><g><animateTransform attributeName="transform" type="translate" values="-3 -3;-3 -3;0 0;0 0" keyTimes={`0;${j};1`} calcMode="spline" keySplines="0 0 1 1;.2 .9 .3 1;0 0 1 1" dur={dur} repeatCount="indefinite"/>{children}</g></g>};
-export const Mark=({m})=><defs><marker id={m} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill={INK}/></marker></defs>;
 
 // The palette: ink, grey lines, red for trouble, blue for the path that works, and light fills for blue and red boxes.
 // The values live in theme/palette.js (from theme/tokens.css), so a new colour scheme recolours every figure.
@@ -73,6 +71,5 @@ export const Fig=({still,h,id,title,M,base,caps,g,only,last,c,top})=><svg viewBo
 export const X=({x,y,c=RED,r=5})=><g stroke={c} strokeWidth="2"><line x1={x-r} y1={y-r} x2={x+r} y2={y+r}/><line x1={x-r} y1={y+r} x2={x+r} y2={y-r}/></g>;
 export const OK=({x,y,c=BLUE})=><path d={`M${x-5} ${y} l4 4 l7 -9`} fill="none" stroke={c} strokeWidth="2"/>;
 
-// Line a plain or dashed line with an optional arrowhead · SBox a small one-line box (blue, or dashed red when `down`).
-export const Line=({x1,y1,x2,y2,m,dash,c=INK})=><><line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeDasharray={dash?"4 3":undefined} markerEnd={m?`url(#${m})`:undefined}/>{c===BLUE&&!dash&&<Glint x1={x1} y1={y1} x2={x2} y2={y2}/>}</>;
+// SBox a small one-line box (blue, or dashed red when `down`).
 export const SBox=({x,y,w=110,t,blue,down})=><g><rect x={x} y={y-12} width={w} height="24" rx="6" fill={down?LR:blue?LB:BG} stroke={down?RED:blue?BLUE:GREY} strokeWidth={blue?1.5:1} strokeDasharray={down?"4 3":undefined}/><text x={x+w/2} y={y+4} textAnchor="middle" className="fb">{t}</text></g>;

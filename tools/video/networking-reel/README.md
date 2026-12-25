@@ -4,6 +4,8 @@ A 36-second vertical reel (1080x1920, 30 fps) for Instagram and YouTube Shorts. 
 pipeline as `../networking-essentials/` (a pure `seek(t)` page drawn by Playwright, joined with ffmpeg), cut down to one
 scene. Nothing here calls a voice service: the voice-over is already in `audio/`.
 
+Its drawing `nw-keepalive` is removed from `frontend/src/figs`; commit `660b080` is the last one with it.
+
 ```
 BRIEF.md               what was asked for
 scenes.json            the narration, the caption chunks (1-4 words each) and the beats (what is on screen when)

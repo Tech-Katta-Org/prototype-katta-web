@@ -24,7 +24,8 @@ export function createHttp({ base, fetch = (...args) => globalThis.fetch(...args
 
   // `keepalive` lets the request outlive the page; `limit` replaces the time limit for one call
   async function request(method, path, { body, query, keepalive = false, limit = timeout } = {}) {
-    const mine = path.startsWith('/v1/me')
+    // Why contest writes too: a join or Submit from a page whose reader is gone would count for whoever signed in since. Contest reads also work signed out
+    const mine = path.startsWith('/v1/me') || (method !== 'GET' && path.startsWith('/v1/contests/'))
     if (mine && ended) throw new BackendError({ status: 401, error: words(401) })
     const search = new URLSearchParams(Object.entries(query ?? {}).filter(([, value]) => value !== undefined)).toString()
     const init = { method, credentials: 'include', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(limit) }

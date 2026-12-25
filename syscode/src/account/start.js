@@ -77,5 +77,6 @@ export async function connect(base) {
   const deleteAccount = async (typed, unsure) => (await import('../backend/deletion.js')).deleteAccount({ request, auth }, typed, { unsure })
   const download = async () => (await import('../backend/download.js')).accountFile({ request, remote, user })
 
-  setAccount({ user, auth, remote, listWork, signOut, finishSignOut, deleteAccount, download, forget, signedOutWork, SignInButton, Overlays, DeleteAccount })
+  // `request` goes along for the contest pages: one helper for every call to the API
+  setAccount({ user, auth, request, remote, listWork, signOut, finishSignOut, deleteAccount, download, forget, signedOutWork, SignInButton, Overlays, DeleteAccount })
 }

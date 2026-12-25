@@ -172,7 +172,7 @@ const theme = read('../src/theme.css')
 const tokens = (look) => Object.fromEntries([...theme.match(new RegExp(`html\\[data-look=${look}\\] \\{([^}]*)\\}`))[1].matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 
 test('every colour the drawings ask for is defined, in both looks', () => {
-  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx']
+  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx', 'concepts/scaling-writes.jsx', 'concepts/contention.jsx', 'concepts/long-jobs.jsx', 'concepts/workflows.jsx', 'concepts/real-time-updates.jsx', 'concepts/cap-theorem.jsx', 'concepts/consistent-hashing.jsx', 'concepts/big-files.jsx', 'components/kafka-in-practice.jsx', 'components/postgresql.jsx', 'components/dynamodb.jsx', 'components/cassandra.jsx', 'concepts/api-design.jsx', 'concepts/data-modelling.jsx', 'concepts/nearby-search.jsx', 'concepts/change-capture.jsx', 'concepts/sketches.jsx', 'concepts/time-series.jsx', 'concepts/vector-search.jsx', 'components/api-gateways.jsx', 'components/elasticsearch.jsx', 'components/temporal.jsx', 'components/flink.jsx', 'components/zookeeper.jsx']
     .map((file) => read(`../../frontend/src/figs/${file}`))
     .flatMap((code) => [...code.matchAll(/\bV\("([a-z0-9-]+)"\)|var\(--([a-z0-9-]+)\)/g)].map((m) => m[1] ?? m[2]))
   assert.ok(asked.length > 30)

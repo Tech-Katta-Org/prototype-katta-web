@@ -1,0 +1,72 @@
+/* why: one column as the study plan, so problems and ranking read top to bottom */
+.contest { max-width: 760px; margin: 0 auto }
+.contest h1:focus { outline: none }
+.contest .ch { margin: 24px 0 8px; font-size: 16px }
+.ccard { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel) }
+.ccard h2 { font-size: 18px }
+/* why tabular: the digits must not jump sideways each second */
+.ccount b { display: block; font-size: 28px; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums }
+.cfacts { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--muted); font-size: 13px }
+.clist { list-style: none }
+.clist li:nth-child(odd) { background: var(--stripe); border-radius: var(--r) }
+.clist a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px; border-radius: var(--r) }
+.clist a:hover { background: var(--chip) }
+.clist a:focus-visible { outline-offset: -2px }
+.clist a > b { font-weight: 600 }
+.clist .cfacts, .chalves { flex-basis: 100% }
+/* why in line with the row's own padding, and this specific: `.clist a` above would make the link a second row */
+.clist a.cwork { display: inline-block; padding: 0 12px 10px; font-size: 13px }
+/* why a line of the workspace's column: it takes its own room and covers nothing */
+.cnewer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 13px }
+.chalves { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 13px; color: var(--muted) }
+.chalf b { color: var(--ink) }
+/* why colour only on top of the words, which carry the state by themselves */
+.chalf em { margin-left: 8px; font-style: normal; font-weight: 600; color: var(--ink) }
+.chalf em.solved { color: var(--pass) }
+.chalf em.wrong { color: var(--fail) }
+.chalf em.pending { color: var(--med) }
+.chalf em.locked { color: var(--muted); font-weight: 500 }
+.crules { padding-left: 20px; list-style: disc; color: var(--muted) }
+.cjoin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.page .cmine { color: var(--ink) }
+
+/* why this tight: eight half columns and a 20 letter name must fit a phone; the box scrolls, never the page, if they cannot */
+.ctable { overflow-x: auto }
+.ctable table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums }
+.ctable th, .ctable td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line) }
+/* why: a number broken over two lines cannot be read; only names may wrap */
+.ctable td, .ctable thead th { white-space: nowrap }
+.ctable tbody th { font-weight: 500 }
+.ctable thead th { color: var(--muted); font-weight: 600 }
+.ctable abbr { text-decoration: none }
+.ctable .cell { width: 24px; padding-inline: 2px; text-align: center }
+/* why a bar, bold and "(you)": the own row must be found without colour */
+.ctable tr.mine { background: var(--chip) }
+.ctable tr.mine > * { font-weight: 700 }
+.ctable tr.mine > :first-child { box-shadow: inset 3px 0 var(--ink) }
+.ctable .apart { border-top: 8px solid var(--line) }
+.cpages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px }
+.cpages [aria-disabled=true] { opacity: 0.45; cursor: default }
+
+/* why: on a phone the table gives its room to the names */
+@media (max-width: 640px) {
+  .ctable table { font-size: 12px }
+  .ctable th, .ctable td { padding-inline: 3px }
+  .ctable .cell { width: 18px; padding-inline: 0 }
+}
+
+/* why: the workspace's bar is one line, so the clock is small there and the name gives way first */
+.cbar .cback { text-decoration: none }
+.cbar .cname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+.cbar .ccount { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--muted) }
+.cbar .ccount b { font-size: 16px }
+.cbar .cended { font-weight: 700; color: var(--ink) }
+/* why: Run and Submit sit in the middle of the bar, so the name stops before them */
+@media (min-width: 901px) { .cbar .cname { max-width: calc(50vw - 330px) } }
+/* why: a phone has no room beside the clock, so the name takes a line of its own */
+@media (max-width: 640px) {
+  .cbar .cname { order: 1; flex-basis: 100%; padding: 0 8px }
+  .cbar .ccount { padding-right: 4px }
+  .cbar .ccount span:first-child { display: none }
+}
+.cafter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
