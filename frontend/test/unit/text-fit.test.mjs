@@ -1,5 +1,5 @@
 // textFit: a part's name wraps to at most two lines that fit its box and ends in an ellipsis beyond that (2D canvas). Why: names like "Background worker"
-// or a client called "Zotato's match and offer systems" ran past the part's box.
+// or a client called "FoodApp's match and offer systems" ran past the part's box.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fitLines, textWidthEm } from '../../src/canvas/textFit.js'
@@ -15,7 +15,7 @@ test('a short name is one line as written', () => {
 
 // Intent: the two names that overflowed wrap inside the box, words kept whole, with nothing lost when two lines are enough
 test('a long name wraps to two lines that each fit', () => {
-  for (const name of ['Background worker', "Zotato's match and offer systems"]) {
+  for (const name of ['Background worker', "FoodApp's match and offer systems"]) {
     const lines = fitLines(name, ROOM)
     assert.equal(lines.length, 2, name)
     for (const l of lines) assert.ok(textWidthEm(l) <= ROOM, `${l} fits`)

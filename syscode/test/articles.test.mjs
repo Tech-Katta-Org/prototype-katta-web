@@ -172,7 +172,7 @@ const theme = read('../src/theme.css')
 const tokens = (look) => Object.fromEntries([...theme.match(new RegExp(`html\\[data-look=${look}\\] \\{([^}]*)\\}`))[1].matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 
 test('every colour the drawings ask for is defined, in both looks', () => {
-  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx']
+  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx']
     .map((file) => read(`../../frontend/src/figs/${file}`))
     .flatMap((code) => [...code.matchAll(/\bV\("([a-z0-9-]+)"\)|var\(--([a-z0-9-]+)\)/g)].map((m) => m[1] ?? m[2]))
   assert.ok(asked.length > 30)
@@ -225,4 +225,23 @@ test('the build stops on a broken or lost article', async (t) => {
     [/is not in index.json/, (put) => put('index.json', { articles: NAMES.slice(1) })],
   ]
   for (const [error, change] of cases) await assert.rejects(run(change), error)
+})
+
+// Why: the hand-picked problems are what a reader is sent to practise, so their place, and a mistyped one, are held here
+test('problems named for an article are listed first, once, and an unknown one stops the build', async (t) => {
+  const out = mkdtempSync(join(tmpdir(), 'syscode-linked-'))
+  t.after(() => rmSync(out, { recursive: true, force: true }))
+  const slugs = PROBLEMS.map((p) => p.slug)
+  const usedIn = async (linked) => {
+    const { articles } = await buildArticles({ apiDir: API, slugs, out, linked })
+    const text = readFileSync(join(out, 'articles', `${articles[0].slug}.js`), 'utf8')
+    return JSON.parse(text.slice(text.indexOf('export default ') + 15)).usedIn
+  }
+  const first = NAMES.find((name) => name.startsWith('concepts/') || name.startsWith('components/')).split('/')[1]
+  const found = await usedIn({})
+  // a found one named last, so that both the order and the single listing show
+  const named = [slugs.at(-1), slugs.at(-2), ...found.slice(-1)]
+  const listed = await usedIn({ [first]: named })
+  assert.deepEqual(listed, [...new Set([...named, ...found])].slice(0, 8))
+  await assert.rejects(usedIn({ [first]: ['no-such-problem'] }), /unknown problem "no-such-problem"/)
 })

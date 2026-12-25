@@ -15,7 +15,7 @@ export const textWidthEm = (text) => {
   return w
 }
 
-// The longest start of `text` that fits `maxEm` with an ellipsis after it. Why the trailing space is dropped: "Zotato's …" reads as a gap, "Zotato's…" does not
+// The longest start of `text` that fits `maxEm` with an ellipsis after it. Why the trailing space is dropped: "FoodApp's …" reads as a gap, "FoodApp's…" does not
 const clipTo = (text, maxEm) => {
   if (textWidthEm(text) <= maxEm) return text
   const room = maxEm - widthOf('…')
