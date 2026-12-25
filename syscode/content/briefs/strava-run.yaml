@@ -26,9 +26,9 @@ examples:
 rules:
   - Each part counts once, in any order.
   - A part sent again has the same `part_no` and `metres` and gets the same answer.
-  - The distance of a run is the sum of the parts received for it.
+  - The distance is the sum of all parts received, even parts numbered above `part_count`.
   - A run may finish as soon as parts 1 to `part_count` are there.
-  - Parts above `part_count` that came before the finish count too.
+  - With `part_count` 0, no part is needed.
   - After the finish the distance never changes, and every part is answered with `finished`.
   - Finishing again gives the same answer.
   - A started run, a saved part and a final distance survive the loss of a machine or zone.

@@ -30,5 +30,6 @@ rules:
   - A cancelled member keeps the paid days and is not renewed.
   - Cancelling again gives the same answer.
   - "`active` is `true` for every member who has not cancelled."
-  - For a cancelled member `active` is `false` from 60 seconds after a run for `paid_until` or later.
+  - For a cancelled member, `active` stays `true` until a run whose `day` is `paid_until` or later.
+  - Then `active` is `false`, at the latest 60 seconds after that run.
   - A saved membership or run day is not lost, even if a machine or zone is.
