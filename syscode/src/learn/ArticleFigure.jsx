@@ -12,6 +12,18 @@ const MODULES = {
   'numbers-to-know': () => import('@renovate/figs/concepts/numbers-to-know.jsx'),
   'database-indexing': () => import('@renovate/figs/concepts/database-indexing.jsx'),
   'scaling-reads': () => import('@renovate/figs/concepts/scaling-reads.jsx'),
+  'scaling-writes': () => import('@renovate/figs/concepts/scaling-writes.jsx'),
+  'contention': () => import('@renovate/figs/concepts/contention.jsx'),
+  'long-jobs': () => import('@renovate/figs/concepts/long-jobs.jsx'),
+  'workflows': () => import('@renovate/figs/concepts/workflows.jsx'),
+  'real-time-updates': () => import('@renovate/figs/concepts/real-time-updates.jsx'),
+  'cap-theorem': () => import('@renovate/figs/concepts/cap-theorem.jsx'),
+  'consistent-hashing': () => import('@renovate/figs/concepts/consistent-hashing.jsx'),
+  'big-files': () => import('@renovate/figs/concepts/big-files.jsx'),
+  'kafka-in-practice': () => import('@renovate/figs/components/kafka-in-practice.jsx'),
+  'postgresql': () => import('@renovate/figs/components/postgresql.jsx'),
+  'dynamodb': () => import('@renovate/figs/components/dynamodb.jsx'),
+  'cassandra': () => import('@renovate/figs/components/cassandra.jsx'),
 }
 
 // Why: a drawing that throws must leave its caption and the article standing, not an empty box

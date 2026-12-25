@@ -1,6 +1,6 @@
 // Why this file: the Learn figures are small and calm, and need words of at least 11 units, which the boxes in parts.jsx do not give.
 // Kept beside parts.jsx and not in concepts/, so the frontend's figure manifest (./*/*.jsx) does not read it as a module of drawings.
-import React from"react";import{Ar,Show,pace,INK,GREY,BLUE}from"./parts.jsx";import{BG}from"./palette.js";
+import React from"react";import{Ar,Show,pace,INK,GREY,BLUE,LB}from"./parts.jsx";import{BG}from"./palette.js";
 
 // why inline: the site's class gives chips 10 units, too small once a phone shrinks the drawing
 export const Words=({x,y,t,a="middle",c,b})=><text x={x} y={y} textAnchor={a} className={b?"fb":"fl"} style={{fontSize:b?12:11,fill:c}}>{t}</text>;
@@ -16,3 +16,12 @@ const LOOP=pace(12);
 export const InTurn=({still,steps})=>steps.map((step,i)=>still?<g key={i}>{step}</g>:<Show key={i} t0={.02+i*.14} t1={1} dur={LOOP}>{step}</Show>);
 // why a title inside the svg: it is what a screen reader says instead of the picture
 export const Art=({h,id,label,children})=><svg viewBox={`0 0 640 ${h}`} role="img" aria-labelledby={id}><title id={id}>{label}</title>{children}</svg>;
+// why one helper: the two "a queue fills, then drains" drawings must be read the same way. `top` and `end` are the two minutes, `words` the labels
+export const Hill=({M,peak,top,end,words:[inSpike,after,later]})=>{const x=m=>70+m*(526/end),B=180,T=52;
+return <g><Words x={10} y={20} t="messages waiting" a="start"/>
+<polygon points={`${x(0)},${B} ${x(top)},${T} ${x(end)},${B}`} fill={LB} stroke={BLUE} strokeWidth="1.5"/>
+<line x1={60} y1={B} x2={620} y2={B} stroke={INK}/><line x1={x(top)} y1={T} x2={x(top)} y2={B} stroke={GREY} strokeDasharray="3 3"/>
+<Words x={x(top)+10} y={T-6} t={peak} a="start" b/>
+{inSpike.map((t,i)=><Words key={t} x={20} y={70+i*16} t={t} a="start"/>)}{after.map((t,i)=><Words key={t} x={624} y={84+i*16} t={t} a="end"/>)}
+<Words x={x(0)} y={198} t="minute 0"/><Words x={x(top)} y={198} t={`minute ${top}`}/><Words x={x(end)} y={198} t={`minute ${end}`}/>
+<Words x={624} y={220} t={later} a="end" c={BLUE}/></g>};

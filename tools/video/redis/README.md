@@ -32,6 +32,9 @@ render/                the code that draws and renders the video
 Figures used (from `frontend/src/figs/components/redis.jsx`): redis-onethread, redis-cache, redis-evict,
 redis-persist, redis-failover, redis-slots, redis-regions.
 
+The article was rewritten since, and redis-cache, redis-persist and redis-regions are no longer in that file.
+To render this video again, build the figures from commit `660b080`, the last one with all seven.
+
 ## Rebuild
 
 From this folder, with Node, Python 3, ffmpeg and Playwright's Chromium:
