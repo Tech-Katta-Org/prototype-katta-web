@@ -96,7 +96,8 @@ export function Verdict({ problem, judging, onShow, onLld }) {
   const first = groupByStage(result).flatMap((g) => g.tests).find((t) => t.status === 'fail')
   return (
     <div className="result">
-      {judging.stale && <p className="stale">From an earlier drawing.</p>}
+      {/* why in these words: "From an earlier drawing" was not read as a warning that the verdict no longer holds */}
+      {judging.stale && <p className="stale">Your design changed after this result.</p>}
       <div className={`verdict ${toneOf(result)}`}>
         {accepted && (
           // keyed by the verdict, so the mark draws again on the next pass

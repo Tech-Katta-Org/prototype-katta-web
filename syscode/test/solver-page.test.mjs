@@ -227,3 +227,9 @@ test('the settings card is away while an arrow is drawn, and back after', async 
   assert.equal(draw({ from: null, keep: true }), '')
   assert.equal(draw({ from: 'n1' }), '')
 })
+
+// Why: an old verdict left on screen after a change read as the verdict of the drawing now there
+test('a result of a changed drawing says so', () => {
+  assert.match(read('problem/Verdict.jsx'), /judging\.stale && <p className="stale">Your design changed after this result\./)
+  assert.match(read('judge/useJudging.js'), /design !== state\.outcome\.sent/)
+})
