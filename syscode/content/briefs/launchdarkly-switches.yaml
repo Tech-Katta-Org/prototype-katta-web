@@ -14,8 +14,8 @@ examples:
     response: { status: 200, body: { on: true } }
   - request: { method: PUT, path: /switches/new-checkout, body: { percent: 0 } }
     response: { status: 200, body: { percent: 0 } }
-  # Why days: the page can only say whole days; the rule gives the real limit
-  - later_days: 2
+  # Why 10 seconds: the longest a change may take
+  - later_seconds: 10
     request: { method: GET, path: /switches/new-checkout/people/p-1 }
     response: { status: 200, body: { on: false } }
     why: A change may take up to 10 seconds.

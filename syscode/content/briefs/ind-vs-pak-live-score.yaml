@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a huge number of reads of very few scores, which must stay fresh
+brief: >-
+  Design the live score of a cricket match. The scorer sets the score once a ball,
+  and lakhs of fans refresh it at the same time.
+
+# Why this order: no score, the first score, then the case that decides the design: how soon the next ball shows
+examples:
+  - request: { method: GET, path: /matches/ind-vs-pak/score }
+    response: { status: 404, body: { error: not_found } }
+  - request: { method: PUT, path: /matches/ind-vs-pak/score, body: { score: "IND 187/4 (19.2)" } }
+    response: { status: 200, body: { match_id: ind-vs-pak, score: "IND 187/4 (19.2)", updated_at: 1767225600 } }
+    clock: { updated_at: 0 }
+  - request: { method: GET, path: /matches/ind-vs-pak/score }
+    response: { status: 200, body: { match_id: ind-vs-pak, score: "IND 187/4 (19.2)", updated_at: 1767225600 } }
+    why: A first score shows as soon as it exists.
+  - given: "The scorer then sets `IND 193/4 (19.3)`."
+    setup:
+      - request: { method: PUT, path: /matches/ind-vs-pak/score, body: { score: "IND 193/4 (19.3)" } }
+        response: { status: 200, body: { match_id: ind-vs-pak, score: "IND 193/4 (19.3)", updated_at: 1767225601 } }
+    # Why 6 seconds: just past the 5 a score may be old
+    later_seconds: 6
+    request: { method: GET, path: /matches/ind-vs-pak/score }
+    response: { status: 200, body: { match_id: ind-vs-pak, score: "IND 193/4 (19.3)", updated_at: 1767225601 } }
+
+# Why: every rule of problem.yaml once
+rules:
+  - A score may be at most 5 seconds old, counting every copy before the screen.
+  - A match not found before shows its score as soon as one exists.
+  - "`updated_at` is when the score was set, not when it was read."
+  - A new score replaces the old one.
+  - No score update is ever lost.
+  - The service keeps working if any one part or a whole zone fails.
