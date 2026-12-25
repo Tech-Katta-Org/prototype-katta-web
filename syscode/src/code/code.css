@@ -21,6 +21,15 @@
 .clash .tbtn { background: var(--panel) }
 
 /* why: the rail keeps its width and the editor takes the rest; min-width 0 lets long lines scroll inside it, not the page */
+/* why: closed it is one line; open it scrolls by itself, so the editor keeps its room */
+.canuse { flex: none; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 13px }
+.canuse summary { cursor: pointer; font-weight: 600 }
+.canuse[open] { max-height: min(45%, 320px); overflow: auto }
+.canuse h4 { margin: 8px 0 4px; font-size: 13px }
+.canuse ul { margin: 0; padding-left: 16px; display: grid; gap: 2px }
+.canuse p { margin: 4px 0 }
+/* why wrapped: a call's line is long, and on a phone a sideways scroll would hide what comes back */
+.canuse pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
 .split-code { flex: 1; min-height: 0; display: flex }
 .rail { width: 220px; flex: none; overflow: auto; padding: 8px; border-right: 1px solid var(--line); scrollbar-width: thin }
 .rail h3 { padding: 4px 8px; font-size: 12px; color: var(--muted) }
@@ -90,6 +99,8 @@
 
 /* why: the files are a list you open above the code where there is no room beside it, and everything pressed with a finger is 40 px */
 @media (max-width: 900px) {
+  /* why: the stacked panel has no set height, so the share above is none and the open list would push the code far down */
+  .canuse[open] { max-height: 60vh }
   .split-code { flex: none; flex-direction: column }
   .rail { width: auto; max-height: 320px; border-right: 0; border-bottom: 1px solid var(--line) }
   .editor, .loading { flex: none; height: 65vh; min-height: 360px }

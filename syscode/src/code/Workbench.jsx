@@ -12,8 +12,10 @@ import { stripControl } from '@renovate/problem/files.js'
 import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
 import { account } from '../account.js'
+import { CAN_USE } from '../data/lld-can-use.js'
 import { STACKED } from '../useMedia.js'
 import { Icon } from '../shell/icons.jsx'
+import { CanUse } from './CanUse.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { FileRail } from './FileRail.jsx'
 import { createFiles, withSubmitted, withoutSubmitted } from './files.js'
@@ -204,6 +206,11 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
     if (results.full) results.onFull()
     open(path, line)
   }
+  // Why from the drawing as it is now: a file the reader edited keeps its old notes, and a part added later would have no call to copy
+  const calls = useMemo(
+    () => (starting ? plan.parts.filter((p) => p.path?.endsWith('.py') && !p.fixed).map((p) => ({ path: p.path, name: nameOf(p.path), lines: starting.noteOf(p.node.id).lines })) : []),
+    [starting, plan],
+  )
   const addMissing = () => store.setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], joinNotes(missing), active, missing.map((o) => o.stem)) } }))
 
   const here = useMemo(() => (marks.length ? marks.filter((mark) => mark.path === active) : NO_MARKS), [marks, active])
@@ -267,6 +274,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                 </button>
               </div>
             )}
+            <CanUse limits={CAN_USE} blocks={plan.parts.map((p) => p.block)} calls={calls} />
             <div className="split-code">
               <nav id="file-rail" className="rail" aria-label="Files" hidden={!railOpen}>
                 <FileRail
