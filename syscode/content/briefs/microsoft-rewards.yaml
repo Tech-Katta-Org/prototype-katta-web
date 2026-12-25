@@ -32,7 +32,7 @@ rules:
   - "`ending_next` is the part of `balance` earned on the earliest day, or 0."
   - "No purchases: balance 0."
   - "`earned_on` and `on` are real `YYYY-MM-DD` dates, else 422."
-  - "A `purchase_id` or `spend_key` outside 1 to 64 characters gets `422`."
+  - "`purchase_id` and `spend_key` need 1 to 64 characters, else `422`."
   - A spend of `points` below 1 gets `422`.
   - Customers are separate. Changes show once answered.
   - Saved data survives machine or zone loss.

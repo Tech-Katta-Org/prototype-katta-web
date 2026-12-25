@@ -17,7 +17,7 @@ examples:
 
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
-  - A ride must keep both limits; reaching one exactly is fine.
+  - Rides must keep both limits; reaching one is fine.
   - Over both limits answers `worker_limit`.
   - A `ride_id` counts once per company.
   - A repeated `ride_id` succeeds, even under lower limits.
@@ -26,7 +26,7 @@ rules:
   - A refused `ride_id` may be retried.
   - A ride belongs to its day's month.
   - New limits apply to later rides.
-  - '`ride_id`, `worker_id`, `cents` out of limits, or bad `day` or `month`: `422`.'
-  - No rides means `spent` 0.
+  - '`ride_id`, `worker_id`, `cents` out of limits, bad `day` or `month`: `422`.'
+  - Without rides `spent` is 0.
   - Answers show all answered changes.
   - Answered changes survive a lost machine or zone.
