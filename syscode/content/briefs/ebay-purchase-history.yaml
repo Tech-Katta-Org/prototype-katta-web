@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: newest first and pages that stay right while orders arrive decide the design
+brief: >-
+  Design the purchase history of a shopping site. It keeps each customer's orders and shows them newest first,
+  at most 50 a page.
+
+# Why this order: keep and show first, then an order that is sent again with another time
+examples:
+  - request: { method: POST, path: /customers/c-1/orders, body: { order_id: o-1, seller: s-1, placed_at: 100 } }
+    response: { status: 201, body: { order_id: o-1 } }
+  - given: "`c-1` also has order `o-2`, placed at 200."
+    setup:
+      - request: { method: POST, path: /customers/c-1/orders, body: { order_id: o-2, seller: s-1, placed_at: 200 } }
+        response: { status: 201, body: { order_id: o-2 } }
+    request: { method: GET, path: "/customers/c-1/orders?after=start" }
+    response: { status: 200, body: { orders: [{ order_id: o-2 }, { order_id: o-1 }], next: end } }
+  - request: { method: POST, path: /customers/c-1/orders, body: { order_id: o-1, seller: s-2, placed_at: 900 } }
+    response: { status: 201, body: { order_id: o-1 } }
+    why: A repeat changes nothing.
+  - request: { method: GET, path: "/customers/c-1/orders?after=start" }
+    response: { status: 200, body: { orders: [{ order_id: o-2 }, { order_id: o-1 }], next: end } }
+
+# Why: the order of a page, its end and repeats; the limit of 50 is in the brief
+rules:
+  - The largest `placed_at` comes first; at the same time, the larger `order_id` as text.
+  - "`after` is `start`, then the `next` you got."
+  - The next page starts after the last order of the page before.
+  - A new order between two pages makes no order repeat or go missing.
+  - "The last page, even one with 50 orders, has `next: end`."
+  - "A customer without orders gets an empty list and `next: end`."
+  - A repeated `order_id` of this customer changes nothing, even with another time or seller.
+  - An order shows as soon as it is answered.
+  - No order is lost, even if a machine or zone is.

@@ -1,0 +1,30 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the number must stay right when a message is sent twice
+brief: >-
+  Design the red number of unread messages. Messages arrive for a person, the person reads them one at a time,
+  and the app asks for the number. The chat service may send the same message again.
+
+# Why this order: arrive and read first, then the message sent again after it was read, and an unknown one
+examples:
+  - request: { method: POST, path: /people/ana/messages, body: { message_key: m-1 } }
+    response: { status: 201, body: { unread: 1 } }
+  - request: { method: POST, path: /people/ana/read, body: { message_key: m-1 } }
+    response: { status: 200, body: { unread: 0 } }
+  - request: { method: POST, path: /people/ana/messages, body: { message_key: m-1 } }
+    response: { status: 201, body: { unread: 0 } }
+    why: A read message stays read.
+  - request: { method: POST, path: /people/ana/read, body: { message_key: m-9 } }
+    response: { status: 404, body: { error: not_found } }
+
+# Why: repeats, the exactness of the number and requests at once; the unknown key is in the fold of errors
+rules:
+  - The same `message_key` for the same person is the same message and counts once.
+  - Two people may get messages with the same key.
+  - Reading a read message again answers `200` and leaves the number unchanged.
+  - An answer's `unread` is the number right after this request's own change.
+  - Requests for one person that arrive at once count as if they took turns.
+  - The number is never below zero and never wrong for longer than 5 seconds.
+  - A person who never got a message has 0.
+  - No message is lost, even if a machine or zone is.

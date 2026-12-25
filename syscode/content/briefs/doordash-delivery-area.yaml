@@ -1,0 +1,28 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why no company: the title has it, but the story needs only restaurants and squares
+brief: >-
+  Design the delivery areas of a food app. A restaurant saves its area as a list of map squares.
+  The app asks which restaurants deliver to a square.
+
+# Why this order: save and ask first, then a new area that no longer has the old square
+examples:
+  - request: { method: PUT, path: /restaurants/r-1/area, body: { square_ids: ["5_5", "5_6", "5_5"] } }
+    response: { status: 200, body: { square_count: 2 } }
+  - request: { method: GET, path: /squares/5_6/restaurants }
+    response: { status: 200, body: { restaurant_ids: [r-1] } }
+  - request: { method: PUT, path: /restaurants/r-1/area, body: { square_ids: ["7_7"] } }
+    response: { status: 200, body: { square_count: 1 } }
+  - request: { method: GET, path: /squares/5_6/restaurants }
+    response: { status: 200, body: { restaurant_ids: [] } }
+    why: The new area replaced the old one; this may take up to 60 seconds to show.
+
+# Why: how a square is written and what a change may show; the size limit is in the fold of errors
+rules:
+  - "A square is `x_y`: two whole numbers from 0 to 9999, without leading zeros."
+  - A new area replaces the old one completely. An empty list removes the area.
+  - Of two changes at the same moment, one whole area wins, never a mix.
+  - A change shows within 60 seconds.
+  - A failed change leaves the old area.
+  - No saved area is lost, even if a machine or zone is.
