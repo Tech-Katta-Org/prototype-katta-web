@@ -6,8 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildData, findApi } from '../dev/data.mjs'
 import { buildStatements } from '../dev/statements.mjs'
-import { noteLines, numberLines } from '../src/problem/sheet.js'
 import { RUSH, constraints, drainLine, quickCheck } from '../src/problem/statement.js'
+import './alias.mjs'
+
+// Why imported late: sheet.js takes the judge's words through the alias, which must be registered first
+const { noteLines, numberLines } = await import('../src/problem/sheet.js')
 
 // one build of all statements into a temporary folder, shared by the checks below
 const apiDir = findApi()

@@ -83,7 +83,8 @@ function Next({ problem }) {
 // `onLld` is set only when LLD is open to the reader
 export function Verdict({ problem, judging, onShow, onLld }) {
   const { result, kind, saved } = judging.outcome
-  const submitted = kind === 'submit'
+  // Why a check counts too: it runs every test, as Submit does
+  const submitted = kind !== 'run'
   const accepted = submitted && result.verdict === 'design_accepted'
   // Why by mode: the count says "visible" unless the judge itself ran every test
   const count = countText(result, result.mode === 'submit')
@@ -95,7 +96,8 @@ export function Verdict({ problem, judging, onShow, onLld }) {
   const first = groupByStage(result).flatMap((g) => g.tests).find((t) => t.status === 'fail')
   return (
     <div className="result">
-      {judging.stale && <p className="stale">From an earlier drawing.</p>}
+      {/* why in these words: "From an earlier drawing" was not read as a warning that the verdict no longer holds */}
+      {judging.stale && <p className="stale">Your design changed after this result.</p>}
       <div className={`verdict ${toneOf(result)}`}>
         {accepted && (
           // keyed by the verdict, so the mark draws again on the next pass
@@ -108,7 +110,7 @@ export function Verdict({ problem, judging, onShow, onLld }) {
         {accepted && !HIDDEN_TESTS && <strong className="nohidden">Hidden tests did not run</strong>}
         <span className="quiet">{accepted ? '' : count}</span>
       </div>
-      {judging.outcome.stamp && <p className="quiet stamp">{submitted ? 'Submit' : 'Run'} {judging.outcome.stamp.n} at {new Date(judging.outcome.stamp.at).toLocaleTimeString('en-GB')}</p>}
+      {judging.outcome.stamp && <p className="quiet stamp">{kind === 'check' ? 'Check' : submitted ? 'Submit' : 'Run'} {judging.outcome.stamp.n} at {new Date(judging.outcome.stamp.at).toLocaleTimeString('en-GB')}</p>}
       {accepted && <p>{passedText(HIDDEN_TESTS)}</p>}
       {/* not for a drawing changed since: the gate would turn the reader back */}
       {accepted && onLld && !judging.stale && (

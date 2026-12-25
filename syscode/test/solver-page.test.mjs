@@ -196,11 +196,53 @@ test('the key-value list says how update_item returns values', () => {
 
 // Why: a changed size locked the code with no warning, and coming back took a trip to the drawing
 test('a changed drawing is warned of, and the gate offers one press that checks it and comes back', () => {
-  assert.match(read('canvas/Card.jsx'), /locks && <p[^>]*>LLD asks for Submit HLD again after a change here/)
+  assert.match(read('canvas/Card.jsx'), /locks && <p[^>]*>After a change here, LLD needs the drawing to pass HLD again/)
   const screen = read('code/CodeScreen.jsx')
   assert.match(screen, /Submit HLD and come back/)
   assert.match(screen, /if \(passed\) setPasses\(\(n\) => n \+ 1\)\n {4}else onHld\(\)/)
   assert.match(read('pages/Problem.jsx'), /resubmit=\{judging\.submit\}/)
   const line = renderToStaticMarkup(createElement(GateLine, { gate: { message: 'Your design changed', unpassed: true }, onHld() {}, onResubmit() {} }))
   assert.match(line, /Submit HLD and come back/)
+})
+
+// Why: ten solvers sized their first design by guessing what one copy can do, which only a part already on the canvas said
+test('Limits per part says what one of each part can do, from the judge numbers', async () => {
+  const { rateLines } = await import('../src/problem/sheet.js')
+  const { default: description } = await import('../src/data/statements/url-shortener.js')
+  const lines = rateLines(description.unitRates, (block) => catalog.byId.get(block)?.title ?? block)
+  const each = description.unitRates.server[0].value.toLocaleString('en-US')
+  assert.ok(lines.includes(`${catalog.byId.get('server').title}. One instance: about ${each} requests a second (estimate).`), lines.join('\n'))
+  assert.equal(lines.length, Object.keys(description.unitRates).length)
+  assert.match(read('problem/Sheet.jsx'), /rateLines\(description\.unitRates/)
+})
+
+// Why: the card covered the parts on the right, so a click meant to end an arrow did nothing and said nothing
+test('the settings card is away while an arrow is drawn, and back after', async () => {
+  const { Card } = await import('../src/canvas/Card.jsx')
+  const nodes = ['server', 'sql-database'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i * 4, 0, 0], props: {} }))
+  const doc = { v: 1, nodes, edges: [{ from: 'n1', to: 'n2' }], groups: [] }
+  // an arrow's card: a part's card loads a service's words, which a server render cannot
+  const draw = (connecting) => renderToStaticMarkup(createElement(Card, { editor: {}, state: { doc, selected: { kind: 'arrow', id: 'n1>n2' }, connecting }, words: { catalog, callers: [], endpoints: [] }, problem: { caps: {} } }))
+  assert.match(draw(null), /Reverse/)
+  assert.equal(draw({ from: null, keep: true }), '')
+  assert.equal(draw({ from: 'n1' }), '')
+})
+
+// Why: an old verdict left on screen after a change read as the verdict of the drawing now there
+test('a result of a changed drawing says so', () => {
+  assert.match(read('problem/Verdict.jsx'), /judging\.stale && <p className="stale">Your design changed after this result\./)
+  assert.match(read('judge/useJudging.js'), /design !== state\.outcome\.sent/)
+})
+
+// Why: a solver sized the origin for a CDN that LLD then did not have, as nothing said its rules are the reader's to write
+test('the settings of a CDN say that LLD caches nothing until cdn.yaml has rules', () => {
+  assert.match(read('canvas/Card.jsx'), /block === 'cdn' && problem\.sheet && <p[^>]*>In LLD it caches nothing until you write its rules in cdn\.yaml\./)
+})
+
+// Why: whether input past a limit must be answered was guessed, problem by problem
+test('the constraints say that requests stay inside the limits', async () => {
+  const { INSIDE_LIMITS, constraints } = await import('../src/problem/statement.js')
+  const { default: description } = await import('../src/data/statements/url-shortener.js')
+  assert.equal(constraints(description).filter((line) => line === INSIDE_LIMITS).length, 1)
+  assert.match(read('problem/Sheet.jsx'), /<li>\{INSIDE_LIMITS\}<\/li>/)
 })

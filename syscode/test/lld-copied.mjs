@@ -1,4 +1,4 @@
-// Why this file: what "Copy LLD Solution" leaves on an empty problem must be accepted by Run, for every problem.
+// Why this file: what "Copy LLD Solution" leaves on an empty problem must be accepted by Submit, its hidden tests too, for every problem.
 // Only the built data is used. Shared by several test files, because Node runs files side by side.
 // Why: copy.js reads renovate's canvas by its short name, which only the site's bundler knows otherwise
 import './alias.mjs'
@@ -18,6 +18,7 @@ const { withSubmitted } = await import('../src/code/files.js')
 const { catalog } = await import('../src/canvas/catalog.js')
 const { PROBLEMS } = await import('../src/data/problems.js')
 const { LLD } = await import('../src/data/lld.js')
+const { LLD_HIDDEN } = await import('../src/data/lld-hidden.js')
 const { SOLUTIONS } = await import('../src/data/solutions.js')
 const { SOLUTION_CODE } = await import('../src/data/solution-code.js')
 const { STATEMENTS } = await import('../src/data/statements.js')
@@ -52,10 +53,12 @@ export function copiedShare(share, shares) {
   const python = () => (started ??= loadPyodide({ env: { ...judge.PYODIDE_ENV }, stdout: () => {}, stderr: () => {} }).then((py) => judge.createBrowserRuntime(py, runtimeFiles)))
   for (const slug of PROBLEMS.map((p) => p.slug).filter((_, i) => i % shares === share)) {
     test(`${slug}: the copied solution code is Accepted`, async () => {
-      const [{ default: data }, { default: solution }, { default: code }, { default: statement }] = await Promise.all([LLD[slug](), SOLUTIONS[slug](), SOLUTION_CODE[slug](), STATEMENTS[slug]()])
+      const [{ default: data }, { default: hidden }, { default: solution }, { default: code }, { default: statement }] = await Promise.all([LLD[slug](), LLD_HIDDEN[slug](), SOLUTIONS[slug](), SOLUTION_CODE[slug](), STATEMENTS[slug]()])
       const { canvas, files } = copied(data, statement.endpoints, solution.doc, code.files)
-      const result = await judge.runBrowser({ data, canvas, files, runtime: await python() })
-      assert.equal(result.verdict, 'Accepted', JSON.stringify(result).slice(0, 2000))
+      // Why Submit and not Run: google-analytics-visitors passed Run while its copied drawing failed the hidden rush hour on the site
+      const result = await judge.submitBrowser({ data, hidden, canvas, files, runtime: await python() })
+      const failed = result.results?.filter((t) => t.status === 'fail').map((t) => t.title)
+      assert.equal(result.verdict, 'Accepted', JSON.stringify({ failed, result }).slice(0, 2000))
     })
   }
 }

@@ -1,7 +1,9 @@
 // Why this file: the short description (S24): a few sentences, examples, the calls, the rules and the numbers. Everything else waits in a fold
+import { catalog } from '../canvas/catalog.js'
 import { Fields } from './Endpoint.jsx'
 import { Rich } from './Rich.jsx'
-import { capLines, noteLines, numberLines, oneLine, returned } from './sheet.js'
+import { INSIDE_LIMITS } from './statement.js'
+import { capLines, noteLines, numberLines, oneLine, rateLines, returned } from './sheet.js'
 
 // Why seconds too: a rule such as "shows within 10 seconds" needs an example that waits that long, not a day
 function after({ later_days: days, later_seconds: seconds }) {
@@ -170,6 +172,7 @@ export function Sheet({ description, mode }) {
             {numberLines(description).map((line) => (
               <li key={line}>{line}</li>
             ))}
+            <li>{INSIDE_LIMITS}</li>
           </ul>
         </div>
       </details>
@@ -191,6 +194,13 @@ export function Sheet({ description, mode }) {
           <div>
             <ul className="bullets">
               {capLines(caps).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            {/* why under the counts: how many is only half of a size, the other half is what one does */}
+            <h4>What each can do</h4>
+            <ul className="bullets">
+              {rateLines(description.unitRates, (block) => catalog.byId.get(block)?.title ?? block).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

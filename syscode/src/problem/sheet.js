@@ -1,5 +1,6 @@
 // Why pure: the short page's lines are made from the description's own values, so no number or field is typed twice, and Node tests them
 
+import { unitLine } from '@renovate/judge2/hld/unitText.js'
 import { WORKER_MAX, drainLine, holdLines } from './statement.js'
 
 // Why spaces and one line: an example is read, not copied, and must take as little height as it can
@@ -85,3 +86,11 @@ export const capLines = (caps) => [
   `Shards (SQL, document), Partitions (key-value, event stream), Nodes (wide-column, search index): ${short(caps.shards)}`,
   `Parts in a design: ${short(caps.parts)}`,
 ]
+
+// What one unit of each part can do, from the judge's own rates in the words of the part's card. Why every part with a rate: the side bar offers
+// every part in every problem, and a design is sized before its parts are on the canvas. `titleOf` gives a block's name in the side bar
+export const rateLines = (rates, titleOf) =>
+  Object.entries(rates ?? {}).flatMap(([block, list]) => {
+    const line = unitLine(block, list)
+    return line ? [`${titleOf(block)}. ${line}`] : []
+  })
