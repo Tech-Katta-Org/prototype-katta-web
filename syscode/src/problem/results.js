@@ -5,8 +5,9 @@ import { PATH } from '../plan/plan.js'
 export const passedText = (hiddenTests) => (hiddenTests ? 'Passed all tests.' : 'Passed all visible tests. Hidden tests come with sign-in.')
 
 // Why said at all: a zone loss that passes on a drawing without zones looks like a free pass. The judge counts such a part as spread over all zones
+// Why by title too: each problem has its own row such as "A created link survives the loss of a zone", and a result carries no kind to tell it by
 export const zoneNote = (test, sent) =>
-  test.id === 'H-G13' && test.status === 'pass' && JSON.parse(sent).parts.every((part) => !part.zone) ? 'No zones drawn: every part counts as spread over all zones.' : ''
+  (test.id === 'H-G13' || /loss of a zone$/.test(test.title ?? '')) && test.status === 'pass' && JSON.parse(sent).parts.every((part) => !part.zone) ? 'No zones drawn: every part counts as spread over all zones.' : ''
 
 // The two words-only rules of the HLD result: the judge's results stay as they are.
 // Why: below 1 the judge's figure rounds to "0 ×", which reads as nonsense; the fact is that the peak is already too much
