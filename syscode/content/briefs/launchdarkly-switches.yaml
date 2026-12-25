@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a new thing shown to a few first, and turned off for all when it breaks
+brief: >-
+  Design feature switches. A team turns a new thing on for some percent of customers.
+  The shop asks whether it is on for a person. If something breaks, the team turns it off for everyone.
+
+# Why only 100 and 0: who is on in between is the designer's choice, so no example can show it
+examples:
+  - request: { method: PUT, path: /switches/new-checkout, body: { percent: 100 } }
+    response: { status: 200, body: { percent: 100 } }
+  - request: { method: GET, path: /switches/new-checkout/people/p-1 }
+    response: { status: 200, body: { on: true } }
+  - request: { method: PUT, path: /switches/new-checkout, body: { percent: 0 } }
+    response: { status: 200, body: { percent: 0 } }
+  # Why days: the page can only say whole days; the rule gives the real limit
+  - later_days: 2
+    request: { method: GET, path: /switches/new-checkout/people/p-1 }
+    response: { status: 200, body: { on: false } }
+    why: A change may take up to 10 seconds.
+
+# Why: who is on at each percent, and when a change counts
+rules:
+  - At 0 a switch is on for nobody, at 100 for everybody.
+  - Between 0 and 100 a switch is on for about that share of the people.
+  - The answer depends only on the switch, the person and the percent.
+  - The same person gets the same answer until the percent changes.
+  - Raising the percent never turns anyone off; lowering it never turns anyone on.
+  - A change, also a new switch, is active within 10 seconds.
+  - Which people are on at a percent between 0 and 100 is your choice.
+  - No saved percent is lost, even if a machine or zone is.

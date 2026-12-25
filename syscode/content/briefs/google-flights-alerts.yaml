@@ -1,0 +1,30 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: many price changes, one message for each alert
+brief: >-
+  Design price alerts for flights. A person asks to be told when a flight's price is below a limit.
+  Price changes arrive, and the person reads the messages.
+
+# Why this order: ask and change first, then an old change that arrives late, then the one message
+examples:
+  - request: { method: POST, path: /alerts, body: { person_id: ana, flight_id: f-1, below_cents: 40000 } }
+    response: { status: 201, body: { alert_id: alert-id } }
+  - request: { method: PUT, path: /flights/f-1/price, body: { cents: 39000, changed_at: 100 } }
+    response: { status: 200, body: { cents: 39000 } }
+  - request: { method: PUT, path: /flights/f-1/price, body: { cents: 45000, changed_at: 90 } }
+    response: { status: 200, body: { cents: 39000 } }
+    why: An older change changes nothing.
+  - request: { method: GET, path: /people/ana/messages }
+    response: { status: 200, body: { messages: [{ alert_id: alert-id, cents: 39000 }] } }
+
+# Why: when an alert fires and which price counts
+rules:
+  - An alert fires once, at the first price below its limit that counts after it was made.
+  - A price equal to the limit fires no alert.
+  - If the price is already below the limit, a new alert fires at once.
+  - A fired alert's message is in the list within 30 seconds and stays.
+  - A `changed_at` not higher than the stored one changes nothing.
+  - A price change answers the price that counts now.
+  - An unknown person has an empty list.
+  - No saved alert or price is lost, even if a machine or zone is.

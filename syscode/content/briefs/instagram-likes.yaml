@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a very hot photo, a number that may lag and a heart that may not
+brief: >-
+  Design the likes of a photo app. A person likes a photo or takes the like back, and viewers see the number and their own heart.
+  A star's photo may get a million likes in an hour.
+
+# Why this order: like, like again, then what a viewer sees and taking it back
+examples:
+  - request: { method: PUT, path: /photos/p-1/likes/ana }
+    response: { status: 200, body: { liked: true } }
+  - request: { method: PUT, path: /photos/p-1/likes/ana }
+    response: { status: 200, body: { liked: true } }
+    why: Liking twice counts once.
+  - request: { method: GET, path: /photos/p-1/likes/ana }
+    response: { status: 200, body: { count: 1, liked_by_viewer: true } }
+    why: "`count` may be up to 10 seconds old; the viewer's own heart may not."
+  - request: { method: DELETE, path: /photos/p-1/likes/ana }
+    response: { status: 200, body: { liked: false } }
+
+# Why: what counts once, and how fresh the number and the heart are
+rules:
+  - One person is one like.
+  - Taking back a like that is not there changes nothing and gives the same answer.
+  - "`liked_by_viewer` shows a like or a taking back as soon as it was answered."
+  - "`count` may be up to 10 seconds old, and is exact after that."
+  - A photo nobody has liked gives `count` 0 and `liked_by_viewer` false.
+  - No like is lost, even if a machine or zone is.

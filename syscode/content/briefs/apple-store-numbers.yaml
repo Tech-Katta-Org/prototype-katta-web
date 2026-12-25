@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the visit numbers of an Apple Store: "Number 214, please". A tablet at the door gets a number for a visit,
+  and a staff screen finds the visit of a number. Every store counts from 1 again each day.
+
+# Why in this order: two new visits, then the case that decides the design: a visit that asks again; then the lookup
+examples:
+  - request: { method: POST, path: "/stores/s-1/days/numbers?day=2026-12-01", body: { visit_id: v-1 } }
+    response: { status: 201, body: { visit_id: v-1, number: 1 } }
+  - request: { method: POST, path: "/stores/s-1/days/numbers?day=2026-12-01", body: { visit_id: v-2 } }
+    response: { status: 201, body: { visit_id: v-2, number: 2 } }
+  - request: { method: POST, path: "/stores/s-1/days/numbers?day=2026-12-01", body: { visit_id: v-1 } }
+    response: { status: 201, body: { visit_id: v-1, number: 1 } }
+    why: "`v-1` already has a number."
+  - request: { method: GET, path: "/stores/s-1/days/numbers/2?day=2026-12-01" }
+    response: { status: 200, body: { visit_id: v-2 } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - Each store and each day counts by itself.
+  - The same `visit_id` in another store or day is another visit.
+  - The first number of a day is 1.
+  - Each new visit gets the next number; none is skipped.
+  - No number is given twice, also when many visits ask at once.
+  - A visit that asks after another was answered gets a higher number.
+  - A visit that asks again gets the same number, with `201`.
+  - No given number is lost, even if a machine or zone is.

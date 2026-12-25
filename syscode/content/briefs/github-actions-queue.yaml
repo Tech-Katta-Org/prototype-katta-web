@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a runner that dies must not lose its job, and that decides the design
+brief: >-
+  Design a queue of build jobs for runners.
+  If a runner dies, another runner must get its job.
+
+# Why this order: put and take first, then the hold ends and the late first runner reports
+examples:
+  - request: { method: POST, path: /pools/linux/jobs, body: { job_key: push-81 } }
+    response: { status: 201, body: { job_id: job-id } }
+  - request: { method: POST, path: /pools/linux/take, body: { runner: r-1, hold_seconds: 60 } }
+    response: { status: 200, body: { job_id: job-id, take_id: take-1 } }
+  # Why days: the page can only say whole days, and any time past 60 seconds shows the same
+  - later_days: 2
+    request: { method: POST, path: /pools/linux/take, body: { runner: r-2, hold_seconds: 60 } }
+    response: { status: 200, body: { job_id: job-id, take_id: take-2 } }
+    why: The hold of `r-1` has ended.
+  - request: { method: POST, path: /takes/take-1/done }
+    response: { status: 409, body: { error: taken_over } }
+
+# Why: the order of the queue, who may finish a job and repeats; the hold limits are in the fold
+rules:
+  - A take gets the oldest job neither done nor held.
+  - A take holds its job `hold_seconds`. Two runners never hold one job.
+  - A job not done in time goes back to the front.
+  - A late `done` counts if the job was not handed out again.
+  - "`done` sent again by the finishing take answers `200`."
+  - A done job never returns.
+  - A repeated `job_key` in a pool adds nothing and answers the old `job_id`, even if done.
+  - No job is lost, even if a machine or zone is.

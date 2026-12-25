@@ -3,9 +3,16 @@ import { Fields } from './Endpoint.jsx'
 import { Rich } from './Rich.jsx'
 import { capLines, noteLines, numberLines, oneLine, returned } from './sheet.js'
 
+// Why seconds too: a rule such as "shows within 10 seconds" needs an example that waits that long, not a day
+function after({ later_days: days, later_seconds: seconds }) {
+  const [n, unit] = days ? [days, 'day'] : [seconds, 'second']
+  return n && `${n} ${unit}${n === 1 ? '' : 's'}`
+}
+
 // Why the body on the request's own line: one example is then three short lines
 function Example({ n, example }) {
-  const { given, later_days: later, request, response, why } = example
+  const { given, request, response, why } = example
+  const later = after(example)
   return (
     <section className="example">
       <h3>Example {n}</h3>
@@ -16,7 +23,7 @@ function Example({ n, example }) {
           </p>
         )}
         <p>
-          <b>Input:</b> {later && `${later} days later, `}
+          <b>Input:</b> {later && `${later} later, `}
           <code>
             {request.method} {request.path}
             {request.body && ` ${oneLine(request.body)}`}

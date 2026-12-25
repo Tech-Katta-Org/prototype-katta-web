@@ -64,6 +64,9 @@ export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index =
   for (const slug of slugs) {
     const files = Object.fromEntries(Object.entries(PUBLIC).map(([key, file]) => [key, readFileSync(join(folder(slug), file), 'utf8')]))
     const description = { ...describeProblem(parseYaml(files.problemYaml, `${slug}/problem.yaml`)), judged: await judgedTargets(files), unitRates: rates }
+    // Why added here: renovate's describer leaves the drain limit out, though the judge tests it
+    const drain = parseYaml(files.problemYaml, `${slug}/problem.yaml`).targets?.queue_drain_within_s
+    if (drain) description.targets.queueDrainWithinS = drain
     checkPatterns(slug, description)
     // Why here: a wrong example stops the build, and the page gets its words with the statement it already loads
     description.sheet = briefOf({ apiDir, slug, problemYaml: files.problemYaml, parseYaml })

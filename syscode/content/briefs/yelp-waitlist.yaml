@@ -1,0 +1,33 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the Yelp Waitlist of a full restaurant. Guests join its line and see their place on the phone.
+  When a table gets free, the host calls the next group that fits it.
+
+# Why in this order: two groups join, then the case that decides the design: the first group is too big for the table
+examples:
+  - request: { method: POST, path: /restaurants/r-1/line, body: { name: ana, people: 4 } }
+    response: { status: 201, body: { guest_id: ana-id, place: 1 } }
+  - request: { method: POST, path: /restaurants/r-1/line, body: { name: ben, people: 2 } }
+    response: { status: 201, body: { guest_id: ben-id, place: 2 } }
+  - request: { method: POST, path: /restaurants/r-1/call, body: { seats: 2 } }
+    response: { status: 200, body: { guest_id: ben-id } }
+    why: "`ana` is first, but 4 people do not fit."
+  - request: { method: GET, path: /line/ben-id }
+    response: { status: 200, body: { place: 0, called: true } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - A new group joins the end of its restaurant's line.
+  - A group's place is 1 plus the groups waiting before it.
+  - The host calls the earliest waiting group with at most `seats` people.
+  - A called group leaves the line and is never called again.
+  - Two tables freed at once get different groups, if two fit.
+  - When a group leaves or is called, every group behind moves up one.
+  - A called group has `place` 0 and `called` true.
+  - A group that left has `place` 0 and `called` false.
+  - Leaving again, or after being called, answers `200` and changes nothing.
+  - A line with 100 waiting groups is closed.
+  - A `guest_id` stays known for at least one day.
+  - No answered group or call is lost, even if a machine or zone is.

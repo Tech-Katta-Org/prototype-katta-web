@@ -1,0 +1,30 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the counter behind Amazon's "Only 40 left". The warehouse sets the number, orders take pieces,
+  the product page shows what is left. Never sell more than there are.
+
+# Why in this order: set and sell, then the two cases that decide the design: too few pieces and a repeated order
+examples:
+  - request: { method: PUT, path: /products/p-1/stock, body: { count: 10 } }
+    response: { status: 200, body: { product_id: p-1, left: 10 } }
+  - request: { method: POST, path: /products/p-1/sales, body: { order_id: o-1, count: 8 } }
+    response: { status: 201, body: { left: 2 } }
+  - request: { method: POST, path: /products/p-1/sales, body: { order_id: o-2, count: 3 } }
+    response: { status: 409, body: { error: sold_out } }
+    why: "Only 2 are left, so nothing is taken."
+  - request: { method: POST, path: /products/p-1/sales, body: { order_id: o-1, count: 8 } }
+    response: { status: 201, body: { left: 2 } }
+    why: "`o-1` already took its pieces."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - A set count replaces the number left; it is not added.
+  - Sales never exceed the stock, also when orders come together.
+  - 'One `order_id` takes a product once: a repeat gets the first `201` again.'
+  - Repeats answer so even when nothing is left or the stock was reset.
+  - A refused order is not remembered; it may retry.
+  - The number `GET` shows may be 5 seconds old.
+  - A sale decides on the newest number.
+  - Nothing answered is lost, even if a machine or zone is.

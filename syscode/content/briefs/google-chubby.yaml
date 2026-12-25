@@ -1,0 +1,31 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a program that crashes with a lock is what the service is for
+brief: >-
+  Design a lock service. A program takes a lock by its name for some seconds,
+  keeps it longer or gives it back. It may crash while it holds it.
+
+# Why this order: take and refuse first, then the lock ends by itself and the old owner comes back
+examples:
+  - request: { method: POST, path: /locks/leader, body: { owner: server-a, seconds: 30 } }
+    response: { status: 201, body: { number: 1, until: 1767225631 } }
+  - request: { method: POST, path: /locks/leader, body: { owner: server-b, seconds: 30 } }
+    response: { status: 409, body: { error: held } }
+  # Why days: the page can only say whole days, and any time past 30 seconds shows the same
+  - later_days: 2
+    request: { method: POST, path: /locks/leader, body: { owner: server-b, seconds: 30 } }
+    response: { status: 201, body: { number: 2, until: 1767398433 } }
+    why: The first lock ended by itself.
+  - request: { method: PUT, path: /locks/leader, body: { number: 1, seconds: 30 } }
+    response: { status: 409, body: { error: lost } }
+
+# Why: who holds a lock and when it is free; the limits of seconds are in the fold
+rules:
+  - One owner at a time. A name never used is free.
+  - A lock taken or kept for N seconds is held until they have passed, then free.
+  - Keeping a lock replaces its end.
+  - A lock given back is free at once.
+  - A new holding's `number` is higher than every earlier one of that name.
+  - An old owner cannot keep or give back the lock of a new one.
+  - No taken lock is lost, even if a machine or zone is.
