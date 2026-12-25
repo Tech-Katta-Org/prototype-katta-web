@@ -27,7 +27,8 @@ function hintOf({ doc, connecting, note }, words, tip) {
   if (note) return note
   if (connecting) {
     const from = doc.nodes.find((n) => n.id === connecting.from)
-    const next = from ? `Now pick where ${describer(doc, words)(from).title} calls. Esc cancels.` : 'Pick the caller first. Esc cancels.'
+    // Why both ends named: the reader must know whether this click is the start or the end of the arrow
+    const next = from ? `From ${describer(doc, words)(from).title}. Now click the part it calls (to). Esc cancels.` : 'Click the part that calls (from). Esc cancels.'
     return tip ? `${next} ${TIP}` : next
   }
   if (tip) return TIP
@@ -166,7 +167,8 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
           if (state.connecting) return editor.stopConnect()
           // a press by Enter or Space counts no clicks
           setByKey(event.detail === 0)
-          editor.startConnect(state.selected?.kind === 'part' ? state.selected.id : null)
+          // Why no source: a part left selected after adding or editing it drew arrows nobody asked for. The C key still starts from the selection
+          editor.startConnect()
         }}>
           <Icon name="link" />
           Connect

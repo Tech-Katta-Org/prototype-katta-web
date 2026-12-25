@@ -4,7 +4,7 @@ import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { Numbers } from './Numbers.jsx'
-import { headroomWords, nextProblem, partsOf, passedText, servesWords, stageShown, zoneNote } from './results.js'
+import { headroomWords, nextProblem, partsOf, passedText, servesWords, stageShown, titleOf, zoneNote } from './results.js'
 import { sayer } from './say.js'
 
 // Why a word with every state: tone is never carried by colour alone
@@ -15,14 +15,14 @@ const TEST_WORDS = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' }
 const ICONS = { pass: 'check', fail: 'x' }
 
 // Why: a row that passed needs nothing more; a failed one opens to what went wrong
-function Test({ test, result, sent, nameOf, say, onShow }) {
+function Test({ test, open, result, sent, nameOf, say, onShow }) {
   const head = (
     <>
       <span className="st">
         {ICONS[test.status] && <Icon name={ICONS[test.status]} />}
         <span className="sr">{TEST_WORDS[test.status]}</span>
       </span>
-      <b>{test.title}</b>
+      <b>{titleOf(test)}</b>
       {test.status === 'skip' && <span className="quiet">skipped</span>}
     </>
   )
@@ -39,7 +39,7 @@ function Test({ test, result, sent, nameOf, say, onShow }) {
   const parts = partsOf(test, result)
   return (
     <li className="fail">
-      <details>
+      <details open={open || undefined}>
         <summary className="row">{head}</summary>
         {errors.length ? (
           errors.map((e, i) => {
@@ -91,6 +91,8 @@ export function Verdict({ problem, judging, onShow, onLld }) {
   const { nameOf, say: plain } = sayer(judging.outcome.sent, problem.description.callers)
   const say = (text) => plain(servesWords(text, judging.outcome.sent))
   const headroom = say(headroomWords(result, headroomText(result)))
+  // Why the first on screen: the reader opens a result to learn what went wrong, without a press
+  const first = groupByStage(result).flatMap((g) => g.tests).find((t) => t.status === 'fail')
   return (
     <div className="result">
       {judging.stale && <p className="stale">From an earlier drawing.</p>}
@@ -102,8 +104,11 @@ export function Verdict({ problem, judging, onShow, onLld }) {
           </svg>
         )}
         <h2>{accepted ? 'Accepted' : result.verdictTitle}</h2>
+        {/* Why beside the title and not below it: "Accepted" is large, and a reader must not miss that only half the tests exist here */}
+        {accepted && !HIDDEN_TESTS && <strong className="nohidden">Hidden tests did not run</strong>}
         <span className="quiet">{accepted ? '' : count}</span>
       </div>
+      {judging.outcome.stamp && <p className="quiet stamp">{submitted ? 'Submit' : 'Run'} {judging.outcome.stamp.n} at {new Date(judging.outcome.stamp.at).toLocaleTimeString('en-GB')}</p>}
       {accepted && <p>{passedText(HIDDEN_TESTS)}</p>}
       {/* not for a drawing changed since: the gate would turn the reader back */}
       {accepted && onLld && !judging.stale && (
@@ -126,7 +131,7 @@ export function Verdict({ problem, judging, onShow, onLld }) {
           <h3>{title}</h3>
           <ul className="checks">
             {tests.map((test) => (
-              <Test key={`${judging.verdicts}-${test.id}`} test={test} result={result} sent={judging.outcome.sent} nameOf={nameOf} say={say} onShow={onShow} />
+              <Test key={`${judging.verdicts}-${test.id}`} test={test} open={test.id === first?.id} result={result} sent={judging.outcome.sent} nameOf={nameOf} say={say} onShow={onShow} />
             ))}
           </ul>
         </section>

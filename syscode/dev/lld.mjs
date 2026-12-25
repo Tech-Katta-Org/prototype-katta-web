@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { canUse } from './can-use.mjs'
 import { put, renovateBundle } from './renovate.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -33,5 +34,7 @@ export async function buildLld({ apiDir, slugs, out = LLD, index = `${out}.js`, 
   // with no judge loaded for a list row and no rule copied into this repo
   const brief = readFileSync(join(apiDir, 'backend/judge2/lld/submit/brief.js'), 'utf8')
   put(`${out}-brief.js`, `// Made by dev/lld.mjs. Do not edit.\nconst module = { exports: {} }\n;((module) => {\n${brief}\n})(module)\nexport const { briefOf } = module.exports\n`)
+  // Why a file of its own: the code screen shows these before any Run, so they cannot wait for Python
+  put(`${out}-can-use.js`, `// Made by dev/lld.mjs. Do not edit.\nexport const CAN_USE = ${JSON.stringify(canUse(apiDir))}\n`)
   copyPyodide({ from: join(root, 'node_modules/pyodide'), to: pyodide })
 }

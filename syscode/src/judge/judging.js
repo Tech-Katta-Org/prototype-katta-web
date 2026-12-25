@@ -4,8 +4,11 @@ import { failureOf } from './messages.js'
 const IDLE = { phase: 'idle', kind: null, outcome: null, failure: null }
 
 // `onSubmitted` refreshes what a Submit changes elsewhere (ticks, streak, calendar)
-export function createJudging({ backend, runner, onSubmitted }) {
+// `now` is the clock, given by tests
+export function createJudging({ backend, runner, onSubmitted, now = Date.now }) {
   const listeners = new Set()
+  // Why counted per kind: "Run 2" must be the second press of Run on this visit, so two equal results are told apart
+  const tries = { run: 0, submit: 0 }
   // `outcome` is the last verdict shown; `verdicts` counts them, so the panel can grow and announce each one
   let state = { ...IDLE, verdicts: 0, submits: 0 }
   // Why a counter: an answer that arrives after Stop, or after the reader left, is dropped
@@ -21,11 +24,12 @@ export function createJudging({ backend, runner, onSubmitted }) {
   async function go(kind, design, call) {
     if (busy()) return
     const mine = ++current
+    const n = ++tries[kind]
     emit({ phase: 'running', kind, failure: null })
     try {
       const answer = await call(mine)
       if (mine !== current) return
-      emit({ phase: 'done', outcome: { kind, sent: JSON.stringify(design), ...answer }, verdicts: state.verdicts + 1 })
+      emit({ phase: 'done', outcome: { kind, sent: JSON.stringify(design), stamp: { n, at: now() }, ...answer }, verdicts: state.verdicts + 1 })
     } catch (error) {
       if (mine !== current) return
       emit({ phase: 'failed', failure: failureOf(error) })

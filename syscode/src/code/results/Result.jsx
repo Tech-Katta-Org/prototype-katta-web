@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { isStale } from '@renovate/judge2/lld/sent.js'
-import { bodyText, byCause, countText, errorLine, plainWords, sortedTests, sourceWords, stageStates, STAGES, stepsOf, toneOf, verdictTitle } from '@renovate/judge2/lld/view.js'
+import { bodyText, byCause, errorLine, plainWords, sortedTests, sourceWords, stageStates, STAGES, stepsOf, toneOf, verdictTitle } from '@renovate/judge2/lld/view.js'
 import { Icon } from '../../shell/icons.jsx'
 import { ErrorRows } from './Errors.jsx'
 import { Where } from './Where.jsx'
-import { loadingText, otherCodeText, pathIn, verdictText } from './words.js'
+import { countText, loadingText, otherCodeText, pathIn, skipReason, skipShort, stampText, verdictText } from './words.js'
 
 // Why a word with every state: tone is never carried by colour alone
 const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -63,6 +63,7 @@ function Test({ test, open, line, say, titles, pathOf, onOpen }) {
   const steps = useMemo(() => stepsOf(test), [test])
   const d = test.details
   const hidden = test.visibility === 'hidden'
+  const why = test.status === 'skip' ? skipReason(test) : ''
   const head = (
     <>
       <span className="st">
@@ -73,11 +74,21 @@ function Test({ test, open, line, say, titles, pathOf, onOpen }) {
         {say(test.title)}
         {line ? <span className="quiet">: {say(line)}</span> : null}
       </b>
-      {test.status === 'skip' && <span className="quiet">skipped</span>}
+      {test.status === 'skip' && <span className="quiet">skipped{why && `: ${say(skipShort(why))}`}</span>}
       {hidden && <span className="quiet">hidden</span>}
     </>
   )
-  // Why only failed rows open: a passed test needs nothing more, and a hidden one says only its title and rule
+  // Why a skipped row opens too: a skip with no reason looks like a fault of the page
+  if (test.status === 'skip')
+    return (
+      <li className="skip">
+        <details>
+          <summary className="row">{head}</summary>
+          <p>{why ? `Not run: ${say(why)}.` : 'Not run. The judge gives no reason for a hidden test.'}</p>
+        </details>
+      </li>
+    )
+  // Why only failed rows open besides: a passed test needs nothing more, and a hidden one says only its title and rule
   if (test.status !== 'fail')
     return (
       <li className={test.status}>
@@ -158,6 +169,8 @@ function Tests({ result, ...rest }) {
     const grouped = byCause(failed)
     return { causes: grouped.causes, others: [...grouped.others, ...all.filter((t) => !failed.includes(t))] }
   }, [result])
+  // Why the first on screen: the reader opens a result to learn what went wrong, without a press
+  const first = causes[0]?.rows[0].test ?? others.find((t) => t.status === 'fail')
   return (
     <>
       {causes.map((cause) => (
@@ -167,7 +180,7 @@ function Tests({ result, ...rest }) {
           </p>
           <ul className="checks">
             {cause.rows.map(({ test, line }) => (
-              <Test key={`${test.id}-${test.case ?? ''}`} test={test} line={line} {...rest} />
+              <Test key={`${test.id}-${test.case ?? ''}`} test={test} line={line} open={test === first} {...rest} />
             ))}
           </ul>
         </section>
@@ -175,7 +188,7 @@ function Tests({ result, ...rest }) {
       {others.length > 0 && (
         <ul className="checks" aria-label="Tests">
           {others.map((test, i) => (
-            <Test key={`${test.id}-${test.case ?? i}`} test={test} open={i === 0 && test.status === 'fail'} {...rest} />
+            <Test key={`${test.id}-${test.case ?? i}`} test={test} open={test === first} {...rest} />
           ))}
         </ul>
       )}
@@ -185,7 +198,7 @@ function Tests({ result, ...rest }) {
 
 // Why one piece for Run and Submit: both answer with the same result shape, and must read alike
 function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests, onOpen }) {
-  const { result, sent, saved } = outcome
+  const { result, sent, saved, stamp } = outcome
   const other = otherCodeText(outcome)
   const say = (text) => plainWords(text, names)
   const pathOf = (file) => pathIn(file, sent, files)
@@ -200,8 +213,11 @@ function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests
       <div className={`verdict ${toneOf(result)}`}>
         {toneOf(result) === 'ok' ? <Icon name="check" /> : toneOf(result) === 'bad' && <Icon name="x" />}
         <h2>{verdictTitle(result, submitted)}</h2>
+        {/* Why beside the title and not below it: "Accepted" is large, and a reader must not miss that only half the tests exist here */}
+        {submitted && !hiddenTests && result.verdict === 'Accepted' && <strong className="nohidden">Hidden tests did not run</strong>}
         <span className="quiet">{count}</span>
       </div>
+      {stamp && <p className="quiet stamp">{stampText(submitted ? 'Submit' : 'Run', stamp)}</p>}
       {words && <p>{words}</p>}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
       {/* Why none after a Submit with hidden tests: a hidden test names no stage, so a stage could show passed where one failed */}

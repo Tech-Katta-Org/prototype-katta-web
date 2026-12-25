@@ -60,7 +60,8 @@ function Reply({ reply, say, pathOf, names, onOpen }) {
       )}
       {reply.problems?.length === 0 && (
         <p className="match">
-          <Icon name="check" /> Matches the description.
+          {/* Why "form" only: the judge checks the status and the shape of the answer here, never whether the values obey the rules */}
+          <Icon name="check" /> The form of the answer is right. Rules are checked by Run.
         </p>
       )}
       {reply.problems?.length > 0 && (

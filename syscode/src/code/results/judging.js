@@ -21,10 +21,13 @@ export const saveErrorText = (error) => {
 export const LEFT_WAITING = 'Stopped waiting. The judge still finishes this Submit: reload to see its result.'
 
 // `engine()` gives useLld's newest { doRun, call, stop, inputNow, drawing }; `backend` is read at each press, as it is chosen after start
-export function createLldJudging({ backend, engine, onSubmitted }) {
+// `now` is the clock, given by tests
+export function createLldJudging({ backend, engine, onSubmitted, now = Date.now }) {
   const listeners = new Set()
   // `last` says which answer the panel shows; `presses` lets it bring that answer into view
-  let state = { last: null, asked: false, submit: IDLE, submits: 0, presses: 0 }
+  let state = { last: null, asked: false, submit: IDLE, submits: 0, presses: 0, runStamp: null }
+  // Why counted here and per kind: "Run 2" must be the second press of Run on this visit, whatever Submit did between
+  const tries = { run: 0, submit: 0 }
   // Why a counter: a Submit's answer that arrives after Stop, or after the reader left, is dropped
   let current = 0
   // the newest Run state seen from useLld
@@ -56,7 +59,8 @@ export function createLldJudging({ backend, engine, onSubmitted }) {
     emit({ submits: state.submits + 1 })
     onSubmitted()
   }
-  const done = (answer, sent) => submitted({ phase: 'done', stage: null, failure: null, outcome: { result: answer.result, sent, saved: answer.saved !== false, earlier: Boolean(answer.earlier) } })
+  // Why no stamp without a number: a result found again after a reload was pressed at a time this visit does not know
+  const done = (answer, sent, n) => submitted({ phase: 'done', stage: null, failure: null, outcome: { result: answer.result, sent, saved: answer.saved !== false, earlier: Boolean(answer.earlier), ...(n && !answer.earlier && { stamp: { n, at: now() } }) } })
 
   return {
     getState: () => state,
@@ -69,11 +73,16 @@ export function createLldJudging({ backend, engine, onSubmitted }) {
     sync(run) {
       if (run === seen) return
       seen = run
-      if (state.asked !== (run.phase === 'running')) emit({ asked: run.phase === 'running' })
+      const patch = {}
+      if (state.asked !== (run.phase === 'running')) patch.asked = run.phase === 'running'
+      // Why stamped when it ends: the time shown is when this answer arrived
+      if (run.phase === 'done') patch.runStamp = { n: tries.run, at: now() }
+      if (Object.keys(patch).length) emit(patch)
     },
     run() {
       // Why the input first: without it useLld does nothing, and `asked` would never clear
       if (busy() || !engine().inputNow()) return
+      tries.run++
       emit({ last: 'run', asked: true, presses: state.presses + 1, submit: state.submit.phase === 'done' ? state.submit : { ...state.submit, phase: 'idle', failure: null } })
       engine().doRun()
     },
@@ -84,6 +93,7 @@ export function createLldJudging({ backend, engine, onSubmitted }) {
       if (busy() || !send) return
       giveUp()
       const mine = current
+      const n = ++tries.submit
       const fail = (message) => submitted({ phase: 'failed', stage: null, failure: { message } })
       // Why told apart here: only a source that can find a job again judges on a server
       const server = Boolean(backend.resumeLld)
@@ -119,7 +129,7 @@ export function createLldJudging({ backend, engine, onSubmitted }) {
       if (mine !== current) return
       away = false
       // Why the answer's own `sent` first: a job found again was sent with the code of then, which may be unknown
-      done(answer, answer.sent === undefined ? sent : answer.sent)
+      done(answer, answer.sent === undefined ? sent : answer.sent, n)
     },
     // Why on every open of the code screen: a reload or a return during a Submit must show that job, and never send another
     async resume(slug) {

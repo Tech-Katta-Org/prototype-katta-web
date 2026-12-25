@@ -57,6 +57,29 @@ const LIMITS = {
   'Memory Limit Exceeded': 'Your code used more memory than the judge allows. Keep less in memory, then Submit again.',
 }
 
+// Why skipped ones are said: left out of the total, the number of tests seemed to change from one Run to the next
+export const countText = (result) => {
+  const of = (status) => result.results.filter((t) => t.status === status).length
+  const [passed, failed, skipped] = [of('pass'), of('fail'), of('skip')]
+  if (!passed && !failed) return skipped ? `${skipped} skipped` : ''
+  return [`${passed} passed`, failed && `${failed} failed`, skipped && `${skipped} skipped`].filter(Boolean).join(', ')
+}
+
+// Why from the summary: the judge writes a skipped visible test as "title: reason", and gives no reason for a hidden one
+export const skipReason = (test) => (test.summary?.startsWith(`${test.title}: `) ? test.summary.slice(test.title.length + 2) : '')
+
+// Why short forms: the row has one line beside the title; the whole sentence shows when the row is opened
+export const skipShort = (reason) => {
+  const missing = /^(?:your|the) design has no (.+)$/.exec(reason)
+  if (missing) return `no ${missing[1]}`
+  if (reason.startsWith('skipped for this problem: ')) return 'not used for this problem'
+  if (/ is not written yet$/.test(reason) || reason === 'checked on Submit') return reason
+  return reason ? 'nothing to test it with' : ''
+}
+
+// Why the number and the time: two equal results look the same without them
+export const stampText = (kind, stamp) => (stamp ? `${kind} ${stamp.n} at ${new Date(stamp.at).toLocaleTimeString('en-GB')}` : '')
+
 // Why apart from view.messageOf: that speaks of a server that runs hidden tests, which is untrue without one (hiddenTests false)
 export const verdictText = (result, { submitted, hiddenTests }) => {
   if (submitted && LIMITS[result.verdict] && !result.results.some((t) => t.status === 'fail')) return LIMITS[result.verdict]
@@ -92,7 +115,7 @@ export const countErrors = (groups) => groups.reduce((n, group) => n + group.lis
 
 // Why one choice in one place: the tab, the screen reader line and the tests must agree on which judging is on screen.
 // `busy` is what is being judged now, `ended` a sentence for a judging without a verdict, `outcome` the verdict to show
-export const shownOf = ({ last, run, submit, load }) => {
+export const shownOf = ({ last, run, submit, load, runStamp }) => {
   const submitted = last === 'submit'
   const again = submitted ? 'Submit' : 'Run'
   const judging = submitted ? submit.phase === 'running' : run.phase === 'running'
@@ -106,7 +129,7 @@ export const shownOf = ({ last, run, submit, load }) => {
     const ended = submit.phase === 'stopped' ? (submit.failure?.message ?? endNote('stopped')) : (submit.failure?.message ?? null)
     return { ...none, ended, failed: submit.phase === 'failed', outcome: submit.outcome }
   }
-  if (run.phase === 'done') return { ...none, outcome: { result: run.result, sent: run.sent, saved: true } }
+  if (run.phase === 'done') return { ...none, outcome: { result: run.result, sent: run.sent, saved: true, ...(runStamp && { stamp: runStamp }) } }
   // Why no detail for a failed load: it is the browser's own "Failed to fetch", and the sentence already says what to do
   // Why a load failure shows before any press: the reader should not learn it only after pressing Run
   const kind = run.phase === 'idle' ? (load.state === 'failed' ? 'load' : null) : run.phase
