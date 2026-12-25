@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design Uber driver earnings. Each finished trip's money is reported, and a driver sees the day and the week,
+  to compare with the weekly payment.
+
+# Why in this order: record a trip, then the case that decides the design: the same trip again; then the two views
+examples:
+  - request: { method: POST, path: /drivers/d-1/earnings, body: { trip_id: t-1, cents: 1200, day: "2026-12-07" } }
+    response: { status: 201, body: { trip_id: t-1 } }
+  - request: { method: POST, path: /drivers/d-1/earnings, body: { trip_id: t-1, cents: 9900, day: "2026-12-07" } }
+    response: { status: 201, body: { trip_id: t-1 } }
+    why: "`t-1` is already paid."
+  - later_seconds: 10
+    request: { method: GET, path: "/drivers/d-1/days?day=2026-12-07" }
+    response: { status: 200, body: { cents: 1200, trips: 1 } }
+  - request: { method: GET, path: "/drivers/d-1/weeks?week=2026-W50" }
+    response: { status: 200, body: { cents: 1200, trips: 1 } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - A driver is paid once per trip.
+  - "A repeated `trip_id` answers `201` and adds nothing, even with another amount or day."
+  - A week is always the sum of its days.
+  - Weeks run Monday to Sunday, numbered as in ISO 8601.
+  - A day or week without trips has `cents` 0 and `trips` 0.
+  - A new earning shows within 10 seconds.
+  - No answered earning is lost, even if a machine or zone is.

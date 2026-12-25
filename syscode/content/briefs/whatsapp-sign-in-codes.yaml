@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design WhatsApp sign-in codes, sent by SMS and typed back. Every SMS costs money, and bots know that.
+
+# Why in this order: text, read and check, then the case that decides the design: the same code again
+examples:
+  - request: { method: POST, path: /codes, body: { phone: "31600000001" } }
+    response: { status: 201, body: { request_id: request-id, wait_seconds: 30 } }
+  - request: { method: GET, path: /sms/31600000001 }
+    response: { status: 200, body: { code: "493027", texts: [{ request_id: request-id, code: "493027" }] } }
+  - request: { method: POST, path: /codes/request-id/check, body: { code: "493027" } }
+    response: { status: 200, body: { signed_in: true } }
+  - request: { method: POST, path: /codes/request-id/check, body: { code: "493027" } }
+    response: { status: 410, body: { error: ended } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - A code has 6 digits and fits only its own `request_id`.
+  - A new code leaves the phone's older codes working.
+  - A code lives 5 minutes and works once.
+  - A phone gets at most 3 codes in 10 minutes.
+  - 'The 5th wrong try answers `wrong_code`; every later check answers `ended`.'
+  - Of two right checks at once, exactly one signs in.
+  - '`wait_seconds` is always 30; the service does not enforce it.'
+  - '`/sms/{phone}` is for tests, not the product: 10 minutes of texts, oldest first.'
+  - A phone without texts has an empty list and `code`.
+  - No saved code is lost, even if a machine or zone is.

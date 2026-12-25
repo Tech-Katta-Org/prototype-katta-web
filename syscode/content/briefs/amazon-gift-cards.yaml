@@ -25,7 +25,7 @@ rules:
   - A card never goes below zero.
   - The money left is the start minus all spending.
   - 'An order spends once on a card: a repeat takes nothing and answers `201` with the first `left`.'
-  - That holds also when the card is empty or the repeat names another amount.
+  - Repeats answer so even on an empty card or with another amount.
   - A refused spending is not remembered; the order may retry.
   - A look shows every spending already answered.
   - Nothing answered is lost, even if a machine or zone is.

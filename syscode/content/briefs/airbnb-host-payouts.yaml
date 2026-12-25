@@ -29,7 +29,7 @@ rules:
   - A counted entry sent again answers `201`, also after the close.
   - After the close, no entry joins that day.
   - 'One payout per host and day: the sum of its entries.'
-  - It is ready at most 60 seconds after the close; until then `404`.
-  - Once shown, it never changes.
+  - A payout is ready at most 60 seconds after the close; until then `404`.
+  - A payout, once shown, never changes.
   - Closing a day again answers `202` and changes nothing.
   - Nothing answered is lost, even if a machine or zone is.

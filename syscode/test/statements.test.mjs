@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildData, findApi } from '../dev/data.mjs'
 import { buildStatements } from '../dev/statements.mjs'
-import { constraints, quickCheck } from '../src/problem/statement.js'
+import { numberLines } from '../src/problem/sheet.js'
+import { RUSH, constraints, drainLine, quickCheck } from '../src/problem/statement.js'
 
 // one build of all statements into a temporary folder, shared by the checks below
 const apiDir = findApi()
@@ -71,4 +72,25 @@ test('constraints read as sentences for all 69 and the quick check has a clear a
     const check = quickCheck(description.endpoints)
     if (check) assert.ok(description.endpoints[check.answer] && check.options.every(Boolean), slug)
   }
+})
+
+// Why both pages: a problem without its short words still shows the long list, and both must tell of a limit the judge tests
+test('a problem with a drain limit says it in its constraints, and no other does', () => {
+  const YAML = createRequire(join(apiDir, 'backend/package.json'))('yaml')
+  // Why read from the judge: the rush in the line is the judge's test, and it must not change without the line
+  const generic = YAML.parse(readFileSync(join(apiDir, 'backend/judge2/hld/tests/generic.yaml'), 'utf8'))
+  const rush = JSON.stringify(generic).match(/"multiplier":(\d+),"start_s":\d+,"duration_s":(\d+)/)
+  assert.deepEqual([Number(rush[1]), Number(rush[2])], [RUSH.times, RUSH.seconds])
+  let limited = 0
+  for (const slug of slugs) {
+    const description = JSON.parse(text(slug))
+    const limit = YAML.parse(readFileSync(join(apiDir, 'content/problems2', slug, 'problem.yaml'), 'utf8')).targets?.queue_drain_within_s
+    const said = [numberLines(description), constraints(description)].map((lines) => lines.filter((line) => line.includes('waiting work')))
+    if (!limit) assert.deepEqual(said, [[], []], slug)
+    else {
+      limited++
+      assert.deepEqual(said, [[drainLine(limit)], [`${drainLine(limit)}.`]], slug)
+    }
+  }
+  assert.ok(limited > 0)
 })

@@ -1,5 +1,7 @@
 // Why pure: the short page's lines are made from the description's own values, so no number or field is typed twice, and Node tests them
 
+import { drainLine } from './statement.js'
+
 // Why spaces and one line: an example is read, not copied, and must take as little height as it can
 export function oneLine(value) {
   if (Array.isArray(value)) return `[${value.map(oneLine).join(', ')}]`
@@ -46,6 +48,7 @@ export function numberLines({ endpoints, traffic, data, skew, targets }) {
   if (skew && !skew.even) lines.push(`${skew.topPercent} of ${entities.length === 1 ? plural(entities[0].name) : 'records'} get ${skew.shareText} of traffic`)
   // Why "something" and not "a machine or zone": the judge breaks other parts too
   if (targets) lines.push(`While something is broken: at most ${targets.maxErrorPercent} errors; back to normal in ${short(targets.recoverWithinS)} s`)
+  if (targets?.queueDrainWithinS) lines.push(drainLine(targets.queueDrainWithinS))
   return lines
 }
 

@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design Uber trip sharing: "I'm on my way home, here is the link." A rider makes a link for a trip and can take
+  it back. A friend without an account opens it.
+
+# Why in this order: make and open, then the case that decides the design: a link that was taken back
+examples:
+  - request: { method: POST, path: /trips/t-1/links, body: { hours: 2 } }
+    response: { status: 201, body: { token: kX9q-2mZ } }
+  - request: { method: GET, path: /links/kX9q-2mZ }
+    response: { status: 200, body: { trip_id: t-1 } }
+  - request: { method: DELETE, path: /links/kX9q-2mZ }
+    response: { status: 200, body: { revoked: true } }
+  - later_seconds: 5
+    request: { method: GET, path: /links/kX9q-2mZ }
+    response: { status: 410, body: { error: ended } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - Every share makes a new link and token, even for a shared trip.
+  - Tokens cannot be worked out from other tokens.
+  - A link ends `hours` after it was made, or when revoked, if earlier.
+  - A revoked link answers `410` at most 5 seconds after the revoke's answer.
+  - Ended and revoked links answer `410`, not `404`, until at least 30 days old.
+  - Revoking an ended or revoked link answers `200`.
+  - Revoking one link leaves the trip's other links working.
+  - No made link is lost, even if a machine or zone is.

@@ -5,6 +5,12 @@ const CLEAR = 1.5
 
 export const count = (n) => Number(n).toLocaleString('en-US')
 
+// Why these two numbers: the judge's backlog test sends 3 times the peak for 10 seconds (API, hld/tests/generic.yaml H-G17), then asks that
+// all waiting work is done within the problem's limit. test/statements.test.mjs holds them against that file.
+// Why "waiting work" and not "a queue": the reader chooses the parts
+export const RUSH = { times: 3, seconds: 10 }
+export const drainLine = (seconds) => `After a ${RUSH.seconds} s rush at ${RUSH.times} × the peak, waiting work is done within ${count(seconds)} s`
+
 // Why words: a reader must not decode a regular expression. The limits come from renovate's file, which its site shows too, so they are changed here only.
 // `said`: a description with these words has told it already
 export const PATTERNS = {
@@ -47,6 +53,7 @@ export function constraints({ rules, traffic, data, skew, targets, caps }) {
   if (skew && !skew.even) out.push(`The busiest ${skew.topPercent} of records get ${skew.shareText} of the traffic.`)
   if (skew?.note) out.push(skew.note)
   if (targets) out.push(`While something is broken, at most ${targets.maxErrorPercent} of requests may fail, and the system must recover within ${count(targets.recoverWithinS)} seconds.`)
+  if (targets?.queueDrainWithinS) out.push(`${drainLine(targets.queueDrainWithinS)}.`)
   if (caps) out.push(`One part may have at most ${count(caps.copies)} copies, ${count(caps.replicas)} read replicas, ${count(caps.nodes)} nodes and ${count(caps.shards)} shards. A design may have at most ${count(caps.parts)} parts.`)
   return out
 }

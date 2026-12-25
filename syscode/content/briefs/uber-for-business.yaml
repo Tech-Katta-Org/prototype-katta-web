@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design ride limits for Uber for Business: per worker per day, and per company per month.
+
+# Why in this order: set and ride, then the two cases that decide the design: over a limit and the same ride again
+examples:
+  - request: { method: PUT, path: /companies/co-1/limits, body: { worker_day_cents: 6000, company_month_cents: 500000 } }
+    response: { status: 200, body: { saved: true } }
+  - request: { method: POST, path: /companies/co-1/rides, body: { ride_id: r-1, worker_id: w-1, day: "2026-12-01", cents: 1500 } }
+    response: { status: 201, body: { worker_left: 4500, company_left: 498500 } }
+  - request: { method: POST, path: /companies/co-1/rides, body: { ride_id: r-2, worker_id: w-1, day: "2026-12-01", cents: 4600 } }
+    response: { status: 409, body: { error: worker_limit } }
+  - request: { method: POST, path: /companies/co-1/rides, body: { ride_id: r-1, worker_id: w-1, day: "2026-12-01", cents: 1500 } }
+    response: { status: 201, body: { worker_left: 4500, company_left: 498500 } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - A ride must keep both limits; exactly reaching one is allowed.
+  - Over both limits answers `worker_limit`.
+  - A `ride_id` counts once per company.
+  - A repeated `ride_id` succeeds, even under lower limits.
+  - A repeated `ride_id` shows what the first worker, day and month have left.
+  - What is left never shows below 0.
+  - A refused `ride_id` may be retried.
+  - A ride belongs to its day's month.
+  - New limits apply to later rides.
+  - 'A wrongly written `day` or `month`: `422`.'
+  - No rides means `spent` 0.
+  - Every answer shows all answered changes.
+  - Answered changes survive a lost machine or zone.
