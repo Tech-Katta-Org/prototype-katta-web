@@ -1,0 +1,34 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: many reads of few lists decide the design. No company: the title names none
+brief: >-
+  Design the leaderboard of a quiz game. Players submit scores and keep refreshing the top-100 list of their game.
+  A few busy games take all the reads.
+
+# Why in this order: a submit first, then the case that decides the design: a lower score replaces the old one and the list changes
+examples:
+  # Why `given` and `setup`: an order in a list needs a second player
+  - given: "`player-2` has 90 in `game-7`."
+    setup:
+      - request: { method: POST, path: /games/game-7/scores, body: { player_id: player-2, score: 90 } }
+        response: { status: 200, body: { player_id: player-2, game_id: game-7, score: 90 } }
+    request: { method: POST, path: /games/game-7/scores, body: { player_id: player-1, score: 120 } }
+    response: { status: 200, body: { player_id: player-1, game_id: game-7, score: 120 } }
+  - request: { method: POST, path: /games/game-7/scores, body: { player_id: player-1, score: 70 } }
+    response: { status: 200, body: { player_id: player-1, game_id: game-7, score: 70 } }
+  # Why `later_days`: a list may be a few seconds old, and whole days are the only time step
+  - later_days: 2
+    request: { method: GET, path: /games/game-7/top }
+    response: { status: 200, body: { game_id: game-7, entries: [{ player_id: player-2, score: 90 }, { player_id: player-1, score: 70 }] } }
+
+# Why: first what a score and a list are, then how old a list may be, then what may be lost
+rules:
+  - A player has one score. A new one replaces it, even a lower one.
+  - A player who starts another game leaves the first game's list.
+  - "Equal scores: the lower `player_id` first, compared as text."
+  - Under 100 players, all are listed. No scores gives an empty list.
+  - A list, or a kept copy, is at most 5 seconds old.
+  - "A lost score is fine: the player's next answer sends it again."
+  - It keeps working if any one part, a zone or the cache fails.
+  - Scores are kept in a database, not only in a cache.

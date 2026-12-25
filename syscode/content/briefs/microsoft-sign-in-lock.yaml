@@ -1,0 +1,40 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the two attacks are why there is a count for the account and one for the address
+brief: >-
+  Design the lock behind Microsoft's sign-in. It gets every try and says who may come in.
+  It must stop guessing on one account and from one address.
+
+# Why in this order: one wrong try first, then the 5th that locks, the right password during the lock, and the help desk
+examples:
+  - request: { method: POST, path: /attempts, body: { account: ana, address: 10.0.0.1, ok: false } }
+    response: { status: 200, body: { account: ana, allowed: false, wait_seconds: 0 } }
+  # Why `given` and `setup`: three more tries differ in nothing, so the page tells them in one line
+  - given: "`ana` then has 3 more wrong tries."
+    setup:
+      - request: { method: POST, path: /attempts, body: { account: ana, address: 10.0.0.1, ok: false } }
+        response: { status: 200, body: { account: ana, allowed: false, wait_seconds: 0 } }
+      - request: { method: POST, path: /attempts, body: { account: ana, address: 10.0.0.1, ok: false } }
+        response: { status: 200, body: { account: ana, allowed: false, wait_seconds: 0 } }
+      - request: { method: POST, path: /attempts, body: { account: ana, address: 10.0.0.1, ok: false } }
+        response: { status: 200, body: { account: ana, allowed: false, wait_seconds: 0 } }
+    request: { method: POST, path: /attempts, body: { account: ana, address: 10.0.0.1, ok: false } }
+    response: { status: 200, body: { account: ana, allowed: false, wait_seconds: 900 } }
+  - request: { method: POST, path: /attempts, body: { account: ana, address: 10.0.0.1, ok: true } }
+    response: { status: 200, body: { account: ana, allowed: false, wait_seconds: 899 } }
+  - request: { method: DELETE, path: /accounts/ana/lock }
+    response: { status: 200, body: { unlocked: true } }
+
+# Why: the account's lock, the address's block, what a lock freezes, then the help desk
+rules:
+  - 5 wrong tries since the last right one lock the account 15 minutes.
+  - 20 wrong tries from an address within 3600 seconds block it 3600 seconds.
+  - The locking try already answers the wait.
+  - After a lock or block, its count starts at 0.
+  - A right password resets the account's count, not the address's.
+  - While locked or blocked, tries change no count or lock.
+  - With both, answer the longer wait.
+  - "`allowed` needs `ok` true and no lock or block."
+  - Opening forgets wrong tries, also without a lock. Blocks stay.
+  - Saved state survives losing any machine or zone.

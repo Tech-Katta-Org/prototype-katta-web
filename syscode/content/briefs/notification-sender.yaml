@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: accept now and deliver later, under a short spike, decide the design
+brief: >-
+  Design a push notification sender. A send is accepted at once and delivered later.
+  Sends jump to 12,000 a second for a minute, yet each accepted send must be delivered within 3 minutes.
+
+# Why in this order: send first, then the two cases that decide the design: a repeated key and a later check; the refused send last
+examples:
+  - request: { method: POST, path: /notifications, body: { user_id: u1, body: "Match starts at 8", idempotency_key: match-42-u1 } }
+    response: { status: 202, body: { id: c368e859ca28dbbd0ad38c6c69626cbf, status: queued } }
+  - request: { method: POST, path: /notifications, body: { user_id: u1, body: "Match starts at 8", idempotency_key: match-42-u1 } }
+    response: { status: 202, body: { id: c368e859ca28dbbd0ad38c6c69626cbf, status: queued } }
+    why: The same key is the same notification, so there is one push.
+  # Why `later_days`: delivery takes up to some minutes, and whole days are the only time step
+  - later_days: 2
+    request: { method: GET, path: /notifications/c368e859ca28dbbd0ad38c6c69626cbf }
+    response: { status: 200, body: { id: c368e859ca28dbbd0ad38c6c69626cbf, status: sent } }
+  - request: { method: POST, path: /notifications, body: { user_id: "", body: Hi, idempotency_key: k9 } }
+    response: { status: 400, body: { error: invalid_notification } }
+
+# Why: one push per key, then retries, then the check of an unknown id and the promises
+rules:
+  - The same `idempotency_key` means the same notification and one push.
+  - A repeated send may answer `sent` or `failed`.
+  - A push that times out or is refused is tried again.
+  - A push that never gets through is recorded as `failed`.
+  - One push per notification, even if handed out for delivery twice.
+  - No accepted send is lost.
+  - An unknown `id` reads `queued`, not an error.
+  - The design keeps working when any one part fails.

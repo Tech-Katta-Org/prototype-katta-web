@@ -1,0 +1,36 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: points that end and are spent oldest first are what decide the design
+brief: >-
+  Design Microsoft Rewards: add points, spend them and show a day's balance. Points end, and the oldest are spent first.
+
+# Why in this order: earn, spend across two purchases, then a day when the first purchase has ended
+examples:
+  - request: { method: POST, path: /customers/c-1/points, body: { purchase_id: b-1, points: 100, earned_on: "2026-01-10" } }
+    response: { status: 201, body: { balance: 100 } }
+  # Why `given` and `setup`: "oldest first" needs a second purchase
+  - given: "`b-2` then earns 50 on 2026-06-10."
+    setup:
+      - request: { method: POST, path: /customers/c-1/points, body: { purchase_id: b-2, points: 50, earned_on: "2026-06-10" } }
+        response: { status: 201, body: { balance: 150 } }
+    request: { method: POST, path: /customers/c-1/spend, body: { spend_key: s-1, points: 60, on: "2026-07-01" } }
+    response: { status: 201, body: { balance: 90 } }
+  # Why this day: 2027-01-10 was the last day of `b-1`, and 50 shows that the 60 came from it
+  - request: { method: GET, path: "/customers/c-1/points?day=2027-01-11" }
+    response: { status: 200, body: { balance: 50, ending_next: 50 } }
+
+# Why: when points live, how they are spent, repeats, then the read and the promises
+rules:
+  - Points can be spent on the day they were earned and the 365 days after.
+  - "A day's balance is what is left, after all spendings so far, of that day's points."
+  - A spending takes that day's points, oldest first.
+  - A `purchase_id` or `spend_key` counts once per customer.
+  - A repeat answers the balance, as it is now, on the first one's day.
+  - A repeated spend succeeds even if too little is left now.
+  - A refused `spend_key` may be used again.
+  - "`ending_next`: balance points of the earliest day; 0 if none."
+  - "No purchases: balance 0."
+  - "Days are real `YYYY-MM-DD` dates, else status 422."
+  - Customers are separate. Changes show once answered.
+  - Saved data survives losing any machine or zone.

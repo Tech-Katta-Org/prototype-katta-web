@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the fixed steps and the message on every change decide the design. No company: the title names none
+brief: >-
+  Design the service that keeps the status of food orders and tells the customer.
+  An order goes through `placed`, `preparing`, `picked_up`, `on_the_way` and `delivered`. The customer is told of every change.
+
+# Why in this order: place and move first, then the case that decides the design: a skipped step, and the history shows nothing of it
+examples:
+  - request: { method: POST, path: /orders, body: { customer_id: c1, restaurant_id: r7, idempotency_key: cart-5531 } }
+    response: { status: 200, body: { order_id: o81, status: placed, seq: 1 } }
+  - request: { method: PUT, path: /orders/o81/status, body: { status: preparing } }
+    response: { status: 200, body: { order_id: o81, status: preparing, seq: 2 } }
+  - request: { method: PUT, path: /orders/o81/status, body: { status: on_the_way } }
+    response: { status: 409, body: { error: bad_transition } }
+    why: It skips `picked_up`.
+  - request: { method: GET, path: /orders/o81/history }
+    response: { status: 200, body: { order_id: o81, events: [{ status: placed, seq: 1 }, { status: preparing, seq: 2 }] } }
+
+# Why: moves, repeats and keys first, then the message to the customer, then what must survive
+rules:
+  - An order only moves forward, one step at a time, even when two changes arrive together.
+  - Sending the status the order already has succeeds, changes nothing and tells nobody.
+  - An unknown order with an unknown status may answer either code.
+  - One `idempotency_key` makes one order, even when two requests arrive together.
+  - The same key with the same customer and restaurant answers the same order.
+  - A refused request does not use up its key.
+  - A change shows at once in the status and the history, never an old kept copy.
+  - Every change after placing is told with one push notification, once.
+  - A message delivered twice must not send two notifications.
+  - A placed order and an accepted change are never lost, even if a whole zone is.
+  - A status still shows, and a change is accepted, when a kept copy does not answer.
+  - The design keeps working when the customer briefly loses connection.
+  - It keeps working when any one part fails or a whole zone is lost.
