@@ -27,10 +27,10 @@ rules:
   - A spending takes that day's points, oldest first.
   - A `purchase_id` or `spend_key` counts once per customer.
   - A repeat answers the balance, as it is now, on the first one's day.
-  - A repeated spend succeeds even if too little is left now.
+  - A repeated spend succeeds even if too little is left.
   - A refused `spend_key` may be used again.
   - "`ending_next`: balance points of the earliest day; 0 if none."
   - "No purchases: balance 0."
-  - "Days are real `YYYY-MM-DD` dates, else status 422."
+  - "`earned_on` and `on` are real `YYYY-MM-DD` dates, else 422."
   - Customers are separate. Changes show once answered.
   - Saved data survives losing any machine or zone.
