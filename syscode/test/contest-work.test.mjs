@@ -26,6 +26,7 @@ const { failureText } = await import('../src/code/results/words.js')
 const { LeftPanel } = await import('../src/problem/LeftPanel.jsx')
 const { startLocked, startRun } = await import('../src/contest/start.js')
 const { ContestProblems } = await import('../src/contest/ContestProblems.jsx')
+const { Rules } = await import('../src/contest/Rules.jsx')
 
 const END = '2027-01-01T12:00:00.000Z'
 const drawing = { parts: [{ id: 'n1', kind: 'client', caller: 'app' }], arrows: [] }
@@ -401,4 +402,9 @@ test('a failed HLD marks the problem attempted, best effort', async () => {
   assert.equal(passed.sent.length, 1)
   const broken = server({ [`POST ${AT}/hld`]: fail, [`GET ${TICK}`]: lost() })
   assert.equal((await source(broken).submitHld('url-shortener', drawing)).submission.passed, false)
+})
+
+// Why: joining late is allowed, and nobody may learn from the ranking that their time began before they joined
+test('the rules say that a late joiner is timed from the start of the contest', () => {
+  assert.match(renderToStaticMarkup(createElement(Rules, { penaltySeconds: 300 })), /from the contest&#x27;s start, even if you join late/)
 })
