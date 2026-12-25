@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { clampSplit, readLayout } from '../src/layout.js'
-import { zoneNote } from '../src/problem/results.js'
+import { passedText, zoneNote } from '../src/problem/results.js'
 import { parseRich } from '../src/problem/rich.js'
 import { quickCheck } from '../src/problem/statement.js'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
@@ -44,4 +44,11 @@ test('a drawing without zones is told how its parts count', () => {
   // the problem's own row passes for the same reason
   assert.match(zoneNote({ id: 'H-S-us-02', title: 'A created link survives the loss of a zone', status: 'pass' }, sent({ id: 'a' })), /^No zones drawn/)
   assert.match(readFileSync(new URL('../src/canvas/Card.jsx', import.meta.url), 'utf8'), /<option value="">None \(spread over all zones\)<\/option>/)
+})
+
+// Why: with accounts switched off the hint to sign in would lead nowhere
+test('a visitor hears of hidden tests only where signing in is possible', () => {
+  assert.equal(passedText(false, false), 'Passed all visible tests.')
+  assert.match(passedText(false, true), /Hidden tests come with sign-in\.$/)
+  assert.equal(passedText(true, false), 'Passed all tests.')
 })

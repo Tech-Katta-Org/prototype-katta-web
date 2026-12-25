@@ -76,8 +76,8 @@ jobs:
         env:
           # where dev/data.mjs reads the problems from
           API_DIR: ${{ github.workspace }}/_api
-          # turns on Google sign-in and accounts; only here, so the tests above still check the build without an API
-          VITE_API_URL: https://syscode-api.katta.cc
+          # Why empty: the owner switched sign-in off on 2026-12-25. Accounts and their data stay on the server; to switch it on again: https://syscode-api.katta.cc
+          VITE_API_URL: ''
       # Why two uploads: a new index.html can be served before its new scripts, which left the page blank for about a minute (dev/release.mjs)
       - name: Keep the previous release
         # its assets and its index.html go into dist/, the new page waits aside

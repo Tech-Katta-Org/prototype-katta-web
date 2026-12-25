@@ -63,7 +63,7 @@ test('a passing Run and Submit, without claiming hidden tests', () => {
   assert.doesNotMatch(html, /hidden test/i)
   const submitted = draw({ phase: 'idle' }, { last: 'submit', submit: { phase: 'done', outcome: { result: pass.result, sent: pass.sent, saved: true } }, files: pass.files, canvas: pass.sent.canvas })
   // the words HLD uses
-  assert.match(submitted, /Passed all visible tests\. Hidden tests come with sign-in\./)
+  assert.match(submitted, /Passed all visible tests\.(?! Hidden)/)
   assert.match(submitted, /<h2>Accepted<\/h2>/)
   assert.equal(verdictText(pass.result, { submitted: false, hiddenTests: false }), '')
 })
