@@ -13,7 +13,7 @@ examples:
     response: { status: 201, body: { left: 3800 } }
   - request: { method: POST, path: /cards/GC-7Kq2/spend, body: { order_id: o-2, cents: 4000 } }
     response: { status: 409, body: { error: not_enough } }
-    why: "Only 3800 are left, so nothing is taken."
+    why: "Only 3800 are left."
   - request: { method: POST, path: /cards/GC-7Kq2/spend, body: { order_id: o-1, cents: 1200 } }
     response: { status: 201, body: { left: 3800 } }
     why: "`o-1` has already paid."
@@ -24,8 +24,8 @@ rules:
   - Nobody can work out a code from other codes.
   - A card never goes below zero.
   - The money left is the start minus all spending.
-  - 'An order spends once on a card: a repeat takes nothing and answers `201` with the first `left`.'
-  - Repeats answer so even on an empty card or with another amount.
-  - A refused spending is not remembered; the order may retry.
+  - An order spends once on a card.
+  - A repeat, even with another amount or an empty card, answers `201` with the first `left`.
+  - A refused order takes nothing and may retry.
   - A look shows every spending already answered.
   - Nothing answered is lost, even if a machine or zone is.
