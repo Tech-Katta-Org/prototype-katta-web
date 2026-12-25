@@ -1,0 +1,34 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a reward for both on the first payment is what the service has to get right
+brief: >-
+  Design the invites of a money app. A person has an invite code, and a friend joins with it.
+  When the friend makes a first payment, both of them get 500 cents.
+
+# Why this order: the code, the join and the first payment, then what the inviter sees
+examples:
+  - request: { method: POST, path: /people/ana/code }
+    response: { status: 201, body: { code: 13dd72d0f8 } }
+  - request: { method: POST, path: /codes/13dd72d0f8/joins, body: { friend_id: ben } }
+    response: { status: 201, body: { joined: true } }
+  - request: { method: POST, path: /people/ben/first-payment, body: { payment_id: b-1 } }
+    response: { status: 200, body: { rewarded: true } }
+  - request: { method: GET, path: /people/ana/rewards }
+    response: { status: 200, body: { cents: 500, friends: 1 } }
+
+# Why so many: each one decides who gets money, so none can be left out
+rules:
+  - A person's code never changes, and two people never have the same one.
+  - A friend joins with one code only.
+  - "A join is checked for `not_found`, `own_code`, `already_joined` in order; the first match answers."
+  - A first payment is the first `payment_id` the service gets for that person.
+  - The same `payment_id` gives the same answer again. Any other answers `false` and gives nothing.
+  - The reward needs a join answered before the first payment. Joining later is allowed but gives no reward.
+  - Both rewards are given together or not at all, and only once.
+  - A person is rewarded for at most 20 friends. A later friend's first payment answers `false` and rewards neither.
+  - A person can be rewarded once as a friend, and once for each rewarded friend.
+  - "`friends` is the number of rewarded friends."
+  - A reward shows as soon as the payment is answered.
+  - A person nobody has heard of has 0 cents and 0 friends.
+  - No code or join is lost, even if a machine or zone is.
