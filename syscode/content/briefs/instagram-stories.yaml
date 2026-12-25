@@ -1,0 +1,36 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a story ends on time, and each viewer has seen different ones
+brief: >-
+  Design photo stories that are shown for 24 hours. Note who looked, and show a viewer one person's stories.
+
+# Why this order: post and look, then the order of the list, then the case that decides the design: an ended story
+examples:
+  - request: { method: POST, path: /people/zoe/stories, body: { photo_url: "https://pics.example/1.jpg" } }
+    response: { status: 201, body: { story_id: first-id } }
+  - request: { method: POST, path: /stories/first-id/views, body: { person_id: ana } }
+    response: { status: 200, body: { seen: true } }
+  # Why `given` and `setup`: the order shows only with a second story that was not seen
+  - given: "`zoe` posts another, `second-id`."
+    setup:
+      - request: { method: POST, path: /people/zoe/stories, body: { photo_url: "https://pics.example/2.jpg" } }
+        response: { status: 201, body: { story_id: second-id } }
+    request: { method: GET, path: /people/zoe/stories/for/ana }
+    response: { status: 200, body: { stories: [{ story_id: second-id, seen: false }, { story_id: first-id, seen: true }] } }
+  - later_days: 2
+    request: { method: POST, path: /stories/first-id/views, body: { person_id: ben } }
+    response: { status: 410, body: { error: ended } }
+
+# Why: when a story ends, the order of the list and how fresh it is
+rules:
+  - From exactly 24 hours after posting it is never shown, not even one second late.
+  - Stories this viewer has not seen come first, then seen ones.
+  - In each part the oldest comes first.
+  - The list holds at most the 100 newest live stories.
+  - No stories, or only ended ones, gives an empty list.
+  - A view counts once for each person. Looking again gives the same answer.
+  - An ended story still answers `ended`, not `not_found`.
+  - A new view shows in the next request.
+  - A new story shows within 5 seconds at the latest.
+  - No posted story or noted view is lost, even if a machine or zone is.

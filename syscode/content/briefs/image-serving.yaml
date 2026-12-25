@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: photos are large, never change and are viewed far more than uploaded; the stand-in text explains the body
+brief: >-
+  Design photo upload and viewing for a food app. Restaurants upload now and then; customers all over India view all the time.
+  A photo is about 200 KB and never changes. Here a text of at most 10,000 characters stands for the photo.
+
+# Why this order: upload and view, then the same picture again, which needs its own name, so three examples; an unknown name is in the errors
+examples:
+  - request: { method: POST, path: /restaurants/r1/images, body: { photo: "JPEG:biryani" } }
+    response: { status: 200, body: { image_id: first-id, restaurant_id: r1 } }
+  - request: { method: GET, path: /images/first-id }
+    response: { status: 200, body: { image_id: first-id, restaurant_id: r1, photo: "JPEG:biryani" } }
+  - request: { method: POST, path: /restaurants/r1/images, body: { photo: "JPEG:biryani" } }
+    response: { status: 200, body: { image_id: second-id, restaurant_id: r1 } }
+    why: Each upload gets a new name.
+
+# Why: names, how long a photo lives, how old a view may be and what must survive
+rules:
+  - A view gives the photo exactly as uploaded, even a large one.
+  - No two photos get the same name, even when uploaded at the same moment.
+  - A photo never expires.
+  - A view may be as old as 1 day.
+  - A copy kept for speed holds a photo for at most 1 day.
+  - If such a copy cannot answer, the photo must still view.
+  - A photo stays after a cache is emptied or a restart.
+  - No saved photo is lost, even if a machine or zone is.
+  - The service keeps working when any one part or a whole zone fails.

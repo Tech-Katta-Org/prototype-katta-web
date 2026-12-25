@@ -1,0 +1,34 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the daily limit and the bill are what the service has to get right
+brief: >-
+  Design API keys for a maps service. A partner makes a key, and apps use it for each request.
+  A key allows a fixed number of requests a day, and the uses of each day are the base of the bill.
+
+# Why this order: make and use first, then the case that decides the design: a use over the limit, and what the bill shows
+examples:
+  # Why a limit of 1: the second use is then already over it. The key is the one our code makes in a fresh run, as the page cannot bind it
+  - request: { method: POST, path: /keys, body: { partner: p-1, daily_limit: 1 } }
+    response: { status: 201, body: { key: oBL8D-S6n6x6u-2Mf_YQJduV } }
+  - request: { method: POST, path: /keys/oBL8D-S6n6x6u-2Mf_YQJduV/use, body: { day: "2026-12-01" } }
+    response: { status: 200, body: { left: 0 } }
+  - request: { method: POST, path: /keys/oBL8D-S6n6x6u-2Mf_YQJduV/use, body: { day: "2026-12-01" } }
+    response: { status: 429, body: { error: limit_reached } }
+  - request: { method: GET, path: "/keys/oBL8D-S6n6x6u-2Mf_YQJduV/days?day=2026-12-01" }
+    response: { status: 200, body: { used: 1 } }
+    why: A refused use is not counted.
+
+# Why: every rule of problem.yaml once; that a key cannot be guessed and is not lost comes from the work of making it
+rules:
+  - A key never gets more than `daily_limit` allowed uses for one `day`.
+  - Each `day` value is counted by itself.
+  - When two uses come at the same moment, both count.
+  - A refused use is not counted.
+  - Nobody can guess a key.
+  - A revoked key stops within 10 seconds.
+  - Revoking a key again gives the same answer.
+  - A revoked key's usage can still be read.
+  - Usage is kept for 90 days, for the bill.
+  - A day without uses has `used` 0.
+  - No made key or allowed use is lost, even if a machine or zone is.
