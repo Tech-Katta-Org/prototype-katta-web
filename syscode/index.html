@@ -11,6 +11,8 @@
       // Why these waits: a release reaches everyone within about a minute; after the last one nothing more happens by itself
       const WAITS = [1000, 3000, 8000, 20000]
       const KEY = 'syscode.v1.lost'
+      // the script and the style that this page itself names, both called index-<hash> by the build
+      const mine = (t) => (t.src || t.href || '').startsWith(location.origin + '/p/syscode/assets/index-')
       // Why only before load: later files are the app's own (src/fresh.js), and a reload then could lose work
       let loaded = false, lost = false
       const again = async () => {
@@ -44,13 +46,14 @@
       }
       addEventListener('error', (e) => {
         const t = e.target
-        // Why only our own files: a blocked third-party script (Google sign-in, Cloudflare's counter) must not reload a page that works
-        if (!(t.src || t.href || '').startsWith(location.origin + '/')) return
-        if (t.tagName === 'SCRIPT' && t.src || t.tagName === 'LINK' && /^(stylesheet|modulepreload)$/.test(t.rel)) failed()
+        // Why only the build's own first files: a blocked third-party script, or a later piece the app loads itself, must not reload a page that works
+        if (mine(t)) failed()
       }, true)
       addEventListener('load', () => {
-        // Why looked at here: a style answered as a page fires no error, it is only empty
-        if ([...document.querySelectorAll('link[rel=stylesheet]')].some((l) => { try { return !l.sheet?.cssRules.length } catch { return true } })) failed()
+        // Why looked at here: a style answered as a page fires no error, it is only empty. Why only that one: Google's sign-in and browser extensions
+        // add styles whose rules may not be read, and a style still on its way has none yet; both once showed the sentence on a page that worked
+        const style = [...document.querySelectorAll('link[rel=stylesheet]')].find(mine)
+        if (style?.sheet && !style.sheet.cssRules.length) failed()
         loaded = true
         if (!lost) try { sessionStorage.removeItem(KEY) } catch {}
       })
