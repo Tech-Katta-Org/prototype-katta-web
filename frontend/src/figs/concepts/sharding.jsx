@@ -1,5 +1,5 @@
 // Concepts › Sharding: the figures of content/articles/concepts/sharding.json. FIGS maps each figure id to { C, ar, title }.
-import React from"react";import{Ar,Mk,GREY,BLUE,LB,BG}from"../parts.jsx";import{Art,Node,Words}from"../quiet.jsx";
+import React from"react";import{Ar,Mk,GREY,BLUE,LB}from"../parts.jsx";import{BG}from"../palette.js";import{Art,Node,Words}from"../quiet.jsx";
 
 // why four boxes for sixteen shards: the article's number is kept in the last label, and four are enough to show "all" against "one"
 const SHARDS=["1","2","3","16"];

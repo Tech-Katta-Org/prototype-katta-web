@@ -1,5 +1,5 @@
 // Concepts › Caching: the figures of content/articles/concepts/caching.json. FIGS maps each figure id to { C, ar, title }.
-import React from"react";import{Ar,Mk,INK,GREY,RED,BLUE,LB,LR,BG}from"../parts.jsx";import{Art,Node,Words,Say,Lane,InTurn}from"../quiet.jsx";
+import React from"react";import{Ar,Mk,INK,GREY,RED,BLUE,LB,LR}from"../parts.jsx";import{BG}from"../palette.js";import{Art,Node,Words,Say,Lane,InTurn}from"../quiet.jsx";
 
 // why two stacked sheets: "a copy" is then seen without a word in every box
 const Copy=({x,y})=><g stroke={BLUE} fill={LB}><rect x={x+5} y={y} width={14} height={17} rx="2"/><rect x={x} y={y+5} width={14} height={17} rx="2"/></g>;

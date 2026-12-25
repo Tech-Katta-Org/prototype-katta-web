@@ -1,5 +1,5 @@
 // Concepts › Database indexing: the figures of content/articles/concepts/database-indexing.json. FIGS maps each figure id to { C, ar, title }.
-import React from"react";import{Ar,Mk,INK,GREY,RED,BLUE,LB,BG}from"../parts.jsx";import{Art,Node,Words}from"../quiet.jsx";
+import React from"react";import{Ar,Mk,INK,GREY,RED,BLUE,LB}from"../parts.jsx";import{BG}from"../palette.js";import{Art,Node,Words}from"../quiet.jsx";
 
 // why two pages drawn per level: enough to show that one is taken and the others are never read
 function PathFig({uid=""}){const M=`ib${uid}`,L=150,R=330;

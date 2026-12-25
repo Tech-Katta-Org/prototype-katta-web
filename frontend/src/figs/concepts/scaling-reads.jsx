@@ -1,5 +1,5 @@
 // Concepts › Scaling reads: the figures of content/articles/concepts/scaling-reads.json. FIGS maps each figure id to { C, ar, title }.
-import React from"react";import{Ar,Mk,GREY,RED,BLUE,LB,BG}from"../parts.jsx";import{Art,Node,Words,Say,Lane,InTurn}from"../quiet.jsx";
+import React from"react";import{Ar,Mk,GREY,RED,BLUE,LB}from"../parts.jsx";import{BG}from"../palette.js";import{Art,Node,Words,Say,Lane,InTurn}from"../quiet.jsx";
 
 // why animated: the old answer is right or wrong only by what reached the replica first
 function LagFig({still,uid=""}){const M=`sl${uid}`,S=90,P=330,R=560;

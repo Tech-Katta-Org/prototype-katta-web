@@ -1,6 +1,6 @@
 // Why this file: the Learn figures are small and calm, and need words of at least 11 units, which the boxes in parts.jsx do not give.
 // Kept beside parts.jsx and not in concepts/, so the frontend's figure manifest (./*/*.jsx) does not read it as a module of drawings.
-import React from"react";import{Ar,Show,pace,INK,GREY,BLUE,BG}from"./parts.jsx";
+import React from"react";import{Ar,Show,pace,INK,GREY,BLUE}from"./parts.jsx";import{BG}from"./palette.js";
 
 // why inline: the site's class gives chips 10 units, too small once a phone shrinks the drawing
 export const Words=({x,y,t,a="middle",c,b})=><text x={x} y={y} textAnchor={a} className={b?"fb":"fl"} style={{fontSize:b?12:11,fill:c}}>{t}</text>;
