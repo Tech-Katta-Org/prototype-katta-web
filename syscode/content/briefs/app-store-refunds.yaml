@@ -1,0 +1,27 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design App Store refunds. A child buys a game by accident and a parent asks for the money back.
+  Small refunds are approved at once, a support agent decides the others, and the parent sees where each one stands.
+
+# Why in this order: a small and a large request and a decision, then the case that decides the design: asking twice
+examples:
+  - request: { method: POST, path: /refunds, body: { purchase_id: p-1, cents: 300, reason: by accident } }
+    response: { status: 201, body: { refund_id: small-id, status: approved } }
+  - request: { method: POST, path: /refunds, body: { purchase_id: p-2, cents: 2000, reason: by accident } }
+    response: { status: 201, body: { refund_id: large-id, status: waiting } }
+  - request: { method: POST, path: /refunds/large-id/decision, body: { agent: a-1, approve: false } }
+    response: { status: 200, body: { status: refused } }
+  - request: { method: POST, path: /refunds, body: { purchase_id: p-2, cents: 2000, reason: please } }
+    response: { status: 409, body: { error: already_asked } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - Up to 500 cents is approved at once; above that it waits.
+  - A purchase has one request, also after the decision.
+  - Of two requests for one purchase at once, exactly one opens.
+  - A decision is final.
+  - Of two decisions at once, exactly one counts.
+  - A decision shows as soon as it was answered.
+  - No answered request or decision is lost, even if a machine or zone is.

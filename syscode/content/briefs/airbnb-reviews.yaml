@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the reviews of Airbnb homes. A guest gives a home 1 to 5 stars and a few words.
+  Its page shows the average and the newest reviews.
+
+# Why in this order: write and average, then the case that decides the design: a guest changes a review
+examples:
+  - request: { method: PUT, path: /homes/h-1/reviews/g-1, body: { stars: 5, text: lovely } }
+    response: { status: 200, body: { stars: 5 } }
+  - given: "Guest `g-2` wrote a review too."
+    setup:
+      - request: { method: PUT, path: /homes/h-1/reviews/g-2, body: { stars: 4, text: quiet } }
+        response: { status: 200, body: { stars: 4 } }
+    later_seconds: 10
+    request: { method: GET, path: /homes/h-1/rating }
+    response: { status: 200, body: { average_tenths: 45, count: 2 } }
+  - request: { method: PUT, path: /homes/h-1/reviews/g-1, body: { stars: 2, text: noisy } }
+    response: { status: 200, body: { stars: 2 } }
+  - later_seconds: 10
+    request: { method: GET, path: "/homes/h-1/reviews?after=start" }
+    response: { status: 200, body: { reviews: [{ guest_id: g-1, stars: 2, text: noisy }, { guest_id: g-2, stars: 4, text: quiet }], next: end } }
+    why: "The changed review is the newest again."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - 'One review per guest and home: a new one replaces it, also in the average.'
+  - A replaced review counts as written at the change, so it is newest.
+  - The average is rounded down to a tenth.
+  - A home without reviews has average 0, count 0, an empty list.
+  - Lists are newest first, 20 on a page.
+  - 'The last page, even a full one, has `next: end`.'
+  - A change shows within 10 seconds.
+  - No saved review is lost, even if a machine or zone is.

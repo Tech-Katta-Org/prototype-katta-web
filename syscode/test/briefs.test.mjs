@@ -33,16 +33,18 @@ const DAY_MS = 86_400_000
 let started
 const python = () => (started ??= loadPyodide({ env: { ...judge.PYODIDE_ENV }, stdout: () => {}, stderr: () => {} }).then((py) => judge.createBrowserRuntime(py, runtimeFiles)))
 
-// Why `ids`: the service picks ids, so the page's `work-id` stands for whatever the first create returned; a time is only held to its form
-function same(expected, actual, ids, field = '') {
+// Why these: the service picks ids and codes, so the page's `work-id` or "4821" stands for whatever it first returned
+const PICKED = /(_id|^code|_code)$/
+// Why `sent`: a value the page itself sent (an alias, a warehouse) is the caller's choice and must come back as it is
+function same(expected, actual, { ids, sent }, field = '') {
   if (field.endsWith('_at')) return assert.match(actual, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:00)$/)
-  if (field.endsWith('_id')) {
-    if (!ids.has(expected)) return void ids.set(expected, actual)
+  if (PICKED.test(field)) {
+    if (!ids.has(expected)) ids.set(expected, sent.some((text) => text.includes(expected)) ? expected : actual)
     return assert.equal(actual, ids.get(expected), field)
   }
   if (expected === null || typeof expected !== 'object') return assert.equal(actual, expected, field)
   assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort(), field)
-  for (const [key, part] of Object.entries(expected)) same(part, actual[key], ids, Array.isArray(expected) ? field : key)
+  for (const [key, part] of Object.entries(expected)) same(part, actual[key], { ids, sent }, Array.isArray(expected) ? field : key)
 }
 const known = (text, ids) => [...ids].reduce((out, [name, id]) => out.replaceAll(name, id), text)
 
@@ -58,12 +60,14 @@ for (const slug of slugs) {
     let wait = 0
     const runtime = new Proxy(real, { get: (of, key) => (key === 'sendRequest' ? (o) => of.sendRequest({ ...o, advance_ms: o.advance_ms + wait }) : Reflect.get(of, key).bind?.(of) ?? Reflect.get(of, key)) })
     const ids = new Map()
+    const sent = []
     let first = true
     for (const example of description.sheet.examples) {
       for (const step of [...(example.setup ?? []), example]) {
-        wait = (step.later_days ?? 0) * DAY_MS
+        wait = (step.later_days ?? 0) * DAY_MS + (step.later_seconds ?? 0) * 1000
         const { method, path, body } = step.request
         const [bare, query] = path.split('?')
+        sent.push(JSON.stringify([path, body]))
         const endpoint = endpointOf(data.problem, step.request)
         const send = { method, path: known(bare, ids), caller: endpoint.called_by[0] }
         if (query) send.query = Object.fromEntries(new URLSearchParams(known(query, ids)))
@@ -72,7 +76,7 @@ for (const slug of slugs) {
         first = false
         const answer = reply.trace?.response
         assert.equal(answer?.status_code, step.response.status, `${method} ${path}: ${JSON.stringify(reply).slice(0, 800)}`)
-        same(step.response.body, answer.body, ids)
+        same(step.response.body, answer.body, { ids, sent })
       }
     }
   })

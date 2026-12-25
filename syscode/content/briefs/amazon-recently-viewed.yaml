@@ -1,0 +1,42 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design Amazon's list of the last 20 products you looked at.
+  The apps report views, show the list and clear it. A report can arrive late or twice.
+
+# Why in this order: report and show, then the case that decides the design: a late report after a clear
+examples:
+  - request: { method: POST, path: /people/ana/views, body: { product_id: p-1, at: 100 } }
+    response: { status: 201, body: { product_id: p-1 } }
+  - given: "`ana` then looked at `p-2` at 200."
+    setup:
+      - request: { method: POST, path: /people/ana/views, body: { product_id: p-2, at: 200 } }
+        response: { status: 201, body: { product_id: p-2 } }
+    request: { method: GET, path: /people/ana/views }
+    response: { status: 200, body: { product_ids: [p-2, p-1] } }
+  - request: { method: DELETE, path: /people/ana/views }
+    response: { status: 200, body: { cleared: true } }
+  - given: "A late view of `p-3` at 150 arrives, then `p-1` at 300."
+    setup:
+      - request: { method: POST, path: /people/ana/views, body: { product_id: p-3, at: 150 } }
+        response: { status: 201, body: { product_id: p-3 } }
+      - request: { method: POST, path: /people/ana/views, body: { product_id: p-1, at: 300 } }
+        response: { status: 201, body: { product_id: p-1 } }
+    request: { method: GET, path: /people/ana/views }
+    response: { status: 200, body: { product_ids: [p-1] } }
+    why: "150 is not newer than 200."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - 'Largest `at` first; equal `at`: smallest `product_id` first.'
+  - At most 20 products, none twice.
+  - Seeing a product again moves it to the front.
+  - An older view arriving later does not move a product back.
+  - A clear drops every view up to the newest one there.
+  - 'A view not newer than that is ignored, but answers `201`.'
+  - After a clear, nothing old returns.
+  - Clearing an empty list changes nothing, with the same answer.
+  - No views means an empty list.
+  - The list shows every view and clear already answered.
+  - Nothing answered is lost, even if a machine or zone is.

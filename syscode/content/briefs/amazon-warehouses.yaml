@@ -1,0 +1,42 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design order picking over many Amazon warehouses. All products of an order must come from one warehouse.
+  Staff save their counts; the order service reserves all products of an order at once, and releases them if it is cancelled.
+
+# Why in this order: save and reserve, then the two cases that decide the design: which warehouse, and an order sent again
+examples:
+  - request: { method: PUT, path: /warehouses/w-1/stock/milk, body: { count: 10 } }
+    response: { status: 200, body: { count: 10 } }
+  - request: { method: POST, path: /reservations, body: { order_key: k-1, needs: [{ product: milk, count: 2 }] } }
+    response: { status: 201, body: { reservation_id: first-id, warehouse_id: w-1 } }
+  - given: "`w-2` has 10 `milk` and 10 `bread`."
+    setup:
+      - request: { method: PUT, path: /warehouses/w-2/stock/milk, body: { count: 10 } }
+        response: { status: 200, body: { count: 10 } }
+      - request: { method: PUT, path: /warehouses/w-2/stock/bread, body: { count: 10 } }
+        response: { status: 200, body: { count: 10 } }
+    request: { method: POST, path: /reservations, body: { order_key: k-2, needs: [{ product: milk, count: 2 }, { product: bread, count: 1 }] } }
+    response: { status: 201, body: { reservation_id: second-id, warehouse_id: w-2 } }
+    why: "Only `w-2` has both."
+  - given: "`first-id` was released."
+    setup:
+      - request: { method: DELETE, path: /reservations/first-id }
+        response: { status: 200, body: { released: true } }
+    request: { method: POST, path: /reservations, body: { order_key: k-1, needs: [{ product: milk, count: 2 }] } }
+    response: { status: 201, body: { reservation_id: first-id, warehouse_id: w-1 } }
+    why: "An `order_key` reserves only once."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - All products come from one warehouse, all of them or none.
+  - The free count never goes below zero.
+  - If several warehouses have all, take the first `warehouse_id` in ABC order.
+  - An `order_key` sent again changes nothing and gets the same ids, also after release.
+  - A refused reservation is not remembered; its `order_key` may be reused.
+  - "No product, over 20, a product twice or a count below 1: `422`."
+  - A saved count replaces the old free count.
+  - Releasing again gives the same answer and adds nothing.
+  - Counts and answers show every change already answered.
+  - No answered change is lost, even if a machine or zone is.

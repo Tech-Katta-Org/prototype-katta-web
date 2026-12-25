@@ -1,0 +1,28 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the state of Amazon orders. A customer may cancel an order until the warehouse starts to pack it.
+  Both can happen in the same second.
+
+# Why in this order: place and pack, then the case that decides the design: a cancel that comes too late
+examples:
+  - request: { method: POST, path: /orders, body: { customer_id: c-1 } }
+    response: { status: 201, body: { order_id: order-id, status: placed } }
+  - request: { method: POST, path: /orders/order-id/start }
+    response: { status: 200, body: { status: started } }
+  - request: { method: POST, path: /orders/order-id/cancel }
+    response: { status: 409, body: { error: started } }
+    why: "Packing has started."
+  - request: { method: POST, path: /orders/order-id/start }
+    response: { status: 200, body: { status: started } }
+    why: "A repeat of the winning call gives the same answer."
+
+# Why: every rule of problem.yaml, once
+rules:
+  - A new order is `placed`.
+  - An order is started or cancelled, never both.
+  - The first one wins and stays.
+  - Repeating the winning call gives the same answer.
+  - The next look at the order shows a change.
+  - No answered order or change is lost, even if a machine or zone is.
