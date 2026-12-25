@@ -41,5 +41,7 @@ test('a drawing without zones is told how its parts count', () => {
   assert.equal(zoneNote(test, sent({ id: 'a' }, { id: 'b', zone: 'zone-a' })), '')
   assert.equal(zoneNote({ ...test, status: 'fail' }, sent({ id: 'a' })), '')
   assert.equal(zoneNote({ id: 'H-G12', status: 'pass' }, sent({ id: 'a' })), '')
+  // the problem's own row passes for the same reason
+  assert.match(zoneNote({ id: 'H-S-us-02', title: 'A created link survives the loss of a zone', status: 'pass' }, sent({ id: 'a' })), /^No zones drawn/)
   assert.match(readFileSync(new URL('../src/canvas/Card.jsx', import.meta.url), 'utf8'), /<option value="">None \(spread over all zones\)<\/option>/)
 })
