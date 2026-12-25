@@ -20,9 +20,9 @@ examples:
 
 # Why: when an alert fires and which price counts
 rules:
-  - An alert fires once, at the first price below its limit that counts after it was made.
+  - An alert fires once. If the price is already below its limit, it fires at once.
+  - Otherwise it fires at the first later price below its limit.
   - A price equal to the limit fires no alert.
-  - If the price is already below the limit, a new alert fires at once.
   - A fired alert's message is in the list within 30 seconds and stays.
   - A `changed_at` not higher than the stored one changes nothing.
   - A price change answers the price that counts now.

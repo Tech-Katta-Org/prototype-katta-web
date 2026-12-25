@@ -22,13 +22,12 @@ rules:
   - A day may have several times.
   - A time includes its `from` minute, not `to`.
   - "`to` below `from` is a night, ending next date."
-  - A closed date removes the times starting on it.
+  - A closed date removes the times starting on it, on that date only.
   - The previous date's night still runs to its end.
-  - A closed date leaves other weeks alone.
   - A place without saved hours is closed.
   - One date's touching or overlapping times, and last night's, form one opening.
   - When open, `changes_at` is when the opening ends.
-  - An end from midnight on is the next date's minute, midnight 0.
+  - An end at or past midnight is the next date's minute; midnight is `0`.
   - An opening never joins the next date's times.
   - When closed, `changes_at` is the next opening that date, else left out.
   - A change shows within 60 seconds.
