@@ -1,0 +1,38 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design drafts and publishing for Wix pages. A shop owner edits a page as a draft, publishes it, and sometimes
+  wants an old page back. Customers see the published page.
+
+# Why in this order: save and publish, then the two cases that decide the design: a save on an old draft and a restore
+examples:
+  - request: { method: PUT, path: /sites/s-1/draft, body: { blocks: [hello], based_on: 0 } }
+    response: { status: 200, body: { draft_version: 1 } }
+  - request: { method: POST, path: /sites/s-1/publish, body: { draft_version: 1 } }
+    response: { status: 201, body: { page_version: 1 } }
+  - request: { method: PUT, path: /sites/s-1/draft, body: { blocks: [bye], based_on: 0 } }
+    response: { status: 409, body: { error: draft_changed } }
+    why: "A second editor started before version 1."
+  - given: "Draft `sale` was then saved and published as page 2."
+    setup:
+      - request: { method: PUT, path: /sites/s-1/draft, body: { blocks: [sale], based_on: 1 } }
+        response: { status: 200, body: { draft_version: 2 } }
+      - request: { method: POST, path: /sites/s-1/publish, body: { draft_version: 2 } }
+        response: { status: 201, body: { page_version: 2 } }
+    request: { method: POST, path: /sites/s-1/restore, body: { page_version: 1 } }
+    response: { status: 201, body: { page_version: 3 } }
+    why: "Page 3 has the blocks of page 1."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - Two editors never overwrite each other without knowing it.
+  - "Resending the current draft's save, same `based_on` and `blocks`, changes nothing and answers its version."
+  - Draft and page versions count up from 1 for each site.
+  - Every publish makes a new page version and keeps the older ones.
+  - Publishing and restoring leave the draft unchanged.
+  - A restore makes a new page version.
+  - Customers see one whole version, never part of a new one.
+  - A publish or restore shows within 60 seconds.
+  - "Over 100 blocks, or a block over 500 characters: `422`."
+  - No saved draft or page version is lost, even if a machine or zone is.

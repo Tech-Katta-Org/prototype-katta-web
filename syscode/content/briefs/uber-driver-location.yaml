@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design where an Uber car is. Each driver's phone sends its place every 4 seconds.
+  The passenger asks where that driver is, to watch the car come closer.
+
+# Why in this order: send, then the case that decides the design: an older place that arrives later; then reads
+examples:
+  - request: { method: PUT, path: /drivers/d-1/location, body: { lat: 52.3, lng: 4.9, sent_at: 100 } }
+    response: { status: 200, body: { saved: true } }
+  - request: { method: PUT, path: /drivers/d-1/location, body: { lat: 52.1, lng: 4.8, sent_at: 90 } }
+    response: { status: 200, body: { saved: true } }
+    why: "90 is older than 100, so the saved place stays."
+  - request: { method: GET, path: /drivers/d-1/location }
+    response: { status: 200, body: { lat: 52.3, lng: 4.9, sent_at: 100 } }
+  - later_seconds: 180
+    request: { method: GET, path: /drivers/d-1/location }
+    response: { status: 404, body: { error: not_found } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - The newest `sent_at` wins, whatever order the messages arrive in.
+  - A `sent_at` not higher than the saved one leaves the saved place unchanged.
+  - A saved place shows in the very next answer.
+  - A place counts for 2 minutes from when it came in.
+  - After 2 minutes without a new place, the driver is not found.
+  - An expired place is replaced by the next message, whatever its `sent_at`.
+  - A lost place is fine, because the next one comes soon.

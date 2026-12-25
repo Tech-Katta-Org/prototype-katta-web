@@ -1,0 +1,28 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design polls on X. Someone asks a question with a few answers, people vote once, and everyone watches the result.
+  A poll is open for one evening, and the result is on television.
+
+# Why in this order: open and vote, then the case that decides the design: a second vote; then the result
+examples:
+  - request: { method: POST, path: /polls, body: { question: "Who wins?", options: [red, blue], open_minutes: 10 } }
+    response: { status: 201, body: { poll_id: poll-id } }
+  - request: { method: POST, path: /polls/poll-id/votes, body: { person_id: ana, option: red } }
+    response: { status: 201, body: { option: red } }
+  - request: { method: POST, path: /polls/poll-id/votes, body: { person_id: ana, option: blue } }
+    response: { status: 409, body: { error: already_voted } }
+  - later_seconds: 5
+    request: { method: GET, path: /polls/poll-id/result }
+    response: { status: 200, body: { votes: [{ option: red, count: 1 }, { option: blue, count: 0 }], total: 1 } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - A person has one vote per poll; the first one stays.
+  - A person may vote in any number of polls.
+  - "Vote checks, in order: `not_found`, `invalid_option`, `closed`, `already_voted`."
+  - The result lists every option in the poll's order.
+  - While the poll is open, the result may be 5 seconds old.
+  - From 30 seconds after the close, the result is exact.
+  - No answered poll or vote is lost, even if a machine or zone is.

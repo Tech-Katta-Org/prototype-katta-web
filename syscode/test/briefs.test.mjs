@@ -34,10 +34,11 @@ let started
 const python = () => (started ??= loadPyodide({ env: { ...judge.PYODIDE_ENV }, stdout: () => {}, stderr: () => {} }).then((py) => judge.createBrowserRuntime(py, runtimeFiles)))
 
 // Why these: the service picks ids and codes, so the page's `work-id` or "4821" stands for whatever it first returned
-const PICKED = /(_id|^code|_code)$/
+const PICKED = /(_id|^code|_code|^token)$/
 // Why `sent`: a value the page itself sent (an alias, a warehouse) is the caller's choice and must come back as it is
 function same(expected, actual, { ids, sent }, field = '') {
-  if (field.endsWith('_at')) return assert.match(actual, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:00)$/)
+  // Why only text: `sent_at` is a number the caller chose, and is compared as it is
+  if (field.endsWith('_at') && typeof expected === 'string') return assert.match(actual, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:00)$/)
   if (PICKED.test(field)) {
     if (!ids.has(expected)) ids.set(expected, sent.some((text) => text.includes(expected)) ? expected : actual)
     return assert.equal(actual, ids.get(expected), field)
