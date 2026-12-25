@@ -182,7 +182,7 @@ export function Card({ editor, state, words, problem, locks }) {
         </button>
       </div>
       {/* Why said here, before a size or a part is changed: the code screen locks on any change to a passed drawing, and nobody expected it */}
-      {locks && <p className="muted small">LLD asks for Submit HLD again after a change here; one press there does it. Your code is kept.</p>}
+      {locks && <p className="muted small">After a change here, LLD needs the drawing to pass HLD again. Your code is kept.</p>}
       {node && <PartCard key={node.id} editor={editor} doc={doc} node={node} words={words} problem={problem} />}
       {from && (
         <>

@@ -65,6 +65,15 @@ export function useJudging(problem, editor, other) {
     return phase === 'done' && outcome.kind === 'submit' && outcome.result.verdict === 'design_accepted'
   }
 
+  // Why three answers: true passed, false failed (the result is shown), null not judged (busy, stopped or no judge), so nobody is moved for that
+  const recheck = async () => {
+    if (!can || busy) return null
+    const before = judging.getState().verdicts
+    await judging.recheck(slug, JSON.parse(read()))
+    const { verdicts, outcome } = judging.getState()
+    return verdicts === before ? null : outcome.result.verdict === 'design_accepted'
+  }
+
   // Why the worker is stopped on leaving: its answer would belong to another problem
   useEffect(() => () => judging.stop(), [judging])
   // Why when idle and only with a canvas: the judge is fetched before the first press without slowing the first view
@@ -89,5 +98,5 @@ export function useJudging(problem, editor, other) {
   })
 
   // Why two answers: the bar takes the same shape in both modes, and in LLD Run can be on while Submit is not
-  return { ...state, busy, can: { run: can && !busy, submit: can && !busy }, stale, run, submit, stop: judging.stop }
+  return { ...state, busy, can: { run: can && !busy, submit: can && !busy }, stale, run, submit, recheck: backend.recheckHld && recheck, stop: judging.stop }
 }

@@ -93,3 +93,26 @@ test('every part of a solution gets a file and the words the canvas shows', asyn
   assert.deepEqual(plan.parts.map((p) => p.name), ['load_balancer.yaml', 'booking_server.py', 'bookings_database.sql'])
   assert.deepEqual(plan.parts.map((p) => words.get(p.node.id).words), ['Load balancer, x3', 'Booking server, x60', 'Bookings database, 2 shards, +2 replicas'])
 })
+
+// Why: a changed number of copies closed LLD until a Submit. The check must open it for a passing drawing only, and record no Submit
+test('a changed drawing is checked for LLD without a Submit', async () => {
+  globalThis.localStorage = fakeStorage()
+  const local = await import('../src/backend/local.js')
+  const drawing = (n) => ({ parts: [{ id: 'n1', kind: 'server', sizes: { copies: n } }], arrows: [] })
+  localStorage.setItem('syscode.v1.solved', JSON.stringify({ x: new Date().toISOString() }))
+  localStorage.setItem('syscode.v1.passed.x', JSON.stringify(['old']))
+  local.useJudge(async (_, design) => ({ result: { verdict: design.parts[0].sizes.copies > 2 ? 'design_accepted' : 'does_not_scale' }, brief: {} }))
+  await local.recheckHld('x', drawing(1))
+  assert.equal((await local.askLldGate('x', drawing(1))).reason, 'design_changed')
+  await local.recheckHld('x', drawing(3))
+  assert.deepEqual(await local.askLldGate('x', drawing(3)), { open: true })
+  assert.deepEqual([localStorage.getItem('syscode.v1.subs.x'), localStorage.getItem('syscode.v1.activity')], [null, null])
+
+  // the result is shown as its own kind, and an account, which has no such door, keeps the button
+  const { createJudging } = await import('../src/judge/judging.js')
+  const judging = createJudging({ backend: local, runner: { stop() {} }, onSubmitted: () => assert.fail('a check is no Submit') })
+  await judging.recheck('x', drawing(3))
+  assert.deepEqual([judging.getState().outcome.kind, judging.getState().submits], ['check', 0])
+  const { createRemote } = await import('../src/backend/remote.js')
+  assert.equal(createRemote({ request: async () => ({}), user: { id: 'u' } }).recheckHld, undefined)
+})

@@ -126,6 +126,14 @@ export async function submitHld(slug, design, { drawing } = {}) {
   }
 }
 
+// Why no row, mark or streak day: the reader asked for LLD, not for a Submit. This only judges a changed drawing as Submit would
+// (hidden tests too), and remembers a pass so that the gate opens. remote.js has none: there the server's own records decide
+export async function recheckHld(slug, design) {
+  const { result } = await judge(slug, design)
+  if (result.verdict === 'design_accepted') remembering = remembering.then(() => rememberPassed(slug, design))
+  return { result }
+}
+
 // Why open with no hashes: a problem solved before hashes were kept must not be locked, and Run is never saved
 export async function askLldGate(slug, drawing) {
   await remembering

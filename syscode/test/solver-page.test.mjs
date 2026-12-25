@@ -196,7 +196,7 @@ test('the key-value list says how update_item returns values', () => {
 
 // Why: a changed size locked the code with no warning, and coming back took a trip to the drawing
 test('a changed drawing is warned of, and the gate offers one press that checks it and comes back', () => {
-  assert.match(read('canvas/Card.jsx'), /locks && <p[^>]*>LLD asks for Submit HLD again after a change here/)
+  assert.match(read('canvas/Card.jsx'), /locks && <p[^>]*>After a change here, LLD needs the drawing to pass HLD again/)
   const screen = read('code/CodeScreen.jsx')
   assert.match(screen, /Submit HLD and come back/)
   assert.match(screen, /if \(passed\) setPasses\(\(n\) => n \+ 1\)\n {4}else onHld\(\)/)
