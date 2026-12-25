@@ -8,14 +8,14 @@ brief: >-
 
 # Why this order: sign in and check first, then the case that decides the design: a check after sign-out everywhere
 examples:
-  # Why this token: it is the one our code makes in a fresh run, as the page cannot bind it
+  # Why a short token: the service picks its own, and the test takes this one to stand for it
   - request: { method: POST, path: /people/ana/sessions, body: { device: phone } }
-    response: { status: 201, body: { token: xO1bR6ASQiH8D-S6n6x6u-2Mf_YQJduV } }
-  - request: { method: GET, path: /sessions/xO1bR6ASQiH8D-S6n6x6u-2Mf_YQJduV }
+    response: { status: 201, body: { token: tok-7Q2 } }
+  - request: { method: GET, path: /sessions/tok-7Q2 }
     response: { status: 200, body: { person_id: ana, device: phone } }
   - request: { method: DELETE, path: /people/ana/sessions }
     response: { status: 200, body: { signed_out_count: 1 } }
-  - request: { method: GET, path: /sessions/xO1bR6ASQiH8D-S6n6x6u-2Mf_YQJduV }
+  - request: { method: GET, path: /sessions/tok-7Q2 }
     response: { status: 401, body: { error: signed_out } }
     why: An ended token may still work for up to 5 seconds, not longer.
 

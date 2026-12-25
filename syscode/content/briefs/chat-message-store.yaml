@@ -1,0 +1,31 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: retries and seeing your own message are what a chat has to get right
+brief: >-
+  Design the message store of a delivery app's chats. People send messages and read them.
+
+# Why this order: send, then the case that decides the design: a retry, and the chat still holds one message
+examples:
+  - request: { method: POST, path: /chats/chat-1/messages, body: { sender_id: courier-7, body: "Outside", client_msg_id: c-1 } }
+    response: { status: 200, body: { message_id: msg-1, chat_id: chat-1, sender_id: courier-7, body: "Outside", sent_at: 1767225600 } }
+  - request: { method: POST, path: /chats/chat-1/messages, body: { sender_id: courier-7, body: "Outside", client_msg_id: c-1 } }
+    response: { status: 200, body: { message_id: msg-1, chat_id: chat-1, sender_id: courier-7, body: "Outside", sent_at: 1767225600 } }
+    why: A retry adds nothing.
+  - request: { method: GET, path: /chats/chat-1/messages }
+    response:
+      status: 200
+      body:
+        chat_id: chat-1
+        messages:
+          - { message_id: msg-1, chat_id: chat-1, sender_id: courier-7, body: "Outside", sent_at: 1767225600 }
+
+# Why: every rule of problem.yaml once; the latest 20 and their order are in the fold of fields
+rules:
+  - A sender repeating a `client_msg_id` gets the first message again.
+  - Two senders may use the same `client_msg_id`.
+  - Senders see their own message as soon as the chat reloads.
+  - A chat lists only its own messages.
+  - A chat nobody wrote in has an empty list.
+  - Sending and opening keep working if a storage node or zone is lost.
+  - No acknowledged message is lost, even if a machine or zone is.

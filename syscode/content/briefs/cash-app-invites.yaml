@@ -9,8 +9,8 @@ brief: >-
 # Why this order: the code, the join and the first payment, then what the inviter sees
 examples:
   - request: { method: POST, path: /people/ana/code }
-    response: { status: 201, body: { code: 13dd72d0f8 } }
-  - request: { method: POST, path: /codes/13dd72d0f8/joins, body: { friend_id: ben } }
+    response: { status: 201, body: { code: K7Q2XD } }
+  - request: { method: POST, path: /codes/K7Q2XD/joins, body: { friend_id: ben } }
     response: { status: 201, body: { joined: true } }
   - request: { method: POST, path: /people/ben/first-payment, body: { payment_id: b-1 } }
     response: { status: 200, body: { rewarded: true } }
