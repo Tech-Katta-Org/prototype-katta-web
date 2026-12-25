@@ -4,7 +4,8 @@ import { backoff } from './clock.js'
 // Why: switching tabs back and forth must not send a request each time
 const FRESH_MS = 5_000
 
-export function createFeed({ load, plan, onState, clock, hidden = () => document.hidden, setTimer = setTimeout, clearTimer = clearTimeout, random = Math.random }) {
+// `shown`: an earlier feed's data is still on the page, as when the ranking turns to its next page
+export function createFeed({ load, plan, onState, clock, shown = () => false, hidden = () => document.hidden, setTimer = setTimeout, clearTimer = clearTimeout, random = Math.random }) {
   let data = null
   let timer = null
   let busy = false
@@ -42,8 +43,8 @@ export function createFeed({ load, plan, onState, clock, hidden = () => document
     } catch (error) {
       if (stopped) return
       onState({ error })
-      // Why only with data: without it the page shows the error and its own "Try again"
-      if (data) schedule(backoff(misses++, random))
+      // Why only with something on the page: without it the page shows the error and its own "Try again"
+      if (data || shown()) schedule(backoff(misses++, random))
     } finally {
       busy = false
       if (again) refresh()

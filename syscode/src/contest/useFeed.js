@@ -8,8 +8,19 @@ export function useFeed(load, plan, key) {
   const [state, setState] = useState({ data: null, error: null })
   const [clock] = useState(createClock)
   const feed = useRef(null)
+  // Why kept over the feeds: a new feed whose first request fails must know that old rows are still shown, or nobody would ask again
+  const has = useRef(false)
   useEffect(() => {
-    const current = createFeed({ load, plan, clock, onState: (patch) => setState((last) => ({ ...last, ...patch })) })
+    const current = createFeed({
+      load,
+      plan,
+      clock,
+      shown: () => has.current,
+      onState: (patch) => {
+        if (patch.data) has.current = true
+        setState((last) => ({ ...last, ...patch }))
+      },
+    })
     feed.current = current
     setState((last) => ({ ...last, error: null }))
     current.reload()

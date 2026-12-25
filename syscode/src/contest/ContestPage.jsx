@@ -1,6 +1,7 @@
 // Why one page for before, during and after: the address stays the same and the page changes by itself at the start and the end
 import { useEffect, useRef, useState } from 'react'
 import { account } from '../account.js'
+import { useSession } from '../account/session.js'
 import { Link } from '../Link.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
@@ -29,9 +30,10 @@ function useAnnounce(state) {
 
 // Why in one place: before and during offer the same way in
 function Entry({ data, onJoin }) {
+  const { ended } = useSession()
   if (data.entry) return <p>You are in as {data.entry.name}.</p>
-  // the sign-in button is the site's own; the API's answer can be older than a sign-out
-  if (!account.user || !data.signedIn) {
+  // the sign-in button is the site's own; the API's answer can be older than a sign-out, here or in another tab
+  if (!account.user || ended || !data.signedIn) {
     return (
       <div className="cjoin">
         <p>Sign in to take part.</p>
@@ -60,6 +62,11 @@ export function ContestPage({ slug: id }) {
   useEffect(() => {
     if (data) document.title = `${data.title} · syscode`
   }, [data?.title])
+
+  // Why: the API no longer knows this reader, and the sign-in button shows only once the page knows that too
+  useEffect(() => {
+    if (account.user && data?.signedIn === false) account.request.end()
+  }, [data?.signedIn])
 
   // Why after the dialog is gone: while it is open the page cannot take focus, and on closing it gives focus to the Join button, which is about to leave
   useEffect(() => {

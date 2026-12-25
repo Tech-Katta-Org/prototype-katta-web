@@ -1,6 +1,7 @@
 // Why: the contest pages' rules that need no browser: the flag, the addresses, the server's clock and when to ask again, the words and the own row
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHttp } from '../src/backend/http.js'
 import { contestApi } from '../src/contest/api.js'
 import { backoff, createClock, PENDING_MS, planContest, planList, planRanking, RANKING_MS } from '../src/contest/clock.js'
 import { createFeed } from '../src/contest/feed.js'
@@ -72,7 +73,7 @@ test('pending Submits and a provisional ranking are asked about again', () => {
 })
 
 // a feed with hand-run timers, a server whose answers are given, and a page that can be hidden
-function rig(answers, plan = planContest) {
+function rig(answers, plan = planContest, shown) {
   const made = { perf: 0, wall: 0, hidden: false, timers: [], asked: 0, states: [] }
   made.feed = createFeed({
     load: async () => {
@@ -83,6 +84,7 @@ function rig(answers, plan = planContest) {
     plan,
     onState: (state) => made.states.push(state),
     clock: createClock(() => made.perf, () => made.wall),
+    shown,
     hidden: () => made.hidden,
     setTimer: (run, wait) => made.timers.push({ run, wait }),
     clearTimer: () => {},
@@ -166,6 +168,29 @@ test('a failed refresh is retried with growing waits, and a stopped feed stays q
   const first = rig([down])
   await first.feed.reload()
   assert.equal(first.timers.length, 0)
+  // but the next page of a ranking whose old rows are still shown has no such button
+  const turned = rig([down], planRanking, () => true)
+  await turned.feed.reload()
+  assert.equal(turned.timers.length, 1)
+})
+
+// Why: another person may have signed in in another tab, and a join from this page would enter them under this reader's name
+test('after the session is over nothing is written to a contest, and reading goes on', async () => {
+  const sent = []
+  const request = createHttp({
+    base: '',
+    fetch: async (url, init) => {
+      sent.push(`${init.method} ${url}`)
+      return new Response('{}', { status: init.method === 'POST' ? 401 : 200 })
+    },
+  })
+  const api = contestApi(request)
+  // the API's own 401 ends it for the whole page
+  await assert.rejects(api.join('weekly-1', 'Ada'), { status: 401 })
+  assert.equal(request.isOver(), true)
+  await assert.rejects(api.join('weekly-1', 'Ada'), { status: 401 })
+  await api.get('weekly-1')
+  assert.deepEqual(sent, ['POST /v1/contests/weekly-1/join', 'GET /v1/contests/weekly-1'])
 })
 
 // Why: the API's refusals are codes, and the reader needs a sentence

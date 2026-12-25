@@ -20,8 +20,6 @@ export function JoinDialog({ send, onJoined, onClose }) {
       await send(typed)
       onJoined()
     } catch (error) {
-      // Why end: the session is over, and the site's own sign-in button shows only once the page knows it
-      if (error.status === 401) account.request.end()
       setRefusal({ status: error.status, text: joinRefusal(error) })
       setBusy(false)
       // the typed name stays, ready to be changed
