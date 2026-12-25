@@ -2,11 +2,17 @@
 import './jsx.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { plainName, plainly } from '../dev/solutions.mjs'
 import { checkPatterns } from '../dev/statements.mjs'
+import { noteLines, numberLines } from '../src/problem/sheet.js'
 import { fieldNote } from '../src/problem/statement.js'
 import { ownWork, shownKinds } from '../src/profile/kept.js'
 import { sparing, whenCalm } from '../src/problems/whenCalm.js'
+
+// Why awaited here: the file is JSX, which Node reads only once jsx.mjs is in place
+const { Sheet } = await import('../src/problem/Sheet.jsx')
 
 test('a part is called by words', () => {
   const said = ['lb', 'cdn', 'booking_server', 'fan_map', 'bookings_db', 'apikey_db', 'api_a', 'score_server_b', 'push'].map(plainName)
@@ -29,7 +35,7 @@ test('limits are sentences, and a pattern without words stops the build', () => 
   const url = 'pattern ^https?://[^/\\s]+'
   assert.equal(fieldNote({ description: 'The code', limits: ['4 to 16 characters', 'pattern ^[A-Za-z0-9]+$'] }), 'The code. 4 to 16 characters, letters and digits only')
   assert.equal(fieldNote({ description: '', limits: [url] }), 'Starts with http:// or https:// and a host')
-  assert.equal(fieldNote({ description: 'It starts with http:// or https:// and a host', limits: ['at most 2048 characters', url] }), 'It starts with http:// or https:// and a host. At most 2048 characters')
+  assert.equal(fieldNote({ description: 'It starts with http:// or https:// and a host', limits: ['at most 2048 characters', url] }), 'It starts with http:// or https:// and a host. At most 2,048 characters')
   const description = (limit) => ({ endpoints: [{ request: [{ limits: [limit] }], response: { rows: [] } }] })
   checkPatterns('x', description(url))
   assert.throws(() => checkPatterns('x', description('pattern ^z$')), /x: no words for the pattern \^z\$/)
@@ -76,4 +82,47 @@ test('3D waits for load, idle, a pause and the banner on screen, and not at all 
   assert.equal(ran, 0)
   show(true)
   assert.equal(ran, 1)
+})
+
+// Why: a note alone does not say what it describes, and the same sentence twice reads as two facts
+test('each note line has a label and no sentence stands twice', () => {
+  const data = { entities: [{ name: 'stock_row', note: 'One product.' }, { name: 'order', note: 'One product.' }] }
+  const notes = (even, note) => noteLines({ traffic: { note: 'Many reads.' }, data, skew: { even, note } })
+  assert.deepEqual(notes(false, 'New ones are read.'), ['At the peak: Many reads.', 'One stock row: One product.'])
+  assert.deepEqual(notes(true, 'All alike.').at(-1), 'Popular data: All alike.')
+  assert.equal(notes(true, 'Many reads.').length, 2)
+})
+
+// Why: a size line must not read "16 K B" or "page daies", and the share of the busiest says which records they are
+test('size and share lines read as words, and vague first words give way to titles', () => {
+  const endpoints = [{ title: 'Current status', share: '60 %' }, { title: 'Place an order', share: '40 %' }]
+  const entity = (name, recordBytes) => ({ name, recordBytes, initialRecords: 1e8, growthPerDay: 3e6 })
+  const data = { horizonDays: 1095, entities: [entity('entry', 200), entity('page_day', 16000), entity('photo', 2e6), entity('paste', 4096)] }
+  const lines = numberLines({ endpoints, traffic: { peakRps: 10 }, data, skew: { topPercent: '1 %', shareText: '30 %', note: 'New ones.' } })
+  assert.equal(lines[0], '10 requests/s at peak: 60 % current status, 40 % place an order')
+  assert.equal(lines[1], '100 M entries of about 200 B, +3 M a day, for 3 years')
+  assert.match(lines[2], /page days of about 16 KB/)
+  assert.match(lines[3], /of about 2 MB/)
+  assert.match(lines[4], /of about 4,096 B/)
+  assert.ok(lines.includes('The busiest 1 % of records get 30 % of the traffic. New ones.'))
+})
+
+// Why: a limit the description already says is noise, and a long number without separators is misread
+test('a limit is said once, with thousands separators', () => {
+  const note = (description, limit) => fieldNote({ description, limits: [limit] })
+  assert.equal(note('', '0 to 1000000'), '0 to 1,000,000')
+  assert.equal(note('How many there are now, 0 to 10,000', '0 to 10000'), 'How many there are now, 0 to 10,000')
+  assert.equal(note('The size, 1 to 300 seconds', '1 to 300'), 'The size, 1 to 300 seconds')
+  assert.equal(note('From 110 to 300', '10 to 30'), 'From 110 to 300. 10 to 30')
+  assert.equal(note('', 'pattern ^[0-9]{1000}$'), 'Pattern ^[0-9]{1000}$')
+})
+
+// Why: what is refused before the code runs, and which writes may be sent again, are told on the page
+test('the fields fold tells of 422 and marks writes that are safe to retry', () => {
+  const call = (method, safeToRetry) => ({ key: `${method} /x${safeToRetry}`, method, safeToRetry, title: 'Get it', calledBy: ['App'], share: '1 %', request: [], response: { status: 200, rows: [] }, errors: [] })
+  const description = { sheet: { brief: 'b', examples: [], rules: [] }, callers: [], endpoints: [call('GET', true), call('PUT', true), call('POST', false)], traffic: { peakRps: 1 }, data: { entities: [] } }
+  const html = renderToStaticMarkup(createElement(Sheet, { description, mode: 'lld' }))
+  assert.match(html, /wrong type is refused with <code>422<\/code> before your code runs\./)
+  assert.equal(html.split('Safe to retry.').length - 1, 1)
+  assert.match(html, /PUT \/xtrue<\/code><\/h3><p>Safe to retry\./)
 })
