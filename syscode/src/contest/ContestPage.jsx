@@ -1,7 +1,8 @@
 // Why one page for before, during and after: the address stays the same and the page changes by itself at the start and the end
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { account } from '../account.js'
 import { useSession } from '../account/session.js'
+import { createGaps } from '../backend/gaps.js'
 import { Link } from '../Link.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
@@ -9,6 +10,7 @@ import { contestApi } from './api.js'
 import { planContest } from './clock.js'
 import { ContestProblems } from './ContestProblems.jsx'
 import { Countdown } from './Countdown.jsx'
+import { leftRun } from './drafts.js'
 import { JoinDialog } from './Join.jsx'
 import { PrivateRun } from './PrivateRun.jsx'
 import { Ranking } from './Ranking.jsx'
@@ -58,6 +60,13 @@ export function ContestPage({ slug: id }) {
   const heading = useRef(null)
   const moveToTitle = useRef(false)
   const said = useAnnounce(data?.state)
+
+  // the problems with work left in this browser after the end; read once per answer, not at each render
+  const left = useMemo(() => {
+    if (!data?.problems || !account.user || !data.signedIn) return null
+    const gaps = createGaps(account.user.id)
+    return new Set(data.problems.filter((p) => leftRun({ gaps, data: { ...data, id }, slug: p.slug })).map((p) => p.slug))
+  }, [data, account.user?.id])
 
   // the tab names the contest once its title is known
   useEffect(() => {
@@ -120,7 +129,7 @@ export function ContestPage({ slug: id }) {
       {problems && (
         <>
           <h2 className="ch">Problems</h2>
-          <ContestProblems problems={problems} run={privately ? 'virtual' : 'live'} to={(p) => (state === 'running' || privately ? `/contest/${id}/${p.slug}` : `/problems/${p.slug}`)} />
+          <ContestProblems problems={problems} run={privately ? 'virtual' : 'live'} to={(p) => (state === 'running' || privately ? `/contest/${id}/${p.slug}` : `/problems/${p.slug}`)} work={(p) => (left?.has(p.slug) ? `/contest/${id}/${p.slug}` : null)} />
         </>
       )}
       {state !== 'before' && <Ranking api={api} id={id} count={data.count} changed={`${state} ${entry?.name}`} />}

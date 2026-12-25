@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { account } from '../account.js'
 import { useSession } from '../account/session.js'
+import { createGaps } from '../backend/gaps.js'
 import { Link } from '../Link.jsx'
 import { NotFound } from '../pages/NotFound.jsx'
 import { Problem } from '../pages/Problem.jsx'
@@ -11,8 +12,9 @@ import { store } from '../progress.js'
 import { TopBar } from '../shell/TopBar.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { contestApi } from './api.js'
-import { planContest, runOf, runPhase } from './clock.js'
+import { holdRun, newerRun, planContest, runPhase } from './clock.js'
 import { Countdown } from './Countdown.jsx'
+import { leftRun } from './drafts.js'
 import { contestSource } from './source.js'
 import { useFeed } from './useFeed.js'
 import './contest.css'
@@ -21,12 +23,17 @@ import './contest.css'
 const SAID = { last: '5 minutes left.', over: 'The contest is over.' }
 
 // Why its own component, keyed by contest, run and problem: one source and one set of editors for each, which no refresh remakes
-function Workspace({ id, slug, run, title, own, clock, check, reload }) {
+// `newer` is set while another run is going; `openNewer` switches to it
+function Workspace({ id, slug, run, title, own, clock, check, reload, newer, openNewer }) {
   const back = `/contest/${id}`
   // Why a ref: the source is made once, and the server's word on the HLD changes with each refresh
   const solved = useRef(false)
-  solved.current = own?.hld.state === 'solved'
-  const [source] = useState(() => contestSource({ request: account.request, userId: account.user.id, contest: id, run: run.key, end: run.end, solved: () => solved.current }))
+  // Why not while a newer run is going: `own` may then be that run's state
+  if (!newer) solved.current = own?.hld.state === 'solved'
+  // Why a ref too: the source asks at each press
+  const stale = useRef(false)
+  stale.current = Boolean(newer)
+  const [source] = useState(() => contestSource({ request: account.request, userId: account.user.id, contest: id, run: run.key, end: run.end, solved: () => solved.current, stale: () => stale.current }))
   const [work] = useState(() => ({
     backend: source,
     // the contest's own state, and the ticks and streak of the rest of the site
@@ -52,6 +59,19 @@ function Workspace({ id, slug, run, title, own, clock, check, reload }) {
     ),
     time: phase === 'over' ? <p className="ccount cended">{SAID.over}</p> : <Countdown to={run.end} clock={clock} onTick={tick} label="Time left" />,
     hldSolved: source.hldSolved,
+    // Why a line and a button, not a switch by itself: the reader may be typing. The box is always there, so a screen reader hears it fill
+    notice: (
+      <div role="status">
+        {newer && (
+          <p className="cnewer">
+            You have a newer private run.
+            <button type="button" className="btn" onClick={openNewer}>
+              Open it
+            </button>
+          </p>
+        )}
+      </div>
+    ),
     // Why the half named: HLD and LLD are scored apart
     after: (half) => (
       <p className="cafter">
@@ -89,9 +109,13 @@ export function ContestProblem({ slug, id }) {
   const { ended } = useSession()
   // Why kept: after the end, a sign-out or a failed refresh the workspace stays as it is, with the reader's work and a Submit that may still count
   const kept = useRef(null)
-  const now = data && account.user && runOf(data)
+  const [, setSwitched] = useState(null)
   const problem = data?.problems?.find((p) => p.slug === slug)
-  if (now && problem) kept.current = { ...now, title: problem.title }
+  // Why the first run stays (holdRun): another contest or problem remounts this page (App.jsx), which starts afresh
+  if (problem && account.user) {
+    const found = holdRun(kept.current, data, () => (data.signedIn ? leftRun({ gaps: createGaps(account.user.id), data: { ...data, id }, slug }) : null))
+    if (found) kept.current = { ...found, title: problem.title }
+  }
 
   // Why: the API no longer knows this reader, and the sign-in button shows only once the page knows that too
   useEffect(() => {
@@ -99,7 +123,14 @@ export function ContestProblem({ slug, id }) {
   }, [data?.signedIn])
 
   const run = kept.current
-  if (run) return <Workspace key={`${id}/${run.key}/${slug}`} id={id} slug={slug} run={run} title={run.title} own={problem?.own[run.own]} clock={clock} check={check} reload={reload} />
+  if (run) {
+    const newer = account.user && data ? newerRun(run.key, data) : null
+    const openNewer = () => {
+      kept.current = { ...newer, title: run.title }
+      setSwitched(newer.key)
+    }
+    return <Workspace key={`${id}/${run.key}/${slug}`} id={id} slug={slug} run={run} title={run.title} own={problem?.own[run.own]} clock={clock} check={check} reload={reload} newer={newer} openNewer={openNewer} />
+  }
 
   const unknown = !data && error?.status === 404
   return (

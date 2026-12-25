@@ -73,6 +73,16 @@ export function runOf({ state, end, entry, virtual }) {
   return null
 }
 
+// The run a workspace is on: the one it has (`held`), else the running one, else what `left` finds after the end.
+// Why the held one first: an open workspace never changes its run by itself, as the reader may be typing in it
+export const holdRun = (held, data, left) => held ?? runOf(data) ?? left()
+
+// The running run that is not the workspace's (`key`), else null. Why: the server counts a Submit for the newer run, so the page must know
+export function newerRun(key, data) {
+  const running = runOf(data)
+  return running && running.key !== key ? running : null
+}
+
 // Why five minutes: time enough to Submit what is there
 const LAST_MS = 5 * 60_000
 export const runPhase = (end, now) => (Date.parse(end) <= now ? 'over' : Date.parse(end) - now <= LAST_MS ? 'last' : 'on')

@@ -14,6 +14,10 @@
 .clist a:focus-visible { outline-offset: -2px }
 .clist a > b { font-weight: 600 }
 .clist .cfacts, .chalves { flex-basis: 100% }
+/* why in line with the row's own padding, and this specific: `.clist a` above would make the link a second row */
+.clist a.cwork { display: inline-block; padding: 0 12px 10px; font-size: 13px }
+/* why a line of the workspace's column: it takes its own room and covers nothing */
+.cnewer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 13px }
 .chalves { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 13px; color: var(--muted) }
 .chalf b { color: var(--ink) }
 /* why colour only on top of the words, which carry the state by themselves */

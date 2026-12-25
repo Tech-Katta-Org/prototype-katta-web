@@ -15,15 +15,17 @@ globalThis.location ??= new URL('https://prototype.katta.cc/p/syscode/')
 const { BackendError } = await import('../src/backend/error.js')
 const { createGaps } = await import('../src/backend/gaps.js')
 const { judgeUrls } = await import('../src/backend/lld-submit.js')
-const { createDrafts, KEEP_MS } = await import('../src/contest/drafts.js')
+const { createDrafts, KEEP_MS, leftRun } = await import('../src/contest/drafts.js')
 const { contestSource, REFUSALS } = await import('../src/contest/source.js')
 const { contestApi } = await import('../src/contest/api.js')
-const { PENDING_MS, planContest, runOf, runPhase } = await import('../src/contest/clock.js')
+const { holdRun, newerRun, PENDING_MS, planContest, runOf, runPhase } = await import('../src/contest/clock.js')
 const { startRefusal } = await import('../src/contest/words.js')
 const { createJudging } = await import('../src/judge/judging.js')
 const { failureOf } = await import('../src/judge/messages.js')
 const { failureText } = await import('../src/code/results/words.js')
 const { LeftPanel } = await import('../src/problem/LeftPanel.jsx')
+const { startLocked, startRun } = await import('../src/contest/start.js')
+const { ContestProblems } = await import('../src/contest/ContestProblems.jsx')
 
 const END = '2027-01-01T12:00:00.000Z'
 const drawing = { parts: [{ id: 'n1', kind: 'client', caller: 'app' }], arrows: [] }
@@ -143,7 +145,7 @@ test('LLD is sent and read on the contest routes, and `latest` stays the judge\'
   })
   const answer = await source(api, { timers: { setTimer: (look) => setImmediate(look), clearTimer: clearImmediate } }).submitLld('url-shortener', { drawing }, { sent: null })
   assert.equal(answer.result.verdict, 'Accepted')
-  assert.deepEqual(api.sent.map(([line]) => line), ['GET /health', `GET ${MINE}/lld/submissions/latest`, `POST ${AT}/lld`, `GET ${AT}/lld/j1`])
+  assert.deepEqual(api.sent.map(([line]) => line), [`POST ${AT}/lld`, `GET ${AT}/lld/j1`])
   assert.deepEqual(keysOf(), [])
   // and the normal page's addresses are what they were
   const usual = judgeUrls((slug) => `/v1/me/problems/${slug}`)
@@ -241,4 +243,162 @@ test('the problem panel of a contest has no solutions, notes, topics or similar 
     assert.ok(!inside.includes(word), word)
   }
   assert.ok(inside.includes('>Description<') && inside.includes('URL'))
+})
+
+// Why shared: the LLD cases below differ only in what the server answers
+const LATEST = `GET ${MINE}/lld/submissions/latest`
+const KEY = 'syscode.v1.u.u1.pendingSubmit.weekly-1.live.url-shortener'
+const FAST = { setTimer: (look) => setImmediate(look), clearTimer: clearImmediate }
+const lines = (api) => api.sent.map(([line]) => line)
+const lost = () => new BackendError({ status: 0, error: 'offline' })
+const job = (id, status = 'queued') => ({ submission: { id, status, createdAt: new Date().toISOString() }, result: { verdict: 'Accepted' } })
+const gone = () => refused(404, 'Submission not found')
+
+// Intent: the server's time of arrival counts, so the POST leaves in the very tick of the press
+test('a contest LLD Submit sends its POST first, with the pending record already written', () => {
+  fresh()
+  const api = server({ [`POST ${AT}/lld`]: () => new Error(storage.getItem(KEY) ? 'kept' : 'not kept') })
+  const sending = source(api).submitLld('url-shortener', { drawing }, { sent: null })
+  assert.deepEqual(lines(api), [`POST ${AT}/lld`])
+  return assert.rejects(sending, { message: 'kept' })
+})
+
+// Intent: a job sent from the normal page is never shown as the contest's, after a lost answer
+test('a lost answer does not take a job the contest route does not know', async () => {
+  fresh()
+  const api = server({ [`POST ${AT}/lld`]: lost(), [LATEST]: job('n1'), [`GET ${AT}/lld/n1`]: gone() })
+  await assert.rejects(source(api, { timers: FAST }).submitLld('url-shortener', { drawing }, { sent: null }), { status: 0 })
+  assert.equal(JSON.parse(storage.getItem(KEY)).id, null)
+})
+
+// Intent: the normal page's own Submit in progress is named as such and never waited for
+test('submission_pending from the normal page is refused in words', async () => {
+  fresh()
+  const api = server({ [`POST ${AT}/lld`]: refused(429, 'submission_pending'), [LATEST]: job('n1'), [`GET ${AT}/lld/n1`]: gone() })
+  const error = await source(api).submitLld('url-shortener', { drawing }, {}).catch((e) => e)
+  assert.equal(failureText(error), REFUSALS.normal_pending)
+  assert.deepEqual(keysOf(), [])
+  // a read that failed otherwise claims nothing about whose job it is
+  const unsure = server({ [`POST ${AT}/lld`]: refused(429, 'submission_pending'), [LATEST]: job('n1'), [`GET ${AT}/lld/n1`]: lost() })
+  const other = await source(unsure).submitLld('url-shortener', { drawing }, { sent: { files: 1 } }).catch((e) => e)
+  assert.equal(other.said, undefined)
+  // the job may be the contest's: a reload must look for it, and this press's code is not that job's
+  assert.equal(JSON.parse(storage.getItem(KEY)).sent, null)
+})
+
+// Intent: a resume never shows a normal page's job, running or done, and keeps the record when it cannot tell
+test('a resume without an id uses only a job the contest route knows', async () => {
+  const record = JSON.stringify({ id: null, at: Date.now(), sent: null, seen: null })
+  for (const status of ['queued', 'done']) {
+    fresh({ [KEY]: record })
+    assert.equal(await source(server({ [LATEST]: job('n1', status), [`GET ${AT}/lld/n1`]: gone() })).resumeLld('url-shortener'), null)
+    assert.deepEqual(keysOf(), [], status)
+    fresh({ [KEY]: record })
+    assert.equal(await source(server({ [LATEST]: job('n1', status), [`GET ${AT}/lld/n1`]: lost() })).resumeLld('url-shortener'), null)
+    assert.deepEqual(keysOf(), [KEY], status)
+  }
+})
+
+// Intent: the contest's own job is still found when the POST's answer is lost, and after a reload once it is done
+test('a contest job is found after a lost answer', async () => {
+  fresh()
+  let asked = 0
+  const api = server({ [`POST ${AT}/lld`]: lost(), [LATEST]: job('j1'), [`GET ${AT}/lld/j1`]: () => job('j1', asked++ ? 'done' : 'queued') })
+  const answer = await source(api, { timers: FAST }).submitLld('url-shortener', { drawing }, { sent: null })
+  assert.equal(answer.submission.id, 'j1')
+  assert.equal(answer.earlier, false)
+  fresh({ [KEY]: JSON.stringify({ id: null, at: Date.now(), sent: null, seen: null }) })
+  const later = await source(server({ [LATEST]: job('j2', 'done'), [`GET ${AT}/lld/j2`]: job('j2', 'done') })).resumeLld('url-shortener')
+  assert.equal(later.submission.id, 'j2')
+  assert.deepEqual(keysOf(), [])
+})
+
+// Why: without a look before the POST, the job followed last must not pass for a press whose answer was lost
+test('an earlier job of this run does not pass for a new press', async () => {
+  fresh()
+  let sends = 0
+  const api = server({ [`POST ${AT}/lld`]: () => (sends++ ? lost() : job('j1')), [LATEST]: () => job('j1', sends > 1 ? 'queued' : 'done'), [`GET ${AT}/lld/j1`]: job('j1', 'done') })
+  const work = source(api, { timers: FAST })
+  await work.submitLld('url-shortener', { drawing }, { sent: { files: 1 } })
+  const answer = await work.submitLld('url-shortener', { drawing }, { sent: { files: 2 } })
+  assert.equal(answer.earlier, true)
+})
+
+// Why: a lost answer leaves a record without an id, and the job known before that press must still be known at the next one
+test('a press keeps the job known to an unanswered one', async () => {
+  fresh({ [KEY]: JSON.stringify({ id: null, at: Date.now(), sent: null, seen: 'j0' }) })
+  const api = server({ [`POST ${AT}/lld`]: lost(), [LATEST]: job('j0', 'done') })
+  await assert.rejects(source(api).submitLld('url-shortener', { drawing }, { sent: null }), { status: 0 })
+  assert.equal(JSON.parse(storage.getItem(KEY)).seen, 'j0')
+})
+
+// Intent: a second press, or a run started elsewhere, never removes a private run unasked
+test('starting a private run reads first and stays locked until the page shows the new run', async () => {
+  const calls = []
+  const api = (virtual) => ({ get: async () => (calls.push('get'), { virtual }), virtual: async () => calls.push('post') })
+  assert.equal(await startRun({ api: api(null), id: 'w', name: 'n', shown: null }), true)
+  assert.equal(await startRun({ api: api({ startedAt: 'a' }), id: 'w', name: 'n', shown: 'a' }), true)
+  assert.equal(await startRun({ api: api({ startedAt: 'b' }), id: 'w', name: 'n', shown: null }), false)
+  assert.equal(await startRun({ api: api({ startedAt: 'b' }), id: 'w', name: 'n', shown: 'a' }), false)
+  assert.deepEqual(calls, ['get', 'post', 'get', 'post', 'get', 'get'])
+  // pressed while null was shown: locked until another start time shows; after a failure (undefined) live
+  assert.deepEqual([startLocked(false, null, null), startLocked(false, null, 'b'), startLocked(false, undefined, null), startLocked(true, undefined, 'a')], [true, false, false, true])
+})
+
+// Intent: work left in this browser after the end can be opened, the private run's first, and nothing while a run is on
+test('the drafts of an ended contest are found, private run first, and linked', async () => {
+  fresh()
+  const data = { id: 'weekly-1', state: 'ended', end: END, virtual: { state: 'ended', startedAt: 'v1', endsAt: END } }
+  const find = (extra) => leftRun({ gaps: createGaps('u1'), data: { ...data, ...extra }, slug: 'url-shortener', now: Date.parse(END) })
+  assert.equal(find(), null)
+  await drafts().saveCanvas('url-shortener', {}, 0)
+  assert.deepEqual(find(), { key: 'live', own: 'live', end: END })
+  await drafts({ run: 'v1' }).saveFiles('url-shortener', {}, 0)
+  assert.equal(find().own, 'virtual')
+  assert.equal(find({ state: 'running' }), null)
+  assert.equal(find({ virtual: { ...data.virtual, state: 'running' } }), null)
+  // what opening would prune is not offered
+  assert.equal(leftRun({ gaps: createGaps('u1'), data, slug: 'url-shortener', now: Date.parse(END) + KEEP_MS + 1 }), null)
+  const problem = { slug: 'p', title: 'P', difficulty: 'easy', hld: 1, lld: 1, own: { live: null } }
+  const html = (work) => renderToStaticMarkup(createElement(ContestProblems, { problems: [problem], to: () => '/problems/p', work }))
+  assert.ok(html(() => '/contest/weekly-1/p').includes('Your work on P'))
+  assert.ok(!html(() => null).includes('Your work'))
+})
+
+// Intent: an open workspace learns of a newer run, and a Submit from it sends nothing
+test('a newer run is told, and a stale workspace submits nothing', async () => {
+  fresh()
+  const data = { state: 'ended', virtual: { state: 'running', startedAt: 'v2', endsAt: END } }
+  assert.equal(newerRun('v1', data).key, 'v2')
+  assert.equal(newerRun('v2', data), null)
+  assert.equal(newerRun('live', { state: 'ended', virtual: null }), null)
+  // the open workspace stays on its run; a new one takes the running run, and only without one what was left behind
+  const held = { key: 'v1' }
+  const nothing = () => null
+  assert.equal(holdRun(held, data, nothing), held)
+  assert.equal(holdRun(null, data, () => held).key, 'v2')
+  assert.equal(holdRun(null, { state: 'ended', virtual: null }, () => held), held)
+  assert.equal(holdRun(null, { state: 'ended', virtual: null }, nothing), null)
+  const api = server()
+  const work = source(api, { stale: () => true })
+  const hld = await work.submitHld('url-shortener', drawing).catch((e) => e)
+  const lld = await work.submitLld('url-shortener', { drawing }, {}).catch((e) => e)
+  assert.equal(failureOf(hld).message, REFUSALS.contest_over)
+  assert.equal(failureText(lld), REFUSALS.contest_over)
+  assert.deepEqual([api.sent, keysOf()], [[], []])
+})
+
+// Intent: a failed contest HLD shows as attempted on the site, a pass is left alone, and a failing mark never hides the verdict
+test('a failed HLD marks the problem attempted, best effort', async () => {
+  fresh()
+  const TICK = '/v1/me/progress/problems/url-shortener'
+  const fail = { submission: { passed: false } }
+  const failed = server({ [`POST ${AT}/hld`]: fail, [`GET ${TICK}`]: {} })
+  await source(failed).submitHld('url-shortener', drawing)
+  assert.deepEqual(failed.sent.slice(1), [[`GET ${TICK}`, undefined], [`PUT ${TICK}`, { status: 'attempted' }]])
+  const passed = server({ [`POST ${AT}/hld`]: pass })
+  await source(passed).submitHld('url-shortener', drawing)
+  assert.equal(passed.sent.length, 1)
+  const broken = server({ [`POST ${AT}/hld`]: fail, [`GET ${TICK}`]: lost() })
+  assert.equal((await source(broken).submitHld('url-shortener', drawing)).submission.passed, false)
 })

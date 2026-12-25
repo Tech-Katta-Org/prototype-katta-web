@@ -4,6 +4,7 @@ import { account } from '../account.js'
 import { Dialog } from '../account/Dialog.jsx'
 import { useSession } from '../account/session.js'
 import { Countdown } from './Countdown.jsx'
+import { startLocked, startRun } from './start.js'
 import { hms, startRefusal } from './words.js'
 
 // Why the contest name or a fixed one, unasked: nobody but the reader ever sees a private run
@@ -14,9 +15,13 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState(null)
+  // the start time shown when a press got through: the button waits for the page to show another
+  const [from, setFrom] = useState(undefined)
   const heading = useRef(null)
   const moveToTitle = useRef(false)
   const { virtual, entry, signedIn } = data
+  const shown = virtual?.startedAt ?? null
+  const locked = startLocked(busy, from, shown)
 
   // Why after the dialog is gone: on closing it gives focus back to a button which is about to leave
   useEffect(() => {
@@ -26,11 +31,13 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
   }, [asking, virtual?.startedAt])
 
   const start = async () => {
-    if (busy) return
+    if (locked) return
     setBusy(true)
     setRefusal(null)
     try {
-      await api.virtual(id, entry?.name ?? NAME)
+      if (!(await startRun({ api, id, name: entry?.name ?? NAME, shown }))) setRefusal('You already have a private run.')
+      // Why also when one exists: the button pressed is about to leave
+      setFrom(shown)
       moveToTitle.current = true
       onStarted()
     } catch (error) {
@@ -65,15 +72,15 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
             Your private run: <b>{virtual.points} points</b>
             {virtual.seconds !== null && <>, time {hms(virtual.seconds)}</>}. {virtual.place ? `It would have placed #${virtual.place}.` : 'No points, so no place.'}
           </p>
-          <button type="button" className="btn" onClick={() => setAsking(true)}>
+          <button type="button" className="btn" disabled={locked} onClick={() => setAsking(true)}>
             Start again
           </button>
         </>
       ) : (
         <>
           <p>The same problems and the same length, with your own clock. It does not enter the ranking.</p>
-          <button type="button" className="btn primary" disabled={busy} onClick={start}>
-            {busy ? 'Starting…' : 'Start'}
+          <button type="button" className="btn primary" disabled={locked} onClick={start}>
+            {locked ? 'Starting…' : 'Start'}
           </button>
         </>
       )}

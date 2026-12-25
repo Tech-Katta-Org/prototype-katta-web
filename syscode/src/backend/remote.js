@@ -1,6 +1,7 @@
 // Why this file: the seam's functions over the API. Each route is mapped from the API's routes and controllers; envelopes are removed here.
 // Why renovate's rules: the same reading, comparing and limits as the API's. A static import is fine here: only a build with an API loads this file
 import { checkFiles, filesFingerprint, normaliseFiles } from '@renovate/problem/files.js'
+import { markAttempted } from './attempted.js'
 import { BackendError } from './error.js'
 import { createGaps } from './gaps.js'
 import { createLldSubmit } from './lld-submit.js'
@@ -185,17 +186,6 @@ export function createRemote({ request, user, page, timers }) {
 
   const listSubmissions = async (slug) => (await request('GET', `${path(slug)}/hld/submissions`)).submissions
 
-  // Why: the API marks a problem attempted only when a drawing is first saved, so a failed Submit of an untouched drawing would not count.
-  // Best effort, and never over an existing tick: the verdict matters more than this mark.
-  async function markAttempted(slug) {
-    const tick = `/v1/me/progress/problems/${encodeURIComponent(slug)}`
-    try {
-      if (!(await request('GET', tick)).status) await request('PUT', `/v1/me/progress/problems/${encodeURIComponent(slug)}`, { body: { status: 'attempted' } })
-    } catch {
-      // the next saved drawing marks it
-    }
-  }
-
   return {
     HIDDEN_TESTS: true,
     listProblems,
@@ -205,7 +195,7 @@ export function createRemote({ request, user, page, timers }) {
     getActivity: ({ year, tz } = {}) => request('GET', '/v1/me/activity', { query: { year, tz } }),
     async submitHld(slug, design) {
       const answer = await request('POST', `${path(slug)}/hld/submissions`, { body: { design } })
-      if (!answer.submission.passed) await markAttempted(slug)
+      if (!answer.submission.passed) await markAttempted(request, slug)
       return answer
     },
     listSubmissions,
