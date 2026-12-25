@@ -78,11 +78,12 @@ function Similar({ slugs }) {
 }
 
 // Why in this order: the story, then each call, then the limits a design must hold
-export function Description({ problem, mode, extra }) {
+// In a `contest` nothing that hints at the approach or speaks of before it: topics, companies, similar problems and old passes
+export function Description({ problem, mode, extra, contest }) {
   const { number, slug, title, difficulty, topics, related, description } = problem
   const { progress } = useStore()
   // Why two marks: HLD and LLD are passed apart, and one "Solved" would not say which
-  const passed = halvesOf(slug, progress)
+  const passed = contest ? {} : halvesOf(slug, progress)
   const check = quickCheck(description.endpoints)
   return (
     <article className="prose">
@@ -106,8 +107,12 @@ export function Description({ problem, mode, extra }) {
       </div>
       <div className="meta">
         <span className={`chip ${difficulty}`}>{LEVEL[difficulty]}</span>
-        <Chips title="Topics" names={topics} />
-        <Chips title={COMPANIES_TITLE} names={companiesOf(title)} note={COMPANIES_NOTE} />
+        {!contest && (
+          <>
+            <Chips title="Topics" names={topics} />
+            <Chips title={COMPANIES_TITLE} names={companiesOf(title)} note={COMPANIES_NOTE} />
+          </>
+        )}
       </div>
       {/* Why two pages: a problem gets the short one once its words are written (content/briefs) */}
       {description.sheet ? (
@@ -142,7 +147,7 @@ export function Description({ problem, mode, extra }) {
           </ul>
         </>
       )}
-      <Similar slugs={related.problems} />
+      {!contest && <Similar slugs={related.problems} />}
       {extra}
       {/* Why last: it must be said, but it is not needed to solve the problem */}
       {description.sheet && <p className="estimates">The numbers and the design here are our own estimates, not any company's.</p>}

@@ -10,6 +10,7 @@ import { planContest } from './clock.js'
 import { ContestProblems } from './ContestProblems.jsx'
 import { Countdown } from './Countdown.jsx'
 import { JoinDialog } from './Join.jsx'
+import { PrivateRun } from './PrivateRun.jsx'
 import { Ranking } from './Ranking.jsx'
 import { Rules } from './Rules.jsx'
 import { useFeed } from './useFeed.js'
@@ -79,6 +80,8 @@ export function ContestPage({ slug: id }) {
   if (!data) return error ? <LoadError code={error.status} error={error.error} retry={reload} /> : <Skeleton rows={6} />
 
   const { state, entry, problems } = data
+  // while a run is on, a problem opens in the contest's workspace and shows that run's state
+  const privately = state === 'ended' && data.virtual?.state === 'running'
   const joined = () => {
     moveToTitle.current = true
     setJoining(false)
@@ -113,13 +116,13 @@ export function ContestPage({ slug: id }) {
       {/* also for somebody who comes late; once in, the problems matter more */}
       {(state === 'before' || (state === 'running' && !entry)) && <Rules penaltySeconds={data.penaltySeconds} />}
 
+      {state === 'ended' && <PrivateRun api={api} id={id} data={data} clock={clock} onTick={check} onStarted={reload} />}
       {problems && (
         <>
           <h2 className="ch">Problems</h2>
-          <ContestProblems problems={problems} to={(p) => (state === 'running' ? `/contest/${id}/${p.slug}` : `/problems/${p.slug}`)} />
+          <ContestProblems problems={problems} run={privately ? 'virtual' : 'live'} to={(p) => (state === 'running' || privately ? `/contest/${id}/${p.slug}` : `/problems/${p.slug}`)} />
         </>
       )}
-      {/* step 5: "Take it yourself" (a private run after the end) goes here */}
       {state !== 'before' && <Ranking api={api} id={id} count={data.count} changed={`${state} ${entry?.name}`} />}
       {joining && <JoinDialog send={(name) => api.join(id, name)} onJoined={joined} onClose={() => setJoining(false)} />}
     </div>

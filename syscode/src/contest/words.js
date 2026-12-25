@@ -54,3 +54,11 @@ export function rankingRows({ rows, own, page }) {
   const here = own?.page === page
   return { rows: rows.map((row) => ({ ...row, mine: here && row.name === own.name })), extra: own && !here ? { ...own, mine: true } : null }
 }
+
+// the same for starting a private run; no name is asked there, so none is complained about
+export function startRefusal({ status, retryAfter, body, error }) {
+  if (body?.error === 'contest_not_over') return 'This contest is not over yet.'
+  if (status === 401) return 'You are signed out. Sign in and start again.'
+  if (status === 429) return `Too many tries. Try again in ${retryAfter ?? 60} seconds.`
+  return error ?? 'Something went wrong. Try again.'
+}

@@ -21,7 +21,7 @@ const heard = (shown) => {
 }
 
 // `onOpen(path, line)` opens a file in the editor. `first` picks the tab the panel starts on
-export function LldResults({ load, run, submit, runStamp, last, presses, hiddenTests, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, hidden, full, onFull, first = PANES[0] }) {
+export function LldResults({ load, run, submit, runStamp, last, presses, hiddenTests, files, canvas, names, titles, send, onRun, onSubmit, onStop, onOpen, hidden, full, onFull, first = PANES[0], contest }) {
   const [tab, setTab] = useState(first)
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
@@ -60,7 +60,7 @@ export function LldResults({ load, run, submit, runStamp, last, presses, hiddenT
       </p>
       {/* Why all three stay mounted: a look at another tab must not close the opened rows or lose a typed request */}
       <div {...pane(PANES[0])}>
-        <Result {...say} shown={shown} load={load} titles={titles} hiddenTests={hiddenTests} onRun={onRun} onSubmit={onSubmit} onStop={onStop} />
+        <Result {...say} contest={contest} shown={shown} load={load} titles={titles} hiddenTests={hiddenTests} onRun={onRun} onSubmit={onSubmit} onStop={onStop} />
       </div>
       <div {...pane(PANES[1])}>
         <Errors groups={groups} judged={run.phase === 'done' || Boolean(submit.outcome)} onOpen={onOpen} names={names} />

@@ -23,6 +23,8 @@ export const endNote = (kind, again = 'Run', info) =>
 // What a Submit that got no verdict says. Why on top of HLD's failureOf: the same words for the same trouble, and LLD has refusals of its own
 export const failureText = (error) => {
   const { status, body, sent } = error ?? {}
+  // Why first: a contest's refusal brings its own sentence (contest/source.js), and HLD's panel must say the same words
+  if (error?.said) return error.said
   if (status === 401) return 'Sign in to submit. Your code is kept.'
   // Why first after that: the server has the code, so trouble from here on is only about reading the result
   if (error?.earlier) return 'Your new code was not submitted, and the result of your earlier Submit could not be read. Check your connection and reload.'

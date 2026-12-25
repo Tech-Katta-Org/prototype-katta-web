@@ -80,8 +80,8 @@ function Next({ problem }) {
   )
 }
 
-// `onLld` is set only when LLD is open to the reader
-export function Verdict({ problem, judging, onShow, onLld }) {
+// `onLld` is set only when LLD is open to the reader; in a `contest` a pass leads back to it and to no other problem
+export function Verdict({ problem, judging, onShow, onLld, contest }) {
   const { result, kind, saved } = judging.outcome
   // Why a check counts too: it runs every test, as Submit does
   const submitted = kind !== 'run'
@@ -118,7 +118,7 @@ export function Verdict({ problem, judging, onShow, onLld }) {
           Go to LLD
         </button>
       )}
-      {accepted && <Next problem={problem} />}
+      {accepted && (contest ? contest.after('HLD') : <Next problem={problem} />)}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
       <ol className="strip" aria-label="Stages">
         {groupByStage(result).map(({ id, title, tests }) => (

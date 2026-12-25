@@ -21,6 +21,8 @@ export function parseRoute(pathname, contests = false) {
   const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
   // articles are one step deeper, and only those of the list
   if (first === 'learn' && second === TRACK && rest.length === 1 && isArticle(rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
+  // a contest's workspace is the other address one step deeper
+  if (contests && first === 'contest' && rest.length === 1 && CONTEST_ID.test(second) && SLUG.test(rest[0])) return { page: 'contestProblem', id: second, slug: rest[0] }
   if (rest.length) return { page: 'notFound' }
   if (contests && first === 'contest') {
     if (second === undefined) return { page: 'contests' }

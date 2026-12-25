@@ -23,12 +23,13 @@ test('without the flag there are no contest addresses', () => {
   for (const path of ['/p/syscode/contest', '/p/syscode/contest/weekly-1']) assert.deepEqual(parseRoute(path), { page: 'notFound' }, path)
 })
 
-// Why: the id goes into the API's address, so only the API's own shape is a page; the workspace address is not built yet
+// Why: the id goes into the API's address, so only the API's own shape is a page
 test('with the flag the list and a contest are pages', () => {
   assert.deepEqual(parseRoute('/p/syscode/contest', true), { page: 'contests' })
   assert.deepEqual(parseRoute('/p/syscode/contest/', true), { page: 'contests' })
   assert.deepEqual(parseRoute('/p/syscode/contest/weekly-1', true), { page: 'contest', slug: 'weekly-1' })
-  for (const path of ['/contest/Weekly', '/contest/-a', '/contest/a_b', `/contest/${'a'.repeat(65)}`, '/contest/weekly-1/some-problem']) {
+  assert.deepEqual(parseRoute('/p/syscode/contest/weekly-1/url-shortener', true), { page: 'contestProblem', id: 'weekly-1', slug: 'url-shortener' })
+  for (const path of ['/contest/Weekly', '/contest/-a', '/contest/a_b', `/contest/${'a'.repeat(65)}`, '/contest/Weekly/url-shortener', '/contest/weekly-1/A_b', '/contest/weekly-1/url-shortener/x']) {
     assert.deepEqual(parseRoute(`/p/syscode${path}`, true), { page: 'notFound' }, path)
   }
 })

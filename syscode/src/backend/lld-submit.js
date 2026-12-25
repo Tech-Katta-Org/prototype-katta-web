@@ -21,8 +21,15 @@ const madeBy = (record, submission) =>
 // Why null without `seen` (a record from before it was kept, or a failed look): the job may be another one, so its code is not known
 const sentBy = (record, submission) => (record && madeBy(record, submission) && (record.id || record.seen !== undefined) ? record.sent : null)
 
+// Why a parameter: a contest sends and reads through its own routes, while `latest` stays the judge's own, as only it can find a job by problem
+export const judgeUrls = (path) => ({
+  post: (slug) => `${path(slug)}/lld/submissions`,
+  read: (slug, id) => `${path(slug)}/lld/submissions/${encodeURIComponent(id)}`,
+  latest: (slug) => `${path(slug)}/lld/submissions/latest`,
+})
+
 // `gaps` keeps in this browser what is on its way: { id, at, sent, seen }; `page` and `timers` are replaced in tests
-export function createLldSubmit({ request, gaps, path, page = globalThis.document ?? NO_PAGE, timers }) {
+export function createLldSubmit({ request, gaps, path, page = globalThis.document ?? NO_PAGE, timers, urls = judgeUrls(path) }) {
   // Why asked again with the smaller record: a full browser must still find the job, and only loses the mark for later edits
   const keep = (slug, record) => gaps.keepSubmit(slug, record) || gaps.keepSubmit(slug, { ...record, sent: null })
 
@@ -44,7 +51,7 @@ export function createLldSubmit({ request, gaps, path, page = globalThis.documen
       const stop = pollSubmission({
         ...timers,
         doc: page,
-        read: () => request('GET', `${path(slug)}/lld/submissions/${encodeURIComponent(id)}`),
+        read: () => request('GET', urls.read(slug, id)),
         onRow: (answer) => (answer.submission.status === 'done' ? end(resolve, answer) : onWait?.(answer.submission.status)),
         onFail: (error) => end(reject, accepted(error)),
       })
@@ -60,7 +67,7 @@ export function createLldSubmit({ request, gaps, path, page = globalThis.documen
   }
 
   // the newest job of this problem on the server, or null
-  const latest = async (slug) => (await ask(`${path(slug)}/lld/submissions/latest`)) ?? null
+  const latest = async (slug) => (await ask(urls.latest(slug))) ?? null
   const unfinished = (answer) => answer?.submission && answer.submission.status !== 'done'
 
   async function submitLld(slug, body, options = {}) {
@@ -77,7 +84,7 @@ export function createLldSubmit({ request, gaps, path, page = globalThis.documen
     keep(slug, press)
     let submission
     try {
-      ;({ submission } = await request('POST', `${path(slug)}/lld/submissions`, { body }))
+      ;({ submission } = await request('POST', urls.post(slug), { body }))
     } catch (error) {
       // Why looked up: an answer lost on the way, or a job still running for this problem, is found and waited for, never sent twice
       const running = error.status === 0 || error.body?.error === 'submission_pending' ? await latest(slug) : null

@@ -37,12 +37,14 @@ function LookItem({ done }) {
 
 // Why its own menu: keyboard users need arrows, Escape and focus back on the button, the same in every browser
 // Why `look`: only the top bar of a phone puts the light or dark choice in here
-export function UserMenu({ look }) {
+// Why `pages`: a contest's workspace offers no way to the reader's older work
+export function UserMenu({ look, pages = true }) {
   // the item to focus when open, null when closed
   const [at, setAt] = useState(null)
   const button = useRef(null)
   const list = useRef(null)
   const open = at !== null
+  const links = pages ? ITEMS : []
   // null without an API or when signed out
   const user = account?.user
   const actions = user ? [['Sign out', false], ['Sign out everywhere', true]] : []
@@ -61,7 +63,7 @@ export function UserMenu({ look }) {
 
   // Why: the arrow, Home, End and Escape keys of the menu button pattern
   const keys = (event) => {
-    const count = ITEMS.length + (look ? 1 : 0) + actions.length
+    const count = links.length + (look ? 1 : 0) + actions.length
     const last = count - 1
     const next = {
       ArrowDown: open ? (at + 1) % count : 0,
@@ -96,7 +98,7 @@ export function UserMenu({ look }) {
             <span>{user.email}</span>
           </div>
         )}
-        {ITEMS.map(([to, label]) => (
+        {links.map(([to, label]) => (
           <Link key={to} to={to} role="menuitem" tabIndex={-1} onClick={close}>
             {label}
           </Link>

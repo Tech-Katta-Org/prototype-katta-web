@@ -1,17 +1,17 @@
 // Why this hook: the problem bar and the results panel share one LLD judging session for the problem on screen
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useLldSend } from '@renovate/judge2/lld/useLldSend.js'
-import * as backend from '../../backend/index.js'
-import { store } from '../../progress.js'
+import { useWork } from '../../problem/work.js'
 import { createLldJudging } from './judging.js'
 
 // `lld` is useLld's answer, `data` the problem's public LLD data, `files` the workspace's files, `save` flushes files and drawing.
 // Why the caller keys its component by slug: the requests being edited and their answers belong to one problem
 export function useLldJudging({ slug, lld, data, files, save }) {
+  const { backend, submitted } = useWork()
   // Why a ref: the store must call the newest functions, not the ones of the render that made it
   const engine = useRef(null)
   engine.current = { doRun: lld.doRun, call: lld.call, stop: lld.stop, inputNow: lld.inputNow, drawing: () => lld.latest.current.design }
-  const judging = useMemo(() => createLldJudging({ backend, engine: () => engine.current, onSubmitted: () => store.load() }), [slug])
+  const judging = useMemo(() => createLldJudging({ backend, engine: () => engine.current, onSubmitted: submitted }), [slug])
   const state = useSyncExternalStore(judging.subscribe, judging.getState)
   const send = useLldSend({ endpoints: data.problem.endpoints, call: lld.call, inputNow: lld.inputNow, latest: lld.latest })
 

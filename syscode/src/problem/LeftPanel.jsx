@@ -40,9 +40,11 @@ function Later({ slug }) {
 }
 
 // Why one panel for the four tabs: what the reader reads and writes about the problem stays beside the drawing
-export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, restore, onLld, full, onFull }) {
+// `contest` leaves only the description: solutions, old submissions and notes are closed there (36-CONTEST-PLAN.md section 1)
+export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, restore, onLld, full, onFull, contest }) {
   // Why from the address: the profile's row of a submission leads straight to it
-  const [first] = useState(() => (new URLSearchParams(location.search).has('sub') ? 'subs' : 'desc'))
+  const [first] = useState(() => (!contest && new URLSearchParams(location.search).has('sub') ? 'subs' : 'desc'))
+  const tabs = contest ? TABS.slice(0, 1) : TABS
   const [tab, setTab] = useState(first)
   // a tab that loads its own data does so when first opened
   const [opened, setOpened] = useState({ [first]: true })
@@ -52,7 +54,7 @@ export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, rest
   }
   const problem = load.data
   const panes = problem && {
-    desc: <Description problem={problem} mode={mode} extra={mode === 'lld' && <Suspense fallback={null}><Demands key={problem.slug} slug={problem.slug} /></Suspense>} />,
+    desc: <Description contest={contest} problem={problem} mode={mode} extra={mode === 'lld' && <Suspense fallback={null}><Demands key={problem.slug} slug={problem.slug} /></Suspense>} />,
     // Why keyed: "shown" belongs to one problem, and a link to a similar problem must start at the cover again
     sol: <Solution key={problem.slug} problem={problem} mode={mode} active={tab === 'sol'} editor={editor} onCopied={onCopied} lldCopy={lldCopy} />,
     subs: <Submissions key={problem.slug} problem={problem} mode={mode} submits={submits} active={tab === 'subs'} editor={editor} onCopied={onCopied} restore={restore} onLld={onLld} />,
@@ -63,20 +65,24 @@ export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, rest
       kind="left"
       label="Problem"
       full={full}
-      head={<Tabs label="Problem" tabs={TABS} value={tab} onChange={show} />}
+      head={<Tabs label="Problem" tabs={tabs} value={tab} onChange={show} />}
       foot={
         <>
-          {problem && <Later slug={problem.slug} />}
-          <button type="button" className="tbtn" onClick={() => show('notes')}>
-            <Icon name="text" />
-            <span>Notes</span>
-          </button>
+          {!contest && (
+            <>
+              {problem && <Later slug={problem.slug} />}
+              <button type="button" className="tbtn" onClick={() => show('notes')}>
+                <Icon name="text" />
+                <span>Notes</span>
+              </button>
+            </>
+          )}
           <div className="grow" />
           <FullButton name="problem" full={full} onFull={onFull} />
         </>
       }
     >
-      {TABS.map(({ id }) => (
+      {tabs.map(({ id }) => (
         // kept mounted once opened, so a half-typed note survives a look at the description
         <div key={id} role="tabpanel" id={`pane-${id}`} aria-labelledby={`tab-${id}`} className="scroll" hidden={id !== tab} tabIndex={0}>
           {load.status === 'error' ? <LoadError error={load.error} code={load.code} retry={load.retry} /> : !problem ? <Waiting /> : opened[id] && panes[id]}
