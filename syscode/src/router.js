@@ -1,23 +1,31 @@
 // Why a small router of our own: a handful of addresses do not justify a library
 import { useEffect, useState } from 'react'
 import { BASE } from './base.js'
+import { CONTESTS } from './contest/flag.js'
 import { isArticle } from './learn/articleIndex.js'
 import { TRACK } from './learn/system-design/track.js'
 import { trackOf } from './learn/tracks.js'
 
 // problem slugs are lower case words joined by hyphens; anything else cannot be a problem
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+// a contest's id, the API's own shape (backend/contest/files.js)
+const CONTEST_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
 // told to the hook after pushState, which fires no event of its own
 const MOVED = 'syscode:moved'
 
 // Why pure: it decides what a deep link shows, so it is tested without a browser
-export function parseRoute(pathname) {
+// Why `contests` is handed in: without the build's flag these addresses are not pages, and both cases are tested here
+export function parseRoute(pathname, contests = false) {
   // the address without the last slash is the start page too
   if (pathname !== BASE.slice(0, -1) && !pathname.startsWith(BASE)) return { page: 'notFound' }
   const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
   // articles are one step deeper, and only those of the list
   if (first === 'learn' && second === TRACK && rest.length === 1 && isArticle(rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
   if (rest.length) return { page: 'notFound' }
+  if (contests && first === 'contest') {
+    if (second === undefined) return { page: 'contests' }
+    return CONTEST_ID.test(second) ? { page: 'contest', slug: second } : { page: 'notFound' }
+  }
   if (first === 'problems' && SLUG.test(second ?? '')) return { page: 'problem', slug: second }
   // only the listed tracks exist, and there is no page at bare /learn
   if (first === 'learn' && trackOf(second)) return { page: 'learn', slug: second }
@@ -80,5 +88,5 @@ export function useRoute() {
     return onMove(moved)
   }, [])
   // Why here and not in parseRoute: the draft gate is a switch on a page, not another page
-  return { ...parseRoute(where.pathname), draft: new URLSearchParams(where.search).get('draft') === '1', moves: where.moves }
+  return { ...parseRoute(where.pathname, CONTESTS), draft: new URLSearchParams(where.search).get('draft') === '1', moves: where.moves }
 }
