@@ -16,6 +16,7 @@ import { MAIN, mainAnswer, mainFailure, wantsMain } from '../../src/judge2/lld/m
 import { DESIGN_CHANGED, designNote, drawingHash, readPassed, rememberPassed } from '../../src/judge2/lld/gate.js'
 import { countText, sortedTests, stageStates, stepsOf } from '../../src/judge2/lld/view.js'
 import { createLldRunner } from '../../src/judge2/lld/runner.js'
+import { stopText } from '../../src/judge2/lld/stopText.js'
 
 const problem = { slug: 'demo', endpoints: [{ title: 'Open a link', method: 'GET', path: '/links/{code}', request: { path_params: { code: { type: 'string' } } }, response: { status: 200 } }] }
 const blockOf = (c) => c
@@ -440,4 +441,44 @@ test('every module the judge lets code import is refused as an own file\'s name'
   const found = [...read('imports.py').matchAll(/mods\["([a-z0-9_]+)[."]/g), ...read('rules.py').matchAll(/CLOUD_MODULES\[?f?(?: = \{)?"([a-z0-9_]+)\./g)].map((m) => m[1])
   assert.ok(found.includes('json') && found.includes('katta'), 'the allow list is no longer written as this test reads it')
   assert.deepEqual(found.filter((name) => !name.startsWith('_') && !JUDGE_MODULES.has(name)), [])
+})
+
+// Why: slow but honest code must get its answer, and a run that is ended must say which test it was at
+test('each test restarts the limit, up to a hard end, and a time limit says where the run was', async () => {
+  const timers = []
+  let clock = 0
+  const workers = []
+  const runner = createLldRunner({
+    makeWorker: () => {
+      const w = { postMessage() {}, terminate() {}, say: (m) => w.onmessage({ data: m }) }
+      workers.push(w)
+      return w
+    },
+    boot: { t: 'boot' },
+    setTimer: (fn, ms) => timers.push({ fn, ms }) - 1,
+    clearTimer: () => {},
+    now: () => clock,
+  })
+  const heard = []
+  const call = runner.call({ t: 'run' }, (at) => heard.push(at.done))
+  workers[0].say({ t: 'started', id: 1 })
+  assert.equal(timers.at(-1).ms, 30000)
+  clock = 25000
+  workers[0].say({ t: 'step', id: 1, done: 4, total: 9, title: 'A', endpoint: 'GET /a', error: null })
+  assert.equal(timers.at(-1).ms, 30000)
+  clock = 80000
+  workers[0].say({ t: 'step', id: 1, done: 5, total: 9, title: 'B', endpoint: 'GET /b', error: { kind: 'TypeError', message: 'boom', file: 'w.py', line: 3 } })
+  assert.equal(timers.at(-1).ms, 10000)
+  assert.deepEqual(heard, [4, 5])
+  timers.at(-1).fn()
+  const err = await call.catch((e) => e)
+  assert.equal(err.hard, true)
+  const said = stopText(err)
+  assert.match(said, /after 90 seconds.*"B" \(GET \/b\), after 5 of 9 tests.*w\.py line 3: TypeError: boom/)
+  assert.match(stopText({ at: err.at }), /no test finished for 30 seconds/)
+  // Why a Submit waits longer for one test: it runs the slower hidden ones
+  runner.call({ t: 'submit' }).catch(() => {})
+  workers[1].say({ t: 'started', id: 2 })
+  assert.equal(timers.at(-1).ms, 60000)
+  runner.dispose()
 })

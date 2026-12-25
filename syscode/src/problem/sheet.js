@@ -1,6 +1,6 @@
 // Why pure: the short page's lines are made from the description's own values, so no number or field is typed twice, and Node tests them
 
-import { drainLine, holdLines } from './statement.js'
+import { WORKER_MAX, drainLine, holdLines } from './statement.js'
 
 // Why spaces and one line: an example is read, not copied, and must take as little height as it can
 export function oneLine(value) {
@@ -75,10 +75,13 @@ export function noteLines({ traffic, data, skew }) {
   return notes.filter(([, note]) => note && !seen.has(note) && seen.add(note)).map(([label, note]) => `${label}: ${note}`)
 }
 
+// Why each line names its parts: the judge counts a wide-column store's or a search index's "Nodes" as shards, so "Nodes: 42" beside a panel that
+// allowed 1,000 of them looked wrong. The words are the settings panel's own
 export const capLines = (caps) => [
-  `Copies: ${short(caps.copies)}`,
-  `Read replicas: ${short(caps.replicas)}`,
-  `Nodes: ${short(caps.nodes)}`,
-  `Shards: ${short(caps.shards)}`,
+  `Copies (app server, worker, function, CDN): ${short(caps.copies)}`,
+  ...(caps.copies > WORKER_MAX ? [`Copies of a background worker: ${short(WORKER_MAX)}`] : []),
+  `Replicas (databases, search index): ${short(caps.replicas)}`,
+  `Nodes (load balancer, cache and the other parts, except the two below): ${short(caps.nodes)}`,
+  `Shards (SQL, document), Partitions (key-value, event stream), Nodes (wide-column, search index): ${short(caps.shards)}`,
   `Parts in a design: ${short(caps.parts)}`,
 ]

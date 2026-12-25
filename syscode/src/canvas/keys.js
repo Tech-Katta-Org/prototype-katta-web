@@ -62,7 +62,7 @@ export function canvasKey(editor, event, { fit, view }) {
     else editor.select(null)
   } else if (key === 'c') {
     if (connecting) editor.stopConnect()
-    else editor.startConnect(selected?.kind === 'part' ? selected.id : null)
+    else editor.startConnect(selected?.kind === 'part' ? selected.id : null, true)
   } else if (key === 'f') fit()
   else if (key === '2') view('2d')
   else if (key === '3') view('3d')

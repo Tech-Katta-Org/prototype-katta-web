@@ -27,7 +27,7 @@ const NOT_COPIED = { views: 0, again: 0, told: '' }
 export function Problem({ slug }) {
   const load = useLoad(() => backend.getProblem(slug), slug)
   const problem = load.data ?? null
-  const { problems } = useStore()
+  const { problems, progress } = useStore()
   const [layout, setLayout] = useState(readLayout)
   // the panel that fills the screen, if any
   const [full, setFull] = useState(null)
@@ -133,14 +133,14 @@ export function Problem({ slug }) {
         <LeftPanel load={load} mode={mode} submits={`${judging.submits}:${code.submits ?? 0}`} restore={lld ? code.restore : null} onLld={() => setMode('lld')} editor={editor} onCopied={() => (setMode('hld'), showCanvas())} lldCopy={lldCopy} {...frame('left')} />
         <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
         <div className="rightcol">
-          <CanvasPanel problem={problem} onEditor={setEditor} hidden={lld} {...frame('canvas')} />
+          <CanvasPanel problem={problem} onEditor={setEditor} hidden={lld} locks={offered && Boolean(progress?.hldPassed && Object.hasOwn(progress.hldPassed, slug))} {...frame('canvas')} />
           {!lld && split}
           <ResultsPanel key={slug} problem={problem} judging={judging} onShow={show} onLld={offered ? () => setMode('lld') : null} hidden={lld} {...frame('results')} />
           {(lld || visited) && (
             <ErrorBoundary>
               <Suspense fallback={lld && <p className="quiet">Loading the code screen.</p>}>
                 {/* Why keyed: the gate, the files and Python belong to one problem, and the next one must ask its own gate */}
-                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} onOpened={() => setCopy((was) => (was.told ? { ...was, told: '' } : was))} />
+                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} resubmit={judging.submit} onOpened={() => setCopy((was) => (was.told ? { ...was, told: '' } : was))} />
               </Suspense>
             </ErrorBoundary>
           )}

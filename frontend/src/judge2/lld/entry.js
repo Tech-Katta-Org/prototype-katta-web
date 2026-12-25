@@ -4,4 +4,6 @@
 // first, so the judge finds Buffer
 import './shims/buffer.js'
 
-export { runBrowser, sendBrowser, mainPyText, createBrowserRuntime, PYODIDE_ENV } from '@katta/lld-judge/browser.js'
+export { sendBrowser, mainPyText, createBrowserRuntime, PYODIDE_ENV } from '@katta/lld-judge/browser.js'
+// Why from progress.js: Run also says which test it is at, and Submit in the browser needs the hidden tests
+export { runBrowser, submitBrowser } from './progress.js'

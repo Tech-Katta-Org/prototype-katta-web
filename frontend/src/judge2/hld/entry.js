@@ -59,7 +59,8 @@ export const judgedTargets = async (files) => {
 export const unitRates = () => {
   const out = {}
   for (const [kindId, kind] of Object.entries(config().capacity.kinds)) {
-    const names = [...new Set(Object.values(KIND_OPS[kindId]?.ops ?? {}).map((op) => op.limit))]
+    // Why the storage of a SQL shard besides: the "Data growth" check fails on it, and no operation spends it, so the card never showed it
+    const names = [...new Set([...Object.values(KIND_OPS[kindId]?.ops ?? {}).map((op) => op.limit), ...(kind.canvasKind === 'sql-database' ? ['max_storage_tib'] : [])])]
     const rates = names.filter((n) => kind.limits[n]).map((n) => ({ name: n, value: kind.limits[n].value, scope: kind.limits[n].scope, estimate: kind.limits[n].estimate === true }))
     if (rates.length) out[kind.canvasKind] = rates
   }

@@ -58,6 +58,12 @@ export function sqlRefusals({ lex, schema, statement }) {
   return [...once.values()]
 }
 
+// What UpdateItem can give back, from the simulator's own table, so a reader can count without a second read
+export function returnsOf(part) {
+  const list = must(/"UpdateItem": \{([^}]*)\}/.exec(part), 'what UpdateItem returns')[1]
+  return [...list.matchAll(/"(\w+)"/g)].map((m) => m[1]).filter((word) => word !== 'NONE')
+}
+
 // What one `kv(name)` table does: its calls, the calls it refuses with the judge's reason, and the size of an item
 export function kvLimits({ client, values }) {
   const table = must(/_METHOD = \{([^}]*)\}/.exec(client), '_METHOD')[1]
@@ -73,6 +79,6 @@ export function canUse(apiDir) {
   return {
     imports: importsOf(read('sandbox/imports.py')),
     sql: sqlRefusals({ lex: read('parts/sql_lex.py'), schema: read('parts/sql_schema.py'), statement: read('parts/sql_statement.py') }),
-    kv: kvLimits({ client: read('clients/kv.py'), values: read('parts/kv_values.py') }),
+    kv: { ...kvLimits({ client: read('clients/kv.py'), values: read('parts/kv_values.py') }), returns: returnsOf(read('parts/kv.py')) },
   }
 }

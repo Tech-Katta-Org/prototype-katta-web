@@ -15,9 +15,14 @@ const { createEditor, partRef } = await import('../src/canvas/editor.js')
 const { catalog } = await import('../src/canvas/catalog.js')
 const { CanUse } = await import('../src/code/CanUse.jsx')
 const { countText, skipReason, skipShort, stampText } = await import('../src/code/results/words.js')
+const { GateLine } = await import('../src/code/GateLine.jsx')
 const { holdLines } = await import('../src/problem/statement.js')
 const { numberLines } = await import('../src/problem/sheet.js')
-const { titleOf } = await import('../src/problem/results.js')
+const { headroomWords, titleOf } = await import('../src/problem/results.js')
+const { addAt } = await import('../src/canvas/actions.js')
+const { capLines } = await import('../src/problem/sheet.js')
+const { WORKER_MAX } = await import('../src/problem/statement.js')
+const { sizeFields } = await import('../src/canvas/Card.jsx')
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
 
 // Why: a part left selected drew arrows from itself when the reader meant to pick both ends
@@ -30,7 +35,7 @@ test('Connect from the toolbar takes its source from the first click, not from t
   editor.connectPress('n2')
   assert.deepEqual(editor.getState().doc.edges.map((e) => [e.from, e.to]), [['n1', 'n2']])
   // the button itself passes no part
-  assert.match(read('canvas/Canvas.jsx'), /editor\.startConnect\(\)/)
+  assert.match(read('canvas/Canvas.jsx'), /editor\.startConnect\(null, true\)/)
 })
 
 // Why: the check behind the line reads only the status and the shape, so the line may claim no more
@@ -109,8 +114,8 @@ test('a verdict changes no panel height', () => {
   assert.doesNotMatch(page, /GROWN_Y/)
 })
 
-// Why: the reason of a failure was closed, two equal results looked the same and "Accepted" hid that hidden tests did not run
-test('the HLD result opens its first failed check, stamps the Run and says beside "Accepted" what did not run', async () => {
+// Why: the reason of a failure was closed and two equal results looked the same; "Accepted" now stands for every test, hidden ones too
+test('the HLD result opens its first failed check, stamps the Run and says an Accepted passed all tests', async () => {
   const { Verdict } = await import('../src/problem/Verdict.jsx')
   const problem = { slug: 'url-shortener', number: 1, description: { callers: [] } }
   const draw = (kind, verdict, tests) => {
@@ -123,5 +128,79 @@ test('the HLD result opens its first failed check, stamps the Run and says besid
   assert.ok(failed.indexOf('<details open="">') < failed.indexOf('<b>b</b>'))
   assert.match(failed, /Run (<!-- -->)?3(<!-- -->)? at/)
   assert.doesNotMatch(failed, /Hidden tests did not run/)
-  assert.match(draw('submit', 'design_accepted', []), /<h2>Accepted<\/h2><strong class="nohidden">Hidden tests did not run<\/strong>/)
+  const accepted = draw('submit', 'design_accepted', [])
+  assert.doesNotMatch(accepted, /Hidden tests did not run/)
+  assert.match(accepted, /Passed all tests\./)
+})
+
+// Why: joining some pairs by itself and not others left drawings half wired, and which half depended on what was selected
+test('adding a part draws no arrow and says so, and a new part is saved at once', () => {
+  const waits = []
+  const editor = createEditor({ workspace: { doc: { v: 1, nodes: [], edges: [], groups: [] }, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: (_, ms) => waits.push(ms), clearTimeout: () => {} } })
+  addAt(editor, 'server')
+  editor.select(partRef('n1'))
+  addAt(editor, 'sql-database')
+  assert.deepEqual(editor.getState().doc.edges, [])
+  assert.match(editor.getState().drew, /^Added SQL database\. Nothing is connected to it: press Connect/)
+  assert.equal(waits.at(-1), 0)
+})
+
+// Why: "Not saved" over a save that was only waiting read as lost work
+test('a waiting save is not called failed, and a failed one is', async () => {
+  let run
+  const editor = createEditor({ workspace: { doc: { v: 1, nodes: [], edges: [], groups: [] }, version: 1 }, catalog, callers: [], save: async () => { throw new Error('full') }, timers: { setTimeout: (fn) => (run = fn), clearTimeout: () => {} } })
+  addAt(editor, 'server')
+  assert.deepEqual([editor.getState().status, editor.getState().failed], ['unsaved', false])
+  await run()
+  assert.deepEqual([editor.getState().status, editor.getState().failed], ['unsaved', true])
+  assert.match(read('canvas/Canvas.jsx'), /status === 'unsaved' && failed/)
+})
+
+// Why: one press of Connect drew one line, and wiring a design took a press for each
+test('Connect stays on for several lines until it is stopped', () => {
+  const doc = { v: 1, nodes: ['load-balancer', 'server', 'sql-database'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i * 4, 0, 0], props: {} })), edges: [], groups: [] }
+  const editor = createEditor({ workspace: { doc, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  editor.startConnect(null, true)
+  for (const id of ['n1', 'n2', 'n2', 'n3']) editor.connectPress(id)
+  assert.equal(editor.getState().doc.edges.length, 2)
+  assert.deepEqual([editor.getState().connecting.from, editor.getState().selected], [null, null])
+  editor.stopConnect()
+  assert.equal(editor.getState().connecting, null)
+  // the list of keys closes by itself
+  assert.match(read('canvas/Canvas.jsx'), /addEventListener\('pointerdown', away, true\)[\s\S]*setHelp\(false\), \[parts\]/)
+})
+
+// Why: solvers pressed + two hundred times, took "Nodes: 42" for another limit than the panel's, and built workers no code judge takes
+test('a size says it can be typed, and the limits use the panel words and both judges numbers', () => {
+  assert.match(read('canvas/Card.jsx'), /title=\{`Type a number from/)
+  const lines = capLines({ copies: 5468, replicas: 5, nodes: 102, shards: 2200, parts: 30 })
+  assert.ok(lines.includes('Copies of a background worker: 1,000'))
+  assert.ok(lines.includes('Shards (SQL, document), Partitions (key-value, event stream), Nodes (wide-column, search index): 2,200'))
+  assert.equal(sizeFields({ component: 'worker', props: {} }, { copies: 5468 }).find((f) => f.def.key === 'instances').max, WORKER_MAX)
+})
+
+// Why: "holds about 1.3 x" named no part, so the solver grew the wrong one
+test('a failed Room to grow names the part that fills first and how busy it is', () => {
+  const result = (test) => ({ tests: [{ id: 'H-G09', ...test }] })
+  assert.equal(headroomWords(result({ status: 'fail', details: { data: { part: 'n3', breakingMultiplier: 1.3, required: 2 } } }), 'Holds 1.3 ×.'), 'Holds 1.3 ×. n3 fills first: about 154 % busy at 2 × the peak.')
+  assert.equal(headroomWords(result({ status: 'fail', details: null, summary: 'Headroom: failed. The first part to break is n3' }), ''), 'n3 fills first: over 100 % busy at 2 × the peak.')
+  assert.equal(headroomWords(result({ status: 'pass', details: { data: { part: 'n3', breakingMultiplier: 3 } } }), 'ok'), 'ok')
+})
+
+// Why: nothing said how a counter gets its new value back, or how much a SQL shard can hold
+test('the key-value list says how update_item returns values', () => {
+  const { kv } = canUse(findApi())
+  assert.ok(kv.returns.includes('ALL_NEW'))
+  assert.match(renderToStaticMarkup(createElement(CanUse, { limits: canUse(findApi()), blocks: ['key-value-store'], calls: [] })), /ReturnValues=&quot;UPDATED_NEW&quot;/)
+})
+
+// Why: a changed size locked the code with no warning, and coming back took a trip to the drawing
+test('a changed drawing is warned of, and the gate offers one press that checks it and comes back', () => {
+  assert.match(read('canvas/Card.jsx'), /locks && <p[^>]*>LLD asks for Submit HLD again after a change here/)
+  const screen = read('code/CodeScreen.jsx')
+  assert.match(screen, /Submit HLD and come back/)
+  assert.match(screen, /if \(passed\) setPasses\(\(n\) => n \+ 1\)\n {4}else onHld\(\)/)
+  assert.match(read('pages/Problem.jsx'), /resubmit=\{judging\.submit\}/)
+  const line = renderToStaticMarkup(createElement(GateLine, { gate: { message: 'Your design changed', unpassed: true }, onHld() {}, onResubmit() {} }))
+  assert.match(line, /Submit HLD and come back/)
 })
