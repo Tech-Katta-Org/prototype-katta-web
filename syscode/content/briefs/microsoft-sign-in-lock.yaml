@@ -32,7 +32,7 @@ rules:
   - The locking or blocking try already answers the wait.
   - After a lock or block, its count starts at 0.
   - A right password resets the account's count, not the address's.
-  - While locked or blocked, tries change no count or lock.
+  - Tries made while locked or blocked change no count or lock.
   - With both, answer the longer wait.
   - "`allowed` needs `ok` true and no lock or block."
   - Opening ends a lock and forgets wrong tries, also without a lock.

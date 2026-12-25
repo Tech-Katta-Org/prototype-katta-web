@@ -28,7 +28,7 @@ rules:
   - One date's touching or overlapping times, and last night's, form one opening.
   - When open, `changes_at` is when the opening ends.
   - An end at or past midnight is the next date's minute; midnight is `0`.
-  - An opening never joins the next date's times.
+  - Openings never join the next date's times.
   - When closed, `changes_at` is the next opening that date, else left out.
   - A change shows within 60 seconds.
   - Nothing saved is lost, even if a machine or zone is.
