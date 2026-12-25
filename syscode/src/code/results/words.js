@@ -66,6 +66,21 @@ export const countText = (result) => {
   return [`${passed} passed`, failed && `${failed} failed`, skipped && `${skipped} skipped`].filter(Boolean).join(', ')
 }
 
+// Which failed generic test repeats which of the problem's own failed tests: by the test it was made from, else by the very same error.
+// A Map of generic test -> the repeated test's title
+export const repeatsOf = (failed) => {
+  const written = failed.filter((t) => !t.generic)
+  const errorOf = (t) => t.details?.error && `${t.details.error.kind}:${t.details.error.message}`
+  const out = new Map()
+  for (const test of failed.filter((t) => t.generic)) {
+    const from = /^(?:set-up of )?(L-\S+)$/.exec(test.details?.source ?? '')?.[1]
+    const error = errorOf(test)
+    const same = written.find((t) => t.id === from) ?? (error ? written.find((t) => errorOf(t) === error) : undefined)
+    if (same) out.set(test, same.title)
+  }
+  return out
+}
+
 // Why from the summary: the judge writes a skipped visible test as "title: reason", and gives no reason for a hidden one
 export const skipReason = (test) => (test.summary?.startsWith(`${test.title}: `) ? test.summary.slice(test.title.length + 2) : '')
 

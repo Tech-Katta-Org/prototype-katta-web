@@ -4,7 +4,7 @@ import { bodyText, byCause, errorLine, plainWords, sortedTests, sourceWords, sta
 import { Icon } from '../../shell/icons.jsx'
 import { ErrorRows } from './Errors.jsx'
 import { Where } from './Where.jsx'
-import { countText, loadingText, otherCodeText, pathIn, skipReason, skipShort, stampText, verdictText } from './words.js'
+import { countText, loadingText, otherCodeText, pathIn, repeatsOf, skipReason, skipShort, stampText, verdictText } from './words.js'
 
 // Why a word with every state: tone is never carried by colour alone
 const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run' }
@@ -57,8 +57,34 @@ const Compare = ({ request, expected, actual }) => (
   </dl>
 )
 
+// One test's requests in order: what was sent, what came back, the path, and what the code printed
+const Steps = ({ steps, say }) => (
+  <ol>
+    {steps.map((step, i) => (
+      <li key={i}>
+        <code>
+          {say(step.sent)}
+          {step.status !== null && ` → ${step.status} ${bodyText(step.body)}`}
+        </code>
+        {step.path && <span className="quiet">Path: {say(step.path)}</span>}
+        {step.error && (
+          <span className="quiet">
+            {step.error.kind}: {say(step.error.message)}
+          </span>
+        )}
+        {step.logs.length > 0 && (
+          <pre className="code" aria-label="Printed by your code" tabIndex={0}>
+            {step.logs.join('\n')}
+          </pre>
+        )}
+      </li>
+    ))}
+  </ol>
+)
+
+// `repeats` is the title of the problem's own failed test that a generic one failed over again.
 // `line` is set when the cause is said once above the row; `open` starts the first failed test with its answer in view
-function Test({ test, open, line, say, titles, pathOf, onOpen }) {
+function Test({ test, open, line, repeats, say, titles, pathOf, onOpen }) {
   // Why built here: only a test on screen needs its steps
   const steps = useMemo(() => stepsOf(test), [test])
   const d = test.details
@@ -76,6 +102,7 @@ function Test({ test, open, line, say, titles, pathOf, onOpen }) {
       </b>
       {test.status === 'skip' && <span className="quiet">skipped{why && `: ${say(skipShort(why))}`}</span>}
       {hidden && <span className="quiet">hidden</span>}
+      {repeats && <span className="quiet">repeats: {say(repeats)}</span>}
     </>
   )
   // Why a skipped row opens too: a skip with no reason looks like a fault of the page
@@ -88,7 +115,18 @@ function Test({ test, open, line, say, titles, pathOf, onOpen }) {
         </details>
       </li>
     )
-  // Why only failed rows open besides: a passed test needs nothing more, and a hidden one says only its title and rule
+  // Why a passed visible test opens too: what it sends is how a reader learns what the others send. A hidden one says only its title
+  if (test.status === 'pass' && !hidden && steps.length > 0)
+    return (
+      <li className="pass">
+        <details>
+          <summary className="row">{head}</summary>
+          <div className="detail">
+            <Steps steps={steps} say={say} />
+          </div>
+        </details>
+      </li>
+    )
   if (test.status !== 'fail')
     return (
       <li className={test.status}>
@@ -131,27 +169,7 @@ function Test({ test, open, line, say, titles, pathOf, onOpen }) {
             {steps.length > 0 && (
               <details className="steps">
                 <summary>{steps.length === 1 ? 'The request' : `The ${steps.length} requests`}</summary>
-                <ol>
-                  {steps.map((step, i) => (
-                    <li key={i}>
-                      <code>
-                        {say(step.sent)}
-                        {step.status !== null && ` → ${step.status} ${bodyText(step.body)}`}
-                      </code>
-                      {step.path && <span className="quiet">Path: {say(step.path)}</span>}
-                      {step.error && (
-                        <span className="quiet">
-                          {step.error.kind}: {say(step.error.message)}
-                        </span>
-                      )}
-                      {step.logs.length > 0 && (
-                        <pre className="code" aria-label="Printed by your code" tabIndex={0}>
-                          {step.logs.join('\n')}
-                        </pre>
-                      )}
-                    </li>
-                  ))}
-                </ol>
+                <Steps steps={steps} say={say} />
               </details>
             )}
           </div>
@@ -162,34 +180,41 @@ function Test({ test, open, line, say, titles, pathOf, onOpen }) {
 }
 
 function Tests({ result, ...rest }) {
-  // Failed first: the reader opens the result to see what went wrong. One cause said once, then the rest
-  const { causes, others } = useMemo(() => {
+  // Failed first: the reader opens the result to see what went wrong. One cause said once, then the rest.
+  // Why the problem's own failed tests before all others: a generic test (a restart, a retry) runs them again, so it fails for the same reason
+  const { own, causes, others, repeated } = useMemo(() => {
     const all = sortedTests(result.results)
     const failed = all.filter((t) => t.status === 'fail' && t.visibility !== 'hidden')
     const grouped = byCause(failed)
-    return { causes: grouped.causes, others: [...grouped.others, ...all.filter((t) => !failed.includes(t))] }
+    const written = grouped.others.filter((t) => !t.generic)
+    return {
+      own: written,
+      causes: grouped.causes,
+      others: [...grouped.others.filter((t) => t.generic), ...all.filter((t) => !failed.includes(t))],
+      repeated: repeatsOf(failed),
+    }
   }, [result])
   // Why the first on screen: the reader opens a result to learn what went wrong, without a press
-  const first = causes[0]?.rows[0].test ?? others.find((t) => t.status === 'fail')
+  const first = own[0] ?? causes[0]?.rows[0].test ?? others.find((t) => t.status === 'fail')
+  const row = (test, i, more) => <Test key={`${test.id}-${test.case ?? i}`} test={test} open={test === first} repeats={repeated.get(test)} {...more} {...rest} />
   return (
     <>
+      {own.length > 0 && (
+        <ul className="checks" aria-label="Failed tests of the problem">
+          {own.map((test, i) => row(test, i))}
+        </ul>
+      )}
       {causes.map((cause) => (
         <section key={cause.text} className="cause">
           <p>
             <b>One cause for {cause.rows.length} failed tests:</b> {rest.say(cause.text)}
           </p>
-          <ul className="checks">
-            {cause.rows.map(({ test, line }) => (
-              <Test key={`${test.id}-${test.case ?? ''}`} test={test} line={line} open={test === first} {...rest} />
-            ))}
-          </ul>
+          <ul className="checks">{cause.rows.map(({ test, line }, i) => row(test, i, { line }))}</ul>
         </section>
       ))}
       {others.length > 0 && (
         <ul className="checks" aria-label="Tests">
-          {others.map((test, i) => (
-            <Test key={`${test.id}-${test.case ?? i}`} test={test} open={test === first} {...rest} />
-          ))}
+          {others.map((test, i) => row(test, i))}
         </ul>
       )}
     </>
