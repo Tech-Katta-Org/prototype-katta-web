@@ -113,6 +113,8 @@ test('a changed drawing is checked for LLD without a Submit', async () => {
   const judging = createJudging({ backend: local, runner: { stop() {} }, onSubmitted: () => assert.fail('a check is no Submit') })
   await judging.recheck('x', drawing(3))
   assert.deepEqual([judging.getState().outcome.kind, judging.getState().submits], ['check', 0])
+  // a kind without its own count would be stamped "Check NaN"
+  assert.equal(judging.getState().outcome.stamp.n, 1)
   const { createRemote } = await import('../src/backend/remote.js')
   assert.equal(createRemote({ request: async () => ({}), user: { id: 'u' } }).recheckHld, undefined)
 })
