@@ -4,7 +4,7 @@
 # Why these facts: the two attacks are why there is a count for the account and one for the address
 brief: >-
   Design the lock behind Microsoft's sign-in. It gets every try and says who may come in.
-  It must stop guessing on one account and from one address.
+  It stops guessing on one account and from one address.
 
 # Why in this order: one wrong try first, then the 5th that locks, the right password during the lock, and the help desk
 examples:
@@ -34,7 +34,7 @@ rules:
   - After a lock or block, its count starts at 0.
   - A right password resets the account's count, not the address's.
   - While locked or blocked, tries change no count or lock.
-  - With both, answer the longer wait.
+  - With lock and block, answer the longer wait.
   - "`allowed` needs `ok` true and no lock or block."
   - Opening forgets wrong tries, also without a lock. Blocks stay.
   - Saved state survives losing any machine or zone.

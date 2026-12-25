@@ -9,14 +9,14 @@ brief: >-
 # Why in this order: send first, then the two cases that decide the design: a repeated key and a later check; the refused send last
 examples:
   - request: { method: POST, path: /notifications, body: { user_id: u1, body: "Match starts at 8", idempotency_key: match-42-u1 } }
-    response: { status: 202, body: { id: c368e859ca28dbbd0ad38c6c69626cbf, status: queued } }
+    response: { status: 202, body: { id: n7Qp2x, status: queued } }
   - request: { method: POST, path: /notifications, body: { user_id: u1, body: "Match starts at 8", idempotency_key: match-42-u1 } }
-    response: { status: 202, body: { id: c368e859ca28dbbd0ad38c6c69626cbf, status: queued } }
+    response: { status: 202, body: { id: n7Qp2x, status: queued } }
     why: The same key is the same notification, so there is one push.
-  # Why `later_days`: delivery takes up to some minutes, and whole days are the only time step
-  - later_days: 2
-    request: { method: GET, path: /notifications/c368e859ca28dbbd0ad38c6c69626cbf }
-    response: { status: 200, body: { id: c368e859ca28dbbd0ad38c6c69626cbf, status: sent } }
+  # Why 180 seconds: every accepted send is delivered within 3 minutes
+  - later_seconds: 180
+    request: { method: GET, path: /notifications/n7Qp2x }
+    response: { status: 200, body: { id: n7Qp2x, status: sent } }
   - request: { method: POST, path: /notifications, body: { user_id: "", body: Hi, idempotency_key: k9 } }
     response: { status: 400, body: { error: invalid_notification } }
 

@@ -3,7 +3,7 @@
 
 # Why these facts: points that end and are spent oldest first are what decide the design
 brief: >-
-  Design Microsoft Rewards: add points, spend them and show a day's balance. Points end, and the oldest are spent first.
+  Design Microsoft Rewards: add points, spend them and show a day's balance. Points end; the oldest are spent first.
 
 # Why in this order: earn, spend across two purchases, then a day when the first purchase has ended
 examples:
@@ -26,7 +26,7 @@ rules:
   - "A day's balance is what is left, after all spendings so far, of that day's points."
   - A spending takes that day's points, oldest first.
   - A `purchase_id` or `spend_key` counts once per customer.
-  - A repeat answers the balance, as it is now, on the first one's day.
+  - A repeated request answers the balance, as it is now, on the first one's day.
   - A repeated spend succeeds even if too little is left.
   - A refused `spend_key` may be used again.
   - "`ending_next`: balance points of the earliest day; 0 if none."

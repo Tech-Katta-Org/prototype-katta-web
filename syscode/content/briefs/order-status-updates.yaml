@@ -32,4 +32,4 @@ rules:
   - A placed order and an accepted change are never lost, even if a whole zone is.
   - A status still shows, and a change is accepted, when a kept copy does not answer.
   - The design keeps working when the customer briefly loses connection.
-  - It keeps working when any one part fails or a whole zone is lost.
+  - The design keeps working when any one part fails or a whole zone is lost.

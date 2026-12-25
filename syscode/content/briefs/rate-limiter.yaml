@@ -6,13 +6,13 @@ brief: >-
   Design the check before every call to a public API.
   A user's 100th call in a minute is allowed, the 101st refused.
 
-# Why in this order: a call, the dashboard, then the next day, where the count starts again
+# Why in this order: a call, the dashboard, then a minute later, where the count starts again
 examples:
   - request: { method: POST, path: /users/partner-42/check }
     response: { status: 200, body: { allowed: true, calls: 1 } }
   - request: { method: GET, path: /users/partner-42/usage }
     response: { status: 200, body: { user_id: partner-42, calls: 1 } }
-  - later_days: 2
+  - later_seconds: 60
     request: { method: POST, path: /users/partner-42/check }
     response: { status: 200, body: { allowed: true, calls: 1 } }
     why: Calls made more than a minute ago do not count.
@@ -30,4 +30,4 @@ rules:
   - A slow or down cache never stops a check or read.
   - "If the database does not answer, reply 503. Never guess a count."
   - Checks survive a dying machine. Losing some counts is fine.
-  - It works at 24,000 requests a second and when any one part fails.
+  - The design works at 24,000 requests a second and when any one part fails.

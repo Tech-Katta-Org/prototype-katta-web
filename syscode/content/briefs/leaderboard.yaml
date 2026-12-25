@@ -17,8 +17,8 @@ examples:
     response: { status: 200, body: { player_id: player-1, game_id: game-7, score: 120 } }
   - request: { method: POST, path: /games/game-7/scores, body: { player_id: player-1, score: 70 } }
     response: { status: 200, body: { player_id: player-1, game_id: game-7, score: 70 } }
-  # Why `later_days`: a list may be a few seconds old, and whole days are the only time step
-  - later_days: 2
+  # Why 5 seconds: the oldest a list may be
+  - later_seconds: 5
     request: { method: GET, path: /games/game-7/top }
     response: { status: 200, body: { game_id: game-7, entries: [{ player_id: player-2, score: 90 }, { player_id: player-1, score: 70 }] } }
 
@@ -30,5 +30,5 @@ rules:
   - Under 100 players, all are listed. No scores gives an empty list.
   - A list, or a kept copy, is at most 5 seconds old.
   - "A lost score is fine: the player's next answer sends it again."
-  - It keeps working if any one part, a zone or the cache fails.
+  - The design keeps working if any one part, a zone or the cache fails.
   - Scores are kept in a database, not only in a cache.

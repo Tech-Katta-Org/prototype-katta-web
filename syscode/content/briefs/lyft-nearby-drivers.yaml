@@ -15,8 +15,8 @@ examples:
     why: "`5_5` is next to `6_6`."
   - request: { method: PUT, path: /drivers/d-1/square, body: { square_id: "5_5", free: false } }
     response: { status: 200, body: { square_id: "5_5" } }
-  # Why `later_days`: a change may take a few seconds to show, and whole days are the only time step
-  - later_days: 2
+  # Why 5 seconds: the longest a change may take to show
+  - later_seconds: 5
     request: { method: GET, path: /squares/6_6/drivers }
     response: { status: 200, body: { driver_ids: [] } }
 
