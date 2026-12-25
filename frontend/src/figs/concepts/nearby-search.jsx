@@ -8,12 +8,12 @@ const NEAR=[[236,108],[290,150],[250,162]],FAR=[[166,32],[188,214],[316,230],[30
 
 // why to scale: that nine cells reach past 3 km in every direction can be seen, not only read
 function CellsFig({uid=""}){
-return <Art h={262} id={`nct${uid}`} label="Nine five-letter cells, each 3.7 km wide and 4.9 km high, around Sofia's cell. She lives at its edge, and a pizza place 50 m away is in the next cell. A circle of 3 km around her lies inside the nine cells. Places in the cells but outside the circle are greyed.">
+return <Art h={262} id={`nct${uid}`} label="Nine five-letter cells, each 3.7 km wide and 4.9 km high, around Sofia's cell. She lives at its edge, and the place nearest to her is in the next cell. A circle of 3 km around her lies inside the nine cells. Places in the cells but outside the circle are greyed.">
 {[0,1,2].map(i=>[0,1,2].map(j=><rect key={`${i}${j}`} x={X0+i*CW} y={Y0+j*CH} width={CW} height={CH} fill={i===1&&j===1?LB:BG} stroke={GREY}/>))}
 <circle cx={SX} cy={SY} r={R} fill="none" stroke={BLUE} strokeWidth="1.5"/>
 {FAR.map(([x,y])=><circle key={`${x}${y}`} cx={x} cy={y} r="4" fill={GREY}/>)}{NEAR.map(([x,y])=><circle key={`${x}${y}`} cx={x} cy={y} r="4" fill={BLUE}/>)}
 <circle cx={SX} cy={SY} r="5" fill={INK}/><Words x={SX-9} y={SY+4} t="Sofia" a="end" b/><circle cx={SX+10} cy={SY} r="4" fill={RED}/>
-<line x1={SX+15} y1={SY} x2={342} y2={SY} stroke={RED}/><Words x={348} y={SY-3} t="pizza place, 50 m away" a="start" c={RED}/><Words x={348} y={SY+13} t="but in the next cell" a="start" c={RED}/>
+<line x1={SX+15} y1={SY} x2={342} y2={SY} stroke={RED}/><Words x={348} y={SY-3} t="the nearest place," a="start" c={RED}/><Words x={348} y={SY+13} t="but in the next cell" a="start" c={RED}/>
 <Words x={10} y={36} t="5 letters," a="start" b/><Words x={10} y={52} t="in New York:" a="start"/><Words x={10} y={68} t="3.7 km × 4.9 km" a="start"/>
 <Words x={348} y={66} t="blue circle: 3 km" a="start" c={BLUE}/><Words x={348} y={222} t="grey: in the nine cells," a="start"/><Words x={348} y={238} t="but more than 3 km away" a="start"/></Art>}
 
