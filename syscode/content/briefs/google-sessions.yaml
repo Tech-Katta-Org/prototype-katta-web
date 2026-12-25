@@ -23,8 +23,7 @@ examples:
 rules:
   - Nobody can guess a token.
   - A check that answers `200` is a use of the session.
-  - A session ends after 30 days without use.
-  - It may end up to one hour earlier than that, never later.
+  - A session ends after 30 days without use, or up to one hour earlier, never later.
   - After a sign-out was answered, the ended token works for 5 seconds at most.
   - Signing out everywhere ends the sessions that exist at that moment. A later sign-in works.
   - Signing out an unknown token gives the same answer.

@@ -23,10 +23,10 @@ examples:
 # Why: who is on at each percent, and when a change counts
 rules:
   - At 0 a switch is on for nobody, at 100 for everybody.
-  - In between it is on for about that share of the people.
+  - Between 0 and 100 a switch is on for about that share of the people.
   - The answer depends only on the switch, the person and the percent.
-  - So a person gets the same answer until the percent changes.
+  - The same person gets the same answer until the percent changes.
   - Raising the percent never turns anyone off; lowering it never turns anyone on.
   - A change, also a new switch, is active within 10 seconds.
-  - Which people are on at a percent in between is your choice.
+  - Which people are on at a percent between 0 and 100 is your choice.
   - No saved percent is lost, even if a machine or zone is.

@@ -23,7 +23,7 @@ rules:
   - Nothing is added after the lock.
   - The `item_count` in the lock answer is final.
   - The same `item_key` in the same cart adds one item only.
-  - Sending it again gives the same `item_id`, also after the lock.
+  - Sending an `item_key` again gives the same `item_id`, also after the lock.
   - The same `item_key` in another cart is another item.
   - The owner may lock again and gets the same answer.
   - An empty cart can be locked.

@@ -23,7 +23,7 @@ rules:
   - A photo never expires.
   - A view may be as old as 1 day.
   - A copy kept for speed holds a photo for at most 1 day.
-  - If such a copy cannot answer, the photo must still view.
+  - If a copy kept for speed cannot answer, the photo must still view.
   - A photo stays after a cache is emptied or a restart.
   - No saved photo is lost, even if a machine or zone is.
   - The service keeps working when any one part or a whole zone fails.

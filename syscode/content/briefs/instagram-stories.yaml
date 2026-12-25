@@ -25,8 +25,7 @@ examples:
 # Why: when a story ends, the order of the list and how fresh it is
 rules:
   - From exactly 24 hours after posting it is never shown, not even one second late.
-  - Stories this viewer has not seen come first, then seen ones.
-  - In each part the oldest comes first.
+  - Stories this viewer has not seen come first, then seen ones; in each part the oldest first.
   - The list holds at most the 100 newest live stories.
   - No stories, or only ended ones, gives an empty list.
   - A view counts once for each person. Looking again gives the same answer.
