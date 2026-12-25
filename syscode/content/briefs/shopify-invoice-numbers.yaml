@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why this fact: a number may never be missing, and that is what makes counting hard
+brief: >-
+  Design invoices for shops. A checkout asks for an order's invoice, and the owner reads it by number.
+  The tax office wants each shop's numbers to be 1, 2, 3 with none missing.
+
+# Why in this order: the first invoice, then the case that decides the design: a repeated order and a refused amount must not use a number; the read shows the first amount
+examples:
+  - request: { method: POST, path: /shops/s-1/invoices, body: { order_id: o-1, cents: 500 } }
+    response: { status: 201, body: { number: 1 } }
+  - request: { method: POST, path: /shops/s-1/invoices, body: { order_id: o-1, cents: 900 } }
+    response: { status: 201, body: { number: 1 } }
+    why: "`o-1` already has an invoice, so no number is used."
+  # Why `given` and `setup`: a refused request must leave no gap; the page tells it in one line
+  - given: "`o-2` with 0 cents is refused."
+    setup:
+      - request: { method: POST, path: /shops/s-1/invoices, body: { order_id: o-2, cents: 0 } }
+        response: { status: 400, body: { error: invalid_amount } }
+    request: { method: POST, path: /shops/s-1/invoices, body: { order_id: o-3, cents: 700 } }
+    response: { status: 201, body: { number: 2 } }
+  - request: { method: GET, path: /shops/s-1/invoices/1 }
+    response: { status: 200, body: { order_id: o-1, cents: 500 } }
+
+# Why first how numbers are given, then the repeat, then what never changes or gets lost
+rules:
+  - Each shop has its own numbers, starting at 1.
+  - Every new invoice gets the number after the last one.
+  - Numbers have no gaps and no repeats, also when a request fails or a machine stops.
+  - An order has one invoice. A repeat of its `order_id` answers `201` with the first number.
+  - A repeated order writes nothing and uses no number, also when it names another amount.
+  - An invoice is never changed.
+  - Every invoice whose number was already answered is shown.
+  - A saved invoice is not lost, even if a machine or zone is.

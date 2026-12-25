@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: two yeses can come in the same moment, and only one swipe may report the match
+brief: >-
+  Design swiping in Tinder. People say yes or no to each other and list their matches.
+  Two yeses make a match, even in the same second.
+
+# Why in this order: one yes, then the match, then the case that decides the design: the first yes sent again
+examples:
+  - request: { method: POST, path: /swipes, body: { from: ana, to: ben, yes: true } }
+    response: { status: 200, body: { match: false } }
+  - request: { method: POST, path: /swipes, body: { from: ben, to: ana, yes: true } }
+    response: { status: 200, body: { match: true } }
+  - request: { method: POST, path: /swipes, body: { from: ana, to: ben, yes: true } }
+    response: { status: 200, body: { match: false } }
+    why: "`ben` made the match."
+  - request: { method: GET, path: /people/ana/matches }
+    response: { status: 200, body: { person_ids: [ben] } }
+
+# Why first how a match is made, then what a later swipe does, then who sees what
+rules:
+  - A match needs a yes from both.
+  - "The swipe that gives the second yes answers `match: true`, the other `false`."
+  - "Exactly one swipe answers `match: true`, also when both come in the same moment."
+  - Until there is a match, a person's last swipe on the other counts.
+  - A match stays. A later swipe between the two changes nothing.
+  - "After a match, only the person whose yes made it gets `match: true` again."
+  - A yes is never shown to the other person before the match.
+  - A match shows as soon as the swipe that made it was answered.
+  - A person nobody has heard of has an empty list.
+  - A saved swipe is not lost, even if a machine or zone is.

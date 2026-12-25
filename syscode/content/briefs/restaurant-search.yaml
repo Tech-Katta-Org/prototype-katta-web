@@ -1,0 +1,37 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: almost all requests search, while menus and opening change under them
+brief: >-
+  Restaurants list menus, open and close. Customers search for dishes.
+
+# Why in this order: list and find first, then the case that decides the design: a closed restaurant must leave the results
+examples:
+  - request: { method: PUT, path: /restaurants/r7, body: { name: Thai Corner, area: a1, eta_minutes: 25, dishes: [Pad Thai, Green Curry] } }
+    response: { status: 200, body: { restaurant_id: r7, dishes: 2, is_open: true } }
+  # Why 60 seconds: the longest a change may take to reach the search
+  - later_seconds: 60
+    request: { method: GET, path: "/restaurants/search?query=thai&area=a1" }
+    response: { status: 200, body: { query: thai, area: a1, results: [{ restaurant_id: r7, name: Thai Corner, eta_minutes: 25 }] } }
+  - given: "`r7` closes."
+    setup:
+      - request: { method: PUT, path: /restaurants/r7/open, body: { is_open: false } }
+        response: { status: 200, body: { restaurant_id: r7, dishes: 2, is_open: false } }
+    later_seconds: 60
+    request: { method: GET, path: "/restaurants/search?query=thai&area=a1" }
+    response: { status: 200, body: { query: thai, area: a1, results: [] } }
+
+# Why first what matches and in which order, then listing and opening, then how late and what may fail
+rules:
+  - A match is open, delivers to `area` and has the dish.
+  - "One word finds whole words: `thai` finds `pad thai`, `th` does not."
+  - "Several words must be the whole dish: `green curry` misses `thai green curry`."
+  - "Order: whole-dish match, soonest delivery, name, id."
+  - A restaurant shows once.
+  - Capitals and extra spaces are ignored. Repeated dishes count once, blank ones never.
+  - New restaurants are open.
+  - Listing again replaces everything, but closed stays closed.
+  - Closing or opening twice is fine.
+  - "Two mistakes in a listing: either error."
+  - Every change is searchable within a minute.
+  - The design keeps working if any one part, kept copy or zone fails, and loses no accepted listing.

@@ -1,0 +1,32 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: money must add up exactly, and a phone that asks again must not add a bill
+brief: >-
+  Design a service that splits shared costs. Friends make a group, add bills, and see who owes whom.
+
+# Why in this order: a group and a bill, then the cents that do not divide, then the same bill sent again
+examples:
+  - request: { method: POST, path: /groups, body: { people: [ana, ben, eva] } }
+    response: { status: 201, body: { group_id: g-1 } }
+  - request: { method: POST, path: /groups/g-1/bills, body: { bill_key: dinner, paid_by: ana, cents: 1000, shared_by: [ana, ben, eva] } }
+    response: { status: 201, body: { bill_id: x-1 } }
+  - request: { method: GET, path: /groups/g-1/balances }
+    response: { status: 200, body: { balances: [{ person: ana, cents: 666 }, { person: ben, cents: -333 }, { person: eva, cents: -333 }] } }
+    why: "The parts are 334, 333, 333."
+  - request: { method: POST, path: /groups/g-1/bills, body: { bill_key: dinner, paid_by: ana, cents: 1000, shared_by: [ana, ben, eva] } }
+    response: { status: 201, body: { bill_id: x-1 } }
+
+# Why first the split, then the balance, then repeats and what must be seen
+rules:
+  - The people in `shared_by` split a bill equally.
+  - Cents that do not divide go one each to the first people in `shared_by`.
+  - A name twice in `shared_by` counts once.
+  - A balance is what a person paid minus their parts, over all bills.
+  - A group's balances add up to zero.
+  - A person without bills has 0.
+  - A `bill_key` counts once per group, also when sent twice at once.
+  - A repeated `bill_key` gets the same `201` and `bill_id`.
+  - Other groups may use the same `bill_key`.
+  - Balances show every bill already answered.
+  - A group survives losing a machine or zone.

@@ -1,0 +1,34 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a third of all members fall due on one day, and nobody may be renewed twice
+brief: >-
+  Design the renewals of Spotify Premium. People join, cancel and look at their membership. Once a day a timer asks
+  to renew who is due. On the 1st, a third of all members are due at once.
+
+# Why in this order: join and renew, then the case that decides the date: the 31st after a short month, then cancel
+examples:
+  - request: { method: POST, path: /members, body: { customer_id: c-1, starts_on: "2027-01-31" } }
+    response: { status: 201, body: { member_id: m-1, paid_until: "2027-02-28" } }
+  - request: { method: POST, path: /renewals/run, body: { day: "2027-02-28" } }
+    response: { status: 202, body: { day: "2027-02-28" } }
+  # Why 60 seconds: the work of a run is done by then
+  - later_seconds: 60
+    request: { method: GET, path: /members/m-1 }
+    response: { status: 200, body: { active: true, paid_until: "2027-03-31" } }
+    why: The day comes from `starts_on`, the 31st, not from 28 February.
+  - request: { method: DELETE, path: /members/m-1 }
+    response: { status: 200, body: { ends_on: "2027-03-31" } }
+
+# Why first who a run renews and to which day, then cancelling, then what may not be lost
+rules:
+  - A customer joins only once, also after cancelling.
+  - A run renews members whose `paid_until` is exactly its `day` and who have not cancelled.
+  - A renewed member gets one more month, once, even if the run starts twice.
+  - One month later is the same day as in `starts_on`, or the month's last day if shorter.
+  - A run is answered at once, and its work is done within 60 seconds.
+  - A cancelled member keeps the paid days and is not renewed.
+  - Cancelling again gives the same answer.
+  - "`active` is `true` for every member who has not cancelled."
+  - For a cancelled member `active` is `false` from 60 seconds after a run for `paid_until` or later.
+  - A saved membership or run day is not lost, even if a machine or zone is.

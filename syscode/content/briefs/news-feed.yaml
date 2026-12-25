@@ -1,0 +1,36 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the small ready feed and "no fan-out" say what is and is not to be built
+brief: >-
+  Design a community app's home feed: open it, and publish a post into it.
+  It keeps the newest 20 posts, about 4 KB. No fan-out: one post is one write to one feed.
+
+# Why in this order: post and open first, then the order of two posts, then the empty feed
+examples:
+  - request: { method: POST, path: /feeds/user-1001/posts, body: { text: "Masala dosa is back" } }
+    response: { status: 200, body: { id: p1 } }
+  # Why 30 seconds: the longest an accepted post may take to show
+  - later_seconds: 30
+    request: { method: GET, path: /feeds/user-1001 }
+    response: { status: 200, body: { user_id: user-1001, posts: [{ id: p1, text: "Masala dosa is back" }] } }
+  - given: "A second post, `p2`, is published."
+    setup:
+      - request: { method: POST, path: /feeds/user-1001/posts, body: { text: "New chai counter" } }
+        response: { status: 200, body: { id: p2 } }
+    later_seconds: 30
+    request: { method: GET, path: /feeds/user-1001 }
+    response: { status: 200, body: { user_id: user-1001, posts: [{ id: p2, text: "New chai counter" }, { id: p1, text: "Masala dosa is back" }] } }
+  - request: { method: GET, path: /feeds/user-1003 }
+    response: { status: 200, body: { user_id: user-1003, posts: [] } }
+
+# Why: what a feed shows first, then how fresh it is, then what may never be lost
+rules:
+  - A post sent after an answered one comes before it.
+  - Every post gets its own `id`, even with the same text.
+  - A `text` comes back exactly as sent.
+  - A user with no posts has an empty feed.
+  - An accepted post shows within 30 seconds.
+  - No accepted post is lost with a machine, zone or cache.
+  - A feed only in a cache is not kept.
+  - The design keeps working when any one part fails.
