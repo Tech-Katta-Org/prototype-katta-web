@@ -233,3 +233,8 @@ test('a result of a changed drawing says so', () => {
   assert.match(read('problem/Verdict.jsx'), /judging\.stale && <p className="stale">Your design changed after this result\./)
   assert.match(read('judge/useJudging.js'), /design !== state\.outcome\.sent/)
 })
+
+// Why: a solver sized the origin for a CDN that LLD then did not have, as nothing said its rules are the reader's to write
+test('the settings of a CDN say that LLD caches nothing until cdn.yaml has rules', () => {
+  assert.match(read('canvas/Card.jsx'), /block === 'cdn' && problem\.sheet && <p[^>]*>In LLD it caches nothing until you write its rules in cdn\.yaml\./)
+})

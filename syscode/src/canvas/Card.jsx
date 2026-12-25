@@ -102,6 +102,8 @@ function PartCard({ editor, doc, node, words, problem }) {
         </div>
       ))}
       {rate && <p className="muted small">{rate}</p>}
+      {/* why said in HLD already: HLD counts a CDN as caching, and origin parts sized for that fail in LLD until the rules exist. Not in a lesson, which has no LLD */}
+      {block === 'cdn' && problem.sheet && <p className="muted small">In LLD it caches nothing until you write its rules in cdn.yaml.</p>}
       {block === 'client' ? (
         <label className="row">
           <span>Caller</span>
