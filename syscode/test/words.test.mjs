@@ -6,10 +6,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { plainName, plainly } from '../dev/solutions.mjs'
 import { checkPatterns } from '../dev/statements.mjs'
-import { noteLines, numberLines } from '../src/problem/sheet.js'
 import { fieldNote } from '../src/problem/statement.js'
 import { ownWork, shownKinds } from '../src/profile/kept.js'
 import { sparing, whenCalm } from '../src/problems/whenCalm.js'
+import './alias.mjs'
+
+// Why imported late: sheet.js takes the judge's words through the alias, which must be registered first
+const { noteLines, numberLines } = await import('../src/problem/sheet.js')
 
 // Why awaited here: the file is JSX, which Node reads only once jsx.mjs is in place
 const { Sheet } = await import('../src/problem/Sheet.jsx')
