@@ -1,0 +1,31 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: drivers report far more than riders ask, and an answer covers more than one square
+brief: >-
+  Design the service behind Lyft's map of free drivers. The city is cut into squares of 500 metres.
+  Drivers report their square and whether they are free. A rider asks who is near a square.
+
+# Why in this order: report and find from a neighbour square first, then the case that decides the design: a driver who must leave the answer
+examples:
+  - request: { method: PUT, path: /drivers/d-1/square, body: { square_id: "5_5", free: true } }
+    response: { status: 200, body: { square_id: "5_5" } }
+  - request: { method: GET, path: /squares/6_6/drivers }
+    response: { status: 200, body: { driver_ids: [d-1] } }
+    why: "`5_5` is next to `6_6`."
+  - request: { method: PUT, path: /drivers/d-1/square, body: { square_id: "5_5", free: false } }
+    response: { status: 200, body: { square_id: "5_5" } }
+  # Why 5 seconds: the longest a change may take to show
+  - later_seconds: 5
+    request: { method: GET, path: /squares/6_6/drivers }
+    response: { status: 200, body: { driver_ids: [] } }
+
+# Why: the square format and the area first, then who is in an answer, then its limits
+rules:
+  - A square is written `x_y`, two whole numbers from 0 to 9999 without leading zeros.
+  - The answer covers the square and the 8 around it, those whose x and y differ by at most 1.
+  - A driver is in one square only, the one of the last report.
+  - Only drivers whose last report said free are in the answer.
+  - A move, or a change of `free`, shows within 5 seconds.
+  - The answer is sorted by `driver_id`.
+  - At most 100 drivers are answered; when there are more, any 100 of them.
