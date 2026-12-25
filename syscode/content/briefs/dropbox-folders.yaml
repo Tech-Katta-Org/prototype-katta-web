@@ -1,0 +1,40 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the calls and the fast move decide the design; where the traffic is stands in the constraints
+brief: >-
+  Design the folders of a file-sharing app. A member can make a file or a folder, move or rename it, delete it, and list a folder.
+  When a folder moves, everything in it moves too, and that must be as fast for a million files as for none.
+
+# Why in this order: make and move first, then the two cases that decide the design: a move into itself and the last page
+examples:
+  - request: { method: POST, path: /folders/root/entries, body: { name: work, kind: folder } }
+    response: { status: 201, body: { entry_id: work-id } }
+  # Why `given` and `setup`: the move needs a second folder; the page says it in one line and the test makes it
+  - given: "`root` also has a folder `drafts`, with id `drafts-id`."
+    setup:
+      - request: { method: POST, path: /folders/root/entries, body: { name: drafts, kind: folder } }
+        response: { status: 201, body: { entry_id: drafts-id } }
+    request: { method: PATCH, path: /entries/drafts-id, body: { name: drafts, folder_id: work-id } }
+    response: { status: 200, body: { path: /work/drafts } }
+  - request: { method: PATCH, path: /entries/work-id, body: { name: work, folder_id: drafts-id } }
+    response: { status: 409, body: { error: into_itself } }
+    why: "`drafts` is now inside `work`."
+  - request: { method: GET, path: "/folders/work-id/entries?after=start" }
+    response: { status: 200, body: { entries: [{ entry_id: drafts-id, name: drafts }], next: end } }
+    why: "`end` means no page follows."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once. The fast move is in the brief
+rules:
+  - No two entries in one folder have the same name.
+  - Names are compared exactly as written.
+  - A folder never moves into or below itself.
+  - A move to the same folder and name changes nothing and succeeds.
+  - A delete also removes everything below; `deleted_count` counts all.
+  - Lists sort by name, by Unicode character numbers.
+  - "`after` is `start`, then the `next` you got."
+  - "The last page, even a full one, has `next: end`."
+  - A change shows in the very next request.
+  - "`root` always exists but is no entry: moving or deleting it gives `404`."
+  - "A path starts with `/` and leaves out `root`: `/work/drafts`."
+  - No new entry is lost, even if a machine or zone is.

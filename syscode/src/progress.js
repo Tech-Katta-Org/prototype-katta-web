@@ -77,7 +77,8 @@ export function createStore(api) {
 export const store = createStore(backend)
 
 // Why: every component reads the same snapshot and redraws together
-export const useStore = () => useSyncExternalStore(store.subscribe, store.get)
+// Why the third argument: test/briefs.test.mjs renders a page to markup in Node to count its words
+export const useStore = () => useSyncExternalStore(store.subscribe, store.get, store.get)
 
 // Why hldPassed: "solved" here means the design passed; the API's own "solved" also counts code
 export const statusOf = (slug, { problems, hldPassed }) => (slug in hldPassed ? 'solved' : slug in problems ? 'tried' : 'todo')

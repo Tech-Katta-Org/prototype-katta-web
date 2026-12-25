@@ -2,7 +2,7 @@ import { Rich } from './Rich.jsx'
 import { count, fieldNote } from './statement.js'
 
 // Why a list and not a table: the statement panel is narrow
-function Fields({ rows }) {
+export function Fields({ rows }) {
   return (
     <ul className="fields">
       {rows.map((r) => (

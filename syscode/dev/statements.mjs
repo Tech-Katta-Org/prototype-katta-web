@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { PATTERNS } from '../src/problem/statement.js'
+import { briefOf } from './briefs.mjs'
 import { PUBLIC_FILES } from './judge.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -64,6 +65,8 @@ export async function buildStatements({ apiDir, slugs, out = STATEMENTS, index =
     const files = Object.fromEntries(Object.entries(PUBLIC).map(([key, file]) => [key, readFileSync(join(folder(slug), file), 'utf8')]))
     const description = { ...describeProblem(parseYaml(files.problemYaml, `${slug}/problem.yaml`)), judged: await judgedTargets(files), unitRates: rates }
     checkPatterns(slug, description)
+    // Why here: a wrong example stops the build, and the page gets its words with the statement it already loads
+    description.sheet = briefOf({ apiDir, slug, problemYaml: files.problemYaml, parseYaml })
     // Why a module and not .json: Node wants an import attribute for JSON that the Vite dev server then refuses
     description.checks = await checksOf(runHld, files, description.callers)
     put(join(out, `${slug}.js`), `export default ${JSON.stringify(description)}\n`)

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 
 // Why never scored: it only helps the reader notice where the traffic is
-export function QuickCheck({ check }) {
+export function QuickCheck({ check, bare }) {
   const [picked, setPicked] = useState(null)
   return (
-    <section className="quick" aria-labelledby="qc-h">
-      <h3 id="qc-h">Quick check</h3>
+    // Why bare in a fold: the fold already has the title and the box
+    <section className={bare ? undefined : 'quick'} aria-labelledby={bare ? undefined : 'qc-h'}>
+      {!bare && <h3 id="qc-h">Quick check</h3>}
       <p>Which request is most of the traffic?</p>
       <div className="choices">
         {check.options.map((title, i) => {
