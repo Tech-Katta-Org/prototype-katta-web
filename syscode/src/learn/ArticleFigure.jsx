@@ -24,6 +24,18 @@ const MODULES = {
   'postgresql': () => import('@renovate/figs/components/postgresql.jsx'),
   'dynamodb': () => import('@renovate/figs/components/dynamodb.jsx'),
   'cassandra': () => import('@renovate/figs/components/cassandra.jsx'),
+  'api-design': () => import('@renovate/figs/concepts/api-design.jsx'),
+  'data-modelling': () => import('@renovate/figs/concepts/data-modelling.jsx'),
+  'nearby-search': () => import('@renovate/figs/concepts/nearby-search.jsx'),
+  'change-capture': () => import('@renovate/figs/concepts/change-capture.jsx'),
+  'sketches': () => import('@renovate/figs/concepts/sketches.jsx'),
+  'time-series': () => import('@renovate/figs/concepts/time-series.jsx'),
+  'vector-search': () => import('@renovate/figs/concepts/vector-search.jsx'),
+  'api-gateways': () => import('@renovate/figs/components/api-gateways.jsx'),
+  'elasticsearch': () => import('@renovate/figs/components/elasticsearch.jsx'),
+  'temporal': () => import('@renovate/figs/components/temporal.jsx'),
+  'flink': () => import('@renovate/figs/components/flink.jsx'),
+  'zookeeper': () => import('@renovate/figs/components/zookeeper.jsx'),
 }
 
 // Why: a drawing that throws must leave its caption and the article standing, not an empty box
