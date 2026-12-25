@@ -48,7 +48,8 @@ t('every figure block has an id and a caption, and the ids a module draws are re
   let figs = 0
   const ids = new Set()
   for (const a of load()) for (const b of blocks(a.body)) if (b.t === 'fig') { figs += 1; ids.add(b.id); assert.ok(b.id && b.cap, `${a.slug}: a figure with no id or caption`) }
-  assert.ok(figs >= 269)
+  // why so low: the Learn articles are being cut to three figures at most, so this only catches a loader that finds none or a few
+  assert.ok(figs >= 100)
   for (const id of Object.keys(drawn)) assert.ok(ids.has(id), `the module draws "${id}", which no article uses`)
 })
 
