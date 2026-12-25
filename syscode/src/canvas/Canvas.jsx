@@ -39,7 +39,7 @@ function hintOf({ doc, connecting, note }, words, tip) {
 
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
 // `hidden` while LLD mode has its place: it then keeps the drawing but hears no keys
-export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
+export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, locks }) {
   const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: problem.description.endpoints }), [problem])
   const [editor, state] = useEditor({
     workspace,
@@ -250,7 +250,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull }) {
               hint
             )}
           </p>
-          <Card editor={editor} state={state} words={words} problem={problem.description} />
+          <Card editor={editor} state={state} words={words} problem={problem.description} locks={locks} />
         </div>
       </div>
     </Panel>

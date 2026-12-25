@@ -15,6 +15,7 @@ const { createEditor, partRef } = await import('../src/canvas/editor.js')
 const { catalog } = await import('../src/canvas/catalog.js')
 const { CanUse } = await import('../src/code/CanUse.jsx')
 const { countText, skipReason, skipShort, stampText } = await import('../src/code/results/words.js')
+const { GateLine } = await import('../src/code/GateLine.jsx')
 const { holdLines } = await import('../src/problem/statement.js')
 const { numberLines } = await import('../src/problem/sheet.js')
 const { headroomWords, titleOf } = await import('../src/problem/results.js')
@@ -191,4 +192,15 @@ test('the key-value list says how update_item returns values', () => {
   const { kv } = canUse(findApi())
   assert.ok(kv.returns.includes('ALL_NEW'))
   assert.match(renderToStaticMarkup(createElement(CanUse, { limits: canUse(findApi()), blocks: ['key-value-store'], calls: [] })), /ReturnValues=&quot;UPDATED_NEW&quot;/)
+})
+
+// Why: a changed size locked the code with no warning, and coming back took a trip to the drawing
+test('a changed drawing is warned of, and the gate offers one press that checks it and comes back', () => {
+  assert.match(read('canvas/Card.jsx'), /locks && <p[^>]*>LLD asks for Submit HLD again after a change here/)
+  const screen = read('code/CodeScreen.jsx')
+  assert.match(screen, /Submit HLD and come back/)
+  assert.match(screen, /if \(passed\) setPasses\(\(n\) => n \+ 1\)\n {4}else onHld\(\)/)
+  assert.match(read('pages/Problem.jsx'), /resubmit=\{judging\.submit\}/)
+  const line = renderToStaticMarkup(createElement(GateLine, { gate: { message: 'Your design changed', unpassed: true }, onHld() {}, onResubmit() {} }))
+  assert.match(line, /Submit HLD and come back/)
 })

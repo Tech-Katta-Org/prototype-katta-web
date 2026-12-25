@@ -151,7 +151,7 @@ function PartCard({ editor, doc, node, words, problem }) {
 }
 
 // Why read from the drawing each time: undo, another view and the keyboard all change what the card shows
-export function Card({ editor, state, words, problem }) {
+export function Card({ editor, state, words, problem, locks }) {
   const { doc, selected } = state
   const describe = useMemo(() => describer(doc, words), [doc, words])
   if (!selected) return null
@@ -181,6 +181,8 @@ export function Card({ editor, state, words, problem }) {
           <Icon name="x" />
         </button>
       </div>
+      {/* Why said here, before a size or a part is changed: the code screen locks on any change to a passed drawing, and nobody expected it */}
+      {locks && <p className="muted small">LLD asks for Submit HLD again after a change here; one press there does it. Your code is kept.</p>}
       {node && <PartCard key={node.id} editor={editor} doc={doc} node={node} words={words} problem={problem} />}
       {from && (
         <>

@@ -57,7 +57,13 @@ export function useJudging(problem, editor, other) {
 
   const busy = state.phase === 'running'
   const run = () => can && judging.run(slug, JSON.parse(read()))
-  const submit = () => can && judging.submit(slug, JSON.parse(read()), () => editor.flush(), editor.getState().doc)
+  // Why it answers whether the drawing passed: LLD's gate offers a press that checks it and comes straight back to the code
+  const submit = async () => {
+    if (!can) return false
+    await judging.submit(slug, JSON.parse(read()), () => editor.flush(), editor.getState().doc)
+    const { phase, outcome } = judging.getState()
+    return phase === 'done' && outcome.kind === 'submit' && outcome.result.verdict === 'design_accepted'
+  }
 
   // Why the worker is stopped on leaving: its answer would belong to another problem
   useEffect(() => () => judging.stop(), [judging])
