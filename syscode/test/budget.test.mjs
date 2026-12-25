@@ -41,7 +41,10 @@ test('the build has the hosted layout and a small first view', async (t) => {
     .filter((entry) => entry.isDirectory() && existsSync(join(problems, entry.name, 'hld/tests.hidden.yaml')))
     .flatMap((entry) => [...readFileSync(join(problems, entry.name, 'hld/tests.hidden.yaml'), 'utf8').matchAll(/^(?:- id| {2}why): +([^>|\n]{8,})$/gm)].map((m) => m[1].trim()))
   assert.ok(secret.length > 50, `${secret.length} hidden texts found`)
-  const shipped = readdirSync(dist, { recursive: true }).filter((file) => /\.(js|html|css|json)$/.test(file)).map((file) => readFileSync(join(dist, file), 'utf8')).join('\n')
+  // Why set apart: the hidden tests are chunks of their own, fetched only at a Submit while sign-in is off; every other file must be free of them
+  const isHidden = (file) => /(^|\/)hidden-[^/]*\.js$/.test(file)
+  assert.ok(listed.filter(isHidden).length > 100, `${listed.filter(isHidden).length} chunks of hidden tests`)
+  const shipped = readdirSync(dist, { recursive: true }).filter((file) => /\.(js|html|css|json)$/.test(file) && !isHidden(file)).map((file) => readFileSync(join(dist, file), 'utf8')).join('\n')
   assert.deepEqual(secret.filter((text) => shipped.includes(text)), [])
   // the same for LLD: lld/tests.hidden.yaml
   assert.deepEqual(leaked(lldSecrets(findApi()), shipped), [])
@@ -60,6 +63,8 @@ test('the build has the hosted layout and a small first view', async (t) => {
   }
   add('index.html')
   const bytes = [...first].reduce((sum, key) => sum + gzipSync(readFileSync(join(out, manifest[key].file))).length, 0)
+  // Why imports and not dynamicImports: a static one would download the hidden tests before any Submit
+  for (const [key, chunk] of Object.entries(manifest)) assert.ok(!(chunk.imports ?? []).some((to) => isHidden(manifest[to].file)), key)
   t.diagnostic(`first view JavaScript: ${(bytes / 1024).toFixed(1)} KB gzipped`)
   assert.ok(bytes < LIMIT, `${bytes} bytes`)
   // Why: LLD mode's screen and its editor are chunks of their own, for readers who open that mode

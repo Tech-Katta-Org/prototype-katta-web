@@ -25,6 +25,7 @@ import { useLld } from './useLld.js'
 import { useLldSend } from './useLldSend.js'
 import { submitStale, useLldSubmit } from './useLldSubmit.js'
 import { useLldLayout } from './useLldLayout.js'
+import { stopText } from './stopText.js'
 
 const VIEW_LABEL = { files: 'Files', problem: 'Problem' }
 const PANEL_TABS = [['result', 'Test Result'], ['submit', 'Submit'], ['errors', 'Errors'], ['send', 'Send a request']]
@@ -32,7 +33,6 @@ const SYNTAX = { yaml: 'yaml', sql: 'sql', cql: 'sql' }
 // what a Run that gave no result says
 const RUN_NOTE = {
   stopped: 'Stopped. Nothing was judged.',
-  timeout: 'Stopped after 30 seconds. Look for a loop that never ends, then Run again.',
   load: 'Python could not load. Check your connection, then Run again.',
   error: 'The judge could not run. Run again, and tell us if it keeps happening.',
 }
@@ -333,7 +333,7 @@ export default function LldScreen({ slug, data, design, doc, catalog, files, set
                 {loading}
                 {loading && running && ' Your Run starts when it is ready.'}
                 {load.state === 'ready' && running && 'Running the visible tests…'}
-                {RUN_NOTE[run.phase]}
+                {run.phase === 'timeout' ? stopText(run) : RUN_NOTE[run.phase]}
               </p>
               {/* the judge's own words, so a report of a broken Run says what broke */}
               {(run.phase === 'error' || run.phase === 'load') && run.message && <p className="small muted">{run.message.slice(0, 300)}</p>}

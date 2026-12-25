@@ -1,6 +1,7 @@
 // Why this file: everything the LLD results say or work out, free of React, so it is tested in Node
 import { exampleRequest } from '@renovate/judge2/lld/send.js'
 import { isStale } from '@renovate/judge2/lld/sent.js'
+import { stopText } from '@renovate/judge2/lld/stopText.js'
 import { errorsOf, messageOf } from '@renovate/judge2/lld/view.js'
 import { failureOf } from '../../judge/messages.js'
 import { passedText } from '../../problem/results.js'
@@ -10,11 +11,11 @@ const UNAVAILABLE = 'Submit is not available right now. Run works.'
 // Why its own name: the file the judge makes itself is not in the workspace, yet a reader can open it
 const MAIN = 'main.py'
 
-// Why one sentence per way of ending: each needs a different next step from the reader
-export const endNote = (kind, again = 'Run') =>
+// Why one sentence per way of ending: each needs a different next step from the reader. `info` is where a run too long had got to
+export const endNote = (kind, again = 'Run', info) =>
   ({
     stopped: 'Stopped. Nothing was judged.',
-    timeout: `Stopped after 30 seconds. Look for a loop that never ends, then ${again} again.`,
+    timeout: stopText(info, again),
     load: `Python could not load. Check your connection, then ${again} again.`,
     error: `The judge could not run. ${again} again, and tell us if it keeps happening.`,
   })[kind] ?? null
@@ -124,7 +125,8 @@ export const shownOf = ({ last, run, submit, load, runStamp }) => {
   // Why loading wins over "running": nothing runs until Python is there
   // Why not for a Submit on the server: Python here has no part in it
   const server = submitted && Boolean(submit.server)
-  if (judging) return { ...none, busy: loading && !server ? 'loading' : submitted ? 'submitting' : 'running', server, stage: server ? submit.stage : null }
+  // Why `at` only here: the worker names each test before it runs it
+  if (judging) return { ...none, busy: loading && !server ? 'loading' : submitted ? 'submitting' : 'running', server, stage: server ? submit.stage : null, at: (submitted ? submit.at : run.at) ?? null }
   if (submitted) {
     const ended = submit.phase === 'stopped' ? (submit.failure?.message ?? endNote('stopped')) : (submit.failure?.message ?? null)
     return { ...none, ended, failed: submit.phase === 'failed', outcome: submit.outcome }
@@ -133,5 +135,5 @@ export const shownOf = ({ last, run, submit, load, runStamp }) => {
   // Why no detail for a failed load: it is the browser's own "Failed to fetch", and the sentence already says what to do
   // Why a load failure shows before any press: the reader should not learn it only after pressing Run
   const kind = run.phase === 'idle' ? (load.state === 'failed' ? 'load' : null) : run.phase
-  return { ...none, ended: endNote(kind, again), failed: Boolean(kind) && kind !== 'stopped', detail: (kind === 'error' && run.message) || '' }
+  return { ...none, ended: endNote(kind, again, run), failed: Boolean(kind) && kind !== 'stopped', detail: (kind === 'error' && run.message) || '' }
 }

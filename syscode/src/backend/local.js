@@ -22,9 +22,11 @@ const fileRules = () => file(import('@renovate/problem/files.js'))
 const gateRules = () => file(import('@renovate/judge2/lld/gate.js'))
 // the API's own list-row counts, made into a module by dev/lld.mjs
 const lldBrief = () => file(import('../data/lld-brief.js'))
+// Why imported in two steps: the list of loaders is small, and each problem's hidden tests are a file of their own
+const lldHidden = (slug) => file(import('../data/lld-hidden.js').then(({ LLD_HIDDEN }) => LLD_HIDDEN[slug]?.() ?? { default: { hidden: [], model: null } })).then((module) => module.default)
 
-// version 1 has no hidden tests, so the screen must not speak of any
-export const HIDDEN_TESTS = false
+// Why true without sign-in too: Submit runs every test here (the hidden ones in a file of their own, fetched at the press)
+export const HIDDEN_TESTS = true
 // the API's own limit per reader and problem
 const KEPT = 20
 // only the year map and streaks read these, so a very long history is cut at the old end
@@ -146,8 +148,8 @@ export async function submitLld(slug, { drawing }, { run, work }) {
     throw new BackendError({ status: 409, error: gate.reason === 'no_record' ? FINISH_HLD : DESIGN_CHANGED, body: gate })
   }
   // Why loaded before the run: a file that does not arrive must fail before the reader waits for their tests
-  const { briefOf } = await lldBrief()
-  const result = await run()
+  const [{ briefOf }, hidden] = await Promise.all([lldBrief(), lldHidden(slug)])
+  const result = await run(hidden)
   const passed = result.verdict === 'Accepted'
   // Why the verdict as the title: the API's LLD rows have no other words
   const row = newRow(result.verdict, passed, { title: result.verdict, ...briefOf(result) })

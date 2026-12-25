@@ -87,15 +87,16 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
     if (!input || !runner.current) return
     const my = ++seq.current
     setRun({ phase: 'running' })
-    runner.current.call({ t: 'run', canvas: input.canvas, files: input.files }).then(
+    runner.current.call({ t: 'run', canvas: input.canvas, files: input.files }, (at) => my === seq.current && setRun({ phase: 'running', at })).then(
       (result) => my === seq.current && setRun({ phase: 'done', result, sent: sentOf(input) }),
-      (err) => my === seq.current && setRun({ phase: err.kind, message: err.message }),
+      // Why `at` and `hard`: they say where a run that was too long had got to (stopText.js)
+      (err) => my === seq.current && setRun({ phase: err.kind, message: err.message, at: err.at, hard: err.hard }),
     )
   }, [inputNow])
 
   const stop = useCallback(() => runner.current?.stop(), [])
-  // One message to the worker, for "Send a request"
-  const call = useCallback((message) => (runner.current ? runner.current.call(message) : Promise.reject(Object.assign(new Error(), { kind: 'stopped' }))), [])
+  // One message to the worker, for "Send a request" and for Submit in the browser
+  const call = useCallback((message, onStep) => (runner.current ? runner.current.call(message, onStep) : Promise.reject(Object.assign(new Error(), { kind: 'stopped' }))), [])
 
   // The open file: the one chosen, while it still exists; else the first code file, which is where the work starts, else main.py
   const first = plan.parts.find((p) => p.path && p.block === 'server') || plan.parts.find((p) => p.path && p.name.endsWith('.py')) || plan.parts.find((p) => p.path)

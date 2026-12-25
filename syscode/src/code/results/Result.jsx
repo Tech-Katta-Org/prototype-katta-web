@@ -251,21 +251,32 @@ function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests
   )
 }
 
-// Why it says where: a visitor's Submit runs the visible tests here, an account's waits in the server's line
+// Why it says where: a visitor's Submit runs every test here, an account's waits in the server's line
 const submittingText = (server, stage) => {
-  if (!server) return 'Submitting: running the visible tests in your browser'
+  if (!server) return 'Submitting: running all tests, hidden ones too, in your browser'
   if (stage === 'queued') return 'Submitting: waiting in line'
   return stage === 'running' ? 'Submitting: your code is being judged' : 'Submitting'
 }
 
 // Why busy first: while judging, the old verdict would pass for the new one
 export function Result({ shown, load, onRun, onSubmit, onStop, ...rest }) {
-  const { submitted, busy, ended, failed, detail, outcome, server, stage } = shown
+  const { submitted, busy, ended, failed, detail, outcome, server, stage, at } = shown
   if (busy === 'loading') return <Loading load={load} onStop={onStop} />
   if (busy)
     return (
       <div className="running">
         <p>{busy === 'submitting' ? submittingText(server, stage) : 'Running the visible tests'}</p>
+        {/* Why the count and the name: a long run must be seen to move, and a slow test is known before the run is ended */}
+        {at && !server && (
+          <>
+            <div className="meter" role="progressbar" aria-label="Tests done" aria-valuemin={0} aria-valuemax={at.total} aria-valuenow={at.done}>
+              <i style={{ width: `${(100 * at.done) / (at.total || 1)}%` }} />
+            </div>
+            <p className="quiet">
+              {at.done} of {at.total} tests done. Now: {at.title}
+            </p>
+          </>
+        )}
         {server && <p className="quiet">This can take up to about 2 minutes. You can reload or leave: the result is kept.</p>}
         <button type="button" className="tbtn quietbtn" onClick={onStop}>
           {server ? 'Stop waiting' : 'Stop'}

@@ -8,7 +8,13 @@ const texts = (slug) =>
     (module) => module.default,
     () => Promise.reject(Object.assign(new Error('missing'), { missing: true })),
   )
-const handle = makeHandler({ judge, texts })
+// Why a loader of its own: the hidden tests are fetched at a Submit and never before
+const hidden = (slug) =>
+  import(`../data/judge-hidden/${slug}.js`).then(
+    (module) => module.default,
+    () => Promise.reject(Object.assign(new Error('missing'), { missing: true })),
+  )
+const handle = makeHandler({ judge, texts, hidden })
 
 self.onmessage = async ({ data }) => {
   try {

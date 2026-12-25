@@ -109,8 +109,8 @@ test('a verdict changes no panel height', () => {
   assert.doesNotMatch(page, /GROWN_Y/)
 })
 
-// Why: the reason of a failure was closed, two equal results looked the same and "Accepted" hid that hidden tests did not run
-test('the HLD result opens its first failed check, stamps the Run and says beside "Accepted" what did not run', async () => {
+// Why: the reason of a failure was closed and two equal results looked the same; "Accepted" now stands for every test, hidden ones too
+test('the HLD result opens its first failed check, stamps the Run and says an Accepted passed all tests', async () => {
   const { Verdict } = await import('../src/problem/Verdict.jsx')
   const problem = { slug: 'url-shortener', number: 1, description: { callers: [] } }
   const draw = (kind, verdict, tests) => {
@@ -123,5 +123,7 @@ test('the HLD result opens its first failed check, stamps the Run and says besid
   assert.ok(failed.indexOf('<details open="">') < failed.indexOf('<b>b</b>'))
   assert.match(failed, /Run (<!-- -->)?3(<!-- -->)? at/)
   assert.doesNotMatch(failed, /Hidden tests did not run/)
-  assert.match(draw('submit', 'design_accepted', []), /<h2>Accepted<\/h2><strong class="nohidden">Hidden tests did not run<\/strong>/)
+  const accepted = draw('submit', 'design_accepted', [])
+  assert.doesNotMatch(accepted, /Hidden tests did not run/)
+  assert.match(accepted, /Passed all tests\./)
 })
