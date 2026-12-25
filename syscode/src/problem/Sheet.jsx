@@ -1,0 +1,189 @@
+// Why this file: the short description (S24): a few sentences, examples, the calls, the rules and the numbers. Everything else waits in a fold
+import { Fields } from './Endpoint.jsx'
+import { Rich } from './Rich.jsx'
+import { capLines, noteLines, numberLines, oneLine, returned } from './sheet.js'
+
+// Why the body on the request's own line: one example is then three short lines
+function Example({ n, example }) {
+  const { given, later_days: later, request, response, why } = example
+  return (
+    <section className="example">
+      <h3>Example {n}</h3>
+      <div>
+        {given && (
+          <p>
+            <Rich text={given} />
+          </p>
+        )}
+        <p>
+          <b>Input:</b> {later && `${later} days later, `}
+          <code>
+            {request.method} {request.path}
+            {request.body && ` ${oneLine(request.body)}`}
+          </code>
+        </p>
+        <p>
+          <b>Output:</b>{' '}
+          <code>
+            {response.status} {oneLine(response.body)}
+          </code>
+        </p>
+        {why && (
+          <p>
+            <b>Why:</b> <Rich text={why} />
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+const Errors = ({ errors }) =>
+  errors.map((e) => (
+    <code key={`${e.status} ${e.code}`}>
+      {e.status} {e.code}
+    </code>
+  ))
+
+// Why the caller once when all calls have the same one: the reader draws each caller, but need not read it four times
+function Api({ endpoints }) {
+  const callers = (e) => e.calledBy.join(', ')
+  const shared = new Set(endpoints.map(callers)).size === 1 && callers(endpoints[0])
+  return (
+    <>
+      <h3>API</h3>
+      {shared && <p className="who">Called by {shared}.</p>}
+      <ul className="api">
+        {endpoints.map((e) => (
+          <li key={e.key}>
+            <code className="line">{e.key}</code>
+            <p>
+              {e.title}
+              {!shared && <span className="quiet">, from {callers(e)}</span>}
+            </p>
+            <p>
+              {e.response.status}:{' '}
+              {returned(e).map((name, i) => (
+                <span key={name}>
+                  {i > 0 && ', '}
+                  <code>{name}</code>
+                </span>
+              ))}
+            </p>
+            {e.errors.length > 0 && (
+              <p className="errs">
+                <Errors errors={e.errors} />
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+// Why one fold for all calls: whoever needs one field's limit opens it once and searches one place
+function Details({ callers, endpoints }) {
+  return (
+    <>
+      <ul>
+        {callers.map((c) => (
+          <li key={c.id}>
+            <b>{c.name}:</b> {c.description}
+          </li>
+        ))}
+      </ul>
+      {endpoints.map((e) => (
+        <section key={e.key} className="endpoint">
+          <h3>
+            <code>{e.key}</code>
+          </h3>
+          <h4>Request</h4>
+          {e.request.length ? <Fields rows={e.request} /> : <p>Nothing to send.</p>}
+          <h4>Response {e.response.status}</h4>
+          <Fields rows={e.response.rows} />
+          {e.errors.length > 0 && (
+            <>
+              <h4>Errors</h4>
+              <ul>
+                {e.errors.map((x) => (
+                  <li key={`${x.status} ${x.code}`}>
+                    <code>
+                      {x.status} {x.code}
+                    </code>{' '}
+                    <Rich text={x.when} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      ))}
+    </>
+  )
+}
+
+// Why keyed by the mode: HLD starts with the numbers open and LLD with the fields, also after a switch
+export function Sheet({ description, mode }) {
+  const { sheet, endpoints, callers, caps } = description
+  const lld = mode === 'lld'
+  return (
+    <>
+      <p>
+        <Rich text={sheet.brief} />
+      </p>
+      {sheet.examples.map((example, i) => (
+        <Example key={i} n={i + 1} example={example} />
+      ))}
+      <Api endpoints={endpoints} />
+      <details key={`fields ${mode}`} className="fold" open={lld}>
+        <summary>Fields and errors</summary>
+        <div>
+          <Details callers={callers} endpoints={endpoints} />
+        </div>
+      </details>
+      <h3>Rules</h3>
+      <ol className="bullets">
+        {sheet.rules.map((rule) => (
+          <li key={rule}>
+            <Rich text={rule} />
+          </li>
+        ))}
+      </ol>
+      <details key={`numbers ${mode}`} className="fold" open={!lld}>
+        <summary>Constraints</summary>
+        <div>
+          <ul className="bullets">
+            {numberLines(description).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      </details>
+      {noteLines(description).length > 0 && (
+        <details className="fold">
+          <summary>Notes on traffic and data</summary>
+          <div>
+            <ul className="bullets">
+              {noteLines(description).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </details>
+      )}
+      {caps && (
+        <details className="fold">
+          <summary>Limits per part</summary>
+          <div>
+            <ul className="bullets">
+              {capLines(caps).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </details>
+      )}
+    </>
+  )
+}

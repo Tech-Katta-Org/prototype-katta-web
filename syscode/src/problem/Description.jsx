@@ -7,6 +7,7 @@ import { Icon } from '../shell/icons.jsx'
 import { Endpoint } from './Endpoint.jsx'
 import { QuickCheck } from './QuickCheck.jsx'
 import { Rich } from './Rich.jsx'
+import { Sheet } from './Sheet.jsx'
 import { constraints, quickCheck } from './statement.js'
 
 const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
@@ -77,7 +78,7 @@ function Similar({ slugs }) {
 }
 
 // Why in this order: the story, then each call, then the limits a design must hold
-export function Description({ problem, extra }) {
+export function Description({ problem, mode, extra }) {
   const { number, slug, title, difficulty, topics, related, description } = problem
   const { progress } = useStore()
   // Why two marks: HLD and LLD are passed apart, and one "Solved" would not say which
@@ -108,21 +109,43 @@ export function Description({ problem, extra }) {
         <Chips title="Topics" names={topics} />
         <Chips title={COMPANIES_TITLE} names={companiesOf(title)} note={COMPANIES_NOTE} />
       </div>
-      <Story blocks={description.story} />
-      {description.endpoints.map((ep) => (
-        <Endpoint key={ep.key} ep={ep} />
-      ))}
-      {check && <QuickCheck check={check} />}
-      <h3>Constraints</h3>
-      <ul className="bullets">
-        {constraints(description).map((line, i) => (
-          <li key={i}>
-            <Rich text={line} />
-          </li>
-        ))}
-      </ul>
+      {/* Why two pages: a problem gets the short one once its words are written (content/briefs) */}
+      {description.sheet ? (
+        <Sheet description={description} mode={mode} />
+      ) : (
+        <>
+          <Story blocks={description.story} />
+          {description.endpoints.map((ep) => (
+            <Endpoint key={ep.key} ep={ep} />
+          ))}
+        </>
+      )}
+      {/* Why folded on the short page: it is an extra, and its words would stand between the problem and its rules */}
+      {check && !description.sheet && <QuickCheck check={check} />}
+      {check && description.sheet && (
+        <details className="fold">
+          <summary>Quick check</summary>
+          <div>
+            <QuickCheck check={check} bare />
+          </div>
+        </details>
+      )}
+      {!description.sheet && (
+        <>
+          <h3>Constraints</h3>
+          <ul className="bullets">
+            {constraints(description).map((line, i) => (
+              <li key={i}>
+                <Rich text={line} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <Similar slugs={related.problems} />
       {extra}
+      {/* Why last: it must be said, but it is not needed to solve the problem */}
+      {description.sheet && <p className="estimates">The numbers and the design here are our own estimates, not any company's.</p>}
     </article>
   )
 }

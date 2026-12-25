@@ -1,0 +1,33 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why no company: the title names none. How hot the busiest links are is in the constraints and the notes
+brief: >-
+  Design a service that turns a long URL into a short code, and gives the long URL back when somebody opens the code.
+  The caller may choose the code (an `alias`) and after how many days the link expires.
+
+# Why in this order: the normal create and open first, then the two cases that decide the design: a taken alias and an expired link
+examples:
+  - request: { method: POST, path: /links, body: { url: "https://shop.example/diwali", alias: diwali, expires_in_days: 30 } }
+    response: { status: 201, body: { code: diwali, url: "https://shop.example/diwali", expires_at: "2027-01-24T10:00:00Z" } }
+  - request: { method: GET, path: /links/diwali }
+    response: { status: 200, body: { code: diwali, url: "https://shop.example/diwali" } }
+  - request: { method: POST, path: /links, body: { url: "https://shop.example/holi", alias: diwali } }
+    response: { status: 409, body: { error: alias_taken } }
+    why: The first `diwali` link has not expired.
+  # Why `later_days`: the page says how much time passed, and the test moves the judge's clock by it
+  - later_days: 31
+    request: { method: GET, path: /links/diwali }
+    response: { status: 410, body: { error: gone } }
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once. What an error says is in the fold of errors
+rules:
+  - A link never changes while it lives.
+  - A code the service picks is new; no link ever had it.
+  - A taken `alias` leaves its link unchanged.
+  - An `alias` is free again once its link has expired.
+  - An expired link gives no URL, at most 60 seconds late.
+  - A cache may keep a found link until it expires.
+  - A cache may keep `not_found` or `gone` for 60 seconds at most.
+  - A new link is seen within 60 seconds.
+  - No created link is lost, even if a machine or zone is.

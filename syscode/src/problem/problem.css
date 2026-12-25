@@ -121,6 +121,22 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 .saved { min-height: 21px; font-size: 13px; color: var(--muted) }
 .scroll[hidden] { display: none }
 
+/* why: the short page (S24): an example is a plain box with a line at its left, so the eye finds Input and Output without a filled box */
+.example > div { border-left: 2px solid var(--line); padding-left: 12px }
+.prose .example h3 { margin-bottom: 8px }
+.prose .example p { margin: 4px 0 }
+.prose .example code { background: none; padding: 0; white-space: pre-wrap }
+/* why: the calls are told apart by space alone; each is three short lines under its path */
+.api { display: grid; gap: 12px }
+.api .line { display: block; background: var(--bar); padding: 4px 8px }
+.prose .api p { margin: 4px 0 0 }
+.errs { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline }
+/* why: inside the grey fold a path's own grey box would not show */
+.prose .fold .endpoint h3 { margin-top: 16px }
+.prose .fold .endpoint h3 code { background: var(--panel); padding: 0 4px }
+.prose .fold code { background: var(--panel) }
+.prose .estimates { margin-top: 20px; color: var(--muted); font-size: 12px }
+
 /* why: the drawer covers the left edge only, so the drawing stays in sight behind a light scrim */
 .drawer { position: fixed; inset: 0 auto 0 0; width: 456px; height: 100%; max-height: 100%; max-width: 100%; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--ink); overflow: hidden }
 .drawer::backdrop { background: var(--scrim) }
