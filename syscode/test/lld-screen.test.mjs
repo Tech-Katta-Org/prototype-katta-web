@@ -30,8 +30,8 @@ test('switching keeps the rest of the address and gives HLD the address of today
 test('the gate says why it is closed', async () => {
   const gate = (answer) => checkGate(async () => answer, 'x', {})
   assert.deepEqual(await gate({ open: true }), { open: true })
-  assert.deepEqual(await gate({ open: false, reason: 'no_record' }), { open: false, message: 'Finish the HLD first' })
-  assert.deepEqual(await gate({ open: false, reason: 'design_changed' }), { open: false, message: 'Your design changed: Submit for HLD again' })
+  assert.deepEqual(await gate({ open: false, reason: 'no_record' }), { open: false, message: 'Finish the HLD first', unpassed: true })
+  assert.deepEqual(await gate({ open: false, reason: 'design_changed' }), { open: false, message: 'Your design changed: Submit for HLD again', unpassed: true })
   assert.equal((await gate({ open: false, reason: 'new', message: 'Say this' })).message, 'Say this')
 })
 

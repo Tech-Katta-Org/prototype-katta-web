@@ -1,6 +1,7 @@
 // Why this file: the rules of "Copy LLD Solution", free of React so they are tested in Node. Loaded at the press:
 // nothing of LLD may be part of a visit that does not ask for it
 import { toDesign } from '@renovate/judge2/hld/design.js'
+import { drawingHash } from '@renovate/judge2/lld/gate.js'
 import { addKinds } from '@renovate/judge2/lld/kinds.js'
 import { ensureFiles, ownStem, planFiles } from '@renovate/judge2/lld/model.js'
 import { untouched } from '@renovate/judge2/lld/notes.js'
@@ -33,8 +34,9 @@ export function solutionFiles(drawing, shown, data, endpoints) {
   const stems = []
   for (const part of planFiles(doc, catalog.blockOf, made, outside).parts) {
     stems.push(part.stem)
-    // Why a read-only file is skipped: the problem wrote it, and the code screen makes it itself
-    if (!part.fixed && left.has(part.name)) files[part.path] = left.get(part.name)
+    // Why a read-only file is written too, as the problem wrote it: a reader's older file under that part must give way, be asked about and come back with Undo
+    if (part.fixed) files[part.path] = part.fixed
+    else if (left.has(part.name)) files[part.path] = left.get(part.name)
     left.delete(part.name)
   }
   // the rest are helpers, which live under "Your files"
@@ -97,8 +99,9 @@ const save = (store) =>
     (error) => (error?.status === 409 ? 'Not saved: your code was also changed somewhere else. Open LLD to choose which to keep.' : `Not saved yet: ${store.getState().reason || 'your code could not be saved.'}`),
   )
 
-// Copies the files, and the drawing when the code does not fit the reader's. Answers { failed, back } where `back` is the Undo
-export async function copyCode({ store, editor, drawing, wanted, endpoints }) {
+// Copies the files, and the drawing when the code does not fit the reader's. `held` says the store is the code screen's own.
+// Answers { failed, back } where `back` is the Undo, { failed, refused: true } when nothing was copied, or null when the reader has `left` the problem
+export async function copyCode({ store, editor, drawing, wanted, endpoints, held, left = () => false }) {
   const had = editor.getState().doc
   const before = store.getState().files
   const change = changeFor(before, wanted)
@@ -107,6 +110,15 @@ export async function copyCode({ store, editor, drawing, wanted, endpoints }) {
   store.setFiles((files) => withSubmitted(files, change))
   if (redraw) editor.copyIn(drawing)
   const failed = await save(store)
+  if (left()) return null
+  // Why the drawing goes back: without the code screen nobody holds the files that could not be saved, so the copy would be half done and lost
+  if (failed && !held) {
+    // the files too: an account keeps an unsent copy in the browser, which must not be the solution's
+    store.setFiles(() => before)
+    if (redraw) editor.copyIn(had, 'drawing you had')
+    await save(store)
+    return { failed: `Not copied: ${store.getState().reason || 'your code could not be saved.'}`, refused: true }
+  }
   const back = async (files) => {
     files.setFiles((now) => withoutSubmitted(now, before, change))
     // Why only then: a drawing changed since the copy is newer work, as a file typed in since is
@@ -114,4 +126,24 @@ export async function copyCode({ store, editor, drawing, wanted, endpoints }) {
     return save(files)
   }
   return { failed, back }
+}
+
+// One press of "Copy LLD Solution", to its end. Answers { ask } for the question, else copyCode's answer with `undo` and the copied drawing's `hash`.
+// Why `left` after every await: the page of the next problem has its own store, drawing and mode, which a late answer must not touch (it answers null)
+export async function pressCopy({ backend, slug, loadData, editor, drawing, endpoints, callers, held, yes, left }) {
+  const [data, code] = await Promise.all([loadData(slug), backend.getSolutionCode(slug)])
+  if (left()) return null
+  const wanted = solutionFiles(drawing, code.files, data, endpoints)
+  const own = held()
+  const store = await openFiles(backend, slug, () => own)
+  if (left()) return null
+  const risk = atRisk({ store, editor, drawing, wanted, endpoints, callers })
+  if (!yes && (risk.drawing || risk.code)) return { ask: question(risk) }
+  const result = await copyCode({ store, editor, drawing, wanted, endpoints, held: Boolean(own), left })
+  if (!result || result.refused) return result
+  const undo = async () => {
+    const files = await openFiles(backend, slug, held)
+    return left() ? null : result.back(files)
+  }
+  return { failed: result.failed, undo, hash: drawingHash(toDesign(copyOf(drawing), catalog, { endpoints })) }
 }

@@ -126,6 +126,15 @@ function CopyLld({ problem, drawing, editor, lld }) {
   }
   const { slug } = problem
   const { endpoints, callers } = problem.description
+  // Why tracked: the page is made anew for another problem, and a press still under way must then change nothing
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+    }
+  }, [])
+  const left = () => gone.current
   // Why one catch for all steps: a file of the site or the account may not answer, and the press must then say so
   const run = async (work) => {
     setBusy(true)
@@ -139,25 +148,28 @@ function CopyLld({ problem, drawing, editor, lld }) {
   // Why `yes` reads everything again: the drawing or the files may have changed while the question stood
   const press = (yes) =>
     run(async () => {
-      const [rules, data, code] = await Promise.all([import('../code/copySolution.js'), loadLld(slug), backend.getSolutionCode(slug)])
-      const wanted = rules.solutionFiles(drawing, code.files, data, endpoints)
-      const store = await rules.openFiles(backend, slug, lld.held)
-      const risk = rules.atRisk({ store, editor, drawing, wanted, endpoints, callers })
-      if (!yes && (risk.drawing || risk.code)) return setAsking(rules.question(risk))
-      const { failed, back } = await rules.copyCode({ store, editor, drawing, wanted, endpoints })
+      const rules = await import('../code/copySolution.js')
+      if (left()) return
+      const result = await rules.pressCopy({ backend, slug, loadData: loadLld, editor, drawing, endpoints, callers, held: lld.held, yes, left })
+      if (!result) return
+      if (result.ask) return setAsking(result.ask)
+      if (result.refused) return setDone((was) => ({ ...was, note: result.failed }))
       // Why chained: after a second copy one Undo still leads to what was there before the first
       setDone((was) => ({
-        note: failed || 'Copied into your code.',
+        note: result.failed || 'Copied into your code.',
         undo: async () => {
-          const problemNow = await back(await rules.openFiles(backend, slug, lld.held))
-          return (was?.undo ? await was.undo() : '') || problemNow
+          const problemNow = await result.undo()
+          if (problemNow === null || !was?.undo) return problemNow
+          const earlier = await was.undo()
+          return earlier === null ? null : earlier || problemNow
         },
       }))
-      lld.onCopied()
+      lld.onCopied(result.hash)
     })
   const undo = () =>
     run(async () => {
       const failed = await done.undo()
+      if (failed === null) return
       setDone({ note: failed || 'Yours is back.' })
       lld.onUndone()
     })

@@ -21,7 +21,7 @@ const CodeScreen = lazy(() => import('../code/CodeScreen.jsx'))
 const LLD_OFF = { busy: false, can: { run: false, submit: false }, why: 'Your code is not open yet', run() {}, submit() {}, stop() {} }
 
 // nothing copied yet
-const NOT_COPIED = { views: 0, again: 0, told: false }
+const NOT_COPIED = { views: 0, again: 0, told: '' }
 
 // the canvas's share once a verdict is on screen: the results get 56 %
 const GROWN_Y = 44
@@ -43,7 +43,7 @@ export function Problem({ slug }) {
   const [code, setCode] = useState(LLD_OFF)
   // the code screen's own file store while it is there, so a copied solution is written by the one owner of the files
   const codeStore = useRef(null)
-  // `views` counts copies (the code is then brought into view), `again` asks the gate anew, `told` says why a closed gate shows after a copy
+  // `views` counts copies (the code is then brought into view), `again` asks the gate anew, `told` is the copied drawing's hash, for the words of a gate that it has not passed
   const [copy, setCopy] = useState(NOT_COPIED)
   // the bar's line for a closed gate; only a stacked page has one
   const [gateSlot, setGateSlot] = useState(null)
@@ -124,13 +124,13 @@ export function Problem({ slug }) {
   }
   const lldCopy = {
     held: () => codeStore.current,
-    onCopied: () => {
-      setCopy((was) => ({ views: was.views + 1, again: was.again + 1, told: true }))
+    onCopied: (hash) => {
+      setCopy((was) => ({ views: was.views + 1, again: was.again + 1, told: hash }))
       // the code panel does not exist in another panel's full screen
       setFull(null)
       setMode('lld')
     },
-    onUndone: () => setCopy((was) => ({ ...was, again: was.again + 1, told: false })),
+    onUndone: () => setCopy((was) => ({ ...was, again: was.again + 1, told: '' })),
   }
   const split = <Splitter axis="y" value={y} set={resize} label={lld ? 'Resize code panel' : 'Resize canvas panel'} />
   return (
@@ -147,7 +147,7 @@ export function Problem({ slug }) {
             <ErrorBoundary>
               <Suspense fallback={lld && <p className="quiet">Loading the code screen.</p>}>
                 {/* Why keyed: the gate, the files and Python belong to one problem, and the next one must ask its own gate */}
-                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} onOpened={() => setCopy((was) => (was.told ? { ...was, told: false } : was))} />
+                <CodeScreen key={slug} slug={slug} problem={problem} editor={editor} visible={lld} frame={frame} split={split} onHld={() => setMode('hld')} onControls={setCode} gateSlot={gateSlot} hold={codeStore} copy={copy} onOpened={() => setCopy((was) => (was.told ? { ...was, told: '' } : was))} />
               </Suspense>
             </ErrorBoundary>
           )}

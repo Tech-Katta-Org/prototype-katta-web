@@ -9,15 +9,12 @@ import { Panel } from '../problem/Panel.jsx'
 import { LoadError } from '../Waiting.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { loadLld } from './data.js'
-import { checkGate } from './gate.js'
+import { afterCopy, checkGate } from './gate.js'
 import { GateLine } from './GateLine.jsx'
 import './code.css'
 
 // Why lazy inside the lazy screen: a closed gate needs no code, no editor and no Python rules
 const Workbench = lazy(() => import('./Workbench.jsx'))
-
-// after "Copy LLD Solution", when the copied drawing has not passed: the one thing left to do
-const COPIED = 'Copied. Press Submit HLD to open your code.'
 
 // Why asked on every entry: the drawing, or the reader, may have changed since the last one. `again` changes when a copy changed it in this mode
 function useGate(slug, problem, editor, visible, again) {
@@ -30,7 +27,7 @@ function useGate(slug, problem, editor, visible, again) {
     checkGate(backend.askLldGate, slug, drawing).then(async (answer) => {
       // Why asked here: a reader who is turned away must know that what they wrote is still there
       const kept = answer.open ? false : await backend.getFiles(slug).then(({ doc }) => Object.keys(doc?.files ?? {}).length > 0, () => false)
-      if (!gone) setGate({ ...answer, kept })
+      if (!gone) setGate({ ...answer, kept, drawing })
     })
     return () => {
       gone = true
@@ -43,8 +40,8 @@ function useGate(slug, problem, editor, visible, again) {
 // `gateSlot` is the place under the bar's buttons on a stacked page, else null
 export default function CodeScreen({ slug, problem, editor, visible, frame, split, onHld, onControls, gateSlot, hold, copy, onOpened }) {
   const answer = useGate(slug, problem, editor, visible, copy.again)
-  const told = copy.told && answer && !answer.open
-  const gate = told ? { open: false, message: COPIED } : answer
+  const gate = afterCopy(answer, copy.told, answer?.drawing)
+  const told = gate?.copied
   // once open, the code stays loaded for the rest of the visit
   const [opened, setOpened] = useState(false)
   useEffect(() => {
