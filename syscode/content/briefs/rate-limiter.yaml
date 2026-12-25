@@ -1,0 +1,33 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a count before every call is the problem. The 101st call cannot be an example, so it is said here
+brief: >-
+  Design the check before every call to a public API.
+  A user's 100th call in a minute is allowed, the 101st refused.
+
+# Why in this order: a call, the dashboard, then a minute later, where the count starts again
+examples:
+  - request: { method: POST, path: /users/partner-42/check }
+    response: { status: 200, body: { allowed: true, calls: 1 } }
+  - request: { method: GET, path: /users/partner-42/usage }
+    response: { status: 200, body: { user_id: partner-42, calls: 1 } }
+  - later_seconds: 60
+    request: { method: POST, path: /users/partner-42/check }
+    response: { status: 200, body: { allowed: true, calls: 1 } }
+    why: Calls made more than a minute ago do not count.
+
+# Why: counting, the minute, the dashboard, then failures
+rules:
+  - Every check counts once, also refused ones and calls made at the same moment.
+  - A refusal is status 200 with `allowed` false, not 429.
+  - Each minute starts from zero.
+  - "You choose: clock minutes, 60 seconds from the first call, or the last 60 seconds."
+  - Calls made together are in one minute, whichever you choose.
+  - The dashboard may be a minute old. Reading is never counted.
+  - No calls this minute shows 0.
+  - Counts end in a database, not only a cache.
+  - A slow or down cache never stops a check or read.
+  - "If the database does not answer, reply 503. Never guess a count."
+  - Checks survive a dying machine. Losing some counts is fine.
+  - The design works at 24,000 requests a second and when any one part fails.

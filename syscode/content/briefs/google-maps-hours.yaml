@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: nights past midnight and closed dates decide the design
+brief: >-
+  Is a place open now? Owners save hours and closed dates; visitors ask.
+
+# Why this order: a night past midnight, then the case that decides the design: the next date is closed
+examples:
+  - request: { method: PUT, path: /places/p-1/hours, body: { week: [{ day: 4, from: 1080, to: 120 }] } }
+    response: { status: 200, body: { saved: true } }
+  - request: { method: PUT, path: "/places/p-1/closed-days?day=2026-12-26" }
+    response: { status: 200, body: { closed: true } }
+  # Why 61 seconds: a change may take up to 60
+  - later_seconds: 61
+    request: { method: GET, path: "/places/p-1/open?date=2026-12-26&minute=60" }
+    response: { status: 200, body: { open: true, changes_at: 120 } }
+
+# Why: every rule of problem.yaml once; days, minutes and that a repeated close answers the same are in the fold of fields
+rules:
+  - A saved week replaces the old one.
+  - A day may have several times.
+  - A time includes its `from` minute, not `to`.
+  - "`to` below `from` is a night, ending next date."
+  - A closed date removes the times starting on it.
+  - The previous date's night still runs to its end.
+  - A closed date leaves other weeks alone.
+  - A place without saved hours is closed.
+  - One date's touching or overlapping times, and last night's, form one opening.
+  - When open, `changes_at` is when the opening ends.
+  - An end from midnight on is the next date's minute, midnight 0.
+  - An opening never joins the next date's times.
+  - When closed, `changes_at` is the next opening that date, else left out.
+  - A change shows within 60 seconds.
+  - Nothing saved is lost, even if a machine or zone is.

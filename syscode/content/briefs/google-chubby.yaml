@@ -12,10 +12,10 @@ examples:
     response: { status: 201, body: { number: 1, until: 1767225631 } }
   - request: { method: POST, path: /locks/leader, body: { owner: server-b, seconds: 30 } }
     response: { status: 409, body: { error: held } }
-  # Why days: the page can only say whole days, and any time past 30 seconds shows the same
-  - later_days: 2
+  # Why 31 seconds: just past the lock of 30
+  - later_seconds: 31
     request: { method: POST, path: /locks/leader, body: { owner: server-b, seconds: 30 } }
-    response: { status: 201, body: { number: 2, until: 1767398433 } }
+    response: { status: 201, body: { number: 2, until: 1767225664 } }
     why: The first lock ended by itself.
   - request: { method: PUT, path: /locks/leader, body: { number: 1, seconds: 30 } }
     response: { status: 409, body: { error: lost } }

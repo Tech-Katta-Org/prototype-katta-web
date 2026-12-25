@@ -1,0 +1,34 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a promised price that outlives a fee change is what decides the design
+brief: >-
+  Design the service behind Lyft's price before a ride. It keeps the fee of each area and the promised prices, called quotes.
+  A quote is promised for 5 minutes, even if the area gets more expensive.
+
+# Why in this order: fee and quote first, then the two cases that decide the design: the old price after a fee change and a second ride
+examples:
+  - request: { method: PUT, path: /areas/a-1/fee, body: { cents: 300 } }
+    response: { status: 200, body: { cents: 300 } }
+  - request: { method: POST, path: /quotes, body: { area_id: a-1, ride_cents: 1200 } }
+    response: { status: 201, body: { quote_id: q-7Qx, total_cents: 1500, expires_at: 1765600300 } }
+    # Why `clock`: a quote ends 300 seconds after it was made, and the test holds the code to it
+    clock: { expires_at: 300 }
+  # Why `given` and `setup`: the fee change is what the quote must survive; the page says it in one line
+  - given: "The fee of `a-1` then changes to 900."
+    setup:
+      - request: { method: PUT, path: /areas/a-1/fee, body: { cents: 900 } }
+        response: { status: 200, body: { cents: 900 } }
+    request: { method: POST, path: /quotes/q-7Qx/use, body: { ride_id: r-1 } }
+    response: { status: 200, body: { total_cents: 1500 } }
+  - request: { method: POST, path: /quotes/q-7Qx/use, body: { ride_id: r-2 } }
+    response: { status: 409, body: { error: already_used } }
+
+# Why: price, time and use of a quote in the order of its life
+rules:
+  - A quote keeps its price when the fee changes. A new quote has the newest fee.
+  - A quote ends 300 seconds after it was made.
+  - One quote pays for one ride.
+  - The same `ride_id` again gives the same answer, also after the 300 seconds.
+  - Quotes are kept for one day.
+  - A saved fee, quote or use survives the loss of any one machine or zone.

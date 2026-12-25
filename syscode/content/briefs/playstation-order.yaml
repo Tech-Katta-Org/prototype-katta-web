@@ -1,0 +1,27 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the repeated send on a weak connection is the whole problem
+brief: >-
+  A new PlayStation goes on sale. Design the service behind "Place order": it takes orders and shows them.
+  On a weak connection the app sends an order again when no answer comes, and that must not make a second order.
+
+# Why in this order: place, then the two cases that decide the design: the same key again and the same key with other products
+examples:
+  - request: { method: POST, path: /orders, body: { customer_id: c-1, store_id: s-1, product_ids: [p-1], request_key: k-7f3a } }
+    response: { status: 201, body: { order_id: o9Lm4x, status: accepted } }
+  - request: { method: POST, path: /orders, body: { customer_id: c-1, store_id: s-1, product_ids: [p-1], request_key: k-7f3a } }
+    response: { status: 201, body: { order_id: o9Lm4x, status: accepted } }
+    why: The same request again makes nothing new.
+  - request: { method: POST, path: /orders, body: { customer_id: c-1, store_id: s-1, product_ids: [p-2], request_key: k-7f3a } }
+    response: { status: 409, body: { error: key_reused } }
+  - request: { method: GET, path: /orders/o9Lm4x }
+    response: { status: 200, body: { order_id: o9Lm4x, status: accepted, product_ids: [p-1] } }
+
+# Why: one key and one order, what counts as the same, then reading and keeping
+rules:
+  - One `request_key` makes one order, however often it is sent.
+  - The same request again answers 201 with the same `order_id`.
+  - Two product lists are the same only with the same ids in the same order.
+  - An order can be read as soon as it was answered.
+  - An accepted order is never lost, even if a machine or zone is.

@@ -1,0 +1,30 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the answers nest, and the whole tree is read far more than it is written
+brief: >-
+  Design the comments under a post. People comment and answer each other, at most 8 levels deep.
+  A comment can be deleted. A post's thread is a tree.
+
+# Why in this order: a comment and its answer first, then the case that decides the design: a deleted comment that has an answer
+examples:
+  - request: { method: POST, path: /posts/p-1/comments, body: { comment_key: k-1, text: "Which phone should I buy?" } }
+    response: { status: 201, body: { comment_id: c1 } }
+  - request: { method: POST, path: /posts/p-1/comments, body: { comment_key: k-2, parent_id: c1, text: "Wait for the sale." } }
+    response: { status: 201, body: { comment_id: c2 } }
+  - request: { method: DELETE, path: /comments/c1 }
+    response: { status: 200, body: { deleted: true } }
+  - request: { method: GET, path: /posts/p-1/comments }
+    response: { status: 200, body: { comments: [{ comment_id: c1, text: "" }, { comment_id: c2, parent_id: c1, text: "Wait for the sale." }] } }
+
+# Why first the order of the tree, then deleting, then repeats and what may not be lost
+rules:
+  - Comments with the same parent come oldest first, in the order saved.
+  - A comment's answers come right after it, before the next comment with the same parent.
+  - A deleted comment has empty text, but its answers stay.
+  - A deleted comment can still be answered.
+  - Deleting a deleted comment gives the same answer.
+  - A repeated `comment_key` on one post gives the same `comment_id`, with no second comment.
+  - A post without comments gives an empty list.
+  - The thread shows every change already answered.
+  - A saved comment survives losing a machine or zone.

@@ -12,8 +12,8 @@ examples:
     response: { status: 201, body: { job_id: job-id } }
   - request: { method: POST, path: /pools/linux/take, body: { runner: r-1, hold_seconds: 60 } }
     response: { status: 200, body: { job_id: job-id, take_id: take-1 } }
-  # Why days: the page can only say whole days, and any time past 60 seconds shows the same
-  - later_days: 2
+  # Why 61 seconds: just past the hold of 60
+  - later_seconds: 61
     request: { method: POST, path: /pools/linux/take, body: { runner: r-2, hold_seconds: 60 } }
     response: { status: 200, body: { job_id: job-id, take_id: take-2 } }
     why: The hold of `r-1` has ended.
@@ -28,6 +28,5 @@ rules:
   - A late `done` counts if the job was not handed out again.
   - "`done` sent again by the finishing take answers `200`."
   - A done job never returns.
-  - A repeated `job_key` in a pool adds nothing.
-  - It answers the old `job_id`, even if done.
+  - A repeated `job_key` in a pool adds nothing and answers the old `job_id`, even if done.
   - No job is lost, even if a machine or zone is.

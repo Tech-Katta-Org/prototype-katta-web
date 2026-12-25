@@ -1,0 +1,29 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: a text that never changes and is opened again and again decides the design. No company: the title names none
+brief: >-
+  Design a paste bin: engineers save a text, such as a log, and get a short id to share.
+  A paste never changes. When a link goes round, the same pastes are opened again and again.
+
+# Why in this order: create and open first, then the case that decides the design: the same text is a new paste; the refused one last
+examples:
+  - request: { method: POST, path: /pastes, body: { body: "ERROR 503 at 19:42" } }
+    response: { status: 200, body: { id: Xk3p9Q } }
+  - request: { method: GET, path: /pastes/Xk3p9Q }
+    response: { status: 200, body: { id: Xk3p9Q, body: "ERROR 503 at 19:42" } }
+  - request: { method: POST, path: /pastes, body: { body: "ERROR 503 at 19:42" } }
+    response: { status: 200, body: { id: a7Rt2m } }
+  - request: { method: POST, path: /pastes, body: { body: "" } }
+    response: { status: 400, body: { error: empty_body } }
+
+# Why: what a paste and an id promise, then what must survive a loss
+rules:
+  - The text comes back exactly, with spaces, tabs, blank lines and non-English letters.
+  - A text of only spaces is still a paste.
+  - Every create makes a new paste, even for the same text.
+  - An id always opens the same text.
+  - No id is given to two pastes, even when two servers create at the same moment.
+  - A created paste is never lost, even if a machine, a zone or a cache is lost.
+  - A paste still opens when a copy kept for speed cannot answer.
+  - A copy kept for speed may keep a paste for at most one day.

@@ -1,0 +1,39 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+# Why these facts: the pair must be right at once, while the list and the count may be a little late
+brief: >-
+  Design following on TikTok. People follow creators and stop following. A profile shows if you follow the creator,
+  how many people do, and who they are.
+
+# Why in this order: a follow and the list first, then the two special cases: following yourself and stopping
+examples:
+  - request: { method: PUT, path: /people/ana/follows/zoe }
+    response: { status: 200, body: { following: true } }
+  # Why `given` and `setup`: an order in a list needs a second follower
+  - given: "Then `ben` follows `zoe` too."
+    setup:
+      - request: { method: PUT, path: /people/ben/follows/zoe }
+        response: { status: 200, body: { following: true } }
+    # Why 10 seconds: the longest the list may take to show a change
+    later_seconds: 10
+    request: { method: GET, path: "/creators/zoe/followers?after=start" }
+    response: { status: 200, body: { person_ids: [ben, ana], count: 2, next: end } }
+  - request: { method: PUT, path: /people/ana/follows/ana }
+    response: { status: 400, body: { error: self_follow } }
+  - request: { method: DELETE, path: /people/ana/follows/zoe }
+    response: { status: 200, body: { following: false } }
+
+# Why first following and stopping, then the single answer, then the list and how late it may be
+rules:
+  - A person follows at most 5,000 creators.
+  - "Following twice is the same as once: counted once, same place in the list."
+  - Following again after stopping makes the person the newest follower.
+  - Stopping when you do not follow gives the same answer and changes nothing.
+  - The answer for one pair is right as soon as a follow or stop was answered.
+  - A person or creator that nobody has heard of gives `false`.
+  - The list shows the newest follower first, 100 on a page.
+  - "`next` is `end` on the last page, also when that page is full."
+  - A creator without followers gives an empty list, `count` 0 and `next` `end`.
+  - The list and the count show a change, and agree, within 10 seconds.
+  - A saved follow is not lost, even if a machine or zone is.
