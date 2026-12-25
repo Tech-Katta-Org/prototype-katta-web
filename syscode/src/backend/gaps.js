@@ -5,17 +5,22 @@ import { PREFIX, keys, read, readText, remove, write, writeText } from './store.
 import { isObject } from './backup.js'
 import { lessonStore } from './lessons.js'
 
+// Why one name: contest drawings and code (contest/drafts.js) are only in this browser, so signing out must count and remove them
+export const CONTEST_DRAFTS = 'contest.'
+
 export function createGaps(userId) {
   // Why checked: the id becomes part of a storage key
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(userId)) throw new BackendError({ status: 500, error: 'Something went wrong on the server. Try again.' })
   const at = `u.${userId}.`
   // Why from the stored keys: one pass finds what this person has here, and no other person's
   const mine = (kind = '') => keys().filter((key) => key.startsWith(at + kind))
+  // a contest's keys end in their kind
+  const drafted = (kind) => mine(CONTEST_DRAFTS).filter((key) => key.endsWith(`.${kind}`)).length
   return {
     // Why counted: signing out leaves these behind, and the reader is told how many before choosing
-    unconfirmed: () => ({ drawings: mine('pending.').length, code: mine('pendingFiles.').length, notes: mine('draft.').length }),
+    unconfirmed: () => ({ drawings: mine('pending.').length + drafted('design'), code: mine('pendingFiles.').length + drafted('files'), notes: mine('draft.').length }),
     // Why only the unsaved ones: on a shared computer they must be removable, while lessons stay, which only this account sees
-    removeUnconfirmed: () => ['pending.', 'pendingFiles.', 'draft.'].flatMap((kind) => mine(kind)).every(remove),
+    removeUnconfirmed: () => ['pending.', 'pendingFiles.', 'draft.', CONTEST_DRAFTS].flatMap((kind) => mine(kind)).every(remove),
     // Why everything under the id: after the account is deleted nothing of it may stay here
     removeAll: () => mine().every(remove),
     // Why listed by name: the download must hold the lesson drawings, which only this browser has
@@ -34,6 +39,11 @@ export function createGaps(userId) {
     dropSubmit: (slug) => remove(`${at}pendingSubmit.${slug}`),
     // Why on signing out: the server has these jobs, and the code must not stay on a shared computer
     dropSubmits: () => mine('pendingSubmit.').every(remove),
+    // a contest's drawing or code (contest/drafts.js): { doc, version, updatedAt, end }, named `<contest>.<run>.<problem>.<kind>`
+    contestDrafts: () => mine(CONTEST_DRAFTS).map((key) => key.slice(at.length + CONTEST_DRAFTS.length)),
+    contestDraft: (name) => read(`${at}${CONTEST_DRAFTS}${name}`, (v) => isObject(v) && Number.isInteger(v.version) && isObject(v.doc), null),
+    keepContestDraft: (name, record) => write(`${at}${CONTEST_DRAFTS}${name}`, record),
+    dropContestDraft: (name) => remove(`${at}${CONTEST_DRAFTS}${name}`),
     // a drawing the server has not confirmed: { doc, version }
     unsaved: (slug) => read(`${at}pending.${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version >= 0 && isObject(v.doc), null),
     keep: (slug, doc, version) => write(`${at}pending.${slug}`, { doc, version }),
@@ -47,8 +57,8 @@ export function createGaps(userId) {
     // Why only this user's keys: another tab's drawings must not reload this page's lists
     subscribe(callback) {
       const changed = (event) => {
-        // Why not for note drafts: they change while typing, and each would reload the other tabs
-        if (event.key === null || (event.key.startsWith(PREFIX + at) && !event.key.startsWith(`${PREFIX}${at}draft.`))) callback()
+        // Why not for note and contest drafts: they change while typing or drawing, and each would reload the other tabs
+        if (event.key === null || (event.key.startsWith(PREFIX + at) && !['draft.', CONTEST_DRAFTS].some((kind) => event.key.startsWith(PREFIX + at + kind)))) callback()
       }
       globalThis.addEventListener?.('storage', changed)
       return () => globalThis.removeEventListener?.('storage', changed)

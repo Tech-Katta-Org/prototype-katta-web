@@ -53,7 +53,7 @@ function Failure({ failure, again }) {
 }
 
 // Why both tabs stay mounted: a look at the checks must not close the opened rows of a result
-export function ResultsPanel({ problem, judging, onShow, onLld, hidden, full, onFull }) {
+export function ResultsPanel({ problem, judging, onShow, onLld, hidden, full, onFull, contest }) {
   const [tab, setTab] = useState('checks')
   // a press on Run or Submit brings its answer into view
   useEffect(() => {
@@ -87,7 +87,7 @@ export function ResultsPanel({ problem, judging, onShow, onLld, hidden, full, on
       <div role="tabpanel" id="pane-result" aria-labelledby="tab-result" className="scroll" hidden={tab !== 'result'} tabIndex={0}>
         {busy && <p className="running">{judging.kind === 'submit' ? 'Submitting' : 'Running'}</p>}
         {phase === 'failed' && <Failure failure={failure} again={judging.kind === 'submit' ? judging.submit : judging.run} />}
-        {outcome && !busy ? <Verdict problem={problem} judging={judging} onShow={onShow} onLld={onLld} /> : !busy && !failure && <p className="quiet">Press Run to check your drawing, or Submit to record it.</p>}
+        {outcome && !busy ? <Verdict contest={contest} problem={problem} judging={judging} onShow={onShow} onLld={onLld} /> : !busy && !failure && <p className="quiet">Press Run to check your drawing, or Submit to record it.</p>}
       </div>
     </Panel>
   )

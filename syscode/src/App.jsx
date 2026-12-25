@@ -25,6 +25,7 @@ const Problem = lazy(() => import('./pages/Problem.jsx').then((m) => ({ default:
 const contests = import.meta.env.VITE_CONTESTS === '1' && import.meta.env.VITE_API_URL
 const ContestList = contests ? lazy(() => import('./contest/ContestList.jsx').then((m) => ({ default: m.ContestList }))) : null
 const ContestPage = contests ? lazy(() => import('./contest/ContestPage.jsx').then((m) => ({ default: m.ContestPage }))) : null
+const ContestProblem = contests ? lazy(() => import('./contest/ContestProblem.jsx').then((m) => ({ default: m.ContestProblem }))) : null
 
 // one row per page of the router: what to draw and what the tab is called
 const PAGES = {
@@ -34,8 +35,8 @@ const PAGES = {
   learn: [Learn],
   profile: [Profile, 'Profile'],
   notFound: [NotFound, 'Page not found'],
-  // the router names these two only with the flag
-  ...(contests && { contests: [ContestList, 'Contests'], contest: [ContestPage, 'Contest'] }),
+  // the router names these only with the flag
+  ...(contests && { contests: [ContestList, 'Contests'], contest: [ContestPage, 'Contest'], contestProblem: [ContestProblem] }),
 }
 
 // Why one quiet line: the visitor must know that a change was not kept
@@ -50,7 +51,7 @@ function SaveWarning() {
 
 // Why: one place that turns the address into the screen, its title and where focus goes
 export function App() {
-  const { page, slug, lesson, draft, moves } = useRoute()
+  const { page, slug, id, lesson, draft, moves } = useRoute()
   const [Page, name] = PAGES[page]
   const main = useRef(null)
   const seen = useRef(moves)
@@ -76,7 +77,7 @@ export function App() {
   }, [moves])
 
   // the problem page is a workspace with its own bar and fills the window
-  const bare = page === 'problem'
+  const bare = page === 'problem' || page === 'contestProblem'
 
   return (
     <>
@@ -85,9 +86,9 @@ export function App() {
       {account && <account.Overlays />}
       <main ref={main} className={bare ? 'bare' : 'page'} tabIndex={-1}>
         {/* the key clears a shown error when the visitor goes elsewhere, and the bar stays usable */}
-        <ErrorBoundary key={`${page}/${slug}/${lesson}`}>
+        <ErrorBoundary key={`${page}/${id}/${slug}/${lesson}`}>
           <Suspense fallback={<Skeleton rows={6} />}>
-            <Page slug={slug} lesson={lesson} draft={draft} />
+            <Page slug={slug} id={id} lesson={lesson} draft={draft} />
           </Suspense>
         </ErrorBoundary>
       </main>

@@ -13,7 +13,8 @@ const WHY_OFF = 'Add a part to your drawing first'
 // Why its own bar: the workspace needs the way to other problems, Run and Submit, not the site's two places
 // `mode` is null until the visit has opened LLD: the bar is then as it has always been
 // `gateRef` takes the line under the buttons, where the code screen says why LLD is closed
-export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef }) {
+// `contest` puts the way back, the problem's name and the time left where the ways to other problems and the stopwatch are
+export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef, contest }) {
   const at = problems.findIndex((p) => p.slug === slug)
   const go = (p) => navigate(href(`/problems/${p.slug}`))
   // Why wrapping: the arrows never lead to a dead end
@@ -59,26 +60,35 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
   )
   return (
     <>
-      <header className="ptop">
-        <Link className="brand" to="/" aria-label="syscode, problem list page">
-          <Mark />
-        </Link>
-        <button ref={listButton} type="button" className="tbtn" aria-haspopup="dialog" onClick={openList}>
-          <Icon name="list" />
-          <span>Problem list</span>
-        </button>
-        <button type="button" className="icon" aria-label="Previous problem" title="Previous problem" disabled={off} onClick={() => step(-1)}>
-          <Icon name="left" />
-        </button>
-        <button type="button" className="icon" aria-label="Next problem" title="Next problem" disabled={off} onClick={() => step(1)}>
-          <Icon name="right" />
-        </button>
-        <button type="button" className="icon" aria-label="Random problem" title="Random problem" disabled={off} onClick={random}>
-          <Icon name="shuffle" />
-        </button>
+      <header className={contest ? 'ptop cbar' : 'ptop'}>
+        {contest ? (
+          <>
+            {contest.back}
+            <b className="cname">{contest.title}</b>
+          </>
+        ) : (
+          <>
+            <Link className="brand" to="/" aria-label="syscode, problem list page">
+              <Mark />
+            </Link>
+            <button ref={listButton} type="button" className="tbtn" aria-haspopup="dialog" onClick={openList}>
+              <Icon name="list" />
+              <span>Problem list</span>
+            </button>
+            <button type="button" className="icon" aria-label="Previous problem" title="Previous problem" disabled={off} onClick={() => step(-1)}>
+              <Icon name="left" />
+            </button>
+            <button type="button" className="icon" aria-label="Next problem" title="Next problem" disabled={off} onClick={() => step(1)}>
+              <Icon name="right" />
+            </button>
+            <button type="button" className="icon" aria-label="Random problem" title="Random problem" disabled={off} onClick={random}>
+              <Icon name="shuffle" />
+            </button>
+          </>
+        )}
         {!stacked && actions}
         <div className="grow" />
-        <Timer />
+        {contest ? contest.time : <Timer />}
         {/* Why not when stacked: there are no splitters there, so there is no layout to reset */}
         {!stacked && (
           <button type="button" className="icon" aria-label="Reset layout" title="Reset layout" onClick={reset}>
@@ -87,7 +97,8 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
         )}
         {!phone && <LookButton />}
         {account && <account.SignInButton />}
-        <UserMenu look={phone} />
+        {/* Why no pages in a contest: the profile lists past notes and submissions */}
+        <UserMenu look={phone} pages={!contest} />
       </header>
       {stacked && actions}
     </>

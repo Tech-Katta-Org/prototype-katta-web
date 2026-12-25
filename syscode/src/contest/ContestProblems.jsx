@@ -12,8 +12,9 @@ const Half = ({ problem, half, own }) => {
   )
 }
 
-// Why `to` from the page: during the contest a row opens the contest's workspace (step 5), afterwards the normal problem page
-export const ContestProblems = ({ problems, to }) => (
+// Why `to` from the page: while a run is on a row opens the contest's workspace, else the normal problem page. `run` names the run whose state shows.
+// `work` answers the address of work left in this browser, or null
+export const ContestProblems = ({ problems, to, run = 'live', work = () => null }) => (
   <ol className="clist">
     {problems.map((p) => (
       <li key={p.slug}>
@@ -21,10 +22,16 @@ export const ContestProblems = ({ problems, to }) => (
           <b>{p.title}</b>
           <span className={p.difficulty}>{p.difficulty}</span>
           <span className="chalves">
-            <Half problem={p} half="hld" own={p.own.live} />
-            <Half problem={p} half="lld" own={p.own.live} />
+            <Half problem={p} half="hld" own={p.own[run]} />
+            <Half problem={p} half="lld" own={p.own[run]} />
           </span>
         </Link>
+        {/* Why beside the row and not in it: a link cannot hold another. The label tells the rows' links apart */}
+        {work(p) && (
+          <Link className="link cwork" to={work(p)} aria-label={`Your work on ${p.title}`}>
+            Your work
+          </Link>
+        )}
       </li>
     ))}
   </ol>

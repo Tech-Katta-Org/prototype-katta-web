@@ -222,7 +222,7 @@ function Tests({ result, ...rest }) {
 }
 
 // Why one piece for Run and Submit: both answer with the same result shape, and must read alike
-function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests, onOpen }) {
+function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests, onOpen, contest }) {
   const { result, sent, saved, stamp } = outcome
   const other = otherCodeText(outcome)
   const say = (text) => plainWords(text, names)
@@ -244,6 +244,8 @@ function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests
       </div>
       {stamp && <p className="quiet stamp">{stampText(submitted ? 'Submit' : 'Run', stamp)}</p>}
       {words && <p>{words}</p>}
+      {/* Why not for an earlier job: its verdict is not this press's, and nothing here says it counted */}
+      {submitted && !outcome.earlier && result.verdict === 'Accepted' && contest?.after('LLD')}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
       {/* Why none after a Submit with hidden tests: a hidden test names no stage, so a stage could show passed where one failed */}
       {!(submitted && hiddenTests) && (

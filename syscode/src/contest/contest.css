@@ -14,6 +14,10 @@
 .clist a:focus-visible { outline-offset: -2px }
 .clist a > b { font-weight: 600 }
 .clist .cfacts, .chalves { flex-basis: 100% }
+/* why in line with the row's own padding, and this specific: `.clist a` above would make the link a second row */
+.clist a.cwork { display: inline-block; padding: 0 12px 10px; font-size: 13px }
+/* why a line of the workspace's column: it takes its own room and covers nothing */
+.cnewer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 13px }
 .chalves { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 13px; color: var(--muted) }
 .chalf b { color: var(--ink) }
 /* why colour only on top of the words, which carry the state by themselves */
@@ -50,3 +54,19 @@
   .ctable th, .ctable td { padding-inline: 3px }
   .ctable .cell { width: 18px; padding-inline: 0 }
 }
+
+/* why: the workspace's bar is one line, so the clock is small there and the name gives way first */
+.cbar .cback { text-decoration: none }
+.cbar .cname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+.cbar .ccount { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--muted) }
+.cbar .ccount b { font-size: 16px }
+.cbar .cended { font-weight: 700; color: var(--ink) }
+/* why: Run and Submit sit in the middle of the bar, so the name stops before them */
+@media (min-width: 901px) { .cbar .cname { max-width: calc(50vw - 330px) } }
+/* why: a phone has no room beside the clock, so the name takes a line of its own */
+@media (max-width: 640px) {
+  .cbar .cname { order: 1; flex-basis: 100%; padding: 0 8px }
+  .cbar .ccount { padding-right: 4px }
+  .cbar .ccount span:first-child { display: none }
+}
+.cafter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }

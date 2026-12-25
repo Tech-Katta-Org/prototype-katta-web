@@ -7,6 +7,8 @@ export function failureOf(error) {
   const status = error?.status
   const code = error?.body?.error
   const say = (message, extra) => ({ message, reload: false, retry: true, ...extra })
+  // Why first: a contest's refusal brings its own sentence (contest/source.js), and only a busy judge is worth the same press again
+  if (error?.said) return say(error.said, { retry: code === 'judge_busy' })
   if (status === 401) return say('Sign in to submit. Your drawing is kept.', { retry: false })
   if (status === 429) {
     if (code === 'submission_pending' || error.error === 'submission_pending') return say('Your last Submit is still being judged. Try again in a moment.')

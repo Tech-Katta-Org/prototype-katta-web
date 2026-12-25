@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { account } from '../account.js'
-import * as backend from '../backend/index.js'
 import { readDim, saveDim } from '../layout.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
+import { useWork } from '../problem/work.js'
 import { Icon } from '../shell/icons.jsx'
 import { clearDrawing } from './actions.js'
 import { Card } from './Card.jsx'
@@ -40,6 +40,7 @@ function hintOf({ doc, connecting, note }, words, tip) {
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
 // `hidden` while LLD mode has its place: it then keeps the drawing but hears no keys
 export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, locks }) {
+  const { backend } = useWork()
   const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: problem.description.endpoints }), [problem])
   const [editor, state] = useEditor({
     workspace,

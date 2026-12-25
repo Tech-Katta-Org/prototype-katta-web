@@ -9,10 +9,10 @@ import { ownPath } from '@renovate/judge2/lld/paths.js'
 import { useLld } from '@renovate/judge2/lld/useLld.js'
 import { sdkCalls } from '@renovate/judge2/lld/vendor/lld-page.js'
 import { stripControl } from '@renovate/problem/files.js'
-import * as backend from '../backend/index.js'
 import { catalog } from '../canvas/catalog.js'
 import { account } from '../account.js'
 import { CAN_USE } from '../data/lld-can-use.js'
+import { useWork } from '../problem/work.js'
 import { STACKED } from '../useMedia.js'
 import { Icon } from '../shell/icons.jsx'
 import { CanUse } from './CanUse.jsx'
@@ -34,6 +34,7 @@ const HELP_ID = 'editor-help'
 
 // Why one store per visit of a problem, and flushed on leaving: the last keys typed must be saved, as for the drawing
 function useFiles(slug, workspace) {
+  const { backend } = useWork()
   const [store] = useState(() =>
     createFiles({
       workspace,
@@ -65,7 +66,7 @@ function useFiles(slug, workspace) {
   return [store, state]
 }
 
-export default function Workbench({ slug, problem, editor, data, workspace, visible, shown, message, split, panel, results, onControls, hold, copies }) {
+export default function Workbench({ slug, problem, editor, data, workspace, visible, shown, message, split, panel, results, onControls, hold, copies, contest }) {
   const [store, saving] = useFiles(slug, workspace)
   // Why handed up: "Copy LLD Solution" in the left panel writes through this store, or two owners would meet in a conflict
   useEffect(() => {
@@ -299,7 +300,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
           </div>
       </CodeFrame>
       {!message && split}
-      <LldResults {...judging.panel} onOpen={openFromResults} {...results} hidden={results.hidden || Boolean(message)} />
+      <LldResults {...judging.panel} contest={contest} onOpen={openFromResults} {...results} hidden={results.hidden || Boolean(message)} />
     </>
   )
 }
