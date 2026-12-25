@@ -7,6 +7,7 @@ import { buildLearnIndex, headingIds, problemForArticle } from '../../frontend/s
 import { SECTIONS } from '../../frontend/src/learn/sections.js'
 import { usedIn } from '../../frontend/src/learn/usedIn.js'
 import { put } from './statements.mjs'
+import { ARTICLE_PROBLEMS } from './articleProblems.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // git-ignored: rebuilt from the API, never edited
@@ -16,7 +17,7 @@ const SHOWN = ['concepts', 'components']
 // Why closed: a new kind must be given a renderer before it can ship, or its words would be missing from the page
 export const KINDS = ['h2', 'h3', 'p', 'list', 'table', 'code', 'fig', 'more', 'lab', 'example', 'type', 'analogy']
 // renovate's drawings for these sections; src/learn/ArticleFigure.jsx loads them under the same two names
-export const FIGURE_FILES = { networking: 'figs/concepts/networking-essentials.jsx', redis: 'figs/components/redis.jsx' }
+export const FIGURE_FILES = { networking: 'figs/concepts/networking-essentials.jsx', redis: 'figs/components/redis.jsx', caching: 'figs/concepts/caching.jsx', sharding: 'figs/concepts/sharding.jsx', 'numbers-to-know': 'figs/concepts/numbers-to-know.jsx', 'database-indexing': 'figs/concepts/database-indexing.jsx', 'scaling-reads': 'figs/concepts/scaling-reads.jsx' }
 // the panel beside the text stays a short list, as renovate's does
 const MOST_PROBLEMS = 8
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -56,7 +57,8 @@ function check(article, name) {
 }
 
 // `slugs` are the problems syscode has, so "Used in" never leads to a missing page
-export async function buildArticles({ apiDir, slugs, out = OUT }) {
+// `linked` is a parameter only so that a test can hand in a table of its own
+export async function buildArticles({ apiDir, slugs, out = OUT, linked = ARTICLE_PROBLEMS }) {
   const dir = join(apiDir, 'content/articles')
   const { articles: index } = read(dir, 'index.json')
   const names = index.filter((name) => SHOWN.includes(name.split('/')[0]))
@@ -80,13 +82,19 @@ export async function buildArticles({ apiDir, slugs, out = OUT }) {
   const { countMinutes } = (await import(pathToFileURL(join(apiDir, 'backend/services/articleStore.js')).href)).default
   const links = read(dir, 'problem-links.json')
   const known = new Set(slugs)
+  // Why the whole table and not only the articles read: a mistyped slug must not wait for its article to be published
+  for (const [article, problems] of Object.entries(linked)) {
+    const unknown = problems.find((slug) => !known.has(slug))
+    if (unknown) throw new Error(`articleProblems.mjs: ${article} names an unknown problem "${unknown}"`)
+  }
   // the problem each guide is the answer to; a guide that is not written yet leads nowhere and is skipped, as renovate does
   const problemsOf = (slug) => {
     const found = usedIn(slug).map((guide) => {
       const file = join(dir, 'interview-questions', `${guide}.json`)
       return existsSync(file) ? problemForArticle(JSON.parse(readFileSync(file, 'utf8')), links, known) : null
     })
-    return [...new Set(found.filter(Boolean))].slice(0, MOST_PROBLEMS)
+    // Why the hand-picked ones first: they were chosen for this article, so the limit must never cut them for a found one
+    return [...new Set([...(linked[slug] ?? []), ...found.filter(Boolean)])].slice(0, MOST_PROBLEMS)
   }
   const drawn = drawnIds()
 

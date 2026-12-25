@@ -25,5 +25,5 @@ rules:
   - An id always opens the same text.
   - No id is given to two pastes, even when two servers create at the same moment.
   - A created paste is never lost, even if a machine, a zone or a cache is lost.
-  - A paste still opens when a copy kept for speed cannot answer.
-  - A copy kept for speed may keep a paste for at most one day.
+  - A paste still opens when a cache cannot answer.
+  - A cache may keep a paste for at most one day.

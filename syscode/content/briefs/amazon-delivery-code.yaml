@@ -34,10 +34,9 @@ examples:
 rules:
   - Every create call makes a new delivery, also for the same order.
   - The code is four digits chosen at random.
-  - Each wrong code before success is one try.
-  - Tries 1 to 5 answer `403`; every request after the 5th answers `423`.
+  - Until success, each wrong code answers `403` and counts as one try.
+  - After 5 tries, every code answers `423`, even the right one.
   - Tries that come at the same moment all count.
-  - After success, the right code answers `200` again.
-  - After success, a wrong code answers `403` and is not counted.
+  - After success, the right code answers `200`, a wrong one `403`, and nothing is counted.
   - A delivery and its code are kept at least 7 days.
   - No answered delivery or try is lost, even if a machine or zone is.

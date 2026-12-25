@@ -1,5 +1,5 @@
 // Figure: one article figure, drawn the way tech.katta.cc draws it (site3d/scripts/figs.js): a title line ("FIG. 03 — ROUND TRIPS FROM
-// ZOTATO"), the drawing on a card, then the caption. A figure that has no drawing (its article has not been rewritten for the 3D look yet, or
+// FOODAPP"), the drawing on a card, then the caption. A figure that has no drawing (its article has not been rewritten for the 3D look yet, or
 // its module cannot load) keeps its caption alone, as the plain line it was, so an article never has a hole in it.
 import { Component, useEffect, useRef, useState } from 'react'
 import { figOf, knownFig, loadFig, loadPhoneFigs, phoneOf } from '../figs/index.js'
@@ -85,7 +85,7 @@ export const Figure = ({ id, n, cap, example }) => {
 
   const portrait = phone && f ? phoneOf(id) : undefined
   const C = portrait ? portrait.C : f && f.C
-  const title = f ? f.title(String(example || 'Zotato').toUpperCase()) : ''
+  const title = f ? f.title(String(example || 'FoodApp').toUpperCase()) : ''
   return (
     <figure className={`fig2${f ? ' fig2-on' : ''}`} data-fig={id}>
       {f && <p className="fig2-title mono" aria-hidden="true">{n ? `FIG. ${String(n).padStart(2, '0')} — ${title}` : title}</p>}

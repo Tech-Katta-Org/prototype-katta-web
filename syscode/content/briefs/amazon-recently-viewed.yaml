@@ -29,13 +29,13 @@ examples:
 
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
-  - 'Largest `at` first; equal `at`: smallest `product_id` first.'
+  - The largest `at` comes first.
+  - With equal `at`, the smaller `product_id` comes first.
   - At most 20 products, none twice.
-  - Seeing a product again moves it to the front.
-  - An older view arriving later does not move a product back.
-  - A clear drops every view up to the newest one there.
-  - 'A view not newer than that is ignored, but answers `201`.'
-  - After a clear, nothing old returns.
+  - A product counts with the largest `at` reported for it.
+  - A clear empties the list.
+  - After a clear, a view with `at` not above the largest cleared `at` is ignored.
+  - An ignored view still answers `201`.
   - Clearing an empty list changes nothing, with the same answer.
   - No views means an empty list.
   - The list shows every view and clear already answered.

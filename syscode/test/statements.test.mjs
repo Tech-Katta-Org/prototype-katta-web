@@ -10,7 +10,7 @@ import { RUSH, constraints, drainLine, quickCheck } from '../src/problem/stateme
 import './alias.mjs'
 
 // Why imported late: sheet.js takes the judge's words through the alias, which must be registered first
-const { numberLines } = await import('../src/problem/sheet.js')
+const { noteLines, numberLines } = await import('../src/problem/sheet.js')
 
 // one build of all statements into a temporary folder, shared by the checks below
 const apiDir = findApi()
@@ -69,6 +69,10 @@ test('no statement holds the former product name', () => {
 test('constraints read as sentences for all 69 and the quick check has a clear answer', () => {
   for (const slug of slugs) {
     const description = JSON.parse(text(slug))
+    const notes = noteLines(description)
+    assert.equal(new Set(notes.map((line) => line.slice(line.indexOf(': ') + 2))).size, notes.length, slug)
+    for (const line of notes) assert.match(line, /^(At the peak|Popular data|One [a-z ]+): ./, slug)
+    for (const line of [...numberLines(description), ...notes]) assert.doesNotMatch(line, /\bK B\b|daies/, slug)
     const lines = constraints(description)
     assert.ok(lines.length > 3, slug)
     for (const line of lines) assert.doesNotMatch(line, /undefined|NaN|null|\[object/, slug)

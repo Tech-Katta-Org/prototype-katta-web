@@ -27,7 +27,7 @@ rules:
   - The reward needs a join answered before the first payment. Joining later is allowed but gives no reward.
   - Both rewards are given together or not at all, and only once.
   - A person is rewarded for at most 20 friends. A later friend's first payment answers `false` and rewards neither.
-  - A person can be rewarded once as a friend, and once for each rewarded friend.
+  - A person gets 500 cents once as a friend, and 500 cents for each rewarded friend.
   - "`friends` is the number of rewarded friends."
   - A reward shows as soon as the payment is answered.
   - A person nobody has heard of has 0 cents and 0 friends.

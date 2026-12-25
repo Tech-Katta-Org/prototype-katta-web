@@ -22,14 +22,14 @@ examples:
 
 # Why: order and paging decide the design; what an address and a topic may be is in the fold of errors
 rules:
-  - One url is one article.
-  - A known url answers its `article_id` with `new` false and changes nothing.
+  - "One url is one article: a known one answers its `article_id`, `new: false`, unchanged."
   - Newest `published_at` comes first, also when an article arrives late.
-  - "Equal `published_at`: ordered by url, in ABC order."
+  - "Equal `published_at`: by url, character by character, capitals first."
+  - A `title`, `source` or `published_at` outside limits gets `422`.
   - A page has 20 articles.
   - The topic `all` has every article.
-  - The next page goes on after the last article of the page before, even if newer ones arrived.
+  - The next page starts after the last article shown, even if newer ones arrived.
   - "`next` is `end` on the last page, even a full one."
-  - "A topic without articles answers an empty list and `next: end`."
+  - "An empty topic answers no articles and `next: end`."
   - A new article shows within 60 seconds.
   - No added article is lost, even if a machine or zone is.

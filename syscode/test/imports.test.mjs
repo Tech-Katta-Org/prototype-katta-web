@@ -23,6 +23,7 @@ const ALLOWED = [
   'judge2/lld/vendor/lld-page.js',
   // the article drawings: pictures only, with no screen or API behind them, loaded with the article that shows one
   'figs/concepts/networking-essentials.jsx', 'figs/components/redis.jsx',
+  ...['caching', 'sharding', 'numbers-to-know', 'database-indexing', 'scaling-reads'].map((slug) => `figs/concepts/${slug}.jsx`),
 ].map((file) => `@renovate/${file}`)
 
 // Why: every way a source file can pull in another one

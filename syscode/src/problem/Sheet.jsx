@@ -102,11 +102,17 @@ function Details({ callers, endpoints }) {
           </li>
         ))}
       </ul>
+      {/* Why once here: the judge refuses these for every call, so a solver need not check them */}
+      <p>
+        A missing field or one of the wrong type is refused with <code>422</code> before your code runs.
+      </p>
       {endpoints.map((e) => (
         <section key={e.key} className="endpoint">
           <h3>
             <code>{e.key}</code>
           </h3>
+          {/* Why: LLD's list says "a request marked safe to retry", so the mark must be on the page. A GET is safe anyway */}
+          {e.safeToRetry && e.method !== 'GET' && <p>Safe to retry.</p>}
           <h4>Request</h4>
           {e.request.length ? <Fields rows={e.request} /> : <p>Nothing to send.</p>}
           <h4>Response {e.response.status}</h4>

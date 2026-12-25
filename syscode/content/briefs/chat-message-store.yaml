@@ -23,6 +23,7 @@ examples:
 # Why: every rule of problem.yaml once; the latest 20 and their order are in the fold of fields
 rules:
   - A sender repeating a `client_msg_id` gets the first message again.
+  - The app uses a new `client_msg_id` for every new message.
   - Two senders may use the same `client_msg_id`.
   - Senders see their own message as soon as the chat reloads.
   - A chat lists only its own messages.

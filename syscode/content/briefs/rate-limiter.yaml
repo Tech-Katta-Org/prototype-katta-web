@@ -21,7 +21,7 @@ examples:
 rules:
   - Every check counts once, also refused ones and calls made at the same moment.
   - A refusal is status 200 with `allowed` false, not 429.
-  - Each minute starts from zero.
+  - Calls made more than a minute ago do not count.
   - "You choose: clock minutes, 60 seconds from the first call, or the last 60 seconds."
   - Calls made together are in one minute, whichever you choose.
   - The dashboard may be a minute old. Reading is never counted.
@@ -30,4 +30,4 @@ rules:
   - A slow or down cache never stops a check or read.
   - "If the database does not answer, reply 503. Never guess a count."
   - Checks survive a dying machine. Losing some counts is fine.
-  - The design works at 24,000 requests a second and when any one part fails.
+  - The design works at twice the peak, and when any one part fails.

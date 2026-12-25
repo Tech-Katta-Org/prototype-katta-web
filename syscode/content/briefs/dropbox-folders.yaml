@@ -30,6 +30,7 @@ rules:
   - Names are compared exactly as written.
   - A folder never moves into or below itself.
   - A move to the same folder and name changes nothing and succeeds.
+  - If both `into_itself` and `name_taken` apply, the answer is `into_itself`.
   - A delete also removes everything below; `deleted_count` counts all.
   - Lists sort by name, by Unicode character numbers.
   - "`after` is `start`, then the `next` you got."

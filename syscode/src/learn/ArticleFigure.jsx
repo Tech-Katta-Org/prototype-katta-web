@@ -7,6 +7,11 @@ import { inline } from './inline.jsx'
 const MODULES = {
   networking: () => import('@renovate/figs/concepts/networking-essentials.jsx'),
   redis: () => import('@renovate/figs/components/redis.jsx'),
+  caching: () => import('@renovate/figs/concepts/caching.jsx'),
+  sharding: () => import('@renovate/figs/concepts/sharding.jsx'),
+  'numbers-to-know': () => import('@renovate/figs/concepts/numbers-to-know.jsx'),
+  'database-indexing': () => import('@renovate/figs/concepts/database-indexing.jsx'),
+  'scaling-reads': () => import('@renovate/figs/concepts/scaling-reads.jsx'),
 }
 
 // Why: a drawing that throws must leave its caption and the article standing, not an empty box

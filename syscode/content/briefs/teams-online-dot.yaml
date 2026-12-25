@@ -20,8 +20,8 @@ examples:
 
 # Why first when the dot is green, then what `last_seen` promises
 rules:
-  - A person is online if the last report arrived less than 60 seconds ago.
-  - Without a report for 60 seconds, the dot is grey.
+  - A person is online, a green dot, if the last report arrived less than 60 seconds ago.
+  - Otherwise the dot is grey.
   - Several apps of one person count for the same dot.
   - A report shows in the very next answer.
   - A person who never reported is offline, not an error.

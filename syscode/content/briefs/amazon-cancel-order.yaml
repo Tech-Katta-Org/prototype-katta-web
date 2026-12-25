@@ -20,7 +20,7 @@ examples:
 
 # Why: every rule of problem.yaml, once
 rules:
-  - A new order is `placed`.
+  - Every `POST /orders` makes a new `placed` order, even when sent again.
   - An order is started or cancelled, never both.
   - The first one wins and stays.
   - Repeating the winning call gives the same answer.

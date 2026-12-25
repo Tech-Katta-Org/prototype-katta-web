@@ -23,7 +23,6 @@ rules:
   - The newest `sent_at` wins, whatever order the messages arrive in.
   - A `sent_at` not higher than the saved one leaves the saved place unchanged.
   - A saved place shows in the very next answer.
-  - A place counts for 2 minutes from when it came in.
-  - After 2 minutes without a new place, the driver is not found.
+  - A place counts for 2 minutes from when it came in, then the driver is not found.
   - An expired place is replaced by the next message, whatever its `sent_at`.
   - A lost place is fine, because the next one comes soon.

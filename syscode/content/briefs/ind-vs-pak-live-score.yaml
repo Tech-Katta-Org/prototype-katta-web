@@ -15,7 +15,7 @@ examples:
     clock: { updated_at: 0 }
   - request: { method: GET, path: /matches/ind-vs-pak/score }
     response: { status: 200, body: { match_id: ind-vs-pak, score: "IND 187/4 (19.2)", updated_at: 1767225600 } }
-    why: A first score shows as soon as it exists.
+    why: A first score shows at once.
   - given: "The scorer then sets `IND 193/4 (19.3)`."
     setup:
       - request: { method: PUT, path: /matches/ind-vs-pak/score, body: { score: "IND 193/4 (19.3)" } }
@@ -27,8 +27,8 @@ examples:
 
 # Why: every rule of problem.yaml once
 rules:
-  - A score may be at most 5 seconds old, counting every copy before the screen.
-  - A match not found before shows its score as soon as one exists.
+  - The score on a fan's screen is at most 5 seconds old.
+  - Once a match's first score is set, no read answers 404, not even from a kept copy.
   - "`updated_at` is when the score was set, not when it was read."
   - A new score replaces the old one.
   - No score update is ever lost.

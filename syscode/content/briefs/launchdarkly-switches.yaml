@@ -25,7 +25,6 @@ rules:
   - At 0 a switch is on for nobody, at 100 for everybody.
   - Between 0 and 100 a switch is on for about that share of the people.
   - The answer depends only on the switch, the person and the percent.
-  - The same person gets the same answer until the percent changes.
   - Raising the percent never turns anyone off; lowering it never turns anyone on.
   - A change, also a new switch, is active within 10 seconds.
   - Which people are on at a percent between 0 and 100 is your choice.
