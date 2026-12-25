@@ -15,7 +15,7 @@ return <Art h={262} id={`nct${uid}`} label="Nine five-letter cells, each 3.7 km 
 <circle cx={SX} cy={SY} r="5" fill={INK}/><Words x={SX-9} y={SY+4} t="Sofia" a="end" b/><circle cx={SX+10} cy={SY} r="4" fill={RED}/>
 <line x1={SX+15} y1={SY} x2={342} y2={SY} stroke={RED}/><Words x={348} y={SY-3} t="the nearest place," a="start" c={RED}/><Words x={348} y={SY+13} t="but in the next cell" a="start" c={RED}/>
 <Words x={10} y={36} t="5 letters," a="start" b/><Words x={10} y={52} t="in New York:" a="start"/><Words x={10} y={68} t="3.7 km × 4.9 km" a="start"/>
-<Words x={348} y={66} t="blue circle: 3 km" a="start" c={BLUE}/><Words x={348} y={222} t="grey: in the nine cells," a="start"/><Words x={348} y={238} t="but more than 3 km away" a="start"/></Art>}
+<Words x={348} y={66} t="the circle: 3 km" a="start" c={BLUE}/><Words x={348} y={222} t="grey: in the nine cells," a="start"/><Words x={348} y={238} t="but more than 3 km away" a="start"/></Art>}
 
 // why the split is computed: a square is cut into four only where it is, again and again, around the centre
 const squares=(x,y,s,d)=>{const near=Math.max(x-160,0,160-x-s)<1&&Math.max(y-130,0,130-y-s)<1;
