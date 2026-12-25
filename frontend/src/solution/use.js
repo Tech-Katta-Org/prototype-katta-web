@@ -12,7 +12,7 @@ import { isKit } from '../problem/kit.js'
 import { addKept, readKept, takeKept } from '../problem/solution.js'
 import { toDoc } from './layout.js'
 
-// Why left out on purpose: the canvas has no setting for a cache's replicas, and both judges pass every solution without it (test/unit/solution-use.test.mjs)
+// Why left out on purpose: the canvas has no setting for a cache's replicas. A lost replica halves what a cache node can read, so a solution's drawing must pass Submit without it (syscode/test/lld-copied.mjs)
 const UNHELD = Object.freeze({ cache: ['replicas'] })
 
 // Why one way out: the page shows one sentence for any of these, and the test names the problem and the part
