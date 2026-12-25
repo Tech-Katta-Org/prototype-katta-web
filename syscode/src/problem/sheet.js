@@ -15,9 +15,19 @@ export function short(n) {
   return Number(n).toLocaleString('en-US')
 }
 
-const plural = (word) => (word.endsWith('y') ? `${word.slice(0, -1)}ies` : `${word}s`)
-// Why the title's first word: "Open a link" and "Create a link" are told apart by it, and every endpoint has a title
-const verb = (endpoint) => endpoint.title.split(' ')[0].toLowerCase()
+// Why the two exceptions: a data set may be named `person` or `stock_row`, and the line must still read as words
+const plural = (name) => {
+  const word = name.replaceAll('_', ' ')
+  if (word === 'person') return 'people'
+  return word.endsWith('y') ? `${word.slice(0, -1)}ies` : `${word}s`
+}
+// Why the title's first word: "Open a link" and "Create a link" are told apart by it, and every endpoint has a title.
+// Why else the whole title: "Show the average" and "Show the reviews" share that word, and "A product was looked at" starts with none
+function labels(endpoints) {
+  const first = endpoints.map((e) => e.title.split(' ')[0].toLowerCase())
+  const clear = new Set(first).size === first.length && !first.some((word) => word === 'a' || word === 'the')
+  return new Map(endpoints.map((e, i) => [e, clear ? first[i] : e.title[0].toLowerCase() + e.title.slice(1)]))
+}
 const span = (days) => (days % 365 === 0 ? `${days / 365} years` : `${short(days)} days`)
 
 // Why top level only: what comes back is said in a few words; nested fields are in the fold
@@ -27,14 +37,15 @@ export const returned = (endpoint) => endpoint.response.rows.map((row) => row.na
 export function numberLines({ endpoints, traffic, data, skew, targets }) {
   const busiest = [...endpoints].sort((a, b) => parseFloat(b.share) - parseFloat(a.share))
   const entities = data.entities
-  const lines = [`${traffic.peakRps.toLocaleString('en-US')} requests/s at peak: ${busiest.map((e) => `${e.share} ${verb(e)}`).join(', ')}`]
+  const label = labels(endpoints)
+  const lines = [`${traffic.peakRps.toLocaleString('en-US')} requests/s at peak: ${busiest.map((e) => `${e.share} ${label.get(e)}`).join(', ')}`]
   // Why one line: how much there is, how fast it grows and for how long it must fit are one sizing
   const years = data.horizonDays ? `, for ${span(data.horizonDays)}` : ''
   for (const e of entities) lines.push(`${short(e.initialRecords)} ${plural(e.name)} of ${short(e.recordBytes)} B${e.growthPerDay ? `, +${short(e.growthPerDay)} a day` : ''}${years}`)
-  lines.push(`p99: ${busiest.filter((e) => e.p99Ms).map((e) => `${verb(e)} ${short(e.p99Ms)} ms`).join(', ')}`)
+  lines.push(`p99: ${busiest.filter((e) => e.p99Ms).map((e) => `${label.get(e)} ${short(e.p99Ms)} ms`).join(', ')}`)
   if (skew && !skew.even) lines.push(`${skew.topPercent} of ${entities.length === 1 ? plural(entities[0].name) : 'records'} get ${skew.shareText} of traffic`)
-  // Why "anything broken" and not "a machine or zone": the judge breaks other parts too
-  if (targets) lines.push(`Anything broken: at most ${targets.maxErrorPercent} errors, back in ${short(targets.recoverWithinS)} s`)
+  // Why "something" and not "a machine or zone": the judge breaks other parts too
+  if (targets) lines.push(`While something is broken: at most ${targets.maxErrorPercent} errors; back to normal in ${short(targets.recoverWithinS)} s`)
   return lines
 }
 

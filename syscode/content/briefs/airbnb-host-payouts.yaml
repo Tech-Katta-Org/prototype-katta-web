@@ -1,0 +1,35 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design the daily payout of Airbnb hosts: the stays minus the fees.
+  Bookings report earnings and refunds, a night job closes the day, hosts look.
+
+# Why in this order: an entry, the close and the payout, then the case that decides the design: a repeat after the close
+examples:
+  - request: { method: POST, path: /hosts/h-1/entries, body: { entry_key: e-1, day: "2026-12-01", cents: 9000 } }
+    response: { status: 201, body: { entry_key: e-1 } }
+  - given: "A refund of 1500 cents is reported too."
+    setup:
+      - request: { method: POST, path: /hosts/h-1/entries, body: { entry_key: e-2, day: "2026-12-01", cents: -1500 } }
+        response: { status: 201, body: { entry_key: e-2 } }
+    request: { method: POST, path: /days/2026-12-01/close }
+    response: { status: 202, body: { day: "2026-12-01" } }
+  - later_seconds: 60
+    request: { method: GET, path: /hosts/h-1/payouts/2026-12-01 }
+    response: { status: 200, body: { status: ready, cents: 7500 } }
+  - request: { method: POST, path: /hosts/h-1/entries, body: { entry_key: e-1, day: "2026-12-01", cents: 9000 } }
+    response: { status: 201, body: { entry_key: e-1 } }
+    why: "`e-1` is already counted."
+
+# Why: every rule of problem.yaml, once
+rules:
+  - An `entry_key` counts once for one host and day.
+  - A sender repeats an entry with the same day.
+  - A counted entry sent again answers `201`, also after the close.
+  - After the close, no entry joins that day.
+  - 'One payout per host and day: the sum of its entries.'
+  - It is ready at most 60 seconds after the close; until then `404`.
+  - Once shown, it never changes.
+  - Closing a day again answers `202` and changes nothing.
+  - Nothing answered is lost, even if a machine or zone is.

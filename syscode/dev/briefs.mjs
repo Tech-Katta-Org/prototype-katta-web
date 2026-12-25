@@ -8,7 +8,7 @@ export const BRIEFS = fileURLToPath(new URL('../content/briefs', import.meta.url
 // Why four: the page shows one small story, not a test suite (S24)
 const MOST_EXAMPLES = 4
 // Why closed lists: a mistyped key would silently drop a sentence or a time step
-const KEYS = { sheet: ['brief', 'examples', 'rules'], example: ['given', 'setup', 'later_days', 'request', 'response', 'why'] }
+const KEYS = { sheet: ['brief', 'examples', 'rules'], example: ['given', 'setup', 'later_days', 'later_seconds', 'request', 'response', 'why'] }
 
 const said = (text) => typeof text === 'string' && text.trim() !== ''
 const onlyKeys = (what, object, keys, bad) => {
@@ -76,8 +76,9 @@ function checkStep(spec, step, at, shapeProblems, bad) {
         if (!shape.optional) bad(`${at}: the request's ${where} lacks "${name}"`)
         continue
       }
-      // path and query values are text; a number there would need its own reading, and no problem has one yet
-      const wrong = shapeProblems(shape, values[name], name)[0]?.message ?? limitProblem(shape, values[name])
+      // Why read as a number: path and query values arrive as text, and a number such as a called number is declared an integer
+      const value = where !== 'body' && shape.type === 'integer' && /^-?\d+$/.test(values[name]) ? Number(values[name]) : values[name]
+      const wrong = shapeProblems(shape, value, name)[0]?.message ?? limitProblem(shape, value)
       if (wrong) bad(`${at}: the request's ${name} ${wrong}`)
     }
   }

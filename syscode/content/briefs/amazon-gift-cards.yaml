@@ -1,0 +1,31 @@
+# Why this file: the page's short words for this problem (S24). Fields, errors and numbers come from the API's problem.yaml and are never typed here.
+# The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
+
+brief: >-
+  Design Amazon gift cards. The shop sells a card and pays orders with it; the family sees what is left.
+  Several people may spend one card at once.
+
+# Why in this order: sell and spend, then the two cases that decide the design: not enough money and a repeated order
+examples:
+  - request: { method: POST, path: /cards, body: { cents: 5000 } }
+    response: { status: 201, body: { card_code: GC-7Kq2, cents: 5000 } }
+  - request: { method: POST, path: /cards/GC-7Kq2/spend, body: { order_id: o-1, cents: 1200 } }
+    response: { status: 201, body: { left: 3800 } }
+  - request: { method: POST, path: /cards/GC-7Kq2/spend, body: { order_id: o-2, cents: 4000 } }
+    response: { status: 409, body: { error: not_enough } }
+    why: "Only 3800 are left, so nothing is taken."
+  - request: { method: POST, path: /cards/GC-7Kq2/spend, body: { order_id: o-1, cents: 1200 } }
+    response: { status: 201, body: { left: 3800 } }
+    why: "`o-1` has already paid."
+
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+rules:
+  - Every sale makes a new card with its own code.
+  - Nobody can work out a code from other codes.
+  - A card never goes below zero.
+  - The money left is the start minus all spending.
+  - 'An order spends once on a card: a repeat takes nothing and answers `201` with the first `left`.'
+  - That holds also when the card is empty or the repeat names another amount.
+  - A refused spending is not remembered; the order may retry.
+  - A look shows every spending already answered.
+  - Nothing answered is lost, even if a machine or zone is.
