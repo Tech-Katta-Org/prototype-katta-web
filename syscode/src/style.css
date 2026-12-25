@@ -216,6 +216,11 @@ h1 {
   .top .streak {
     display: none;
   }
+
+  /* why: with the Contest tab the line is too long; the logo goes to the same page as the Problems tab */
+  .top.many .brand {
+    display: none;
+  }
 }
 
 /* why: the same box as sort and filter, holding links shaped like the user menu's */

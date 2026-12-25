@@ -18,6 +18,8 @@ test('the build has the hosted layout and a small first view', async (t) => {
   t.after(() => rmSync(dist, { recursive: true, force: true }))
   // Why removed: this is the build as it ships today, without an API
   delete process.env.VITE_API_URL
+  // and without contests, which stay hidden until the owner's go
+  delete process.env.VITE_CONTESTS
   const out = await buildSite(dist)
 
   // Why: deep links are answered from the root copy, and headers only work from the root
@@ -51,7 +53,10 @@ test('the build has the hosted layout and a small first view', async (t) => {
   assert.ok(!shipped.includes('"catches":'))
 
   // Why: without VITE_API_URL nothing may know an API or Google
-  for (const address of ['accounts.google.com', '/v1/auth', '/v1/me', 'renovate-api']) assert.ok(!shipped.includes(address), address)
+  for (const address of ['accounts.google.com', '/v1/auth', '/v1/me', 'renovate-api', '/v1/contests']) assert.ok(!shipped.includes(address), address)
+  // Why the address and the chunks too: without the flag there is no tab ('/contest' is its link) and no contest code to open
+  assert.ok(!shipped.includes('/contest'))
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(out, '.vite', 'manifest.json'), 'utf8'))).filter((key) => key.startsWith('src/contest/')), [])
 
   // Why the walk: the first view is the entry and everything it imports statically; later chunks do not count
   const manifest = JSON.parse(readFileSync(join(out, '.vite', 'manifest.json'), 'utf8'))
