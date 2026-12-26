@@ -1,4 +1,3 @@
-import { tileOf } from './rows.js'
 import { hms } from './words.js'
 
 // Why the place as a number and a word, and heights by the API's rank: colour and height alone tell some readers nothing, and ties stand equal
@@ -7,7 +6,7 @@ export const Podium = ({ steps }) => (
     {steps.map((row) => (
       <li key={row.name} className={`step${Math.min(row.rank, 3)}`}>
         {/* Why hidden: the name beside it says the same */}
-        <span className={`ptile t${tileOf(row.name)}`} aria-hidden="true">
+        <span className="ptile" aria-hidden="true">
           {[...row.name][0].toUpperCase()}
         </span>
         <b className="pname">{row.name}</b>

@@ -8,4 +8,5 @@ function watch(changed) {
 }
 
 // Why the attribute: it is what the tokens of theme.css follow, so picture and card always match
-export const useLook = () => useSyncExternalStore(watch, () => document.documentElement.dataset.look)
+// Why a third argument: React needs one to render without a document, as the tests do
+export const useLook = () => useSyncExternalStore(watch, () => document.documentElement.dataset.look, () => 'light')

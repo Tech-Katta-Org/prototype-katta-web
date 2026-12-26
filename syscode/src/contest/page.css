@@ -5,8 +5,8 @@
 .chead p { margin: 4px 0 }
 .chback { grid-column: 1; grid-row: 1 }
 .chtext { grid-column: 1; grid-row: 2 }
-/* why positioned: the picture fills the head's height and never makes it taller */
-.chart { grid-column: 2; grid-row: 1 / span 2; position: relative; min-height: 160px; overflow: hidden; border-radius: 12px }
+/* why positioned: the picture fills the head's height and never makes it taller. Framed like the cards, as the picture's ground is the panel */
+.chart { grid-column: 2; grid-row: 1 / span 2; position: relative; min-height: 160px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px }
 .chart .art { position: absolute; inset: 0 }
 .chact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; margin-top: 8px }
 .chead .ccount { margin: 0 }
@@ -47,7 +47,8 @@
 @media (max-width: 640px) {
   .chead { display: flex; flex-direction: column }
   .chead h1 { font-size: 28px }
-  .chart { min-height: 72px; height: 72px; flex: none; margin: 4px 0 8px }
+  /* why the picture's own shape: the whole picture is shown, and on a lower strip the parts would be specks */
+  .chart { min-height: 0; aspect-ratio: 532 / 280; flex: none; margin: 4px 0 8px }
 }
 /* why between 641 and 900 px: a 360 px picture leaves the title too little */
 @media (min-width: 641px) and (max-width: 900px) {

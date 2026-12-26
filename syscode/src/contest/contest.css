@@ -30,9 +30,12 @@
 .cshort tr.mine, .ctable tr.mine { background: var(--chip) }
 .cshort tr.mine > *, .ctable tr.mine > * { font-weight: 700 }
 .cshort tr.mine > :first-child, .ctable tr.mine > :first-child { box-shadow: inset 3px 0 var(--ink) }
-/* why colour only beside the number: gold, silver and bronze of the site's own part colours, on the rank's cell */
+/* why contain: the picture is never cropped, so no part is cut at any card shape; what it leaves free is the same panel colour */
+.art { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--panel) }
+
+/* why colour only beside the number: gold and bronze of the site's own part colours and a plain grey for silver, on the rank's cell */
 .r1, .r2, .r3 { --medal: var(--k-message) }
-.r2 { --medal: var(--k-operations) }
+.r2 { --medal: var(--muted) }
 .r3 { --medal: var(--k-fast) }
 /* why this specific: the medal stays on the own row too */
-.cshort td:is(.r1, .r2, .r3), .ctable tbody tr > td:is(.r1, .r2, .r3), .pblock { background: color-mix(in srgb, var(--medal) 30%, var(--panel)) }
+.cshort td:is(.r1, .r2, .r3), .ctable tbody tr > td:is(.r1, .r2, .r3) { background: color-mix(in srgb, var(--medal) 30%, var(--panel)) }

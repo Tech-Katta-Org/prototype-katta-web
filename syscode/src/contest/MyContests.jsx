@@ -36,7 +36,7 @@ function Rows({ contests, runs }) {
         return (
           <li key={c.id}>
             <span className="thumb">
-              <ContestArt id={c.id} still />
+              <ContestArt id={c.id} lazy />
             </span>
             <span className="mtext">
               <Link className="link" to={`/contest/${c.id}`}>

@@ -22,10 +22,6 @@ export function podiumOf(rows) {
   return { steps: [second, first, third].filter(Boolean), rest: ranked.slice(3, 8) }
 }
 
-// Why from the name: a tile must have the same colour on every visit, and there are no avatars
-export const TILES = 6
-export const tileOf = (name) => [...name].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 0) % TILES
-
 // Why one segment per half: the drawer shows at a glance what is left. `own` is null when this run's state is not known
 export const segments = (problems, run) => problems.flatMap((p) => ['hld', 'lld'].map((half) => ({ key: `${p.slug}.${half}`, filled: p.own[run]?.[half].state === 'solved' })))
 

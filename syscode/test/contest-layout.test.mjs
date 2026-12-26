@@ -4,15 +4,14 @@ import './jsx.mjs'
 import './alias.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 globalThis.location ??= new URL('https://prototype.katta.cc/p/syscode/')
 
-const { artOf, HUES } = await import('../src/contest/art.js')
 const { ContestArt } = await import('../src/contest/ContestArt.jsx')
-const { featured, myRun, pinnedRows, podiumOf, segments, tileOf, TILES, topRows } = await import('../src/contest/rows.js')
+const { featured, myRun, pinnedRows, podiumOf, segments, topRows } = await import('../src/contest/rows.js')
 const { Podium } = await import('../src/contest/Podium.jsx')
 const { ProblemsCard } = await import('../src/contest/ProblemsCard.jsx')
 const { gone, Ring } = await import('../src/contest/Ring.jsx')
@@ -24,25 +23,29 @@ const { parseRoute } = await import('../src/router.js')
 const row = (name, rank) => ({ name, rank, points: rank ? 100 : 0, seconds: rank ? 60 : null, halves: [] })
 const html = (component, props) => renderToStaticMarkup(createElement(component, props))
 
-// Intent: a contest looks the same on every visit, and two contests do not look alike
-test('the picture is made from the id alone', () => {
-  assert.deepEqual(artOf('weekly-1'), artOf('weekly-1'))
-  assert.notDeepEqual(artOf('weekly-1'), artOf('weekly-2'))
-  const hues = new Set(Array.from({ length: 40 }, (_, i) => artOf(`weekly-${i}`).hue))
-  assert.equal(hues.size, HUES)
+const srcOf = (id) => html(ContestArt, { id }).match(/src="([^"]*)"/)[1]
+
+// Intent: a contest looks the same on every visit, and contests in a row do not look alike
+test('the picture is picked by the id', () => {
+  assert.equal(srcOf('weekly-1'), srcOf('weekly-1'))
+  assert.equal(new Set(['weekly-1', 'weekly-2', 'weekly-3', 'weekly-4'].map(srcOf)).size, 4)
+  assert.equal(srcOf('weekly-9'), srcOf('weekly-13'))
+  assert.equal(srcOf('cup'), srcOf('cup'))
 })
 
-// Why: the picture is decoration, so it is hidden from readers, stays light, and no two parts stand on one place
-test('the picture is small, hidden and without overlap', () => {
-  for (let i = 0; i < 30; i++) {
-    const id = `weekly-${i}`
-    const { nodes } = artOf(id)
-    assert.equal(new Set(nodes.map((n) => `${n.x}.${n.y}`)).size, nodes.length, id)
-    const markup = html(ContestArt, { id })
-    assert.match(markup, /aria-hidden="true"/)
-    assert.ok([...markup.matchAll(/<(path|ellipse|circle)/g)].length <= 60, id)
-  }
-  assert.ok(!html(ContestArt, { id: 'weekly-1', still: true }).includes('apacket'))
+// Why: the picture is decoration, so readers skip it and it cannot be dragged away; thumbnails load only when near
+test('the picture is hidden from screen readers', () => {
+  const markup = html(ContestArt, { id: 'weekly-1' })
+  assert.match(markup, /<img[^>]* alt=""/)
+  assert.match(markup, /draggable="false"/)
+  assert.ok(!markup.includes('loading='))
+  assert.match(html(ContestArt, { id: 'weekly-1', lazy: true }), /loading="lazy"/)
+})
+
+// Why: both looks of all four must be there, and a list page shows several, so each stays light
+test('every picture exists and is small', () => {
+  for (let n = 1; n <= 4; n++)
+    for (const look of ['light', 'dark']) assert.ok(statSync(new URL(`../src/contest/art/${n}-${look}.webp`, import.meta.url)).size <= 30 * 1024, `${n}-${look}`)
 })
 
 // Intent: the winner stands in the middle, only the places that exist are shown, and readers without points have none
@@ -62,7 +65,6 @@ test('ties stand on the same rank', () => {
   assert.equal([...markup.matchAll(/class="step1"/g)].length, 2)
   assert.equal([...markup.matchAll(/class="step2"/g)].length, 0)
   assert.equal([...markup.matchAll(/class="step3"/g)].length, 1)
-  assert.ok(tileOf('quiet_otter') < TILES && tileOf('quiet_otter') === tileOf('quiet_otter'))
 })
 
 // Intent: the own row is always in sight and never twice
