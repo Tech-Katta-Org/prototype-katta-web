@@ -36,6 +36,7 @@ const MODULES = {
   'temporal': () => import('@renovate/figs/components/temporal.jsx'),
   'flink': () => import('@renovate/figs/components/flink.jsx'),
   'zookeeper': () => import('@renovate/figs/components/zookeeper.jsx'),
+  'aws-messaging': () => import('@renovate/figs/aws/aws-messaging.jsx'),
 }
 
 // Why: a drawing that throws must leave its caption and the article standing, not an empty box

@@ -8,7 +8,8 @@ import path from "node:path";
 
 export function figManifest(dir) {
   const map = {};
-  for (const tab of fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+  // aws/ holds drawings of syscode's AWS track only: no article of this site uses them, so this site neither lists nor loads them
+  for (const tab of fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "aws").map((d) => d.name).sort()) {
     for (const file of fs.readdirSync(path.join(dir, tab)).filter((f) => f.endsWith(".jsx")).sort()) {
       const mod = `${tab}/${file.slice(0, -4)}`;
       const reg = fs.readFileSync(path.join(dir, tab, file), "utf8").match(/export const FIGS=\{([\s\S]*?)\n\};/);

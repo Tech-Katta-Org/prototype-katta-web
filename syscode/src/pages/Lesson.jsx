@@ -73,7 +73,7 @@ export function Lesson({ slug, isDone, onDone }) {
     return save({ done: new Date().toISOString() })
   }
   const used = [{ slug: lesson.practise.slug, title: practice.data?.title ?? 'Open the problem', difficulty: practice.data?.difficulty }]
-  const onward = next ? lessonPath(next.slug) : trackPath()
+  const onward = next ? lessonPath(TRACK, next.slug) : trackPath(TRACK)
   // Why it stays after a failed save: the message about it is on this page
   const finishAndGo = async () => {
     if (finished || (await finish())) navigate(href(onward))
@@ -84,7 +84,7 @@ export function Lesson({ slug, isDone, onDone }) {
       <div className="lcol">
         <header className="lsheet">
           <p className="crumb">
-            <Link className="link" to={trackPath()}>
+            <Link className="link" to={trackPath(TRACK)}>
               <Icon name="left" />
               {trackOf(TRACK).title}
             </Link>
@@ -94,7 +94,7 @@ export function Lesson({ slug, isDone, onDone }) {
           <h1>{lesson.title}</h1>
           <p className="ldek">{chapter.lessons[place.lesson - 1].idea}</p>
           {finished && <p className="done">Done</p>}
-          <Draft />
+          <Draft track={TRACK} />
           {unsaved && (
             <p className="warn" role="status">
               {unsaved}
@@ -167,12 +167,12 @@ export function Lesson({ slug, isDone, onDone }) {
           <Icon name="right" />
         </button>
         <nav className="lmove" aria-label="Previous and next lesson">
-          {previous && <Neighbour name="Previous" item={numbered(previous)} />}
-          {next && <Neighbour name="Next" item={numbered(next)} />}
+          {previous && <Neighbour track={TRACK} name="Previous" item={numbered(previous)} />}
+          {next && <Neighbour track={TRACK} name="Next" item={numbered(next)} />}
         </nav>
       </div>
       <LessonAside parts={PARTS} problems={used} />
-      <LessonBar slug={slug} group={{ title: chapter.title, items: chapter.lessons.map(numbered) }} previous={previous} next={next} finished={finished} isDone={isDone} onDone={finish} />
+      <LessonBar track={TRACK} video slug={slug} group={{ title: chapter.title, items: chapter.lessons.map(numbered) }} previous={previous} next={next} finished={finished} isDone={isDone} onDone={finish} />
     </article>
   )
 }

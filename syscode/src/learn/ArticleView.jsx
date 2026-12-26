@@ -10,13 +10,15 @@ import { inline } from './inline.jsx'
 import { LessonAside, OnThisPage, UsedIn } from './LessonAside.jsx'
 import { LessonBar, Neighbour } from './LessonBar.jsx'
 import { Draft, trackPath } from './paths.jsx'
-import { TRACK } from './system-design/track.js'
 import { trackOf } from './tracks.js'
+import { videoUrl } from './videos.js'
 
-export function ArticleView({ article, example, finished, unsaved, isDone, onDone, onFinish }) {
+export function ArticleView({ track, article, example, finished, unsaved, isDone, onDone, onFinish }) {
   const { slug } = article
-  const { no, group } = articleOf(slug)
-  const { previous, next } = neighbours(slug)
+  const { no, group } = articleOf(track, slug)
+  const { previous, next } = neighbours(track, slug)
+  // Why not on every track: a box that only says "on its way" must not stand where no video is planned
+  const video = Boolean(trackOf(track).videoPlace || videoUrl(slug))
   // Why kept: the list beside the text listens to scrolling, and a new array each render would restart it
   const parts = useMemo(() => article.headings.map(({ id, x }) => [id, inline(x)]), [article])
   const problems = useMemo(() => article.usedIn.map((used) => PROBLEMS.find((problem) => problem.slug === used)), [article])
@@ -26,9 +28,9 @@ export function ArticleView({ article, example, finished, unsaved, isDone, onDon
       <div className="lcol">
         <header className="lsheet">
           <p className="crumb">
-            <Link className="link" to={trackPath()}>
+            <Link className="link" to={trackPath(track)}>
               <Icon name="left" />
-              {trackOf(TRACK).title}
+              {trackOf(track).title}
             </Link>
             {` / ${group.title}`}
           </p>
@@ -37,14 +39,14 @@ export function ArticleView({ article, example, finished, unsaved, isDone, onDon
           <p className="ldek">{inline(article.dek)}</p>
           <p className="ameta">{`${article.minutes} min read · Updated ${article.date}`}</p>
           {finished && <p className="done">Done</p>}
-          <Draft />
+          <Draft track={track} />
           {unsaved && (
             <p className="warn" role="status">
               {unsaved}
             </p>
           )}
         </header>
-        <ArticleVideo slug={slug} title={article.title} no={no} />
+        {video && <ArticleVideo slug={slug} title={article.title} no={no} />}
         <div className="lsheet lbody">
           {/* only where the list beside the text has no room */}
           {parts.length > 0 && (
@@ -78,12 +80,12 @@ export function ArticleView({ article, example, finished, unsaved, isDone, onDon
           <Icon name="right" />
         </button>
         <nav className="lmove" aria-label="Previous and next article">
-          {previous && <Neighbour name="Previous" item={previous} />}
-          {next && <Neighbour name="Next" item={next} />}
+          {previous && <Neighbour track={track} name="Previous" item={previous} />}
+          {next && <Neighbour track={track} name="Next" item={next} />}
         </nav>
       </div>
       <LessonAside parts={parts} problems={problems} />
-      <LessonBar slug={slug} group={group} previous={previous} next={next} finished={finished} isDone={isDone} onDone={onDone} />
+      <LessonBar track={track} video={video} slug={slug} group={group} previous={previous} next={next} finished={finished} isDone={isDone} onDone={onDone} />
     </article>
   )
 }
