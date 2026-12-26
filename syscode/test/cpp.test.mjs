@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { fakeApi } from './fake-api.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
-const { chooseLanguage, chosenLanguage } = await import('../src/backend/languages.js')
+const { chooseLanguage, chosenLanguage, copiedIn } = await import('../src/backend/languages.js')
 const { createGaps } = await import('../src/backend/gaps.js')
 const { createHttp } = await import('../src/backend/http.js')
 const { createLldCompile } = await import('../src/backend/lld-compile.js')
@@ -161,4 +161,15 @@ test('the C++ solution fits the copied drawing, and its texts name its files', a
     assert.ok(!Object.keys(wanted.files).some((path) => path.endsWith('.py')), one)
     assert.doesNotMatch(JSON.stringify([shown.summary, shown.how, shown.why, shown.tradeoffs]), /`[\w-]+\.py`/, one)
   }
+})
+
+// Why: the owner copied in Python, chose C++, and read "Copied into your code" above an empty C++ file; its Undo would have written Python there
+test('a copy counts for its own language only', () => {
+  const undo = () => {}
+  const copies = { python: { note: 'Copied into your code.', undo } }
+  assert.equal(copiedIn(copies, 'python').undo, undo)
+  assert.deepEqual(copiedIn(copies, 'cpp'), { note: 'Copied into your Python code only. Copy again for C++.' })
+  // after its Undo nothing of it is left to name
+  assert.equal(copiedIn({ python: { note: 'Yours is back.' } }, 'cpp'), null)
+  assert.equal(copiedIn({}, 'python'), null)
 })
