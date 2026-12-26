@@ -19,7 +19,8 @@ export const TRACKS = [
   },
   {
     slug: 'aws',
-    open: false,
+    // open to everybody with its first 13 articles; the others appear as they land (owner, 2026-12-26)
+    open: true,
     title: 'Learn AWS',
     about: 'It will explain the main AWS services and when each one is the right choice.',
     drawing: drawing([part('a', 'cache', -1.6, 0.6), part('b', 'cache', 1.4, -0.6)]),

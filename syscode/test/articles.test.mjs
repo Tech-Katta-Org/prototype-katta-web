@@ -115,8 +115,20 @@ test('an article is found only under its own track', () => {
   }
 })
 
-// Why: AWS is not open yet, so only whoever holds the draft address may see it, and every link there must keep the switch
-test('a closed track is hidden without ?draft=1 and keeps the switch in its links', () => {
+// Why: AWS is open to everybody (owner, 2026-12-26), so a reader without the draft address must get the articles, with no preview line and no switch in any link
+test('the open AWS track shows its articles to everybody', () => {
+  const track = html(Track, { track: 'aws', isDone: () => false, isStarted: () => false })
+  assert.match(track, /13 articles</)
+  for (const markup of [track, page(PAGES.find((made) => made.slug === 'aws-messaging'))]) {
+    assert.match(markup, /href="[^"]*\/learn\/aws/)
+    assert.doesNotMatch(markup, /draft=1|Preview\. This page is not open|Coming soon/)
+  }
+})
+
+// Why closed by hand: the next track is written behind the same gate, so only whoever holds the draft address may see it, and every link there must keep the switch
+test('a closed track is hidden without ?draft=1 and keeps the switch in its links', (t) => {
+  t.after(() => (trackOf('aws').open = true))
+  trackOf('aws').open = false
   assert.equal(showsLessons(trackOf('aws'), false), false)
   for (const lesson of [undefined, 'aws-messaging']) assert.match(html(Learn, { slug: 'aws', lesson, draft: false }), /Coming soon/)
   const track = html(Track, { track: 'aws', isDone: () => false, isStarted: () => false })
