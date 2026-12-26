@@ -19,6 +19,8 @@ const COUNTED = Object.freeze({
   points_per_second: 'points written', vectors_written_per_second: 'vectors written',
   sign_ups_per_second: 'sign-ups', sign_ins_per_second: 'sign-ins', user_reads_per_second: 'user reads', metric_calls_per_second: 'metric requests', log_calls_per_second: 'log requests',
   loads_per_second: 'batch loads', records_per_second: 'records',
+  // bytes, not calls: large answers fill the network before the processor
+  network_gbps: 'Gbit of network traffic', throughput_mb_s: 'MB of traffic',
 })
 
 const phrase = (rate) => `about ${rate.value.toLocaleString('en-US')} ${COUNTED[rate.name] || rate.name.replace(/_per_second$/, '').replace(/_/g, ' ')} a second${rate.estimate ? ' (estimate)' : ''}`
