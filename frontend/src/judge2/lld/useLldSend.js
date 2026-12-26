@@ -64,7 +64,7 @@ export const useLldSend = ({ endpoints, call, inputNow, latest }) => {
     } catch (err) {
       // the worker was ended (Stop, the time limit) or never loaded: whatever data it held is gone
       kept.current = null
-      add({ reply: null, failed: NO_REPLY[err.kind] || NO_REPLY.error })
+      add({ reply: null, failed: NO_REPLY[err.kind] || (err.kind === 'compiler' && err.message) || NO_REPLY.error })
     } finally {
       running.current = false
       if (alive.current) setBusy(false)

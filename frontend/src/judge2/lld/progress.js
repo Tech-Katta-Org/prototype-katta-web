@@ -91,7 +91,7 @@ const prepared = new WeakMap()
 
 // Submit in the browser: every test, the hidden ones and the model included, redacted by the API's own rule, so a hidden test gives its title only.
 // data: the problem's public data; hidden: { hidden: rows, model: model.py's text }, loaded by the page only when Submit is pressed
-export async function submitBrowser({ data, hidden, canvas, files, runtime, onStep }) {
+export async function submitBrowser({ data, hidden, canvas, files, runtime, onStep, cpp }) {
   let suite = prepared.get(hidden)
   if (!suite) {
     suite = suites.prepareSuite({ problem: data.problem, lld: data.lld, visible: data.visible, hidden: hidden.hidden, model: hidden.model })
@@ -100,6 +100,6 @@ export async function submitBrowser({ data, hidden, canvas, files, runtime, onSt
     suite = { ...suite, problem: data.problem }
     prepared.set(hidden, suite)
   }
-  const result = await listening(suite, false, runtime, onStep, () => runner.judgeDesign({ canvas, files, suite, runtime, latency: latencies.loadLatencyTable(), include: 'all' }))
+  const result = await listening(suite, false, runtime, onStep, () => runner.judgeDesign({ canvas, files, ...(cpp && { language: 'cpp', programs: cpp.programs }), suite, runtime, latency: latencies.loadLatencyTable(), include: 'all' }))
   return redact.redactResult(result)
 }

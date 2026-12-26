@@ -25,10 +25,10 @@ export function codeShape(doc, endpoints) {
 }
 
 // The shown code under the paths the copied drawing gives its parts. Why from an empty workspace: the names then follow the drawing, not what the reader had
-export function solutionFiles(drawing, shown, data, endpoints) {
+export function solutionFiles(drawing, shown, data, endpoints, language) {
   const doc = copyOf(drawing)
   const outside = data.lld.outside_service?.file
-  const made = ensureFiles(emptyFiles(), doc, catalog.blockOf, toDesign(doc, catalog, { endpoints }), data.problem, drawingNotes, outside)
+  const made = ensureFiles(emptyFiles(language), doc, catalog.blockOf, toDesign(doc, catalog, { endpoints }), data.problem, drawingNotes, outside)
   const left = new Map(shown.map((file) => [file.name, file.code]))
   const files = {}
   const stems = []
@@ -40,7 +40,7 @@ export function solutionFiles(drawing, shown, data, endpoints) {
     left.delete(part.name)
   }
   // the rest are helpers, which live under "Your files"
-  for (const [name, code] of left) files[ownPath(ownStem(name))] = code
+  for (const [name, code] of left) files[ownPath(ownStem(name), language)] = code
   return { files, stems }
 }
 
@@ -62,15 +62,21 @@ export function changeFor(current, { files, stems }) {
 const replacesWork = (current, { files, gone }) =>
   [...gone, ...Object.keys(files).filter((path) => Object.hasOwn(current.files, path) && current.files[path] !== files[path])].some((path) => !untouched(current.files[path]))
 
+// Why never without a document: an empty C++ workspace must still say that it is C++
+const stored = async (backend, slug, language) => {
+  const found = await backend.getFiles(slug, language)
+  return found.doc || language !== 'cpp' ? found : { ...found, doc: emptyFiles(language) }
+}
+
 // The code screen's own store while it is there, else one of the same kind over the backend. Why the same: saving and its conflicts then behave as they do there
-export async function openFiles(backend, slug, held) {
+export async function openFiles(backend, slug, held, language) {
   return (
     held() ??
     createFiles({
-      workspace: await backend.getFiles(slug),
+      workspace: await stored(backend, slug, language),
       save: (doc, version) => backend.saveFiles(slug, doc, version),
       keep: backend.keepUnsavedFiles && ((doc, version) => backend.keepUnsavedFiles(slug, doc, version)),
-      discard: () => backend.dropUnsavedFiles?.(slug),
+      discard: () => backend.dropUnsavedFiles?.(slug, language),
     })
   )
 }
@@ -130,19 +136,20 @@ export async function copyCode({ store, editor, drawing, wanted, endpoints, held
 
 // One press of "Copy LLD Solution", to its end. Answers { ask } for the question, else copyCode's answer with `undo` and the copied drawing's `hash`.
 // Why `left` after every await: the page of the next problem has its own store, drawing and mode, which a late answer must not touch (it answers null)
-export async function pressCopy({ backend, slug, loadData, editor, drawing, endpoints, callers, held, yes, left }) {
-  const [data, code] = await Promise.all([loadData(slug), backend.getSolutionCode(slug)])
+export async function pressCopy({ backend, slug, loadData, editor, drawing, endpoints, callers, held, language, yes, left }) {
+  // Why cpp.js too: the names of a C++ design's files come from its starting files
+  const [data, code] = await Promise.all([loadData(slug), backend.getSolutionCode(slug, language), language === 'cpp' && import('./cpp.js')])
   if (left()) return null
-  const wanted = solutionFiles(drawing, code.files, data, endpoints)
+  const wanted = solutionFiles(drawing, code.files, data, endpoints, language)
   const own = held()
-  const store = await openFiles(backend, slug, () => own)
+  const store = await openFiles(backend, slug, () => own, language)
   if (left()) return null
   const risk = atRisk({ store, editor, drawing, wanted, endpoints, callers })
   if (!yes && (risk.drawing || risk.code)) return { ask: question(risk) }
   const result = await copyCode({ store, editor, drawing, wanted, endpoints, held: Boolean(own), left })
   if (!result || result.refused) return result
   const undo = async () => {
-    const files = await openFiles(backend, slug, held)
+    const files = await openFiles(backend, slug, held, language)
     return left() ? null : result.back(files)
   }
   return { failed: result.failed, undo, hash: drawingHash(toDesign(copyOf(drawing), catalog, { endpoints })) }

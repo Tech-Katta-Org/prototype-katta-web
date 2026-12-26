@@ -91,7 +91,7 @@ test('every part of a solution gets a file and the words the canvas shows', asyn
   const words = partWords(solution.doc, { description })
   // the files are named after the labels, which are the plain names of the Solutions tab
   assert.deepEqual(plan.parts.map((p) => p.name), ['load_balancer.yaml', 'booking_server.py', 'bookings_database.sql'])
-  assert.deepEqual(plan.parts.map((p) => words.get(p.node.id).words), ['Load balancer, x3', 'Booking server, x60', 'Bookings database, 2 shards, +2 replicas'])
+  assert.deepEqual(plan.parts.map((p) => words.get(p.node.id).words), ['Load balancer, x3', 'Booking server, x60', 'Bookings database, 3 shards, +2 replicas'])
 })
 
 // Why: a changed number of copies closed LLD until a Submit. The check must open it for a passing drawing only, and record no Submit

@@ -4,7 +4,7 @@
 // `lld/n5/links_db.sql` (models/Workspace.js LLD_PATH_REGEX). The folder says which part it belongs to, the name is what the reader calls it, so renaming
 // a part changes neither. A removed part's file stays where it is, and its id is not given to another part (doc.js keepIds).
 
-const PART_FILE = /^lld\/([a-z0-9]{1,14})\/([a-z][a-z0-9_]{0,40})\.(py|yaml|sql|cql)$/
+const PART_FILE = /^lld\/([a-z0-9]{1,14})\/([a-z][a-z0-9_]{0,40})\.(py|cpp|h|yaml|sql|cql)$/
 
 // Where the reader's own files live: helper modules that belong to no part. It fits the path rule above, so the server saves them like any other
 export const OWN_DIR = 'lld/own/'
@@ -33,11 +33,14 @@ export const parsePath = (path) => {
   return m ? { key: m[1], stem: m[2], ext: m[3], name: `${m[2]}.${m[3]}` } : null
 }
 
-// Whether a path is one of the reader's own files. Why only .py: these are modules a part's code imports
-export const isOwnFile = (path) => path.startsWith(OWN_DIR) && parsePath(path)?.ext === 'py'
+// What a reader's own file is in each language: a module that a part's code imports, or a header that it includes
+const OWN_EXT = Object.freeze({ python: 'py', cpp: 'h' })
 
-// The stored path of the reader's own file of that module name
-export const ownPath = (stem) => `${OWN_DIR}${stem}.py`
+// Whether a path is one of the reader's own files
+export const isOwnFile = (path) => path.startsWith(OWN_DIR) && Object.values(OWN_EXT).includes(parsePath(path)?.ext)
+
+// The stored path of the reader's own file of that name
+export const ownPath = (stem, language = 'python') => `${OWN_DIR}${stem}.${OWN_EXT[language]}`
 
 // The name a reader sees for a stored path: `links_db.sql` for a part's file, the path itself for an old file
 export const displayName = (path) => parsePath(path)?.name ?? path

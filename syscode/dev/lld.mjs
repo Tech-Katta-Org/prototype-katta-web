@@ -25,6 +25,15 @@ export function lldHidden(apiDir, slug) {
   }
 }
 
+// The folder of the solution's design in C++, or null. Why this design: a problem is offered in C++ once the very solution we show has passed in it
+export function cppSolution(apiDir, slug) {
+  const YAML = createRequire(join(apiDir, 'backend/package.json'))('yaml')
+  const at = join(apiDir, 'content/problems2', slug, 'lld')
+  if (!existsSync(join(at, 'solution.yaml'))) return null
+  const { design } = YAML.parse(readFileSync(join(at, 'solution.yaml'), 'utf8'))
+  return existsSync(join(at, 'languages/cpp/correct', design)) ? `correct/${design}@cpp` : null
+}
+
 // Why all or nothing: a listed problem without its data could not be run, so it must stop the build
 export async function buildLld({ apiDir, slugs, out = LLD, index = `${out}.js`, pyodide = PYODIDE, hidden = `${out}-hidden` }) {
   const { bundleLldEngine, copyPyodide, lldProblemsData } = await renovateBundle()
@@ -36,7 +45,7 @@ export async function buildLld({ apiDir, slugs, out = LLD, index = `${out}.js`, 
   await bundleLldEngine(apiDir)
   mkdirSync(out, { recursive: true })
   // Why one file per problem: a reader downloads only the problem they opened
-  for (const slug of slugs) put(join(out, `${slug}.js`), `export default ${JSON.stringify(data[slug])}\n`)
+  for (const slug of slugs) put(join(out, `${slug}.js`), `export default ${JSON.stringify({ ...data[slug], ...(cppSolution(apiDir, slug) && { cpp: true }) })}\n`)
   // a removed problem must not linger
   const wanted = new Set(slugs.map((slug) => `${slug}.js`))
   for (const file of readdirSync(out)) if (file.endsWith('.js') && !wanted.has(file)) rmSync(join(out, file))

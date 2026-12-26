@@ -17,10 +17,12 @@ const ALLOWED = [
   'problem/names.js',
   'judge2/hld/design.js', 'judge2/hld/load.js', 'judge2/hld/describe.js', 'judge2/hld/view.js', 'judge2/hld/unitText.js',
   // the LLD mode's state and rules (31-SYSCODE-PLAN.md section 12.2); renovate's screens and its API calls stay out
-  ...['model', 'templates', 'header', 'notes', 'paths', 'kinds', 'mainpy', 'gate', 'runner', 'send', 'sent', 'view', 'submit', 'useLld', 'useLldSend', 'stopText'].map((name) => `judge2/lld/${name}.js`),
+  ...['model', 'templates', 'header', 'notes', 'paths', 'kinds', 'mainpy', 'gate', 'runner', 'send', 'sent', 'view', 'submit', 'useLld', 'useLldSend', 'stopText', 'compiled'].map((name) => `judge2/lld/${name}.js`),
   'problem/files.js',
   // the calls of the cloud libraries, for autocomplete: the API's own list, made into a module by dev/lld.mjs
   'judge2/lld/vendor/lld-page.js',
+  // what the page says about C++, loaded once a reader has chosen it
+  'judge2/lld/vendor/lld-cpp-page.js',
   // the article drawings: pictures only, with no screen or API behind them, loaded with the article that shows one
   'figs/concepts/networking-essentials.jsx', 'figs/components/redis.jsx',
   ...['caching', 'sharding', 'numbers-to-know', 'database-indexing', 'scaling-reads'].map((slug) => `figs/concepts/${slug}.jsx`),
@@ -110,5 +112,5 @@ test('only src/backend touches storage or the network', () => {
   assert.deepEqual(uses, [])
   const importers = files.filter((file) => /from '[./]*(backend\/)?store\.js'/.test(code(file))).sort()
   // auth.js keeps the one "signed in before" flag
-  assert.deepEqual(importers, [join('backend', 'auth.js'), join('backend', 'gaps.js'), join('backend', 'local.js'), 'layout.js', 'look.js'])
+  assert.deepEqual(importers, [join('backend', 'auth.js'), join('backend', 'gaps.js'), join('backend', 'languages.js'), join('backend', 'local.js'), 'layout.js', 'look.js'])
 })

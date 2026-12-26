@@ -211,7 +211,10 @@ test('Limits per part says what one of each part can do, from the judge numbers'
   const { default: description } = await import('../src/data/statements/url-shortener.js')
   const lines = rateLines(description.unitRates, (block) => catalog.byId.get(block)?.title ?? block)
   const each = description.unitRates.server[0].value.toLocaleString('en-US')
-  assert.ok(lines.includes(`${catalog.byId.get('server').title}. One instance: about ${each} requests a second (estimate).`), lines.join('\n'))
+  // Why its start alone: the judge may give a server more limits after this one
+  assert.ok(lines.some((line) => line.startsWith(`${catalog.byId.get('server').title}. One instance: about ${each} requests a second (estimate)`)), lines.join('\n'))
+  // Why: a limit without words would show the judge's own name for it, such as "network gbps"
+  assert.doesNotMatch(lines.join('\n'), /gbps|mb s /)
   assert.equal(lines.length, Object.keys(description.unitRates).length)
   assert.match(read('problem/Sheet.jsx'), /rateLines\(description\.unitRates/)
 })

@@ -1,6 +1,6 @@
 // The code panel's contents and the results below it, once LLD has been opened with an open gate. It stays mounted from then on,
 // so the Python worker, the undo history and the open file survive a look at the drawing
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toDesign } from '@renovate/judge2/hld/design.js'
 import { MAIN } from '@renovate/judge2/lld/mainpy.js'
 import { addOwnFile, deleteFile, deleteQuestion, ownNameProblem, readOnlyFile, renameOwnFile } from '@renovate/judge2/lld/model.js'
@@ -18,13 +18,15 @@ import { Icon } from '../shell/icons.jsx'
 import { CanUse } from './CanUse.jsx'
 import { CodeFrame } from './CodeFrame.jsx'
 import { FileRail } from './FileRail.jsx'
+import { CppEditor, Editor } from './editors.js'
 import { createFiles, withSubmitted, withoutSubmitted } from './files.js'
 import { LldResults } from './results/LldResults.jsx'
 import { useLldJudging } from './results/useLldJudging.js'
 import { errorGroups } from './results/words.js'
 import { aboutFile, differWords, fileState, nameOf, partWords, saveWords, syntaxOf } from './rows.js'
 
-const Editor = lazy(() => import('./Editor.jsx'))
+// what the bar's buttons are while no bench is on screen: between two languages
+const CLOSED = { busy: false, can: { run: false, submit: false }, why: 'Your code is being opened', run() {}, submit() {}, stop() {} }
 // Why the same width as problem.css's: below it the rail is a disclosure above the editor, and starts closed
 const NARROW = '(max-width: 900px)'
 // Why one list for none: the editor redraws its marks when the list changes identity
@@ -40,7 +42,7 @@ function useFiles(slug, workspace) {
       workspace,
       save: (doc, version) => backend.saveFiles(slug, doc, version),
       keep: backend.keepUnsavedFiles && ((doc, version) => backend.keepUnsavedFiles(slug, doc, version)),
-      discard: () => backend.dropUnsavedFiles?.(slug),
+      discard: () => backend.dropUnsavedFiles?.(slug, workspace.doc?.language),
     }),
   )
   const state = useSyncExternalStore(store.subscribe, store.getState)
@@ -66,7 +68,8 @@ function useFiles(slug, workspace) {
   return [store, state]
 }
 
-export default function Workbench({ slug, problem, editor, data, workspace, visible, shown, message, split, panel, results, onControls, hold, copies, contest }) {
+// `cpp` is cpp.js for a design in C++, else null, and `compile` then makes its programs; `picker(busy)` draws the choice of language
+export default function Workbench({ cpp, compile, picker, slug, problem, editor, data, workspace, visible, shown, message, split, panel, results, onControls, hold, copies, contest }) {
   const [store, saving] = useFiles(slug, workspace)
   // Why handed up: "Copy LLD Solution" in the left panel writes through this store, or two owners would meet in a conflict
   useEffect(() => {
@@ -86,7 +89,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   const doc = useSyncExternalStore(editor.subscribe, () => editor.getState().doc)
   const design = useMemo(() => toDesign(doc, catalog, { endpoints: problem.description.endpoints }), [doc, problem])
   const [chosen, setChosen] = useState(null)
-  const lld = useLld({ data, design, doc, catalog, files, setFiles: store.setFiles, visible: shown, ready: true, chosen })
+  const lld = useLld({ data, design, doc, catalog, files, setFiles: store.setFiles, visible: shown, ready: true, chosen, compile })
   const { plan, active, mainPy, starting } = lld
   const [jump, setJump] = useState(null)
   // Why the question in the page: the browser's own box looks like no part of this site and blocks the worker's answers
@@ -132,8 +135,11 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   }
   useEffect(() => {
     // `restore` only while the code is on screen: the reader must see what was put there
-    onControls({ busy, why, submits, restore: shown ? restore : null, can: { run: canRun, submit: canSubmit }, run: () => canRun && bar.current.run(), submit: () => canSubmit && bar.current.submit(), stop: () => bar.current.stop() })
+    onControls({ busy, why, submits, language: files.language, restore: shown ? Object.assign(restore, { language: files.language }) : null, can: { run: canRun, submit: canSubmit }, run: () => canRun && bar.current.run(), submit: () => canSubmit && bar.current.submit(), stop: () => bar.current.stop() })
   }, [busy, why, submits, shown, canRun, canSubmit])
+
+  // Why: the next language makes its own, and until then a press must not reach a bench that is gone
+  useEffect(() => () => onControls(CLOSED), [])
 
   // Why leaving the mode saves at once: the reader may close the tab from the drawing
   useEffect(() => {
@@ -153,11 +159,16 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   const text = useRef(code)
   text.current = code
   complete.current = useMemo(
-    () => (part && syntax === 'python' && starting ? completionsFrom(starting.noteOf(part.node.id).lines, { sdk: sdkCalls, text: () => text.current }) : null),
+    () => {
+      if (!part || !starting || (syntax !== 'python' && syntax !== 'cpp')) return null
+      const note = starting.noteOf(part.node.id)
+      // Why another source for C++: its note holds no calls, they stand by part
+      return cpp ? completionsFrom(Object.values(note.parts).flat(), { words: cpp.WORDS }) : completionsFrom(note.lines, { sdk: sdkCalls, text: () => text.current })
+    },
     [starting, part?.path, syntax],
   )
   // connected parts a code file has no note for; an untouched file already follows the drawing
-  const missing = useMemo(() => (part && !readOnly && syntax === 'python' && starting ? missingNotes(code, starting.noteOf(part.node.id).parts) : []), [code, starting, part?.path])
+  const missing = useMemo(() => (part && !readOnly && (syntax === 'python' || syntax === 'cpp') && starting ? missingNotes(code, starting.noteOf(part.node.id).parts) : []), [code, starting, part?.path])
 
   const row = (path, extra) => ({ path, name: nameOf(path), state: fileState(path, saving, marks), ...extra })
   const rows = {
@@ -195,11 +206,11 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   }
   const add = (stem) => {
     store.setFiles((f) => addOwnFile(f, stem))
-    open(ownPath(stem), 1)
+    open(ownPath(stem, files.language), 1)
   }
   const rename = (path, stem) => {
     store.setFiles((f) => renameOwnFile(f, path, stem))
-    if (active === path) setChosen(ownPath(stem))
+    if (active === path) setChosen(ownPath(stem, files.language))
     toEditor()
   }
   // a full screen results panel would hide the line that was asked for
@@ -209,16 +220,17 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
   }
   // Why from the drawing as it is now: a file the reader edited keeps its old notes, and a part added later would have no call to copy
   const calls = useMemo(
-    () => (starting ? plan.parts.filter((p) => p.path?.endsWith('.py') && !p.fixed).map((p) => ({ path: p.path, name: nameOf(p.path), lines: starting.noteOf(p.node.id).lines })) : []),
+    () => (starting ? plan.parts.filter((p) => /\.(?:py|cpp)$/.test(p.path) && !p.fixed).map((p) => ({ path: p.path, name: nameOf(p.path), lines: cpp ? joinNotes(Object.values(starting.noteOf(p.node.id).parts).map((lines) => ({ lines }))) : starting.noteOf(p.node.id).lines })) : []),
     [starting, plan],
   )
   const addMissing = () => store.setFiles((f) => ({ ...f, files: { ...f.files, [active]: addNotes(f.files[active], joinNotes(missing), active, missing.map((o) => o.stem)) } }))
 
   const here = useMemo(() => (marks.length ? marks.filter((mark) => mark.path === active) : NO_MARKS), [marks, active])
 
+  const Editing = cpp ? CppEditor : Editor
   return (
     <>
-      <CodeFrame {...panel}>
+      <CodeFrame {...panel} picker={picker(Boolean(busy))}>
         {message}
         {/* hidden and not removed when the gate closes: undo and the open file stay */}
           <div className="bench" hidden={Boolean(message)}>
@@ -242,7 +254,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
               </button>
               <div className="ftitle">
                 <h3>{name}</h3>
-                <p>{aboutFile(active, part, words.get(part?.node.id)?.words)}</p>
+                <p>{aboutFile(active, part, words.get(part?.node.id)?.words, files.language)}</p>
               </div>
               {missing.length > 0 && (
                 <button type="button" className="tbtn lined" title={missing.map((o) => o.stem).join(', ')} onClick={addMissing}>
@@ -275,7 +287,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                 </button>
               </div>
             )}
-            <CanUse limits={CAN_USE} blocks={plan.parts.map((p) => p.block)} calls={calls} />
+            <CanUse limits={CAN_USE} blocks={plan.parts.map((p) => p.block)} calls={calls} cpp={cpp} />
             <div className="split-code">
               <nav id="file-rail" className="rail" aria-label="Files" hidden={!railOpen}>
                 <FileRail
@@ -283,6 +295,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                   skipped={plan.skipped.map((s) => words.get(s.node.id)?.title ?? s.block)}
                   main={fileState(MAIN, saving, marks)}
                   active={active}
+                  cpp={Boolean(cpp)}
                   check={(value, except) => ownNameProblem(value, plan, files, except)}
                   onOpen={open}
                   onAdd={add}
@@ -291,7 +304,7 @@ export default function Workbench({ slug, problem, editor, data, workspace, visi
                 />
               </nav>
               <Suspense fallback={<p className="quiet loading">Loading the editor.</p>}>
-                <Editor path={active} value={code} syntax={syntax} readOnly={readOnly} label={`Code of ${name}`} describedBy={HELP_ID} onChange={change} complete={complete} marks={here} jump={jump} />
+                <Editing path={active} value={code} syntax={syntax} readOnly={readOnly} label={`Code of ${name}`} describedBy={HELP_ID} onChange={change} complete={complete} marks={here} jump={jump} />
               </Suspense>
               <p id={HELP_ID} className="sr">
                 Tab indents. Press Escape, then Tab, to leave the editor.

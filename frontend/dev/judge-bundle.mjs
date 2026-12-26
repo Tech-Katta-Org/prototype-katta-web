@@ -4,6 +4,7 @@
 //   src/judge2/hld/vendor/problems.js   the public texts of every problem in content/problems2/ (problem.yaml, hld/hld.yaml, hld/tests.visible.yaml) and nothing else
 //   src/judge2/lld/vendor/lld-judge.js     the LLD judge (backend/judge2/lld/browser.js with what it imports), loaded only by the code screen's worker
 //   src/judge2/lld/vendor/lld-runtime.js   its Python runtime, the files runtime/files.js lists
+//   src/judge2/lld/vendor/lld-cpp-page.js, lld-cpp-run.js, lld-cpp-runtime.js  what C++ needs in the page, in the worker and in Python, loaded only then
 //   src/judge2/lld/vendor/lld-problems.js  the public data of every problem that has an lld/ folder, and nothing else
 //   src/solution/vendor/<slug>.js, index.js  the one reference solution of each problem with lld/solution.yaml, and the map that loads each on demand
 // Every step throws when its input is missing, so a build against the wrong or missing API checkout fails loudly instead of shipping a Run that cannot judge.
@@ -151,6 +152,19 @@ const bundleLldPage = async (dir) => {
   }
 }
 
+// What a reader who chose C++ gets besides. Why two bundles: one is for the page and one for its worker, and neither may stand in what a Python reader loads
+const bundleCpp = async (dir) => {
+  const tmp = path.join(lldVendorDir, `.build-cpp-${process.pid}`)
+  try {
+    for (const name of ['page', 'run']) {
+      await bundleOne(path.join(lldDir, `cpp-${name}-entry.js`), `lld-cpp-${name}.js`, { alias: { '@katta/lld-judge': path.join(dir, 'backend/judge2/lld') }, outDir: tmp })
+      renameSync(path.join(tmp, `lld-cpp-${name}.js`), path.join(lldVendorDir, `lld-cpp-${name}.js`))
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
 // Why a temporary file and a rename: parallel test files must never read a half-written module
 const writeModule = (file, note, value) => {
   const tmp = path.join(lldVendorDir, `.${file}-${process.pid}`)
@@ -159,9 +173,10 @@ const writeModule = (file, note, value) => {
 }
 
 // The judge's Python files, from the one list the server installs from (runtime/files.js), so the browser never runs a file the server does not
-export const lldRuntime = (dir) => {
-  const { RUNTIME_FILES, runtimeFilePath } = createRequire(import.meta.url)(path.join(dir, 'backend/judge2/lld/runtime/files.js'))
-  return Object.fromEntries(RUNTIME_FILES.map((rel) => [rel, readFileSync(runtimeFilePath(rel), 'utf8')]))
+// `list`: FOREIGN_FILES are the ones only a design in C++ needs
+export const lldRuntime = (dir, list = 'RUNTIME_FILES') => {
+  const { [list]: names, runtimeFilePath } = createRequire(import.meta.url)(path.join(dir, 'backend/judge2/lld/runtime/files.js'))
+  return Object.fromEntries(names.map((rel) => [rel, readFileSync(runtimeFilePath(rel), 'utf8')]))
 }
 
 // The public data of every problem with an lld/ folder: { slug: { problem, lld, visible, demands } }. A whitelist of three files, as for the HLD: the hidden
@@ -196,6 +211,8 @@ export const bundleLldEngine = async (dir) => {
   writeModule('lld-runtime.js', 'the Python files of judge2/lld/runtime', lldRuntime(dir))
   await bundleLld(dir)
   await bundleLldPage(dir)
+  writeModule('lld-cpp-runtime.js', 'the Python files that run compiled programs', lldRuntime(dir, 'FOREIGN_FILES'))
+  await bundleCpp(dir)
 }
 
 const writeLld = async (dir) => {
