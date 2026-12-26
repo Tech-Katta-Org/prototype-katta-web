@@ -245,11 +245,13 @@ test('the calls go to the contest routes', () => {
   const sent = []
   const api = contestApi((...args) => sent.push(args))
   api.list()
+  api.mine()
   api.get('weekly-1')
   api.join('weekly-1', 'ann')
   api.ranking('weekly-1', 2)
   assert.deepEqual(sent, [
     ['GET', '/v1/contests'],
+    ['GET', '/v1/contests/mine'],
     ['GET', '/v1/contests/weekly-1'],
     ['POST', '/v1/contests/weekly-1/join', { body: { name: 'ann' } }],
     ['GET', '/v1/contests/weekly-1/ranking', { query: { page: 2 } }],

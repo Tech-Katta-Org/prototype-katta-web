@@ -1,16 +1,15 @@
-// Why its own component: "Take it yourself", the private run after the end: its start, its clock and its result
+// Why its own component: "Virtual contest" (the API's virtual run) after the end: its start, its clock and its result
 import { useEffect, useRef, useState } from 'react'
 import { account } from '../account.js'
 import { Dialog } from '../account/Dialog.jsx'
 import { useSession } from '../account/session.js'
-import { Countdown } from './Countdown.jsx'
 import { startLocked, startRun } from './start.js'
 import { hms, startRefusal } from './words.js'
 
 // Why the contest name or a fixed one, unasked: nobody but the reader ever sees a private run
 const NAME = 'Private run'
 
-export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
+export function PrivateRun({ api, id, data, onStarted }) {
   const { ended } = useSession()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -35,7 +34,7 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
     setBusy(true)
     setRefusal(null)
     try {
-      if (!(await startRun({ api, id, name: entry?.name ?? NAME, shown }))) setRefusal('You already have a private run.')
+      if (!(await startRun({ api, id, name: entry?.name ?? NAME, shown }))) setRefusal('You already have a virtual contest.')
       // Why also when one exists: the button pressed is about to leave
       setFrom(shown)
       moveToTitle.current = true
@@ -52,7 +51,7 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
   return (
     <section aria-labelledby="private">
       <h2 id="private" ref={heading} tabIndex={-1} className="ch">
-        Take it yourself
+        Virtual contest
       </h2>
       {signedOut ? (
         <div className="cjoin">
@@ -60,16 +59,14 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
           <account.SignInButton />
         </div>
       ) : running ? (
-        <>
-          <Countdown to={virtual.endsAt} clock={clock} onTick={onTick} label="Time left" />
-          <p className="cmine">
-            Your private run: <b>{virtual.points} points</b>. Its problems are below.
-          </p>
-        </>
+        // the time left is in the head
+        <p className="cmine">
+          Your virtual contest: <b>{virtual.points} points</b>. Its problems are in the list.
+        </p>
       ) : virtual ? (
         <>
           <p className="cmine">
-            Your private run: <b>{virtual.points} points</b>
+            Your virtual contest: <b>{virtual.points} points</b>
             {virtual.seconds !== null && <>, time {hms(virtual.seconds)}</>}. {virtual.place ? `It would have placed #${virtual.place}.` : 'No points, so no place.'}
           </p>
           <button type="button" className="btn" disabled={locked} onClick={() => setAsking(true)}>
@@ -78,9 +75,9 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
         </>
       ) : (
         <>
-          <p>The same problems and the same length, with your own clock. It does not enter the ranking.</p>
+          <p>The same problems and the same length, with your own clock. It does not enter the ranking; you see the place you would have had.</p>
           <button type="button" className="btn primary" disabled={locked} onClick={start}>
-            {locked ? 'Starting…' : 'Start'}
+            {locked ? 'Starting…' : 'Start virtual contest'}
           </button>
         </>
       )}
@@ -89,7 +86,7 @@ export function PrivateRun({ api, id, data, clock, onTick, onStarted }) {
       </p>
       {asking && (
         <Dialog title="Start again?" onClose={() => setAsking(false)} locked={busy}>
-          <p>Your old private result will be removed.</p>
+          <p>Your old virtual contest result will be removed.</p>
           <div className="acts">
             <button type="button" className="btn" autoFocus onClick={() => setAsking(false)} disabled={busy}>
               Cancel

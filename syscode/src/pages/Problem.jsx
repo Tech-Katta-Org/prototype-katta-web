@@ -149,7 +149,7 @@ export function Problem({ slug, contest }) {
           )}
         </div>
       </div>
-      {drawer && <Drawer slug={slug} onClose={closed} />}
+      {drawer && (contest ? contest.list(closed) : <Drawer slug={slug} onClose={closed} />)}
     </div>
   )
 }

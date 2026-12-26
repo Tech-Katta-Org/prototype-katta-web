@@ -6,7 +6,9 @@ const Half = ({ problem, half, own }) => {
   const state = halfState(half, own)
   return (
     <span className="chalf">
-      <b>{half.toUpperCase()}</b> {problem[half]} points
+      <b>{half.toUpperCase()}</b> {problem[half]} {/* Why short in sight and whole for readers: a wide row has no room for the word */}
+      <span aria-hidden="true">pts</span>
+      <span className="sr">points</span>
       {state && <em className={state.kind}>{state.text}</em>}
     </span>
   )
@@ -16,10 +18,12 @@ const Half = ({ problem, half, own }) => {
 // `work` answers the address of work left in this browser, or null
 export const ContestProblems = ({ problems, to, run = 'live', work = () => null }) => (
   <ol className="clist">
-    {problems.map((p) => (
+    {problems.map((p, i) => (
       <li key={p.slug}>
         <Link to={to(p)}>
-          <b>{p.title}</b>
+          <b>
+            Q{i + 1}. {p.title}
+          </b>
           <span className={p.difficulty}>{p.difficulty}</span>
           <span className="chalves">
             <Half problem={p} half="hld" own={p.own[run]} />

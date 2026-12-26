@@ -1,69 +1,58 @@
-// Why this page: the way to the next contest and to the past ones
+// Why this page: the contests you can act on as pictures on top, the last winners and the past ones below
 import { account } from '../account.js'
 import { Link } from '../Link.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { contestApi } from './api.js'
 import { planList } from './clock.js'
-import { Countdown } from './Countdown.jsx'
+import { Facts } from './Facts.jsx'
+import { Feature } from './Feature.jsx'
+import { LastContest } from './LastContest.jsx'
+import { MyContests } from './MyContests.jsx'
+import { featured } from './rows.js'
 import { useFeed } from './useFeed.js'
-import { lengthWords, localWhen, problemCount, STATE_WORDS } from './words.js'
 import './contest.css'
-
-// Why the facts in one place: the card and the rows must say the same things. No problem is named before the start
-const Facts = ({ contest }) => (
-  <span className="cfacts">
-    <span>{localWhen(contest.start)}</span>
-    <span>{lengthWords(contest)}</span>
-    <span>
-      {problemCount(contest.count)}: {contest.difficulties.join(', ')}
-    </span>
-    <span>{STATE_WORDS[contest.state]}</span>
-  </span>
-)
-
-// Why nothing when empty: a heading over no rows reads as something broken
-const Rows = ({ title, contests }) =>
-  contests.length > 0 && (
-    <>
-      <h2 className="ch">{title}</h2>
-      <ul className="clist">
-        {contests.map((c) => (
-          <li key={c.id}>
-            <Link to={`/contest/${c.id}`}>
-              <b>{c.title}</b>
-              <Facts contest={c} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
+import './list.css'
 
 export function ContestList() {
-  const { data, error, clock, reload, check } = useFeed(contestApi(account.request).list, planList, 'list')
+  const api = contestApi(account.request)
+  const { data, error, clock, reload, check } = useFeed(api.list, planList, 'list')
   if (!data) return error ? <LoadError code={error.status} error={error.error} retry={reload} /> : <Skeleton rows={4} />
 
-  // the API sorts by start: the running one, else the next, is the card
-  const top = data.contests.find((c) => c.state === 'running') ?? data.contests.find((c) => c.state === 'before')
-  const later = data.contests.filter((c) => c !== top && c.state !== 'ended')
-  const past = data.contests.filter((c) => c.state === 'ended').reverse()
+  const { cards, later } = featured(data.contests)
+  // the API sorts by start, so the last to end is found by its end
+  const past = data.contests.filter((c) => c.state === 'ended').sort((a, b) => Date.parse(b.end) - Date.parse(a.end))
   return (
-    <div className="contest">
+    <div className="contest wide">
       <h1>Contests</h1>
-      {data.contests.length === 0 && <p>No contest yet.</p>}
-      {top && (
-        <section className="ccard">
-          <h2>
-            <Link className="link" to={`/contest/${top.id}`}>
-              {top.title}
-            </Link>
-          </h2>
-          <Facts contest={top} />
-          <Countdown key={top.state} to={top.state === 'running' ? top.end : top.start} clock={clock} onTick={check} label={top.state === 'running' ? 'Time left' : 'Starts in'} />
-        </section>
+      {cards.length ? (
+        <div className={cards.length === 1 ? 'features one' : 'features'}>
+          {cards.map((c) => (
+            <Feature key={c.id} contest={c} clock={clock} onTick={check} />
+          ))}
+        </div>
+      ) : (
+        <p className="ccard">No contest planned yet.</p>
       )}
-      <Rows title="Later" contests={later} />
-      <Rows title="Past contests" contests={past} />
+      {later.length > 0 && (
+        <>
+          <h2 className="ch">Later</h2>
+          <ul className="clist">
+            {later.map((c) => (
+              <li key={c.id}>
+                <Link to={`/contest/${c.id}`}>
+                  <b>{c.title}</b>
+                  <Facts contest={c} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="lcols">
+        {/* Why first in the page: on a phone the contests come before the winners */}
+        <MyContests api={api} past={past} all={data.contests} />
+        <LastContest api={api} contest={past[0]} />
+      </div>
     </div>
   )
 }

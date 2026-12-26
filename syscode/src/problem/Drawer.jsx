@@ -7,20 +7,16 @@ import { Icon } from '../shell/icons.jsx'
 import { Tabs } from '../Tabs.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { lldOffered } from './mode.js'
+import { SideDialog } from './SideDialog.jsx'
 
-// Why a modal dialog: the browser traps focus and closes on Escape, and the drawing stays in sight behind it
+// Why a side sheet (SideDialog): the drawing stays in sight behind it
 export function Drawer({ slug, onClose }) {
   const { status, error, code, problems, progress } = useStore()
   const [q, setQ] = useState('')
   const [shown, setShown] = useState('')
-  const dialog = useRef(null)
   const search = useRef(null)
   const pane = useRef(null)
 
-  useEffect(() => {
-    dialog.current.showModal()
-    search.current.focus()
-  }, [])
   // Why only the pane scrolls: scrollIntoView would also push the header out of sight
   useEffect(() => {
     const current = pane.current.querySelector('[aria-current]')
@@ -32,10 +28,9 @@ export function Drawer({ slug, onClose }) {
   const lld = lldOffered(location.search)
   const tabs = statusesFor(lld).map(([id, text]) => ({ id, text, count: found.filter((p) => hasStatus(p.slug, progress, id)).length }))
   const rows = found.filter((p) => hasStatus(p.slug, progress, shown))
-  const close = () => dialog.current.close()
   return (
-    // a press on the scrim lands on the dialog itself
-    <dialog ref={dialog} className="drawer" aria-labelledby="drawer-h" onClose={onClose} onClick={(e) => e.target === e.currentTarget && close()}>
+    <SideDialog labelledby="drawer-h" onClose={onClose} focus={search}>
+      {(close) => (
       <div className="dinner">
         <div className="dhead">
           <h2 id="drawer-h">Problem list</h2>
@@ -70,6 +65,7 @@ export function Drawer({ slug, onClose }) {
           Open full list
         </Link>
       </div>
-    </dialog>
+      )}
+    </SideDialog>
   )
 }

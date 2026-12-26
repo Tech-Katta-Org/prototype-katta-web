@@ -1,0 +1,51 @@
+/* why two columns that a lone card fills: one contest is a banner, two sit side by side */
+.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0 }
+.features.one { grid-template-columns: minmax(0, 1fr) }
+.feature { position: relative; display: block; height: 280px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+.feature:hover { border-color: var(--muted) }
+/* why top right: the title box lies bottom left, so on a wider or taller card the picture keeps away from it */
+.feature > .art { position: absolute; inset: 0; object-position: 100% 0 }
+/* why solid grounds: text over a picture must keep 4.5:1 whatever is behind it */
+.ftext { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); display: grid; padding: 8px 12px; border-radius: var(--r); background: var(--panel); color: var(--muted); font-size: 13px }
+.ftext h2 { color: var(--ink); font-size: 20px }
+.page .feature h2 { font-size: 20px }
+.feature .cchip { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--panel); font-size: 12px; color: var(--muted) }
+.feature .cchip b { display: inline; font-size: 14px }
+
+/* why 320 px: the podium of three needs that much */
+.lcols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; margin-top: 16px; align-items: start }
+/* why placed: the page lists the contests first, which a phone shows in that order */
+.lcols > .ctabs { grid-column: 2; grid-row: 1 }
+.lcols > .clast-contest { grid-column: 1; grid-row: 1 }
+.lcols .ch { margin-top: 0 }
+.ctabs [role=tablist] { display: flex; gap: 4px; margin-bottom: 8px }
+.ctabs [role=tab] { height: 32px; padding: 0 12px; border-radius: var(--r); color: var(--muted); font-weight: 600 }
+.ctabs [role=tab][aria-selected=true] { color: var(--ink); background: var(--chip) }
+
+.mrows li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px; border-radius: var(--r) }
+.mrows li:nth-child(odd) { background: var(--stripe) }
+/* why this big: several parts must still be told apart */
+.thumb { width: 96px; height: 52px; flex: none; overflow: hidden; border-radius: 4px }
+.mtext { flex: 1; min-width: 160px; display: grid; color: var(--muted); font-size: 13px }
+.mtext a { color: var(--ink); font-size: 14px; font-weight: 600 }
+.solved { padding: 2px 10px; border-radius: 999px; background: var(--chip); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums }
+
+/* why side by side and lower steps for later places: a podium reads at a glance */
+.page ol.podium { display: flex; align-items: flex-end; gap: 8px; margin: 8px 0; list-style: none; text-align: center }
+.podium li { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; color: var(--muted) }
+.podium .pname { max-width: 100%; color: var(--ink); overflow-wrap: anywhere }
+/* why neutral: the name and the number tell the places apart; a colour per reader only added noise */
+.ptile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; font-weight: 700; font-size: 18px; color: var(--ink); background: var(--chip) }
+/* why only an edge of medal colour (--medal, contest.css): the blocks stay as calm as the site's other panels */
+.pblock { width: 100%; display: grid; place-items: center; border-radius: var(--r) var(--r) 0 0; border-top: 3px solid var(--medal); background: var(--chip); font-size: 22px; font-weight: 700; color: var(--ink) }
+.step1 .pblock { height: 88px }
+.step2 .pblock { height: 64px }
+.step3 .pblock { height: 44px }
+
+/* why: on a phone one column, contests first */
+@media (max-width: 760px) {
+  .features, .features.one { grid-template-columns: minmax(0, 1fr) }
+  /* why this tall: the title box must stay under the whole picture */
+  .feature { height: 250px }
+  .lcols { display: flex; flex-direction: column; align-items: stretch }
+}
