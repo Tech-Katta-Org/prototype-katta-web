@@ -30,7 +30,7 @@ const ALLOWED = [
   ...['api-design', 'data-modelling', 'nearby-search', 'change-capture', 'sketches', 'time-series', 'vector-search'].map((slug) => `figs/concepts/${slug}.jsx`),
   ...['api-gateways', 'elasticsearch', 'temporal', 'flink', 'zookeeper'].map((slug) => `figs/components/${slug}.jsx`),
   // the drawings of the AWS track, on the same terms
-  'figs/aws/aws-messaging.jsx',
+  ...['how-to-choose', 'compute', 'containers', 'messaging'].map((slug) => `figs/aws/aws-${slug}.jsx`),
 ].map((file) => `@renovate/${file}`)
 
 // Why: every way a source file can pull in another one

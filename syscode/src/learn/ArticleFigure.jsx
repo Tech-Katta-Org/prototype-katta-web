@@ -36,6 +36,9 @@ const MODULES = {
   'temporal': () => import('@renovate/figs/components/temporal.jsx'),
   'flink': () => import('@renovate/figs/components/flink.jsx'),
   'zookeeper': () => import('@renovate/figs/components/zookeeper.jsx'),
+  'aws-how-to-choose': () => import('@renovate/figs/aws/aws-how-to-choose.jsx'),
+  'aws-compute': () => import('@renovate/figs/aws/aws-compute.jsx'),
+  'aws-containers': () => import('@renovate/figs/aws/aws-containers.jsx'),
   'aws-messaging': () => import('@renovate/figs/aws/aws-messaging.jsx'),
 }
 
