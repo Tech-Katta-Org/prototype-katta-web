@@ -1,8 +1,8 @@
 import { lazy } from 'react'
 import { ART } from '../learn/art.js'
+import { hasArticles } from '../learn/articleIndex.js'
 import { LearnRow } from '../learn/LearnRow.jsx'
 import { useLook } from '../learn/useLook.js'
-import { TRACK } from '../learn/system-design/track.js'
 import { TRACKS, showsLessons, trackOf } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
 import { Hero } from '../problems/TodayStrip.jsx'
@@ -11,9 +11,9 @@ import { Icon } from '../shell/icons.jsx'
 // Why lazy: the list of articles and the articles are of no use to any other visit
 const LearnShell = lazy(() => import('../learn/LearnShell.jsx').then((m) => ({ default: m.LearnShell })))
 
-// Why the gate: until a track is open, only an address with ?draft=1 shows its pages; only one track has any
+// Why the gate: until a track is open, only an address with ?draft=1 shows its pages; a track with no article has none to show
 export function Learn({ slug, lesson, draft }) {
-  if (slug === TRACK && showsLessons(trackOf(slug), draft)) return <LearnShell key={lesson} lesson={lesson} />
+  if (hasArticles(slug) && showsLessons(trackOf(slug), draft)) return <LearnShell key={`${slug}/${lesson}`} track={slug} lesson={lesson} />
   return <ComingSoon slug={slug} />
 }
 

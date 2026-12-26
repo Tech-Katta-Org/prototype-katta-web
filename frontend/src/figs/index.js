@@ -6,7 +6,8 @@
 // Which module draws which figure comes from the modules themselves at build time (figs-manifest.js, the virtual module below).
 import manifest from 'virtual:fig-manifest'
 
-const modules = import.meta.glob('./*/*.jsx')
+// WHY not aws/: those are drawings of syscode's AWS track (figs-manifest.js leaves them out too), and must not be chunks of this site
+const modules = import.meta.glob(['./*/*.jsx', '!./aws/*.jsx'])
 const drawn = {}
 const loading = {}
 let phoneFigs = null

@@ -14,10 +14,15 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const OUT = join(root, 'src/data')
 // the two sections syscode shows; the guides and real systems of the same index are not part of this track
 const SHOWN = ['concepts', 'components']
+// Why a folder of its own in the API: renovate reads content/articles, and these must never show there. `aws` is the track and the articles' section
+const AWS = 'aws'
+const AWS_DIR = 'content/learn-aws'
+// Why one section: the syllabus has groups and no larger parts, and the track page and the rail head each section
+const AWS_SECTION = 'Services'
 // Why closed: a new kind must be given a renderer before it can ship, or its words would be missing from the page
 export const KINDS = ['h2', 'h3', 'p', 'list', 'table', 'code', 'fig', 'more', 'lab', 'example', 'type', 'analogy']
 // renovate's drawings for these sections; src/learn/ArticleFigure.jsx loads them under the same two names
-export const FIGURE_FILES = { networking: 'figs/concepts/networking-essentials.jsx', redis: 'figs/components/redis.jsx', caching: 'figs/concepts/caching.jsx', sharding: 'figs/concepts/sharding.jsx', 'numbers-to-know': 'figs/concepts/numbers-to-know.jsx', 'database-indexing': 'figs/concepts/database-indexing.jsx', 'scaling-reads': 'figs/concepts/scaling-reads.jsx', 'scaling-writes': 'figs/concepts/scaling-writes.jsx', 'contention': 'figs/concepts/contention.jsx', 'long-jobs': 'figs/concepts/long-jobs.jsx', 'workflows': 'figs/concepts/workflows.jsx', 'real-time-updates': 'figs/concepts/real-time-updates.jsx', 'cap-theorem': 'figs/concepts/cap-theorem.jsx', 'consistent-hashing': 'figs/concepts/consistent-hashing.jsx', 'big-files': 'figs/concepts/big-files.jsx', 'kafka-in-practice': 'figs/components/kafka-in-practice.jsx', 'postgresql': 'figs/components/postgresql.jsx', 'dynamodb': 'figs/components/dynamodb.jsx', 'cassandra': 'figs/components/cassandra.jsx', 'api-design': 'figs/concepts/api-design.jsx', 'data-modelling': 'figs/concepts/data-modelling.jsx', 'nearby-search': 'figs/concepts/nearby-search.jsx', 'change-capture': 'figs/concepts/change-capture.jsx', 'sketches': 'figs/concepts/sketches.jsx', 'time-series': 'figs/concepts/time-series.jsx', 'vector-search': 'figs/concepts/vector-search.jsx', 'api-gateways': 'figs/components/api-gateways.jsx', 'elasticsearch': 'figs/components/elasticsearch.jsx', 'temporal': 'figs/components/temporal.jsx', 'flink': 'figs/components/flink.jsx', 'zookeeper': 'figs/components/zookeeper.jsx' }
+export const FIGURE_FILES = { networking: 'figs/concepts/networking-essentials.jsx', redis: 'figs/components/redis.jsx', caching: 'figs/concepts/caching.jsx', sharding: 'figs/concepts/sharding.jsx', 'numbers-to-know': 'figs/concepts/numbers-to-know.jsx', 'database-indexing': 'figs/concepts/database-indexing.jsx', 'scaling-reads': 'figs/concepts/scaling-reads.jsx', 'scaling-writes': 'figs/concepts/scaling-writes.jsx', 'contention': 'figs/concepts/contention.jsx', 'long-jobs': 'figs/concepts/long-jobs.jsx', 'workflows': 'figs/concepts/workflows.jsx', 'real-time-updates': 'figs/concepts/real-time-updates.jsx', 'cap-theorem': 'figs/concepts/cap-theorem.jsx', 'consistent-hashing': 'figs/concepts/consistent-hashing.jsx', 'big-files': 'figs/concepts/big-files.jsx', 'kafka-in-practice': 'figs/components/kafka-in-practice.jsx', 'postgresql': 'figs/components/postgresql.jsx', 'dynamodb': 'figs/components/dynamodb.jsx', 'cassandra': 'figs/components/cassandra.jsx', 'api-design': 'figs/concepts/api-design.jsx', 'data-modelling': 'figs/concepts/data-modelling.jsx', 'nearby-search': 'figs/concepts/nearby-search.jsx', 'change-capture': 'figs/concepts/change-capture.jsx', 'sketches': 'figs/concepts/sketches.jsx', 'time-series': 'figs/concepts/time-series.jsx', 'vector-search': 'figs/concepts/vector-search.jsx', 'api-gateways': 'figs/components/api-gateways.jsx', 'elasticsearch': 'figs/components/elasticsearch.jsx', 'temporal': 'figs/components/temporal.jsx', 'flink': 'figs/components/flink.jsx', 'zookeeper': 'figs/components/zookeeper.jsx', 'aws-messaging': 'figs/aws/aws-messaging.jsx' }
 // the panel beside the text stays a short list, as renovate's does
 const MOST_PROBLEMS = 8
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -56,6 +61,33 @@ function check(article, name) {
   for (const { url } of article.sources ?? []) if (!url?.startsWith('https://') || !URL.canParse(url)) throw bad(`source is not https: ${url}`)
 }
 
+// Why one shape for both tracks: the rail, the bar and the track page read any track the same way. `short` because they have no room for the half after the colon
+const listed = (article, no) => ({ slug: article.slug, title: article.title, short: article.title.split(': ')[0], no })
+
+// Why its own reader: this folder has a flat index and a flat list of groups. A group with no article yet is left out, so no heading stands empty
+function readAws(apiDir) {
+  const dir = join(apiDir, AWS_DIR)
+  const names = read(dir, 'index.json').articles
+  const unlisted = readdirSync(dir).find((file) => file.endsWith('.json') && !['index.json', 'groups.json'].includes(file) && !names.includes(file.slice(0, -5)))
+  if (unlisted) throw new Error(`${AWS}/${unlisted} is not in index.json`)
+  const groups = read(dir, 'groups.json')
+  const articles = names.map((slug) => {
+    const article = read(dir, `${slug}.json`)
+    check(article, `${AWS}/${slug}.json`)
+    // an article of an unknown group would be on no list and have no way to it
+    if (!groups.some(([id]) => id === article.group)) throw new Error(`${AWS}/${slug}.json: unknown group "${article.group}"`)
+    return article
+  })
+  const used = groups.map(([key, title, about]) => ({ key, title, about, items: articles.filter((a) => a.group === key) })).filter((group) => group.items.length)
+  // "13", not "AWS // 13": as wide as the other track's numbers, so the rows line up on a phone and in the rail
+  const number = (a) => a.no.replace(/^\D+/, '')
+  return {
+    articles,
+    sections: [{ id: AWS, name: AWS_SECTION, groups: used.map(({ key, title, items }) => ({ key, title, items: items.map((a) => listed(a, number(a))) })) }],
+    aboutGroup: Object.fromEntries(used.map(({ key, about }) => [key, about])),
+  }
+}
+
 // `slugs` are the problems syscode has, so "Used in" never leads to a missing page
 // `linked` is a parameter only so that a test can hand in a table of its own
 export async function buildArticles({ apiDir, slugs, out = OUT, linked = ARTICLE_PROBLEMS }) {
@@ -72,8 +104,11 @@ export async function buildArticles({ apiDir, slugs, out = OUT, linked = ARTICLE
     check(article, `${name}.json`)
     return article
   })
+  const aws = readAws(apiDir)
+  const every = [...articles, ...aws.articles]
+  // Why across both tracks: their pages share one folder and one table of loaders
   const seen = new Set()
-  for (const { slug } of articles) {
+  for (const { slug } of every) {
     if (seen.has(slug)) throw new Error(`Two articles have the slug ${slug}`)
     seen.add(slug)
   }
@@ -100,7 +135,7 @@ export async function buildArticles({ apiDir, slugs, out = OUT, linked = ARTICLE
 
   const folder = join(out, 'articles')
   mkdirSync(folder, { recursive: true })
-  for (const article of articles) {
+  for (const article of every) {
     const h2s = article.body.flatMap((block, at) => (block.t === 'h2' ? [{ at, x: block.x }] : []))
     // Why the "h-": a heading such as "Video" must never take the id of a part of the page
     const ids = headingIds(h2s.map((h) => h.x)).map((id) => `h-${id}`)
@@ -110,7 +145,7 @@ export async function buildArticles({ apiDir, slugs, out = OUT, linked = ARTICLE
   }
   // a removed article must not linger
   for (const file of readdirSync(folder)) if (file.endsWith('.js') && !seen.has(file.slice(0, -3))) rmSync(join(folder, file))
-  const loaders = articles.map(({ slug }) => `  ${JSON.stringify(slug)}: () => import('./articles/${slug}.js'),`)
+  const loaders = every.map(({ slug }) => `  ${JSON.stringify(slug)}: () => import('./articles/${slug}.js'),`)
   put(join(out, 'articles.js'), `${MADE}export const ARTICLE_FILES = {\n${loaders.join('\n')}\n}\n`)
   put(join(out, 'article-example.js'), `${MADE}export default ${JSON.stringify(read(dir, 'example.json'))}\n`)
 
@@ -123,8 +158,7 @@ export async function buildArticles({ apiDir, slugs, out = OUT, linked = ARTICLE
     groups: sections.get(id).map((group) => ({
       key: group.key,
       title: group.label,
-      // Why the short name: the rail and the bar have no room for the half after the colon
-      items: group.items.map(({ article, no }) => ({ slug: article.slug, title: article.title, short: article.title.split(': ')[0], no })),
+      items: group.items.map(({ article, no }) => listed(article, no)),
     })),
   }))
   // Why the words about them apart: this list is in the first view of every page, the track page alone reads the rest
@@ -132,7 +166,9 @@ export async function buildArticles({ apiDir, slugs, out = OUT, linked = ARTICLE
   // concepts are described group by group; the components' one group in groups.json describes the whole section
   const aboutGroup = Object.fromEntries(list[0].groups.map(({ key }) => [key, about('concepts', key)]))
   const aboutSection = { components: about('components', 'tools') }
-  put(join(out, 'article-list.js'), `${MADE}export const SECTIONS = ${JSON.stringify(list)}\n`)
-  put(join(out, 'article-deks.js'), `${MADE}export const DEKS = ${JSON.stringify(deks)}\nexport const ABOUT_GROUP = ${JSON.stringify(aboutGroup)}\nexport const ABOUT_SECTION = ${JSON.stringify(aboutSection)}\n`)
-  return { list, articles }
+  // Why added below the system design lines and not mixed into them: that track's data then stays exactly as it was
+  put(join(out, 'article-list.js'), `${MADE}export const SECTIONS = ${JSON.stringify(list)}\nexport const TRACK_SECTIONS = { 'system-design': SECTIONS, ${AWS}: ${JSON.stringify(aws.sections)} }\n`)
+  const awsWords = { deks: Object.fromEntries(aws.articles.map(({ slug, dek }) => [slug, dek])), aboutGroup: aws.aboutGroup, aboutSection: {} }
+  put(join(out, 'article-deks.js'), `${MADE}export const DEKS = ${JSON.stringify(deks)}\nexport const ABOUT_GROUP = ${JSON.stringify(aboutGroup)}\nexport const ABOUT_SECTION = ${JSON.stringify(aboutSection)}\nexport const TRACK_WORDS = { 'system-design': { deks: DEKS, aboutGroup: ABOUT_GROUP, aboutSection: ABOUT_SECTION }, ${AWS}: ${JSON.stringify(awsWords)} }\n`)
+  return { list, articles: every }
 }
