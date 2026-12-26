@@ -88,10 +88,10 @@ test('every article of both sections has a page and an address, in the order of 
 
 test('the AWS track lists its articles, under their syllabus groups', () => {
   assert.deepEqual(AWS.map((a) => a.slug), JSON.parse(readFileSync(join(awsContent, 'index.json'), 'utf8')).articles)
-  // Why only these five: a syllabus group with no article yet must not stand as an empty heading
-  assert.deepEqual(sectionsOf('aws').map((s) => s.groups.map((g) => g.title)), [['Start here', 'Run your code', 'Let users in', 'Store data', 'Connect the parts']])
+  // Why only these seven: a syllabus group with no article yet must not stand as an empty heading
+  assert.deepEqual(sectionsOf('aws').map((s) => s.groups.map((g) => g.title)), [['Start here', 'Run your code', 'Let users in', 'Store data', 'Connect the parts', 'Keep it safe', 'See what happens']])
   // the numbers are the syllabus's own, so a gap stays until its article is written
-  assert.deepEqual(AWS.map((a) => articleOf('aws', a.slug).no), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '11', '13', '14', '15'])
+  assert.deepEqual(AWS.map((a) => articleOf('aws', a.slug).no), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '11', '13', '14', '15', '17', '18', '19', '20'])
   assert.deepEqual(parseRoute('/p/syscode/learn/aws/aws-messaging'), { page: 'learn', slug: 'aws', lesson: 'aws-messaging' })
   // a track with nothing written has no pages, whatever the address says
   for (const { slug } of TRACKS) assert.equal(hasArticles(slug), ['system-design', 'aws'].includes(slug), slug)
@@ -105,7 +105,7 @@ test('previous, next, the rail and the count stay inside one track', () => {
     }
   }
   const rail = html(TrackRail, { track: 'aws', current: 'aws-messaging', isDone: () => false, folded: false, onFold() {} })
-  assert.match(rail, /0 of 13 done/)
+  assert.match(rail, /0 of 17 done/)
   assert.doesNotMatch(rail, /\/learn\/system-design/)
 })
 
@@ -118,7 +118,7 @@ test('an article is found only under its own track', () => {
 // Why: AWS is open to everybody (owner, 2026-12-26), so a reader without the draft address must get the articles, with no preview line and no switch in any link
 test('the open AWS track shows its articles to everybody', () => {
   const track = html(Track, { track: 'aws', isDone: () => false, isStarted: () => false })
-  assert.match(track, /13 articles</)
+  assert.match(track, /17 articles</)
   for (const markup of [track, page(PAGES.find((made) => made.slug === 'aws-messaging'))]) {
     assert.match(markup, /href="[^"]*\/learn\/aws/)
     assert.doesNotMatch(markup, /draft=1|Preview\. This page is not open|Coming soon/)
@@ -132,7 +132,7 @@ test('a closed track is hidden without ?draft=1 and keeps the switch in its link
   assert.equal(showsLessons(trackOf('aws'), false), false)
   for (const lesson of [undefined, 'aws-messaging']) assert.match(html(Learn, { slug: 'aws', lesson, draft: false }), /Coming soon/)
   const track = html(Track, { track: 'aws', isDone: () => false, isStarted: () => false })
-  assert.match(track, /13 articles</)
+  assert.match(track, /17 articles</)
   const article = page(PAGES.find((made) => made.slug === 'aws-messaging'))
   for (const markup of [track, article]) {
     const links = [...markup.matchAll(/href="([^"]*\/learn\/[^"]*)"/g)].map((m) => m[1])
@@ -246,7 +246,7 @@ const theme = read('../src/theme.css')
 const tokens = (look) => Object.fromEntries([...theme.match(new RegExp(`html\\[data-look=${look}\\] \\{([^}]*)\\}`))[1].matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 
 test('every colour the drawings ask for is defined, in both looks', () => {
-  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx', 'concepts/scaling-writes.jsx', 'concepts/contention.jsx', 'concepts/long-jobs.jsx', 'concepts/workflows.jsx', 'concepts/real-time-updates.jsx', 'concepts/cap-theorem.jsx', 'concepts/consistent-hashing.jsx', 'concepts/big-files.jsx', 'components/kafka-in-practice.jsx', 'components/postgresql.jsx', 'components/dynamodb.jsx', 'components/cassandra.jsx', 'concepts/api-design.jsx', 'concepts/data-modelling.jsx', 'concepts/nearby-search.jsx', 'concepts/change-capture.jsx', 'concepts/sketches.jsx', 'concepts/time-series.jsx', 'concepts/vector-search.jsx', 'components/api-gateways.jsx', 'components/elasticsearch.jsx', 'components/temporal.jsx', 'components/flink.jsx', 'components/zookeeper.jsx', 'aws/aws-how-to-choose.jsx', 'aws/aws-compute.jsx', 'aws/aws-containers.jsx', 'aws/aws-messaging.jsx', 'aws/aws-storage.jsx', 'aws/aws-relational.jsx', 'aws/aws-dynamodb.jsx', 'aws/aws-cache.jsx', 'aws/aws-edge.jsx', 'aws/aws-load-balancers.jsx', 'aws/aws-api-entry.jsx', 'aws/aws-streams.jsx', 'aws/aws-workflows.jsx']
+  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx', 'concepts/scaling-writes.jsx', 'concepts/contention.jsx', 'concepts/long-jobs.jsx', 'concepts/workflows.jsx', 'concepts/real-time-updates.jsx', 'concepts/cap-theorem.jsx', 'concepts/consistent-hashing.jsx', 'concepts/big-files.jsx', 'components/kafka-in-practice.jsx', 'components/postgresql.jsx', 'components/dynamodb.jsx', 'components/cassandra.jsx', 'concepts/api-design.jsx', 'concepts/data-modelling.jsx', 'concepts/nearby-search.jsx', 'concepts/change-capture.jsx', 'concepts/sketches.jsx', 'concepts/time-series.jsx', 'concepts/vector-search.jsx', 'components/api-gateways.jsx', 'components/elasticsearch.jsx', 'components/temporal.jsx', 'components/flink.jsx', 'components/zookeeper.jsx', 'aws/aws-how-to-choose.jsx', 'aws/aws-compute.jsx', 'aws/aws-containers.jsx', 'aws/aws-messaging.jsx', 'aws/aws-storage.jsx', 'aws/aws-relational.jsx', 'aws/aws-dynamodb.jsx', 'aws/aws-cache.jsx', 'aws/aws-edge.jsx', 'aws/aws-load-balancers.jsx', 'aws/aws-api-entry.jsx', 'aws/aws-streams.jsx', 'aws/aws-workflows.jsx', 'aws/aws-identity.jsx', 'aws/aws-secrets-keys.jsx', 'aws/aws-protection.jsx', 'aws/aws-monitoring.jsx']
     .map((file) => read(`../../frontend/src/figs/${file}`))
     .flatMap((code) => [...code.matchAll(/\bV\("([a-z0-9-]+)"\)|var\(--([a-z0-9-]+)\)/g)].map((m) => m[1] ?? m[2]))
   assert.ok(asked.length > 30)

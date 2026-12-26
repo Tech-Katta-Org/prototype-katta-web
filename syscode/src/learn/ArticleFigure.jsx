@@ -49,6 +49,10 @@ const MODULES = {
   'aws-api-entry': () => import('@renovate/figs/aws/aws-api-entry.jsx'),
   'aws-streams': () => import('@renovate/figs/aws/aws-streams.jsx'),
   'aws-workflows': () => import('@renovate/figs/aws/aws-workflows.jsx'),
+  'aws-identity': () => import('@renovate/figs/aws/aws-identity.jsx'),
+  'aws-secrets-keys': () => import('@renovate/figs/aws/aws-secrets-keys.jsx'),
+  'aws-protection': () => import('@renovate/figs/aws/aws-protection.jsx'),
+  'aws-monitoring': () => import('@renovate/figs/aws/aws-monitoring.jsx'),
 }
 
 // Why: a drawing that throws must leave its caption and the article standing, not an empty box
