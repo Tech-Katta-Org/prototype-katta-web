@@ -53,6 +53,11 @@ const MODULES = {
   'aws-secrets-keys': () => import('@renovate/figs/aws/aws-secrets-keys.jsx'),
   'aws-protection': () => import('@renovate/figs/aws/aws-protection.jsx'),
   'aws-monitoring': () => import('@renovate/figs/aws/aws-monitoring.jsx'),
+  'aws-special-databases': () => import('@renovate/figs/aws/aws-special-databases.jsx'),
+  'aws-search-vectors': () => import('@renovate/figs/aws/aws-search-vectors.jsx'),
+  'aws-notify-people': () => import('@renovate/figs/aws/aws-notify-people.jsx'),
+  'aws-analytics': () => import('@renovate/figs/aws/aws-analytics.jsx'),
+  'aws-ai': () => import('@renovate/figs/aws/aws-ai.jsx'),
 }
 
 // Why: a drawing that throws must leave its caption and the article standing, not an empty box
