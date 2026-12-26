@@ -41,6 +41,20 @@
 .keys div { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0 }
 .keys dd { margin: 0; color: var(--muted) }
 
+/* why: one quiet line of a fixed least height, so no state of the price moves the drawing; at the right, so the list opens under the total and clear of the parts list */
+.meter { flex: none; position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 8px; min-height: 37px; padding: 0 8px; border-bottom: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums }
+.meter select { height: 28px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink) }
+/* why: as tall as the line, so the pointer crosses no gap on its way down into the list */
+.meterwrap { align-self: stretch; display: flex; align-items: center; min-height: 36px }
+.metertotal { min-height: 28px; padding: 0 8px; border-radius: var(--r); white-space: nowrap }
+.metertotal:hover { background: var(--chip) }
+.metertotal span { color: var(--muted); font-size: 12px }
+.meterparts { position: absolute; top: 100%; right: 8px; z-index: 7; box-sizing: border-box; width: min(360px, calc(100% - 16px)); overflow: auto; padding: 8px 12px; line-height: 17px; overflow-wrap: anywhere; scrollbar-width: thin; user-select: text }
+.meterparts ul { margin: 0; padding: 0; list-style: none }
+.meterparts li { padding: 6px 0; border-bottom: 1px solid var(--line) }
+.meterparts p { margin: 2px 0 }
+.metername { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px }
+
 .board { flex: 1; min-height: 0; display: flex }
 .palette { width: 184px; flex: none; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line) }
 .palette.closed { width: 44px }

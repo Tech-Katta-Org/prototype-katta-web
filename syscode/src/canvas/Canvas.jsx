@@ -3,6 +3,7 @@ import { account } from '../account.js'
 import { readDim, saveDim } from '../layout.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
 import { useWork } from '../problem/work.js'
+import { CostLine } from '../cost/CostLine.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { clearDrawing } from './actions.js'
 import { Card } from './Card.jsx'
@@ -231,6 +232,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
           </button>
         </div>
       )}
+      <CostLine slug={problem.slug} doc={state.doc} words={words} hidden={hidden} />
       <div className="board">
         <Palette editor={editor} callers={words.callers} surface={surface} onAdded={fitAll} />
         <div className="draw" ref={body} tabIndex={-1} onKeyDown={(event) => moveKey(editor, event) && event.preventDefault()}>

@@ -18,6 +18,7 @@ src/data/lld/
 src/data/lld-hidden.js
 src/data/lld-hidden/
 src/data/judge-hidden/
+src/data/prices/
 src/data/lld-brief.js
 src/data/lld-can-use.js
 src/data/article-list.js

@@ -1,5 +1,6 @@
 // Why this file: Run judges in the browser, so the judge and each problem's public texts are made here from the pinned API, never copied into the repo
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -11,6 +12,10 @@ export const BUNDLE = join(root, 'src/data/judge.js')
 export const TEXTS = join(root, 'src/data/judge')
 // Why apart from the public files: these are read only when Submit is pressed, so they never ride along with a Run or the first view
 export const HIDDEN_TEXTS = join(root, 'src/data/judge-hidden')
+// Why apart, one file per cloud: a reader downloads only the table of the cloud they look at
+export const PRICES = join(root, 'src/data/prices')
+// Why a fixed list: the meter's switch offers exactly these, and each needs its table (the API's PRICE_CLOUDS)
+export const CLOUDS = Object.freeze(['aws', 'azure', 'gcp'])
 // Why a fixed list by name: hidden tests sit in the same folder and must not reach the public files, so no file is found by listing
 export const PUBLIC_FILES = Object.freeze({ problemYaml: 'problem.yaml', hldYaml: 'hld/hld.yaml', visibleTestsYaml: 'hld/tests.visible.yaml' })
 
@@ -39,8 +44,21 @@ async function bundle(apiDir, out) {
   }
 }
 
+// Why made with the API's own loader, as GET /v1/hld/prices does (services/hldPriceStore.js): the table has the served shape, a bad one stops the build,
+// and the page needs no request to the API
+function buildPrices(apiDir, out) {
+  const require = createRequire(join(apiDir, 'backend/x.js'))
+  const hld = join(apiDir, 'backend/judge2/hld')
+  const { buildCapacity, parseYaml } = require(join(hld, 'load'))
+  const { buildPriceTable, requiredPriceKinds } = require(join(hld, 'price'))
+  const read = (name) => parseYaml(readFileSync(join(hld, name), 'utf8'), name)
+  const kinds = requiredPriceKinds(buildCapacity(read('capacity.yaml')))
+  mkdirSync(out, { recursive: true })
+  for (const cloud of CLOUDS) put(join(out, `${cloud}.js`), `export default ${JSON.stringify(buildPriceTable(read(`prices/${cloud}.yaml`), kinds))}\n`)
+}
+
 // Why all or nothing: a problem without its texts could not be run, so it must stop the build
-export async function buildJudge({ apiDir, slugs, out = BUNDLE, texts = TEXTS, hidden = out === BUNDLE ? HIDDEN_TEXTS : `${texts}-hidden` }) {
+export async function buildJudge({ apiDir, slugs, out = BUNDLE, texts = TEXTS, hidden = out === BUNDLE ? HIDDEN_TEXTS : `${texts}-hidden`, prices = out === BUNDLE ? PRICES : `${texts}-prices` }) {
   const folder = (slug) => join(apiDir, 'content/problems2', slug)
   const missing = slugs.flatMap((slug) => Object.values(PUBLIC_FILES).filter((file) => !existsSync(join(folder(slug), file))).map((file) => `${slug}/${file}`))
   if (missing.length) throw new Error(`The judge build needs these files: ${missing.join(', ')}`)
@@ -59,5 +77,7 @@ export async function buildJudge({ apiDir, slugs, out = BUNDLE, texts = TEXTS, h
     put(join(hidden, `${slug}.js`), `export default ${JSON.stringify(existsSync(file) ? readFileSync(file, 'utf8') : '')}\n`)
   }
   for (const file of readdirSync(hidden)) if (file.endsWith('.js') && !wanted.has(file)) rmSync(join(hidden, file))
+  // Why here: the tables must come from the same checkout as the judge that prices with them
+  buildPrices(apiDir, prices)
   await bundle(apiDir, out)
 }

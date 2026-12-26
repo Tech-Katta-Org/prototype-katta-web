@@ -82,4 +82,6 @@ export function createRunner({ spawn, limit = LIMIT_MS, timers = globalThis }) {
   return { run, stop: () => pending && drop('stopped'), preload: () => void start(), busy: () => Boolean(pending) }
 }
 
-export const runner = createRunner({ spawn: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }) })
+// Why named: the cost meter starts a second worker of the same script, so it downloads nothing extra and a Run or its Stop never touches the price
+export const spawnJudge = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+export const runner = createRunner({ spawn: spawnJudge })

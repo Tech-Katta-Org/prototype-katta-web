@@ -1,11 +1,13 @@
 // Why this file: the problem list is made from the pinned API's content at build time, so the site needs no server for it
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildArticles } from './articles.mjs'
 import { buildJudge } from './judge.mjs'
 import { limitsOf } from './limits.mjs'
 import { buildLld } from './lld.mjs'
+// put, not a plain write: a build and a test may read these files while another build makes them again, and half a file breaks the reader
+import { put } from './renovate.mjs'
 import { buildSolutions } from './solutions.mjs'
 import { buildStatements } from './statements.mjs'
 
@@ -52,7 +54,7 @@ export function buildData({ apiDir = findApi(), out = OUT } = {}) {
   }
   list.sort((a, b) => a.number - b.number)
   mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, `// Made by dev/data.mjs from the API content. Do not edit.\nexport const PROBLEMS = ${JSON.stringify(list)}\n`)
+  put(out, `// Made by dev/data.mjs from the API content. Do not edit.\nexport const PROBLEMS = ${JSON.stringify(list)}\n`)
   return list
 }
 
@@ -90,8 +92,8 @@ export function buildCatalogData({ apiDir = findApi(), out = join(root, 'src/dat
   const details = Object.fromEntries(cloud.map(({ id, aliases, summary, docs }) => [id, { aliases: aliases ?? [], summary: summary ?? '', docs, limits: limits[id] }]))
   const made = '// Made by dev/data.mjs from the API content. Do not edit.\n'
   mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, `${made}export const CATALOG = ${JSON.stringify(parts)}\nexport const SERVICES = ${JSON.stringify(services)}\n`)
-  writeFileSync(detailsOut, `${made}export default ${JSON.stringify(details)}\n`)
+  put(out, `${made}export const CATALOG = ${JSON.stringify(parts)}\nexport const SERVICES = ${JSON.stringify(services)}\n`)
+  put(detailsOut, `${made}export default ${JSON.stringify(details)}\n`)
   return { parts, services, details }
 }
 

@@ -1,6 +1,7 @@
 // Why this file: the one list of what the worker takes from the judge, bundled by dev/judge.mjs. The judge is renovate's entry.js with the API's code, and the
 // banding and the list row are the API's own files, so a local Submit shows exactly what the server would.
-export { runHld } from '@renovate/judge2/hld/entry.js'
+// createMeter is renovate's cost meter: the same steps the judge takes to its base cost, so the two numbers cannot differ (src/judge/handle.js)
+export { runHld, createMeter } from '@renovate/judge2/hld/entry.js'
 // Why the judge itself and not its browser entry: that one is made to refuse the hidden tests, and Submit while sign-in is off must run them
 import hld from '@katta/hld-judge/judge.js'
 import load from '@katta/hld-judge/load/index.js'
