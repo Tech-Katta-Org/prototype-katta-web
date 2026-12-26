@@ -40,6 +40,10 @@ const MODULES = {
   'aws-compute': () => import('@renovate/figs/aws/aws-compute.jsx'),
   'aws-containers': () => import('@renovate/figs/aws/aws-containers.jsx'),
   'aws-messaging': () => import('@renovate/figs/aws/aws-messaging.jsx'),
+  'aws-storage': () => import('@renovate/figs/aws/aws-storage.jsx'),
+  'aws-relational': () => import('@renovate/figs/aws/aws-relational.jsx'),
+  'aws-dynamodb': () => import('@renovate/figs/aws/aws-dynamodb.jsx'),
+  'aws-cache': () => import('@renovate/figs/aws/aws-cache.jsx'),
 }
 
 // Why: a drawing that throws must leave its caption and the article standing, not an empty box
