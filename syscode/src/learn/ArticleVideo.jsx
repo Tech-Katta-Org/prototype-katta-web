@@ -1,4 +1,4 @@
-// Why this file: the video's place is on every article, with or without a video, so the text below never moves on the day one comes
+// Why this file: the video's place is on every article of a track that has videos, with or without one, so the text below never moves on the day one comes
 import { Icon } from '../shell/icons.jsx'
 import { VIDEOS, videoUrl } from './videos.js'
 

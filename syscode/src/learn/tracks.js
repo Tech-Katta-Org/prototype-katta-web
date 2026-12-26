@@ -11,6 +11,8 @@ export const TRACKS = [
     slug: 'system-design',
     // open to everybody, signed in or not (owner, 2026-12-24)
     open: true,
+    // every article keeps a place for its video, so the text never moves when one comes. Other tracks have no videos planned and get no empty box
+    videoPlace: true,
     title: 'Learn System Design',
     about: 'It will explain how the parts of a large system fit together and why each one is there.',
     drawing: drawing([part('a', 'dns', -4.5, 0), part('b', 'cdn', 0, 0), part('c', 'load-balancer', 4.5, 0)], [['a', 'b'], ['b', 'c']]),

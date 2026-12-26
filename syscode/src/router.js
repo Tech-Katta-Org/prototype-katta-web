@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { BASE } from './base.js'
 import { CONTESTS } from './contest/flag.js'
 import { isArticle } from './learn/articleIndex.js'
-import { TRACK } from './learn/system-design/track.js'
 import { trackOf } from './learn/tracks.js'
 
 // problem slugs are lower case words joined by hyphens; anything else cannot be a problem
@@ -19,8 +18,8 @@ export function parseRoute(pathname, contests = false) {
   // the address without the last slash is the start page too
   if (pathname !== BASE.slice(0, -1) && !pathname.startsWith(BASE)) return { page: 'notFound' }
   const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
-  // articles are one step deeper, and only those of the list
-  if (first === 'learn' && second === TRACK && rest.length === 1 && isArticle(rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
+  // articles are one step deeper, and only those of their own track's list
+  if (first === 'learn' && rest.length === 1 && isArticle(second, rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
   // Why before the workspace: "ranking" could also be a problem's slug
   if (contests && first === 'contest' && rest.length === 1 && rest[0] === 'ranking' && CONTEST_ID.test(second)) return { page: 'contestRanking', slug: second }
   // a contest's workspace is the other address one step deeper

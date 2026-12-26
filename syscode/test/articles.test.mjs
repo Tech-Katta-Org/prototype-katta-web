@@ -11,10 +11,10 @@ import { findApi } from '../dev/data.mjs'
 
 const { createElement } = await import('react')
 const { renderToStaticMarkup } = await import('react-dom/server')
-const { ARTICLES, SECTIONS, neighbours } = await import('../src/learn/articleIndex.js')
+const { articleOf, articlesOf, hasArticles, isArticle, neighbours, sectionsOf } = await import('../src/learn/articleIndex.js')
 const { ARTICLE_FILES } = await import('../src/data/articles.js')
 const { default: example } = await import('../src/data/article-example.js')
-const { DEKS, ABOUT_GROUP, ABOUT_SECTION } = await import('../src/data/article-deks.js')
+const { ABOUT_GROUP, ABOUT_SECTION, TRACK_WORDS } = await import('../src/data/article-deks.js')
 const { PROBLEMS } = await import('../src/data/problems.js')
 const { LESSONS } = await import('../src/learn/system-design/lessons.js')
 const { ArticleBlocks, RENDERERS } = await import('../src/learn/ArticleBlocks.jsx')
@@ -22,19 +22,29 @@ const { ArticleView } = await import('../src/learn/ArticleView.jsx')
 const { ArticleVideo } = await import('../src/learn/ArticleVideo.jsx')
 const { VIDEOS, videoUrl } = await import('../src/learn/videos.js')
 const { parseRoute } = await import('../src/router.js')
+const { TRACKS, showsLessons, trackOf } = await import('../src/learn/tracks.js')
+const { Learn } = await import('../src/pages/Learn.jsx')
+const { Track } = await import('../src/pages/Track.jsx')
+const { TrackRail } = await import('../src/learn/TrackRail.jsx')
 
 const API = findApi()
 const content = join(API, 'content/articles')
+const awsContent = join(API, 'content/learn-aws')
 const json = (name) => JSON.parse(readFileSync(join(content, name), 'utf8'))
 // the two sections of this track, in the order the content gives
 const NAMES = json('index.json').articles.filter((name) => /^(concepts|components)\//.test(name))
-const PAGES = await Promise.all(ARTICLES.map(async ({ slug }) => (await ARTICLE_FILES[slug]()).default))
-const source = (page) => json(`${page.section}/${page.slug}.json`)
+const ARTICLES = articlesOf('system-design')
+const SECTIONS = sectionsOf('system-design')
+const AWS = articlesOf('aws')
+// Why both tracks: one renderer and one build serve them, so what holds a page to its file holds for every page
+const PAGES = await Promise.all([...ARTICLES, ...AWS].map(async ({ slug }) => (await ARTICLE_FILES[slug]()).default))
+const trackFor = (article) => (article.section === 'aws' ? 'aws' : 'system-design')
+const source = (page) => (page.section === 'aws' ? JSON.parse(readFileSync(join(awsContent, `${page.slug}.json`), 'utf8')) : json(`${page.section}/${page.slug}.json`))
 const blocks = (body) => body.flatMap((block) => [block, ...(block.t === 'more' ? blocks(block.body) : [])])
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 const html = (component, props) => renderToStaticMarkup(createElement(component, props))
-const page = (article) => html(ArticleView, { article, example, finished: false, unsaved: null, isDone: () => false, onDone() {}, onFinish() {} })
+const page = (article) => html(ArticleView, { track: trackFor(article), article, example, finished: false, unsaved: null, isDone: () => false, onDone() {}, onFinish() {} })
 // Why tags leave no space behind: `code` sits inside a sentence, and the sentence must read as it was written
 const words = (markup) => markup.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#x27);/g, (_, name) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'" })[name])
 // backticks mark `code` in running text and are not shown; in a code block they are the code itself
@@ -58,7 +68,7 @@ const inOrder = (text, list, at) => {
 test('every article of both sections has a page and an address, in the order of the content', () => {
   assert.equal(NAMES.length, 31)
   assert.deepEqual(ARTICLES.map((a) => a.slug).sort(), NAMES.map((name) => name.split('/')[1]).sort())
-  assert.deepEqual(Object.keys(ARTICLE_FILES).sort(), ARTICLES.map((a) => a.slug).sort())
+  assert.deepEqual(Object.keys(ARTICLE_FILES).sort(), [...ARTICLES, ...AWS].map((a) => a.slug).sort())
   for (const { slug } of ARTICLES) assert.deepEqual(parseRoute(`/p/syscode/learn/system-design/${slug}`), { page: 'learn', slug: 'system-design', lesson: slug })
   assert.deepEqual(SECTIONS.map((s) => [s.name, s.groups.map((g) => g.title)]), [
     ['Concepts', ['Core', 'Patterns', 'Specialised data']],
@@ -70,10 +80,58 @@ test('every article of both sections has a page and an address, in the order of 
       assert.deepEqual(places, [...places].sort((a, b) => a - b), group.title)
     }
   }
-  assert.equal(neighbours(ARTICLES[0].slug).previous, null)
-  assert.equal(neighbours(ARTICLES.at(-1).slug).next, null)
+  assert.equal(neighbours('system-design', ARTICLES[0].slug).previous, null)
+  assert.equal(neighbours('system-design', ARTICLES.at(-1).slug).next, null)
   // Why named: "Next" must cross from the last concept into the first component
-  assert.equal(neighbours('change-capture').next.slug, 'redis')
+  assert.equal(neighbours('system-design', 'change-capture').next.slug, 'redis')
+})
+
+test('the AWS track lists its article, under its syllabus group', () => {
+  assert.deepEqual(AWS.map((a) => a.slug), JSON.parse(readFileSync(join(awsContent, 'index.json'), 'utf8')).articles)
+  // Why only one group: a syllabus group with no article yet must not stand as an empty heading
+  assert.deepEqual(sectionsOf('aws').map((s) => s.groups.map((g) => g.title)), [['Connect the parts']])
+  assert.equal(articleOf('aws', 'aws-messaging').no, '13')
+  assert.deepEqual(parseRoute('/p/syscode/learn/aws/aws-messaging'), { page: 'learn', slug: 'aws', lesson: 'aws-messaging' })
+  // a track with nothing written has no pages, whatever the address says
+  for (const { slug } of TRACKS) assert.equal(hasArticles(slug), ['system-design', 'aws'].includes(slug), slug)
+})
+
+// Why: "Next" at the end of one course must not drop the reader into another
+test('previous, next, the rail and the count stay inside one track', () => {
+  for (const track of ['system-design', 'aws']) {
+    for (const { slug } of articlesOf(track)) {
+      for (const near of Object.values(neighbours(track, slug))) assert.ok(!near || isArticle(track, near.slug), `${track}/${slug}`)
+    }
+  }
+  const rail = html(TrackRail, { track: 'aws', current: 'aws-messaging', isDone: () => false, folded: false, onFold() {} })
+  assert.match(rail, /0 of 1 done/)
+  assert.doesNotMatch(rail, /\/learn\/system-design/)
+})
+
+test('an article is found only under its own track', () => {
+  for (const path of ['/learn/system-design/aws-messaging', '/learn/aws/caching', '/learn/azure/aws-messaging', '/learn/constructor/aws-messaging']) {
+    assert.deepEqual(parseRoute(`/p/syscode${path}`), { page: 'notFound' }, path)
+  }
+})
+
+// Why: AWS is not open yet, so only whoever holds the draft address may see it, and every link there must keep the switch
+test('a closed track is hidden without ?draft=1 and keeps the switch in its links', () => {
+  assert.equal(showsLessons(trackOf('aws'), false), false)
+  for (const lesson of [undefined, 'aws-messaging']) assert.match(html(Learn, { slug: 'aws', lesson, draft: false }), /Coming soon/)
+  const track = html(Track, { track: 'aws', isDone: () => false, isStarted: () => false })
+  assert.match(track, /1 article</)
+  const article = page(PAGES.find((made) => made.slug === 'aws-messaging'))
+  for (const markup of [track, article]) {
+    const links = [...markup.matchAll(/href="([^"]*\/learn\/[^"]*)"/g)].map((m) => m[1])
+    assert.ok(links.length > 0 && links.every((link) => link.endsWith('?draft=1')), links.join())
+    assert.match(markup, /Preview\. This page is not open/)
+  }
+})
+
+// Why: a box that only says something is missing must not stand on a track that has no videos and no linked problems
+test('an AWS article has no video box, no Video button and no empty problem card', () => {
+  const markup = page(PAGES.find((made) => made.slug === 'aws-messaging'))
+  assert.doesNotMatch(markup, /id="video"|lbvideo|class="lused"|on its way/)
 })
 
 test('the lessons that left have no address', () => {
@@ -84,12 +142,15 @@ test('each page file holds its article as the content has it, and each summary i
   for (const made of PAGES) {
     const file = source(made)
     for (const [key, value] of Object.entries(file)) assert.deepEqual(made[key], value, `${made.slug} ${key}`)
-    assert.equal(DEKS[made.slug], file.dek)
+    assert.equal(TRACK_WORDS[trackFor(made)].deks[made.slug], file.dek)
     assert.ok(made.minutes >= 3)
   }
   const groups = json('groups.json')
   assert.deepEqual(Object.values(ABOUT_GROUP), groups.concepts.map((g) => g[2]))
   assert.equal(ABOUT_SECTION.components, groups.components[0][2])
+  const aws = JSON.parse(readFileSync(join(awsContent, 'groups.json'), 'utf8'))
+  assert.equal(TRACK_WORDS.aws.aboutGroup.connect, aws.find(([id]) => id === 'connect')[2])
+  assert.equal(TRACK_WORDS.aws.deks['aws-messaging'], source(PAGES.find((made) => made.slug === 'aws-messaging')).dek)
 })
 
 test('every kind of block in use has a renderer', () => {
@@ -143,7 +204,7 @@ test('the video has its place with and without a video', () => {
   assert.match(withOne, /<iframe src="https:\/\/video\.katta\.cc\/watch\/redis" title="Video: Redis: a title"/)
   assert.doesNotMatch(withOne, /on its way/)
   assert.equal(videoUrl('constructor', {}), null)
-  for (const made of PAGES) assert.match(page(made), /id="video"/, made.slug)
+  for (const made of PAGES.filter((p) => trackFor(p) === 'system-design')) assert.match(page(made), /id="video"/, made.slug)
 })
 
 test('"Used in" names only problems that exist, and no card stands empty', () => {
@@ -172,7 +233,7 @@ const theme = read('../src/theme.css')
 const tokens = (look) => Object.fromEntries([...theme.match(new RegExp(`html\\[data-look=${look}\\] \\{([^}]*)\\}`))[1].matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 
 test('every colour the drawings ask for is defined, in both looks', () => {
-  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx', 'concepts/scaling-writes.jsx', 'concepts/contention.jsx', 'concepts/long-jobs.jsx', 'concepts/workflows.jsx', 'concepts/real-time-updates.jsx', 'concepts/cap-theorem.jsx', 'concepts/consistent-hashing.jsx', 'concepts/big-files.jsx', 'components/kafka-in-practice.jsx', 'components/postgresql.jsx', 'components/dynamodb.jsx', 'components/cassandra.jsx', 'concepts/api-design.jsx', 'concepts/data-modelling.jsx', 'concepts/nearby-search.jsx', 'concepts/change-capture.jsx', 'concepts/sketches.jsx', 'concepts/time-series.jsx', 'concepts/vector-search.jsx', 'components/api-gateways.jsx', 'components/elasticsearch.jsx', 'components/temporal.jsx', 'components/flink.jsx', 'components/zookeeper.jsx']
+  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx', 'concepts/scaling-writes.jsx', 'concepts/contention.jsx', 'concepts/long-jobs.jsx', 'concepts/workflows.jsx', 'concepts/real-time-updates.jsx', 'concepts/cap-theorem.jsx', 'concepts/consistent-hashing.jsx', 'concepts/big-files.jsx', 'components/kafka-in-practice.jsx', 'components/postgresql.jsx', 'components/dynamodb.jsx', 'components/cassandra.jsx', 'concepts/api-design.jsx', 'concepts/data-modelling.jsx', 'concepts/nearby-search.jsx', 'concepts/change-capture.jsx', 'concepts/sketches.jsx', 'concepts/time-series.jsx', 'concepts/vector-search.jsx', 'components/api-gateways.jsx', 'components/elasticsearch.jsx', 'components/temporal.jsx', 'components/flink.jsx', 'components/zookeeper.jsx', 'aws/aws-messaging.jsx']
     .map((file) => read(`../../frontend/src/figs/${file}`))
     .flatMap((code) => [...code.matchAll(/\bV\("([a-z0-9-]+)"\)|var\(--([a-z0-9-]+)\)/g)].map((m) => m[1] ?? m[2]))
   assert.ok(asked.length > 30)
@@ -211,7 +272,10 @@ test('the build stops on a broken or lost article', async (t) => {
   const slugs = PROBLEMS.map((p) => p.slug)
   const redis = json('components/redis.json')
   const run = async (change) => {
-    cpSync(content, join(made, 'content/articles'), { recursive: true, force: true })
+    // Why emptied first: a file added by one case must not fail the next
+    rmSync(join(made, 'content'), { recursive: true, force: true })
+    cpSync(content, join(made, 'content/articles'), { recursive: true })
+    cpSync(awsContent, join(made, 'content/learn-aws'), { recursive: true })
     change?.((name, value) => writeFileSync(join(made, 'content/articles', name), JSON.stringify(value)))
     return buildArticles({ apiDir: made, slugs, out: join(made, 'out') })
   }
@@ -224,6 +288,14 @@ test('the build stops on a broken or lost article', async (t) => {
     [/Two articles have the slug redis/, (put) => put('index.json', { articles: [...NAMES, 'components/redis'] })],
     [/is not in index.json/, (put) => put('index.json', { articles: NAMES.slice(1) })],
   ]
+  // the same checks on the AWS folder; `put` writes beside content/articles
+  const messaging = JSON.parse(readFileSync(join(awsContent, 'aws-messaging.json'), 'utf8'))
+  cases.push(
+    [/unknown group "nope"/, (put) => put('../learn-aws/aws-messaging.json', { ...messaging, group: 'nope' })],
+    [/unknown block kind/, (put) => put('../learn-aws/aws-messaging.json', { ...messaging, body: [{ t: 'video' }] })],
+    [/aws\/other\.json is not in index\.json/, (put) => put('../learn-aws/other.json', messaging)],
+    [/Two articles have the slug redis/, (put) => (put('../learn-aws/index.json', { articles: ['redis'] }), put('../learn-aws/redis.json', { ...messaging, slug: 'redis' }), rmSync(join(made, 'content/learn-aws/aws-messaging.json')))],
+  )
   for (const [error, change] of cases) await assert.rejects(run(change), error)
 })
 
