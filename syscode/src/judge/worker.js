@@ -14,7 +14,13 @@ const hidden = (slug) =>
     (module) => module.default,
     () => Promise.reject(Object.assign(new Error('missing'), { missing: true })),
   )
-const handle = makeHandler({ judge, texts, hidden })
+// Why one import per cloud: a table is fetched when its cloud is chosen, and the browser keeps it for the visit
+const prices = (cloud) =>
+  import(`../data/prices/${cloud}.js`).then(
+    (module) => module.default,
+    () => Promise.reject(Object.assign(new Error('missing'), { missing: true })),
+  )
+const handle = makeHandler({ judge, texts, hidden, prices })
 
 self.onmessage = async ({ data }) => {
   try {

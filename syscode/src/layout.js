@@ -31,3 +31,8 @@ export const saveDim = (dim) => writeText('dim', dim)
 // Why per device: a reader who designs with one cloud does so on every problem; anything unknown means the plain parts
 export const readCloud = () => readText('cloud', (v) => ['plain', 'aws', 'azure', 'gcp'].includes(v), 'plain')
 export const saveCloud = (cloud) => writeText('cloud', cloud)
+
+// Why its own key and not the side bar's: looking up another cloud's price must not change which parts the side bar lists.
+// AWS by default, because the judge's base cost reads that table
+export const readPriceCloud = () => readText('price-cloud', (v) => ['aws', 'azure', 'gcp'].includes(v), 'aws')
+export const savePriceCloud = (cloud) => writeText('price-cloud', cloud)
