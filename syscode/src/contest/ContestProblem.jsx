@@ -57,7 +57,7 @@ function Workspace({ id, slug, run, title, data, api, own, clock, check, reload,
   const contest = {
     title,
     // the problem list's drawer, holding this contest's; `data` is there, as a run exists only with problems
-    list: (onClose) => <ContestDrawer api={api} id={id} title={data.title} slug={slug} problems={data.problems} run={state} mine={(state === 'live' ? data.entry : state === 'virtual' ? data.virtual : null)?.points ?? null} onClose={onClose} />,
+    list: (onClose) => <ContestDrawer api={api} id={id} title={data.title} slug={slug} problems={data.problems} kind={run.own} run={state} mine={(state === 'live' ? data.entry : state === 'virtual' ? data.virtual : null)?.points ?? null} onClose={onClose} />,
     back: (
       <Link className="tbtn cback" to={back}>
         Back to the contest

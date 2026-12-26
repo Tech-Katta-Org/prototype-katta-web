@@ -65,8 +65,9 @@ function Problems({ id, slug, problems, run, close }) {
   )
 }
 
-// `mine` is the run's points from the server, `run` which of the problem's states is this run's ('live' or 'virtual', null when unknown)
-export function ContestDrawer({ api, id, title, slug, problems, run, mine, onClose }) {
+// `kind` is the run on screen ('live' or 'virtual'); `run` which of the problem's states is this run's, null when unknown (a newer run is going);
+// `mine` is the run's points from the server
+export function ContestDrawer({ api, id, title, slug, problems, kind, run, mine, onClose }) {
   const [tab, setTab] = useState('problems')
   const first = useRef(null)
   const bar = segments(problems, run)
@@ -81,14 +82,16 @@ export function ContestDrawer({ api, id, title, slug, problems, run, mine, onClo
             </button>
           </div>
           <p>
-            <span className="kind">{run === 'virtual' ? 'Virtual contest' : 'Live'}</span> {mine !== null && <b>{mine} points</b>}
+            <span className="kind">{kind === 'virtual' ? 'Virtual contest' : 'Live'}</span> {mine !== null && <b>{mine} points</b>}
           </p>
-          {/* Why one label: the pieces are a picture of the count, which is said in words */}
-          <div className="segments" role="img" aria-label={`${bar.filter((s) => s.filled).length} of ${bar.length} halves solved`}>
-            {bar.map((s) => (
-              <span key={s.key} className={s.filled ? 'filled' : undefined} />
-            ))}
-          </div>
+          {/* Why one label: the pieces are a picture of the count, which is said in words. Why not without `run`: the count is unknown, not 0 */}
+          {run && (
+            <div className="segments" role="img" aria-label={`${bar.filter((s) => s.filled).length} of ${bar.length} halves solved`}>
+              {bar.map((s) => (
+                <span key={s.key} className={s.filled ? 'filled' : undefined} />
+              ))}
+            </div>
+          )}
           <Tabs label="Contest" tabs={TABS} value={tab} onChange={setTab} />
           <div role="tabpanel" id={`pane-${tab}`} aria-labelledby={`tab-${tab}`} className="dpane">
             {tab === 'problems' ? <Problems id={id} slug={slug} problems={problems} run={run} close={close} /> : <DrawerRanking api={api} id={id} close={close} />}
