@@ -150,7 +150,8 @@ test('the C++ solution fits the copied drawing, and its texts name its files', a
   const { solutionFiles } = await import('../src/code/copySolution.js')
   await import('../src/code/cpp.js')
   const { SOLUTION_CODE } = await import('../src/data/solution-code-cpp.js')
-  assert.ok(Object.keys(SOLUTION_CODE).length >= 10)
+  // Why a floor and not every problem: a new one may come in Python first, and none of these may fall out
+  assert.ok(Object.keys(SOLUTION_CODE).length >= 69)
   for (const one of Object.keys(SOLUTION_CODE)) {
     const shown = await local.getSolutionCode(one, 'cpp')
     const [solution, { description }, data] = [await local.getSolution(one), await local.getProblem(one), (await import(`../src/data/lld/${one}.js`)).default]
