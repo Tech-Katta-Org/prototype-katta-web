@@ -36,8 +36,10 @@ export function withoutSubmitted(current, before, sent) {
 // `save(doc, version)` is the backend's saveFiles for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself
 export function createFiles({ workspace, save, keep, discard, timers = globalThis }) {
   let files = workspace.doc ? normaliseFiles(workspace.doc) : emptyFiles()
+  // Why held: each language has a store of its own, and an empty copy must stay in this one's
+  const { language } = files
   // what the server last confirmed, so a file can say it is not saved; a copy kept by this browser has no confirmed text
-  let saved = workspace.unsaved ? emptyFiles() : files
+  let saved = workspace.unsaved ? emptyFiles(language) : files
   let version = workspace.version
   let dirty = Boolean(workspace.unsaved)
   let saving = false
@@ -54,7 +56,7 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
   // Why a new object per change: React compares snapshots by identity
   function emit() {
     const status = theirs ? 'conflict' : saving ? 'saving' : dirty ? 'unsaved' : 'saved'
-    state = { files, saved, status, reason, limit: limitOf(files), differ: theirs ? filesDiffer(files, theirs.doc ?? emptyFiles()) : [] }
+    state = { files, saved, status, reason, limit: limitOf(files), differ: theirs ? filesDiffer(files, theirs.doc ?? emptyFiles(language)) : [] }
     listeners.forEach((listener) => listener())
   }
   emit()
@@ -156,7 +158,7 @@ export function createFiles({ workspace, save, keep, discard, timers = globalThi
     saveNow,
     takeTheirs() {
       if (!theirs) return
-      files = saved = theirs.doc ? normaliseFiles(theirs.doc) : emptyFiles()
+      files = saved = theirs.doc ? normaliseFiles(theirs.doc) : emptyFiles(language)
       version = theirs.version
       theirs = null
       dirty = false

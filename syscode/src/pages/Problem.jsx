@@ -7,6 +7,7 @@ import { useMode } from '../problem/mode.js'
 import { ProblemBar } from '../problem/ProblemBar.jsx'
 import { ResultsPanel } from '../problem/ResultsPanel.jsx'
 import { Splitter } from '../problem/Splitter.jsx'
+import { chooseLanguage, compiler, chosenLanguage } from '../backend/languages.js'
 import { useWork } from '../problem/work.js'
 import { useJudging } from '../judge/useJudging.js'
 import { useStore } from '../progress.js'
@@ -46,6 +47,11 @@ export function Problem({ slug, contest }) {
   const [copy, setCopy] = useState(NOT_COPIED)
   // the bar's line for a closed gate; only a stacked page has one
   const [gateSlot, setGateSlot] = useState(null)
+  // Why asked here too: the solution is read in HLD mode, before the code screen has asked
+  const [, setAsked] = useState(false)
+  useEffect(() => {
+    if (compiler && chosenLanguage(slug).own === 'cpp') compiler.languages().then(() => setAsked(true))
+  }, [slug])
   const judging = useJudging(problem, editor, lld ? code : null)
   const listButton = useRef(null)
   const missing = load.code === 404
@@ -116,9 +122,14 @@ export function Problem({ slug, contest }) {
     if (full !== 'canvas') setFull(null)
     requestAnimationFrame(() => document.querySelector('.panel.canvas')?.scrollIntoView({ block: 'nearest' }))
   }
+  // The language the solution is shown and copied in. Why Python until the server has said that it offers C++: a copy must land where it can be seen
+  const language = code.language ?? (compiler?.known.includes('cpp') ? (chosenLanguage(slug).own ?? 'python') : 'python')
   const lldCopy = {
+    language,
     held: () => codeStore.current,
     onCopied: (hash) => {
+      // Why remembered: LLD opens after the first copy, and must open on the code that was copied
+      if (compiler) chooseLanguage(slug, language)
       setCopy((was) => ({ views: was.views + 1, again: was.again + 1, told: hash }))
       // the code panel does not exist in another panel's full screen
       setFull(null)

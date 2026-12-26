@@ -7,7 +7,7 @@ export const SUBMIT_LIMITS_TEXT = 'Submit for LLD allows 10 a minute and 100 a d
 
 // The body of a Submit: the drawing as the HLD judge gets it, what each part's file is called (model.js judgeInput's `names`) and the files. Why no canvas:
 // the server builds it from the drawing that passed Submit for HLD, so what is judged is that drawing and nothing else
-export const submitBody = (input, drawing) => ({ drawing, names: input.names, files: input.files })
+export const submitBody = (input, drawing) => ({ drawing, names: input.names, files: input.files, ...(input.language && { language: input.language }) })
 
 // "in 30 seconds", "in 5 minutes", "in 3 hours": a day's limit can ask for hours, which no one reads as seconds
 export const waitText = (seconds) => {

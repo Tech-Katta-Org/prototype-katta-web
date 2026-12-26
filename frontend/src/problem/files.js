@@ -14,8 +14,15 @@ export const PATH_REGEX = /^[a-z][a-z0-9_]{0,40}(\/[a-z][a-z0-9_]{0,40})?\.py$/
 // The LLD judge's saved files (judge2/lld/paths.js), the API's LLD_PATH_REGEX
 export const LLD_PATH_REGEX = /^lld\/[a-z0-9]{1,14}\/[a-z][a-z0-9_]{0,40}\.(py|yaml|sql|cql)$/
 
+// the same for a draft in C++, which is a document of its own beside the Python one (the API's LLD_CPP_PATH_REGEX)
+export const LLD_CPP_PATH_REGEX = /^lld\/[a-z0-9]{1,14}\/[a-z][a-z0-9_]{0,40}\.(cpp|h|yaml|sql|cql)$/
+const LANGUAGES = {
+  python: (path) => PATH_REGEX.test(path) || LLD_PATH_REGEX.test(path),
+  cpp: (path) => LLD_CPP_PATH_REGEX.test(path),
+}
+
 // the document of a problem nobody has written code for yet
-export const emptyFiles = () => ({ language: 'python', files: {}, notes: {} })
+export const emptyFiles = (language = 'python') => ({ language, files: {}, notes: {} })
 
 const encoder = new TextEncoder()
 // UTF-8 bytes, because the server's limits count what is stored, not characters
@@ -33,10 +40,12 @@ export const stripControl = (text) => {
 // Reads whatever came from storage or the server into a files document, dropping what the server would refuse (a bad path, a
 // non-string), so a damaged draft opens as less code and never crashes the page.
 export const normaliseFiles = (raw) => {
-  const out = emptyFiles()
+  // Why python for a word it does not know: every document from before C++ is Python
+  const language = raw && typeof raw === 'object' && raw.language === 'cpp' ? 'cpp' : 'python'
+  const out = emptyFiles(language)
   if (!raw || typeof raw !== 'object') return out
   if (raw.files && typeof raw.files === 'object') {
-    for (const [path, text] of Object.entries(raw.files)) if ((PATH_REGEX.test(path) || LLD_PATH_REGEX.test(path)) && typeof text === 'string') out.files[path] = text
+    for (const [path, text] of Object.entries(raw.files)) if (LANGUAGES[language](path) && typeof text === 'string') out.files[path] = text
   }
   if (raw.notes && typeof raw.notes === 'object') {
     for (const [id, text] of Object.entries(raw.notes)) if (typeof text === 'string') out.notes[id] = text
@@ -55,7 +64,7 @@ export const canonicalFiles = (doc, liveIds) => {
   for (const id of Object.keys(d.notes).sort()) {
     if (d.notes[id] !== '' && (!liveIds || liveIds.has(id))) notes[id] = d.notes[id]
   }
-  return { language: 'python', files, notes }
+  return { language: d.language, files, notes }
 }
 export const filesFingerprint = (doc) => JSON.stringify(canonicalFiles(doc))
 

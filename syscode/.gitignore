@@ -13,6 +13,8 @@ src/data/solutions.js
 src/data/solutions/
 src/data/solution-code.js
 src/data/solution-code/
+src/data/solution-code-cpp.js
+src/data/solution-code-cpp/
 src/data/lld.js
 src/data/lld/
 src/data/lld-hidden.js

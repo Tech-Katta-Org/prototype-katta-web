@@ -140,18 +140,21 @@ export function createRemote({ request, user, page, timers }) {
   // the server's own copies, without this browser's unsaved ones; one request has both halves
   const serverHalves = async (slug) => {
     const { workspace } = await request('GET', `${path(slug)}/workspace`)
-    return { canvas: workspace?.canvas ?? EMPTY, files: filesCopy(workspace?.files) }
+    return { canvas: workspace?.canvas ?? EMPTY, files: filesCopy(workspace?.files), filesCpp: filesCopy(workspace?.filesCpp) }
   }
   const serverWorkspace = async (slug) => (await serverHalves(slug)).canvas
 
+  // Why by the text's own language: the account keeps the C++ of a problem beside its Python, each with a version of its own
+  const halfOf = (language) => (language === 'cpp' ? 'filesCpp' : 'files')
   // Why the error is rebuilt, as for drawings: the page wants the newer copy itself in `body`
   const putFiles = async (slug, doc, version) => {
+    const half = halfOf(doc.language)
     try {
-      const { files } = await request('PUT', `${path(slug)}/workspace/files`, { body: { files: doc, version } })
+      const { [half]: files } = await request('PUT', `${path(slug)}/workspace/${half}`, { body: { [half]: doc, version } })
       return { version: files.version, updatedAt: files.updatedAt }
     } catch (error) {
       if (error.status === 409) {
-        error.body = filesCopy(error.body?.workspace?.files)
+        error.body = filesCopy(error.body?.workspace?.[half])
         error.error = 'This code was changed somewhere else.'
       }
       throw error
@@ -235,13 +238,13 @@ export function createRemote({ request, user, page, timers }) {
     serverHalves,
     putFiles,
     // Why the unsaved copy wins, as for drawings: `unsaved` makes the editor save it, and a newer server copy then gives the usual conflict choice
-    async getFiles(slug) {
-      const { files: server } = await serverHalves(slug)
-      const kept = gaps.unsavedFiles(slug)
+    async getFiles(slug, language = 'python') {
+      const { [halfOf(language)]: server } = await serverHalves(slug)
+      const kept = gaps.unsavedFiles(slug, language)
       if (!kept) return server
       // Why renovate's fingerprint: the server sorts paths and drops empty notes, and that is not a difference
       if (filesFingerprint(kept.doc) === filesFingerprint(server.doc)) {
-        gaps.dropFiles(slug)
+        gaps.dropFiles(slug, language)
         return server
       }
       return { doc: normaliseFiles(kept.doc), version: kept.version, updatedAt: server.updatedAt, unsaved: true }
@@ -252,7 +255,7 @@ export function createRemote({ request, user, page, timers }) {
       const over = checkFiles(doc)
       if (over) throw new BackendError({ status: 400, error: over })
       const saved = await putFiles(slug, doc, version)
-      settle(gaps.unsavedFiles(slug), doc, version, () => gaps.dropFiles(slug), (kept) => gaps.keepFiles(slug, kept, saved.version))
+      settle(gaps.unsavedFiles(slug, doc.language), doc, version, () => gaps.dropFiles(slug, doc.language), (kept) => gaps.keepFiles(slug, kept, saved.version))
       return saved
     },
     keepUnsavedFiles: gaps.keepFiles,

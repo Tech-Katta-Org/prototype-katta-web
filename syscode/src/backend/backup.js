@@ -58,6 +58,7 @@ export function parseBackup(text) {
     bySlug(file.submissions, isRows) &&
     bySlug(file.designs, (d) => isDesign(d) && (d.doc === null || isObject(d.doc))) &&
     optional(file.code, isCode) &&
+    optional(file.codeCpp, isCode) &&
     optional(file.lldSolved, isTime) &&
     optional(file.lldSubmissions, isRows) &&
     (file.submittedWork === undefined || (Array.isArray(file.submittedWork) && file.submittedWork.every(isKept))) &&
@@ -68,7 +69,7 @@ export function parseBackup(text) {
 }
 
 // Why the same counts for the file and the browser: the visitor compares them before replacing
-export function summaryOf({ solved, tried, marks, notes, submissions, designs, code = {}, lldSubmissions = {}, lessons = {} }) {
+export function summaryOf({ solved, tried, marks, notes, submissions, designs, code = {}, codeCpp = {}, lldSubmissions = {}, lessons = {} }) {
   return {
     solved: Object.keys(solved).length,
     attempted: Object.keys(tried).filter((slug) => !(slug in solved)).length,
@@ -77,7 +78,8 @@ export function summaryOf({ solved, tried, marks, notes, submissions, designs, c
     // both modes' rows, since both are replaced
     submissions: [...Object.values(submissions), ...Object.values(lldSubmissions)].reduce((sum, rows) => sum + rows.length, 0),
     drawings: Object.keys(designs).length,
-    code: Object.keys(code).length,
+    // a problem written in both languages is two pieces of code
+    code: Object.keys(code).length + Object.keys(codeCpp).length,
     lessons: Object.keys(lessons).length,
   }
 }

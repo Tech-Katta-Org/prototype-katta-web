@@ -7,6 +7,7 @@ import { codeKinds, drawingNotes } from './vendor/lld-page.js'
 import { addKinds } from './kinds.js'
 import { createLldRunner } from './runner.js'
 import { sentOf } from './sent.js'
+import { createCompiledCall } from './compiled.js'
 import { MAIN, mainAnswer, mainFailure, wantsMain } from './mainpy.js'
 
 // Why when this module loads: every plan of the files must already know the kinds
@@ -16,8 +17,8 @@ addKinds(codeKinds)
 const makeWorker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
 
 // `design` is the HLD drawing of the canvas (useHld), `doc` the canvas document, `data` the problem's public code data (data.js). `visible` is false while the
-// reader is back on the design screen; `ready` once the workspace of this problem has opened.
-export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, ready, chosen }) => {
+// reader is back on the design screen; `compile(input)` makes the programs of a design in C++ (compiled.js), none for Python; `ready` once the workspace of this problem has opened.
+export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, ready, chosen, compile }) => {
   const [load, setLoad] = useState({ state: 'loading', pct: 0 })
   const [run, setRun] = useState({ phase: 'idle' })
   const runner = useRef(null)
@@ -33,7 +34,8 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   // One worker for this visit of the problem; leaving it ends the worker and its Python
   useEffect(() => {
     const made = createLldRunner({ makeWorker, boot: { t: 'boot', base: `${import.meta.env.BASE_URL}pyodide/`, data }, onLoad: setLoad })
-    runner.current = made
+    // Why one door for both languages: Run, Submit and Send must not each know that C++ is compiled first
+    runner.current = compile ? { ...made, ...createCompiledCall({ runner: made, compile }) } : made
     return () => made.dispose()
   }, [data])
 
@@ -71,7 +73,7 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
 
   // What each part's file starts from, and its note: for "Reset to template" and "Add the notes". Why keyed like canvasKey and the shapes: other typing changes neither
   const starting = useMemo(
-    () => (design && plan.parts.every((p) => p.path) ? startingTexts(plan.parts, design, data.problem, drawingNotes, files.files) : null),
+    () => (design && plan.parts.every((p) => p.path) ? startingTexts(plan.parts, design, data.problem, drawingNotes, files.files, files.language) : null),
     [doc.nodes, design, pathsKey, shapeKey, data], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
@@ -99,7 +101,7 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
   const call = useCallback((message, onStep) => (runner.current ? runner.current.call(message, onStep) : Promise.reject(Object.assign(new Error(), { kind: 'stopped' }))), [])
 
   // The open file: the one chosen, while it still exists; else the first code file, which is where the work starts, else main.py
-  const first = plan.parts.find((p) => p.path && p.block === 'server') || plan.parts.find((p) => p.path && p.name.endsWith('.py')) || plan.parts.find((p) => p.path)
+  const first = plan.parts.find((p) => p.path && p.block === 'server') || plan.parts.find((p) => p.path && /\.(?:py|cpp)$/.test(p.name)) || plan.parts.find((p) => p.path)
   const active = chosen === MAIN || (chosen && Object.hasOwn(files.files, chosen)) ? chosen : (first?.path ?? MAIN)
 
   // main.py is made from the problem and the arrows out of the clients, so it is asked for when the drawing changes, once every new part has its file,
@@ -111,7 +113,7 @@ export const useLld = ({ data, design, doc, catalog, files, setFiles, visible, r
     const input = due ? inputNow() : null
     if (!input || !runner.current) return
     setMainPy({ key: drawingKey, text: null, error: null })
-    runner.current.call({ t: 'main', canvas: input.canvas }).then(
+    runner.current.call({ t: 'main', canvas: input.canvas, language: input.language }).then(
       (reply) => setMainPy(mainAnswer(reply, drawingKey)),
       (err) => setMainPy(mainFailure(err, drawingKey)),
     )

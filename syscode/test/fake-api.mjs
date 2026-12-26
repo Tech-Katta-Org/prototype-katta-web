@@ -3,7 +3,7 @@
 import { createServer } from 'node:http'
 import { activityOf } from '../src/backend/activity.js'
 import { drawingHash } from '../../frontend/src/judge2/lld/gate.js'
-import { LLD_PATH_REGEX, PATH_REGEX, canonicalFiles, checkFiles } from '../../frontend/src/problem/files.js'
+import { LLD_CPP_PATH_REGEX, LLD_PATH_REGEX, PATH_REGEX, canonicalFiles, checkFiles } from '../../frontend/src/problem/files.js'
 import { PROBLEMS } from '../src/data/problems.js'
 
 // the API's rules for marks and notes (marksNotesController.js, models/Note.js) and for slugs (routes/me.js, models/rules.js)
@@ -15,8 +15,9 @@ const MAX_NOTE = 16_000
 export const TERMS = '2026-12-13'
 const PASSED = 'design_accepted'
 
-// `judge(slug, design)` answers { result, brief } as the API's judge does; `origin` is the one frontend allowed to write
-export async function fakeApi({ origin, judge, port = 0 }) {
+// `judge(slug, design)` answers { result, brief } as the API's judge does; `origin` is the one frontend allowed to write;
+// `compile(body)` answers as compileRoute.js does, and with it the API offers C++
+export async function fakeApi({ origin, judge, compile, port = 0 }) {
   // Why one object replaced on reset: each test starts with no accounts
   // `down` is 'hang' (no answer ever) or a status every request gets
   const fresh = () => ({ sessions: new Map(), users: new Map(), requests: [], limited: null, down: null, lose: null, runners: 1, lld: { jobs: new Map(), verdict: 'Accepted', looks: 1, refuse: null, lose: null } })
@@ -24,7 +25,7 @@ export async function fakeApi({ origin, judge, port = 0 }) {
 
   // Why: everything the API keeps per account
   const account = (id) => {
-    if (!state.users.has(id)) state.users.set(id, { user: { id, email: `${id}@example.com`, name: `Person ${id}`, picture: 'https://pictures.invalid/a.png' }, marks: new Set(), notes: new Map(), canvas: new Map(), ticks: {}, passed: {}, subs: {}, events: [], files: new Map(), hashes: {}, lldPassed: {}, lldSubs: {} })
+    if (!state.users.has(id)) state.users.set(id, { user: { id, email: `${id}@example.com`, name: `Person ${id}`, picture: 'https://pictures.invalid/a.png' }, marks: new Set(), notes: new Map(), canvas: new Map(), ticks: {}, passed: {}, subs: {}, events: [], files: new Map(), filesCpp: new Map(), hashes: {}, lldPassed: {}, lldSubs: {} })
     return state.users.get(id)
   }
 
@@ -53,6 +54,9 @@ export async function fakeApi({ origin, judge, port = 0 }) {
       for (const [key, id] of state.sessions) if (id === me) state.sessions.delete(key)
       return [204, null, clear]
     }
+    // Why before the account: a visitor writes C++ too
+    if (path[0] === 'lld' && path[1] === 'languages') return [200, { languages: compile ? ['python', 'cpp'] : ['python'] }]
+    if (path[0] === 'problems' && path[3] === 'compile') return compile ? compile(body) : [503, { error: 'language_off' }]
     if (!me) return [401, { error: 'Signed out' }]
     if (!read && state.limited && state.limited.times-- > 0) return [429, { error: 'too_many_requests' }, { 'retry-after': String(state.limited.seconds) }]
     // Why as the API's meController and accountDeletion: the typed phrase, then everything of this person, every session and the cookie
@@ -103,16 +107,17 @@ export async function fakeApi({ origin, judge, port = 0 }) {
     if (a === 'workspace') {
       if (!KNOWN.has(slug)) return NOT_FOUND
       const EMPTY = { doc: null, version: 0, updatedAt: null }
-      const both = () => (data.canvas.has(slug) || data.files.has(slug) ? { canvas: data.canvas.get(slug) ?? EMPTY, files: data.files.get(slug) ?? EMPTY } : null)
+      const both = () => (data.canvas.has(slug) || data.files.has(slug) || data.filesCpp.has(slug) ? { canvas: data.canvas.get(slug) ?? EMPTY, files: data.files.get(slug) ?? EMPTY, ...(data.filesCpp.has(slug) && { filesCpp: data.filesCpp.get(slug) }) } : null)
       if (read) return [200, { workspace: both() }]
       // workspace/canvas or workspace/files: the same versioned save
       const half = b
       if (!Number.isInteger(body.version) || body.version < 0) return [400, { error: 'version must be an integer of 0 or more' }]
       let doc = body[half]
       if (half === 'canvas' && doc?.v !== 1) return [400, { error: 'canvas.v must be 1' }]
-      if (half === 'files') {
+      if (half === 'files' || half === 'filesCpp') {
         const paths = Object.keys(doc?.files ?? {})
-        const bad = doc?.language !== 'python' || !paths.every((path) => (PATH_REGEX.test(path) || LLD_PATH_REGEX.test(path)) && typeof doc.files[path] === 'string')
+        const cpp = half === 'filesCpp'
+        const bad = doc?.language !== (cpp ? 'cpp' : 'python') || !paths.every((path) => (cpp ? LLD_CPP_PATH_REGEX.test(path) : PATH_REGEX.test(path) || LLD_PATH_REGEX.test(path)) && typeof doc.files[path] === 'string')
         if (bad) return [400, { error: 'files are not as the API takes them' }]
         const over = checkFiles(doc)
         if (over) return [400, { error: over }]
@@ -153,7 +158,7 @@ export async function fakeApi({ origin, judge, port = 0 }) {
           job.result = { verdict: lld.verdict, testsVersion: 3, results: [{ id: 't', title: 'a', status: passed ? 'pass' : 'fail', visibility: 'hidden' }], errors: [] }
           if (passed) data.lldPassed[slug] ??= job.createdAt
           data.events.push({ at: job.createdAt, accepted: passed })
-          data.lldSubs[slug] = [{ id: job.id, createdAt: job.createdAt, status: 'done', verdict: lld.verdict, passed, ran: 1, ok: passed ? 1 : 0, failed: [] }, ...(data.lldSubs[slug] ?? [])]
+          data.lldSubs[slug] = [{ id: job.id, ...(job.language && { language: job.language }), createdAt: job.createdAt, status: 'done', verdict: lld.verdict, passed, ran: 1, ok: passed ? 1 : 0, failed: [] }, ...(data.lldSubs[slug] ?? [])]
         }
         return [200, view(job)]
       }
@@ -163,7 +168,7 @@ export async function fakeApi({ origin, judge, port = 0 }) {
       if ([...lld.jobs.values()].some((job) => job.userId === me && job.status !== 'done')) return [429, { error: 'submission_pending' }, { 'retry-after': '5' }]
       const reason = data.hashes[slug]?.has(drawingHash(body.drawing)) ? null : slug in data.passed ? 'design_changed' : 'no_record'
       if (reason) return [409, { error: 'hld_required', reason, message: reason }]
-      const job = { id: `lld-${lld.jobs.size + 1}`, userId: me, problem: slug, status: 'queued', verdict: null, passed: false, createdAt: new Date().toISOString(), looks: lld.looks }
+      const job = { id: `lld-${lld.jobs.size + 1}`, userId: me, problem: slug, status: 'queued', verdict: null, passed: false, ...(body.language && { language: body.language }), createdAt: new Date().toISOString(), looks: lld.looks }
       lld.jobs.set(job.id, job)
       // 'reply' drops the answer after the job was made
       if (lld.lose === 'reply') return null

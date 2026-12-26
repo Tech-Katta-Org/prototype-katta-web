@@ -17,6 +17,8 @@ export const endNote = (kind, again = 'Run', info) =>
     stopped: 'Stopped. Nothing was judged.',
     timeout: stopText(info, again),
     load: `Python could not load. Check your connection, then ${again} again.`,
+    // Why its own sentence: which of the server's refusals it was decides what to do next (backend/lld-compile.js)
+    compiler: info?.message,
     error: `The judge could not run. ${again} again, and tell us if it keeps happening.`,
   })[kind] ?? null
 
@@ -139,11 +141,14 @@ export const shownOf = ({ last, run, submit, load, runStamp }) => {
   const judging = submitted ? submit.phase === 'running' : run.phase === 'running'
   const loading = loadingText(load)
   const none = { submitted, busy: null, ended: null, failed: false, detail: '', outcome: null }
+  // Why compiling wins over both: it is the first thing that happens, and Python loads beside it
+  const at = (submitted ? submit.at : run.at) ?? null
+  if (judging && at?.compiling) return { ...none, busy: 'compiling' }
   // Why loading wins over "running": nothing runs until Python is there
   // Why not for a Submit on the server: Python here has no part in it
   const server = submitted && Boolean(submit.server)
   // Why `at` only here: the worker names each test before it runs it
-  if (judging) return { ...none, busy: loading && !server ? 'loading' : submitted ? 'submitting' : 'running', server, stage: server ? submit.stage : null, at: (submitted ? submit.at : run.at) ?? null }
+  if (judging) return { ...none, busy: loading && !server ? 'loading' : submitted ? 'submitting' : 'running', server, stage: server ? submit.stage : null, at }
   if (submitted) {
     const ended = submit.phase === 'stopped' ? (submit.failure?.message ?? endNote('stopped')) : (submit.failure?.message ?? null)
     return { ...none, ended, failed: submit.phase === 'failed', outcome: submit.outcome }

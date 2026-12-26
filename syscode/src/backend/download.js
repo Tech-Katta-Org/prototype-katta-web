@@ -31,17 +31,20 @@ export async function accountFile({ request, remote, user, tz = Intl.DateTimeFor
   const notes = Object.fromEntries(Object.entries(saved).map(([slug, { text }]) => [slug, text]))
   const designs = {}
   const code = {}
+  const codeCpp = {}
   const submissions = {}
   const lldSubmissions = {}
   // Why every problem is asked for its drawing: there is no list of them, and a tick is not proof that there is none
   await each(problems, async ({ slug }) => {
-    const { canvas, files } = await orNone(remote.serverHalves(slug), { canvas: {}, files: {} })
+    const { canvas, files, filesCpp } = await orNone(remote.serverHalves(slug), { canvas: {}, files: {}, filesCpp: {} })
     // Why this browser's unsaved copy wins: it is the newer work, and it is the reader's too
     const drawing = gaps.unsaved(slug) ?? canvas
     // a version of at least 1: the file's rule for something that was saved
     if (drawing.doc) designs[slug] = { doc: drawing.doc, version: Math.max(1, drawing.version), updatedAt: canvas.updatedAt ?? null }
-    const written = gaps.unsavedFiles(slug) ?? files
-    if (written.doc) code[slug] = { doc: written.doc, version: Math.max(1, written.version), updatedAt: files.updatedAt ?? null }
+    for (const [out, half, language] of [[code, files], [codeCpp, filesCpp, 'cpp']]) {
+      const written = gaps.unsavedFiles(slug, language) ?? half
+      if (written.doc) out[slug] = { doc: written.doc, version: Math.max(1, written.version), updatedAt: half.updatedAt ?? null }
+    }
     const note = gaps.note(slug)
     if (note) notes[slug] = note.text
     // submissions only where something was tried: a Submit marks the problem
@@ -73,6 +76,7 @@ export async function accountFile({ request, remote, user, tz = Intl.DateTimeFor
     submissions,
     designs,
     code,
+    codeCpp,
     lldSolved: progress.lldPassed,
     lldSubmissions,
     lessons,
