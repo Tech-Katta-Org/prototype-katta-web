@@ -1,0 +1,40 @@
+/* why side by side: the ring sits beside the title and wraps below on a phone */
+.rhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px }
+.rhead h1 { font-size: 36px }
+/* why the text over the circle: the time sits in the ring's middle */
+.tring { display: grid; width: 140px; height: 140px; flex: none }
+.tring > * { grid-area: 1 / 1 }
+.tring svg { width: 100%; height: 100%; transform: rotate(-90deg) }
+.tring circle { fill: none; stroke-width: 8 }
+.tring .rtrack { stroke: var(--chip) }
+.tring .rgone { stroke: var(--accent-line) }
+.tring p { place-self: center; display: grid; justify-items: center; margin: 0 }
+/* why the ring too: it is the biggest sign of the time left */
+.tring.clast b { color: var(--med) }
+.tring.clast .rgone { stroke: var(--med) }
+.tring b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums }
+
+/* why its own scrolling box: the columns do not fit a phone, and the page itself must never scroll sideways */
+/* why positioned: the hidden words for screen readers are absolute, and would otherwise stretch the page past the box */
+.ctable { position: relative; overflow-x: auto }
+.ctable table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums }
+.ctable th, .ctable td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--page) }
+.ctable tr.mine > * { background: var(--chip) }
+.ctable tbody th { font-weight: 500 }
+.ctable thead th { color: var(--muted); font-weight: 600 }
+.ctable thead small { display: block; font-weight: 400 }
+.ctable .cell { display: block }
+.ctable .cell b { color: var(--muted); font-size: 11px }
+.ctable .bad { color: var(--fail) }
+/* why sticky rank and name: while the problem columns scroll, the reader must still see whose they are. The fixed width places the name */
+.ctable tr > :nth-child(-n+2) { position: sticky; left: 0; z-index: 1 }
+.ctable tr > :first-child { width: 56px; min-width: 56px }
+.ctable tr > :nth-child(2) { left: 56px; min-width: 96px; max-width: 160px; white-space: normal; overflow-wrap: anywhere }
+.cpages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px }
+.cpages [aria-disabled=true] { opacity: 0.45; cursor: default }
+@media (max-width: 640px) {
+  .ctable table { font-size: 12px }
+  .ctable th, .ctable td { padding-inline: 6px }
+  .ctable tr > :first-child { width: 44px; min-width: 44px }
+  .ctable tr > :nth-child(2) { left: 44px; min-width: 80px; max-width: 110px }
+}

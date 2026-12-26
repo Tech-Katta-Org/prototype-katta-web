@@ -8,16 +8,17 @@ import { NotFound } from '../pages/NotFound.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { contestApi } from './api.js'
 import { planContest } from './clock.js'
-import { ContestProblems } from './ContestProblems.jsx'
-import { Countdown } from './Countdown.jsx'
+import { ContestHead } from './ContestHead.jsx'
 import { leftRun } from './drafts.js'
 import { JoinDialog } from './Join.jsx'
 import { PrivateRun } from './PrivateRun.jsx'
-import { Ranking } from './Ranking.jsx'
+import { ProblemsCard } from './ProblemsCard.jsx'
+import { RankingCard } from './RankingCard.jsx'
 import { Rules } from './Rules.jsx'
 import { useFeed } from './useFeed.js'
-import { hms, lengthWords, localWhen, problemCount } from './words.js'
+import { hms } from './words.js'
 import './contest.css'
+import './page.css'
 
 // Why said once: a screen reader does not hear the countdown, so the two changes that matter are spoken when they happen
 const SAID = { running: 'The contest has started.', ended: 'The contest is over.' }
@@ -29,6 +30,13 @@ function useAnnounce(state) {
     last.current = state
   }, [state])
   return said
+}
+
+// Why focus and not only scroll: a keyboard or screen reader user must land there too
+function toPrivate() {
+  const title = document.getElementById('private')
+  title?.scrollIntoView({ block: 'start' })
+  title?.focus({ preventScroll: true })
 }
 
 // Why in one place: before and during offer the same way in
@@ -85,6 +93,14 @@ export function ContestPage({ slug: id }) {
     heading.current.focus()
   }, [joining])
 
+  // Why once, and after the data: "Virtual contest" elsewhere links to #private, which exists only when the contest is drawn
+  const jumped = useRef(false)
+  useEffect(() => {
+    if (!data || jumped.current || location.hash !== '#private') return
+    jumped.current = true
+    toPrivate()
+  }, [data])
+
   if (!data && error?.status === 404) return <NotFound />
   if (!data) return error ? <LoadError code={error.status} error={error.error} retry={reload} /> : <Skeleton rows={6} />
 
@@ -96,43 +112,66 @@ export function ContestPage({ slug: id }) {
     setJoining(false)
     reload()
   }
+  // one countdown in the head: the contest's own, or the running private run's
+  const count = state === 'before' ? { to: data.start, label: 'Starts in' } : state === 'running' ? { to: data.end, label: 'Time left' } : privately ? { to: data.virtual.endsAt, label: 'Time left' } : null
+  const action =
+    state !== 'ended' ? (
+      <Entry data={data} onJoin={() => setJoining(true)} />
+    ) : (
+      <button type="button" className="btn primary" onClick={toPrivate}>
+        {privately ? 'Your virtual contest' : 'Virtual contest'}
+      </button>
+    )
+  const card = <ProblemsCard data={data} problems={problems} run={privately ? 'virtual' : 'live'} to={(p) => (state === 'running' || privately ? `/contest/${id}/${p.slug}` : `/problems/${p.slug}`)} work={(p) => (left?.has(p.slug) ? `/contest/${id}/${p.slug}` : null)} />
+  // also for somebody who comes late; once in, the problems matter more
+  const rules = (state === 'before' || (state === 'running' && !entry)) && <Rules penaltySeconds={data.penaltySeconds} />
+  const result = entry && state !== 'before' && (
+    <p className="cmine">
+      {state === 'ended' ? 'Your result' : 'You have'}: <b>{entry.points} points</b>
+      {entry.seconds !== null && <>, time {hms(entry.seconds)}</>}
+    </p>
+  )
   return (
-    <div className="contest">
-      <p>
-        <Link className="link" to="/contest">
-          All contests
-        </Link>
-      </p>
-      <h1 ref={heading} tabIndex={-1}>
-        {data.title}
-      </h1>
-      <p>
-        {localWhen(data.start)}, {lengthWords(data)}, {problemCount(data.count)}: {data.difficulties.join(', ')}
-      </p>
+    <div className="contest wide">
+      <ContestHead
+        id={id}
+        contest={data}
+        heading={heading}
+        count={count}
+        clock={clock}
+        onTick={check}
+        action={
+          <>
+            {action}
+            {result}
+          </>
+        }
+      />
       <p className="sr" role="status">
         {said}
       </p>
       {error && <p role="status">Could not refresh. Trying again.</p>}
 
-      {state !== 'ended' && <Countdown key={state} to={state === 'before' ? data.start : data.end} clock={clock} onTick={check} label={state === 'before' ? 'Starts in' : 'Time left'} />}
-      {state !== 'ended' && <Entry data={data} onJoin={() => setJoining(true)} />}
-      {entry && state !== 'before' && (
-        <p className="cmine">
-          {state === 'ended' ? 'Your result' : 'You have'}: <b>{entry.points} points</b>
-          {entry.seconds !== null && <>, time {hms(entry.seconds)}</>}
-        </p>
+      {/* Why two layouts: once there are problems they are the page's subject and get the wide column; before, the rules do */}
+      {problems ? (
+        <div className="ccols">
+          <div className="cmain">
+            {card}
+            {state === 'ended' && <PrivateRun api={api} id={id} data={data} onStarted={reload} />}
+            {rules}
+          </div>
+          <div className="cside">{state !== 'before' && <RankingCard api={api} id={id} changed={`${state} ${entry?.name}`} />}</div>
+        </div>
+      ) : (
+        // Why the card first in the page: it holds nothing to focus, and a phone shows it above the long rules
+        <div className="ccols">
+          <div className="cside">
+            {card}
+            {state !== 'before' && <RankingCard api={api} id={id} changed={`${state} ${entry?.name}`} />}
+          </div>
+          <div className="cmain">{rules}</div>
+        </div>
       )}
-      {/* also for somebody who comes late; once in, the problems matter more */}
-      {(state === 'before' || (state === 'running' && !entry)) && <Rules penaltySeconds={data.penaltySeconds} />}
-
-      {state === 'ended' && <PrivateRun api={api} id={id} data={data} clock={clock} onTick={check} onStarted={reload} />}
-      {problems && (
-        <>
-          <h2 className="ch">Problems</h2>
-          <ContestProblems problems={problems} run={privately ? 'virtual' : 'live'} to={(p) => (state === 'running' || privately ? `/contest/${id}/${p.slug}` : `/problems/${p.slug}`)} work={(p) => (left?.has(p.slug) ? `/contest/${id}/${p.slug}` : null)} />
-        </>
-      )}
-      {state !== 'before' && <Ranking api={api} id={id} count={data.count} changed={`${state} ${entry?.name}`} />}
       {joining && <JoinDialog send={(name) => api.join(id, name)} onJoined={joined} onClose={() => setJoining(false)} />}
     </div>
   )

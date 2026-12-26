@@ -12,19 +12,21 @@ import { store } from '../progress.js'
 import { TopBar } from '../shell/TopBar.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { contestApi } from './api.js'
+import { ContestDrawer } from './ContestDrawer.jsx'
 import { holdRun, newerRun, planContest, runPhase } from './clock.js'
 import { Countdown } from './Countdown.jsx'
 import { leftRun } from './drafts.js'
 import { contestSource } from './source.js'
 import { useFeed } from './useFeed.js'
 import './contest.css'
+import './drawer.css'
 
 // Why said once each: a screen reader does not hear the countdown
 const SAID = { last: '5 minutes left.', over: 'The contest is over.' }
 
 // Why its own component, keyed by contest, run and problem: one source and one set of editors for each, which no refresh remakes
 // `newer` is set while another run is going; `openNewer` switches to it
-function Workspace({ id, slug, run, title, own, clock, check, reload, newer, openNewer }) {
+function Workspace({ id, slug, run, title, data, api, own, clock, check, reload, newer, openNewer }) {
   const back = `/contest/${id}`
   // Why a ref: the source is made once, and the server's word on the HLD changes with each refresh
   const solved = useRef(false)
@@ -50,21 +52,30 @@ function Workspace({ id, slug, run, title, own, clock, check, reload, newer, ope
     setPhase(runPhase(run.end, clock.now()))
   }, [run.end])
 
+  // Why nothing of a newer run: the data then describes that run, not the one on screen
+  const state = newer ? null : run.own
   const contest = {
     title,
+    // the problem list's drawer, holding this contest's; `data` is there, as a run exists only with problems
+    list: (onClose) => <ContestDrawer api={api} id={id} title={data.title} slug={slug} problems={data.problems} run={state} mine={(state === 'live' ? data.entry : state === 'virtual' ? data.virtual : null)?.points ?? null} onClose={onClose} />,
     back: (
       <Link className="tbtn cback" to={back}>
         Back to the contest
       </Link>
     ),
-    time: phase === 'over' ? <p className="ccount cended">{SAID.over}</p> : <Countdown to={run.end} clock={clock} onTick={tick} label="Time left" />,
+    time:
+      phase === 'over' ? (
+        <p className="ccount cended">{SAID.over}</p>
+      ) : (
+        <Countdown ending to={run.end} clock={clock} onTick={tick} label="Time left" />
+      ),
     hldSolved: source.hldSolved,
     // Why a line and a button, not a switch by itself: the reader may be typing. The box is always there, so a screen reader hears it fill
     notice: (
       <div role="status">
         {newer && (
           <p className="cnewer">
-            You have a newer private run.
+            You have a newer virtual contest.
             <button type="button" className="btn" onClick={openNewer}>
               Open it
             </button>
@@ -129,7 +140,7 @@ export function ContestProblem({ slug, id }) {
       kept.current = { ...newer, title: run.title }
       setSwitched(newer.key)
     }
-    return <Workspace key={`${id}/${run.key}/${slug}`} id={id} slug={slug} run={run} title={run.title} own={problem?.own[run.own]} clock={clock} check={check} reload={reload} newer={newer} openNewer={openNewer} />
+    return <Workspace key={`${id}/${run.key}/${slug}`} id={id} slug={slug} run={run} title={run.title} data={data} api={api} own={problem?.own[run.own]} clock={clock} check={check} reload={reload} newer={newer} openNewer={openNewer} />
   }
 
   const unknown = !data && error?.status === 404

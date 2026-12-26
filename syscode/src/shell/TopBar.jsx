@@ -14,7 +14,7 @@ import { UserMenu } from './UserMenu.jsx'
 const PLACES = [
   ['/', 'Problems', ['problems', 'problem']],
   ['/plan', 'Study plan', ['plan']],
-  ...(CONTESTS ? [['/contest', 'Contest', ['contests', 'contest']]] : []),
+  ...(CONTESTS ? [['/contest', 'Contest', ['contests', 'contest', 'contestRanking']]] : []),
 ]
 
 // Why: the site opens dark, and this is the way to the light look and back

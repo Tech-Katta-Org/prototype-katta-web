@@ -63,6 +63,10 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
       <header className={contest ? 'ptop cbar' : 'ptop'}>
         {contest ? (
           <>
+            <button ref={listButton} type="button" className="tbtn" aria-haspopup="dialog" aria-label="Problem list" onClick={openList}>
+              <Icon name="list" />
+              <span>Problem list</span>
+            </button>
             {contest.back}
             <b className="cname">{contest.title}</b>
           </>

@@ -1,0 +1,34 @@
+/* why on top of the normal drawer's sheet (problem.css): the same place and size, a contest's content */
+.cdrawer .dhead h2 { overflow-wrap: anywhere }
+.cdrawer .kind { padding: 2px 10px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 700 }
+/* why a gap between: each half is counted by eye */
+.segments { display: flex; gap: 3px; flex: none }
+.segments span { flex: 1; height: 8px; border-radius: 2px; background: var(--chip); box-shadow: inset 0 0 0 1px var(--line) }
+.segments span.filled { background: var(--pass) }
+.cdrawer [role=tablist] { flex: none }
+.dpane { flex: 1; min-height: 0; overflow: auto }
+.dpane li:nth-child(odd) { background: var(--stripe); border-radius: var(--r) }
+.dpane li a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 10px 8px; border-radius: var(--r) }
+.dpane li a:hover { background: var(--chip) }
+.dpane li a:focus-visible { outline-offset: -2px }
+.dpane a[aria-current] { background: var(--chip); box-shadow: inset 3px 0 var(--accent-line) }
+.dhalves { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 13px; color: var(--muted) }
+
+/* why: the workspace's bar is one line, so the clock is small there and the name gives way first */
+.cbar .cback { text-decoration: none }
+.cbar .cname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+.cbar .ccount { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--muted) }
+.cbar .ccount b { font-size: 16px }
+.cbar .cended { font-weight: 700; color: var(--ink) }
+/* why: a line of the workspace's column: it takes its own room and covers nothing */
+.cnewer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 13px }
+.cafter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+/* why: Run and Submit sit in the middle of the bar, so the name stops before them */
+@media (min-width: 901px) { .cbar .cname { max-width: calc(50vw - 380px) } }
+/* why: a phone has no room beside the clock, so the name takes a line of its own, and the way back is in the drawer */
+@media (max-width: 640px) {
+  .cbar .cname { order: 1; flex-basis: 100%; padding: 0 8px }
+  .cbar .ccount { padding-right: 4px }
+  .cbar .ccount span:first-child { display: none }
+  .cbar .cback { display: none }
+}
