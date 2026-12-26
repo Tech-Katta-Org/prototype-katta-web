@@ -32,7 +32,7 @@ const ALLOWED = [
   ...['api-design', 'data-modelling', 'nearby-search', 'change-capture', 'sketches', 'time-series', 'vector-search'].map((slug) => `figs/concepts/${slug}.jsx`),
   ...['api-gateways', 'elasticsearch', 'temporal', 'flink', 'zookeeper'].map((slug) => `figs/components/${slug}.jsx`),
   // the drawings of the AWS track, on the same terms
-  ...['how-to-choose', 'compute', 'containers', 'messaging', 'storage', 'relational', 'dynamodb', 'cache', 'edge', 'load-balancers', 'api-entry', 'streams', 'workflows'].map((slug) => `figs/aws/aws-${slug}.jsx`),
+  ...['how-to-choose', 'compute', 'containers', 'messaging', 'storage', 'relational', 'dynamodb', 'cache', 'edge', 'load-balancers', 'api-entry', 'streams', 'workflows', 'identity', 'secrets-keys', 'protection', 'monitoring', 'special-databases', 'search-vectors', 'notify-people', 'analytics', 'ai'].map((slug) => `figs/aws/aws-${slug}.jsx`),
 ].map((file) => `@renovate/${file}`)
 
 // Why: every way a source file can pull in another one
