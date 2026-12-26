@@ -1,7 +1,10 @@
-// Why: a cloud service must be drawn, saved and judged exactly as the plain part it fills, and must be findable among 188
+// Why: a cloud service must be drawn and saved as the plain part it fills, judged by its own limits where the judge has them, and must be findable among 188
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { register } from 'node:module'
+import { isDeepStrictEqual } from 'node:util'
+import { findApi } from '../dev/data.mjs'
 
 register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
 const { catalog } = await import('../src/canvas/catalog.js')
@@ -72,8 +75,12 @@ test('every service is added, saved and opened again with its sizes, zone, label
   }
 })
 
-// Why the whole result: a service is only a name for its block, so not one number, test or sentence may differ
-test('the judge gives every service the result of its plain part', async (t) => {
+// Why the judge's own table: a service listed there has limits of its own (backend/judge2/hld/services.yaml), any other is only a name
+const ownLimits = new Set([...readFileSync(`${findApi()}/backend/judge2/hld/services.yaml`, 'utf8').matchAll(/^  ((?:aws|gcp|azure)\.[a-z0-9-]+):/gm)].map((m) => m[1]))
+
+// Why the whole result for a service without a row: not one number, test or sentence may differ from its block.
+// Why the same verdict for one with a row: its numbers may differ, but our own solution must stay right on it
+test('the judge gives a service its own limits, and any other the result of its plain part', async (t) => {
   const handle = makeHandler({ judge, texts: async (slug) => (await import(`../src/data/judge/${slug}.js`)).default })
   const loaded = await Promise.all(
     PROBLEMS.map(async ({ slug }) => {
@@ -95,6 +102,7 @@ test('the judge gives every service the result of its plain part', async (t) => 
   const run = async ({ slug, doc, endpoints }) => unnamed((await handle({ slug, design: toDesign(doc, catalog, { endpoints }), mode: 'run' })).result)
   const bases = new Map()
   let invented = 0
+  let changed = 0
   for (const { id, block } of services) {
     if (!bases.has(block)) {
       const problem = loaded.find((p) => p.doc.nodes.some((n) => n.component === block))
@@ -105,8 +113,15 @@ test('the judge gives every service the result of its plain part', async (t) => 
     const { chosen, result } = bases.get(block)
     const swapped = { ...chosen.doc, nodes: chosen.doc.nodes.map((n) => (n.component === block ? { ...n, component: id } : n)) }
     assert.ok(swapped.nodes.some((n) => n.component === id), id)
-    assert.deepEqual(await run({ ...chosen, doc: swapped }), result, id)
+    const own = await run({ ...chosen, doc: swapped })
+    if (!ownLimits.has(id)) assert.deepEqual(own, result, id)
+    else {
+      assert.equal(own.verdict, result.verdict, id)
+      if (!isDeepStrictEqual(own, result)) changed += 1
+    }
   }
+  // Why: with none changed, the browser's judge would be running without the table
+  assert.ok(changed > 0, 'no service was judged by its own limits')
   t.diagnostic(`${bases.size} blocks, ${invented} of them in a small drawing`)
 })
 
