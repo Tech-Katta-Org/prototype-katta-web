@@ -35,7 +35,7 @@
    window, as beside the ranking a 900 px window leaves it too narrow and the title would break letter by letter */
 .cmain .cproblems { container-type: inline-size }
 @container (min-width: 600px) {
-  .cproblems .clist a { display: grid; grid-template-columns: minmax(0, 1fr) 60px 148px 164px; align-items: baseline; gap: 2px 8px }
+  .cproblems .clist a { display: grid; grid-template-columns: minmax(0, 1fr) 60px 162px 164px; align-items: baseline; gap: 2px 8px }
   .cproblems .chalves { display: contents }
   .cproblems .chalf { font-size: 12px; white-space: nowrap }
   .cproblems .chalf em { margin-left: 3px }
