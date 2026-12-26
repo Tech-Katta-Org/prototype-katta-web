@@ -86,11 +86,12 @@ test('every article of both sections has a page and an address, in the order of 
   assert.equal(neighbours('system-design', 'change-capture').next.slug, 'redis')
 })
 
-test('the AWS track lists its article, under its syllabus group', () => {
+test('the AWS track lists its articles, under their syllabus groups', () => {
   assert.deepEqual(AWS.map((a) => a.slug), JSON.parse(readFileSync(join(awsContent, 'index.json'), 'utf8')).articles)
-  // Why only one group: a syllabus group with no article yet must not stand as an empty heading
-  assert.deepEqual(sectionsOf('aws').map((s) => s.groups.map((g) => g.title)), [['Connect the parts']])
-  assert.equal(articleOf('aws', 'aws-messaging').no, '13')
+  // Why only these five: a syllabus group with no article yet must not stand as an empty heading
+  assert.deepEqual(sectionsOf('aws').map((s) => s.groups.map((g) => g.title)), [['Start here', 'Run your code', 'Let users in', 'Store data', 'Connect the parts']])
+  // the numbers are the syllabus's own, so a gap stays until its article is written
+  assert.deepEqual(AWS.map((a) => articleOf('aws', a.slug).no), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '11', '13', '14', '15'])
   assert.deepEqual(parseRoute('/p/syscode/learn/aws/aws-messaging'), { page: 'learn', slug: 'aws', lesson: 'aws-messaging' })
   // a track with nothing written has no pages, whatever the address says
   for (const { slug } of TRACKS) assert.equal(hasArticles(slug), ['system-design', 'aws'].includes(slug), slug)
@@ -104,7 +105,7 @@ test('previous, next, the rail and the count stay inside one track', () => {
     }
   }
   const rail = html(TrackRail, { track: 'aws', current: 'aws-messaging', isDone: () => false, folded: false, onFold() {} })
-  assert.match(rail, /0 of 1 done/)
+  assert.match(rail, /0 of 13 done/)
   assert.doesNotMatch(rail, /\/learn\/system-design/)
 })
 
@@ -119,7 +120,7 @@ test('a closed track is hidden without ?draft=1 and keeps the switch in its link
   assert.equal(showsLessons(trackOf('aws'), false), false)
   for (const lesson of [undefined, 'aws-messaging']) assert.match(html(Learn, { slug: 'aws', lesson, draft: false }), /Coming soon/)
   const track = html(Track, { track: 'aws', isDone: () => false, isStarted: () => false })
-  assert.match(track, /1 article</)
+  assert.match(track, /13 articles</)
   const article = page(PAGES.find((made) => made.slug === 'aws-messaging'))
   for (const markup of [track, article]) {
     const links = [...markup.matchAll(/href="([^"]*\/learn\/[^"]*)"/g)].map((m) => m[1])
@@ -233,7 +234,7 @@ const theme = read('../src/theme.css')
 const tokens = (look) => Object.fromEntries([...theme.match(new RegExp(`html\\[data-look=${look}\\] \\{([^}]*)\\}`))[1].matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 
 test('every colour the drawings ask for is defined, in both looks', () => {
-  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx', 'concepts/scaling-writes.jsx', 'concepts/contention.jsx', 'concepts/long-jobs.jsx', 'concepts/workflows.jsx', 'concepts/real-time-updates.jsx', 'concepts/cap-theorem.jsx', 'concepts/consistent-hashing.jsx', 'concepts/big-files.jsx', 'components/kafka-in-practice.jsx', 'components/postgresql.jsx', 'components/dynamodb.jsx', 'components/cassandra.jsx', 'concepts/api-design.jsx', 'concepts/data-modelling.jsx', 'concepts/nearby-search.jsx', 'concepts/change-capture.jsx', 'concepts/sketches.jsx', 'concepts/time-series.jsx', 'concepts/vector-search.jsx', 'components/api-gateways.jsx', 'components/elasticsearch.jsx', 'components/temporal.jsx', 'components/flink.jsx', 'components/zookeeper.jsx', 'aws/aws-messaging.jsx']
+  const asked = ['palette.js', 'parts.jsx', 'concepts/networking-essentials.jsx', 'components/redis.jsx', 'quiet.jsx', 'concepts/caching.jsx', 'concepts/sharding.jsx', 'concepts/numbers-to-know.jsx', 'concepts/database-indexing.jsx', 'concepts/scaling-reads.jsx', 'concepts/scaling-writes.jsx', 'concepts/contention.jsx', 'concepts/long-jobs.jsx', 'concepts/workflows.jsx', 'concepts/real-time-updates.jsx', 'concepts/cap-theorem.jsx', 'concepts/consistent-hashing.jsx', 'concepts/big-files.jsx', 'components/kafka-in-practice.jsx', 'components/postgresql.jsx', 'components/dynamodb.jsx', 'components/cassandra.jsx', 'concepts/api-design.jsx', 'concepts/data-modelling.jsx', 'concepts/nearby-search.jsx', 'concepts/change-capture.jsx', 'concepts/sketches.jsx', 'concepts/time-series.jsx', 'concepts/vector-search.jsx', 'components/api-gateways.jsx', 'components/elasticsearch.jsx', 'components/temporal.jsx', 'components/flink.jsx', 'components/zookeeper.jsx', 'aws/aws-how-to-choose.jsx', 'aws/aws-compute.jsx', 'aws/aws-containers.jsx', 'aws/aws-messaging.jsx', 'aws/aws-storage.jsx', 'aws/aws-relational.jsx', 'aws/aws-dynamodb.jsx', 'aws/aws-cache.jsx', 'aws/aws-edge.jsx', 'aws/aws-load-balancers.jsx', 'aws/aws-api-entry.jsx', 'aws/aws-streams.jsx', 'aws/aws-workflows.jsx']
     .map((file) => read(`../../frontend/src/figs/${file}`))
     .flatMap((code) => [...code.matchAll(/\bV\("([a-z0-9-]+)"\)|var\(--([a-z0-9-]+)\)/g)].map((m) => m[1] ?? m[2]))
   assert.ok(asked.length > 30)
@@ -285,6 +286,7 @@ test('the build stops on a broken or lost article', async (t) => {
     [/unknown section/, (put) => put('components/redis.json', { ...redis, section: 'tools' })],
     [/source is not https/, (put) => put('components/redis.json', { ...redis, sources: [{ label: 'x', url: 'http://example.com/' }] })],
     [/components\/gone.json is missing/, (put) => put('index.json', { articles: [...NAMES, 'components/gone'] })],
+    // every real article is removed, or the unlisted-file check would stop the build before this one
     [/Two articles have the slug redis/, (put) => put('index.json', { articles: [...NAMES, 'components/redis'] })],
     [/is not in index.json/, (put) => put('index.json', { articles: NAMES.slice(1) })],
   ]
@@ -294,7 +296,8 @@ test('the build stops on a broken or lost article', async (t) => {
     [/unknown group "nope"/, (put) => put('../learn-aws/aws-messaging.json', { ...messaging, group: 'nope' })],
     [/unknown block kind/, (put) => put('../learn-aws/aws-messaging.json', { ...messaging, body: [{ t: 'video' }] })],
     [/aws\/other\.json is not in index\.json/, (put) => put('../learn-aws/other.json', messaging)],
-    [/Two articles have the slug redis/, (put) => (put('../learn-aws/index.json', { articles: ['redis'] }), put('../learn-aws/redis.json', { ...messaging, slug: 'redis' }), rmSync(join(made, 'content/learn-aws/aws-messaging.json')))],
+    // every real article is removed, or the unlisted-file check would stop the build before this one
+    [/Two articles have the slug redis/, (put) => (put('../learn-aws/index.json', { articles: ['redis'] }), put('../learn-aws/redis.json', { ...messaging, slug: 'redis' }), AWS.forEach(({ slug }) => rmSync(join(made, `content/learn-aws/${slug}.json`))))],
   )
   for (const [error, change] of cases) await assert.rejects(run(change), error)
 })
