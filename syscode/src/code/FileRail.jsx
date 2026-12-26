@@ -47,7 +47,7 @@ const Group = ({ title, rows, children, ...actions }) => (
 )
 
 // Why a form in the rail and not a browser prompt: what is wrong with a name is said beside it and it can be typed again
-function NameForm({ verb, first, check, onDone, onCancel }) {
+function NameForm({ verb, first, example, check, onDone, onCancel }) {
   const [name, setName] = useState(first)
   const [problem, setProblem] = useState(null)
   const input = useRef(null)
@@ -79,7 +79,7 @@ function NameForm({ verb, first, check, onDone, onCancel }) {
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="booking_domain.py"
+          placeholder={example}
           aria-invalid={Boolean(problem)}
           onChange={(event) => {
             setName(event.target.value)
@@ -87,7 +87,7 @@ function NameForm({ verb, first, check, onDone, onCancel }) {
           }}
         />
       </label>
-      {verb === 'Rename' && <p className="quiet">Change the imports yourself.</p>}
+      {verb === 'Rename' && <p className="quiet">Change the lines that name it yourself.</p>}
       {problem && (
         <p className="bad" role="alert">
           {problem}
@@ -106,7 +106,7 @@ function NameForm({ verb, first, check, onDone, onCancel }) {
 }
 
 // `check(name, except)` is model.js ownNameProblem for the design as it is
-export function FileRail({ parts, own, unused, old, skipped, main, active, check, onOpen, onAdd, onRename, onDelete }) {
+export function FileRail({ parts, own, unused, old, skipped, main, active, cpp, check, onOpen, onAdd, onRename, onDelete }) {
   // null, or { row } of the file being renamed, or { row: null } while adding
   const [form, setForm] = useState(null)
   // Why the button that opened the form gets the focus back: a keyboard user is not sent to the top of the page
@@ -137,12 +137,13 @@ export function FileRail({ parts, own, unused, old, skipped, main, active, check
         {skipped.length > 0 && <p className="quiet">Not simulated yet, so Run leaves them out: {skipped.join(', ')}.</p>}
       </Group>
       <Group title="Your files" rows={own} {...actions} onRename={openForm} onDelete={onDelete}>
-        {!own.length && !form && <p className="quiet">Put classes and functions of your own here, then import them in a part's file.</p>}
+        {!own.length && !form && <p className="quiet">{cpp ? "Put structs and functions of your own here, then #include them in a part's file." : "Put classes and functions of your own here, then import them in a part's file."}</p>}
         {form && (!form.row || own.some((row) => row.path === form.row.path)) ? (
           <NameForm
             key={form.row?.path ?? ''}
             verb={form.row ? 'Rename' : 'Add'}
             first={form.row?.name ?? ''}
+            example={cpp ? 'booking_domain.h' : 'booking_domain.py'}
             check={(name) => check(name, form.row?.path ?? null)}
             onDone={done}
             onCancel={() => setForm(null)}

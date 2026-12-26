@@ -150,7 +150,7 @@ function CopyLld({ problem, drawing, editor, lld }) {
     run(async () => {
       const rules = await import('../code/copySolution.js')
       if (left()) return
-      const result = await rules.pressCopy({ backend, slug, loadData: loadLld, editor, drawing, endpoints, callers, held: lld.held, yes, left })
+      const result = await rules.pressCopy({ backend, slug, loadData: loadLld, editor, drawing, endpoints, callers, held: lld.held, language: lld.language, yes, left })
       if (!result) return
       if (result.ask) return setAsking(result.ask)
       if (result.refused) return setDone((was) => ({ ...was, note: result.failed }))
@@ -222,7 +222,7 @@ function Shown({ problem, mode, active, editor, onCopied, lldCopy }) {
   const load = useLoad(() => backend.getSolution(problem.slug), problem.slug)
   const lld = mode === 'lld'
   // Why apart: HLD shows the drawing alone and must download no code
-  const code = useLoad(() => (lld ? backend.getSolutionCode(problem.slug) : Promise.resolve(null)), `${problem.slug}:${lld}`)
+  const code = useLoad(() => (lld ? backend.getSolutionCode(problem.slug, lldCopy.language) : Promise.resolve(null)), `${problem.slug}:${lld}:${lldCopy.language}`)
   const title = useRef(null)
   const ready = load.status === 'ready'
   // Why: the button that had the focus is gone, so the keyboard and a screen reader carry on from the answer's title

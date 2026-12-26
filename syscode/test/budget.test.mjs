@@ -82,6 +82,16 @@ test('the build has the hosted layout and a small first view', async (t) => {
     assert.doesNotMatch(key, /lld/i)
     assert.doesNotMatch(readFileSync(join(out, manifest[key].file), 'utf8'), /loadPyodide|katta\/|"demands":|demands:\{|cm-content|lld\/own\//, key)
   }
+  // Why the walk from the code screen: a reader of Python must download nothing of C++, and only a chosen language may bring its editor and tools
+  const python = new Set()
+  const walk = (key) => {
+    if (python.has(key)) return
+    python.add(key)
+    manifest[key].imports?.forEach(walk)
+  }
+  for (const source of ['src/code/CodeScreen.jsx', 'src/code/Workbench.jsx', 'src/code/Editor.jsx']) walk(source)
+  assert.ok(manifest['src/code/cpp.js']?.isDynamicEntry)
+  for (const key of python) assert.doesNotMatch(`${key} ${manifest[key].name}`, /cpp/i)
   // Why both cloud files: the list of services comes with the problem page and their words only when asked for, never with the first view
   const holding = (text) => Object.keys(manifest).filter((key) => manifest[key].file.endsWith('.js') && readFileSync(join(out, manifest[key].file), 'utf8').includes(text))
   for (const text of ['aws.kinesis-data-streams', 'https://aws.amazon.com/route53/']) {

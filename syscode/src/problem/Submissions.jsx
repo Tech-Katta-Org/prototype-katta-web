@@ -30,6 +30,8 @@ function UseCode({ rowKey, work, restore, mode, onLld, undo, setUndo }) {
         </button>
       </div>
     )
+  // Why not switched here: the reader's open file and results would change under them for a press that said nothing of it
+  if ((work.language ?? 'python') !== restore.language) return <p className="quiet">This is {work.language === 'cpp' ? 'C++' : 'Python'}. Choose it above your code to use this.</p>
   return (
     <div className="copyrow">
       <button type="button" className="tbtn" onClick={() => setAsking(true)}>
@@ -91,7 +93,8 @@ function Opened({ focus, row, problem, account, mode, active, editor, onCopied, 
         Back to submissions
       </button>
       <h3 ref={title} tabIndex={-1}>
-        {row.kind.toUpperCase()}: <span className={row.passed ? 'easy' : 'hard'}>{row.title}</span>
+        {row.kind.toUpperCase()}
+        {row.language === 'cpp' && ' in C++'}: <span className={row.passed ? 'easy' : 'hard'}>{row.title}</span>
       </h3>
       <p className="quiet">
         {row.ok} of {row.ran} tests, <time dateTime={row.createdAt}>{whenText(row.createdAt)}</time>
@@ -158,7 +161,10 @@ export function Submissions({ problem, mode, submits, active, ...opened }) {
             focus.current = true
             setOpen(s.key)
           }}>
-            <span className="subkind">{s.kind.toUpperCase()}</span>
+            <span className="subkind">
+              {s.kind.toUpperCase()}
+              {s.language === 'cpp' && ' C++'}
+            </span>
             <b className={s.passed ? 'easy' : 'hard'}>{s.title}</b>
             <span>
               {s.ok} of {s.ran} tests

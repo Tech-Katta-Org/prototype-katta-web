@@ -3,15 +3,15 @@
 import { hashText, parsePath } from './paths.js'
 
 // The comment mark of each file type. Why "#region" right after it: Monaco folds a Python file's note on these
-const MARK = Object.freeze({ py: '#', yaml: '#', sql: '--', cql: '--' })
+const MARK = Object.freeze({ py: '#', yaml: '#', sql: '--', cql: '--', cpp: '//', h: '//' })
 // Why this title: a reader must see the block is reference text, not their code. Why at most three names: the folded line must stay one short line
 const titleOf = (names) => {
   const how = names.length ? `how to call ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}. Follows` : 'follows'
   return `Notes: ${how} your drawing until you edit this file`
 }
 // Why "unedited" in the print: it reads as a mark the site keeps, not as noise. Why optional: files made before the word must still be recognised
-const END = /^(?:#|--)endregion(?: \[(?:unedited )?([0-9a-z]+)\])?$/m
-const OPEN = /^(?:#|--)region Notes/
+const END = /^(?:#|--|\/\/)endregion(?: \[(?:unedited )?([0-9a-z]+)\])?$/m
+const OPEN = /^(?:#|--|\/\/)region Notes/
 
 // The note's lines as one comment block of the file's own style
 const region = (lines, ext, names) => {
@@ -46,7 +46,7 @@ export const untouched = (text) => {
 // changed, or one whose endpoints moved on, is not offered a second time
 export const missingNotes = (text, parts) =>
   Object.entries(parts)
-    .filter(([stem]) => !new RegExp(`^# ${stem}: `, 'm').test(text))
+    .filter(([stem]) => !new RegExp(`^(?:#|//) ${stem}: `, 'm').test(text))
     .map(([stem, lines]) => ({ stem, lines }))
 
 // The notes of several parts as one block of lines. Why one empty line between: each part's lines start with its own name
@@ -86,7 +86,7 @@ export const addNotes = (text, lines, path, stem) => {
 // a string in it, and is compared as it is. The line count is kept, as errors point at lines
 export const withoutNotes = (text) => {
   if (!OPEN.test(text)) return text
-  const mark = text.startsWith('#') ? '#' : '--'
+  const mark = ['#', '//', '--'].find((m) => text.startsWith(m))
   const lines = text.split('\n')
   for (let i = 1; i < lines.length && lines[i].startsWith(mark); i += 1) {
     if (END.test(lines[i])) return [...lines.slice(0, i + 1).fill(''), ...lines.slice(i + 1)].join('\n')
@@ -146,11 +146,12 @@ const kindOf = (label) => ({ label, type: /^[A-Z]/.test(label) ? 'class' : 'func
 // the notes: one source, so the list cannot offer what the page does not say works. A cloud library adds (`sdk`, from the API) its names after
 // `from katta.<cloud> import` and, on a variable made from one of its classes, that class's methods; `text()` is the file as it is now.
 // Returns a source in the editors' shape ({ from, options })
-export const completionsFrom = (lines, { sdk = EMPTY_SDK, text = () => '' } = {}) => {
+// `words`: names to offer besides, for a language whose notes name no imports
+export const completionsFrom = (lines, { sdk = EMPTY_SDK, text = () => '', words: more = [] } = {}) => {
   if (!sdkCache.has(sdk)) sdkCache.set(sdk, readSdk(sdk))
   const library = sdkCache.get(sdk)
   const calls = new Map()
-  const words = new Set()
+  const words = new Set(more)
   for (const line of lines) {
     for (const [, on, name] of line.matchAll(/\b([a-z_]\w*)\.([a-z_]\w*)\(/gi)) calls.set(on, (calls.get(on) || new Set()).add(name))
     for (const name of /^\s*from katta(?:\.\w+)? import (.+)$/.exec(line)?.[1].split(', ') || []) words.add(name)

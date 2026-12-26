@@ -279,10 +279,11 @@ function Verdict({ outcome, submitted, names, files, canvas, titles, hiddenTests
 }
 
 // Why it says where: a visitor's Submit runs every test here, an account's waits in the server's line
-const submittingText = (server, stage) => {
+const submittingText = (server, stage, cpp) => {
   if (!server) return 'Submitting: running all tests, hidden ones too, in your browser'
   if (stage === 'queued') return 'Submitting: waiting in line'
-  return stage === 'running' ? 'Submitting: your code is being judged' : 'Submitting'
+  // Why both in one line: the server compiles as the first step of judging and does not say when it is done
+  return stage === 'running' ? `Submitting: your code is being ${cpp ? 'compiled and ' : ''}judged` : 'Submitting'
 }
 
 // Why busy first: while judging, the old verdict would pass for the new one
@@ -292,7 +293,7 @@ export function Result({ shown, load, onRun, onSubmit, onStop, ...rest }) {
   if (busy)
     return (
       <div className="running">
-        <p>{busy === 'submitting' ? submittingText(server, stage) : 'Running the visible tests'}</p>
+        <p>{busy === 'compiling' ? 'Compiling your C++ on our server. It then runs in your browser' : busy === 'submitting' ? submittingText(server, stage, rest.files.language === 'cpp') : 'Running the visible tests'}</p>
         {/* Why the count and the name: a long run must be seen to move, and a slow test is known before the run is ended */}
         {at && !server && (
           <>

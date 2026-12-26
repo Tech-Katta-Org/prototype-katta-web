@@ -8,6 +8,9 @@ import { lessonStore } from './lessons.js'
 // Why one name: contest drawings and code (contest/drafts.js) are only in this browser, so signing out must count and remove them
 export const CONTEST_DRAFTS = 'contest.'
 
+// Why two names: a draft in C++ is saved and confirmed apart from the Python one of the same problem
+const pendingFiles = (language) => (language === 'cpp' ? 'pendingFilesCpp.' : 'pendingFiles.')
+
 export function createGaps(userId) {
   // Why checked: the id becomes part of a storage key
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(userId)) throw new BackendError({ status: 500, error: 'Something went wrong on the server. Try again.' })
@@ -18,9 +21,9 @@ export function createGaps(userId) {
   const drafted = (kind) => mine(CONTEST_DRAFTS).filter((key) => key.endsWith(`.${kind}`)).length
   return {
     // Why counted: signing out leaves these behind, and the reader is told how many before choosing
-    unconfirmed: () => ({ drawings: mine('pending.').length + drafted('design'), code: mine('pendingFiles.').length + drafted('files'), notes: mine('draft.').length }),
+    unconfirmed: () => ({ drawings: mine('pending.').length + drafted('design'), code: mine('pendingFiles.').length + mine('pendingFilesCpp.').length + drafted('files'), notes: mine('draft.').length }),
     // Why only the unsaved ones: on a shared computer they must be removable, while lessons stay, which only this account sees
-    removeUnconfirmed: () => ['pending.', 'pendingFiles.', 'draft.', CONTEST_DRAFTS].flatMap((kind) => mine(kind)).every(remove),
+    removeUnconfirmed: () => ['pending.', 'pendingFiles.', 'pendingFilesCpp.', 'draft.', CONTEST_DRAFTS].flatMap((kind) => mine(kind)).every(remove),
     // Why everything under the id: after the account is deleted nothing of it may stay here
     removeAll: () => mine().every(remove),
     // Why listed by name: the download must hold the lesson drawings, which only this browser has
@@ -49,9 +52,9 @@ export function createGaps(userId) {
     keep: (slug, doc, version) => write(`${at}pending.${slug}`, { doc, version }),
     drop: (slug) => remove(`${at}pending.${slug}`),
     // code the server has not confirmed: { doc, version }, apart from drawings because each is saved and confirmed on its own
-    unsavedFiles: (slug) => read(`${at}pendingFiles.${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version >= 0 && isObject(v.doc), null),
-    keepFiles: (slug, doc, version) => write(`${at}pendingFiles.${slug}`, { doc, version }),
-    dropFiles: (slug) => remove(`${at}pendingFiles.${slug}`),
+    unsavedFiles: (slug, language) => read(`${at}${pendingFiles(language)}${slug}`, (v) => isObject(v) && Number.isInteger(v.version) && v.version >= 0 && isObject(v.doc), null),
+    keepFiles: (slug, doc, version) => write(`${at}${pendingFiles(doc.language)}${slug}`, { doc, version }),
+    dropFiles: (slug, language) => remove(`${at}${pendingFiles(language)}${slug}`),
     offered: () => readText(`${at}offered`, () => true, null) !== null,
     setOffered: () => writeText(`${at}offered`, '1'),
     // Why only this user's keys: another tab's drawings must not reload this page's lists

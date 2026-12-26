@@ -7,6 +7,11 @@
 
 /* why: the open file's name, what it is and what can be done with it, on one hairline bar over the code */
 .fbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 8px; border-bottom: 1px solid var(--line) }
+/* why smaller than the bar's switch: it is chosen once and stands beside the panel's name */
+.panel.code .langs { margin: 0 0 0 8px }
+.panel.code .langs button { min-width: 0; height: 24px; padding: 0 10px; font-size: 12px; white-space: nowrap }
+.panel.code .langs [aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink) }
+.panel.code .langs button:disabled { opacity: .6; cursor: default }
 .ftitle { flex: 1 1 180px; min-width: 0 }
 .ftitle h3, .fname { font-family: "JetBrains Mono Variable", ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere }
 .ftitle p { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }

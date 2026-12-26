@@ -4,6 +4,8 @@ import { forgetSignIn } from '../backend/auth.js'
 import { choose } from '../backend/choose.js'
 import { createGaps } from '../backend/gaps.js'
 import { createHttp } from '../backend/http.js'
+import { setCompiler } from '../backend/languages.js'
+import { createLldCompile } from '../backend/lld-compile.js'
 import { listWork, removeSignedOutWork, signedOutWork } from '../backend/local.js'
 import { Overlays, SignInButton } from './Account.jsx'
 import { DeleteAccount } from './DeleteAccount.jsx'
@@ -21,6 +23,8 @@ function removeForGood(wipe) {
 // Why asked once and before the first screen: one page never mixes two sources (choose.js says what a failed check means)
 export async function connect(base) {
   const request = createHttp({ base })
+  // Why also signed out: a C++ design is compiled by the server and run in the browser, and neither needs an account
+  setCompiler(createLldCompile({ request }))
   const { auth, user, remote } = await choose(request)
   request.onEnd(() => session.set({ ended: true, failed: null }))
   const tabs = watchOtherTabs(user?.id ?? null, request.end)

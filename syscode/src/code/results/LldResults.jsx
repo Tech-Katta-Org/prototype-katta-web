@@ -15,6 +15,7 @@ const PANES = ['lld-result', 'lld-errors', 'lld-send']
 
 // what a screen reader is told about the judging on screen
 const heard = (shown) => {
+  if (shown.busy === 'compiling') return 'Compiling'
   if (shown.busy) return shown.busy === 'loading' ? 'Loading Python' : shown.busy === 'submitting' ? (shown.stage === 'queued' ? 'Waiting in line' : 'Submitting') : 'Running'
   if (shown.outcome && !shown.ended) return `Verdict: ${shown.outcome.result.verdict}`
   return ''

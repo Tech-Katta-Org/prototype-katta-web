@@ -8,7 +8,7 @@ import { describer } from '../canvas/describe.js'
 // Why a pending save is "Saving": "Not saved" is kept for a save that failed or a copy that must be chosen, so it is not on screen at every key
 export const saveWords = ({ status, reason }) => (status === 'conflict' || reason ? 'Not saved' : status === 'saved' ? 'Saved' : 'Saving')
 
-const SYNTAX = { py: 'python', yaml: 'yaml', sql: 'sql', cql: 'sql' }
+const SYNTAX = { py: 'python', cpp: 'cpp', h: 'cpp', yaml: 'yaml', sql: 'sql', cql: 'sql' }
 // Why main.py by name: it is made here and has no stored path
 export const syntaxOf = (path) => SYNTAX[path === MAIN ? 'py' : parsePath(path)?.ext] ?? 'python'
 
@@ -33,8 +33,8 @@ export function partWords(doc, problem) {
 }
 
 // Why a sentence for each kind of file: a reader who cannot type in one must know it is not broken, and what it is for
-export function aboutFile(path, part, words) {
-  if (path === MAIN) return 'The front door, made from your drawing. Read only.'
+export function aboutFile(path, part, words, language) {
+  if (path === MAIN) return `The front door, made from your drawing. Read only.${language === 'cpp' ? ' It is Python in every design: it calls your C++.' : ''}`
   if (part?.fixed) return `${words}. From the problem, read only: it shows how to call the service.`
   if (part) return words
   if (isOwnFile(path)) return 'Your own file. Run and Submit include it.'

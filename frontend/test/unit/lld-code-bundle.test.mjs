@@ -31,9 +31,10 @@ const outputs = () => readdirSync(vendor).filter((f) => !f.startsWith('.')).sort
 const LINE = 48
 const linesOf = (file) => readFileSync(file, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l.length >= LINE && !/^(from|import) /.test(l))
 
-test('the vendor folder holds only the four generated modules', { skip: skipNoApi }, () => {
+test('the vendor folder holds only the generated modules', { skip: skipNoApi }, () => {
   // lld-page.js: the notes at the top of each code file, built from the API's one source (page-entry.js)
-  assert.deepEqual(outputs(), ['lld-judge.js', 'lld-page.js', 'lld-problems.js', 'lld-runtime.js'])
+  // lld-cpp-*.js: what only a reader of C++ loads
+  assert.deepEqual(outputs(), ['lld-cpp-page.js', 'lld-cpp-run.js', 'lld-cpp-runtime.js', 'lld-judge.js', 'lld-page.js', 'lld-problems.js', 'lld-runtime.js'])
 })
 
 test('no hidden test, model, solution or drawing of any problem is in what the browser gets', { skip: skipNoApi }, () => {

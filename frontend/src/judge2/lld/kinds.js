@@ -27,6 +27,12 @@ export const BLOCKS = {
   'external-service': 'yaml',
 }
 
+// The extension of a part's file in the draft's language. Why from the Python one: which kinds hold code is one list
+export const extOf = (block, language) => (language === 'cpp' && BLOCKS[block] === 'py' ? 'cpp' : BLOCKS[block])
+
+// What the page knows about C++ (vendor/lld-cpp-page.js), set once a reader has chosen it. Why not imported: a Python reader must download none of it
+export const CPP = { tools: null }
+
 // The API's client names: a part's file may not take one, as the calling file imports it
 export const CALLS = new Set()
 // The blocks a caller only holds an open connection to: its requests enter by its other arrow

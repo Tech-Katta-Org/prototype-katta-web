@@ -149,7 +149,7 @@ export async function listLldSubmissions(slug) {
 }
 
 // Why the gate first, as the API does: a Submit of a drawing that has not passed HLD must not count as solved
-export async function submitLld(slug, { drawing }, { run, work }) {
+export async function submitLld(slug, { drawing, language }, { run, work }) {
   const gate = await askLldGate(slug, drawing)
   if (!gate.open) {
     const { FINISH_HLD, DESIGN_CHANGED } = await gateRules()
@@ -160,7 +160,7 @@ export async function submitLld(slug, { drawing }, { run, work }) {
   const result = await run(hidden)
   const passed = result.verdict === 'Accepted'
   // Why the verdict as the title: the API's LLD rows have no other words
-  const row = newRow(result.verdict, passed, { title: result.verdict, ...briefOf(result) })
+  const row = newRow(result.verdict, passed, { title: result.verdict, ...briefOf(result), ...(language && { language }) })
   const { passedBefore, ...saved } = store(slug, row, { list: 'lldSubs', marksKey: 'lldSolved' })
   keepWork(slug, row.id, work)
   return { submission: { id: row.id, createdAt: row.createdAt, verdict: row.verdict, passed, testsVersion: result.testsVersion, drawingHash: null }, result, ...saved }
@@ -192,8 +192,9 @@ export async function getSolution(slug) {
 }
 
 // Why a file of its own per problem: the code is asked for only in LLD mode, and ships with the site as the solutions do
-export async function getSolutionCode(slug) {
-  const { SOLUTION_CODE } = await file(import('../data/solution-code.js'))
+// Why two lists for the two languages: a reader of one downloads nothing of the other
+export async function getSolutionCode(slug, language) {
+  const { SOLUTION_CODE } = await file(language === 'cpp' ? import('../data/solution-code-cpp.js') : import('../data/solution-code.js'))
   if (!Object.hasOwn(SOLUTION_CODE, slug)) throw new BackendError({ status: 404, error: 'There is no such problem.' })
   return (await file(SOLUTION_CODE[slug]())).default
 }
@@ -269,12 +270,14 @@ export async function saveCanvas(slug, canvas, version) {
   return next
 }
 
+// Why two keys: the C++ of a problem lies beside its Python, and neither is ever written over the other
+const codeKey = (slug, language) => `${language === 'cpp' ? 'filesCpp' : 'files'}.${slug}`
 // the stored code, checked no further than its version: what reads the text runs it through renovate's normaliseFiles
-const codeStored = (slug) => read(`files.${slug}`, isDesign, null)
+const codeStored = (slug, language) => read(codeKey(slug, language), isDesign, null)
 
 // Why normalised on the way out: a damaged copy opens as less code and never throws
-export async function getFiles(slug) {
-  const stored = codeStored(slug)
+export async function getFiles(slug, language) {
+  const stored = codeStored(slug, language)
   if (!stored) return { doc: null, version: 0, updatedAt: null }
   const { normaliseFiles } = await fileRules()
   return { doc: isObject(stored.doc) ? normaliseFiles(stored.doc) : null, version: stored.version, updatedAt: isTime(stored.updatedAt) ? stored.updatedAt : null }
@@ -282,10 +285,10 @@ export async function getFiles(slug) {
 
 // Why no await before the write: the page saves while it is being left. Why no size limit: this browser must take whatever the reader typed
 export async function saveFiles(slug, doc, version) {
-  const at = codeStored(slug)?.version ?? 0
-  if (version !== at) throw new BackendError({ status: 409, error: 'This code was changed in another tab.', body: await getFiles(slug) })
+  const at = codeStored(slug, doc.language)?.version ?? 0
+  if (version !== at) throw new BackendError({ status: 409, error: 'This code was changed in another tab.', body: await getFiles(slug, doc.language) })
   const next = { doc, version: at + 1, updatedAt: new Date().toISOString() }
-  if (!room(() => write(`files.${slug}`, next))) throw new BackendError({ status: 507, error: 'Your browser is not saving code.' })
+  if (!room(() => write(codeKey(slug, doc.language), next))) throw new BackendError({ status: 507, error: 'Your browser is not saving code.' })
   return { version: next.version, updatedAt: next.updatedAt }
 }
 
@@ -304,8 +307,8 @@ function listDrawings() {
 // Only copies that hold something; upload.js normalises the text
 function listCode() {
   const holds = (doc) => isObject(doc) && (Object.keys(doc.files ?? {}).length > 0 || Object.values(doc.notes ?? {}).some(Boolean))
-  return slugsOf('files')
-    .map((slug) => ({ slug, doc: codeStored(slug)?.doc, canvas: workspace(slug).doc }))
+  return [['files'], ['filesCpp', 'cpp']]
+    .flatMap(([kind, language]) => slugsOf(kind).map((slug) => ({ slug, doc: codeStored(slug, language)?.doc, canvas: workspace(slug).doc })))
     .filter(({ doc }) => holds(doc))
 }
 
@@ -322,7 +325,7 @@ export function listWork() {
 }
 
 // Why these keys: the work made without signing in; the look and panel sizes belong to the device and are not anybody's work
-const OWN = /^(solved|tried|activity|marks|lldSolved|lessons|subwork)$|^(notes|subs|design|passed|files|lldSubs|lessonDrawing)\./
+const OWN = /^(solved|tried|activity|marks|lldSolved|lessons|subwork)$|^(notes|subs|design|passed|files|filesCpp|lldSubs|lessonDrawing)\./
 
 // Why counted in the reader's words: before removing it they must see what would go; anyone using this browser can see it
 export function signedOutWork() {
@@ -362,6 +365,7 @@ async function snapshot() {
     designs: Object.fromEntries(slugsOf('design').map((slug) => [slug, workspace(slug)]).filter(([, d]) => d.version > 0)),
     // Why without empty ones: the file must pass its own check when loaded again
     code: Object.fromEntries(Object.entries(await byKind('files', getFiles)).filter(([, c]) => isCode(c))),
+    codeCpp: Object.fromEntries(Object.entries(await byKind('filesCpp', (slug) => getFiles(slug, 'cpp'))).filter(([, c]) => isCode(c))),
     lldSolved: Object.fromEntries(times('lldSolved')),
     lldSubmissions: await byKind('lldSubs', listLldSubmissions),
     submittedWork: keptWork(),
@@ -383,17 +387,18 @@ export async function exportProgress() {
 export async function checkProgress(text) {
   const file = parseBackup(text)
   const current = await snapshot()
-  const { code, lldSolved, lldSubmissions, lessons } = current
+  const { code, codeCpp, lldSolved, lldSubmissions, lessons } = current
   // Why this browser's parts under the file's: what an older file does not name stays, so the File column shows what will be there
-  return { file: summaryOf({ code, lldSolved, lldSubmissions, lessons, ...file }), current: summaryOf(current) }
+  return { file: summaryOf({ code, codeCpp, lldSolved, lldSubmissions, lessons, ...file }), current: summaryOf(current) }
 }
 
 // Why these keys only: the look and panel sizes belong to the device and are not progress. Code and LLD are replaced only
 // by a file that has them, so an older file leaves them alone; `passed` is not in the file, so it always goes (the gate then opens for solved problems)
-const replacedBy = ({ code, lldSolved, lldSubmissions, lessons, lessonDrawings, submittedWork }) => (key) =>
+const replacedBy = ({ code, codeCpp, lldSolved, lldSubmissions, lessons, lessonDrawings, submittedWork }) => (key) =>
   Boolean(submittedWork && key === WORK) ||
   /^(solved|tried|activity|marks)$|^(notes|subs|design|passed)\./.test(key) ||
   Boolean(code && key.startsWith('files.')) ||
+  Boolean(codeCpp && key.startsWith('filesCpp.')) ||
   Boolean(lessons && key === 'lessons') ||
   Boolean(lessonDrawings && key.startsWith('lessonDrawing.')) ||
   Boolean(lldSolved && key === 'lldSolved') ||
@@ -402,7 +407,7 @@ const replacedBy = ({ code, lldSolved, lldSubmissions, lessons, lessonDrawings, 
 // Why the old text is held: storage can refuse half way (full), and then everything is put back as it was
 export async function importProgress(text) {
   const parsed = parseBackup(text)
-  const { solved, tried, activity, marks: marked, notes, submissions, designs, code, lldSolved, lldSubmissions, lessons, lessonDrawings, submittedWork } = parsed
+  const { solved, tried, activity, marks: marked, notes, submissions, designs, code, codeCpp, lldSolved, lldSubmissions, lessons, lessonDrawings, submittedWork } = parsed
   const isProgress = replacedBy(parsed)
   const next = [
     ['solved', JSON.stringify(solved)],
@@ -414,7 +419,8 @@ export async function importProgress(text) {
     // Why a higher version: an open tab holding the same number would otherwise save over the loaded drawing without a conflict
     ...Object.entries(designs).map(([slug, design]) => [`design.${slug}`, JSON.stringify({ ...design, version: Math.max(design.version, workspace(slug).version) + 1 })]),
     // the same for code
-    ...Object.entries(code ?? {}).map(([slug, copy]) => [`files.${slug}`, JSON.stringify({ ...copy, version: Math.max(copy.version, codeStored(slug)?.version ?? 0) + 1 })]),
+    ...[[code, 'python'], [codeCpp, 'cpp']].flatMap(([half, language]) =>
+      Object.entries(half ?? {}).map(([slug, copy]) => [codeKey(slug, language), JSON.stringify({ ...copy, version: Math.max(copy.version, codeStored(slug, language)?.version ?? 0) + 1 })])),
     ...(lldSolved ? [['lldSolved', JSON.stringify(lldSolved)]] : []),
     ...(lessons ? [['lessons', JSON.stringify(lessons)]] : []),
     ...(submittedWork ? [[WORK, JSON.stringify(submittedWork)]] : []),

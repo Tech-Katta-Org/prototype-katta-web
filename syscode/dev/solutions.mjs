@@ -1,8 +1,10 @@
 // Why this file: the Solutions tab shows our solution with no server and no layout code, so each drawing is finished here, at build time, with renovate's own functions
+import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { cppSolution } from './lld.mjs'
 import { put, renovateBundle } from './renovate.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -30,6 +32,8 @@ async function read(apiDir, base) {
 
 // a file named in a text, such as `link_server.py`
 const FILE = /`([\w-]+)\.(?:py|sql|cql|yaml)`/g
+// the same in a text about the C++ files: a part's code file is a .cpp and a helper a header
+const cppTexts = (texts, names) => texts.map((text) => text.replace(/`([\w-]+)\.py`/g, (_, name) => `\`${name}.${names.includes(`${name}.cpp`) ? 'cpp' : 'h'}\``))
 
 // Why: the texts are shared with renovate, which shows the code; here a reader sees only parts. So a part's file is called by the part's name,
 // and a sentence about a helper file that is no part (it only says where the code lies) is left out.
@@ -109,23 +113,24 @@ export function renameParts(text, stems, yaml = false) {
     const before = line.slice(0, at)
     const after = line.slice(at + id.length)
     const quoted = /["'`]$/.test(before) && after.startsWith(before.at(-1))
-    const named = quoted || /^\.(?:py|sql|cql|yaml)\b/.test(after) || (yaml && !before.includes('#'))
+    const named = quoted || /^\.(?:py|cpp|sql|cql|yaml)\b/.test(after) || (yaml && !before.includes('#'))
     return named ? stems.get(id).stem : id
   })).join('\n')
 }
 
 // Why the build stops: a shown file that the copied drawing does not ask for, or one it asks for that is not shown, is code that fails when pasted.
-// A file of no part is a helper, which the reader adds by name: it may only be Python and may not take a part's name
-function checkNames(slug, names, stems) {
-  const parts = new Set([...stems.values()].map(({ stem, ext }) => `${stem}.${ext}`))
+// A file of no part is a helper, which the reader adds by name: it may only be Python, or a header in C++, and may not take a Python part's name
+function checkNames(slug, names, stems, language) {
+  const cpp = language === 'cpp'
+  const parts = new Set([...stems.values()].map(({ stem, ext }) => `${stem}.${cpp && ext === 'py' ? 'cpp' : ext}`))
   const taken = new Set([...stems.values()].map(({ stem }) => stem))
   const missing = [...parts].filter((name) => !names.includes(name))
-  const wrong = names.filter((name) => !parts.has(name) && !(name.endsWith('.py') && !taken.has(name.slice(0, -3)) && name !== 'main.py'))
+  const wrong = names.filter((name) => !parts.has(name) && !(cpp ? name.endsWith('.h') : name.endsWith('.py') && !taken.has(name.slice(0, -3)) && name !== 'main.py'))
   if (missing.length || wrong.length) throw new Error(`${slug}: the shown files do not match the copied drawing (missing ${missing.join(', ') || 'none'}; extra ${wrong.join(', ') || 'none'})`)
 }
 
 // Why all or nothing: a listed problem without a solution, or one the canvas cannot hold, must stop the build and not ship an empty tab
-export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'content/problems2'), out = SOLUTIONS, index = `${out}.js`, code = out === SOLUTIONS ? CODE : `${out}-code` }) {
+export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'content/problems2'), out = SOLUTIONS, index = `${out}.js`, code = out === SOLUTIONS ? CODE : `${out}-code`, codeCpp = `${code}-cpp` }) {
   const missing = slugs.filter((slug) => !existsSync(join(base, slug, 'lld/solution.yaml')))
   if (missing.length) throw new Error(`No solution for: ${missing.join(', ')}`)
   const load = (path) => import(pathToFileURL(join(RENOVATE, 'src', path)))
@@ -140,11 +145,15 @@ export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'conte
   const solutions = await read(apiDir, base)
   mkdirSync(out, { recursive: true })
   mkdirSync(code, { recursive: true })
+  mkdirSync(codeCpp, { recursive: true })
+  const { loadDesigns } = createRequire(import.meta.url)(join(apiDir, 'backend/judge2/lld/calibrate/designs.js'))
+  const inCpp = []
   for (const slug of slugs) {
     const { title, canvas, files, ...texts } = solutions.get(slug)
     // Why in the drawing's order: the files are read part by part, as the parts are listed in Sizes; a file of no part goes last
     const place = (name) => (canvas.parts.findIndex((part) => part.id === name.replace(/\.\w+$/, '')) + 1 || Infinity)
-    const ordered = Object.keys(files).sort((a, b) => place(a) - place(b) || a.localeCompare(b)).map((name) => ({ name, code: files[name] }))
+    const orderedOf = (all) => Object.keys(all).sort((a, b) => place(a) - place(b) || a.localeCompare(b)).map((name) => ({ name, code: all[name] }))
+    const ordered = orderedOf(files)
     if (!ordered.length) throw new Error(`${slug}: the solution has no code files`)
     const ids = new Set(canvas.parts.map((part) => part.id))
     const [how, why, tradeoffs] = [texts.how, texts.why, texts.tradeoffs].map((list) => withoutFiles(list, ids))
@@ -169,14 +178,28 @@ export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'conte
     doc = { ...doc, nodes: doc.nodes.map(({ label, ...node }) => (node.component === 'client' ? node : { ...node, label: plainName(label) })) }
     // Why renamed: the code must name what the copied drawing's files are called
     const stems = stemsOf(own, doc.nodes, lldRules, catalog.blockOf)
-    const shown = ordered.map(({ name, code: source }) => {
-      const [, id, ext] = /^(.*)\.(\w+)$/.exec(name)
-      return { name: `${stems.get(id)?.stem ?? id}.${ext}`, code: renameParts(source, stems, ext === 'yaml') }
-    })
-    checkNames(slug, shown.map((file) => file.name), stems)
+    const shownOf = (list, language) => {
+      const shown = list.map(({ name, code: source }) => {
+        const [, id, ext] = /^(.*)\.(\w+)$/.exec(name)
+        return { name: `${stems.get(id)?.stem ?? id}.${ext}`, code: renameParts(source, stems, ext === 'yaml') }
+      })
+      checkNames(slug, shown.map((file) => file.name), stems, language)
+      return shown
+    }
+    const shown = shownOf(ordered)
     const renamed = (text) => renameParts(text, stems)
     // Why the texts unfiltered here: LLD shows the files they name
-    put(join(code, `${slug}.js`), `export default ${JSON.stringify({ summary: renamed(texts.summary), how: texts.how.map(renamed), why: texts.why.map(renamed), tradeoffs: texts.tradeoffs.map(renamed), files: shown })}\n`)
+    const codeModule = (list, of) => `export default ${JSON.stringify({ summary: of([texts.summary])[0], how: of(texts.how), why: of(texts.why), tradeoffs: of(texts.tradeoffs), files: list })}\n`
+    put(join(code, `${slug}.js`), codeModule(shown, (list) => list.map(renamed)))
+    // the same design in C++. Why the outside services from the Python files: only there they have the problem's own text
+    const cpp = cppSolution(apiDir, slug)
+    if (cpp) {
+      const made = loadDesigns(slug, { root: base }).design(cpp).files
+      const outside = Object.fromEntries(canvas.parts.filter((part) => part.kind === 'external-service').map((part) => [`${part.id}.yaml`, files[`${part.id}.yaml`]]))
+      const list = shownOf(orderedOf({ ...made, ...outside }), 'cpp')
+      put(join(codeCpp, `${slug}.js`), codeModule(list, (some) => cppTexts(some.map(renamed), list.map((file) => file.name))))
+      inCpp.push(slug)
+    }
     const sizes = sizeRows(canvas.parts, catalog).map((row) => ({ ...row, id: plainName(row.id) }))
     const [name, lead] = plain
     const rest = plain.slice(2)
@@ -187,10 +210,13 @@ export async function buildSolutions({ apiDir, slugs, base = join(apiDir, 'conte
   // a removed problem must not linger
   const wanted = new Set(slugs.map((slug) => `${slug}.js`))
   for (const dir of [out, code]) for (const file of readdirSync(dir)) if (file.endsWith('.js') && !wanted.has(file)) rmSync(join(dir, file))
+  for (const file of readdirSync(codeCpp)) if (file.endsWith('.js') && !inCpp.includes(file.slice(0, -3))) rmSync(join(codeCpp, file))
   // Why one loader per problem: the bundler gives each its own file, so only the solution asked for is downloaded
   const loaders = slugs.map((slug) => `  ${JSON.stringify(slug)}: () => import('./solutions/${slug}.js'),`)
   mkdirSync(dirname(index), { recursive: true })
   put(index, `// Made by dev/solutions.mjs. Do not edit.\nexport const SOLUTIONS = {\n${loaders.join('\n')}\n}\n`)
-  const codeLoaders = slugs.map((slug) => `  ${JSON.stringify(slug)}: () => import('./${basename(code)}/${slug}.js'),`)
-  put(`${code}.js`, `// Made by dev/solutions.mjs. Do not edit.\nexport const SOLUTION_CODE = {\n${codeLoaders.join('\n')}\n}\n`)
+  for (const [dir, list] of [[code, slugs], [codeCpp, inCpp]]) {
+    const codeLoaders = list.map((slug) => `  ${JSON.stringify(slug)}: () => import('./${basename(dir)}/${slug}.js'),`)
+    put(`${dir}.js`, `// Made by dev/solutions.mjs. Do not edit.\nexport const SOLUTION_CODE = {\n${codeLoaders.join('\n')}\n}\n`)
+  }
 }

@@ -9,10 +9,12 @@ import { useLoad } from '../useLoad.js'
 import { Panel } from '../problem/Panel.jsx'
 import { useWork } from '../problem/work.js'
 import { LoadError } from '../Waiting.jsx'
+import { chooseLanguage, compiler } from '../backend/languages.js'
+import { openBench } from './bench.js'
 import { CodeFrame } from './CodeFrame.jsx'
-import { loadLld } from './data.js'
 import { afterCopy, checkGate } from './gate.js'
 import { GateLine } from './GateLine.jsx'
+import { LanguagePicker } from './LanguagePicker.jsx'
 import './code.css'
 
 // Why lazy inside the lazy screen: a closed gate needs no code, no editor and no Python rules
@@ -90,7 +92,32 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
     setOpened(true)
     onOpened()
   }, [answer])
-  const load = useLoad(() => (opened ? Promise.all([loadLld(slug), backend.getFiles(slug)]) : new Promise(() => {})), `${slug}:${opened}`)
+  // Why not in a contest: its drafts and its server's rules know Python alone
+  const cppMaker = contest ? null : compiler
+  // what the reader pressed on this visit; `n` opens the bench anew even when the same language is asked for again
+  const [turn, setTurn] = useState({ wanted: null, n: 0 })
+  const load = useLoad(() => (opened ? openBench({ slug, wanted: turn.wanted, compiler: cppMaker, backend }) : new Promise(() => {})), `${slug}:${opened}:${turn.n}`)
+  // Why apart from the bench: Python must open without waiting for this answer
+  const [offered, setOffered] = useState(['python'])
+  useEffect(() => {
+    if (!opened || !cppMaker) return
+    let live = true
+    cppMaker.languages().then((list) => live && setOffered(list))
+    return () => (live = false)
+  }, [opened, turn.n])
+  const pick = (language) => {
+    // Why saved first: the bench goes, and it owns the text of the last second. What the save cannot take is kept in this browser
+    hold.current?.flush()
+    chooseLanguage(slug, language)
+    setTurn(({ n }) => ({ wanted: language, n: n + 1 }))
+  }
+  // Why the pressed one while it loads: the press must be seen to have worked
+  const written = load.status === 'ready' ? load.data.language : (turn.wanted ?? 'python')
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (load.status === 'ready') setReady(Boolean(load.data.data.cpp))
+  }, [load.status])
+  const picker = (busy) => <LanguagePicker value={written} offered={offered} ready={ready} busy={busy} onPick={pick} />
   const shown = visible && Boolean(gate?.open)
 
   // Why moved on a stacked page: this column is below the whole description there, so a press on LLD would seem to do nothing
@@ -129,7 +156,7 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
   // Why no results panel while the gate is closed or not answered: there is nothing to run, so it would promise what it cannot do
   const waiting = (words) => (
     <>
-      <CodeFrame {...panel}>{words}</CodeFrame>
+      <CodeFrame {...panel} picker={gate?.open && picker(load.status === 'loading')}>{words}</CodeFrame>
       {gate?.open && (
         <>
           {visible && split}
@@ -159,12 +186,13 @@ export default function CodeScreen({ slug, problem, editor, visible, frame, spli
       </>
     )
 
-  const [data, workspace] = load.data
+  const { data, workspace, language, cpp = null } = load.data
   return (
     <>
       {line}
       <Suspense fallback={waiting(loading)}>
-        <Workbench slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} hold={hold} copies={copy.views} contest={contest} />
+        {/* Why keyed: files, undo and the worker's world belong to one language, and a new choice starts its own */}
+        <Workbench key={`${language}:${turn.n}`} cpp={cpp} compile={cpp ? (input) => cppMaker.compile(slug, input) : undefined} picker={picker} slug={slug} problem={problem} editor={editor} data={data} workspace={workspace} visible={visible} shown={shown} message={message} split={visible && split} panel={panel} results={results} onControls={onControls} hold={hold} copies={copy.views} contest={contest} />
       </Suspense>
     </>
   )

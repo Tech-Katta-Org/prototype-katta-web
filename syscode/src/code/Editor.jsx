@@ -15,6 +15,10 @@ import { tagHighlighter, tags as t } from '@lezer/highlight'
 import { notesEnd } from '@renovate/judge2/lld/notes.js'
 
 const LANGUAGES = { python, sql, yaml }
+// for a language whose grammar is not part of this chunk (editors.js)
+export const addLanguage = (name, make) => {
+  LANGUAGES[name] = make
+}
 // Why replaced: CodeMirror's words for its search box are lower case, ours are in sentence case
 const PHRASES = { next: 'Next', previous: 'Previous', all: 'All', 'match case': 'Match case', regexp: 'Regular expression', 'by word': 'Whole word', replace: 'Replace', 'replace all': 'Replace all', close: 'Close' }
 
@@ -49,8 +53,8 @@ function makeState({ value, syntax, readOnly, label, describedBy }, onText, comp
       lintGutter(),
       history(),
       drawSelection(),
-      // four spaces, as PEP 8 and the starting files use; two is YAML's habit
-      indentUnit.of(syntax === 'yaml' ? '  ' : '    '),
+      // four spaces, as PEP 8 and the starting files use; two is the habit of YAML and of our C++ files
+      indentUnit.of(syntax === 'yaml' || syntax === 'cpp' ? '  ' : '    '),
       EditorState.tabSize.of(4),
       bracketMatching(),
       closeBrackets(),

@@ -27,14 +27,16 @@ export async function uploadWork({ items, remote, before = [], onProgress = () =
       // Why failed and not kept: "Try again" must take the code with its drawing
       if (has(out.failed, slug)) return 'failed'
       const account = await remote.serverHalves(slug)
-      const held = account.files.doc
+      // the C++ of a problem is another piece of work than its Python
+      const theirs = doc.language === 'cpp' ? account.filesCpp : account.files
+      const held = theirs.doc
       if (held && (Object.keys(held.files).length || Object.keys(held.notes).length)) return 'skipped'
       const same = has([...before, ...out.added], slug) || (Boolean(canvas) && canonical(account.canvas.doc) === canonical(canvas))
       if (!same) return 'kept'
       const files = normaliseFiles(doc)
       // never cut: it stays in the browser whole
       if (checkFiles(files)) return 'long'
-      await remote.putFiles(slug, files, account.files.version)
+      await remote.putFiles(slug, files, theirs.version)
       return 'added'
     },
     // adding a bookmark twice changes nothing
