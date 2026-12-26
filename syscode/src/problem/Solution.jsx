@@ -1,6 +1,7 @@
 // Why this file: the Solutions tab. Our answer is behind a press, so nobody sees it by only switching tabs.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import * as backend from '../backend/index.js'
+import { copiedIn } from '../backend/languages.js'
 import { loadLld } from '../code/data.js'
 import { losesWork } from '../canvas/copy.js'
 import { useLoad } from '../useLoad.js'
@@ -113,8 +114,12 @@ export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy HL
 function CopyLld({ problem, drawing, editor, lld }) {
   const [asking, setAsking] = useState(null)
   const [busy, setBusy] = useState(false)
-  // Why held here: the tab stays mounted, so the way back lasts while the problem is open
-  const [done, setDone] = useState(null)
+  // Why held here: the tab stays mounted, so the way back lasts while the problem is open.
+  // Why by language: each has files of its own, so a copy into one is no copy into the other, and its Undo must never write there
+  const { language } = lld
+  const [copies, setCopies] = useState({})
+  const done = copiedIn(copies, language)
+  const setDone = (next) => setCopies((all) => ({ ...all, [language]: typeof next === 'function' ? next(all[language]) : next }))
   const button = useRef(null)
   const question = useRef(null)
   useEffect(() => {
@@ -150,7 +155,7 @@ function CopyLld({ problem, drawing, editor, lld }) {
     run(async () => {
       const rules = await import('../code/copySolution.js')
       if (left()) return
-      const result = await rules.pressCopy({ backend, slug, loadData: loadLld, editor, drawing, endpoints, callers, held: lld.held, language: lld.language, yes, left })
+      const result = await rules.pressCopy({ backend, slug, loadData: loadLld, editor, drawing, endpoints, callers, held: lld.held, language, yes, left })
       if (!result) return
       if (result.ask) return setAsking(result.ask)
       if (result.refused) return setDone((was) => ({ ...was, note: result.failed }))

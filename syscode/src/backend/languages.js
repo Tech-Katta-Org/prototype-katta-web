@@ -22,3 +22,13 @@ export const chosenLanguage = (slug) => {
 
 // Why silent when it is refused: a full storage only means that the next visit starts in Python
 export const chooseLanguage = (slug, language) => write('language', { last: language, of: { ...stored().of, [slug]: language } })
+
+export const LANGUAGE_NAMES = { python: 'Python', cpp: 'C++' }
+
+// What the page says of "Copy LLD Solution" in one language; `copies` is { language: { note, undo } }, what each was last given.
+// Why the other language is named: a copy, then a change of language, looked like code that was copied and is not there
+export function copiedIn(copies, language) {
+  if (copies[language]) return copies[language]
+  const other = language === 'cpp' ? 'python' : 'cpp'
+  return copies[other]?.undo ? { note: `Copied into your ${LANGUAGE_NAMES[other]} code only. Copy again for ${LANGUAGE_NAMES[language]}.` } : null
+}
