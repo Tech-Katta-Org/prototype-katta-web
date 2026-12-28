@@ -96,9 +96,8 @@ The experiment host is `https://prototype.katta.cc/p/renovate/`, calling the API
   and serve `dist/` with an index fallback under `/p/renovate/` on port 5173 (the harness accepts that origin).
 - **Worker.** `hosting/renovate.wrangler.jsonc` is a static-assets Worker named `prototype-renovate`: `dist/` as assets, unknown paths answered
   with `dist/index.html` (single-page fallback). It has no `routes`: the route `prototype.katta.cc/p/renovate*` is created once outside wrangler.
-- **Deploy.** `.github/workflows/deploy-renovate.yml` runs on a push to `claude/basic-frontend` that touches `frontend/**`, or by hand:
-  `npm ci`, `npm test`, `npm run build:renovate`, then `wrangler deploy`. It needs the repository secret `CLOUDFLARE_API_TOKEN` and fails
-  with a clear message if it is empty. `deploy.yml` is untouched.
+- **Deploy.** Cloudflare's builder runs `scripts/site-deploy.sh` when `claude/basic-frontend` changes in `frontend/**`, `.api-ref` or that script.
+  It runs no tests, so they must pass before the merge. The result is the check "Workers Builds: prototype-renovate" on the merged commit.
 
 ## Not done on purpose
 
