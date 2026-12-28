@@ -86,6 +86,8 @@ build_site() {
 # one upload of dist/ as the site's Worker; wrangler reads its credentials from the environment
 upload() { npx --yes wrangler@4 deploy --config "hosting/$site.wrangler.jsonc" "${wargs[@]}"; }
 
+# the log must say which commit went live, since a deploy can come from more than one place
+echo "== $action $site at ${WORKERS_CI_COMMIT_SHA:-$(git -C "$root" rev-parse HEAD)}"
 if [ "$action" = build ]; then
   step "fetch API" get_api
   step "install" install
