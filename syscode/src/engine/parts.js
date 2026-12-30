@@ -46,7 +46,10 @@ export const PARTS = {
       whole('replicas', 'Read copies', 0, 5, 0, 'Only reads without newest=True go there'),
     ],
   },
-  'search-engine': { type: 'search', name: 'Search', settings: [choice('nodes', 'Nodes', [[1, '1'], [3, '3, in three zones']], 1)] },
+  'search-engine': { type: 'search', name: 'Search', settings: [
+    choice('instance', 'Size of a node', [['t3.small.search', '2 processors, 2 GB'], ['m7g.medium.search', '1 processor, 4 GB'], ['r7g.large.search', '2 processors, 16 GB'], ['r6g.xlarge.search', '4 processors, 32 GB'], ['r6g.2xlarge.search', '8 processors, 64 GB']], 't3.small.search', 'The first is for small loads only: it slows down when it stays busy'),
+    choice('nodes', 'Nodes', [[1, '1'], [3, '3, in three zones'], [6, '6, in three zones'], [9, '9, in three zones']], 1, 'More nodes answer more searches and writes at once'),
+  ] },
   cache: {
     type: 'cache', name: 'Cache',
     settings: [whole('copies', 'Copies', 1, 6, 1), choice('keeps_data', 'Keeps data when a machine is lost', YES, '')],
