@@ -1,0 +1,21 @@
+# One record for each person holds the 20 newest posts, so opening the app is one read.
+boxes:
+  Feeds: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Feeds]
+code:
+  Api: |
+    @router.get("/feeds/{user_id}")
+    def open_feed(user_id):
+        return {"user_id": user_id, "posts": get(Feeds.read(user_id, newest=True), "posts", [])}
+
+    @router.post("/feeds/{user_id}/posts")
+    def publish(user_id, text):
+        post_id = make_code(16)
+        for _ in range(60):
+            feed = Feeds.read(user_id, newest=True)
+            posts = ([{"id": post_id, "text": text}] + get(feed, "posts", []))[0:20]
+            if Feeds.change(user_id, {"posts": posts, "version": get(feed, "version", 0) + 1}, only_if={"version": get(feed, "version")}):
+                return {"id": post_id}
+        raise Busy

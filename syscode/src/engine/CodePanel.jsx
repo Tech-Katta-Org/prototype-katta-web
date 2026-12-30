@@ -1,0 +1,178 @@
+// Why this file: the code screen of the new judge. A list of files beside the editor, one for each part of the drawing, with no step before it
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { catalog } from '../canvas/catalog.js'
+import { describer } from '../canvas/describe.js'
+import { FullButton, Panel } from '../problem/Panel.jsx'
+import { usableOf } from './files.js'
+import { isPassed } from './parts.js'
+import { PLAIN_WORDS, completer, wordsOf } from './words.js'
+import { Icon } from '../shell/icons.jsx'
+import '../code/code.css'
+
+const Editor = lazy(() => import('../code/Editor.jsx'))
+const NONE = []
+
+// The words for the parts this file can reach, written with their names, so that a line can be copied as it stands
+function Usable({ name, reach }) {
+  const known = reach.filter((one) => wordsOf(one.type).length)
+  return (
+    <details className="canuse">
+      <summary>What you can write here</summary>
+      {known.length === 0 && <p>No arrow leaves {name} yet. Draw one to a table, a queue or another part, or write its name with .read(...) here and press the button that appears.</p>}
+      {known.map((one) => (
+        <section key={one.name}>
+          <h4>{one.name}</h4>
+          <dl className="words">
+            {wordsOf(one.type).map(([word, text, about]) => (
+              <div key={word}>
+                <dt>
+                  <code>
+                    {one.name}.{text}
+                  </code>
+                </dt>
+                <dd>{about}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+      <section>
+        <h4>In every file</h4>
+        <dl className="words">
+          {PLAIN_WORDS.map(([word, text, about]) => (
+            <div key={word}>
+              <dt>
+                <code>{text}</code>
+              </dt>
+              <dd>{about}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </details>
+  )
+}
+
+// Why the same width as code.css's: below it the list is above the editor, and starts closed
+const NARROW = '(max-width: 900px)'
+const ABOUT = { code: 'Python, run by the judge', tables: 'its tables', rules: 'its rules', settings: 'its settings, the same as on its card' }
+
+// One row for each part of the drawing, in the canvas's colours, so that a file and its box are seen as one thing
+function Files({ files, active, looks, problems, passed, onOpen }) {
+  const rows = (kind) => files.filter((one) => (one.kind === 'code') === (kind === 'code'))
+  const group = (title, list) =>
+    list.length > 0 && (
+      <section aria-label={title}>
+        <h3>{title}</h3>
+        <ul>
+          {list.map((one) => {
+            const wrong = problems.filter((p) => p.id === one.id).length
+            return (
+              <li key={one.id} className={one.id === active ? 'frow on' : 'frow'}>
+                <button type="button" className="fopen" aria-current={one.id === active ? 'true' : undefined} onClick={() => onOpen(one.id)}>
+                  <i className="dot" style={{ background: `var(--k-${looks.get(one.id)?.colour})` }} aria-hidden="true" />
+                  <span className="fname">{one.label}</span>
+                  <span className="fwords">{one.title}</span>
+                  {wrong > 0 && <span className="fstate">{wrong} to fix</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    )
+  return (
+    <>
+      {group('Code', rows('code'))}
+      {group('Other parts', rows('other'))}
+      {passed.length > 0 && <p>Only for your picture, so no file: {passed.join(', ')}.</p>}
+    </>
+  )
+}
+
+export function CodePanel({ doc, description, files, active, made, problems, saved, jump, hidden, full, onFull, onOpen, onWrite, onReset, onDesign }) {
+  const [listed, setListed] = useState(() => !matchMedia(NARROW).matches)
+  const looks = useMemo(() => {
+    const describe = describer(doc, { catalog, callers: description?.callers ?? NONE, endpoints: description?.endpoints ?? NONE })
+    return new Map(doc.nodes.map((node) => [node.id, describe(node)]))
+  }, [doc, description])
+  const passed = useMemo(() => [...new Set(doc.nodes.filter((node) => isPassed(catalog, node.component) && catalog.blockOf(node.component) !== 'client').map((node) => catalog.byId.get(node.component).title))], [doc.nodes])
+  const choose = (id) => {
+    onOpen(id)
+    // on a narrow screen the open list would keep the code out of view
+    if (matchMedia(NARROW).matches) setListed(false)
+  }
+  const file = files.find((one) => one.id === active) ?? files[0]
+  const reach = useMemo(() => (file?.kind === 'code' ? usableOf(file.id, made.drawing, made.names) : NONE), [file?.id, file?.kind, made])
+  const now = useRef(reach)
+  now.current = reach
+  const complete = useRef(null)
+  complete.current ??= completer(() => now.current)
+  const helps = useRef(complete.current)
+  helps.current = file?.kind === 'code' ? complete.current : null
+  // Why made only when they change: the editor draws its marks again for a new list
+  const text = JSON.stringify(problems.filter((one) => one.id === file?.id && one.line))
+  const marks = useMemo(() => JSON.parse(text).map(({ line, words }) => ({ line, message: words })), [text])
+  return (
+    <Panel
+      kind="code"
+      label="Code"
+      hidden={hidden}
+      full={full}
+      head={
+        <>
+          <h2>Code</h2>
+          <div className="grow" />
+          <FullButton name="code" full={full} onFull={onFull} />
+        </>
+      }
+    >
+      {!files.some((one) => one.kind === 'code') && !file ? (
+        <div className="soon">
+          <p>Your code lives in a function or a server. Your design has none yet.</p>
+          <button type="button" className="btn primary" onClick={onDesign}>
+            Add a function
+          </button>
+        </div>
+      ) : (
+        <div className="bench">
+          <div className="fbar">
+            <button type="button" className="tbtn railtoggle" aria-expanded={listed} aria-controls="engine-files" onClick={() => setListed(!listed)}>
+              <Icon name="list" />
+              Files
+            </button>
+            <div className="ftitle">
+              <h3>{file.label}</h3>
+              <p>
+                {file.title}: {ABOUT[file.kind]}
+              </p>
+            </div>
+            {!files.some((one) => one.kind === 'code') && (
+              <button type="button" className="tbtn lined" onClick={onDesign}>
+                Add a function
+              </button>
+            )}
+            {file.touched && (
+              <button type="button" className="tbtn lined reset" title="Back to the starting text. Undo in the editor brings yours back" onClick={() => onReset(file.id)}>
+                Start over
+              </button>
+            )}
+            <span className="save" role="status">
+              {saved ? 'Saved' : 'Saving…'}
+            </span>
+          </div>
+          {file.kind === 'code' && <Usable name={file.name} reach={reach} />}
+          <div className="split-code">
+            <nav id="engine-files" className="rail" aria-label="Files" hidden={!listed}>
+              <Files files={files} active={file.id} looks={looks} problems={problems} passed={passed} onOpen={choose} />
+            </nav>
+            <Suspense fallback={<p className="quiet loading">Loading the editor.</p>}>
+              {/* Why the kind too: a part's file can turn from tables to code, and the editor keeps one state for each path */}
+              <Editor path={`${file.id}.${file.kind}`} value={file.text} syntax={file.syntax} readOnly={false} label={file.label} describedBy="engine-problems" onChange={(next) => onWrite(file.id, next)} complete={helps} marks={marks} jump={jump?.id === file.id ? jump : null} />
+            </Suspense>
+          </div>
+        </div>
+      )}
+    </Panel>
+  )
+}

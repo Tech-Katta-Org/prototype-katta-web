@@ -28,7 +28,8 @@ function sizesText(node, catalog) {
 }
 
 // Why made once per drawing: the starting Serves lists walk the whole drawing, so they are not redone for every part
-export function describer(doc, { catalog, callers = [], endpoints = [] }) {
+// `plain` leaves the sizes out: on the new judge's page they are settings of its own
+export function describer(doc, { catalog, callers = [], endpoints = [], plain: unsized = false }) {
   const roles = new Map(callers.map((c) => [c.id, c.name]))
   const code = new Set(doc.nodes.filter((n) => CODE_BLOCKS.includes(catalog.blockOf(n.component))).map((n) => n.id))
   // with one server there is nothing to tell apart
@@ -52,7 +53,7 @@ export function describer(doc, { catalog, callers = [], endpoints = [] }) {
       // what the drawing writes: the reader's own label is never cut down
       // a service's short name takes the same number as its title
       short: part?.provider && !node.label ? shortName(part) + title.slice(plain.length) : title,
-      sizes: sizesText(node, catalog),
+      sizes: unsized ? '' : sizesText(node, catalog),
       serves: served === null ? '' : `Serves ${served} of ${endpoints.length}`,
     }
   }

@@ -1,0 +1,52 @@
+# The change's number comes from its key, and all three copies are written together, once.
+boxes:
+  Changes: {type: dynamodb}
+  ByItem: {type: dynamodb, sort: text}
+  ByDay: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Changes, ByItem, ByDay]
+code:
+  Api: |
+    PAGE = 50
+
+    @router.post("/changes", status_code=201)
+    def write_down(change_key, who, what, item_id, at):
+        if not is_whole(at, 0, 9999999999):
+            fail(400, "invalid_time")
+        change_id = make_code(20, change_key)
+        row = {"change_id": change_id, "who": who, "what": what}
+        place = f"{pad(at, 10)}/{change_id}"
+        for _ in range(20):
+            if Changes.read(change_key, newest=True):
+                return {"change_id": change_id}
+            try:
+                done = together(
+                    Changes.save(change_key, {"at": at}, only_if_new=True),
+                    ByItem.save(item_id, place, row),
+                    ByDay.save(f"{who}/{at // 86400}", place, row),
+                )
+            except Exception:
+                continue
+            return {"change_id": change_id}
+        raise Busy
+
+    @router.get("/items/{item_id}/changes")
+    def of_item(item_id, after):
+        rows = ByItem.read_many(item_id, after=None if after == "start" else after, limit=PAGE + 1)
+        page = rows[0:PAGE]
+        return {
+            "changes": [{"change_id": r.change_id, "who": r.who, "what": r.what} for r in page],
+            "next": page[-1].sort if len(rows) > PAGE else "end",
+        }
+
+    @router.get("/people/{who}/changes")
+    def of_person(who, day, after):
+        if not is_whole(int(day), 0, 999999):
+            fail(400, "invalid_day")
+        rows = ByDay.read_many(f"{who}/{int(day)}", after=None if after == "start" else after, limit=PAGE + 1)
+        page = rows[0:PAGE]
+        return {
+            "changes": [{"change_id": r.change_id, "who": r.who, "what": r.what} for r in page],
+            "next": page[-1].sort if len(rows) > PAGE else "end",
+        }

@@ -1,0 +1,52 @@
+# The cart's record counts its items and holds the lock, so an item gets in only while the cart is open.
+boxes:
+  Carts: {type: dynamodb}
+  Keys: {type: dynamodb}
+  Items: {type: dynamodb, sort: number}
+  Api: {type: lambda}
+arrows:
+  Api: [Carts, Keys, Items]
+code:
+  Api: |
+    @router.post("/group-carts", status_code=201)
+    def open_cart(owner):
+        cart_id = make_code(16)
+        Carts.save(cart_id, {"owner": owner, "locked": False, "count": 0}, only_if_new=True)
+        return {"cart_id": cart_id}
+
+    @router.post("/group-carts/{cart_id}/items", status_code=201)
+    def add(cart_id, person, product_id, item_key):
+        item_id = make_code(16, f"{cart_id}/{item_key}")
+        for _ in range(40):
+            cart = Carts.read(cart_id, newest=True)
+            if cart is None:
+                fail(404, "not_found")
+            if Keys.read(item_id, newest=True):
+                return {"item_id": item_id}
+            if cart.locked:
+                fail(409, "locked")
+            if together(
+                Carts.change(cart_id, {"count": cart.count + 1}, only_if={"count": cart.count, "locked": False}),
+                Keys.save(item_id, {"cart_id": cart_id}, only_if_new=True),
+                Items.save(cart_id, cart.count + 1, {"person": person, "product_id": product_id}),
+            ):
+                return {"item_id": item_id}
+        raise Busy
+
+    @router.post("/group-carts/{cart_id}/lock")
+    def lock(cart_id, person):
+        cart = Carts.read(cart_id, newest=True)
+        if cart is None:
+            fail(404, "not_found")
+        if cart.owner != person:
+            fail(403, "not_owner")
+        Carts.change(cart_id, {"locked": True})
+        return {"locked": True, "item_count": Carts.read(cart_id, newest=True).count}
+
+    @router.get("/group-carts/{cart_id}")
+    def look(cart_id):
+        cart = Carts.read(cart_id, newest=True)
+        if cart is None:
+            fail(404, "not_found")
+        rows = Items.read_many(cart_id, limit=1000, newest=True)
+        return {"locked": cart.locked, "items": [{"person": r.person, "product_id": r.product_id} for r in rows]}

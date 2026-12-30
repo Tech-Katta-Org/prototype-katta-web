@@ -1,0 +1,60 @@
+# A follow is one record and one line in the creator's list, written together with the counts.
+boxes:
+  Follows: {type: dynamodb}
+  People: {type: dynamodb}
+  Followers: {type: dynamodb, sort: text}
+  Creators: {type: dynamodb, split: 10}
+  Api: {type: lambda}
+arrows:
+  Api: [Follows, People, Followers, Creators]
+code:
+  Api: |
+    PAGE = 100
+    MOST = 5000
+
+    @router.put("/people/{person_id}/follows/{creator_id}")
+    def follow(person_id, creator_id):
+        if person_id == creator_id:
+            fail(400, "self_follow")
+        key = f"{person_id}/{creator_id}"
+        for _ in range(40):
+            place = get(Follows.read(key, newest=True), "place")
+            if place:
+                return {"following": True}
+            count = get(People.read(person_id, newest=True), "follows")
+            if (count or 0) >= MOST:
+                fail(409, "too_many")
+            new = f"{pad(now(), 14)}/{person_id}"
+            if together(
+                Follows.change(key, {"place": new}, only_if={"place": place}),
+                People.change(person_id, {"follows": (count or 0) + 1}, only_if={"follows": count}),
+                Followers.save(creator_id, new, {"person_id": person_id}),
+                Creators.add(creator_id, "followers"),
+            ):
+                return {"following": True}
+        raise Busy
+
+    @router.delete("/people/{person_id}/follows/{creator_id}")
+    def stop(person_id, creator_id):
+        key = f"{person_id}/{creator_id}"
+        for _ in range(40):
+            place = get(Follows.read(key, newest=True), "place")
+            if not place or together(
+                Follows.change(key, {"place": None}, only_if={"place": place}),
+                People.add(person_id, "follows", by=-1),
+                Followers.delete(creator_id, place),
+                Creators.add(creator_id, "followers", by=-1),
+            ):
+                return {"following": False}
+        raise Busy
+
+    @router.get("/people/{person_id}/follows/{creator_id}")
+    def follows(person_id, creator_id):
+        row = Follows.read(f"{person_id}/{creator_id}", newest=True)
+        return {"following": get(row, "place") is not None}
+
+    @router.get("/creators/{creator_id}/followers")
+    def followers(creator_id, after):
+        rows = Followers.read_many(creator_id, before=None if after == "start" else after, limit=PAGE + 1, newest_first=True)
+        count = Creators.read_total(creator_id, "followers")
+        return {"person_ids": [r.person_id for r in rows[0:PAGE]], "count": count, "next": rows[PAGE - 1].sort if len(rows) > PAGE else "end"}

@@ -1,0 +1,34 @@
+# The request's key is saved in one step with the order, so sending again finds the first order.
+boxes:
+  Orders: {type: dynamodb}
+  Keys: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Orders, Keys]
+code:
+  Api: |
+    @router.post("/orders", status_code=201)
+    def place(customer_id, store_id, product_ids, request_key):
+        if not product_ids:
+            fail(400, "empty_order")
+        order_id = make_code(16)
+        asked = {"customer_id": customer_id, "store_id": store_id, "product_ids": product_ids}
+        for _ in range(20):
+            known = Keys.read(request_key, newest=True)
+            if known:
+                if known.asked != asked:
+                    fail(409, "key_reused")
+                return {"order_id": known.order_id, "status": "accepted"}
+            if together(
+                Keys.save(request_key, {"asked": asked, "order_id": order_id}, only_if_new=True),
+                Orders.save(order_id, asked),
+            ):
+                return {"order_id": order_id, "status": "accepted"}
+        raise Busy
+
+    @router.get("/orders/{order_id}")
+    def show(order_id):
+        order = Orders.read(order_id, newest=True)
+        if order is None:
+            fail(404, "not_found")
+        return {"order_id": order_id, "status": "accepted", "product_ids": order.product_ids}

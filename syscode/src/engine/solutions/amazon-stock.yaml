@@ -1,0 +1,50 @@
+# A record for each product holds what is left; the sale and the order's own record are written together.
+boxes:
+  Stock: {type: dynamodb}
+  Sales: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Stock, Sales]
+code:
+  Api: |
+    MAX_STOCK = 10000
+
+    @router.put("/products/{product_id}/stock")
+    def set_stock(product_id, count):
+        if not is_whole(count, 0, MAX_STOCK):
+            fail(400, "invalid_count")
+        Stock.save(product_id, {"left": count})
+        return {"product_id": product_id, "left": count}
+
+    @router.post("/products/{product_id}/sales", status_code=201)
+    def sell(product_id, order_id, count):
+        if not is_text(order_id, 1, 64) or not is_whole(count, 1):
+            fail(400, "invalid_request")
+        sale = f"{product_id}/{order_id}"
+        for _ in range(20):
+            known = Sales.read(sale, newest=True)
+            if known:
+                return {"left": known.left}
+            product = Stock.read(product_id, newest=True)
+            if product is None:
+                fail(404, "not_found")
+            if product.left < count:
+                fail(409, "sold_out")
+            left = product.left - count
+            try:
+                sold = together(
+                    Stock.change(product_id, {"left": left}, only_if={"left": product.left}),
+                    Sales.save(sale, {"left": left}, only_if_new=True),
+                )
+            except Exception:
+                sold = False
+            if sold:
+                return {"left": left}
+        raise Busy
+
+    @router.get("/products/{product_id}/stock")
+    def show_stock(product_id):
+        product = Stock.read(product_id, newest=True)
+        if product is None:
+            fail(404, "not_found")
+        return {"left": product.left}

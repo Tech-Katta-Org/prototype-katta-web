@@ -1,0 +1,42 @@
+# One record for each order. Start and cancel both ask for the state "placed", so only the first one wins.
+boxes:
+  Orders: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Orders]
+code:
+  Api: |
+    @router.post("/orders", status_code=201)
+    def place(customer_id):
+        order_id = make_code(16)
+        Orders.save(order_id, {"customer_id": customer_id, "status": "placed"}, only_if_new=True)
+        return {"order_id": order_id, "status": "placed"}
+
+    @router.post("/orders/{order_id}/start")
+    def start(order_id):
+        order = Orders.read(order_id, newest=True)
+        if order is None:
+            fail(404, "not_found")
+        if order.status == "placed" and not Orders.change(order_id, {"status": "started"}, only_if={"status": "placed"}):
+            order = Orders.read(order_id, newest=True)
+        if order.status == "cancelled":
+            fail(409, "cancelled")
+        return {"status": "started"}
+
+    @router.post("/orders/{order_id}/cancel")
+    def cancel(order_id):
+        order = Orders.read(order_id, newest=True)
+        if order is None:
+            fail(404, "not_found")
+        if order.status == "placed" and not Orders.change(order_id, {"status": "cancelled"}, only_if={"status": "placed"}):
+            order = Orders.read(order_id, newest=True)
+        if order.status == "started":
+            fail(409, "started")
+        return {"status": "cancelled"}
+
+    @router.get("/orders/{order_id}")
+    def look(order_id):
+        order = Orders.read(order_id, newest=True)
+        if order is None:
+            fail(404, "not_found")
+        return {"status": order.status}

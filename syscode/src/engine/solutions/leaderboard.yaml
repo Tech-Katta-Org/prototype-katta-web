@@ -1,0 +1,33 @@
+# A game's list is sorted by score. A player's place in it moves in one step with the player's own record.
+boxes:
+  Players: {type: dynamodb}
+  Games: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Players, Games]
+code:
+  Api: |
+    HIGHEST = 9999999999999999
+
+    @router.post("/games/{game_id}/scores")
+    def submit(game_id, player_id, score):
+        if score < 0:
+            fail(400, "invalid_score")
+        # The highest score has the smallest number in front, and equal ones follow by id.
+        place = f"{pad(HIGHEST - score, 16)}/{player_id}"
+        for _ in range(40):
+            player = Players.read(player_id, newest=True)
+            same = player and player.game_id == game_id and player.place == place
+            if not same and not together(
+                Players.change(player_id, {"game_id": game_id, "place": place, "version": get(player, "version", 0) + 1}, only_if={"version": get(player, "version")}),
+                [Games.delete(p.game_id, p.place) for p in ([player] if player else [])],
+                Games.save(game_id, place, {"player_id": player_id, "score": score}),
+            ):
+                continue
+            return {"player_id": player_id, "game_id": game_id, "score": score}
+        raise Busy
+
+    @router.get("/games/{game_id}/top")
+    def top(game_id):
+        rows = Games.read_many(game_id, limit=100)
+        return {"game_id": game_id, "entries": [{"player_id": r.player_id, "score": r.score} for r in rows]}

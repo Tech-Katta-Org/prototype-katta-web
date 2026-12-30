@@ -1,0 +1,56 @@
+# For each day we count people by the day of their visit before. A range then counts those whose visit before lies outside.
+boxes:
+  People: {type: dynamodb}
+  Days: {type: dynamodb, sort: text}
+  Visits: {type: stream, shards: 8}
+  Api: {type: lambda}
+  Worker: {type: lambda, timeout: 60}
+arrows:
+  Api: [Days, Visits]
+  Worker: [People, Days]
+  Visits: [Worker]
+code:
+  Api: |
+    @router.post("/visits", status_code=202)
+    def visit(person_id, page, day):
+        if not iso_day(day):
+            fail(400, "invalid_day")
+        Visits.send({"person_id": person_id, "page": page, "day": day}, order_by=person_id)
+        return {"saved": True}
+
+    def iso_day(value):
+        return day(value)
+
+    @router.get("/pages/{page}/visitors/{day}")
+    def one_day(page, day):
+        if not iso_day(day):
+            fail(400, "invalid_day")
+        rows = Days.read_many(page, after=f"{day}/", before=f"{day}0", limit=100)
+        return {"visitors": sum([r.people for r in rows])}
+
+    @router.get("/pages/{page}/visitors/{from_}/{to}")
+    def several(page, from_, to):
+        if not iso_day(from_) or not iso_day(to) or to < from_ or to > add_days(from_, 30):
+            fail(400, "invalid_range")
+        rows = Days.read_many(page, after=f"{from_}/", before=f"{to}0", limit=1000)
+        return {"visitors": sum([r.people for r in rows if r.sort[11:] < from_])}
+  Worker: |
+    @on_message
+    def count(person_id, page, day):
+        key = f"{page}/{person_id}"
+        for _ in range(60):
+            person = People.read(key, newest=True)
+            days = get(person, "days", [])
+            if day in days:
+                return
+            before = [d for d in days if d < day and d >= add_days(day, -31)]
+            later = [d for d in days if d > day and d <= add_days(day, 31)]
+            last = before[-1] if before else "0"
+            next_ = later[0] if later else None
+            moves = [[f"{day}/{last}", 1]] + ([[f"{next_}/{last}", -1], [f"{next_}/{day}", 1]] if next_ else [])
+            if together(
+                People.change(key, {"days": sorted(days + [day]), "version": get(person, "version", 0) + 1}, only_if={"version": get(person, "version")}),
+                [Days.add(page, m[0], "people", by=m[1]) for m in moves],
+            ):
+                return
+        raise Busy

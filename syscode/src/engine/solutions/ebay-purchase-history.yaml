@@ -1,0 +1,32 @@
+# Each customer's orders are one list, sorted by time and id, so a page starts exactly after the last order seen.
+boxes:
+  Orders: {type: dynamodb, sort: text}
+  Known: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Orders, Known]
+code:
+  Api: |
+    PAGE = 50
+
+    @router.post("/customers/{customer_id}/orders", status_code=201)
+    def keep(customer_id, order_id, seller, placed_at):
+        if not is_whole(placed_at, 0, 100000000000):
+            fail(400, "invalid_time")
+        place = f"{pad(placed_at, 12)}/{order_id}"
+        # False when the order was there already: then nothing changes.
+        together(
+            Known.save(f"{customer_id}/{order_id}", {"place": place}, only_if_new=True),
+            Orders.save(customer_id, place, {"order_id": order_id, "seller": seller}),
+        )
+        return {"order_id": order_id}
+
+    @router.get("/customers/{customer_id}/orders")
+    def page(customer_id, after):
+        if after != "start" and not fits(after, "[0-9]{12}/.+"):
+            fail(400, "invalid_page")
+        rows = Orders.read_many(customer_id, before=None if after == "start" else after, limit=PAGE + 1, newest_first=True, newest=True)
+        return {
+            "orders": [{"order_id": r.order_id} for r in rows[0:PAGE]],
+            "next": rows[PAGE - 1].sort if len(rows) > PAGE else "end",
+        }

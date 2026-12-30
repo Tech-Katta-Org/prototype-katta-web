@@ -1,0 +1,31 @@
+# One record for each driver. A place is saved only over the one that was read, so an older message never wins.
+boxes:
+  Places: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Places]
+code:
+  Api: |
+    KEPT = 120000
+
+    def between(x, low, high):
+        return is_number(x) and x >= low and x <= high
+
+    @router.put("/drivers/{driver_id}/location")
+    def save_place(driver_id, lat, lng, sent_at):
+        if not between(lat, -90, 90) or not between(lng, -180, 180):
+            fail(400, "invalid_place")
+        for _ in range(40):
+            old = Places.read(driver_id, newest=True)
+            if old and now() - old.came_at < KEPT and sent_at <= old.sent_at:
+                return {"saved": True}
+            if Places.change(driver_id, {"lat": lat, "lng": lng, "sent_at": sent_at, "came_at": now()}, only_if={"sent_at": get(old, "sent_at"), "came_at": get(old, "came_at")}):
+                return {"saved": True}
+        raise Busy
+
+    @router.get("/drivers/{driver_id}/location")
+    def where(driver_id):
+        place = Places.read(driver_id, newest=True)
+        if place is None or now() - place.came_at >= KEPT:
+            fail(404, "not_found")
+        return {"lat": place.lat, "lng": place.lng, "sent_at": place.sent_at}

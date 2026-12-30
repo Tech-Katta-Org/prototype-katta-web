@@ -105,7 +105,7 @@ Anything else is plain text or a number. A value nobody set is `null`; a key tha
 | `take: {box, key, sort, field, amount}` | takes `amount` from a number only if at least that much is there, so it never goes below zero; `if_not: [steps]` next to it |
 | `add: {box, key, sort, field, by: 1, as}` | adds to a number safely, starting from 0 if there is no record yet; `as` gives the new number (not with `split`) |
 | `read_total: {box, key, field, as, newest}` | the sum of a split counter |
-| `together: [save, change, add, take, delete]` | 2 to 100 writes, all or none. `if_exists` and `if_not` next to `together`; when both are true, only `if_exists` runs. A clash with another writer is **not** tried again: it is an error, see `if_fails`. `for_each: {list, as, do: [writes]}` in the list gives its writes once for each item, all in the same `together`; more than 100 writes is a failed step, and none at all does nothing |
+| `together: [save, change, add, take, delete]` | 2 to 100 writes, all or none. `if_exists` and `if_not` next to `together`; when both are true, only `if_exists` runs. A clash with another writer is tried again up to 8 times; one that stays is an error, see `if_fails`. `for_each: {list, as, do: [writes]}` in the list gives its writes once for each item, all in the same `together`; more than 100 writes is a failed step, and none at all does nothing |
 | `send: {box, fields, order_by}` | a message to a queue, a topic, a bus, a stream, a workflow or a delivery. A stream needs `order_by: $value`: messages with the same value stay in order |
 | `later: {box, fields, in: 300, name: $id}` | a message that reaches a queue after `in` seconds (up to 30 days), as soon as up to a minute late. A `name` works once: the second time is an error, or runs `if_exists`. Without `name` every `later` is one more message |
 | `mail: {box, to, subject, text}` | one mail to one address. Sent again when the step runs again |
@@ -138,6 +138,38 @@ goes on with the next step, unless those steps answered or stopped.
 On a `search` box, `save` and `delete` may have `version: $n`, a number that grows with every change of the
 record (such as the `$now` stored with it). A write whose version is not higher than the stored one is silently left
 out, so work that comes late or twice changes nothing; a `delete` with a version leaves a hidden marker that holds it.
+
+## Code instead of steps
+
+A function or server box may have a file under `code:` instead of `steps:`. It looks like Python, with one handler for
+each address or message it serves, and is turned into the steps above: it can do what steps can do, and nothing else
+runs. The box then needs no `starts`; its addresses are the handlers'.
+
+```yaml
+code:
+  Api: |
+    @router.post("/notes/{note_id}", status_code=201)
+    def write(note_id, text):
+        if not is_text(text, 1, 200):
+            fail(400, "invalid_text")
+        if not Notes.save(note_id, {"text": text}, only_if_new=True):
+            fail(409, "exists")
+        return {"note_id": note_id}
+```
+
+- A handler's names are values of the path, the body or the `?query`; write `from_` for a field called `from`.
+- A box is used by its name: `Notes.read(key, newest=True)` gives a record or `None`; `save(..., only_if_new=True)`,
+  `change(..., only_if={...})`, `take` and `later` say whether they were done; `read_many`, `add`, `find` and `link`
+  give their result. `together(...)` takes writes, or lists of them.
+- `@on_message`, `@on_timer` and `@on_file` mark the handler of a queue, a clock and a files box; the arrow from that
+  box to this one starts it.
+- `if`, `for` (there is no `while`), `continue`, `break`, lists, records, f-texts, small functions of your
+  own and `try` / `except` work as in Python. `fail(status, code)` answers an error, any `raise` is an error: 500, or the message comes back.
+
+## Formulas
+
+In a step, a text that starts with `= ` is worked out: `"= $stock.left - $count"`. It knows the same words as code
+does. `set: {name: "= ..."}` gives values a name.
 
 ## Traps
 

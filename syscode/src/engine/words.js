@@ -1,0 +1,97 @@
+// Why this file: the words of the judge's small Python, for the completions and for the help beside the code
+
+const FUNCTION = { call: 'call("https://...", {...}, same_key=id, wait=3)', gives: 'status, answer', about: 'asks an outside company' }
+// each part's words: how it is written after the part's name, and what it does
+export const BOX_WORDS = {
+  dynamodb: [
+    ['read', 'read(key)', 'one record, or None. newest=True: never an old copy'],
+    ['save', 'save(key, {"name": value})', 'writes a whole record. only_if_new=True: False if it is there already'],
+    ['change', 'change(key, {"name": value}, only_if={"version": 3})', 'changes some fields; False if only_if does not fit'],
+    ['add', 'add(key, "count", by=1)', 'adds to a number, never losing one; gives the new number'],
+    ['take', 'take(key, "left", 1)', 'takes from a number if enough is there, else False'],
+    ['delete', 'delete(key)', 'removes a record'],
+    ['read_many', 'read_many(key, limit=20, newest_first=True)', 'records under one key in the order of their sort value; after=, before='],
+    ['read_total', 'read_total(key, "count")', 'the sum of a split counter'],
+  ],
+  sqs: [
+    ['send', 'send({"id": id})', 'puts a message in the queue; its function gets the fields as parameters'],
+    ['later', 'later({"id": id}, seconds=60)', 'the message arrives after some seconds. name=id: only once'],
+  ],
+  s3: [
+    ['save', 'save(key, {"name": value})', 'writes a file'],
+    ['read', 'read(key)', 'reads a file, or None'],
+    ['link', 'link(key, "upload", seconds=300)', 'an address to send the file to, or with "download" to fetch it'],
+    ['delete', 'delete(key)', 'removes a file'],
+  ],
+  cache: [
+    ['read', 'read(key)', 'what is kept, or None'],
+    ['save', 'save(key, {"name": value}, forget_after=60)', 'keeps it for some seconds'],
+    ['add', 'add(key, "count")', 'counts; gives the new number'],
+    ['delete', 'delete(key)', 'forgets it'],
+  ],
+  search: [
+    ['save', 'save(key, {"text": text})', 'found about a second later. version=now(): an older write changes nothing'],
+    ['find', 'find(text, limit=20)', 'the records that hold a word of the text'],
+    ['delete', 'delete(key)', 'removes a record'],
+  ],
+  cdn: [['forget_copy', 'forget_copy(f"/items/{id}")', 'drops the copies of one path']],
+  mail: [['mail', 'mail(to, "Subject", text)', 'sends one mail']],
+  text_messages: [['sms', 'sms(to, text)', 'sends one text message']],
+}
+const sends = [['send', 'send({"id": id})', 'hands the message on']]
+Object.assign(BOX_WORDS, {
+  document_database: BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many'),
+  wide_column: BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many' && w !== 'take'),
+  sql_database: BOX_WORDS.dynamodb.map(([w, text, about]) => [w, text, about]),
+  sns: sends, event_bus: sends, workflow: sends, delivery: sends,
+  stream: [['send', 'send({"id": id}, order_by=id)', 'messages with the same order_by stay in order']],
+})
+
+export const PLAIN_WORDS = [
+  ['fail', 'fail(404, "not_found")', 'answers with an error and ends'],
+  ['return', 'return {"id": id}', 'answers; return 201, {...} for another status'],
+  ['together', 'together(A.save(...), B.change(...))', 'all of these writes or none; False if one did not fit'],
+  ['make_code', 'make_code(8)', 'random letters and digits; make_code(8, value) is always the same for a value'],
+  ['now', 'now()', 'the time in milliseconds'],
+  ['day', 'day(now())', 'the day as 2030-01-31; also add_days, add_months, weekday, iso'],
+  ['is_whole', 'is_whole(value, 1, 100)', 'a whole number in this range'],
+  ['is_text', 'is_text(value, 1, 60)', 'a text of this length'],
+  ['is_list', 'is_list(value, 1, 10)', 'a list of this length'],
+  ['call', FUNCTION.call, FUNCTION.about],
+  ['TryAgain', 'raise TryAgain', 'in a message: bring it back later'],
+]
+const PYTHON = 'len sum min max sorted reversed range round abs any all int str set list isinstance get put text whole pad hash unique without join'.split(' ')
+const KEYS = 'only_if_new=True only_if={} newest=True newest_first=True limit= after= before= by= seconds= forget_after= same_key= wait= status_code='.split(' ')
+
+export const NO_WORDS = []
+export const wordsOf = (type) => BOX_WORDS[type] ?? NO_WORDS
+
+// CodeMirror's source of completions; `boxes()` gives [{ name, type }] that this file may use
+export const completer = (boxes) => (context) => {
+  const line = context.state.doc.lineAt(context.pos)
+  const before = line.text.slice(0, context.pos - line.from)
+  if (/^\s*#/.test(before)) return null
+  const dot = /((?:[A-Za-z]\w*\.)?[A-Za-z]\w*)\.(\w*)$/.exec(before)
+  if (dot) {
+    // after a SQL database come its tables
+    const tables = boxes().filter((b) => b.name.startsWith(`${dot[1]}.`))
+    if (tables.length) return { from: context.pos - dot[2].length, options: tables.map((b) => ({ label: b.name.slice(dot[1].length + 1), type: 'variable' })) }
+    const box = boxes().find((b) => b.name === dot[1])
+    if (!box) return null
+    return { from: context.pos - dot[2].length, options: wordsOf(box.type).map(([label, apply, info]) => ({ label, apply, detail: info, type: 'function' })) }
+  }
+  const word = /[A-Za-z_]\w*$/.exec(before)?.[0] ?? ''
+  if (!word && !context.explicit) return null
+  return {
+    from: context.pos - word.length,
+    options: [
+      ...boxes().map(({ name }) => ({ label: name, type: 'variable', boost: 2 })),
+      ...PLAIN_WORDS.map(([label, apply, info]) => ({ label, apply, detail: info, type: 'function', boost: 1 })),
+      ...PYTHON.map((label) => ({ label, type: 'function' })),
+      ...KEYS.map((label) => ({ label, type: 'property' })),
+      // the names already written in this file
+      ...[...new Set(context.state.doc.toString().match(/\b[a-z_]\w{2,}\b/g) ?? [])].filter((w) => w !== word).slice(0, 300).map((label) => ({ label, type: 'variable', boost: -1 })),
+    ],
+    validFor: /^\w*$/,
+  }
+}

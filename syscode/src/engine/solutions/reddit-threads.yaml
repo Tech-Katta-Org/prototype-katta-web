@@ -1,0 +1,55 @@
+# A comment's place is its parent's place and a number after it, so the sorted list of a post is already the tree.
+boxes:
+  Posts: {type: dynamodb}
+  Comments: {type: dynamodb}
+  Threads: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Posts, Comments, Threads]
+code:
+  Api: |
+    @router.post("/posts/{post_id}/comments", status_code=201)
+    def write(post_id, comment_key, parent_id, text):
+        comment_id = make_code(16, f"{post_id}/{comment_key}")
+        for _ in range(40):
+            if Comments.read(comment_id, newest=True):
+                return {"comment_id": comment_id}
+            parent = Comments.read(parent_id, newest=True) if parent_id else None
+            if parent_id and get(parent, "post_id") != post_id:
+                fail(404, "parent_not_found")
+            level = get(parent, "level", 0) + 1
+            if level > 8:
+                fail(400, "too_deep")
+            last = get(Posts.read(post_id, newest=True), "last")
+            number = (last or 0) + 1
+            place = f"{parent.place}/{pad(number, 9)}" if parent else pad(number, 9)
+            if together(
+                Posts.change(post_id, {"last": number}, only_if={"last": last}),
+                Comments.save(comment_id, {"post_id": post_id, "place": place, "level": level}, only_if_new=True),
+                Threads.save(post_id, place, {"comment_id": comment_id, "parent_id": parent_id, "text": text}),
+            ):
+                return {"comment_id": comment_id}
+        raise Busy
+
+    @router.delete("/comments/{comment_id}")
+    def delete(comment_id):
+        comment = Comments.read(comment_id, newest=True)
+        if comment is None:
+            fail(404, "not_found")
+        Threads.change(comment.post_id, comment.place, {"text": ""})
+        return {"deleted": True}
+
+    def shown(r):
+        return {"comment_id": r.comment_id, "parent_id": r.parent_id, "text": r.text} if r.parent_id else {"comment_id": r.comment_id, "text": r.text}
+
+    @router.get("/posts/{post_id}/comments")
+    def thread(post_id):
+        found = []
+        last = None
+        for _ in range(20):
+            rows = Threads.read_many(post_id, after=last, limit=1000, newest=True)
+            found += [shown(r) for r in rows]
+            if len(rows) < 1000:
+                break
+            last = rows[-1].sort
+        return {"comments": found}

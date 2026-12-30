@@ -1,0 +1,47 @@
+# The purchase's own record lets one request through; a decision needs the state "waiting".
+boxes:
+  Refunds: {type: dynamodb}
+  Purchases: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Refunds, Purchases]
+code:
+  Api: |
+    AT_ONCE = 500
+
+    @router.post("/refunds", status_code=201)
+    def ask(purchase_id, cents, reason):
+        if not is_whole(cents, 1, 1000000):
+            fail(400, "invalid_amount")
+        refund_id = make_code(16)
+        status = "approved" if cents <= AT_ONCE else "waiting"
+        for _ in range(20):
+            if Purchases.read(purchase_id, newest=True):
+                fail(409, "already_asked")
+            try:
+                opened = together(
+                    Purchases.save(purchase_id, {"refund_id": refund_id}, only_if_new=True),
+                    Refunds.save(refund_id, {"purchase_id": purchase_id, "cents": cents, "reason": reason, "status": status}),
+                )
+            except Exception:
+                continue
+            if opened:
+                return {"refund_id": refund_id, "status": status}
+        raise Busy
+
+    @router.post("/refunds/{refund_id}/decision")
+    def decide(refund_id, agent, approve):
+        found = Refunds.read(refund_id, newest=True)
+        if found is None:
+            fail(404, "not_found")
+        status = "approved" if approve else "refused"
+        if found.status != "waiting" or not Refunds.change(refund_id, {"status": status, "agent": agent}, only_if={"status": "waiting"}):
+            fail(409, "already_decided")
+        return {"status": status}
+
+    @router.get("/refunds/{refund_id}")
+    def show(refund_id):
+        found = Refunds.read(refund_id, newest=True)
+        if found is None:
+            fail(404, "not_found")
+        return {"status": found.status, "cents": found.cents}

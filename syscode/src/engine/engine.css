@@ -1,0 +1,13 @@
+/* why: the new judge's own rows; everything else is the look of the other panels */
+.canuse .words { margin: 0; display: grid; gap: 4px }
+.canuse .words div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; align-items: baseline }
+.canuse .words dd { margin: 0; color: var(--muted) }
+.canuse .words code { overflow-wrap: anywhere; font-size: 12px }
+.howcode { margin: 4px 0 8px; padding: 8px 12px; border-radius: var(--r); background: var(--bar); font: 12px/1.6 "JetBrains Mono Variable", ui-monospace, monospace; overflow-x: auto }
+.checks.before .row { flex-wrap: wrap }
+.checks.before .row > span { flex: 1 1 200px; overflow-wrap: anywhere }
+.checks.before .row .link { flex: none; font-weight: 600; margin: 0 }
+.partwrong { color: var(--fail) }
+.card.settings .row input.whole { width: 72px; height: 28px; padding: 0 6px; font: inherit; text-align: right }
+.panel.code .soon { display: grid; justify-items: center; gap: 12px }
+@media (max-width: 640px) { .canuse .words div { grid-template-columns: minmax(0, 1fr) } }

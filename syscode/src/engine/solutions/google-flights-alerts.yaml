@@ -1,0 +1,74 @@
+# Prices and alerts of one flight go through one stream in order, so each alert meets each price exactly once.
+boxes:
+  Flights: {type: dynamodb}
+  Alerts: {type: dynamodb}
+  Waiting: {type: dynamodb, sort: text}
+  Messages: {type: dynamodb, sort: text}
+  Changes: {type: stream, shards: 2}
+  Api: {type: lambda}
+  Worker: {type: lambda, timeout: 60}
+arrows:
+  Api: [Flights, Messages, Changes]
+  Worker: [Flights, Alerts, Waiting, Messages]
+  Changes: [Worker]
+code:
+  Api: |
+    @router.post("/alerts", status_code=201)
+    def ask(person_id, flight_id, below_cents):
+        if not is_whole(below_cents, 1):
+            fail(400, "invalid_price")
+        alert_id = make_code(16)
+        Changes.send({"kind": "alert", "flight_id": flight_id, "alert_id": alert_id, "person_id": person_id, "cents": below_cents, "at": 0}, order_by=flight_id)
+        return {"alert_id": alert_id}
+
+    @router.put("/flights/{flight_id}/price")
+    def change(flight_id, cents, changed_at):
+        if not is_whole(cents, 1):
+            fail(400, "invalid_price")
+        for _ in range(40):
+            flight = Flights.read(flight_id, newest=True)
+            if flight and flight.changed_at >= changed_at:
+                cents = flight.cents
+                changed_at = flight.changed_at
+                break
+            if Flights.change(flight_id, {"cents": cents, "changed_at": changed_at}, only_if={"changed_at": get(flight, "changed_at")}):
+                break
+        Changes.send({"kind": "price", "flight_id": flight_id, "alert_id": "", "person_id": "", "cents": cents, "at": changed_at}, order_by=flight_id)
+        return {"cents": cents}
+
+    @router.get("/people/{person_id}/messages")
+    def messages(person_id):
+        rows = Messages.read_many(person_id, limit=200)
+        return {"messages": [{"alert_id": r.alert_id, "cents": r.cents} for r in rows]}
+  Worker: |
+    def seen(flight_id):
+        return f"seen/{flight_id}"
+
+    @on_message
+    def apply(kind, flight_id, alert_id, person_id, cents, at):
+        price = Flights.read(seen(flight_id), newest=True)
+        if kind == "alert":
+            if price and price.cents < cents:
+                together(
+                    Alerts.save(alert_id, {"fired": True}, only_if_new=True),
+                    Messages.save(person_id, f"{pad(now(), 14)}/{alert_id}", {"alert_id": alert_id, "cents": price.cents}),
+                )
+            else:
+                together(
+                    Alerts.save(alert_id, {"fired": False}, only_if_new=True),
+                    Waiting.save(flight_id, f"{pad(cents, 12)}/{alert_id}", {"alert_id": alert_id, "person_id": person_id}),
+                )
+            return
+        if price and price.changed_at > at:
+            return
+        Flights.save(seen(flight_id), {"cents": cents, "changed_at": at})
+        for _ in range(50):
+            rows = Waiting.read_many(flight_id, after=pad(cents + 1, 12), limit=100, newest=True)
+            for row in rows:
+                together(
+                    Alerts.change(row.alert_id, {"fired": True}, only_if={"fired": False}),
+                    Waiting.delete(flight_id, row.sort),
+                    Messages.save(row.person_id, f"{pad(now(), 14)}/{row.alert_id}", {"alert_id": row.alert_id, "cents": cents}),
+                )
+            if len(rows) < 100:
+                break

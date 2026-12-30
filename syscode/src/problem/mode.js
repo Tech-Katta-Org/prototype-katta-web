@@ -9,9 +9,8 @@ const CHANGED = 'syscode:mode'
 // Why anything else is HLD: an address typed by hand must not give an empty screen
 export const modeOf = (search) => (new URLSearchParams(search).get('mode') === 'lld' ? 'lld' : 'hld')
 
-// Why remembered for the visit: a reader who opened LLD keeps the switch after going back to HLD or on to another problem
-let seen = false
-export const lldOffered = (search) => (seen ||= LLD_OPEN || modeOf(search) === 'lld')
+// Why false: the new judge takes the drawing and its code as one design, so the lists show one "solved". Contests still judge the halves apart
+export const lldOffered = () => false
 
 // Why the parameter is removed for HLD: today's addresses stay as they are, and other parameters are left alone
 export function modeSearch(search, mode) {
@@ -40,6 +39,5 @@ const setMode = (mode) => {
 
 export function useMode() {
   const search = useSyncExternalStore(subscribe, () => location.search)
-  const offered = lldOffered(search)
-  return { offered, mode: offered ? modeOf(search) : 'hld', setMode }
+  return { offered: LLD_OPEN, mode: LLD_OPEN ? modeOf(search) : 'hld', setMode }
 }

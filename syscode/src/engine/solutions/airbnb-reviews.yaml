@@ -1,0 +1,54 @@
+# A home's record holds the count and the sum, so the average is one read. A review moves both in one step.
+boxes:
+  Homes: {type: dynamodb}
+  Reviews: {type: dynamodb}
+  Newest: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Homes, Reviews, Newest]
+code:
+  Api: |
+    PAGE = 20
+
+    @router.put("/homes/{home_id}/reviews/{guest_id}")
+    def write_review(home_id, guest_id, stars, text):
+        if not is_whole(stars, 1, 5):
+            fail(400, "invalid_stars")
+        key = f"{home_id}/{guest_id}"
+        row = {"guest_id": guest_id, "stars": stars, "text": text}
+        for _ in range(40):
+            old = Reviews.read(key, newest=True)
+            home = Homes.read(home_id, newest=True)
+            place = f"{pad(now(), 14)}/{guest_id}"
+            count = get(home, "count", 0) + (0 if old else 1)
+            total = get(home, "total", 0) + stars - get(old, "stars", 0)
+            try:
+                saved = together(
+                    Homes.change(home_id, {"count": count, "total": total, "version": get(home, "version", 0) + 1}, only_if={"version": get(home, "version")}),
+                    Reviews.change(key, {"stars": stars, "place": place}, only_if={"place": get(old, "place")}),
+                    Newest.save(home_id, place, row),
+                    [Newest.delete(home_id, p) for p in ([old.place] if old and old.place != place else [])],
+                )
+            except Exception:
+                saved = False
+            if saved:
+                return {"stars": stars}
+            continue
+        raise Busy
+
+    @router.get("/homes/{home_id}/rating")
+    def rating(home_id):
+        home = Homes.read(home_id)
+        if home is None:
+            return {"average_tenths": 0, "count": 0}
+        return {"average_tenths": home.total * 10 // home.count, "count": home.count}
+
+    @router.get("/homes/{home_id}/reviews")
+    def reviews(home_id, after):
+        place = None if after in [None, "start"] else after
+        rows = Newest.read_many(home_id, before=place, limit=PAGE + 1, newest_first=True)
+        page = rows[0:PAGE]
+        return {
+            "reviews": [{"guest_id": r.guest_id, "stars": r.stars, "text": r.text} for r in page],
+            "next": page[-1].sort if len(rows) > PAGE else "end",
+        }

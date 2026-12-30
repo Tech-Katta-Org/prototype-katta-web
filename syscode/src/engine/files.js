@@ -1,0 +1,90 @@
+// Why this file: which files the code screen shows for a drawing, and what is in them. Pure, so it is tested in Node
+import { setNodeLabel } from '@renovate/canvas/doc.js'
+import { namesOf, toDrawing } from './drawing.js'
+import { fileOf, partOf } from './parts.js'
+import { readSettings, settingsText } from './settingsFile.js'
+import { starterOf } from './starter.js'
+
+// Why a label for every part: its name in the code and its name on the canvas are then the same word
+export function labelled(doc, catalog) {
+  if (!doc) return doc
+  let next = doc
+  for (const [id, name] of namesOf(doc, catalog)) next = setNodeLabel(next, id, name).doc
+  return next
+}
+export const nameOf = (catalog) => (doc, id) => namesOf(doc, catalog).get(id) ?? doc.nodes.find((n) => n.id === id)?.label ?? ''
+
+// The parts a part may use in its code: [{ name, type }]
+export function reachOf(id, drawing, names) {
+  const own = drawing.arrows[names.get(id)] ?? []
+  return own.map((to) => ({ name: to.to ?? to, type: drawing.boxes[to.to ?? to]?.type })).filter((one) => one.type)
+}
+
+// The same with each table of a SQL database on its own, as code writes it: Db.items.read(key)
+export const usableOf = (id, drawing, names) =>
+  reachOf(id, drawing, names).flatMap((one) => {
+    const tables = Object.keys(drawing.boxes[one.name].tables ?? {})
+    return tables.length ? tables.map((table) => ({ name: `${one.name}.${table}`, type: one.type })) : [one]
+  })
+
+// { files: [{ id, name, label, title, kind, syntax, text, touched }], made, settings }. Every part the judge runs has a file, those with code first.
+// `made` is toDrawing's answer with the starting texts filled in; `settings` is what holds now, typed in a file or chosen on a card
+export function readBench({ doc, bench, catalog, endpoints }) {
+  const names = namesOf(doc, catalog)
+  const nodes = doc.nodes.filter((node) => names.has(node.id))
+  const others = nodes.map((node) => ({ id: node.id, name: names.get(node.id), block: catalog.blockOf(node.component) }))
+  const written = nodes.map((node) => bench.code[node.id]).filter((text) => text !== undefined)
+  const settings = { ...bench.settings }
+  const wrong = []
+  const files = nodes.map((node) => {
+    const { id } = node
+    const part = partOf(catalog, node.component)
+    const kind = fileOf(part) ?? 'settings'
+    const name = names.get(id)
+    const title = catalog.byId.get(node.component).title
+    const touched = bench.code[id] !== undefined
+    let text = bench.code[id]
+    if (kind === 'settings' && touched) {
+      const read = readSettings({ id, part, text, others })
+      settings[id] = read.settings
+      wrong.push(...read.problems.map((one) => ({ id, ...one })))
+    } else if (kind === 'settings') text = settingsText({ id, part, name, title, given: bench.settings[id], others })
+    else if (!touched) {
+      // Why `written` grows: a starting text offers only the addresses that no file has yet
+      text = starterOf({ node, doc, catalog, endpoints, written })
+      written.push(text)
+    }
+    return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched }
+  })
+  files.sort((a, b) => (b.kind === 'code') - (a.kind === 'code'))
+  const code = Object.fromEntries(files.filter((file) => file.kind !== 'settings').map((file) => [file.id, file.text]))
+  const made = toDrawing({ doc, bench: { code, settings }, catalog })
+  return { files, settings, made: wrong.length ? { ...made, problems: [...made.problems, ...wrong] } : made }
+}
+
+const STORES = '(?:read|save|change|add|take|delete|read_many|read_total)'
+// What the code asks for and the drawing does not have yet: [{ id, line, words, fix }].
+// `fix` is { arrow: [from, to] } or { part: name, from }, so that one press puts it right
+export function wanted(files, drawing, names) {
+  const ids = new Map([...names].map(([id, name]) => [name, id]))
+  return files
+    .filter((file) => file.kind === 'code')
+    .flatMap((file) => {
+      const reach = new Set(reachOf(file.id, drawing, names).map((one) => one.name))
+      const seen = new Set()
+      return file.text.split('\n').flatMap((text, at) => {
+        const code = text.replace(/#.*$/, '')
+        return [...code.matchAll(new RegExp(`(?<![\\w."'])([A-Z]\\w*)(\\.\\w+)?\\.(\\w+)\\(`, 'g'))].flatMap(([, name, table, word]) => {
+          if (seen.has(name) || reach.has(name)) return []
+          const id = ids.get(name)
+          // a name of the file's own, such as a list in capitals
+          if (!id && (new RegExp(`^${name}\\s*=`, 'm').test(file.text) || !new RegExp(`^${STORES}$`).test(word))) return []
+          if (id === file.id || (!id && table)) return []
+          seen.add(name)
+          return id
+            ? [{ id: file.id, line: at + 1, words: `There is no arrow from ${file.name} to ${name}.`, fix: { arrow: [file.id, id] } }]
+            : [{ id: file.id, line: at + 1, words: `Your design has no part called ${name}.`, fix: { part: name, from: file.id } }]
+        })
+      })
+    })
+}

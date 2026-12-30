@@ -56,9 +56,9 @@ test('the study plan order', () => {
   assert.equal(nextInPlan(new Set(PATH)), undefined)
 })
 
-// Why statusesFor(false) still: LLD can be hidden again (LLD_OPEN), and the filter must then go with it
-test('"LLD to do" works from the address alone, and exists only where LLD is offered', () => {
-  assert.equal(parseFilters('?status=lld').status, 'lld')
+// The new judge takes a drawing and its code as one, so there is one "solved"; the halves are still told apart where they are offered
+test('"LLD to do" is not offered, and an old address with it shows every problem', () => {
+  assert.equal(parseFilters('?status=lld').status, '')
   assert.equal(statusesFor(false), STATUSES)
   const passed = { ...data, progress: { ...data.progress, lldPassed: { b: 'x' } } }
   assert.deepEqual(applyFilters(list, { ...DEFAULTS, status: 'lld' }, passed).map((p) => p.number), [1, 3])

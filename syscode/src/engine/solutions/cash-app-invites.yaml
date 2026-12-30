@@ -1,0 +1,60 @@
+# A person's record says who invited them and which payment was the first. Both rewards are written in one step.
+boxes:
+  People: {type: dynamodb}
+  Codes: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [People, Codes]
+code:
+  Api: |
+    REWARD = 500
+    MOST_FRIENDS = 20
+
+    @router.post("/people/{person_id}/code", status_code=201)
+    def my_code(person_id):
+        for _ in range(20):
+            person = People.read(person_id, newest=True)
+            if get(person, "code"):
+                return {"code": person.code}
+            code = make_code(8)
+            if together(
+                Codes.save(code, {"person_id": person_id}, only_if_new=True),
+                People.change(person_id, {"code": code}, only_if={"code": None}),
+            ):
+                return {"code": code}
+        raise Busy
+
+    @router.post("/codes/{code}/joins", status_code=201)
+    def join(code, friend_id):
+        owner = Codes.read(code, newest=True)
+        if owner is None:
+            fail(404, "not_found")
+        if owner.person_id == friend_id:
+            fail(400, "own_code")
+        if not People.change(friend_id, {"inviter": owner.person_id}, only_if={"inviter": None}):
+            fail(409, "already_joined")
+        return {"joined": True}
+
+    @router.post("/people/{person_id}/first-payment")
+    def first_payment(person_id, payment_id):
+        for _ in range(40):
+            person = People.read(person_id, newest=True)
+            if get(person, "first_payment"):
+                return {"rewarded": person.first_payment == payment_id and person.rewarded}
+            inviter_id = get(person, "inviter")
+            inviter = People.read(inviter_id, newest=True) if inviter_id else None
+            friends = get(inviter, "friends", 0)
+            if inviter_id is None or friends >= MOST_FRIENDS:
+                if People.change(person_id, {"first_payment": payment_id, "rewarded": False}, only_if={"first_payment": None, "inviter": inviter_id}):
+                    return {"rewarded": False}
+            elif together(
+                People.change(person_id, {"first_payment": payment_id, "rewarded": True, "cents": get(person, "cents", 0) + REWARD}, only_if={"first_payment": None, "cents": get(person, "cents")}),
+                People.change(inviter_id, {"friends": friends + 1, "cents": get(inviter, "cents", 0) + REWARD}, only_if={"friends": get(inviter, "friends"), "cents": get(inviter, "cents")}),
+            ):
+                return {"rewarded": True}
+        raise Busy
+
+    @router.get("/people/{person_id}/rewards")
+    def rewards(person_id):
+        person = People.read(person_id, newest=True)
+        return {"cents": get(person, "cents", 0), "friends": get(person, "friends", 0)}

@@ -1,0 +1,52 @@
+# The account and the address are two small records, changed together and only if nobody changed them since they were read.
+boxes:
+  Accounts: {type: dynamodb}
+  Addresses: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Accounts, Addresses]
+code:
+  Api: |
+    ACCOUNT_TRIES = 5
+    ADDRESS_TRIES = 20
+    ACCOUNT_LOCK = 900000
+    HOUR = 3600000
+
+    @router.post("/attempts")
+    def attempt(account, address, ok):
+        if not fits(address, "((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])([.]|$)){4}") or address[-1] == ".":
+            fail(400, "invalid_address")
+        for _ in range(60):
+            a = Accounts.read(account, newest=True)
+            b = Addresses.read(address, newest=True)
+            t = now()
+            until = max(get(a, "locked_until", 0), get(b, "blocked_until", 0))
+            if until > t:
+                if a is None:
+                    Accounts.save(account, {"wrong": 0, "locked_until": 0, "version": 1}, only_if_new=True)
+                return {"account": account, "allowed": False, "wait_seconds": (until - t + 999) // 1000}
+            wrong = 0 if ok else get(a, "wrong", 0) + 1
+            locked_until = t + ACCOUNT_LOCK if wrong >= ACCOUNT_TRIES else 0
+            new_account = {"wrong": 0 if locked_until else wrong, "locked_until": locked_until}
+            if ok:
+                if Accounts.change(account, {"wrong": 0, "locked_until": 0, "version": get(a, "version", 0) + 1}, only_if={"version": get(a, "version")}):
+                    return {"account": account, "allowed": True, "wait_seconds": 0}
+                continue
+            tries = [x for x in get(b, "tries", []) if x > t - HOUR] + [t]
+            blocked_until = t + HOUR if len(tries) >= ADDRESS_TRIES else 0
+            if together(
+                Accounts.change(account, {"wrong": new_account.wrong, "locked_until": locked_until, "version": get(a, "version", 0) + 1}, only_if={"version": get(a, "version")}),
+                Addresses.change(address, {"tries": [] if blocked_until else tries, "blocked_until": blocked_until, "version": get(b, "version", 0) + 1}, only_if={"version": get(b, "version")}),
+            ):
+                return {"account": account, "allowed": False, "wait_seconds": max(0, max(locked_until, blocked_until) - t) // 1000}
+        raise Busy
+
+    @router.delete("/accounts/{account}/lock")
+    def unlock(account):
+        for _ in range(40):
+            a = Accounts.read(account, newest=True)
+            if a is None:
+                fail(404, "not_found")
+            if Accounts.change(account, {"wrong": 0, "locked_until": 0, "version": a.version + 1}, only_if={"version": a.version}):
+                return {"unlocked": True}
+        raise Busy

@@ -56,9 +56,9 @@ test('the build has the hosted layout and a small first view', async (t) => {
 
   // Why: without VITE_API_URL nothing may know an API or Google
   for (const address of ['accounts.google.com', '/v1/auth', '/v1/me', 'renovate-api', '/v1/contests']) assert.ok(!shipped.includes(address), address)
-  // the Build pages ask the judge without an account; no other file may know the API
+  // the problem and Build pages ask the judge without an account, through one shared file; no other may know the API
   const knows = listed.filter((file) => file.endsWith('.js') && readFileSync(join(out, file), 'utf8').includes('syscode-api'))
-  assert.deepEqual(knows.map((file) => file.replace(/-[^-]*$/, '')), ['assets/BuildProblem'])
+  assert.deepEqual(knows.map((file) => file.replace(/-[^-]*$/, '')), ['assets/useRun'])
   // Why the address and the chunks too: without the flag there is no tab ('/contest' is its link) and no contest code to open
   assert.ok(!shipped.includes('/contest'))
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(out, '.vite', 'manifest.json'), 'utf8'))).filter((key) => key.startsWith('src/contest/')), [])
@@ -78,7 +78,9 @@ test('the build has the hosted layout and a small first view', async (t) => {
   t.diagnostic(`first view JavaScript: ${(bytes / 1024).toFixed(1)} KB gzipped`)
   assert.ok(bytes < LIMIT, `${bytes} bytes`)
   // Why: LLD mode's screen and its editor are chunks of their own, for readers who open that mode
-  for (const source of ['src/code/CodeScreen.jsx', 'src/code/Workbench.jsx', 'src/code/Editor.jsx']) {
+  // Why the first two are gone: only a contest still opens the old code screen, and a build without contests must not carry it
+  for (const source of ['src/code/CodeScreen.jsx', 'src/code/Workbench.jsx']) assert.equal(manifest[source], undefined, source)
+  for (const source of ['src/code/Editor.jsx']) {
     assert.ok(manifest[source]?.isDynamicEntry, `${source} is a chunk of its own`)
     assert.ok(!first.has(source), source)
   }
@@ -94,8 +96,7 @@ test('the build has the hosted layout and a small first view', async (t) => {
     python.add(key)
     manifest[key].imports?.forEach(walk)
   }
-  for (const source of ['src/code/CodeScreen.jsx', 'src/code/Workbench.jsx', 'src/code/Editor.jsx']) walk(source)
-  assert.ok(manifest['src/code/cpp.js']?.isDynamicEntry)
+  walk('src/code/Editor.jsx')
   for (const key of python) assert.doesNotMatch(`${key} ${manifest[key].name}`, /cpp/i)
   // Why both cloud files: the list of services comes with the problem page and their words only when asked for, never with the first view
   const holding = (text) => Object.keys(manifest).filter((key) => manifest[key].file.endsWith('.js') && readFileSync(join(out, manifest[key].file), 'utf8').includes(text))

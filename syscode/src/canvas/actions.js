@@ -1,6 +1,6 @@
 // Why this file: the edits the views make, written once so 3D, 2D, the card and the keyboard cannot differ
 import { addPart } from '@renovate/canvas/assist.js'
-import { addNode, connect, freeSpot, moveNode, removeEdge, removeGroup, removeNode, setNodeApp, setNodeParent, setNodeProp, setNodeServes, snap } from '@renovate/canvas/doc.js'
+import { addNode, connect, freeSpot, moveNode, removeEdge, removeGroup, removeNode, setNodeApp, setNodeParent, setNodeLabel, setNodeProp, setNodeServes, snap } from '@renovate/canvas/doc.js'
 import { catalog } from './catalog.js'
 import { describer } from './describe.js'
 import { partRef, arrowRef } from './editor.js'
@@ -27,10 +27,12 @@ export function addAt(editor, component, { pos = null, around = [0, 0], callers 
     let next = settle(added.doc, [added.id])
     // with one caller there is nothing to ask
     if (component === 'client' && callers.length === 1) next = setNodeApp(next, added.id, callers[0].id).doc
+    if (editor.nameOf) next = setNodeLabel(next, added.id, editor.nameOf(next, added.id)).doc
     return { doc: next, id: added.id }
   })
   editor.seal()
   if (!result.id || result.error) return
+  editor.added?.(result.id)
   // Why no arrow is ever drawn for the reader: some pairs were joined and others not (a database but never the balancer), and which depended on what was
   // selected. Why said: a part that looks joined to nothing must not be a surprise at Run
   const { doc } = editor.getState()
@@ -46,10 +48,13 @@ export function duplicate(editor, id) {
     if (!added.id) return added
     const { id: _id, pos: _pos, parent: _parent, ...kept } = source
     const nodes = added.doc.nodes.map((n) => (n.id === added.id ? { ...n, ...kept } : n))
-    return { doc: settle({ ...added.doc, nodes }, [added.id]), id: added.id }
+    let next = settle({ ...added.doc, nodes }, [added.id])
+    if (editor.nameOf) next = setNodeLabel(next, added.id, editor.nameOf(next, added.id)).doc
+    return { doc: next, id: added.id }
   })
   editor.seal()
   if (result.error) return
+  editor.added?.(result.id, id)
   editor.select(partRef(result.id))
   editor.spread()
 }
@@ -78,6 +83,7 @@ export function remove(editor, ref = editor.getState().selected) {
   editor.seal()
 }
 
+export const setName = (editor, id, name) => editor.commit((doc) => setNodeLabel(doc, id, name), `name:${id}`)
 export const setSize = (editor, id, def, value) => editor.commit((doc) => setNodeProp(doc, id, def, value), `size:${id}:${def.key}`)
 export const setCaller = (editor, id, app) => editor.commit((doc) => setNodeApp(doc, id, app || null))
 export const setServes = (editor, id, list) => editor.commit((doc) => setNodeServes(doc, id, list))

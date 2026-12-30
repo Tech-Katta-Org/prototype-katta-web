@@ -1,0 +1,48 @@
+# The notification is saved first and pushed from a queue, which tries again until the company says yes.
+boxes:
+  Notes: {type: dynamodb}
+  Pushes: {type: sqs, hide_seconds: 15}
+  Api: {type: lambda}
+  Push: {type: lambda, timeout: 10}
+arrows:
+  Api: [Notes, Pushes]
+  Push: [Notes]
+  Pushes: [Push]
+code:
+  Api: |
+    def blank(value):
+        return not is_text(value, 1, 4000)
+
+    @router.post("/notifications", status_code=202)
+    def send(user_id, body, idempotency_key):
+        if blank(user_id) or len(body) == 0 or blank(idempotency_key):
+            fail(400, "invalid_notification")
+        note_id = make_code(20, idempotency_key)
+        Notes.save(note_id, {"user_id": user_id, "body": body, "status": "queued", "tries": 0}, only_if_new=True)
+        # Sent for a repeat too: the first try may have stopped before this line.
+        Pushes.send({"note_id": note_id})
+        return {"id": note_id, "status": "queued"}
+
+    @router.get("/notifications/{id}")
+    def show(id):
+        return {"id": id, "status": get(Notes.read(id, newest=True), "status", "queued")}
+  Push: |
+    MOST_TRIES = 8
+
+    @on_message
+    def push(note_id):
+        note = Notes.read(note_id, newest=True)
+        if note.status != "queued":
+            return
+        try:
+            code, answer = call("https://push.example.com/send", {"user_id": note.user_id, "body": note.body}, same_key=note_id, wait=4)
+        except Exception:
+            code = 0
+        if code == 200:
+            Notes.change(note_id, {"status": "sent"})
+            return
+        tries = Notes.add(note_id, "tries")
+        if tries >= MOST_TRIES:
+            Notes.change(note_id, {"status": "failed"}, only_if={"status": "queued"})
+            return
+        raise TryAgain

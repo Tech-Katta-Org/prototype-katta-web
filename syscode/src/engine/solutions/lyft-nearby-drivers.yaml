@@ -1,0 +1,40 @@
+# A driver's record says in which square they are listed; a move changes both squares and the record in one step.
+boxes:
+  Drivers: {type: dynamodb}
+  Squares: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Drivers, Squares]
+code:
+  Api: |
+    def is_square(s):
+        return fits(s, "(0|[1-9][0-9]{0,3})_(0|[1-9][0-9]{0,3})")
+
+    @router.put("/drivers/{driver_id}/square")
+    def report(driver_id, square_id, free):
+        if not is_square(square_id):
+            fail(400, "invalid_square")
+        listed = square_id if free else None
+        for _ in range(40):
+            driver = Drivers.read(driver_id, newest=True)
+            old = get(driver, "listed")
+            if driver and old == listed:
+                return {"square_id": square_id}
+            if together(
+                Drivers.change(driver_id, {"listed": listed, "version": get(driver, "version", 0) + 1}, only_if={"version": get(driver, "version")}),
+                [Squares.delete(s, driver_id) for s in ([old] if old else [])],
+                [Squares.save(s, driver_id, {"free": True}) for s in ([listed] if listed else [])],
+            ):
+                return {"square_id": square_id}
+        raise Busy
+
+    @router.get("/squares/{square_id}/drivers")
+    def near(square_id):
+        if not is_square(square_id):
+            fail(400, "invalid_square")
+        x = int(square_id.split("_")[0])
+        y = int(square_id.split("_")[1])
+        found = []
+        for square in [f"{a}_{b}" for a in [x - 1, x, x + 1] for b in [y - 1, y, y + 1] if a >= 0 and b >= 0]:
+            found += [r.sort for r in Squares.read_many(square, limit=100)]
+        return {"driver_ids": found[0:100]}

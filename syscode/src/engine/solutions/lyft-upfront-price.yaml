@@ -1,0 +1,40 @@
+# A quote holds its own price and time. Only one ride can put its id on it.
+boxes:
+  Areas: {type: dynamodb}
+  Quotes: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Areas, Quotes]
+code:
+  Api: |
+    @router.put("/areas/{area_id}/fee")
+    def set_fee(area_id, cents):
+        if not is_whole(cents, 0, 5000):
+            fail(400, "invalid_fee")
+        Areas.save(area_id, {"cents": cents})
+        return {"cents": cents}
+
+    @router.post("/quotes", status_code=201)
+    def ask(area_id, ride_cents):
+        area = Areas.read(area_id, newest=True)
+        if area is None:
+            fail(404, "area_not_found")
+        quote_id = make_code(16)
+        total = ride_cents + area.cents
+        made_at = now()
+        Quotes.save(quote_id, {"total": total, "made_at": made_at, "ride_id": None}, only_if_new=True)
+        return {"quote_id": quote_id, "total_cents": total, "expires_at": made_at // 1000 + 300}
+
+    @router.post("/quotes/{quote_id}/use")
+    def use(quote_id, ride_id):
+        quote = Quotes.read(quote_id, newest=True)
+        if quote is None:
+            fail(404, "not_found")
+        if quote.ride_id is None:
+            if now() - quote.made_at > 300000:
+                fail(410, "expired")
+            if not Quotes.change(quote_id, {"ride_id": ride_id}, only_if={"ride_id": None}):
+                quote = Quotes.read(quote_id, newest=True)
+        if quote.ride_id is not None and quote.ride_id != ride_id:
+            fail(409, "already_used")
+        return {"total_cents": quote.total}

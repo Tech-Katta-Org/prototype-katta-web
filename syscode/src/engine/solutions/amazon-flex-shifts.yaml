@@ -1,0 +1,74 @@
+# A driver's record lists their shifts, and a shift's record counts its free places. Taking a place changes both or none.
+boxes:
+  Shifts: {type: dynamodb}
+  Drivers: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Shifts, Drivers]
+code:
+  Api: |
+    MOST_PLACES = 500
+
+    @router.post("/shifts", status_code=201)
+    def put_up(starts_at, ends_at, places):
+        if not is_whole(starts_at) or not is_whole(ends_at) or ends_at <= starts_at:
+            fail(400, "invalid_time")
+        if not is_whole(places, 1, MOST_PLACES):
+            fail(400, "invalid_places")
+        shift_id = make_code(16)
+        Shifts.save(shift_id, {"starts_at": starts_at, "ends_at": ends_at, "places": places, "free": places})
+        return {"shift_id": shift_id}
+
+    @router.post("/shifts/{shift_id}/drivers", status_code=201)
+    def take_place(shift_id, driver_id):
+        shift = Shifts.read(shift_id, newest=True)
+        if shift is None:
+            fail(404, "not_found")
+        for _ in range(40):
+            driver = Drivers.read(driver_id, newest=True)
+            held = get(driver, "shifts", [])
+            if shift_id in [s.shift_id for s in held]:
+                return {"shift_id": shift_id, "driver_id": driver_id}
+            if any([s.starts_at < shift.ends_at and shift.starts_at < s.ends_at for s in held]):
+                fail(409, "overlaps")
+            fresh = Shifts.read(shift_id, newest=True)
+            if fresh.free < 1:
+                fail(409, "full")
+            mine = {"shift_id": shift_id, "starts_at": shift.starts_at, "ends_at": shift.ends_at}
+            try:
+                done = together(
+                    Shifts.take(shift_id, "free", 1),
+                    Drivers.change(driver_id, {"shifts": held + [mine], "version": get(driver, "version", 0) + 1}, only_if={"version": get(driver, "version")}),
+                )
+            except Exception:
+                done = False
+            if done:
+                return {"shift_id": shift_id, "driver_id": driver_id}
+            continue
+        raise Busy
+
+    @router.delete("/shifts/{shift_id}/drivers/{driver_id}")
+    def give_back(shift_id, driver_id):
+        for _ in range(40):
+            driver = Drivers.read(driver_id, newest=True)
+            held = get(driver, "shifts", [])
+            if shift_id not in [s.shift_id for s in held]:
+                fail(404, "not_found")
+            try:
+                done = together(
+                    Shifts.add(shift_id, "free", by=1),
+                    Drivers.change(driver_id, {"shifts": [s for s in held if s.shift_id != shift_id], "version": driver.version + 1}, only_if={"version": driver.version}),
+                )
+            except Exception:
+                done = False
+            if done:
+                return {"left": True}
+            continue
+        raise Busy
+
+    @router.get("/shifts/{shift_id}")
+    def look(shift_id):
+        shift = Shifts.read(shift_id, newest=True)
+        if shift is None:
+            fail(404, "not_found")
+        return {"places": shift.places, "taken": shift.places - shift.free}

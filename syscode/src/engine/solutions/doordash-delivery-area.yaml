@@ -1,0 +1,52 @@
+# The restaurant's record holds its whole area. A stream, in order for each restaurant, brings the squares up to date.
+boxes:
+  Areas: {type: dynamodb}
+  Placed: {type: dynamodb}
+  Squares: {type: dynamodb, sort: text}
+  Changes: {type: stream, shards: 2}
+  Api: {type: lambda}
+  Worker: {type: lambda, timeout: 120}
+arrows:
+  Api: [Areas, Squares, Changes]
+  Worker: [Areas, Placed, Squares]
+  Changes: [Worker]
+code:
+  Api: |
+    def is_square(s):
+        return fits(s, "(0|[1-9][0-9]{0,3})_(0|[1-9][0-9]{0,3})")
+
+    @router.put("/restaurants/{restaurant_id}/area")
+    def save_area(restaurant_id, square_ids):
+        if len(square_ids) > 2000:
+            fail(400, "too_large")
+        if not all([is_square(s) for s in square_ids]):
+            fail(400, "invalid_square")
+        squares = unique(square_ids)
+        Areas.save(restaurant_id, {"squares": squares})
+        Changes.send({"restaurant_id": restaurant_id}, order_by=restaurant_id)
+        return {"square_count": len(squares)}
+
+    @router.get("/squares/{square_id}/restaurants")
+    def who_delivers(square_id):
+        if not is_square(square_id):
+            fail(400, "invalid_square")
+        return {"restaurant_ids": [r.sort for r in Squares.read_many(square_id, limit=1000)]}
+  Worker: |
+    def parts(items):
+        return [items[i * 50:i * 50 + 50] for i in range((len(items) + 49) // 50)]
+
+    @on_message
+    def apply(restaurant_id):
+        area = Areas.read(restaurant_id, newest=True)
+        placed = Placed.read(restaurant_id, newest=True)
+        old = get(placed, "squares", [])
+        # Written first, so a worker that stops halfway leaves a list of all it may have touched.
+        Placed.save(restaurant_id, {"squares": unique(old + area.squares)})
+        for part in parts(without_all(old, area.squares)):
+            together([Squares.delete(s, restaurant_id) for s in part])
+        for part in parts(area.squares):
+            together([Squares.save(s, restaurant_id, {"on": True}) for s in part])
+        Placed.save(restaurant_id, {"squares": area.squares})
+
+    def without_all(items, others):
+        return [x for x in items if x not in others]

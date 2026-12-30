@@ -1,0 +1,28 @@
+# A paste never changes, so each copy of the function may keep it. The table is in three zones.
+boxes:
+  Pastes: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Pastes]
+code:
+  Api: |
+    @router.get("/pastes/{id}")
+    def open_paste(id):
+        if len(id) > 32:
+            fail(400, "invalid_id")
+        paste = Pastes.read(id, newest=True, remember=3600)
+        if paste is None:
+            fail(404, "not_found")
+        return {"id": id, "body": paste.body}
+
+    @router.post("/pastes")
+    def create(body):
+        if len(body) == 0:
+            fail(400, "empty_body")
+        if len(body) > 10000:
+            fail(413, "too_large")
+        for _ in range(10):
+            paste_id = make_code(10)
+            if Pastes.save(paste_id, {"body": body}, only_if_new=True):
+                return {"id": paste_id}
+        raise Busy

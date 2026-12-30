@@ -1,0 +1,46 @@
+# The seat's own record lets one fan through. The map is a sorted list of the seats that are gone.
+boxes:
+  Seats: {type: dynamodb}
+  Bookings: {type: dynamodb}
+  Shows: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Seats, Bookings, Shows]
+code:
+  Api: |
+    def shown(b, id):
+        return {"booking_id": id, "show_id": b.show_id, "seat_id": b.seat_id, "fan_id": b.fan_id}
+
+    @router.get("/shows/{show_id}/seats")
+    def seat_map(show_id):
+        booked = []
+        last = None
+        for _ in range(50):
+            rows = Shows.read_many(show_id, after=last, limit=1000)
+            booked += [r.sort for r in rows]
+            if len(rows) < 1000:
+                break
+            last = rows[-1].sort
+        return {"show_id": show_id, "booked": booked}
+
+    @router.post("/shows/{show_id}/bookings")
+    def book(show_id, seat_id, fan_id):
+        booking_id = make_code(20)
+        booking = {"show_id": show_id, "seat_id": seat_id, "fan_id": fan_id}
+        if not together(
+            Seats.save(f"{show_id}/{seat_id}", {"fan_id": fan_id, "booking_id": booking_id}, only_if_new=True),
+            Bookings.save(booking_id, booking),
+            Shows.save(show_id, seat_id, {"gone": True}),
+        ):
+            seat = Seats.read(f"{show_id}/{seat_id}", newest=True)
+            if seat.fan_id != fan_id:
+                fail(409, "seat_taken")
+            booking_id = seat.booking_id
+        return shown(booking, booking_id)
+
+    @router.get("/bookings/{booking_id}")
+    def get_booking(booking_id):
+        booking = Bookings.read(booking_id, newest=True)
+        if booking is None:
+            fail(404, "not_found")
+        return shown(booking, booking_id)

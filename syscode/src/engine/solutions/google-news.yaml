@@ -1,0 +1,40 @@
+# The list of a topic is sorted by falling time and then by address. The address decides whether an article is new.
+boxes:
+  Known: {type: dynamodb}
+  News: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Known, News]
+code:
+  Api: |
+    PAGE = 20
+    TOPICS = ["tech", "sport", "money", "world"]
+    LAST = 4102444800
+
+    @router.post("/articles", status_code=201)
+    def add(source, url, title, topic, published_at):
+        if not is_text(source, 1, 64) or not is_text(title, 1, 200) or not is_whole(published_at, 0, LAST):
+            fail(422, "invalid_request")
+        if not is_text(url, 1, 500) or not (url.startswith("http://") or url.startswith("https://")):
+            fail(400, "invalid_url")
+        if topic not in TOPICS:
+            fail(400, "invalid_topic")
+        article_id = make_code(16, url)
+        place = f"{pad(LAST - published_at, 10)}/{url}"
+        row = {"article_id": article_id, "title": title, "source": source}
+        new = together(
+            Known.save(article_id, {"url": url}, only_if_new=True),
+            News.save(topic, place, row),
+            News.save("all", place, row),
+        )
+        return {"article_id": article_id, "new": new}
+
+    @router.get("/news/{topic}")
+    def page(topic, after):
+        if topic not in TOPICS + ["all"]:
+            fail(400, "invalid_topic")
+        rows = News.read_many(topic, after=None if after == "start" else after, limit=PAGE + 1)
+        return {
+            "articles": [{"article_id": r.article_id, "title": r.title} for r in rows[0:PAGE]],
+            "next": rows[PAGE - 1].sort if len(rows) > PAGE else "end",
+        }

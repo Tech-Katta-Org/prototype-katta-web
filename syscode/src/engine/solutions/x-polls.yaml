@@ -1,0 +1,43 @@
+# A person's vote is one record, saved in one step with the count of the answer, which is kept in ten parts.
+boxes:
+  Polls: {type: dynamodb}
+  Votes: {type: dynamodb}
+  Counts: {type: dynamodb, split: 10}
+  Api: {type: lambda}
+arrows:
+  Api: [Polls, Votes, Counts]
+code:
+  Api: |
+    @router.post("/polls", status_code=201)
+    def open_poll(question, options, open_minutes):
+        if not is_list(options, 2, 10) or not is_whole(open_minutes, 1, 1440) or not all([is_text(o, 1, 50) for o in options]) or len(set(options)) != len(options):
+            fail(400, "invalid_options")
+        poll_id = make_code(16)
+        Polls.save(poll_id, {"question": question, "options": options, "closes_at": now() + open_minutes * 60000}, only_if_new=True)
+        return {"poll_id": poll_id}
+
+    @router.post("/polls/{poll_id}/votes", status_code=201)
+    def vote(poll_id, person_id, option):
+        poll = Polls.read(poll_id, newest=True, remember=60)
+        if poll is None:
+            fail(404, "not_found")
+        if option not in poll.options:
+            fail(400, "invalid_option")
+        if now() >= poll.closes_at:
+            fail(410, "closed")
+        if not together(
+            Votes.save(f"{poll_id}/{person_id}", {"option": option}, only_if_new=True),
+            Counts.add(f"{poll_id}/{option}", "votes"),
+        ):
+            fail(409, "already_voted")
+        return {"option": option}
+
+    @router.get("/polls/{poll_id}/result")
+    def result(poll_id):
+        poll = Polls.read(poll_id, newest=True, remember=60)
+        if poll is None:
+            fail(404, "not_found")
+        votes = []
+        for option in poll.options:
+            votes.append({"option": option, "count": Counts.read_total(f"{poll_id}/{option}", "votes", newest=True)})
+        return {"votes": votes, "total": sum([v.count for v in votes])}

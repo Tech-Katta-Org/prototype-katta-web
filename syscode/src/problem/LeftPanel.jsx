@@ -40,11 +40,12 @@ function Later({ slug }) {
 }
 
 // Why one panel for the four tabs: what the reader reads and writes about the problem stays beside the drawing
+// `engine` gives the panes of the new judge's page: its solution, submissions and help
 // `contest` leaves only the description: solutions, old submissions and notes are closed there (36-CONTEST-PLAN.md section 1)
-export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, restore, onLld, full, onFull, contest }) {
+export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, restore, onLld, full, onFull, contest, engine }) {
   // Why from the address: the profile's row of a submission leads straight to it
   const [first] = useState(() => (!contest && new URLSearchParams(location.search).has('sub') ? 'subs' : 'desc'))
-  const tabs = contest ? TABS.slice(0, 1) : TABS
+  const tabs = contest ? TABS.slice(0, 1) : engine ? [TABS[0], { id: 'help', text: 'How to code', icon: 'list' }, ...TABS.slice(1)] : TABS
   const [tab, setTab] = useState(first)
   // a tab that loads its own data does so when first opened
   const [opened, setOpened] = useState({ [first]: true })
@@ -59,6 +60,7 @@ export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, rest
     sol: <Solution key={problem.slug} problem={problem} mode={mode} active={tab === 'sol'} editor={editor} onCopied={onCopied} lldCopy={lldCopy} />,
     subs: <Submissions key={problem.slug} problem={problem} mode={mode} submits={submits} active={tab === 'subs'} editor={editor} onCopied={onCopied} restore={restore} onLld={onLld} />,
     notes: <Notes slug={problem.slug} />,
+    ...engine?.(tab),
   }
   return (
     <Panel

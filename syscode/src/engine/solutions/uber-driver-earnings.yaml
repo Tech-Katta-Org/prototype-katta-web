@@ -1,0 +1,50 @@
+# One record for each driver and day, changed in one step with the trip's own record. A week is seven of them.
+boxes:
+  Trips: {type: dynamodb}
+  Days: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Trips, Days]
+code:
+  Api: |
+    def real(d):
+        return day(d)
+
+    @router.post("/drivers/{driver_id}/earnings", status_code=201)
+    def record(driver_id, trip_id, cents, day):
+        if not is_whole(cents, 1, 1000000):
+            fail(400, "invalid_amount")
+        if not real(day):
+            fail(400, "invalid_day")
+        key = f"{driver_id}/{trip_id}"
+        for _ in range(40):
+            if Trips.read(key, newest=True):
+                return {"trip_id": trip_id}
+            row = Days.read(driver_id, day, newest=True)
+            if together(
+                Trips.save(key, {"cents": cents, "day": day}, only_if_new=True),
+                Days.change(driver_id, day, {"cents": get(row, "cents", 0) + cents, "trips": get(row, "trips", 0) + 1}, only_if={"trips": get(row, "trips")}),
+            ):
+                return {"trip_id": trip_id}
+        raise Busy
+
+    @router.get("/drivers/{driver_id}/days")
+    def show_day(driver_id, day):
+        if not real(day):
+            fail(400, "invalid_day")
+        row = Days.read(driver_id, day, newest=True)
+        return {"cents": get(row, "cents", 0), "trips": get(row, "trips", 0)}
+
+    @router.get("/drivers/{driver_id}/weeks")
+    def show_week(driver_id, week):
+        if not fits(week, "[1-9][0-9]{3}-W[0-9]{2}"):
+            fail(400, "invalid_week")
+        year = week[0:4]
+        number = int(week[6:8])
+        # The 4th of January is always in week 1.
+        first = f"{year}-01-04"
+        monday = add_days(first, (number - 1) * 7 - weekday(first))
+        if number < 1 or add_days(monday, 3)[0:4] != year:
+            fail(400, "invalid_week")
+        rows = Days.read_many(driver_id, after=add_days(monday, -1), before=add_days(monday, 7), newest=True)
+        return {"cents": sum([r.cents for r in rows]), "trips": sum([r.trips for r in rows])}

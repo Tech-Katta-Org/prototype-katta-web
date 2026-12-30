@@ -1,0 +1,35 @@
+# A message's id comes from its sender and the app's own id, so a retry finds the first message. Each chat is one sorted list.
+boxes:
+  Messages: {type: dynamodb}
+  Chats: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Messages, Chats]
+code:
+  Api: |
+    @router.post("/chats/{chat_id}/messages")
+    def send(chat_id, sender_id, body, client_msg_id):
+        message_id = make_code(24, f"{chat_id}/{sender_id}/{client_msg_id}")
+        message = {"message_id": message_id, "chat_id": chat_id, "sender_id": sender_id, "body": body, "sent_at": now() // 1000}
+        place = f"{pad(now(), 14)}/{message_id}"
+        if not together(
+            Messages.save(message_id, message, only_if_new=True),
+            Chats.save(chat_id, place, message),
+        ):
+            message = Messages.read(message_id, newest=True)
+        return show(message)
+
+    def show(m):
+        return {"message_id": m.message_id, "chat_id": m.chat_id, "sender_id": m.sender_id, "body": m.body, "sent_at": m.sent_at}
+
+    @router.get("/chats/{chat_id}/messages")
+    def open_chat(chat_id):
+        rows = Chats.read_many(chat_id, limit=20, newest_first=True, newest=True)
+        return {"chat_id": chat_id, "messages": [show(m) for m in reversed(rows)]}
+
+    @router.get("/messages/{message_id}")
+    def get_message(message_id):
+        message = Messages.read(message_id, newest=True)
+        if message is None:
+            fail(404, "not_found")
+        return show(message)

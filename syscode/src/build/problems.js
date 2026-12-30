@@ -5,6 +5,7 @@ export const BUILD_PROBLEMS = [
   { slug: 'score-board', version: 1, title: 'Score board', level: 'Easy', about: 'Count every score once and show the ten best players.' },
   { slug: 'hotel-rooms', version: 1, title: 'Hotel rooms', level: 'Med.', about: 'Book rooms by the night and never sell one twice.' },
   { slug: 'note-search', version: 1, title: 'Note search', level: 'Med.', about: 'Store notes, change them and find them by their words.' },
+  { slug: 'group-chat', version: 1, title: 'Group chat', level: 'Med.', about: 'Store messages in order and buzz every phone once.' },
   { slug: 'wallet', version: 1, title: 'Wallet', level: 'Hard', about: 'Move money between wallets without losing or making any.' },
   { slug: 'ticket-shop', version: 1, title: 'Ticket shop', level: 'Hard', about: 'Hold a seat, take the money and hand out the ticket.' },
 ]
