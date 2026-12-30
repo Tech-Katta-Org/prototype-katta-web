@@ -1,0 +1,22 @@
+# Your design: the boxes you use, the arrows between them, and what each function does, step by step.
+# It runs as it is, but every request gets an error. Press Submit to see how a result looks, then write your steps.
+boxes:
+  Rooms:       {type: dynamodb}
+  Messages:    {type: dynamodb, sort: number}
+  MakeRoom:    {type: lambda, starts: "POST /rooms"}
+  PostMessage: {type: lambda, starts: "POST /rooms/{room}/messages"}
+  GetMessages: {type: lambda, starts: "GET /rooms/{room}/messages"}
+
+# An arrow lets a function use a box.
+arrows:
+  MakeRoom: [Rooms]
+  PostMessage: [Rooms, Messages]
+  GetMessages: [Messages]
+
+steps:
+  MakeRoom:
+    - answer: 500
+  PostMessage:
+    - answer: 500
+  GetMessages:
+    - answer: 500
