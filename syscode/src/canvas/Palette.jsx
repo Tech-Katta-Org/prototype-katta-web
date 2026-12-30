@@ -1,4 +1,6 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { EngineContext } from '../engine/context.js'
+import { isPassed, partOf } from '../engine/parts.js'
 import { readCloud, saveCloud } from '../layout.js'
 import { Icon } from '../shell/icons.jsx'
 import { addAt } from './actions.js'
@@ -72,7 +74,13 @@ export function Palette({ editor, callers, surface, onAdded }) {
   // Why a word and not a yes: the services' own words are wanted once a cloud is chosen or something is typed, and each new such moment retries a failed load
   const details = useDetails(`${choice === 'plain' ? '' : choice}${searching ? '?' : ''}`)
   const found = useMemo(() => search(query, choice, details), [query, choice, details])
-  const sections = useMemo(() => (found ? [{ parts: found }] : sectionsOf(choice)), [found, choice])
+  // Why left out where the judge runs the drawing: a part it can not run would only be refused after it is drawn, connected and set
+  const judged = Boolean(useContext(EngineContext))
+  const sections = useMemo(() => {
+    const all = found ? [{ parts: found }] : sectionsOf(choice)
+    if (!judged) return all
+    return all.map((one) => ({ ...one, parts: one.parts.filter(({ id }) => isPassed(catalog, id) || partOf(catalog, id)) })).filter((one) => one.parts.length)
+  }, [found, choice, judged])
   const { pictures, failed } = usePictures(useMemo(() => blocksOf(sections.flatMap((s) => s.parts)), [sections]))
   const list = useRef(null)
   // a new list is read from its top
@@ -86,7 +94,7 @@ export function Palette({ editor, callers, surface, onAdded }) {
   // Why on the list and not on each row: rows then take no handlers, so one that did not change is not drawn again
   const rowOf = (e) => catalog.byId.get(e.target.closest('[data-add]')?.dataset.add)
 
-  const row = (part) => <Row key={part.id} part={part} picture={pictures[catalog.blockOf(part.id)]} failed={failed} summary={part.provider ? details?.[part.id]?.summary : part.summary} maker={found ? MAKERS[part.provider] : undefined} />
+  const row = (part) => <Row key={part.id} part={part} picture={pictures[catalog.blockOf(part.id)]} failed={failed} summary={part.provider ? details?.[part.id]?.summary : part.summary} maker={judged && isPassed(catalog, part.id) && catalog.blockOf(part.id) !== 'client' ? 'only for your picture' : found ? MAKERS[part.provider] : undefined} />
 
   // Why pointer events and not HTML drag and drop: that one does not work with a finger
   const press = (e) => {
@@ -136,7 +144,7 @@ export function Palette({ editor, callers, surface, onAdded }) {
                 <ul aria-label={title ?? 'Search results'}>{parts.map(row)}</ul>
               </section>
             ))}
-            {found && !found.length && <p className="none">No part by that name.</p>}
+            {found && sections.every((one) => !one.parts.length) && <p className="none">{judged && found.length ? 'The judge can not run this part yet.' : 'No part by that name.'}</p>}
           </div>
         </>
       )}

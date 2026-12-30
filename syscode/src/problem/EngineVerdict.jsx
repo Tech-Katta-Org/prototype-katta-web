@@ -22,8 +22,8 @@ function Cause({ cause, open }) {
             <h4>{cause.story[0].at ? 'What happened' : 'Where the time went'}</h4>
             <ol className="story">
               {cause.story.map(({ at, words }, i) => (
-                <li key={i}>
-                  <time>{at}</time>
+                <li key={i} className={at ? undefined : 'plain'}>
+                  {at && <time>{at}</time>}
                   <span>{words}</span>
                 </li>
               ))}

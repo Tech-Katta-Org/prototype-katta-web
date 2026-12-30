@@ -65,6 +65,7 @@
 .checks .story li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); border-radius: 0; background: none; overflow-wrap: anywhere }
 .story time { color: var(--muted); font-variant-numeric: tabular-nums }
 /* why: the last step is where a customer notices the mistake */
+.checks .story li.plain { grid-template-columns: minmax(0, 1fr) }
 .checks .story li:last-child { color: var(--fail); font-weight: 600 }
 .figures { display: grid; gap: 4px; margin: 0 }
 .figures div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 4px 12px; background: var(--bar); border-radius: var(--r) }
