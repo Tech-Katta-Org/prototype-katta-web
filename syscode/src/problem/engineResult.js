@@ -63,10 +63,15 @@ export function headOf(result, quick = false) {
 }
 
 // Why empty when missing: a design that was not run has no speed and no cost, and a 0 would be a false claim
-export function figuresOf({ speed, monthly_cost: cost }) {
+const dollars = (cost) => (cost > 0 && cost < 1 ? 'under $1' : `$${Math.round(cost).toLocaleString('en-US')}`)
+export function figuresOf({ speed, monthly_cost: cost, cost_parts: parts = {} }) {
   const rows = []
-  if (speed) rows.push(['In the busiest second, 95 of 100 answers to all addresses together came within', `${Math.max(1, Math.round(speed.p95_seconds * 1000)).toLocaleString('en-US')} ms`])
-  if (typeof cost === 'number') rows.push(['This design on AWS at the stated load', cost > 0 && cost < 1 ? 'under $1 a month' : `$${Math.round(cost).toLocaleString('en-US')} a month`])
+  // a result from before the judge measured 99 has 95 only
+  const slow = speed && (speed.p99_seconds ? [99, speed.p99_seconds] : [95, speed.p95_seconds])
+  if (slow) rows.push([`In the busiest second, ${slow[0]} of 100 answers to all addresses together came within`, `${Math.max(1, Math.round(slow[1] * 1000)).toLocaleString('en-US')} ms`])
+  if (typeof cost === 'number') rows.push(['This design on AWS at the stated load', `${dollars(cost)} a month`])
+  const kinds = Object.entries(parts).sort((a, b) => b[1] - a[1])
+  if (kinds.length > 1) for (const [name, money] of kinds) rows.push([`of it, ${name}`, dollars(money)])
   return rows
 }
 

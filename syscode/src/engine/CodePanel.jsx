@@ -24,7 +24,7 @@ function Usable({ name, reach }) {
           <h4>{one.name}</h4>
           <dl className="words">
             {wordsOf(one.type, one).map(([word, text, about]) => (
-              <div key={word}>
+              <div key={text}>
                 <dt>
                   <code>
                     {one.name}.{text}

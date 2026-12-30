@@ -107,17 +107,34 @@ if page is None:
         fail(404, "not_found")
     Quick.save(id, {"text": page.text}, forget_after=60)
 `}</Code>
+      <h3>9. Search by words, and a function of your own</h3>
+      <p>A search engine finds records by the words in them, about a second after they are saved. Keep the real record in a table and fill the index from a queue.</p>
+      <Code>{`
+def check_day(day_text):
+    if not day(day_text):
+        fail(400, "invalid_day")
+
+@router.get("/search")
+def search(owner, text, from_, to):
+    check_day(from_)
+    check_day(to)
+    found = Index.find(text, every_word=True, look_in="text",
+        where={"owner": owner}, between={"day": [from_, to]},
+        order_by="-day", limit=20)
+    return {"items": [{"id": n.id, "text": n.text} for n in found]}
+`}</Code>
       <h3>How your design is judged</h3>
       <p>Any design that works passes; there is no single right drawing. The judge only plays the callers: it asks the addresses of the problem and looks at the answers.</p>
       <ul className="bullets">
         <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
         <li>Scalability: in the busiest second every address must be fast enough. The result also says whether your copies would hold the full peak.</li>
         <li>Security: a part may only reach what has an arrow. An arrow your code never uses is a right nobody needs.</li>
+        <li>Not looked at: who signs in, and whether the data of years fits on your machines. Think of both yourself.</li>
       </ul>
       <h3>Good to know</h3>
       <ul className="bullets">
         <li>A read without newest=True can be a moment old. That is fine for a page, not for a decision.</li>
-        <li>It is a small part of Python: if, for, functions of your own, lists, dictionaries and text. There are no imports and no classes.</li>
+        <li>It is a small part of Python: if, for, functions of your own (without a line above them), lists, dictionaries and text. There are no imports and no classes.</li>
         <li>Nothing is kept between two requests but what is in your parts.</li>
         <li>Mistakes are underlined while you type. The list "What you can write here" over the code has every word.</li>
         <li>Run is quick and nothing breaks. Submit also stops machines and lets services fail.</li>

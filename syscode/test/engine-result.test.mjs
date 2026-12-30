@@ -64,6 +64,10 @@ test('a design that was not judged says so, without numbers', () => {
   assert.ok(!draw(ended('our_fault', 'the engine failed')).includes('the engine failed'))
   assert.ok(draw(ended('stopped', 'the run took longer than 120 seconds')).includes('120 seconds'))
   assert.deepEqual(figuresOf({ speed: null, monthly_cost: 0.2 }), [['This design on AWS at the stated load', 'under $1 a month']])
+  const [slow, , ...kinds] = figuresOf({ speed: { median_seconds: 0.01, p95_seconds: 0.02, p99_seconds: 0.05 }, monthly_cost: 121, cost_parts: { servers: 21, 'databases, caches and search': 100 } })
+  assert.match(slow[0], /99 of 100/)
+  assert.equal(slow[1], '50 ms')
+  assert.deepEqual(kinds, [['of it, databases, caches and search', '$100'], ['of it, servers', '$21']])
 })
 
 // Why: a design can pass with one machine, and the reader must still learn what that means

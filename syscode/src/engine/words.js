@@ -31,7 +31,12 @@ export const BOX_WORDS = {
   ],
   search: [
     ['save', 'save(key, {"text": text})', 'found about a second later. version=now(): an older write changes nothing'],
-    ['find', 'find(text, limit=20)', 'the records that hold a word of the text'],
+    ['find', 'find(text, limit=20)', 'the records that hold a word of the text, best match first. At most 1,000'],
+    ['find', 'find(text, every_word=True, typos=True, look_in="text")', 'every_word: all the words. typos: a wrong letter is fine. look_in: only this field, or a list of fields'],
+    ['find', 'find(text, where={"owner": owner}, between={"day": [first, last]})', 'only records with exactly this owner, and a day from first to last. None leaves an end open'],
+    ['find', 'find(text, order_by=["-day", "name"], limit=20, skip=20)', 'sorted; - is the largest first. skip=20 gives the second page'],
+    ['find', 'find(None, where={"owner": owner})', 'every record that fits, whatever its words'],
+    ['read', 'read(key)', 'one record, or None'],
     ['delete', 'delete(key)', 'removes a record'],
   ],
   cdn: [['forget_copy', 'forget_copy(f"/items/{id}")', 'drops the copies of one path']],
