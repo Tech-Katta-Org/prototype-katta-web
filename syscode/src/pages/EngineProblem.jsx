@@ -13,6 +13,7 @@ import { addPast, createBench } from '../backend/benches.js'
 import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
 import { renamed } from '../engine/drawing.js'
+import { followers, partOf } from '../engine/parts.js'
 import { labelled, nameOf, readBench, wanted } from '../engine/files.js'
 import { VERSIONS } from '../engine/versions.js'
 import { allPassed } from '../backend/designs.js'
@@ -158,10 +159,12 @@ function Workspace({ slug }) {
   // Why by kind: tables and CDN rules are typed, so their file stays when a setting of their card changes
   const setOne = useCallback(
     (id, key, value) => {
-      if (files.find((one) => one.id === id)?.kind === 'settings') bench.setSettings(id, { ...settings[id], [key]: value })
-      else bench.set(id, key, value)
+      const given = { ...settings[id], [key]: value }
+      const more = followers(partOf(catalog, doc.nodes.find((node) => node.id === id)?.component), given)
+      if (files.find((one) => one.id === id)?.kind === 'settings') bench.setSettings(id, { ...given, ...Object.fromEntries(more) })
+      else for (const [one, to] of [[key, value], ...more]) bench.set(id, one, to)
     },
-    [bench, files, settings],
+    [bench, doc.nodes, files, settings],
   )
   // back to the starting text, or to the settings a part has when it is new
   const startOver = (id) => (files.find((one) => one.id === id)?.kind === 'settings' ? bench.setSettings(id, {}) : bench.reset(id))
@@ -258,7 +261,7 @@ function Workspace({ slug }) {
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
             <CodePanel doc={doc} description={problem?.description} files={files} active={active} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={setActive} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
-            <EngineResults problem={problem} run={run} stale={Boolean(run.last) && run.last.text !== text} problems={problems} names={made.names} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
+            <EngineResults problem={problem} run={run} stale={Boolean(run.last) && run.last.text !== text} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
           </div>
         </div>
         {drawer && <Drawer slug={slug} onClose={closed} />}

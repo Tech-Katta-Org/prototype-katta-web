@@ -8,6 +8,7 @@
 .checks.before .row > span { flex: 1 1 200px; overflow-wrap: anywhere }
 .checks.before .row .link { flex: none; font-weight: 600; margin: 0 }
 .partwrong { color: var(--fail) }
-.card.settings .row input.whole { width: 72px; height: 28px; padding: 0 6px; font: inherit; text-align: right }
+.card.settings .row input.whole { flex: none; width: 72px; height: 28px; padding: 0 6px; font: inherit; text-align: right }
 .panel.code .soon { display: grid; justify-items: center; gap: 12px }
 @media (max-width: 640px) { .canuse .words div { grid-template-columns: minmax(0, 1fr) } }
+.card.settings .row select { width: auto; max-width: 140px }

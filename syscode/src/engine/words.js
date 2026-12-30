@@ -4,7 +4,7 @@ const FUNCTION = { call: 'call("https://...", {...}, same_key=id, wait=3)', give
 // each part's words: how it is written after the part's name, and what it does
 export const BOX_WORDS = {
   dynamodb: [
-    ['read', 'read(key)', 'one record, or None. newest=True: never an old copy'],
+    ['read', 'read(key)', 'one record, or None. newest=True: never an old copy. remember=60: each copy of your code keeps it for 60 seconds'],
     ['save', 'save(key, {"name": value})', 'writes a whole record. only_if_new=True: False if it is there already'],
     ['change', 'change(key, {"name": value}, only_if={"version": 3})', 'changes some fields; False if only_if does not fit'],
     ['add', 'add(key, "count", by=1)', 'adds to a number, never losing one; gives the new number'],
@@ -42,29 +42,67 @@ const sends = [['send', 'send({"id": id})', 'hands the message on']]
 Object.assign(BOX_WORDS, {
   document_database: BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many'),
   wide_column: BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many' && w !== 'take'),
-  sql_database: BOX_WORDS.dynamodb.map(([w, text, about]) => [w, text, about]),
   sns: sends, event_bus: sends, workflow: sends, delivery: sends,
   stream: [['send', 'send({"id": id}, order_by=id)', 'messages with the same order_by stay in order']],
 })
+// a key-value table with many records under one key: every word takes the sort value too, and the record has it as .sort
+const SORTED = [
+  ['read_many', 'read_many(key, limit=20, newest_first=True)', 'the records under one key, in the order of their sort value (record.sort). after=, before= start at one'],
+  ...BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many' && w !== 'read_total').map(([w, text, about]) => [w, text.replace('(key', '(key, sort'), about]),
+]
+const PARTED = BOX_WORDS.dynamodb.filter(([w]) => w === 'add' || w === 'read_total').map(([w, text, about]) => [w, text.replace(', by=1', ''), about])
+
+// The words of one table of a SQL database, with its own columns, so that a line fits the table as it stands
+function sqlWords({ columns = {}, key = [], unique, index }) {
+  const keys = [key].flat()
+  const names = Object.keys(columns)
+  const free = names.filter((name) => !keys.includes(name))
+  const other = free[0] ?? 'name'
+  const number = free.find((name) => columns[name] === 'number') ?? 'count'
+  const at = keys.join(', ')
+  const quick = [index ?? [], unique ?? []].flat().map((one) => [one].flat().join(' and '))
+  const search = keys.length > 1 ? keys[0] : other
+  return [
+    ['read', `read(${at})`, `one row, or None. Any column finds it too: read({"${other}": ${other}})`],
+    ['read_many', `read_many({"${search}": ${search}}, in_order_of="${number in columns ? number : keys.at(-1)}", limit=20)`, `all rows that fit, like WHERE. Also newest_first=True, after=, before=. Quick to search by: ${[keys[0], ...quick].join('; ')}. A search by another column reads the whole table: add it to index`],
+    ['save', `save(${at}, {"${other}": ${other}})`, 'writes a whole row. only_if_new=True: False if it is there already'],
+    ['change', `change(${at}, {"${other}": ${other}}, only_if={"${other}": "old"})`, 'changes some columns; False if only_if does not fit, so of two at once only one wins'],
+    ['add', `add(${at}, "${number}", by=1)`, 'adds to a number, never losing one; gives the new number'],
+    ['take', `take(${at}, "${number}", 1)`, 'takes from a number if enough is there, else False'],
+    ['delete', `delete(${at})`, 'removes a row'],
+    ['read_total', `read_total({"${search}": ${search}}, "${number}")`, 'the sum of a column'],
+  ]
+}
 
 export const PLAIN_WORDS = [
   ['fail', 'fail(404, "not_found")', 'answers with an error and ends'],
   ['return', 'return {"id": id}', 'answers; return 201, {...} for another status'],
   ['together', 'together(A.save(...), B.change(...))', 'all of these writes or none; False if one did not fit'],
   ['make_code', 'make_code(8)', 'random letters and digits; make_code(8, value) is always the same for a value'],
-  ['now', 'now()', 'the time in milliseconds'],
+  ['now', 'now()', 'the time in milliseconds, so 60 seconds are 60_000'],
   ['day', 'day(now())', 'the day as 2030-01-31; also add_days, add_months, weekday, iso'],
   ['is_whole', 'is_whole(value, 1, 100)', 'a whole number in this range'],
   ['is_text', 'is_text(value, 1, 60)', 'a text of this length'],
   ['is_list', 'is_list(value, 1, 10)', 'a list of this length'],
+  ['is_number', 'is_number(value)', 'any number'],
+  ['fits', 'fits(value, "[a-z0-9-]{1,30}")', 'a text of this form, written as a regular expression'],
+  ['append', 'items.append(value)', 'adds to a list; [x.name for x in items if x.count > 0] makes one from another'],
+  ['get', 'record.get("name", 0)', 'a field that may be missing; also keys(), values(), items()'],
+  ['put', 'put(record, name, value)', 'the record with one more field, whose name is worked out'],
+  ['lower', 'text.lower()', 'also upper, strip, split, startswith, replace'],
   ['call', FUNCTION.call, FUNCTION.about],
   ['TryAgain', 'raise TryAgain', 'in a message: bring it back later'],
 ]
 const PYTHON = 'len sum min max sorted reversed range round abs any all int str set list isinstance get put text whole pad hash unique without join'.split(' ')
-const KEYS = 'only_if_new=True only_if={} newest=True newest_first=True limit= after= before= by= seconds= forget_after= same_key= wait= status_code='.split(' ')
+const KEYS = 'only_if_new=True only_if={} newest=True newest_first=True remember= in_order_of= limit= after= before= by= seconds= forget_after= same_key= wait= status_code='.split(' ')
 
 export const NO_WORDS = []
-export const wordsOf = (type) => BOX_WORDS[type] ?? NO_WORDS
+// `sort`, `split` and `table` are the part's own settings, which change how its words are written
+export function wordsOf(type, { sort, split, table } = {}) {
+  if (type === 'sql_database') return table ? sqlWords(table) : NO_WORDS
+  if (type === 'dynamodb' && sort) return SORTED
+  return split ? PARTED : (BOX_WORDS[type] ?? NO_WORDS)
+}
 
 // CodeMirror's source of completions; `boxes()` gives [{ name, type }] that this file may use
 export const completer = (boxes) => (context) => {
@@ -78,7 +116,7 @@ export const completer = (boxes) => (context) => {
     if (tables.length) return { from: context.pos - dot[2].length, options: tables.map((b) => ({ label: b.name.slice(dot[1].length + 1), type: 'variable' })) }
     const box = boxes().find((b) => b.name === dot[1])
     if (!box) return null
-    return { from: context.pos - dot[2].length, options: wordsOf(box.type).map(([label, apply, info]) => ({ label, apply, detail: info, type: 'function' })) }
+    return { from: context.pos - dot[2].length, options: wordsOf(box.type, box).map(([label, apply, info]) => ({ label, apply, detail: info, type: 'function' })) }
   }
   const word = /[A-Za-z_]\w*$/.exec(before)?.[0] ?? ''
   if (!word && !context.explicit) return null

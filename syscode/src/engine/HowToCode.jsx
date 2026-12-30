@@ -59,6 +59,61 @@ Posts.save(author, at, {"text": text})
 newest = Posts.read_many(author, limit=20, newest_first=True)
 return {"posts": [{"at": p.sort, "text": p.text} for p in newest]}
 `}</Code>
+      <h3>5. Something that ends after a time</h3>
+      <p>Save the moment it ends and compare it with now(). Nothing has to run at that moment: whoever looks next sees that it is over. To act by yourself, send a message that arrives later.</p>
+      <Code>{`
+# taken for one minute, by one person; free again when the time is over
+seat = Seats.read(id, newest=True)
+if seat.until > now():
+    fail(409, "taken")
+if not Seats.change(id, {"by": person, "until": now() + 60_000}, only_if={"until": seat.until}):
+    fail(409, "taken")   # somebody else was quicker
+
+Reminders.later({"id": id}, seconds=60)   # a queue; the message comes in a minute
+`}</Code>
+      <h3>6. Change it only if nobody else did</h3>
+      <p>only_if compares and writes in one step. When it says False, read again and try again, a few times.</p>
+      <Code>{`
+for attempt in range(5):
+    job = Jobs.read(id, newest=True)
+    if job.state != "waiting":
+        fail(409, "not_waiting")
+    if Jobs.change(id, {"state": "running"}, only_if={"state": "waiting"}):
+        return {"job_id": id}
+fail(503, "busy")
+`}</Code>
+      <h3>7. Tables of a SQL database</h3>
+      <p>Open the database's file and write its tables. In code each table is a part of its own, and you ask for rows with the words below instead of SQL. Rows are found by any columns; an index makes that quick.</p>
+      <Code>{`
+# in the database's file
+jobs:
+  columns: {id: text, pool: text, state: text, at: number}
+  key: id
+  index: [[pool, state]]
+
+# in your code
+Db.jobs.save(id, {"pool": pool, "state": "waiting", "at": now()})
+oldest = Db.jobs.read_many({"pool": pool, "state": "waiting"}, in_order_of="at", limit=10)
+`}</Code>
+      <h3>8. Faster reads</h3>
+      <p>What rarely changes can be kept: in the memory of each copy of your code, or in a cache that all copies share.</p>
+      <Code>{`
+paste = Pastes.read(id, remember=60)      # up to a minute old
+
+page = Quick.read(id)                     # a cache
+if page is None:
+    page = Pages.read(id)
+    if page is None:
+        fail(404, "not_found")
+    Quick.save(id, {"text": page.text}, forget_after=60)
+`}</Code>
+      <h3>How your design is judged</h3>
+      <p>Any design that works passes; there is no single right drawing. The judge only plays the callers: it asks the addresses of the problem and looks at the answers.</p>
+      <ul className="bullets">
+        <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
+        <li>Scalability: in the busiest second every address must be fast enough. The result also says whether your copies would hold the full peak.</li>
+        <li>Security: a part may only reach what has an arrow. An arrow your code never uses is a right nobody needs.</li>
+      </ul>
       <h3>Good to know</h3>
       <ul className="bullets">
         <li>A read without newest=True can be a moment old. That is fine for a page, not for a decision.</li>

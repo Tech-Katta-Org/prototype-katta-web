@@ -17,7 +17,7 @@ const handlerName = (e) => {
 const noted = (text) => {
   const lines = ['']
   for (const word of text.split(' ')) {
-    if (lines.at(-1).length + word.length > 96) lines.push('  ')
+    if (lines.at(-1).length + word.length > 74) lines.push('  ')
     lines[lines.length - 1] += `${lines.at(-1).trim() ? ' ' : ''}${word}`
   }
   return lines.map((line) => `    # ${line}`).join('\n')
@@ -51,8 +51,16 @@ const TIMED = `@on_timer
 def every_few_minutes():
     return
 `
-const TABLES = `# Each table: its columns (text or number), its key of one or two columns, and what must be unique or fast to look up
-items: {columns: {id: text, name: text, count: number}, key: id}
+const TABLES = `# Each table has columns (text or number) and a key of one or two columns.
+# unique: no two rows may have the same. index: fast to search by.
+items:
+  columns: {id: text, name: text, count: number}
+  key: id
+# votes:
+#   columns: {poll: text, person: text, choice: text, ticket: text}
+#   key: [poll, person]
+#   unique: [ticket]
+#   index: [[poll, choice]]
 `
 const RULES = `# Which paths the CDN answers itself, and for how many seconds. The first that fits is taken; all else goes to your code
 # - {path: "/items/*", keep_for: 5}

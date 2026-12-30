@@ -12,6 +12,7 @@ import { describer } from './describe.js'
 import { Flat } from './Flat.jsx'
 import { KEY_HELP, canvasKey, moveKey } from './keys.js'
 import { Palette } from './Palette.jsx'
+import { tidied } from './tidy.js'
 import { useEditor } from './useEditor.js'
 import { EngineContext } from '../engine/context.js'
 import { View3D } from './View3D.jsx'
@@ -36,7 +37,7 @@ function hintOf({ doc, connecting, note }, words, tip) {
     return tip ? `${next} ${TIP}` : next
   }
   if (tip) return TIP
-  return doc.nodes.every((n) => n.component === 'client') && !doc.groups.length ? 'Add a part, then connect it.' : ''
+  return doc.nodes.every((n) => n.component === 'client') && !doc.groups.length ? 'Add a part, then connect it: press Connect, or drag the dot at its side to another part.' : ''
 }
 
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
@@ -85,6 +86,11 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
     saveDim(next)
   }
   const fitAll = () => setFit((n) => n + 1)
+  const tidy = () => {
+    editor.commit(tidied)
+    editor.seal()
+    fitAll()
+  }
 
   // Why fitted: a copied solution is wider than the starting drawing the view was framed on
   useEffect(() => {
@@ -206,6 +212,10 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
         <button type="button" className="tbtn" onClick={fitAll}>
           <Icon name="fit" />
           Fit
+        </button>
+        <button type="button" className="tbtn" disabled={state.doc.groups.length > 0} title={state.doc.groups.length ? 'A zone holds its parts by place, so a drawing with zones stays as it is' : 'Puts the parts in columns, in the order they call each other'} onClick={tidy}>
+          <Icon name="tidy" />
+          Tidy up
         </button>
         <div className="grow" />
         <button type="button" className="tbtn" onClick={() => clearDrawing(editor, words.callers)}>

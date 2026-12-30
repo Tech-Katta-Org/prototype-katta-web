@@ -36,7 +36,7 @@ export function addAt(editor, component, { pos = null, around = [0, 0], callers 
   // Why no arrow is ever drawn for the reader: some pairs were joined and others not (a database but never the balancer), and which depended on what was
   // selected. Why said: a part that looks joined to nothing must not be a surprise at Run
   const { doc } = editor.getState()
-  if (doc.nodes.length > 1) editor.tell(`Added ${describer(doc, { catalog })(doc.nodes.find((n) => n.id === result.id)).title}. Nothing is connected to it: press Connect to draw arrows.`)
+  if (doc.nodes.length > 1) editor.tell(`Added ${describer(doc, { catalog })(doc.nodes.find((n) => n.id === result.id)).title}. Nothing is connected to it: press Connect, or drag the dot at its side to another part.`)
   editor.select(partRef(result.id))
   return result.id
 }

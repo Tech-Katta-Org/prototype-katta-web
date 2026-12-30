@@ -5,7 +5,7 @@ import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { nameFrom } from './drawing.js'
-import { fileOf, isPassed, partOf } from './parts.js'
+import { fileOf, isPassed, optionsOf, partOf } from './parts.js'
 
 // Why written on leaving or Enter: every file follows the name, and a half-typed one would run through all of them
 function NameField({ name, onChange }) {
@@ -35,18 +35,19 @@ function WholeField({ setting, value, onChange }) {
   return (
     <label className="row">
       <span>{label}</span>
-      <input className="whole" inputMode="numeric" placeholder={setting.value === null ? 'None' : String(setting.value)} title={`${min} to ${max.toLocaleString('en-US')}`} value={typed ?? value ?? ''} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
+      <input type="text" className="whole" inputMode="numeric" placeholder="None" title={`${min} to ${max.toLocaleString('en-US')}`} value={typed ?? value ?? setting.value ?? ''} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
     </label>
   )
 }
 
-function ChoiceField({ setting, value, onChange }) {
-  const at = setting.options.findIndex(([one]) => one === (value ?? setting.value))
+function ChoiceField({ setting, value, given, onChange }) {
+  const options = optionsOf(setting, given)
+  const at = options.findIndex(([one]) => one === (value ?? setting.value))
   return (
     <label className="row">
       <span>{setting.label}</span>
-      <select value={Math.max(0, at)} onChange={(e) => onChange(setting.options[e.target.value][0])}>
-        {setting.options.map(([one, words], i) => (
+      <select value={Math.max(0, at)} onChange={(e) => onChange(options[e.target.value][0])}>
+        {options.map(([one, words], i) => (
           <option key={String(one)} value={i}>
             {words}
           </option>
@@ -103,7 +104,7 @@ export function EngineCard({ editor, doc, node, engine }) {
         const options = setting.kind === 'part' ? others.filter((other) => catalog.blockOf(other.component) === setting.block).map((other) => [other.id, engine.names.get(other.id)]) : null
         return (
           <div key={setting.key}>
-            <Field setting={setting} value={given[setting.key]} options={options} onChange={(value) => engine.set(node.id, setting.key, value)} />
+            <Field setting={setting} value={given[setting.key]} given={given} options={options} onChange={(value) => engine.set(node.id, setting.key, value)} />
             {setting.hint && <p className="muted small">{setting.hint}</p>}
           </div>
         )

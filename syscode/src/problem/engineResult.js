@@ -14,7 +14,8 @@ const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1)
 const stepOf = (line) => {
   const [, at, words] = /^([\d.]+ s): (.*)$/s.exec(line) ?? [null, '', line]
   const text = capital(unmarked(words))
-  return { at, words: text.length > LONGEST ? `${text.slice(0, LONGEST)}…` : text }
+  // Why never a line without a moment: it says where the time went, and its end is what to try
+  return { at, words: at && text.length > LONGEST ? `${text.slice(0, LONGEST)}…` : text }
 }
 
 // Why cut at both: after the colon comes the exact case, and "In this test ..." says what we broke; the mistake is what stands before them
@@ -64,7 +65,26 @@ export function headOf(result, quick = false) {
 // Why empty when missing: a design that was not run has no speed and no cost, and a 0 would be a false claim
 export function figuresOf({ speed, monthly_cost: cost }) {
   const rows = []
-  if (speed) rows.push(['95 of 100 answers came within', `${Math.max(1, Math.round(speed.p95_seconds * 1000)).toLocaleString('en-US')} ms`])
+  if (speed) rows.push(['In the busiest second, 95 of 100 answers to all addresses together came within', `${Math.max(1, Math.round(speed.p95_seconds * 1000)).toLocaleString('en-US')} ms`])
   if (typeof cost === 'number') rows.push(['This design on AWS at the stated load', cost > 0 && cost < 1 ? 'under $1 a month' : `$${Math.round(cost).toLocaleString('en-US')} a month`])
   return rows
+}
+
+const PILLARS = [
+  ['reliability', 'Reliability', 'machines stop, services fail'],
+  ['scalability', 'Scalability', 'the busiest second'],
+  ['security', 'Security', 'who may reach what'],
+]
+// Why not a test: a test of what the design does not have, such as a queue, was passed by nobody
+export const isIdle = (test) => test.passed && /^nothing to test here/.test(test.reason)
+
+// How good the design is beside right or wrong: [{ key, title, about, tests: [passed, all], findings }].
+// Empty for a result from before the judge looked at it, and for a quick run
+export function pillarsOf({ tests, review }) {
+  if (!review?.length) return []
+  return PILLARS.map(([key, title, about]) => {
+    const own = tests.filter((test) => test.about === key && !isIdle(test))
+    const findings = review.filter((one) => one.about === key).map((one) => ({ good: one.good, words: capital(one.text) })).sort((a, b) => a.good - b.good)
+    return { key, title, about, tests: [own.filter((test) => test.passed).length, own.length], findings }
+  }).filter(({ tests: [, all], findings }) => all || findings.length)
 }

@@ -20,11 +20,13 @@ export function reachOf(id, drawing, names) {
   return own.map((to) => ({ name: to.to ?? to, type: drawing.boxes[to.to ?? to]?.type })).filter((one) => one.type)
 }
 
-// The same with each table of a SQL database on its own, as code writes it: Db.items.read(key)
+// The same with what its words depend on: a sorted table, a split counter, and each table of a SQL database on its own, as code writes it: Db.items.read(key)
 export const usableOf = (id, drawing, names) =>
   reachOf(id, drawing, names).flatMap((one) => {
-    const tables = Object.keys(drawing.boxes[one.name].tables ?? {})
-    return tables.length ? tables.map((table) => ({ name: `${one.name}.${table}`, type: one.type })) : [one]
+    const { tables, sort, split } = drawing.boxes[one.name]
+    const listed = Object.entries(tables ?? {})
+    if (listed.length) return listed.map(([name, table]) => ({ name: `${one.name}.${name}`, type: one.type, table }))
+    return [{ ...one, ...(sort && { sort }), ...(split && { split }) }]
   })
 
 // { files: [{ id, name, label, title, kind, syntax, text, touched }], made, settings }. Every part the judge runs has a file, those with code first.
