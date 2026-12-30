@@ -8,7 +8,7 @@ export const WORDS = {
   busy: 'Many designs are waiting right now. Try again in a minute.',
   tooMany: 'You have used your ten runs of the last ten minutes. Try again in a few minutes.',
   offline: 'The judge can not be reached. Check your connection and try again.',
-  lost: 'The judge was restarted and lost this run. Submit again.',
+  lost: 'This run is no longer there. Submit again.',
   odd: 'The judge did not take this design. Reload the page and try again.',
 }
 const sorry = (words) => Object.assign(new Error(words), { words })
