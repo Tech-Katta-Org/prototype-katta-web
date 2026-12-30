@@ -1,0 +1,33 @@
+# Your design: the boxes you use, the arrows between them, and what each function does, step by step.
+# It runs as it is, but every request gets an error. Press Submit to see how a result looks, then write your steps.
+boxes:
+  Notes:      {type: dynamodb}
+  AddNote:    {type: lambda, starts: "POST /notes"}
+  ChangeNote: {type: lambda, starts: "PUT /notes/{id}"}
+  DeleteNote: {type: lambda, starts: "DELETE /notes/{id}"}
+  ReadNote:   {type: lambda, starts: "GET /notes/{id}"}
+  Search:     {type: lambda, starts: "GET /search"}
+  Reindex:    {type: lambda, starts: "POST /reindex"}
+
+# An arrow lets a function use a box.
+arrows:
+  AddNote: [Notes]
+  ChangeNote: [Notes]
+  DeleteNote: [Notes]
+  ReadNote: [Notes]
+  Search: [Notes]
+  Reindex: [Notes]
+
+steps:
+  AddNote:
+    - answer: 500
+  ChangeNote:
+    - answer: 500
+  DeleteNote:
+    - answer: 500
+  ReadNote:
+    - answer: 500
+  Search:
+    - answer: 500
+  Reindex:
+    - answer: 500

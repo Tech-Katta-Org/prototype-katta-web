@@ -1,0 +1,25 @@
+# Your design: the boxes you use, the arrows between them, and what each function does, step by step.
+# It runs as it is, but every request gets an error. Press Submit to see how a result looks, then write your steps.
+boxes:
+  Bookings:    {type: dynamodb}
+  Book:        {type: lambda, starts: "POST /bookings"}
+  Cancel:      {type: lambda, starts: "DELETE /bookings/{id}"}
+  ShowBooking: {type: lambda, starts: "GET /bookings/{id}"}
+  FreeRooms:   {type: lambda, starts: "GET /hotels/{hotel}/free"}
+
+# An arrow lets a function use a box.
+arrows:
+  Book: [Bookings]
+  Cancel: [Bookings]
+  ShowBooking: [Bookings]
+  FreeRooms: [Bookings]
+
+steps:
+  Book:
+    - answer: 500
+  Cancel:
+    - answer: 500
+  ShowBooking:
+    - answer: 500
+  FreeRooms:
+    - answer: 500

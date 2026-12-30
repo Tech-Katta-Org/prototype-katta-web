@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import { HOME } from './base.js'
 import { CONTESTS } from './contest/flag.js'
+import { buildProblem } from './build/problems.js'
+import { BUILD } from './flags.js'
 import { isArticle } from './learn/articleIndex.js'
 import { trackOf } from './learn/tracks.js'
 
@@ -26,6 +28,10 @@ export function parseRoute(pathname, contests = false, home = HOME) {
   // a contest's workspace is the other address one step deeper
   if (contests && first === 'contest' && rest.length === 1 && CONTEST_ID.test(second) && SLUG.test(rest[0])) return { page: 'contestProblem', id: second, slug: rest[0] }
   if (rest.length) return { page: 'notFound' }
+  if (BUILD && first === 'build') {
+    if (second === undefined) return { page: 'build' }
+    return buildProblem(second) ? { page: 'buildProblem', slug: second } : { page: 'notFound' }
+  }
   if (contests && first === 'contest') {
     if (second === undefined) return { page: 'contests' }
     return CONTEST_ID.test(second) ? { page: 'contest', slug: second } : { page: 'notFound' }

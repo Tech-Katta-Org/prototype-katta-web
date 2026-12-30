@@ -3,9 +3,14 @@ import { STAGES } from '@renovate/judge2/hld/view.js'
 import { Tabs } from '../Tabs.jsx'
 import { FullButton, Panel } from './Panel.jsx'
 import { STACKED } from '../useMedia.js'
+import { headOf, isEngineResult } from './engineResult.js'
+import { EngineVerdict } from './EngineVerdict.jsx'
 import { titleOf } from './results.js'
 import { Verdict } from './Verdict.jsx'
 import './results.css'
+
+// Why one place: the new judge engine words its verdict as a count of tests, not as a title of its own
+const spoken = (result) => (isEngineResult(result) ? headOf(result).title : result.verdictTitle)
 
 const TABS = [
   { id: 'checks', text: 'Checks', icon: 'check' },
@@ -79,7 +84,7 @@ export function ResultsPanel({ problem, judging, onShow, onLld, hidden, full, on
     >
       {/* always present, so a screen reader hears every new verdict */}
       <p className="sr" role="status">
-        {busy ? 'Running' : phase === 'done' && outcome ? `Verdict: ${outcome.result.verdictTitle}` : ''}
+        {busy ? 'Running' : phase === 'done' && outcome ? `Verdict: ${spoken(outcome.result)}` : ''}
       </p>
       <div role="tabpanel" id="pane-checks" aria-labelledby="tab-checks" className="scroll" hidden={tab !== 'checks'} tabIndex={0}>
         {problem && <Checks checks={problem.description.checks} />}
@@ -87,7 +92,8 @@ export function ResultsPanel({ problem, judging, onShow, onLld, hidden, full, on
       <div role="tabpanel" id="pane-result" aria-labelledby="tab-result" className="scroll" hidden={tab !== 'result'} tabIndex={0}>
         {busy && <p className="running">{judging.kind === 'submit' ? 'Submitting' : 'Running'}</p>}
         {phase === 'failed' && <Failure failure={failure} again={judging.kind === 'submit' ? judging.submit : judging.run} />}
-        {outcome && !busy ? <Verdict contest={contest} problem={problem} judging={judging} onShow={onShow} onLld={onLld} /> : !busy && !failure && <p className="quiet">Press Run to check your drawing, or Submit to record it.</p>}
+        {outcome && !busy && isEngineResult(outcome.result) && <EngineVerdict judging={judging} />}
+        {outcome && !busy ? !isEngineResult(outcome.result) && <Verdict contest={contest} problem={problem} judging={judging} onShow={onShow} onLld={onLld} /> : !busy && !failure && <p className="quiet">Press Run to check your drawing, or Submit to record it.</p>}
       </div>
     </Panel>
   )

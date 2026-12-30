@@ -1,0 +1,51 @@
+.buildlist h1 { margin: 24px 0 8px }
+.buildlist .lead { max-width: 720px; color: var(--muted) }
+.buildlist ul { list-style: none; margin: 16px 0 32px; padding: 0; display: grid; gap: 8px }
+.buildlist li a { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto 88px; gap: 4px 16px; align-items: center; min-height: 56px; padding: 8px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); color: inherit; text-decoration: none }
+.buildlist li a:hover { background: var(--hover) }
+.buildlist .about { color: var(--muted) }
+.buildlist .level { font-weight: 500 }
+.buildlist .easy { color: var(--pass) }
+.buildlist .med { color: var(--med) }
+.buildlist .hard { color: var(--fail) }
+.buildlist .done { display: inline-flex; align-items: center; gap: 4px; color: var(--pass) }
+
+.buildwait { padding: 24px }
+.build .panel.left [hidden] { display: none }
+.build .grow { flex: 1 }
+.build .pictureroom { flex: 0 1 auto; max-height: 45%; overflow: auto; padding: 12px; border-bottom: 1px solid var(--line); background: var(--gutter) }
+.picture { display: block; width: 100%; min-width: 420px; margin: 0 auto }
+.picture .box { fill: var(--panel); stroke: var(--node-line) }
+.picture .line { fill: none; stroke: var(--node-line); stroke-width: 1.5 }
+.picture marker path { fill: var(--node-line) }
+.picture .name { fill: var(--ink); font-size: 13px; font-weight: 600 }
+.picture .what { fill: var(--muted); font-size: 11px }
+.build .unread { flex: none; margin: 0 }
+.build .unread:not(:empty) { padding: 6px 12px; background: var(--fail-soft); font-size: 13px }
+.build .unread button { color: var(--ink); text-align: left }
+.build .editor { flex: 1 1 0; min-height: 0; overflow: hidden }
+.build .editorwait { padding: 12px }
+
+.md { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); line-height: 1.55 }
+.md > * { margin: 0 }
+.md h1 { font-size: 22px }
+.work .md h2 { font-size: 16px; margin-top: 12px }
+.md h3 { font-size: 14px; margin-top: 4px }
+.work .md ul { list-style: disc }
+.md ul, .md ol { padding-left: 22px; display: grid; gap: 6px }
+.md code { padding: 1px 4px; border-radius: 4px; background: var(--chip); font-size: .9em }
+.md pre { padding: 12px; border-radius: var(--r); background: var(--bar); overflow: auto; font: 12.5px/1.5 'JetBrains Mono Variable', monospace }
+.mdtable { overflow: auto; border: 1px solid var(--line); border-radius: var(--r) }
+.mdtable table { border-collapse: collapse; width: 100%; font-size: 13px }
+.mdtable th { text-align: left; background: var(--bar) }
+.mdtable th, .mdtable td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid var(--line); min-width: 110px }
+.mdtable tr:last-child td { border-bottom: 0 }
+
+@media (max-width: 900px) {
+  .build .pictureroom { max-height: 320px }
+  .build .editor { min-height: 420px }
+}
+@media (max-width: 640px) {
+  .buildlist li a { grid-template-columns: minmax(0, 1fr) auto }
+  .buildlist .about { grid-column: 1 / -1; grid-row: 2 }
+}

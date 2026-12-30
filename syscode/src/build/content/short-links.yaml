@@ -1,0 +1,21 @@
+# Your design: the boxes you use, the arrows between them, and what each function does, step by step.
+# It runs as it is, but every request gets an error. Press Submit to see how a result looks, then write your steps.
+boxes:
+  Links:     {type: dynamodb}
+  MakeLink:  {type: lambda, starts: "POST /links"}
+  OpenLink:  {type: lambda, starts: "GET /{code}"}
+  LinkStats: {type: lambda, starts: "GET /links/{code}/stats"}
+
+# An arrow lets a function use a box.
+arrows:
+  MakeLink: [Links]
+  OpenLink: [Links]
+  LinkStats: [Links]
+
+steps:
+  MakeLink:
+    - answer: 500
+  OpenLink:
+    - answer: 500
+  LinkStats:
+    - answer: 500

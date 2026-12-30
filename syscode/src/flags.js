@@ -4,3 +4,6 @@
 // browser, Submit runs every test there, and the Contest tab, which needs accounts, is gone. Accounts and their data stay on the server.
 // Before `true`: every address of the site must be an authorised JavaScript origin of the Google client
 export const SIGN_IN = false
+
+// The Build pages: designs that the judge engine really runs (src/build/, the API's /v1/engine). It needs no sign-in
+export const BUILD = true
