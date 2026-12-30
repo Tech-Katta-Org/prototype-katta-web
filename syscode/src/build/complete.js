@@ -3,7 +3,7 @@ import { TYPES } from './design.js'
 
 const STEPS = ['read', 'read_many', 'save', 'change', 'delete', 'take', 'add', 'read_total', 'together', 'send', 'later', 'mail', 'sms', 'link', 'find', 'forget_copy', 'when', 'for_each', 'repeat', 'sum', 'days', 'numbers', 'make_code', 'make_list', 'call', 'answer', 'stop', 'fail']
 const BESIDE = ['if_exists', 'if_not', 'if_fails']
-const FIELDS = ['box', 'key', 'sort', 'fields', 'as', 'newest', 'only_if_new', 'only_if', 'field', 'by', 'body', 'value', 'is', 'is_not', 'do', 'else', 'limit', 'after', 'before', 'times', 'length', 'from', 'list']
+const FIELDS = 'box key sort fields as newest only_if_new only_if field by body value is is_not do else limit after before times length from list'.split(' ')
 const options = (words, type) => words.map((label) => ({ label, type }))
 
 // CodeMirror's completion source; `boxes` gives the names in the design now

@@ -1,5 +1,5 @@
-// Why this file: the reader's designs and results live in this browser only, and storage is untrusted
-import { read, readText, write, writeText } from '../backend/store.js'
+// Why this file: the Build pages' designs and results live in this browser only, and storage is untrusted
+import { read, readText, write, writeText } from './store.js'
 
 // the judge takes 100 KB with everything around it; no honest design comes near this
 export const LONGEST = 60_000

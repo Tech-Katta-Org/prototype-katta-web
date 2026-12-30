@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { startRun, waitForRun } from './run.js'
-import { addPassed, allPassed, readLast, readOpen, saveLast, saveOpen } from './saved.js'
+import { startRun, waitForRun } from '../backend/engine.js'
+import { addPassed, allPassed, readLast, readOpen, saveLast, saveOpen } from '../backend/designs.js'
 
 // Why one hook: the bar's button and the Result panel show the same run
 // state: null | { state: 'sending' } | { state: 'waiting', ahead } | { state: 'running', seconds }

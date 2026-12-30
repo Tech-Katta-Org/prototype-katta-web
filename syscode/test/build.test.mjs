@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { CUSTOMERS, pictureOf, readDesign } from '../src/build/design.js'
 import { parseMarkdown } from '../src/build/markdown.js'
 import { BUILD_PROBLEMS } from '../src/build/problems.js'
-import { WORDS, startRun, waitForRun } from '../src/build/run.js'
+import { WORDS, startRun, waitForRun } from '../src/backend/engine.js'
 import { parseRoute } from '../src/router.js'
 
 const content = (name) => readFileSync(new URL(`../src/build/content/${name}`, import.meta.url), 'utf8')
