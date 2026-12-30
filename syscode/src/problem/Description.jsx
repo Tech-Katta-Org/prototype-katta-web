@@ -92,7 +92,14 @@ export function Description({ problem, mode, extra, contest }) {
           {number}. {title}
         </h1>
         {/* Why one box: the two marks then stand on one line, as in the list */}
-        {(passed.hld || passed.lld) && (
+        {mode === 'engine' && passed.hld && passed.lld && (
+          <span className="solvedtags">
+            <span className="solvedtag">
+              Solved <Icon name="check" />
+            </span>
+          </span>
+        )}
+        {mode !== 'engine' && (passed.hld || passed.lld) && (
           <span className="solvedtags">
             {['hld', 'lld'].map(
               (half) =>

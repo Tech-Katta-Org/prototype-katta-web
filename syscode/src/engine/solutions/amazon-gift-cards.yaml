@@ -1,0 +1,50 @@
+# The money is taken and the order's own record is written in one step, so an order spends once.
+boxes:
+  Cards: {type: dynamodb}
+  Spent: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Cards, Spent]
+code:
+  Api: |
+    @router.post("/cards", status_code=201)
+    def sell(cents):
+        if not is_whole(cents, 500, 50000):
+            fail(400, "invalid_amount")
+        card_code = make_code(20)
+        Cards.save(card_code, {"left": cents}, only_if_new=True)
+        return {"card_code": card_code, "cents": cents}
+
+    @router.post("/cards/{card_code}/spend", status_code=201)
+    def spend(card_code, order_id, cents):
+        if not is_whole(cents, 1, 50000):
+            fail(400, "invalid_amount")
+        key = f"{card_code}/{order_id}"
+        for _ in range(40):
+            known = Spent.read(key, newest=True)
+            if known:
+                return {"left": known.left}
+            card = Cards.read(card_code, newest=True)
+            if card is None:
+                fail(404, "not_found")
+            if card.left < cents:
+                fail(409, "not_enough")
+            left = card.left - cents
+            try:
+                paid = together(
+                    Cards.change(card_code, {"left": left}, only_if={"left": card.left}),
+                    Spent.save(key, {"left": left}, only_if_new=True),
+                )
+            except Exception:
+                paid = False
+            if paid:
+                return {"left": left}
+            continue
+        raise Busy
+
+    @router.get("/cards/{card_code}")
+    def look(card_code):
+        card = Cards.read(card_code, newest=True)
+        if card is None:
+            fail(404, "not_found")
+        return {"left": card.left}

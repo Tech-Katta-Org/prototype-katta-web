@@ -45,7 +45,8 @@ const ENDINGS = {
 }
 
 // Title, tone (as in the other verdicts: ok, warn, bad) and the one line below it
-export function headOf(result) {
+// `quick`: nothing was broken in the run, so a full score is not yet a pass
+export function headOf(result, quick = false) {
   if (result.ending !== 'judged') {
     const [title, tone, line] = ENDINGS[result.ending] ?? ENDINGS.our_fault
     // Why not our own failure's text: it says nothing a reader can use
@@ -53,7 +54,7 @@ export function headOf(result) {
   }
   const all = result.tests.length
   const passed = result.tests.filter((t) => t.passed).length
-  if (passed === all) return { title: `All ${all} tests passed`, tone: 'ok', line: 'Your design kept every rule, also while we broke things around it.', detail: '' }
+  if (passed === all) return { title: `All ${all} tests passed`, tone: 'ok', line: quick ? 'Nothing broke in this run. Submit tests your design while machines stop and services fail.' : 'Your design kept every rule, also while we broke things around it.', detail: '' }
   const causes = causesOf(result.tests).length
   const failed = all - passed
   const count = causes === 1 ? 'One problem' : `${causes} problems`

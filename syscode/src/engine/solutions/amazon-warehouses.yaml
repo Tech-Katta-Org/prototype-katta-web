@@ -1,0 +1,79 @@
+# Stock is kept by product, a record for each warehouse, so one read finds everyone who has it. A reservation takes
+# every product of one warehouse and writes the order's record in one step.
+boxes:
+  Stock: {type: dynamodb, sort: text}
+  Orders: {type: dynamodb}
+  Reservations: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Stock, Orders, Reservations]
+code:
+  Api: |
+    @router.put("/warehouses/{warehouse_id}/stock/{product}")
+    def save_count(warehouse_id, product, count):
+        if not is_whole(count, 0, 1000000):
+            fail(400, "invalid_count")
+        Stock.save(product, warehouse_id, {"free": count})
+        return {"count": count}
+
+    def bad(n):
+        return not is_text(n.product, 1, 64) or not is_whole(n.count, 1, 1000)
+
+    @router.post("/reservations", status_code=201)
+    def reserve(order_key, needs):
+        if not is_text(order_key, 1, 64) or not is_list(needs, 1, 20) or any([bad(n) for n in needs]):
+            fail(422, "invalid_request")
+        if len(set([n.product for n in needs])) != len(needs):
+            fail(422, "invalid_request")
+        for _ in range(40):
+            known = Orders.read(order_key, newest=True)
+            if known:
+                return {"reservation_id": known.reservation_id, "warehouse_id": known.warehouse_id}
+            able = None
+            for need in needs:
+                rows = Stock.read_many(need.product, limit=1000, newest=True)
+                has = [r.sort for r in rows if r.free >= need.count]
+                able = has if able is None else [w for w in able if w in has]
+            if not able:
+                fail(409, "no_warehouse_has_all")
+            warehouse_id = sorted(able)[0]
+            reservation_id = make_code(16)
+            try:
+                done = together(
+                    [Stock.take(n.product, warehouse_id, "free", n.count) for n in needs],
+                    Orders.save(order_key, {"reservation_id": reservation_id, "warehouse_id": warehouse_id}, only_if_new=True),
+                    Reservations.save(reservation_id, {"warehouse_id": warehouse_id, "needs": needs, "released": False}),
+                )
+            except Exception:
+                done = False
+            if done:
+                return {"reservation_id": reservation_id, "warehouse_id": warehouse_id}
+            continue
+        raise Busy
+
+    @router.delete("/reservations/{reservation_id}")
+    def release(reservation_id):
+        for _ in range(40):
+            found = Reservations.read(reservation_id, newest=True)
+            if found is None:
+                fail(404, "not_found")
+            if found.released:
+                return {"released": True}
+            try:
+                done = together(
+                    Reservations.change(reservation_id, {"released": True}, only_if={"released": False}),
+                    [Stock.add(n.product, found.warehouse_id, "free", by=n.count) for n in found.needs],
+                )
+            except Exception:
+                done = False
+            if done:
+                return {"released": True}
+            continue
+        raise Busy
+
+    @router.get("/warehouses/{warehouse_id}/stock/{product}")
+    def show_count(warehouse_id, product):
+        row = Stock.read(product, warehouse_id, newest=True)
+        if row is None:
+            fail(404, "not_found")
+        return {"count": row.free}

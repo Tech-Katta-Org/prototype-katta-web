@@ -1,0 +1,31 @@
+# The token is long and random. Its record says when the link ends, also after it was taken back.
+boxes:
+  Links: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Links]
+code:
+  Api: |
+    @router.post("/trips/{trip_id}/links", status_code=201)
+    def share(trip_id, hours):
+        if not is_whole(hours, 1, 24):
+            fail(400, "invalid_hours")
+        token = make_code(32)
+        Links.save(token, {"trip_id": trip_id, "ends_at": now() + hours * 3600000, "revoked": False}, only_if_new=True)
+        return {"token": token}
+
+    @router.delete("/links/{token}")
+    def take_back(token):
+        if Links.read(token, newest=True) is None:
+            fail(404, "not_found")
+        Links.change(token, {"revoked": True})
+        return {"revoked": True}
+
+    @router.get("/links/{token}")
+    def open_link(token):
+        link = Links.read(token, newest=True)
+        if link is None:
+            fail(404, "not_found")
+        if link.revoked or now() >= link.ends_at:
+            fail(410, "ended")
+        return {"trip_id": link.trip_id}

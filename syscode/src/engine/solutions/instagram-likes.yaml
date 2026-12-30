@@ -1,0 +1,37 @@
+# A person's like is a record of its own, changed in one step with the photo's number, which is kept in ten parts.
+boxes:
+  Likes: {type: dynamodb}
+  Photos: {type: dynamodb, split: 10}
+  Api: {type: lambda}
+arrows:
+  Api: [Likes, Photos]
+code:
+  Api: |
+    @router.put("/photos/{photo_id}/likes/{person_id}")
+    def like(photo_id, person_id):
+        key = f"{photo_id}/{person_id}"
+        for _ in range(40):
+            mine = get(Likes.read(key, newest=True), "liked")
+            if mine:
+                return {"liked": True}
+            if together(
+                Likes.change(key, {"liked": True}, only_if={"liked": mine}),
+                Photos.add(photo_id, "count"),
+            ):
+                return {"liked": True}
+        raise Busy
+
+    @router.delete("/photos/{photo_id}/likes/{person_id}")
+    def take_back(photo_id, person_id):
+        # False when there was no like: then nothing changes.
+        together(
+            Likes.change(f"{photo_id}/{person_id}", {"liked": False}, only_if={"liked": True}),
+            Photos.add(photo_id, "count", by=-1),
+        )
+        return {"liked": False}
+
+    @router.get("/photos/{photo_id}/likes/{viewer}")
+    def show(photo_id, viewer):
+        count = Photos.read_total(photo_id, "count")
+        mine = Likes.read(f"{photo_id}/{viewer}", newest=True)
+        return {"count": count, "liked_by_viewer": get(mine, "liked", False)}

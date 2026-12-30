@@ -1,0 +1,46 @@
+# One record for each cart, saved only if nobody changed it since it was read.
+boxes:
+  Carts: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Carts]
+code:
+  Api: |
+    MAX_PRODUCTS = 30
+    MAX_COUNT = 20
+
+    @router.put("/carts/{customer_id}/items/{product_id}")
+    def put_item(customer_id, product_id, count):
+        if not is_whole(count, 1, MAX_COUNT):
+            fail(400, "invalid_count")
+        for _ in range(20):
+            cart = Carts.read(customer_id, newest=True)
+            items = put(get(cart, "items", {}), product_id, count)
+            if len(items) > MAX_PRODUCTS:
+                fail(409, "cart_full")
+            if cart is None:
+                saved = Carts.save(customer_id, {"items": items, "version": 1}, only_if_new=True)
+            else:
+                saved = Carts.change(customer_id, {"items": items, "version": cart.version + 1}, only_if={"version": cart.version})
+            if saved:
+                return {"product_id": product_id, "count": count}
+            continue
+        raise Busy
+
+    @router.delete("/carts/{customer_id}/items/{product_id}")
+    def remove_item(customer_id, product_id):
+        for _ in range(20):
+            cart = Carts.read(customer_id, newest=True)
+            if cart is None or product_id not in cart["items"]:
+                return {"removed": True}
+            items = without(cart["items"], product_id)
+            if Carts.change(customer_id, {"items": items, "version": cart.version + 1}, only_if={"version": cart.version}):
+                return {"removed": True}
+            continue
+        raise Busy
+
+    @router.get("/carts/{customer_id}")
+    def show_cart(customer_id):
+        cart = Carts.read(customer_id, newest=True)
+        items = get(cart, "items", {})
+        return {"items": [{"product_id": p, "count": items[p]} for p in sorted(keys(items))]}

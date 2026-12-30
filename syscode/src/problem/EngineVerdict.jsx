@@ -37,8 +37,8 @@ function Cause({ cause, open }) {
 
 // The new judge engine's answer inside the Result panel, in the look of the other verdicts
 export function EngineVerdict({ judging }) {
-  const { result, saved } = judging.outcome
-  const head = headOf(result)
+  const { result, saved, quick } = judging.outcome
+  const head = headOf(result, quick)
   const causes = causesOf(result.tests)
   const passed = result.tests.filter((t) => t.passed)
   const figures = figuresOf(result)

@@ -1,0 +1,49 @@
+# The group's record holds everyone's balance and changes in one step with the bill that moves it.
+boxes:
+  Groups: {type: dynamodb}
+  Bills: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Groups, Bills]
+code:
+  Api: |
+    @router.post("/groups", status_code=201)
+    def make(people):
+        if not is_list(people, 2, 50) or not all([is_text(p, 1, 40) for p in people]) or len(set(people)) != len(people):
+            fail(400, "invalid_people")
+        group_id = make_code(16)
+        Groups.save(group_id, {"people": people, "cents": [0 for p in people], "version": 1}, only_if_new=True)
+        return {"group_id": group_id}
+
+    def part(cents, names, person):
+        return sum([cents // len(names) + (1 if i < cents % len(names) else 0) for i in range(len(names)) if names[i] == person])
+
+    @router.post("/groups/{group_id}/bills", status_code=201)
+    def add_bill(group_id, bill_key, paid_by, cents, shared_by):
+        if not is_text(bill_key, 1, 64) or not is_whole(cents, 1, 10000000) or not is_list(shared_by, 1, 50):
+            fail(422, "invalid_request")
+        key = f"{group_id}/{bill_key}"
+        bill_id = make_code(16, key)
+        names = unique(shared_by)
+        for _ in range(60):
+            group = Groups.read(group_id, newest=True)
+            if group is None:
+                fail(404, "not_found")
+            if Bills.read(key, newest=True):
+                return {"bill_id": bill_id}
+            if not all([p in group.people for p in names + [paid_by]]):
+                fail(400, "unknown_person")
+            balances = [group.cents[i] + (cents if group.people[i] == paid_by else 0) - part(cents, names, group.people[i]) for i in range(len(group.people))]
+            if together(
+                Groups.change(group_id, {"cents": balances, "version": group.version + 1}, only_if={"version": group.version}),
+                Bills.save(key, {"paid_by": paid_by, "cents": cents, "shared_by": names}, only_if_new=True),
+            ):
+                return {"bill_id": bill_id}
+        raise Busy
+
+    @router.get("/groups/{group_id}/balances")
+    def balances(group_id):
+        group = Groups.read(group_id, newest=True)
+        if group is None:
+            fail(404, "not_found")
+        return {"balances": [{"person": group.people[i], "cents": group.cents[i]} for i in range(len(group.people))]}

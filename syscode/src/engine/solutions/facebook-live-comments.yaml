@@ -1,0 +1,38 @@
+# Comments of a show are numbered without gaps: the number goes up only together with the comment that takes it.
+boxes:
+  Shows: {type: dynamodb}
+  Keys: {type: dynamodb}
+  Comments: {type: dynamodb, sort: number}
+  Api: {type: lambda}
+arrows:
+  Api: [Shows, Keys, Comments]
+code:
+  Api: |
+    PAGE = 20
+
+    @router.post("/shows/{show_id}/comments", status_code=201)
+    def write(show_id, comment_key, person, text):
+        if not is_text(text, 1, 200):
+            fail(400, "invalid_text")
+        comment_id = make_code(16, f"{show_id}/{comment_key}")
+        for _ in range(60):
+            if Keys.read(comment_id, newest=True):
+                return {"comment_id": comment_id}
+            show = Shows.read(show_id, newest=True)
+            number = get(show, "last", 0) + 1
+            if together(
+                Shows.change(show_id, {"last": number}, only_if={"last": get(show, "last")}),
+                Keys.save(comment_id, {"number": number}, only_if_new=True),
+                Comments.save(show_id, number, {"comment_id": comment_id, "person": person, "text": text}),
+            ):
+                return {"comment_id": comment_id}
+        raise Busy
+
+    @router.get("/shows/{show_id}/comments")
+    def whats_new(show_id, after):
+        if after != "start" and not fits(after, "c[0-9]{1,12}"):
+            fail(400, "invalid_after")
+        number = 0 if after == "start" else int(after[1:])
+        rows = Comments.read_many(show_id, after=number, limit=PAGE)
+        last = rows[-1].sort if rows else number
+        return {"comments": [{"comment_id": r.comment_id, "text": r.text} for r in rows], "next": f"c{last}"}

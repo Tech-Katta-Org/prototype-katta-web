@@ -1,0 +1,30 @@
+# The person's place from 0 to 99 comes from the names alone, so only the percent has to be read.
+boxes:
+  Switches: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Switches]
+code:
+  Api: |
+    DIGITS = "0123456789abcdef"
+
+    @router.put("/switches/{name}")
+    def set_percent(name, percent):
+        if not is_whole(percent, 0, 100):
+            fail(400, "invalid_percent")
+        Switches.save(name, {"percent": percent})
+        return {"percent": percent}
+
+    @router.get("/switches/{name}/people/{person_id}")
+    def is_on(name, person_id):
+        switch = Switches.read(name, newest=True, remember=4)
+        if switch is None:
+            fail(404, "not_found")
+        number = place(hash(f"{name}/{person_id}"))
+        return {"on": number * 100 < switch.percent * 65536}
+
+    def digit(c):
+        return sum([i for i in range(16) if DIGITS[i] == c])
+
+    def place(h):
+        return digit(h[0]) * 4096 + digit(h[1]) * 256 + digit(h[2]) * 16 + digit(h[3])

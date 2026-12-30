@@ -1,0 +1,258 @@
+// The problem page on the new judge: the drawing and its code are one design, and Run judges both. Same workspace as Problem.jsx, which contests still use
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { connect } from '@renovate/canvas/doc.js'
+import { markEngine } from '../backend/local.js'
+import { addAt, setName } from '../canvas/actions.js'
+import { catalog } from '../canvas/catalog.js'
+import { startingDoc } from '../canvas/start.js'
+import { CodePanel } from '../engine/CodePanel.jsx'
+import { EngineResults } from '../engine/EngineResults.jsx'
+import { HowToCode } from '../engine/HowToCode.jsx'
+import { EngineRuns, EngineSolution } from '../engine/LeftPanes.jsx'
+import { addPast, createBench } from '../backend/benches.js'
+import { useCheck } from '../engine/check.js'
+import { EngineContext } from '../engine/context.js'
+import { renamed } from '../engine/drawing.js'
+import { labelled, nameOf, readBench, wanted } from '../engine/files.js'
+import { VERSIONS } from '../engine/versions.js'
+import { allPassed } from '../backend/designs.js'
+import { useRun } from '../build/useRun.js'
+import { judgeKey } from '../canvas/keys.js'
+import { DEFAULT_LAYOUT, readLayout, saveLayout } from '../layout.js'
+import { CanvasPanel } from '../problem/CanvasPanel.jsx'
+import { Drawer } from '../problem/Drawer.jsx'
+import { LeftPanel } from '../problem/LeftPanel.jsx'
+import { useMode } from '../problem/mode.js'
+import { ProblemBar } from '../problem/ProblemBar.jsx'
+import { Splitter } from '../problem/Splitter.jsx'
+import { useWork } from '../problem/work.js'
+import { store, useStore } from '../progress.js'
+import { TopBar } from '../shell/TopBar.jsx'
+import { useLoad } from '../useLoad.js'
+import { NotFound } from './NotFound.jsx'
+import '../engine/engine.css'
+
+const NAMES = { hld: 'Design', lld: 'Code' }
+const NONE = []
+const EMPTY = { doc: startingDoc(NONE) }
+const quiet = { subscribe: () => () => {}, getState: () => EMPTY }
+const prepare = (doc) => labelled(doc, catalog)
+
+// Why keyed: the code, the run and the result belong to one problem
+export const EngineProblem = ({ slug }) => <Workspace key={slug} slug={slug} />
+
+function Workspace({ slug }) {
+  const { backend } = useWork()
+  const load = useLoad(() => backend.getProblem(slug), slug)
+  const problem = load.data ?? null
+  const { problems: list } = useStore()
+  const [layout, setLayout] = useState(readLayout)
+  const [full, setFull] = useState(null)
+  const [drawer, setDrawer] = useState(false)
+  const [editor, setEditor] = useState(null)
+  const { mode, setMode } = useMode()
+  const coding = mode === 'lld'
+  const listButton = useRef(null)
+
+  const [bench] = useState(() => createBench(slug))
+  const held = useSyncExternalStore(bench.subscribe, bench.getState)
+  const canvas = editor ?? quiet
+  const { doc } = useSyncExternalStore(canvas.subscribe, canvas.getState)
+  const endpoints = problem?.description.endpoints ?? NONE
+  // Why these two and not `held`: it is a new object for every "Saved"
+  const { code, settings } = held
+  const { files, made } = useMemo(() => readBench({ doc, bench: { code, settings }, catalog, endpoints }), [doc.nodes, doc.edges, code, settings, endpoints])
+
+  const [active, setActive] = useState(null)
+  const [jump, setJump] = useState(null)
+  const missing = useMemo(() => wanted(files, made.drawing, made.names), [files, made])
+  const found = useCheck({ slug, version: VERSIONS[slug], made, on: files.length > 0 })
+  // Why ours first and once: the judge says the same about that line, but has no button
+  const problems = useMemo(() => [...missing, ...found.filter((one) => !missing.some((own) => own.id === one.id && own.line === one.line))], [missing, found])
+
+  const sent = useRef(null)
+  const [submits, setSubmits] = useState(0)
+  const text = useMemo(() => JSON.stringify(made.drawing), [made])
+  const run = useRun({
+    slug,
+    version: VERSIONS[slug],
+    onDone({ result, quick }) {
+      if (quick || result.ending !== 'judged') return
+      const passed = allPassed(result)
+      markEngine(slug, passed)
+      if (sent.current) addPast(slug, { at: new Date().toISOString(), passed: result.tests.filter((t) => t.passed).length, total: result.tests.length, ...sent.current })
+      setSubmits((n) => n + 1)
+      store.load()
+    },
+  })
+
+  useEffect(() => {
+    if (problem) document.title = `${problem.number}. ${problem.title} · syscode`
+    if (load.code === 404) document.title = 'Page not found · syscode'
+  }, [problem, load.code])
+  useEffect(() => {
+    setFull(null)
+  }, [coding])
+  useEffect(() => {
+    if (!full) return
+    const leave = (event) => event.key === 'Escape' && !event.defaultPrevented && !event.target.closest?.('.cm-editor') && setFull(null)
+    addEventListener('keydown', leave)
+    return () => removeEventListener('keydown', leave)
+  }, [full])
+  // the last words typed are kept when the reader leaves
+  useEffect(() => {
+    const leave = () => bench.flush()
+    const hidden = () => document.hidden && leave()
+    addEventListener('pagehide', leave)
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      removeEventListener('pagehide', leave)
+      document.removeEventListener('visibilitychange', hidden)
+      leave()
+    }
+  }, [bench])
+
+  // Why by what the drawing says and not at the rename: Undo and Redo change names too, and the code must follow them
+  const names = useRef(null)
+  useEffect(() => {
+    const before = names.current
+    names.current = editor ? made.names : null
+    if (!before || !editor) return
+    const changed = new Map([...made.names].filter(([id, name]) => before.has(id) && before.get(id) !== name).map(([id, name]) => [before.get(id), name]))
+    if (changed.size) bench.setCode(renamed(bench.getState().code, changed))
+  }, [made.names, editor])
+
+  // Why by the drawing's parts: Undo after a copied design brings the old drawing back, and its code must come with it
+  const swaps = useRef(new WeakMap())
+  const shown = useRef(null)
+  useEffect(() => {
+    const last = shown.current
+    shown.current = doc.nodes
+    if (!last || last === doc.nodes || !swaps.current.has(doc.nodes)) return
+    if (swaps.current.has(last)) swaps.current.set(last, bench.getState())
+    bench.replace(swaps.current.get(doc.nodes))
+    names.current = null
+  }, [doc.nodes])
+  const take = (design, what) => {
+    swaps.current.set(editor.getState().doc.nodes, bench.getState())
+    editor.copyIn(design.doc, what)
+    const { nodes } = editor.getState().doc
+    const next = { code: design.code ?? {}, settings: design.settings ?? {} }
+    swaps.current.set(nodes, next)
+    // no names to follow: the code that comes in has them already
+    names.current = null
+    shown.current = nodes
+    bench.replace(next)
+    setFull(null)
+  }
+
+  const open = useCallback(
+    (id, line) => {
+      setActive(id)
+      setFull(null)
+      setMode('lld')
+      if (line) setJump((was) => ({ id, line, n: (was?.n ?? 0) + 1 }))
+    },
+    [setMode],
+  )
+  const engine = useMemo(
+    () => ({ prepare, nameOf: nameOf(catalog), added: bench.added, set: bench.set, names: made.names, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
+    [bench, editor, made.names, settings, problems, open],
+  )
+
+  // Why these reasons: a button that is off must say what to do
+  const why = !files.some((one) => one.kind === 'code') ? 'Add a function or a server to your design first' : problems.length ? 'Something must be put right first: see Result' : ''
+  const can = Boolean(problem && editor && !why && !run.state)
+  const send = (quick) => {
+    if (!can) return
+    editor.flush()
+    bench.flush()
+    sent.current = { doc: editor.getState().doc, bench: { code: Object.fromEntries(files.map((one) => [one.id, one.text])), settings } }
+    run.submit(text, made.drawing, quick)
+    requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
+  }
+  const judging = { busy: Boolean(run.state), can: { run: can, submit: can }, why, run: () => send(true), submit: () => send(false), stop: run.stop }
+  useEffect(() => {
+    const keys = (event) => {
+      const what = judgeKey(event)
+      if (!what || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      send(what === 'run')
+    }
+    addEventListener('keydown', keys, true)
+    return () => removeEventListener('keydown', keys, true)
+  })
+
+  if (load.code === 404)
+    return (
+      <>
+        <TopBar page="notFound" />
+        <div className="page">
+          <NotFound />
+        </div>
+      </>
+    )
+
+  const go = ({ id, line }) => {
+    if (id && files.some((one) => one.id === id)) return open(id, line)
+    setMode('hld')
+    if (id) editor?.show([id])
+  }
+  const fix = ({ arrow, part, from }) => {
+    if (arrow) editor.commit((now) => connect(now, ...arrow))
+    else {
+      const id = addAt(editor, 'key-value-store', { around: doc.nodes.find((n) => n.id === from)?.pos.filter((_, i) => i !== 1) })
+      if (!id) return
+      setName(editor, id, part)
+      editor.commit((now) => connect(now, from, id))
+    }
+    editor.seal()
+  }
+  const firstFunction = () => {
+    const id = addAt(editor, 'function')
+    const { doc: now } = editor.getState()
+    for (const client of now.nodes.filter((n) => n.component === 'client')) editor.commit((was) => connect(was, client.id, id))
+    editor.seal()
+    open(id)
+  }
+  const resize = (axis, value) => {
+    const next = { ...layout, [axis]: value }
+    setLayout(next)
+    saveLayout(next)
+  }
+  const reset = () => {
+    setLayout(DEFAULT_LAYOUT)
+    saveLayout(DEFAULT_LAYOUT)
+    setFull(null)
+  }
+  const frame = (name) => ({ full: full === name, onFull: () => setFull(full === name ? null : name) })
+  const closed = () => {
+    setDrawer(false)
+    listButton.current?.focus()
+  }
+  const panes = (tab) =>
+    problem && {
+      help: <HowToCode />,
+      sol: <EngineSolution problem={problem} active={tab === 'sol'} editor={editor} onTake={take} />,
+      subs: <EngineRuns problem={problem} count={submits} active={tab === 'subs'} editor={editor} onTake={take} />,
+    }
+  return (
+    <EngineContext.Provider value={engine}>
+      <div className="work" style={{ '--x': `${layout.x}%`, '--y': layout.y }}>
+        <ProblemBar slug={slug} problems={list} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={judging} mode={mode} setMode={setMode} names={NAMES} />
+        <div className="panes">
+          <LeftPanel load={load} mode="engine" engine={panes} editor={editor} {...frame('left')} />
+          <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
+          <div className="rightcol">
+            <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
+            <CodePanel files={files} active={active} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={setActive} onWrite={bench.write} onReset={bench.reset} onDesign={firstFunction} {...frame('code')} />
+            <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
+            <EngineResults problem={problem} run={run} stale={Boolean(run.last) && run.last.text !== text} problems={problems} names={made.names} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
+          </div>
+        </div>
+        {drawer && <Drawer slug={slug} onClose={closed} />}
+      </div>
+    </EngineContext.Provider>
+  )
+}

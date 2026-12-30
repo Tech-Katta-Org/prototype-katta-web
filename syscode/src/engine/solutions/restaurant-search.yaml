@@ -1,0 +1,67 @@
+# For each area and word a list of restaurants, so a search is one read. A stream brings the lists up to date.
+boxes:
+  Restaurants: {type: dynamodb}
+  Placed: {type: dynamodb}
+  Words: {type: dynamodb, sort: text}
+  Changes: {type: stream, shards: 2}
+  Api: {type: lambda}
+  Worker: {type: lambda, timeout: 120}
+arrows:
+  Api: [Restaurants, Words, Changes]
+  Worker: [Restaurants, Placed, Words]
+  Changes: [Worker]
+code:
+  Api: |
+    def clean(value):
+        return " ".join(value.lower().split())
+
+    @router.put("/restaurants/{restaurant_id}")
+    def list_restaurant(restaurant_id, name, area, eta_minutes, dishes):
+        found = unique([clean(d) for d in dishes if clean(d)])
+        if not found:
+            fail(400, "empty_menu")
+        if eta_minutes < 1:
+            fail(400, "invalid_eta")
+        listing = {"name": name, "area": area, "eta": eta_minutes, "dishes": found}
+        for _ in range(20):
+            old = Restaurants.read(restaurant_id, newest=True)
+            is_open = get(old, "is_open", True)
+            if Restaurants.change(restaurant_id, {"listing": listing, "is_open": is_open}, only_if={"is_open": get(old, "is_open")}):
+                Changes.send({"restaurant_id": restaurant_id}, order_by=restaurant_id)
+                return {"restaurant_id": restaurant_id, "dishes": len(found), "is_open": is_open}
+        raise Busy
+
+    @router.put("/restaurants/{restaurant_id}/open")
+    def open_or_close(restaurant_id, is_open):
+        old = Restaurants.read(restaurant_id, newest=True)
+        if old is None:
+            fail(404, "unknown_restaurant")
+        Restaurants.change(restaurant_id, {"is_open": is_open})
+        Changes.send({"restaurant_id": restaurant_id}, order_by=restaurant_id)
+        return {"restaurant_id": restaurant_id, "dishes": len(old.listing.dishes), "is_open": is_open}
+
+    @router.get("/restaurants/search")
+    def search(query, area):
+        if not clean(query):
+            fail(400, "empty_query")
+        rows = Words.read_many(f"{area}/{clean(query)}", limit=1000)
+        rows = sorted(rows, key=lambda r: [r.rank, r.eta, r.name, r.sort])
+        return {"query": clean(query), "area": area, "results": [{"restaurant_id": r.sort, "name": r.name, "eta_minutes": r.eta} for r in rows]}
+  Worker: |
+    def parts(items):
+        return [items[i * 50:i * 50 + 50] for i in range((len(items) + 49) // 50)]
+
+    @on_message
+    def apply(restaurant_id):
+        r = Restaurants.read(restaurant_id, newest=True)
+        old = get(Placed.read(restaurant_id, newest=True), "keys", [])
+        dishes = r.listing.dishes if r.is_open else []
+        whole = [f"{r.listing.area}/{d}" for d in dishes]
+        new = unique(whole + [f"{r.listing.area}/{w}" for d in dishes for w in d.split()])
+        # Written first, so a worker that stops halfway leaves a list of all it may have touched.
+        Placed.save(restaurant_id, {"keys": unique(old + new)})
+        for part in parts([k for k in old if k not in new]):
+            together([Words.delete(k, restaurant_id) for k in part])
+        for part in parts(new):
+            together([Words.save(k, restaurant_id, {"name": r.listing.name, "eta": r.listing.eta, "rank": 0 if k in whole else 1}) for k in part])
+        Placed.save(restaurant_id, {"keys": new})

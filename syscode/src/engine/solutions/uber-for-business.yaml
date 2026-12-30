@@ -1,0 +1,61 @@
+# A ride, the worker's day and the company's month change in one step, each only if it is still what was read.
+boxes:
+  Companies: {type: dynamodb}
+  Rides: {type: dynamodb}
+  Days: {type: dynamodb}
+  Months: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Companies, Rides, Days, Months]
+code:
+  Api: |
+    MOST = 1000000000000
+
+    def real(d):
+        return day(d)
+
+    @router.put("/companies/{company_id}/limits")
+    def set_limits(company_id, worker_day_cents, company_month_cents):
+        if not is_whole(worker_day_cents, 0, MOST) or not is_whole(company_month_cents, 0, MOST):
+            fail(400, "invalid_limit")
+        Companies.save(company_id, {"worker": worker_day_cents, "company": company_month_cents})
+        return {"saved": True}
+
+    @router.post("/companies/{company_id}/rides", status_code=201)
+    def count(company_id, ride_id, worker_id, day, cents):
+        if not is_text(ride_id, 1, 64) or not is_text(worker_id, 1, 64) or not real(day) or not is_whole(cents, 1, 1000000):
+            fail(422, "invalid_request")
+        for _ in range(60):
+            limits = Companies.read(company_id, newest=True)
+            if limits is None:
+                fail(404, "not_found")
+            known = Rides.read(f"{company_id}/{ride_id}", newest=True)
+            d = known.day if known else day
+            day_key = f"{company_id}/{d}/{known.worker_id if known else worker_id}"
+            month_key = f"{company_id}/{d[0:7]}"
+            spent_day = get(Days.read(day_key, newest=True), "spent")
+            spent_month = get(Months.read(month_key, newest=True), "spent")
+            more = 0 if known else cents
+            worker_left = limits.worker - (spent_day or 0) - more
+            company_left = limits.company - (spent_month or 0) - more
+            if known:
+                return {"worker_left": max(0, worker_left), "company_left": max(0, company_left)}
+            if worker_left < 0:
+                fail(409, "worker_limit")
+            if company_left < 0:
+                fail(409, "company_limit")
+            if together(
+                Rides.save(f"{company_id}/{ride_id}", {"worker_id": worker_id, "day": day, "cents": cents}, only_if_new=True),
+                Days.change(day_key, {"spent": (spent_day or 0) + cents}, only_if={"spent": spent_day}),
+                Months.change(month_key, {"spent": (spent_month or 0) + cents}, only_if={"spent": spent_month}),
+            ):
+                return {"worker_left": worker_left, "company_left": company_left}
+        raise Busy
+
+    @router.get("/companies/{company_id}/months")
+    def show_month(company_id, month):
+        if not real(f"{month}-01"):
+            fail(422, "invalid_request")
+        if Companies.read(company_id, newest=True) is None:
+            fail(404, "not_found")
+        return {"spent": get(Months.read(f"{company_id}/{month}", newest=True), "spent", 0)}

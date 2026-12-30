@@ -12,9 +12,10 @@ const WHY_OFF = 'Add a part to your drawing first'
 
 // Why its own bar: the workspace needs the way to other problems, Run and Submit, not the site's two places
 // `mode` is null until the visit has opened LLD: the bar is then as it has always been
+// `names` are the words of the two modes where one Run judges both, as on the new judge's page
 // `gateRef` takes the line under the buttons, where the code screen says why LLD is closed
 // `contest` puts the way back, the problem's name and the time left where the ways to other problems and the stopwatch are
-export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef, contest }) {
+export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef, contest, names }) {
   const at = problems.findIndex((p) => p.slug === slug)
   const go = (p) => navigate(href(`/problems/${p.slug}`))
   // Why wrapping: the arrows never lead to a dead end
@@ -23,7 +24,7 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
   const random = () => go(problems[(at + 1 + Math.floor(Math.random() * (problems.length - 1))) % problems.length])
   const off = at < 0
   // Why the mode in the words: with two judges on one screen, a button must say which it presses
-  const of = mode ? ` ${mode.toUpperCase()}` : ''
+  const of = mode && !names ? ` ${mode.toUpperCase()}` : ''
   const why = judging.why ?? WHY_OFF
   // Why outside the header when stacked: it stays at the top while the page scrolls, and a sticky part cannot leave its own parent
   const stacked = useMedia(STACKED)
@@ -32,10 +33,10 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
   const actions = (
     <div className={mode ? 'actions modes' : 'actions'}>
       {mode && (
-        <div className="seg mode" role="group" aria-label="Mode">
+        <div className="seg mode" role="group" aria-label={names ? "View" : "Mode"}>
           {['hld', 'lld'].map((value) => (
             <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
-              {value.toUpperCase()}
+              {names?.[value] ?? value.toUpperCase()}
             </button>
           ))}
         </div>

@@ -1,0 +1,79 @@
+# Members are listed under the day they are due. A renewal moves the member to the next day in one step, so it happens once.
+boxes:
+  Members: {type: dynamodb}
+  Customers: {type: dynamodb}
+  Due: {type: dynamodb, sort: text}
+  Runs: {type: dynamodb, sort: number}
+  Work: {type: sqs, hide_seconds: 120}
+  Api: {type: lambda}
+  Worker: {type: lambda, timeout: 100}
+arrows:
+  Api: [Members, Customers, Due, Runs, Work]
+  Worker: [Members, Due, Work]
+  Work: [Worker]
+code:
+  Api: |
+    def fine(d):
+        return day(d) and d <= "2100-12-31"
+
+    @router.post("/members", status_code=201)
+    def join(customer_id, starts_on):
+        if not fine(starts_on):
+            fail(400, "invalid_day")
+        member_id = make_code(16)
+        paid_until = add_months(starts_on, 1)
+        if not together(
+            Customers.save(customer_id, {"member_id": member_id}, only_if_new=True),
+            Members.save(member_id, {"starts_on": starts_on, "months": 1, "paid_until": paid_until, "cancelled_at": None}),
+            Due.save(paid_until, member_id, {"on": True}),
+        ):
+            fail(409, "already_member")
+        return {"member_id": member_id, "paid_until": paid_until}
+
+    @router.post("/renewals/run", status_code=202)
+    def run(day):
+        if not fine_day(day):
+            fail(400, "invalid_day")
+        Runs.save("all", now(), {"day": day})
+        Work.send({"day": day})
+        return {"day": day}
+
+    def fine_day(d):
+        return fine(d)
+
+    @router.delete("/members/{member_id}")
+    def cancel(member_id):
+        if Members.read(member_id, newest=True) is None:
+            fail(404, "not_found")
+        Members.change(member_id, {"cancelled_at": now()}, only_if={"cancelled_at": None})
+        return {"ends_on": Members.read(member_id, newest=True).paid_until}
+
+    @router.get("/members/{member_id}")
+    def show(member_id):
+        m = Members.read(member_id, newest=True)
+        if m is None:
+            fail(404, "not_found")
+        active = True
+        if m.cancelled_at:
+            runs = Runs.read_many("all", after=m.cancelled_at, limit=1000, newest=True)
+            active = not any([r.day >= m.paid_until for r in runs])
+        return {"active": active, "paid_until": m.paid_until}
+  Worker: |
+    @on_message
+    def renew(day):
+        for _ in range(20):
+            rows = Due.read_many(day, limit=100, newest=True)
+            if not rows:
+                return
+            for row in rows:
+                m = Members.read(row.sort, newest=True)
+                paid_until = add_months(m.starts_on, m.months + 1)
+                if m.cancelled_at or m.paid_until != day:
+                    Due.delete(day, row.sort)
+                else:
+                    together(
+                        Members.change(row.sort, {"paid_until": paid_until, "months": m.months + 1}, only_if={"paid_until": day, "cancelled_at": None}),
+                        Due.delete(day, row.sort),
+                        Due.save(paid_until, row.sort, {"on": True}),
+                    )
+        Work.send({"day": day})

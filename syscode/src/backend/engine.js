@@ -22,10 +22,17 @@ async function ask(path, options, fetcher) {
   }
 }
 
-export async function startRun({ problem, version, drawing }, { signal, fetcher = fetch } = {}) {
-  const res = await ask('/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ problem, version, drawing }), signal }, fetcher)
+export async function startRun({ problem, version, drawing, quick = false }, { signal, fetcher = fetch } = {}) {
+  const res = await ask('/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ problem, version, drawing, ...(quick && { quick }) }), signal }, fetcher)
   if (res.status === 202) return (await res.json()).id
   throw sorry({ 429: WORDS.tooMany, 503: WORDS.busy }[res.status] ?? (res.status >= 500 ? WORDS.offline : WORDS.odd))
+}
+
+// What the judge can't read in a design, as lines of text; nothing is run
+export async function checkDrawing({ problem, version, drawing }, { signal, fetcher = fetch } = {}) {
+  const res = await ask('/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ problem, version, drawing }), signal }, fetcher)
+  if (!res.ok) throw sorry(WORDS.odd)
+  return (await res.json()).problems
 }
 
 // Tells `onState` { state: 'waiting', ahead } or { state: 'running', seconds }, and gives the result

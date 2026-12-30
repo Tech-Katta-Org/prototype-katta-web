@@ -1,0 +1,50 @@
+# The number of wrong tries is part of the condition of every write, so tries at the same moment all count.
+boxes:
+  Requests: {type: dynamodb}
+  Phones: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Requests, Phones]
+code:
+  Api: |
+    WINDOW = 600000
+    LIFE = 300000
+
+    @router.post("/codes", status_code=201)
+    def text_code(phone):
+        if not fits(phone, "[0-9]{8,15}"):
+            fail(400, "invalid_phone")
+        request_id = make_code(20)
+        code = digits(6)
+        for _ in range(40):
+            row = Phones.read(phone, newest=True)
+            texts = get(row, "texts", [])
+            if len([t for t in texts if t.at > now() - WINDOW]) >= 3:
+                fail(429, "too_many")
+            texts = ([{"request_id": request_id, "code": code, "at": now()}] + texts)[0:3]
+            if together(
+                Phones.change(phone, {"texts": texts, "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}),
+                Requests.save(request_id, {"code": code, "made_at": now(), "tries": 0, "used": False}, only_if_new=True),
+            ):
+                return {"request_id": request_id, "wait_seconds": 30}
+        raise Busy
+
+    @router.post("/codes/{request_id}/check")
+    def check(request_id, code):
+        for _ in range(40):
+            r = Requests.read(request_id, newest=True)
+            if r is None:
+                fail(404, "not_found")
+            if r.used or r.tries >= 5 or now() - r.made_at >= LIFE:
+                fail(410, "ended")
+            right = code == r.code
+            if Requests.change(request_id, {"used": right, "tries": r.tries + (0 if right else 1)}, only_if={"used": False, "tries": r.tries}):
+                if right:
+                    return {"signed_in": True}
+                fail(403, "wrong_code")
+        raise Busy
+
+    @router.get("/sms/{phone}")
+    def texts(phone):
+        rows = get(Phones.read(phone, newest=True), "texts", [])
+        return {"code": rows[0].code if rows else "", "texts": [{"request_id": t.request_id, "code": t.code} for t in rows]}

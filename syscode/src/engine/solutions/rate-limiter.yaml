@@ -1,0 +1,32 @@
+# One small record for each user holds when the minute began and its calls.
+boxes:
+  Users: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Users]
+code:
+  Api: |
+    MOST = 100
+    MINUTE = 60000
+
+    @router.post("/users/{user_id}/check")
+    def check(user_id):
+        try:
+            for _ in range(60):
+                user = Users.read(user_id, newest=True)
+                running = user and now() - user.began < MINUTE
+                began = user.began if running else now()
+                calls = user.calls + 1 if running else 1
+                if Users.change(user_id, {"began": began, "calls": calls}, only_if={"began": get(user, "began"), "calls": get(user, "calls")}):
+                    return {"allowed": calls <= MOST, "calls": calls}
+        except Exception:
+            fail(503, "unavailable")
+        fail(503, "unavailable")
+
+    @router.get("/users/{user_id}/usage")
+    def usage(user_id):
+        try:
+            user = Users.read(user_id, newest=True)
+        except Exception:
+            fail(503, "unavailable")
+        return {"user_id": user_id, "calls": user.calls if user and now() - user.began < MINUTE else 0}

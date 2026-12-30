@@ -1,0 +1,39 @@
+# The number of tries is part of the condition of every write, so tries at the same moment all count.
+boxes:
+  Deliveries: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Deliveries]
+code:
+  Api: |
+    MOST_TRIES = 5
+
+    @router.post("/deliveries", status_code=201)
+    def make(order_id):
+        if not is_text(order_id, 1, 64):
+            fail(400, "invalid_request")
+        delivery_id = make_code(16)
+        code = digits(4)
+        Deliveries.save(delivery_id, {"order_id": order_id, "code": code, "tries": 0, "done": False}, only_if_new=True)
+        return {"delivery_id": delivery_id, "code": code}
+
+    @router.post("/deliveries/{delivery_id}/confirm")
+    def confirm(delivery_id, code):
+        for _ in range(40):
+            found = Deliveries.read(delivery_id, newest=True)
+            if found is None:
+                fail(404, "not_found")
+            right = code == found.code
+            if found.done:
+                if right:
+                    return {"delivered": True}
+                fail(403, "wrong_code")
+            if found.tries >= MOST_TRIES:
+                fail(423, "blocked")
+            tries = found.tries if right else found.tries + 1
+            if Deliveries.change(delivery_id, {"tries": tries, "done": right}, only_if={"tries": found.tries, "done": False}):
+                if right:
+                    return {"delivered": True}
+                fail(403, "wrong_code")
+            continue
+        raise Busy

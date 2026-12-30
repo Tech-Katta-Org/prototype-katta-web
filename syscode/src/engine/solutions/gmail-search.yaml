@@ -1,0 +1,68 @@
+# For each person and word a list of mails, sorted by day. A stream, in order for each mail, brings the lists up to date.
+boxes:
+  Mails: {type: dynamodb}
+  Placed: {type: dynamodb}
+  Words: {type: dynamodb, sort: text}
+  Changes: {type: stream, shards: 4}
+  Api: {type: lambda}
+  Worker: {type: lambda, timeout: 120}
+arrows:
+  Api: [Mails, Words, Changes]
+  Worker: [Mails, Placed, Words]
+  Changes: [Worker]
+code:
+  Api: |
+    PAGE = 50
+
+    @router.put("/mails/{mail_id}")
+    def save_mail(mail_id, owner, text, sent_on):
+        if not day(sent_on):
+            fail(400, "invalid_day")
+        found = unique(words(text))
+        Mails.save(mail_id, {"owner": owner, "text": text, "words": found, "sent_on": sent_on, "gone": False})
+        Changes.send({"mail_id": mail_id}, order_by=mail_id)
+        return {"mail_id": mail_id}
+
+    @router.delete("/mails/{mail_id}")
+    def delete_mail(mail_id):
+        Mails.save(mail_id, {"owner": "", "text": "", "words": [], "sent_on": "", "gone": True})
+        Changes.send({"mail_id": mail_id}, order_by=mail_id)
+        return {"deleted": True}
+
+    @router.post("/search")
+    def search(owner, words, from_, to, after):
+        asked = unique([w for text in words for w in words_of(text)])
+        if not asked:
+            fail(400, "no_words")
+        if not day(from_) or not day(to):
+            fail(400, "invalid_day")
+        first = after if after and after != "start" else f"{to}0"
+        found = []
+        for _ in range(20):
+            rows = Words.read_many(f"{owner}/{asked[0]}", after=from_, before=first, limit=200, newest_first=True)
+            found += [r.sort for r in rows if all([w in r.words for w in asked])]
+            if len(rows) < 200 or len(found) > PAGE:
+                break
+            first = rows[-1].sort
+        page = found[0:PAGE]
+        return {"mail_ids": [place[11:] for place in page], "next": page[-1] if len(found) > PAGE else "end"}
+
+    def words_of(value):
+        return words(value)
+  Worker: |
+    def parts(items):
+        return [items[i * 50:i * 50 + 50] for i in range((len(items) + 49) // 50)]
+
+    @on_message
+    def apply(mail_id):
+        mail = Mails.read(mail_id, newest=True)
+        old = get(Placed.read(mail_id, newest=True), "rows", [])
+        place = f"{mail.sent_on}/{mail_id}"
+        new = [[f"{mail.owner}/{w}", place] for w in mail["words"]]
+        # Written first, so a worker that stops halfway leaves a list of all it may have touched.
+        Placed.save(mail_id, {"rows": unique(old + new)})
+        for part in parts([r for r in old if r not in new]):
+            together([Words.delete(r[0], r[1]) for r in part])
+        for part in parts(new):
+            together([Words.save(r[0], r[1], {"words": mail["words"]}) for r in part])
+        Placed.save(mail_id, {"rows": new})

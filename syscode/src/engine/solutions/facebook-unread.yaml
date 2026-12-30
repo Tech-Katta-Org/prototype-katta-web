@@ -1,0 +1,44 @@
+# The message and the person's number change in one step, so a message counts once and the number is always right.
+boxes:
+  People: {type: dynamodb}
+  Messages: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [People, Messages]
+code:
+  Api: |
+    @router.post("/people/{person_id}/messages", status_code=201)
+    def arrives(person_id, message_key):
+        key = f"{person_id}/{message_key}"
+        for _ in range(40):
+            unread = get(People.read(person_id, newest=True), "unread")
+            if Messages.read(key, newest=True):
+                return {"unread": unread or 0}
+            number = (unread or 0) + 1
+            if together(
+                Messages.save(key, {"read": False}, only_if_new=True),
+                People.change(person_id, {"unread": number}, only_if={"unread": unread}),
+            ):
+                return {"unread": number}
+        raise Busy
+
+    @router.post("/people/{person_id}/read")
+    def reads(person_id, message_key):
+        key = f"{person_id}/{message_key}"
+        for _ in range(40):
+            unread = get(People.read(person_id, newest=True), "unread", 0)
+            message = Messages.read(key, newest=True)
+            if message is None:
+                fail(404, "not_found")
+            if message["read"]:
+                return {"unread": unread}
+            if together(
+                Messages.change(key, {"read": True}, only_if={"read": False}),
+                People.change(person_id, {"unread": unread - 1}, only_if={"unread": unread}),
+            ):
+                return {"unread": unread - 1}
+        raise Busy
+
+    @router.get("/people/{person_id}/unread")
+    def number(person_id):
+        return {"unread": get(People.read(person_id, newest=True), "unread", 0)}

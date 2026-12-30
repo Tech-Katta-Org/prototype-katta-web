@@ -1,0 +1,20 @@
+# Each copy of the function keeps a score for 2 seconds, so the table sees few of the reads.
+boxes:
+  Scores: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Scores]
+code:
+  Api: |
+    @router.get("/matches/{match_id}/score")
+    def score(match_id):
+        row = Scores.read(match_id, newest=True, remember=2)
+        if row is None:
+            fail(404, "not_found")
+        return {"match_id": match_id, "score": row.score, "updated_at": row.updated_at}
+
+    @router.put("/matches/{match_id}/score")
+    def update(match_id, score):
+        updated_at = now() // 1000
+        Scores.save(match_id, {"score": score, "updated_at": updated_at})
+        return {"match_id": match_id, "score": score, "updated_at": updated_at}

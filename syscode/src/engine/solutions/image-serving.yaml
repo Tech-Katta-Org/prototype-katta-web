@@ -1,0 +1,24 @@
+# A photo never changes, so each copy of the function may keep it. The table is in three zones.
+boxes:
+  Photos: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Photos]
+code:
+  Api: |
+    @router.get("/images/{image_id}")
+    def view(image_id):
+        photo = Photos.read(image_id, newest=True, remember=3600)
+        if photo is None:
+            fail(404, "not_found")
+        return {"image_id": image_id, "restaurant_id": photo.restaurant_id, "photo": photo.photo}
+
+    @router.post("/restaurants/{restaurant_id}/images")
+    def upload(restaurant_id, photo):
+        if len(photo) == 0:
+            fail(400, "empty_photo")
+        if len(photo) > 10000:
+            fail(413, "too_large")
+        image_id = make_code(20)
+        Photos.save(image_id, {"restaurant_id": restaurant_id, "photo": photo}, only_if_new=True)
+        return {"image_id": image_id, "restaurant_id": restaurant_id}

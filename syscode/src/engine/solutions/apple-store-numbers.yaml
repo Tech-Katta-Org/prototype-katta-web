@@ -1,0 +1,43 @@
+# The counter goes up only together with the visit that takes its number, so none is skipped and none given twice.
+boxes:
+  Counters: {type: dynamodb}
+  Visits: {type: dynamodb}
+  Numbers: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Counters, Visits, Numbers]
+code:
+  Api: |
+    @router.post("/stores/{store_id}/days/numbers", status_code=201)
+    def give(store_id, day, visit_id):
+        if not day(day):
+            fail(400, "invalid_day")
+        if not is_text(visit_id, 1, 64):
+            fail(400, "invalid_visit")
+        today = f"{store_id}/{day}"
+        visit = f"{today}/{visit_id}"
+        for _ in range(60):
+            known = Visits.read(visit, newest=True)
+            if known:
+                return {"visit_id": visit_id, "number": known.number}
+            counter = Counters.read(today, newest=True)
+            number = get(counter, "last", 0) + 1
+            try:
+                done = together(
+                    Counters.change(today, {"last": number}, only_if={"last": get(counter, "last")}),
+                    Visits.save(visit, {"number": number}, only_if_new=True),
+                    Numbers.save(f"{today}/{number}", {"visit_id": visit_id}, only_if_new=True),
+                )
+            except Exception:
+                done = False
+            if done:
+                return {"visit_id": visit_id, "number": number}
+            continue
+        raise Busy
+
+    @router.get("/stores/{store_id}/days/numbers/{number}")
+    def find(store_id, day, number):
+        found = Numbers.read(f"{store_id}/{day}/{number}", newest=True)
+        if found is None:
+            fail(404, "not_found")
+        return {"visit_id": found.visit_id}

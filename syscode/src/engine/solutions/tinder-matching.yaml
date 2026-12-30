@@ -1,0 +1,31 @@
+# One record for each pair holds both answers, so of two yeses in the same moment one is always the second.
+boxes:
+  Pairs: {type: dynamodb}
+  Matches: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Pairs, Matches]
+code:
+  Api: |
+    @router.post("/swipes")
+    def swipe(from_, to, yes):
+        if from_ == to:
+            fail(400, "same_person")
+        key = "/".join(sorted([from_, to]))
+        for _ in range(40):
+            pair = Pairs.read(key, newest=True)
+            if get(pair, "made_by"):
+                return {"match": pair.made_by == from_}
+            swipes = put(get(pair, "swipes", {}), from_, yes)
+            match = yes and get(swipes, to, False)
+            if together(
+                Pairs.change(key, {"swipes": swipes, "made_by": from_ if match else None, "version": get(pair, "version", 0) + 1}, only_if={"version": get(pair, "version")}),
+                [Matches.save(p[0], p[1], {"on": True}) for p in ([[from_, to], [to, from_]] if match else [])],
+            ):
+                return {"match": match}
+        raise Busy
+
+    @router.get("/people/{person_id}/matches")
+    def matches(person_id):
+        rows = Matches.read_many(person_id, limit=1000, newest=True)
+        return {"person_ids": [r.sort for r in rows]}

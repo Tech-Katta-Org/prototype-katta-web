@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { account } from '../account.js'
 import { readDim, saveDim } from '../layout.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
@@ -13,6 +13,7 @@ import { Flat } from './Flat.jsx'
 import { KEY_HELP, canvasKey, moveKey } from './keys.js'
 import { Palette } from './Palette.jsx'
 import { useEditor } from './useEditor.js'
+import { EngineContext } from '../engine/context.js'
 import { View3D } from './View3D.jsx'
 import { addZone } from './zones.js'
 import './canvas.css'
@@ -42,9 +43,14 @@ function hintOf({ doc, connecting, note }, words, tip) {
 // `hidden` while LLD mode has its place: it then keeps the drawing but hears no keys
 export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, locks }) {
   const { backend } = useWork()
-  const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: problem.description.endpoints }), [problem])
+  // set on the page of the new judge: its parts have a name in code and settings of their own
+  const engine = useContext(EngineContext)
+  // Why no endpoints there: which part answers what stands in its code, not on the drawing
+  const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: engine ? [] : problem.description.endpoints, plain: Boolean(engine) }), [problem, Boolean(engine)])
   const [editor, state] = useEditor({
-    workspace,
+    workspace: engine ? { ...workspace, doc: engine.prepare(workspace.doc) } : workspace,
+    nameOf: engine?.nameOf,
+    added: engine?.added,
     catalog,
     callers: words.callers,
     maxParts: problem.description.caps?.parts,
@@ -232,7 +238,7 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
           </button>
         </div>
       )}
-      <CostLine slug={problem.slug} doc={state.doc} words={words} hidden={hidden} />
+      {!engine && <CostLine slug={problem.slug} doc={state.doc} words={words} hidden={hidden} />}
       <div className="board">
         <Palette editor={editor} callers={words.callers} surface={surface} onAdded={fitAll} />
         <div className="draw" ref={body} tabIndex={-1} onKeyDown={(event) => moveKey(editor, event) && event.preventDefault()}>

@@ -1,0 +1,58 @@
+# The published page is one record that is replaced whole. Every version is also kept, so an old one can come back.
+boxes:
+  Drafts: {type: dynamodb}
+  Pages: {type: dynamodb}
+  Versions: {type: dynamodb, sort: number}
+  Api: {type: lambda}
+arrows:
+  Api: [Drafts, Pages, Versions]
+code:
+  Api: |
+    @router.put("/sites/{site_id}/draft")
+    def save_draft(site_id, blocks, based_on):
+        if not is_list(blocks, 0, 100) or not is_whole(based_on, 0) or not all([is_text(b, 0, 500) for b in blocks]):
+            fail(422, "invalid_request")
+        draft = Drafts.read(site_id, newest=True)
+        version = get(draft, "version", 0)
+        if draft and version == based_on + 1 and draft.blocks == blocks:
+            return {"draft_version": version}
+        if version != based_on or not Drafts.change(site_id, {"version": version + 1, "blocks": blocks}, only_if={"version": get(draft, "version")}):
+            fail(409, "draft_changed")
+        return {"draft_version": version + 1}
+
+    @router.post("/sites/{site_id}/publish", status_code=201)
+    def publish(site_id, draft_version):
+        draft = Drafts.read(site_id, newest=True)
+        if draft is None:
+            fail(404, "not_found")
+        if draft.version != draft_version:
+            fail(409, "draft_changed")
+        for _ in range(40):
+            last = get(Pages.read(site_id, newest=True), "version")
+            if together(
+                Pages.change(site_id, {"version": (last or 0) + 1, "blocks": draft.blocks}, only_if={"version": last}),
+                Versions.save(site_id, (last or 0) + 1, {"blocks": draft.blocks}),
+            ):
+                return {"page_version": (last or 0) + 1}
+        raise Busy
+
+    @router.post("/sites/{site_id}/restore", status_code=201)
+    def restore(site_id, page_version):
+        old = Versions.read(site_id, page_version, newest=True)
+        if old is None:
+            fail(404, "not_found")
+        for _ in range(40):
+            last = Pages.read(site_id, newest=True).version
+            if together(
+                Pages.change(site_id, {"version": last + 1, "blocks": old.blocks}, only_if={"version": last}),
+                Versions.save(site_id, last + 1, {"blocks": old.blocks}),
+            ):
+                return {"page_version": last + 1}
+        raise Busy
+
+    @router.get("/sites/{site_id}/page")
+    def show(site_id):
+        page = Pages.read(site_id)
+        if page is None:
+            fail(404, "not_found")
+        return {"page_version": page.version, "blocks": page.blocks}

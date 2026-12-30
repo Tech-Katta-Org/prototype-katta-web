@@ -1,0 +1,42 @@
+# One counter for each key and day, raised only if nobody else raised it since it was read.
+boxes:
+  Keys: {type: dynamodb}
+  Uses: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Keys, Uses]
+code:
+  Api: |
+    @router.post("/keys", status_code=201)
+    def make(partner, daily_limit):
+        if not is_whole(daily_limit, 1):
+            fail(400, "invalid_limit")
+        key = make_code(24)
+        Keys.save(key, {"partner": partner, "daily_limit": daily_limit, "revoked": False}, only_if_new=True)
+        return {"key": key}
+
+    @router.post("/keys/{key}/use")
+    def use(key, day):
+        found = Keys.read(key, newest=True)
+        if found is None or found.revoked:
+            fail(401, "unknown_key")
+        for _ in range(60):
+            used = get(Uses.read(f"{key}/{day}", newest=True), "used")
+            if (used or 0) >= found.daily_limit:
+                fail(429, "limit_reached")
+            if Uses.change(f"{key}/{day}", {"used": (used or 0) + 1}, only_if={"used": used}):
+                return {"left": found.daily_limit - (used or 0) - 1}
+        raise Busy
+
+    @router.delete("/keys/{key}")
+    def revoke(key):
+        if Keys.read(key, newest=True) is None:
+            fail(404, "not_found")
+        Keys.change(key, {"revoked": True})
+        return {"revoked": True}
+
+    @router.get("/keys/{key}/days")
+    def usage(key, day):
+        if Keys.read(key, newest=True) is None:
+            fail(404, "not_found")
+        return {"used": get(Uses.read(f"{key}/{day}", newest=True), "used", 0)}

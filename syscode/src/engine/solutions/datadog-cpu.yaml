@@ -1,0 +1,43 @@
+# One record for each machine and hour holds its readings by second, and a small one next to it what the graph needs.
+boxes:
+  Readings: {type: dynamodb, sort: number}
+  Hours: {type: dynamodb, sort: number}
+  Api: {type: lambda}
+arrows:
+  Api: [Readings, Hours]
+code:
+  Api: |
+    @router.post("/machines/{machine_id}/readings", status_code=201)
+    def reading(machine_id, at, percent):
+        if not is_whole(at, 0) or not is_whole(percent, 0, 100):
+            fail(400, "invalid_reading")
+        hour = at // 3600
+        for _ in range(40):
+            row = Readings.read(machine_id, hour, newest=True)
+            readings = put(get(row, "readings", {}), text(at), percent)
+            numbers = [readings[k] for k in keys(readings)]
+            if together(
+                Readings.change(machine_id, hour, {"readings": readings, "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}),
+                Hours.save(machine_id, hour, {"min": min(numbers), "max": max(numbers), "count": len(numbers)}),
+            ):
+                return {"at": at}
+        raise Busy
+
+    @router.get("/machines/{machine_id}/hours")
+    def graph(machine_id, first, last):
+        if int(first) < 0 or int(last) < int(first) or int(last) - int(first) >= 168:
+            fail(400, "invalid_range")
+        rows = Hours.read_many(machine_id, after=int(first) - 1, before=int(last) + 1, limit=168)
+        return {"hours": [{"hour": r.sort, "min": r.min, "max": r.max, "count": r.count} for r in rows]}
+
+    @router.get("/machines/{machine_id}/busy")
+    def busy(machine_id, day):
+        day = int(day)
+        if day < 0:
+            fail(400, "invalid_day")
+        rows = Readings.read_many(machine_id, after=day * 24 - 1, before=day * 24 + 24, limit=24)
+        readings = sorted([[int(k), r.readings[k]] for r in rows for k in keys(r.readings)])
+        # A new period starts wherever a busy reading follows one that is not.
+        quiet = [-1] + [i for i in range(len(readings)) if readings[i][1] <= 90] + [len(readings)]
+        gaps = [[quiet[i] + 1, quiet[i + 1] - 1] for i in range(len(quiet) - 1)]
+        return {"periods": [{"from": readings[a][0], "to": readings[b][0]} for a, b in gaps if b - a >= 2]}

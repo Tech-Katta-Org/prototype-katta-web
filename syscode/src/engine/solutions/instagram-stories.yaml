@@ -1,0 +1,43 @@
+# A writer's stories are sorted by time, so the last day is one read. What a viewer has seen of a writer is another.
+boxes:
+  Stories: {type: dynamodb}
+  Writers: {type: dynamodb, sort: text}
+  Views: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Stories, Writers, Views]
+code:
+  Api: |
+    DAY = 86400000
+
+    @router.post("/people/{writer_id}/stories", status_code=201)
+    def post(writer_id, photo_url):
+        if not is_text(photo_url, 1, 500) or not (photo_url.startswith("http://") or photo_url.startswith("https://")):
+            fail(400, "invalid_url")
+        story_id = make_code(16)
+        posted_at = now()
+        together(
+            Stories.save(story_id, {"writer_id": writer_id, "posted_at": posted_at, "photo_url": photo_url}, only_if_new=True),
+            Writers.save(writer_id, f"{pad(posted_at, 14)}/{story_id}", {"story_id": story_id, "posted_at": posted_at}),
+        )
+        return {"story_id": story_id}
+
+    @router.post("/stories/{story_id}/views")
+    def looked(story_id, person_id):
+        if not is_text(person_id, 1, 64):
+            fail(422, "invalid_person")
+        story = Stories.read(story_id, newest=True)
+        if story is None:
+            fail(404, "not_found")
+        if now() - story.posted_at >= DAY:
+            fail(410, "ended")
+        Views.save(f"{story.writer_id}/{person_id}", f"{pad(story.posted_at, 14)}/{story_id}", {"story_id": story_id})
+        return {"seen": True}
+
+    @router.get("/people/{writer_id}/stories/for/{viewer}")
+    def show(writer_id, viewer):
+        first = pad(now() - DAY, 14)
+        rows = reversed(Writers.read_many(writer_id, after=first, limit=100, newest_first=True))
+        seen = [r.story_id for r in Views.read_many(f"{writer_id}/{viewer}", after=first, limit=1000, newest=True)]
+        live = [{"story_id": r.story_id, "seen": r.story_id in seen} for r in rows if now() - r.posted_at < DAY]
+        return {"stories": [s for s in live if not s.seen] + [s for s in live if s.seen]}

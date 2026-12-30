@@ -1,0 +1,29 @@
+# One record for each person with the time of the last report; whether the dot is green is worked out when somebody asks.
+boxes:
+  People: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [People]
+code:
+  Api: |
+    @router.put("/people/{person_id}/here")
+    def here(person_id):
+        for _ in range(20):
+            seen = get(People.read(person_id, newest=True), "seen")
+            t = now()
+            if (seen or 0) >= t or People.change(person_id, {"seen": t}, only_if={"seen": seen}):
+                return {"online": True}
+        raise Busy
+
+    @router.post("/people/online")
+    def who(ids):
+        if len(ids) > 100:
+            fail(400, "too_many_ids")
+        people = []
+        for person_id in ids:
+            seen = get(People.read(person_id, newest=True), "seen")
+            if seen:
+                people.append({"person_id": person_id, "online": now() - seen < 60000, "last_seen": seen // 1000})
+            else:
+                people.append({"person_id": person_id, "online": False})
+        return {"people": people}

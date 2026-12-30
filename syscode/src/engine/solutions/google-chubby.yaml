@@ -1,0 +1,43 @@
+# One record for each lock. Its number only grows, and every write asks for the number it has seen.
+boxes:
+  Locks: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Locks]
+code:
+  Api: |
+    @router.post("/locks/{name}", status_code=201)
+    def take(name, owner, seconds):
+        if not is_whole(seconds, 1, 300):
+            fail(400, "invalid_seconds")
+        lock = Locks.read(name, newest=True)
+        if get(lock, "until", 0) > now():
+            fail(409, "held")
+        number = get(lock, "number", 0) + 1
+        until = now() + seconds * 1000
+        if not Locks.change(name, {"number": number, "until": until, "owner": owner}, only_if={"number": get(lock, "number"), "until": get(lock, "until")}):
+            fail(409, "held")
+        return {"number": number, "until": until // 1000}
+
+    @router.put("/locks/{name}")
+    def keep(name, number, seconds):
+        if not is_whole(seconds, 1, 300):
+            fail(400, "invalid_seconds")
+        for _ in range(20):
+            lock = Locks.read(name, newest=True)
+            if lock is None or lock.number != number or lock.until <= now():
+                fail(409, "lost")
+            until = now() + seconds * 1000
+            if Locks.change(name, {"until": until}, only_if={"number": number, "until": lock.until}):
+                return {"until": until // 1000}
+        raise Busy
+
+    @router.delete("/locks/{name}")
+    def give_back(name, number):
+        for _ in range(20):
+            lock = Locks.read(name, newest=True)
+            if lock is None or lock.number != number or lock.until <= now():
+                fail(409, "lost")
+            if Locks.change(name, {"until": 0}, only_if={"number": number, "until": lock.until}):
+                return {"released": True}
+        raise Busy

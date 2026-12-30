@@ -88,6 +88,19 @@ function store(slug, row, { list, marksKey }) {
   return { passedBefore: slug in marked, ...(writes.every(Boolean) ? {} : { saved: false }) }
 }
 
+// Why its own door: the new judge tests the drawing and its code together, so a pass of it counts for both halves
+export function markEngine(slug, passed) {
+  const at = new Date().toISOString()
+  const mark = (key) => {
+    const all = Object.fromEntries(times(key))
+    all[slug] ??= at
+    return room(() => write(key, all))
+  }
+  const events = read('activity', Array.isArray, [])
+  const writes = [room(() => write('activity', [...events, { at, accepted: passed }].slice(-KEPT_EVENTS))), mark('tried'), ...(passed ? [mark('solved'), mark('lldSolved')] : [])]
+  return writes.every(Boolean)
+}
+
 // the hashes of the drawings that passed Submit for HLD in this browser; they open LLD, as the API's own records do
 const passedHashes = (slug) => read(`passed.${slug}`, Array.isArray, []).filter((hash) => typeof hash === 'string')
 

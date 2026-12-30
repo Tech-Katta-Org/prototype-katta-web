@@ -1,0 +1,63 @@
+# The whole line of a restaurant is one record of at most 100 groups, changed only if nobody changed it since it was read.
+boxes:
+  Lines: {type: dynamodb}
+  Guests: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Lines, Guests]
+code:
+  Api: |
+    MOST = 100
+
+    @router.post("/restaurants/{restaurant_id}/line", status_code=201)
+    def join(restaurant_id, name, people):
+        guest_id = make_code(16)
+        for _ in range(60):
+            row = Lines.read(restaurant_id, newest=True)
+            line = get(row, "line", [])
+            if len(line) >= MOST:
+                fail(409, "line_closed")
+            if together(
+                Lines.change(restaurant_id, {"line": line + [{"guest_id": guest_id, "people": people}], "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}),
+                Guests.save(guest_id, {"restaurant_id": restaurant_id, "name": name, "called": False}, only_if_new=True),
+            ):
+                return {"guest_id": guest_id, "place": len(line) + 1}
+        raise Busy
+
+    @router.post("/restaurants/{restaurant_id}/call")
+    def call_group(restaurant_id, seats):
+        for _ in range(60):
+            row = Lines.read(restaurant_id, newest=True)
+            fitting = [g for g in get(row, "line", []) if g.people <= seats]
+            if not fitting:
+                fail(404, "nobody_fits")
+            guest_id = fitting[0].guest_id
+            if together(
+                Lines.change(restaurant_id, {"line": [g for g in row.line if g.guest_id != guest_id], "version": row.version + 1}, only_if={"version": row.version}),
+                Guests.change(guest_id, {"called": True}),
+            ):
+                return {"guest_id": guest_id}
+        raise Busy
+
+    @router.delete("/line/{guest_id}")
+    def leave(guest_id):
+        guest = Guests.read(guest_id, newest=True)
+        if guest is None:
+            fail(404, "not_found")
+        for _ in range(60):
+            row = Lines.read(guest.restaurant_id, newest=True)
+            rest = [g for g in row.line if g.guest_id != guest_id]
+            if len(rest) == len(row.line) or Lines.change(guest.restaurant_id, {"line": rest, "version": row.version + 1}, only_if={"version": row.version}):
+                return {"left": True}
+        raise Busy
+
+    @router.get("/line/{guest_id}")
+    def place(guest_id):
+        guest = Guests.read(guest_id, newest=True)
+        if guest is None:
+            fail(404, "not_found")
+        line = Lines.read(guest.restaurant_id, newest=True).line
+        places = [i + 1 for i in range(len(line)) if line[i].guest_id == guest_id]
+        if places:
+            return {"place": places[0], "called": False}
+        return {"place": 0, "called": Guests.read(guest_id, newest=True).called}

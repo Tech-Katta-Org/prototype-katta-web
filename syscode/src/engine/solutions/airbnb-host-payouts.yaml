@@ -1,0 +1,46 @@
+# One record for each host and day holds its entries. The first look after the close freezes it, so the payout never changes.
+boxes:
+  Days: {type: dynamodb}
+  Payouts: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Days, Payouts]
+code:
+  Api: |
+    @router.post("/hosts/{host_id}/entries", status_code=201)
+    def add_entry(host_id, entry_key, day, cents):
+        if not day(day):
+            fail(400, "invalid_day")
+        key = f"{host_id}/{day}"
+        for _ in range(40):
+            closed = Days.read(day, newest=True)
+            payout = Payouts.read(key, newest=True)
+            entries = get(payout, "entries", [])
+            if entry_key in entries:
+                return {"entry_key": entry_key}
+            if closed or get(payout, "frozen", False):
+                fail(409, "day_closed")
+            if Payouts.change(key, {"entries": entries + [entry_key], "cents": get(payout, "cents", 0) + cents, "frozen": False, "version": get(payout, "version", 0) + 1}, only_if={"version": get(payout, "version")}):
+                return {"entry_key": entry_key}
+            continue
+        raise Busy
+
+    @router.post("/days/{day}/close", status_code=202)
+    def close(day):
+        if not day(day):
+            fail(400, "invalid_day")
+        Days.save(day, {"closed": True})
+        return {"day": day}
+
+    @router.get("/hosts/{host_id}/payouts/{day}")
+    def show(host_id, day):
+        key = f"{host_id}/{day}"
+        for _ in range(40):
+            closed = Days.read(day, newest=True)
+            payout = Payouts.read(key, newest=True)
+            if closed is None or payout is None:
+                fail(404, "not_found")
+            if payout.frozen or Payouts.change(key, {"frozen": True, "version": payout.version + 1}, only_if={"version": payout.version}):
+                return {"status": "ready", "cents": payout.cents}
+            continue
+        raise Busy

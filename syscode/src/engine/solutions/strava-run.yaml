@@ -1,0 +1,62 @@
+# Each part is a record of its own, saved in one step with the run's distance.
+boxes:
+  Runs: {type: dynamodb}
+  Parts: {type: dynamodb, sort: number}
+  Api: {type: lambda}
+arrows:
+  Api: [Runs, Parts]
+code:
+  Api: |
+    @router.post("/runs", status_code=201)
+    def start(runner_id):
+        run_id = make_code(16)
+        Runs.save(run_id, {"runner_id": runner_id, "metres": 0, "parts": 0, "finished": False}, only_if_new=True)
+        return {"run_id": run_id}
+
+    @router.post("/runs/{run_id}/parts", status_code=201)
+    def part(run_id, part_no, metres):
+        if not is_whole(metres, 0, 2000) or not is_whole(part_no, 1):
+            fail(400, "invalid_part")
+        for _ in range(60):
+            run = Runs.read(run_id, newest=True)
+            if run is None:
+                fail(404, "not_found")
+            if run.finished:
+                fail(409, "finished")
+            if Parts.read(run_id, part_no, newest=True):
+                return {"part_no": part_no}
+            if together(
+                Parts.save(run_id, part_no, {"metres": metres}, only_if_new=True),
+                Runs.change(run_id, {"metres": run.metres + metres, "parts": run.parts + 1}, only_if={"parts": run.parts, "finished": False}),
+            ):
+                return {"part_no": part_no}
+        raise Busy
+
+    @router.post("/runs/{run_id}/finish")
+    def finish(run_id, part_count):
+        for _ in range(40):
+            run = Runs.read(run_id, newest=True)
+            if run is None:
+                fail(404, "not_found")
+            if run.finished:
+                return {"metres": run.metres}
+            if run.parts < part_count:
+                fail(409, "parts_missing")
+            have = 0
+            for _ in range(100):
+                rows = Parts.read_many(run_id, after=have, before=part_count + 1, limit=1000, newest=True)
+                if not rows or rows[-1].sort != have + len(rows):
+                    break
+                have += len(rows)
+            if have < part_count:
+                fail(409, "parts_missing")
+            if Runs.change(run_id, {"finished": True}, only_if={"parts": run.parts, "finished": False}):
+                return {"metres": run.metres}
+        raise Busy
+
+    @router.get("/runs/{run_id}")
+    def look(run_id):
+        run = Runs.read(run_id, newest=True)
+        if run is None:
+            fail(404, "not_found")
+        return {"metres": run.metres, "finished": run.finished}

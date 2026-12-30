@@ -1,0 +1,59 @@
+# The line of a pool holds only jobs that are not done, in the order they came. A take counts only while its id is on the job.
+boxes:
+  Pools: {type: dynamodb}
+  Keys: {type: dynamodb}
+  Line: {type: dynamodb, sort: number}
+  Takes: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Pools, Keys, Line, Takes]
+code:
+  Api: |
+    @router.post("/pools/{pool_id}/jobs", status_code=201)
+    def put_in(pool_id, job_key):
+        key = f"{pool_id}/{job_key}"
+        job_id = make_code(16, key)
+        for _ in range(40):
+            if Keys.read(key, newest=True):
+                return {"job_id": job_id}
+            last = get(Pools.read(pool_id, newest=True), "last")
+            number = (last or 0) + 1
+            if together(
+                Pools.change(pool_id, {"last": number}, only_if={"last": last}),
+                Keys.save(key, {"number": number}, only_if_new=True),
+                Line.save(pool_id, number, {"job_id": job_id, "held_until": 0, "take_id": "none"}),
+            ):
+                return {"job_id": job_id}
+        raise Busy
+
+    @router.post("/pools/{pool_id}/take")
+    def take(pool_id, runner, hold_seconds):
+        if not is_whole(hold_seconds, 5, 600):
+            fail(400, "invalid_hold")
+        for _ in range(40):
+            free = [r for r in Line.read_many(pool_id, limit=200, newest=True) if r.held_until <= now()]
+            if not free:
+                fail(404, "nothing_waiting")
+            job = free[0]
+            take_id = make_code(20)
+            if together(
+                Line.change(pool_id, job.sort, {"take_id": take_id, "held_until": now() + hold_seconds * 1000}, only_if={"take_id": job.take_id}),
+                Takes.save(take_id, {"pool_id": pool_id, "number": job.sort, "runner": runner, "done": False}),
+            ):
+                return {"job_id": job.job_id, "take_id": take_id}
+        raise Busy
+
+    @router.post("/takes/{take_id}/done")
+    def done(take_id):
+        take = Takes.read(take_id, newest=True)
+        if take is None:
+            fail(404, "not_found")
+        if not take.done:
+            if not together(
+                Line.change(take.pool_id, take.number, {"take_id": "done", "held_until": 99999999999999}, only_if={"take_id": take_id}),
+                Takes.change(take_id, {"done": True}),
+            ):
+                if not Takes.read(take_id, newest=True).done:
+                    fail(409, "taken_over")
+        Line.delete(take.pool_id, take.number)
+        return {"done": True}

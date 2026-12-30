@@ -27,7 +27,7 @@ const same = (a, b) => a?.kind === b?.kind && a?.id === b?.id
 const counted = (doc) => doc.nodes.filter((n) => n.component !== 'client').length
 
 // `save(canvas, version)` is the backend's saveCanvas for this problem; `keep`, when the backend has one, puts a copy in this browser at once; `timers` lets a test run time itself
-export function createEditor({ workspace, catalog, callers, save, keep, discard, maxParts, timers = globalThis }) {
+export function createEditor({ workspace, catalog, callers, save, keep, discard, maxParts, nameOf, added, timers = globalThis }) {
   let history = emptyHistory()
   let version = workspace.version
   // the key of the last commit: commits with the same key are one undo step
@@ -208,6 +208,9 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    // both are the new judge's: the name of a new part in code, and the call that says a part is new, or the copy of another
+    nameOf,
+    added,
     commit,
     copyIn,
     tell,

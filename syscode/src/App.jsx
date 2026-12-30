@@ -22,7 +22,7 @@ const BuildList = lazy(() => import('./build/BuildList.jsx').then((m) => ({ defa
 // Why lazy: the editor and the YAML reader are for this page only
 const BuildProblem = lazy(() => import('./build/BuildProblem.jsx').then((m) => ({ default: m.BuildProblem })))
 // Why lazy: the canvas brings the catalog of 188 parts, which the list, the plan and the lessons never use
-const Problem = lazy(() => import('./pages/Problem.jsx').then((m) => ({ default: m.Problem })))
+const Problem = lazy(() => import('./pages/EngineProblem.jsx').then((m) => ({ default: m.EngineProblem })))
 
 // Why the literal test and not CONTESTS: only this lets the build drop the chunks (as main.jsx does for the account)
 const contests = import.meta.env.VITE_CONTESTS === '1' && import.meta.env.VITE_API_URL

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { capFor, limitsFor, sizeCapFor } from '@renovate/problem/caps.js'
 import { CODE_BLOCKS, SIZE_PROPS, defaultServes } from '@renovate/judge2/hld/design.js'
 import { unitLine } from '@renovate/judge2/hld/unitText.js'
@@ -9,10 +9,12 @@ import { catalog } from './catalog.js'
 import { describer, sizeName } from './describe.js'
 import { useDetails } from './details.js'
 import { ServiceChoice, ServiceFacts } from './Service.jsx'
+import { EngineCard } from '../engine/EngineCard.jsx'
+import { EngineContext } from '../engine/context.js'
 import { STATELESS, copyToZone, nameZone, setZone, sizeZone } from './zones.js'
 
 // Why both: most sizes are a press or two away, but some problems need well over a hundred copies
-function Stepper({ label, value, min, max, step = 1, onChange }) {
+export function Stepper({ label, value, min, max, step = 1, onChange }) {
   // what is being typed, or null; kept apart so that a half-typed number is never judged or saved
   const [typed, setTyped] = useState(null)
   // Why on leaving or Enter: typing 168 is then one change and one undo, not three
@@ -163,6 +165,7 @@ function PartCard({ editor, doc, node, words, problem }) {
 // Why read from the drawing each time: undo, another view and the keyboard all change what the card shows
 export function Card({ editor, state, words, problem, locks }) {
   const { doc, selected } = state
+  const engine = useContext(EngineContext)
   const describe = useMemo(() => describer(doc, words), [doc, words])
   // Why none while an arrow is drawn: the card covers the right-hand parts, and a press meant for one of them did nothing
   if (!selected || state.connecting) return null
@@ -194,7 +197,8 @@ export function Card({ editor, state, words, problem, locks }) {
       </div>
       {/* Why said here, before a size or a part is changed: the code screen locks on any change to a passed drawing, and nobody expected it */}
       {locks && <p className="muted small">After a change here, LLD needs the drawing to pass HLD again. Your code is kept.</p>}
-      {node && <PartCard key={node.id} editor={editor} doc={doc} node={node} words={words} problem={problem} />}
+      {node && engine && node.component !== 'client' && <EngineCard key={node.id} editor={editor} doc={doc} node={node} engine={engine} />}
+      {node && !(engine && node.component !== 'client') && <PartCard key={node.id} editor={editor} doc={doc} node={node} words={words} problem={problem} />}
       {from && (
         <>
           <p className="muted">

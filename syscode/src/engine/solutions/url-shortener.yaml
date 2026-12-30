@@ -1,0 +1,48 @@
+# One record for each code. An alias is taken over only from a link that has ended and that nobody else took first.
+boxes:
+  Links: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Links]
+code:
+  Api: |
+    DAY = 86400000
+
+    def fine(code):
+        return fits(code, "[A-Za-z0-9]{4,16}")
+
+    def ended(link):
+        return link.ends_at is not None and link.ends_at <= now()
+
+    @router.get("/links/{code}")
+    def open_link(code):
+        if not fine(code):
+            fail(400, "invalid_code")
+        link = Links.read(code, newest=True)
+        if link is None:
+            fail(404, "not_found")
+        if ended(link):
+            fail(410, "gone")
+        return {"code": code, "url": link.url}
+
+    @router.post("/links", status_code=201)
+    def create(url, alias, expires_in_days):
+        if not is_text(url, 1, 2048) or not fits(url, "https?://[^/\\s]+.*"):
+            fail(400, "invalid_url")
+        if alias is not None and not fine(alias):
+            fail(400, "invalid_alias")
+        if expires_in_days is not None and not is_whole(expires_in_days, 1, 365):
+            fail(400, "invalid_expiry")
+        ends_at = now() // 1000 * 1000 + expires_in_days * DAY if expires_in_days else None
+        for _ in range(20):
+            code = alias or make_code(8)
+            old = Links.read(code, newest=True)
+            if old and (alias is None or not ended(old)):
+                if alias:
+                    fail(409, "alias_taken")
+                continue
+            if Links.change(code, {"url": url, "ends_at": ends_at, "version": get(old, "version", 0) + 1}, only_if={"version": get(old, "version")}):
+                if ends_at:
+                    return {"code": code, "url": url, "expires_at": iso(ends_at)}
+                return {"code": code, "url": url}
+        raise Busy

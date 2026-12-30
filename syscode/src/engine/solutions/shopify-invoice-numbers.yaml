@@ -1,0 +1,34 @@
+# The shop's last number goes up only together with the invoice that takes it, so there are no gaps.
+boxes:
+  Shops: {type: dynamodb}
+  Orders: {type: dynamodb}
+  Invoices: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Shops, Orders, Invoices]
+code:
+  Api: |
+    @router.post("/shops/{shop_id}/invoices", status_code=201)
+    def write(shop_id, order_id, cents):
+        if not is_whole(cents, 1, 100000000):
+            fail(400, "invalid_amount")
+        for _ in range(60):
+            known = Orders.read(f"{shop_id}/{order_id}", newest=True)
+            if known:
+                return {"number": known.number}
+            last = get(Shops.read(shop_id, newest=True), "last")
+            number = (last or 0) + 1
+            if together(
+                Shops.change(shop_id, {"last": number}, only_if={"last": last}),
+                Orders.save(f"{shop_id}/{order_id}", {"number": number}, only_if_new=True),
+                Invoices.save(f"{shop_id}/{number}", {"order_id": order_id, "cents": cents}, only_if_new=True),
+            ):
+                return {"number": number}
+        raise Busy
+
+    @router.get("/shops/{shop_id}/invoices/{number}")
+    def show(shop_id, number):
+        invoice = Invoices.read(f"{shop_id}/{number}", newest=True)
+        if invoice is None:
+            fail(404, "not_found")
+        return {"order_id": invoice.order_id, "cents": invoice.cents}

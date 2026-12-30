@@ -1,0 +1,35 @@
+# One small record for each person holds the list, newest first, changed only if nobody changed it since it was read.
+boxes:
+  People: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [People]
+code:
+  Api: |
+    MOST = 50
+
+    @router.put("/people/{person_id}/saved/{home_id}")
+    def save_home(person_id, home_id):
+        for _ in range(60):
+            row = People.read(person_id, newest=True)
+            homes = get(row, "homes", [])
+            if home_id in homes:
+                return {"saved": True}
+            if len(homes) >= MOST:
+                fail(409, "list_full")
+            if People.change(person_id, {"homes": [home_id] + homes, "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}):
+                return {"saved": True}
+        raise Busy
+
+    @router.delete("/people/{person_id}/saved/{home_id}")
+    def take_out(person_id, home_id):
+        for _ in range(60):
+            row = People.read(person_id, newest=True)
+            homes = get(row, "homes", [])
+            if home_id not in homes or People.change(person_id, {"homes": [h for h in homes if h != home_id], "version": row.version + 1}, only_if={"version": row.version}):
+                return {"saved": False}
+        raise Busy
+
+    @router.get("/people/{person_id}/saved")
+    def show(person_id):
+        return {"home_ids": get(People.read(person_id, newest=True), "homes", [])}

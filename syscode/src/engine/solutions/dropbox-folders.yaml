@@ -1,0 +1,102 @@
+# An entry knows its parent, and a folder's list is sorted by name. A move asks that no folder above its new place moved
+# meanwhile, so two moves at once can't make a ring.
+boxes:
+  Entries: {type: dynamodb}
+  Lists: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Entries, Lists]
+code:
+  Api: |
+    PAGE = 100
+
+    @router.post("/folders/{folder_id}/entries", status_code=201)
+    def make(folder_id, name, kind):
+        if kind not in ["file", "folder"]:
+            fail(400, "invalid_kind")
+        entry_id = make_code(16)
+        for _ in range(20):
+            folder = Entries.read(folder_id, newest=True) if folder_id != "root" else {"kind": "folder", "parent": ""}
+            if folder is None or folder.kind != "folder":
+                fail(404, "not_found")
+            if Lists.read(folder_id, name, newest=True):
+                fail(409, "name_taken")
+            if together(
+                [Entries.change(f, {"kind": "folder"}, only_if={"kind": "folder"}) for f in above([folder_id])],
+                Entries.save(entry_id, {"name": name, "kind": kind, "parent": folder_id}),
+                Lists.save(folder_id, name, {"entry_id": entry_id}, only_if_new=True),
+            ):
+                return {"entry_id": entry_id}
+        raise Busy
+
+    def above(ids):
+        return [f for f in ids if f != "root"]
+
+    @router.patch("/entries/{entry_id}")
+    def move(entry_id, name, folder_id):
+        for _ in range(40):
+            entry = Entries.read(entry_id, newest=True) if entry_id != "root" else None
+            if entry is None:
+                fail(404, "not_found")
+            # From the new folder up to the root.
+            chain = []
+            at = folder_id
+            path = f"/{name}"
+            for _ in range(100):
+                if at == "root":
+                    break
+                folder = Entries.read(at, newest=True)
+                if folder is None or folder.kind != "folder":
+                    break
+                chain.append({"id": at, "parent": folder.parent})
+                path = f"/{folder.name}{path}"
+                at = folder.parent
+            if at != "root":
+                if chain:
+                    continue
+                fail(404, "not_found")
+            if entry_id in [f.id for f in chain]:
+                fail(409, "into_itself")
+            if entry.parent == folder_id and entry.name == name:
+                return {"path": path}
+            if Lists.read(folder_id, name, newest=True):
+                fail(409, "name_taken")
+            if together(
+                Entries.change(entry_id, {"name": name, "parent": folder_id}, only_if={"name": entry.name, "parent": entry.parent}),
+                Lists.delete(entry.parent, entry.name),
+                Lists.save(folder_id, name, {"entry_id": entry_id}, only_if_new=True),
+                [Entries.change(f.id, {"parent": f.parent}, only_if={"parent": f.parent}) for f in chain],
+            ):
+                return {"path": path}
+        raise Busy
+
+    @router.delete("/entries/{entry_id}")
+    def delete(entry_id):
+        entry = Entries.read(entry_id, newest=True) if entry_id != "root" else None
+        if entry is None:
+            fail(404, "not_found")
+        together(Entries.delete(entry_id), Lists.delete(entry.parent, entry.name))
+        count = 1
+        level = [entry_id]
+        for _ in range(100):
+            if not level:
+                break
+            below = []
+            for folder_id in level:
+                for row in Lists.read_many(folder_id, limit=1000, newest=True):
+                    together(Entries.delete(row.entry_id), Lists.delete(folder_id, row.sort))
+                    below.append(row.entry_id)
+            count += len(below)
+            level = below
+        return {"deleted_count": count}
+
+    @router.get("/folders/{folder_id}/entries")
+    def show(folder_id, after):
+        if folder_id != "root" and get(Entries.read(folder_id, newest=True), "kind") != "folder":
+            fail(404, "not_found")
+        rows = Lists.read_many(folder_id, after=None if after == "start" else after[1:], limit=PAGE + 1, newest=True)
+        page = rows[0:PAGE]
+        return {
+            "entries": [{"entry_id": r.entry_id, "name": r.sort} for r in page],
+            "next": f"~{page[-1].sort}" if len(rows) > PAGE else "end",
+        }

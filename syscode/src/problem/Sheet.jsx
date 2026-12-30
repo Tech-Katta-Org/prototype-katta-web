@@ -169,9 +169,11 @@ export function Sheet({ description, mode }) {
         <summary>Constraints</summary>
         <div>
           <ul className="bullets">
-            {numberLines(description).map((line) => (
+            {numberLines(mode === 'engine' ? { ...description, targets: null, holds: null } : description).map((line) => (
               <li key={line}>{line}</li>
             ))}
+            {/* what the new judge breaks, in the place of the old one's sums */}
+            {mode === 'engine' && <li>While requests come, machines stop, services fail and messages arrive twice. No answered write may be lost.</li>}
             <li>{INSIDE_LIMITS}</li>
           </ul>
         </div>
@@ -188,7 +190,8 @@ export function Sheet({ description, mode }) {
           </div>
         </details>
       )}
-      {caps && (
+      {/* Why not on the new judge: these numbers are the old one's, and a part there has its own settings */}
+      {caps && mode !== 'engine' && (
         <details className="fold">
           <summary>Limits per part</summary>
           <div>

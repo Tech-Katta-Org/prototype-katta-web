@@ -1,0 +1,48 @@
+# Every check reads the session's own record. Its time of use is written at most once an hour.
+boxes:
+  Sessions: {type: dynamodb}
+  People: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  Api: [Sessions, People]
+code:
+  Api: |
+    HOUR = 3600000
+    MONTH = 2592000000
+
+    @router.post("/people/{person_id}/sessions", status_code=201)
+    def sign_in(person_id, device):
+        if not is_text(device, 1, 64):
+            fail(422, "invalid_device")
+        token = make_code(40)
+        together(
+            Sessions.save(token, {"person_id": person_id, "device": device, "used_at": now()}, only_if_new=True),
+            People.save(person_id, token, {"device": device}),
+        )
+        return {"token": token}
+
+    @router.get("/sessions/{token}")
+    def check(token):
+        session = Sessions.read(token, newest=True)
+        if session is None or now() - session.used_at >= MONTH:
+            fail(401, "signed_out")
+        if now() - session.used_at > HOUR // 2:
+            Sessions.change(token, {"used_at": now()}, only_if={"used_at": session.used_at})
+        return {"person_id": session.person_id, "device": session.device}
+
+    @router.delete("/sessions/{token}")
+    def sign_out(token):
+        session = Sessions.read(token, newest=True)
+        if session:
+            together(Sessions.delete(token), People.delete(session.person_id, token))
+        return {"signed_out": True}
+
+    @router.delete("/people/{person_id}/sessions")
+    def sign_out_everywhere(person_id):
+        count = 0
+        for row in People.read_many(person_id, limit=1000, newest=True):
+            session = Sessions.read(row.sort, newest=True)
+            together(Sessions.delete(row.sort), People.delete(person_id, row.sort))
+            if session and now() - session.used_at < MONTH:
+                count += 1
+        return {"signed_out_count": count}
