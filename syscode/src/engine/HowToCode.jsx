@@ -24,7 +24,7 @@ def read_note(id):
         fail(404, "not_found")
     return {"id": id, "text": note.text}
 `}</Code>
-      <h3>2. Two people at the same moment</h3>
+      <h3>2. When two people press at once</h3>
       <p>Never read a number, change it and save it: someone else may do the same between your two lines. Use a write that checks.</p>
       <Code>{`
 # only the first one gets the name

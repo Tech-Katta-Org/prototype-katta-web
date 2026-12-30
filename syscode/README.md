@@ -33,6 +33,14 @@ Then set `SIGN_IN` to `true` in `src/flags.js`, and here: `VITE_API_URL=http://l
 - Google: both addresses as authorised JavaScript origins of the client in `GOOGLE_CLIENT_ID` (`server.js`; the page reads the id from `GET /v1/auth/config`).
 - Sign-in left on (no `AUTH_DISABLED=renovate`, `config.js`): otherwise every visitor is one shared test user.
 
+## The problem page (`src/pages/EngineProblem.jsx`, `src/engine/`)
+The canvas and the code of its parts are one design, which the judge engine (`judge-engine` repo) really runs.
+- `parts.js`: what each part of the canvas is to the engine and what can be set on it. `drawing.js`: canvas and code to the engine's drawing. `fromDrawing.js`: the way back, for our solutions.
+- `starter.js`: the handlers a file starts with. `files.js`: missing arrows and parts, which one press adds. `check.js` asks `/v1/engine/check` while the reader types.
+- Run is a quick try (`quick: true`, nothing breaks), Submit plays every test. Code, settings and past submissions: `src/backend/benches.js`, in this browser.
+- `node dev/engine.mjs <judge-engine folder>` copies the solutions and the problems' versions after a change there.
+- `src/pages/Problem.jsx` and `src/code/` with the judges in the browser serve the contests only.
+
 ## Build pages (`src/build/`)
 Designs that the judge engine (`judge-engine` repo) really runs, through the API's `/v1/engine`; no sign-in, no cookies.
 - `content/`: the engine's `problems/<name>/statement.md` and `docs/drawing-guide.md`, copied by hand, and a starting design each.

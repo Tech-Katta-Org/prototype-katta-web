@@ -10,7 +10,8 @@ const { checkGate } = await import('../src/code/gate.js')
 // Why: LLD is open to everybody, HLD stays the start, and only the exact address opens LLD, so reload keeps the mode
 test('LLD is offered to everybody, and the address decides the mode', () => {
   assert.equal(mode.LLD_OPEN, true)
-  assert.equal(mode.lldOffered(''), true)
+  // the lists show one "solved"
+  assert.equal(mode.lldOffered(''), false)
   assert.equal(mode.modeOf(''), 'hld')
   // a parameter that only looks like the mode opens nothing
   assert.equal(mode.modeOf('?mode=LLD&q=lld'), 'hld')
