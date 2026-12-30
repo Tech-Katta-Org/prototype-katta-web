@@ -83,7 +83,7 @@ for attempt in range(5):
 fail(503, "busy")
 `}</Code>
       <h3>7. Tables of a SQL database</h3>
-      <p>Open the database's file and write its tables. In code each table is a part of its own, and you ask for rows with the words below instead of SQL. Rows are found by any columns; an index makes that quick.</p>
+      <p>Open the database's file and write its tables. In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
       <Code>{`
 # in the database's file
 jobs:
@@ -94,6 +94,22 @@ jobs:
 # in your code
 Db.jobs.save(id, {"pool": pool, "state": "waiting", "at": now()})
 oldest = Db.jobs.read_many({"pool": pool, "state": "waiting"}, in_order_of="at", limit=10)
+
+# your own SQL; each :name gets its value beside the text
+busy = Db.sql("""
+    SELECT pool, count(*) AS waiting FROM jobs
+    WHERE state = 'waiting' AND at < :before
+    GROUP BY pool ORDER BY waiting DESC LIMIT 5
+    """, before=now() - 60_000)
+return {"pools": [{"pool": b.pool, "waiting": b.waiting} for b in busy]}
+
+# take the oldest job; two runners at once never get the same one
+taken = Db.sql("""
+    UPDATE jobs SET state = 'running' WHERE id = (
+        SELECT id FROM jobs WHERE pool = :pool AND state = 'waiting'
+        ORDER BY at LIMIT 1 FOR UPDATE SKIP LOCKED)
+    RETURNING id
+    """, pool=pool)
 `}</Code>
       <h3>8. Faster reads</h3>
       <p>What rarely changes can be kept: in the memory of each copy of your code, or in a cache that all copies share.</p>

@@ -57,6 +57,16 @@ const SORTED = [
 ]
 const PARTED = BOX_WORDS.dynamodb.filter(([w]) => w === 'add' || w === 'read_total').map(([w, text, about]) => [w, text.replace(', by=1', ''), about])
 
+// The database's own SQL, with one of its tables, so that the line can be tried as it stands
+function ownSql(tables) {
+  const [table, { columns = {}, key = [] }] = Object.entries(tables)[0]
+  const id = [key].flat()[0] ?? Object.keys(columns)[0] ?? 'id'
+  return [
+    ['sql', `sql("SELECT * FROM ${table} WHERE ${id} = :${id}", ${id}=${id})`, 'your own SQL: SELECT, INSERT, UPDATE, DELETE and WITH, with JOIN, GROUP BY, ON CONFLICT, RETURNING, FOR UPDATE. Gives a list of rows, or how many rows it changed. Values go beside the text, never into it. newest=True: never an old copy'],
+    ['sql', `sql("DELETE FROM ${table} WHERE ${id} = :${id}", ${id}=${id}, must_change=True)`, 'in together(...): if no row was changed, none of the writes is kept and together gives False'],
+  ]
+}
+
 // The words of one table of a SQL database, with its own columns, so that a line fits the table as it stands
 function sqlWords({ columns = {}, key = [], unique, index }) {
   const keys = [key].flat()
@@ -109,7 +119,8 @@ const KEYS = 'only_if_new=True only_if={} newest=True newest_first=True remember
 
 export const NO_WORDS = []
 // `sort`, `split` and `table` are the part's own settings, which change how its words are written
-export function wordsOf(type, { sort, split, table } = {}) {
+export function wordsOf(type, { sort, split, table, tables } = {}) {
+  if (tables) return ownSql(tables)
   if (type === 'sql_database') return table ? sqlWords(table) : NO_WORDS
   if (type === 'dynamodb' && sort) return SORTED
   return split ? PARTED : (BOX_WORDS[type] ?? NO_WORDS)
@@ -124,10 +135,10 @@ export const completer = (boxes) => (context) => {
   if (dot) {
     // after a SQL database come its tables
     const tables = boxes().filter((b) => b.name.startsWith(`${dot[1]}.`))
-    if (tables.length) return { from: context.pos - dot[2].length, options: tables.map((b) => ({ label: b.name.slice(dot[1].length + 1), type: 'variable' })) }
-    const box = boxes().find((b) => b.name === dot[1])
-    if (!box) return null
-    return { from: context.pos - dot[2].length, options: wordsOf(box.type, box).map(([label, apply, info]) => ({ label, apply, detail: info, type: 'function' })) }
+    const whole = boxes().find((b) => b.name === dot[1])
+    const own = (b) => wordsOf(b.type, b).map(([label, apply, info]) => ({ label, apply, detail: info, type: 'function' }))
+    if (tables.length) return { from: context.pos - dot[2].length, options: [...tables.map((b) => ({ label: b.name.slice(dot[1].length + 1), type: 'variable' })), ...(whole ? own(whole) : [])] }
+    return whole ? { from: context.pos - dot[2].length, options: own(whole) } : null
   }
   const word = /[A-Za-z_]\w*$/.exec(before)?.[0] ?? ''
   if (!word && !context.explicit) return null

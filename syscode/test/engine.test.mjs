@@ -7,6 +7,7 @@ import './alias.mjs'
 
 const { fromDrawing } = await import('../src/engine/fromDrawing.js')
 const { labelled, readBench, usableOf, wanted } = await import('../src/engine/files.js')
+const { completer } = await import('../src/engine/words.js')
 const { nameFrom, namesOf, placeOf, renamed, toDrawing } = await import('../src/engine/drawing.js')
 const { handler, starterOf } = await import('../src/engine/starter.js')
 const { VERSIONS } = await import('../src/engine/versions.js')
@@ -132,7 +133,12 @@ test('the tables of a SQL database are offered by name, and a missing arrow to i
   const code = { n1: '@router.get("/items/{id}")\ndef item(id):\n    return Db.items.read(id)\n', n2: 'items: {columns: {id: text}, key: id}\n' }
   const read = (edges) => readBench({ doc: drawn(nodes, edges), bench: { code, settings: {} }, catalog, endpoints: [] })
   const joined = read([['n1', 'n2']])
-  assert.deepEqual(usableOf('n1', joined.made.drawing, joined.made.names), [{ name: 'Db.items', type: 'sql_database', table: joined.made.drawing.boxes.Db.tables.items }])
+  assert.deepEqual(usableOf('n1', joined.made.drawing, joined.made.names), [{ name: 'Db.items', type: 'sql_database', table: joined.made.drawing.boxes.Db.tables.items }, { name: 'Db', type: 'sql_database', tables: joined.made.drawing.boxes.Db.tables }])
+  // the reader's own SQL is offered on the database itself
+  const line = 'rows = Db.'
+  const offered = completer(() => usableOf('n1', joined.made.drawing, joined.made.names))({ pos: line.length, state: { doc: { lineAt: () => ({ from: 0, text: line }) } } })
+  assert.deepEqual(offered.options.map((one) => one.label), ['items', 'sql', 'sql'])
+  assert.match(offered.options[1].apply, /^sql\("SELECT \* FROM items WHERE id = :id", id=id\)$/)
   assert.deepEqual(wanted(joined.files, joined.made.drawing, joined.made.names), [])
   const apart = read([])
   assert.deepEqual(wanted(apart.files, apart.made.drawing, apart.made.names).map((one) => one.fix), [{ arrow: ['n1', 'n2'] }])
