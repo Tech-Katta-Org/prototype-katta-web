@@ -1,4 +1,5 @@
-# Members are listed under the day they are due. A renewal moves the member to the next day in one step, so it happens once.
+# Members are listed under the day they are due, in 64 parts. A run becomes a message for each part, so many copies renew at once: on the 1st
+# a third of 5 million members are due. A renewal moves the member to the next day in one step, so it happens once.
 boxes:
   Members: {type: dynamodb}
   Customers: {type: dynamodb}
@@ -22,10 +23,11 @@ code:
             fail(400, "invalid_day")
         member_id = make_code(16)
         paid_until = add_months(starts_on, 1)
+        part = whole(digits(6)) % 64
         if not together(
             Customers.save(customer_id, {"member_id": member_id}, only_if_new=True),
             Members.save(member_id, {"starts_on": starts_on, "months": 1, "paid_until": paid_until, "cancelled_at": None}),
-            Due.save(paid_until, member_id, {"on": True}),
+            Due.save(f"{paid_until}/{part}", member_id, {"starts_on": starts_on, "months": 1}),
         ):
             fail(409, "already_member")
         return {"member_id": member_id, "paid_until": paid_until}
@@ -59,21 +61,31 @@ code:
             active = not any([r.day >= m.paid_until for r in runs])
         return {"active": active, "paid_until": m.paid_until}
   Worker: |
+    # each member moves to the next month with its place in the list, or none of these do
+    def move(rows, day, part):
+        return together(
+            [Members.change(r.sort, {"paid_until": add_months(r.starts_on, r.months + 1), "months": r.months + 1}, only_if={"paid_until": day, "cancelled_at": None}) for r in rows],
+            [Due.delete(f"{day}/{part}", r.sort) for r in rows],
+            [Due.save(f"{add_months(r.starts_on, r.months + 1)}/{part}", r.sort, {"starts_on": r.starts_on, "months": r.months + 1}) for r in rows],
+        )
+
     @on_message
-    def renew(day):
-        for _ in range(20):
-            rows = Due.read_many(day, limit=100, newest=True)
+    def renew(day, part):
+        if part is None:
+            for one in range(64):
+                if Due.read_many(f"{day}/{one}", limit=1, newest=True):
+                    Work.send({"day": day, "part": one})
+            return
+        for _ in range(100):
+            rows = Due.read_many(f"{day}/{part}", limit=300, newest=True)
             if not rows:
                 return
-            for row in rows:
-                m = Members.read(row.sort, newest=True)
-                paid_until = add_months(m.starts_on, m.months + 1)
-                if m.cancelled_at or m.paid_until != day:
-                    Due.delete(day, row.sort)
-                else:
-                    together(
-                        Members.change(row.sort, {"paid_until": paid_until, "months": m.months + 1}, only_if={"paid_until": day, "cancelled_at": None}),
-                        Due.delete(day, row.sort),
-                        Due.save(paid_until, row.sort, {"on": True}),
-                    )
-        Work.send({"day": day})
+            for i in range(0, len(rows), 10):
+                ten = rows[i:i + 10]
+                if move(ten, day, part):
+                    continue
+                for row in ten:
+                    if not move([row], day, part):
+                        # cancelled, or renewed by the same run that started twice
+                        Due.delete(f"{day}/{part}", row.sort)
+        Work.send({"day": day, "part": part})

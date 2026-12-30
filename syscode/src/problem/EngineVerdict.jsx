@@ -90,6 +90,7 @@ export function EngineVerdict({ judging }) {
       {pillars.length > 0 && (
         <section>
           <h3>How good it is</h3>
+          {pillars.some((one) => one.findings.some((f) => !f.good)) && <p className="quiet">A line with a warning is advice. It does not change your marks.</p>}
           {pillars.map((one) => (
             <Pillar key={one.key} title={one.title} about={one.about} tests={one.tests} findings={one.findings} />
           ))}

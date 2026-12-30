@@ -60,7 +60,7 @@ export const PARTS = {
     settings: [
       whole('hide_seconds', 'Hidden while worked on, seconds', 1, 900, 30, 'Longer than the longest run of its function'),
       whole('after_tries', 'Tries before it goes to the second queue', 1, 100, null),
-      { key: 'then', label: 'Second queue', kind: 'part', block: 'queue', value: '' },
+      { key: 'then', label: 'Second queue', kind: 'part', block: 'queue', value: '', hint: 'Keeps the messages that always fail, so that you can look at them. Draw one more queue first, then choose it here' },
     ],
   },
   'event-stream': { type: 'stream', name: 'Stream', settings: [whole('shards', 'Shards', 1, 10, 1, 'Each takes 1,000 messages a second'), whole('batch', 'Most messages in one run', 1, 100, 10)] },

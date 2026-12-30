@@ -204,6 +204,24 @@ test('Tidy up puts every part after the last one that calls it, and leaves zones
   const zoned = { v: 1, nodes, groups: [{ id: 'g1' }], edges }
   assert.equal(tidied(zoned).doc, zoned)
 })
+// Why: before the first arrow all parts got one line, and every longer arrow drawn after it ran over the parts between
+test('Tidy up leaves no part under an arrow between two others', async () => {
+  const { tidied } = await import('../src/canvas/tidy.js')
+  const { NODE_W } = await import('@renovate/canvas/geometry.js')
+  const nodes = ['who', 'web', 'app', 'db', 'queue', 'worker'].map((id, i) => ({ id, component: i ? 'server' : 'client', pos: [0, 0, 0] }))
+  const edges = [['who', 'web'], ['web', 'app'], ['app', 'db'], ['app', 'queue'], ['queue', 'worker'], ['worker', 'db'], ['who', 'db']].map(([from, to]) => ({ from, to }))
+  const pos = (doc) => new Map(doc.nodes.map((n) => [n.id, [n.pos[0], n.pos[2]]]))
+  const at = pos(tidied({ v: 1, nodes, groups: [], edges }).doc)
+  for (const { from, to } of edges)
+    for (const [id, [x, z]] of at) {
+      if (id === from || id === to) continue
+      const [[ax, az], [bx, bz]] = [at.get(from), at.get(to)]
+      const along = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
+      assert.ok(Math.hypot(ax + along * (bx - ax) - x, az + along * (bz - az) - z) > NODE_W / 2, `${from} to ${to} runs over ${id}`)
+    }
+  assert.equal(new Set([...at.values()].map(String)).size, nodes.length)
+  assert.equal(new Set([...pos(tidied({ v: 1, nodes, groups: [], edges: [] }).doc).values()].map(([, z]) => z)).size, 2)
+})
 // Why: the judge spoke of "Work", a name nobody had written, as soon as a second function was added
 test('a second function says in plain words that nothing starts it yet', () => {
   const endpoints = [{ key: 'GET /x', method: 'GET', path: '/x', title: 'Look', request: [], errors: [], response: { status: 200, rows: [] } }]

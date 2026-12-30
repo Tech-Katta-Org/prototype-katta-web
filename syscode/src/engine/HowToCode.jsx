@@ -129,12 +129,14 @@ def search(owner, text, from_, to):
         <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
         <li>Scalability: in the busiest second every address must be fast enough. The result also says whether your copies would hold the full peak.</li>
         <li>Security: a part may only reach what has an arrow. An arrow your code never uses is a right nobody needs.</li>
-        <li>Not looked at: who signs in, and whether the data of years fits on your machines. Think of both yourself.</li>
+        <li>A red line beside the marks is advice: it does not change whether you pass.</li>
+        <li>Not looked at: who signs in, whether the data of years fits on your machines, and how long work in the background takes with millions of records. Think of all three yourself.</li>
       </ul>
       <h3>Good to know</h3>
       <ul className="bullets">
         <li>A read without newest=True can be a moment old. That is fine for a page, not for a decision.</li>
-        <li>It is a small part of Python: if, for, functions of your own (without a line above them), lists, dictionaries and text. There are no imports and no classes.</li>
+        <li>It is a small part of Python: if, for with break and continue, try, functions of your own (without a line above them), lists, dictionaries and text. There is no while, no import and no class.</li>
+        <li>A record can have a name first: <code>{'row = {"at": now()}'}</code>, then <code>Notes.save(id, row)</code>. For a row of a database the judge must be sure of its columns, so write the same ones on every way.</li>
         <li>Nothing is kept between two requests but what is in your parts.</li>
         <li>Mistakes are underlined while you type. The list "What you can write here" over the code has every word.</li>
         <li>Run is quick and nothing breaks. Submit also stops machines and lets services fail.</li>

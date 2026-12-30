@@ -83,9 +83,15 @@ export const PLAIN_WORDS = [
   ['fail', 'fail(404, "not_found")', 'answers with an error and ends'],
   ['return', 'return {"id": id}', 'answers; return 201, {...} for another status'],
   ['together', 'together(A.save(...), B.change(...))', 'all of these writes or none; False if one did not fit'],
-  ['make_code', 'make_code(8)', 'random letters and digits; make_code(8, value) is always the same for a value'],
+  ['make_code', 'make_code(8)', 'random letters and digits; make_code(8, value) is always the same for a value. digits(6): only digits'],
   ['now', 'now()', 'the time in milliseconds, so 60 seconds are 60_000'],
-  ['day', 'day(now())', 'the day as 2030-01-31; also add_days, add_months, weekday, iso'],
+  ['for', 'for attempt in range(5):', 'tries again, or goes through a list; break leaves it, continue starts the next round. There is no while'],
+  ['def', 'def total(items, fee=0):', 'a function of your own, without a line above it. It may return anywhere, answer with fail(...) and use your parts'],
+  ['day', 'day(value)', 'the day as "2030-01-31", from a time such as now() or from a text. None when the text is not a real date. day(day) works too, where a value of the request is called day'],
+  ['add_months', 'add_months("2030-01-31", 1)', 'the same day of a later month, or its last day: "2030-02-28". Below zero goes back'],
+  ['add_days', 'add_days("2030-01-31", 1)', 'the day after so many days: "2030-02-01"'],
+  ['weekday', 'weekday("2030-01-31")', '0 is Monday, 6 is Sunday'],
+  ['iso', 'iso(now())', 'a time as "2030-01-31T10:00:00Z"; moment(text) turns it back into milliseconds'],
   ['is_whole', 'is_whole(value, 1, 100)', 'a whole number in this range'],
   ['is_text', 'is_text(value, 1, 60)', 'a text of this length'],
   ['is_list', 'is_list(value, 1, 10)', 'a list of this length'],
@@ -98,7 +104,7 @@ export const PLAIN_WORDS = [
   ['call', FUNCTION.call, FUNCTION.about],
   ['TryAgain', 'raise TryAgain', 'in a message: bring it back later'],
 ]
-const PYTHON = 'len sum min max sorted reversed range round abs any all int str set list isinstance get put text whole pad hash unique without join'.split(' ')
+const PYTHON = 'len sum min max sorted reversed range round abs any all int str set list isinstance get put text whole pad hash unique without join words add_days moment digits'.split(' ')
 const KEYS = 'only_if_new=True only_if={} newest=True newest_first=True remember= in_order_of= limit= after= before= by= seconds= forget_after= same_key= wait= status_code='.split(' ')
 
 export const NO_WORDS = []
