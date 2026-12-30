@@ -19,6 +19,13 @@ export function reachOf(id, drawing, names) {
   return own.map((to) => ({ name: to.to ?? to, type: drawing.boxes[to.to ?? to]?.type })).filter((one) => one.type)
 }
 
+// The same with each table of a SQL database on its own, as code writes it: Db.items.read(key)
+export const usableOf = (id, drawing, names) =>
+  reachOf(id, drawing, names).flatMap((one) => {
+    const tables = Object.keys(drawing.boxes[one.name].tables ?? {})
+    return tables.length ? tables.map((table) => ({ name: `${one.name}.${table}`, type: one.type })) : [one]
+  })
+
 // { files: [{ id, name, label, kind, syntax, text, start, touched }], made }; `made` is toDrawing's answer with the starting texts filled in
 export function readBench({ doc, bench, catalog, endpoints }) {
   const names = namesOf(doc, catalog)
@@ -56,12 +63,12 @@ export function wanted(files, drawing, names) {
       const seen = new Set()
       return file.text.split('\n').flatMap((text, at) => {
         const code = text.replace(/#.*$/, '')
-        return [...code.matchAll(new RegExp(`(?<![\\w."'])([A-Z]\\w*)\\.(\\w+)\\(`, 'g'))].flatMap(([, name, word]) => {
+        return [...code.matchAll(new RegExp(`(?<![\\w."'])([A-Z]\\w*)(\\.\\w+)?\\.(\\w+)\\(`, 'g'))].flatMap(([, name, table, word]) => {
           if (seen.has(name) || reach.has(name)) return []
           const id = ids.get(name)
           // a name of the file's own, such as a list in capitals
           if (!id && (new RegExp(`^${name}\\s*=`, 'm').test(file.text) || !new RegExp(`^${STORES}$`).test(word))) return []
-          if (id === file.id) return []
+          if (id === file.id || (!id && table)) return []
           seen.add(name)
           return id
             ? [{ id: file.id, line: at + 1, words: `There is no arrow from ${file.name} to ${name}.`, fix: { arrow: [file.id, id] } }]

@@ -6,7 +6,7 @@ import { parse } from 'yaml'
 import './alias.mjs'
 
 const { fromDrawing } = await import('../src/engine/fromDrawing.js')
-const { labelled, readBench } = await import('../src/engine/files.js')
+const { labelled, readBench, usableOf, wanted } = await import('../src/engine/files.js')
 const { nameFrom, namesOf, placeOf, renamed, toDrawing } = await import('../src/engine/drawing.js')
 const { handler, starterOf } = await import('../src/engine/starter.js')
 const { VERSIONS } = await import('../src/engine/versions.js')
@@ -125,4 +125,15 @@ test('the bench keeps code and settings, and a new part never opens with an old 
   again.added('n1')
   assert.deepEqual(Object.keys(again.getState().code), ['n2'])
   delete globalThis.localStorage
+})
+
+test('the tables of a SQL database are offered by name, and a missing arrow to it is found', () => {
+  const nodes = [node('n1', 'function'), node('n2', 'sql-database')]
+  const code = { n1: '@router.get("/items/{id}")\ndef item(id):\n    return Db.items.read(id)\n', n2: 'items: {columns: {id: text}, key: id}\n' }
+  const read = (edges) => readBench({ doc: drawn(nodes, edges), bench: { code, settings: {} }, catalog, endpoints: [] })
+  const joined = read([['n1', 'n2']])
+  assert.deepEqual(usableOf('n1', joined.made.drawing, joined.made.names), [{ name: 'Db.items', type: 'sql_database' }])
+  assert.deepEqual(wanted(joined.files, joined.made.drawing, joined.made.names), [])
+  const apart = read([])
+  assert.deepEqual(wanted(apart.files, apart.made.drawing, apart.made.names).map((one) => one.fix), [{ arrow: ['n1', 'n2'] }])
 })

@@ -71,8 +71,11 @@ export const completer = (boxes) => (context) => {
   const line = context.state.doc.lineAt(context.pos)
   const before = line.text.slice(0, context.pos - line.from)
   if (/^\s*#/.test(before)) return null
-  const dot = /([A-Za-z]\w*)\.(\w*)$/.exec(before)
+  const dot = /((?:[A-Za-z]\w*\.)?[A-Za-z]\w*)\.(\w*)$/.exec(before)
   if (dot) {
+    // after a SQL database come its tables
+    const tables = boxes().filter((b) => b.name.startsWith(`${dot[1]}.`))
+    if (tables.length) return { from: context.pos - dot[2].length, options: tables.map((b) => ({ label: b.name.slice(dot[1].length + 1), type: 'variable' })) }
     const box = boxes().find((b) => b.name === dot[1])
     if (!box) return null
     return { from: context.pos - dot[2].length, options: wordsOf(box.type).map(([label, apply, info]) => ({ label, apply, detail: info, type: 'function' })) }

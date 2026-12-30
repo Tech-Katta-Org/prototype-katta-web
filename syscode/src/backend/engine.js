@@ -6,7 +6,7 @@ const EVERY_MS = 2000
 
 export const WORDS = {
   busy: 'Many designs are waiting right now. Try again in a minute.',
-  tooMany: 'You have used your ten runs of the last ten minutes. Try again in a few minutes.',
+  tooMany: 'Too many runs in the last ten minutes. Try again in a few minutes.',
   offline: 'The judge can not be reached. Check your connection and try again.',
   lost: 'This run is no longer there. Submit again.',
   odd: 'The judge did not take this design. Reload the page and try again.',

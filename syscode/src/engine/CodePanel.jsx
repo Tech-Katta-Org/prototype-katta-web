@@ -1,7 +1,7 @@
 // Why this file: the code screen of the new judge. One file for each part that runs code, in the canvas's place, with no step before it
 import { lazy, Suspense, useMemo, useRef } from 'react'
 import { FullButton, Panel } from '../problem/Panel.jsx'
-import { reachOf } from './files.js'
+import { usableOf } from './files.js'
 import { PLAIN_WORDS, completer, wordsOf } from './words.js'
 import '../code/code.css'
 
@@ -51,7 +51,7 @@ function Usable({ name, reach }) {
 
 export function CodePanel({ files, active, made, problems, saved, jump, hidden, full, onFull, onOpen, onWrite, onReset, onDesign }) {
   const file = files.find((one) => one.id === active) ?? files[0]
-  const reach = useMemo(() => (file?.kind === 'code' ? reachOf(file.id, made.drawing, made.names) : NONE), [file?.id, file?.kind, made])
+  const reach = useMemo(() => (file?.kind === 'code' ? usableOf(file.id, made.drawing, made.names) : NONE), [file?.id, file?.kind, made])
   const now = useRef(reach)
   now.current = reach
   const complete = useRef(null)
