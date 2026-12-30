@@ -13,7 +13,7 @@ import { fromDrawing } from './fromDrawing.js'
 
 const SolutionCode = lazy(() => import('../problem/SolutionCode.jsx'))
 const TEXTS = import.meta.glob('./solutions/*.yaml', { query: '?raw', import: 'default' })
-const filesOf = ({ doc, code, settings }) => readBench({ doc, bench: { code, settings }, catalog, endpoints: [] }).files.map(({ label, kind, text }) => ({ name: kind === 'code' ? label : `${label}.yaml`, label, code: text }))
+const filesOf = ({ doc, code, settings }) => readBench({ doc, bench: { code, settings }, catalog, endpoints: [] }).files.map(({ label, text }) => ({ name: label, label, code: text }))
 
 function Design({ design, callers, active, editor, onTake, text, what, name }) {
   const files = filesOf(design)

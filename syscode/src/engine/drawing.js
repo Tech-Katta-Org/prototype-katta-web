@@ -115,5 +115,8 @@ export function placeOf(text, names) {
 export function renamed(code, names) {
   if (!names.size) return code
   const words = new RegExp(`(?<![\\w."'])(${[...names.keys()].join('|')})(?=\\s*\\.)`, 'g')
-  return Object.fromEntries(Object.entries(code).map(([id, text]) => [id, text.replace(words, (word) => names.get(word))]))
+  // a settings file names another part only as its second queue
+  const second = new RegExp(`(?<=^then:[ ]*)(${[...names.keys()].join('|')})(?=[ ]*(?:#|$))`, 'gm')
+  const next = (word) => names.get(word)
+  return Object.fromEntries(Object.entries(code).map(([id, text]) => [id, text.replace(words, next).replace(second, next)]))
 }

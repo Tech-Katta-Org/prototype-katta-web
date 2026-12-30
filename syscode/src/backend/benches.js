@@ -5,6 +5,7 @@ export const SAVE_AFTER_MS = 400
 const EMPTY = { code: {}, settings: {} }
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 export const isBench = (v) => isObject(v) && isObject(v.code) && isObject(v.settings) && Object.values(v.code).every((t) => typeof t === 'string') && Object.values(v.settings).every(isObject)
+const without = (all, id) => Object.fromEntries(Object.entries(all).filter(([other]) => other !== id))
 const key = (slug) => `engine.bench.${slug}`
 
 export function createBench(slug, timers = globalThis) {
@@ -37,8 +38,10 @@ export function createBench(slug, timers = globalThis) {
     flush,
     write: (id, text) => state.code[id] !== text && put({ code: { ...state.code, [id]: text } }),
     set: (id, name, value) => put({ settings: { ...state.settings, [id]: { ...state.settings[id], [name]: value } } }),
+    // Why the typed file goes: it would say the old settings, and a new one is made from these
+    setSettings: (id, settings) => put({ settings: { ...state.settings, [id]: settings }, code: without(state.code, id) }),
     setCode: (code) => put({ code }),
-    reset: (id) => put({ code: Object.fromEntries(Object.entries(state.code).filter(([other]) => other !== id)) }),
+    reset: (id) => put({ code: without(state.code, id) }),
     // Why cleared: the canvas uses the ids of removed parts again, and a new part must not open with an old one's code
     added(id, from = null) {
       const next = { code: { ...state.code }, settings: { ...state.settings } }

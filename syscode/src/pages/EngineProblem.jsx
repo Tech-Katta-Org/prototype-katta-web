@@ -60,13 +60,13 @@ function Workspace({ slug }) {
   const { doc } = useSyncExternalStore(canvas.subscribe, canvas.getState)
   const endpoints = problem?.description.endpoints ?? NONE
   // Why these two and not `held`: it is a new object for every "Saved"
-  const { code, settings } = held
-  const { files, made } = useMemo(() => readBench({ doc, bench: { code, settings }, catalog, endpoints }), [doc.nodes, doc.edges, code, settings, endpoints])
+  const { code, settings: chosen } = held
+  const { files, made, settings } = useMemo(() => readBench({ doc, bench: { code, settings: chosen }, catalog, endpoints }), [doc.nodes, doc.edges, code, chosen, endpoints])
 
   const [active, setActive] = useState(null)
   const [jump, setJump] = useState(null)
   const missing = useMemo(() => wanted(files, made.drawing, made.names), [files, made])
-  const found = useCheck({ slug, version: VERSIONS[slug], made, on: files.length > 0 })
+  const found = useCheck({ slug, version: VERSIONS[slug], made, on: files.some((one) => one.kind === 'code') })
   // Why ours first and once: the judge says the same about that line, but has no button
   const problems = useMemo(() => [...missing, ...found.filter((one) => !missing.some((own) => own.id === one.id && own.line === one.line))], [missing, found])
 
@@ -155,9 +155,19 @@ function Workspace({ slug }) {
     },
     [setMode],
   )
+  // Why by kind: tables and CDN rules are typed, so their file stays when a setting of their card changes
+  const setOne = useCallback(
+    (id, key, value) => {
+      if (files.find((one) => one.id === id)?.kind === 'settings') bench.setSettings(id, { ...settings[id], [key]: value })
+      else bench.set(id, key, value)
+    },
+    [bench, files, settings],
+  )
+  // back to the starting text, or to the settings a part has when it is new
+  const startOver = (id) => (files.find((one) => one.id === id)?.kind === 'settings' ? bench.setSettings(id, {}) : bench.reset(id))
   const engine = useMemo(
-    () => ({ prepare, nameOf: nameOf(catalog), added: bench.added, set: bench.set, names: made.names, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
-    [bench, editor, made.names, settings, problems, open],
+    () => ({ prepare, nameOf: nameOf(catalog), added: bench.added, set: setOne, names: made.names, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
+    [bench, editor, made.names, settings, setOne, problems, open],
   )
 
   // Why these reasons: a button that is off must say what to do
@@ -167,7 +177,7 @@ function Workspace({ slug }) {
     if (!can) return
     editor.flush()
     bench.flush()
-    sent.current = { doc: editor.getState().doc, bench: { code: Object.fromEntries(files.map((one) => [one.id, one.text])), settings } }
+    sent.current = { doc: editor.getState().doc, bench: { code: Object.fromEntries(files.filter((one) => one.kind !== 'settings').map((one) => [one.id, one.text])), settings } }
     run.submit(text, made.drawing, quick)
     requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
   }
@@ -246,7 +256,7 @@ function Workspace({ slug }) {
           <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
           <div className="rightcol">
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
-            <CodePanel files={files} active={active} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={setActive} onWrite={bench.write} onReset={bench.reset} onDesign={firstFunction} {...frame('code')} />
+            <CodePanel doc={doc} description={problem?.description} files={files} active={active} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={setActive} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
             <EngineResults problem={problem} run={run} stale={Boolean(run.last) && run.last.text !== text} problems={problems} names={made.names} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
           </div>

@@ -1,7 +1,4 @@
 /* why: the new judge's own rows; everything else is the look of the other panels */
-.enginefiles .tbtn { font-family: "JetBrains Mono Variable", ui-monospace, monospace; box-shadow: inset 0 0 0 1px var(--line) }
-.enginefiles .tbtn[aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink) }
-.enginefiles em { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 4px; border-radius: 9px; background: var(--fail-soft); color: var(--fail); font: 600 11px/1 system-ui, sans-serif }
 .canuse .words { margin: 0; display: grid; gap: 4px }
 .canuse .words div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; align-items: baseline }
 .canuse .words dd { margin: 0; color: var(--muted) }

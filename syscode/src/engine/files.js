@@ -2,6 +2,7 @@
 import { setNodeLabel } from '@renovate/canvas/doc.js'
 import { namesOf, toDrawing } from './drawing.js'
 import { fileOf, partOf } from './parts.js'
+import { readSettings, settingsText } from './settingsFile.js'
 import { starterOf } from './starter.js'
 
 // Why a label for every part: its name in the code and its name on the canvas are then the same word
@@ -26,29 +27,39 @@ export const usableOf = (id, drawing, names) =>
     return tables.length ? tables.map((table) => ({ name: `${one.name}.${table}`, type: one.type })) : [one]
   })
 
-// { files: [{ id, name, label, kind, syntax, text, start, touched }], made }; `made` is toDrawing's answer with the starting texts filled in
+// { files: [{ id, name, label, title, kind, syntax, text, touched }], made, settings }. Every part the judge runs has a file, those with code first.
+// `made` is toDrawing's answer with the starting texts filled in; `settings` is what holds now, typed in a file or chosen on a card
 export function readBench({ doc, bench, catalog, endpoints }) {
   const names = namesOf(doc, catalog)
-  const nodes = doc.nodes.filter((node) => names.has(node.id) && fileOf(partOf(catalog, node.component)))
-  const typed = nodes.filter((node) => bench.code[node.id] !== undefined)
-  const written = typed.map((node) => bench.code[node.id])
-  const starts = new Map()
-  // Why the untouched ones last: a starting text offers only the addresses that no file has yet
-  for (const node of nodes) {
-    if (bench.code[node.id] !== undefined) continue
-    const start = starterOf({ node, doc, catalog, endpoints, written })
-    starts.set(node.id, start)
-    written.push(start)
-  }
+  const nodes = doc.nodes.filter((node) => names.has(node.id))
+  const others = nodes.map((node) => ({ id: node.id, name: names.get(node.id), block: catalog.blockOf(node.component) }))
+  const written = nodes.map((node) => bench.code[node.id]).filter((text) => text !== undefined)
+  const settings = { ...bench.settings }
+  const wrong = []
   const files = nodes.map((node) => {
-    const kind = fileOf(partOf(catalog, node.component))
-    const name = names.get(node.id)
-    const touched = bench.code[node.id] !== undefined
-    const label = kind === 'code' ? `${name}.py` : `${name} ${kind}`
-    return { id: node.id, name, label, kind, syntax: kind === 'code' ? 'python' : 'yaml', text: touched ? bench.code[node.id] : starts.get(node.id), touched }
+    const { id } = node
+    const part = partOf(catalog, node.component)
+    const kind = fileOf(part) ?? 'settings'
+    const name = names.get(id)
+    const title = catalog.byId.get(node.component).title
+    const touched = bench.code[id] !== undefined
+    let text = bench.code[id]
+    if (kind === 'settings' && touched) {
+      const read = readSettings({ id, part, text, others })
+      settings[id] = read.settings
+      wrong.push(...read.problems.map((one) => ({ id, ...one })))
+    } else if (kind === 'settings') text = settingsText({ id, part, name, title, given: bench.settings[id], others })
+    else if (!touched) {
+      // Why `written` grows: a starting text offers only the addresses that no file has yet
+      text = starterOf({ node, doc, catalog, endpoints, written })
+      written.push(text)
+    }
+    return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched }
   })
-  const code = Object.fromEntries(files.map((file) => [file.id, file.text]))
-  return { files, made: toDrawing({ doc, bench: { code, settings: bench.settings }, catalog }) }
+  files.sort((a, b) => (b.kind === 'code') - (a.kind === 'code'))
+  const code = Object.fromEntries(files.filter((file) => file.kind !== 'settings').map((file) => [file.id, file.text]))
+  const made = toDrawing({ doc, bench: { code, settings }, catalog })
+  return { files, settings, made: wrong.length ? { ...made, problems: [...made.problems, ...wrong] } : made }
 }
 
 const STORES = '(?:read|save|change|add|take|delete|read_many|read_total)'

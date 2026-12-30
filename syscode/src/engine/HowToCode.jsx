@@ -5,7 +5,7 @@ export function HowToCode() {
   return (
     <article className="prose">
       <h2>How to code a design</h2>
-      <p>Each function or server on your drawing has one file. The other parts, such as tables and queues, are used by their name. An arrow lets a file use a part.</p>
+      <p>Each part of your drawing has one file. Functions and servers have code; the other parts, such as tables and queues, have their settings, and code uses them by their name. An arrow lets a file use a part.</p>
       <h3>1. Answer a request</h3>
       <p>Your file starts with a handler for every address of the problem. Its parameters come from the path, the query and the body. One that was not sent is None.</p>
       <Code>{`

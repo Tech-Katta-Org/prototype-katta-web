@@ -137,3 +137,40 @@ test('the tables of a SQL database are offered by name, and a missing arrow to i
   const apart = read([])
   assert.deepEqual(wanted(apart.files, apart.made.drawing, apart.made.names).map((one) => one.fix), [{ arrow: ['n1', 'n2'] }])
 })
+
+test('every part the judge runs has a file, and its settings read back as they are', async () => {
+  const { readSettings, settingsText } = await import('../src/engine/settingsFile.js')
+  const { BY_SERVICE, PARTS, fileOf, partOf } = await import('../src/engine/parts.js')
+  // each option, and both ends of each number
+  for (const [block, part] of [...Object.entries(PARTS), ...Object.entries(BY_SERVICE)])
+    for (const setting of part.settings.filter((one) => one.kind !== 'part'))
+      for (const value of setting.kind === 'whole' ? [setting.min, setting.max] : setting.options.map(([one]) => one)) {
+        const text = settingsText({ id: 'n1', part, name: 'It', title: block, given: { [setting.key]: value } })
+        const read = readSettings({ id: 'n1', part, text })
+        assert.deepEqual([read.problems, read.settings[setting.key]], [[], value], `${block} ${setting.key}`)
+      }
+  for (const [slug, design] of solutions) {
+    const { doc, ...bench } = fromDrawing(design, callers)
+    const { files } = readBench({ doc, bench, catalog, endpoints: [] })
+    assert.deepEqual(files.map((one) => one.id).sort(), doc.nodes.filter((one) => partOf(catalog, one.component)).map((one) => one.id).sort(), slug)
+    const plain = files.filter((one) => one.kind === 'settings')
+    assert.ok(plain.every((one) => !fileOf(partOf(catalog, doc.nodes.find((n) => n.id === one.id).component))))
+    // typed as it stands, the drawing says the same but for defaults written out
+    const typed = readBench({ doc, bench: { ...bench, code: { ...bench.code, ...Object.fromEntries(plain.map((one) => [one.id, one.text])) } }, catalog, endpoints: [] })
+    assert.deepEqual(typed.made.problems, [], slug)
+    for (const { id } of plain) for (const [key, value] of Object.entries(bench.settings[id] ?? {})) assert.deepEqual(typed.settings[id][key], value, `${slug} ${id} ${key}`)
+  }
+})
+
+test('a settings file says what is wrong on its line, and names the second queue', () => {
+  const nodes = [node('n1', 'cache'), node('n2', 'queue'), node('n3', 'queue', 'Failed')]
+  const read = (code) => readBench({ doc: drawn(nodes), bench: { code, settings: {} }, catalog, endpoints: [] })
+  const bad = read({ n1: 'copies: 99\nsize: 3\n' })
+  assert.deepEqual(bad.made.problems.map(({ id, line }) => [id, line]), [['n1', 1], ['n1', 2]])
+  assert.match(bad.made.problems[0].words, /1 to 6/)
+  const good = read({ n1: 'copies: 3\nkeeps_data: yes\n', n2: 'after_tries: 4\nthen: Failed # the second\n' })
+  assert.deepEqual(good.made.problems, [])
+  assert.deepEqual(good.made.drawing.boxes, { Cache: { type: 'cache', copies: 3, keeps_data: true }, Queue: { type: 'sqs', after_tries: 4, then: 'Failed' }, Failed: { type: 'sqs' } })
+  assert.equal(renamed({ n2: 'then: Failed # the second\n' }, new Map([['Failed', 'Lost']])).n2, 'then: Lost # the second\n')
+  assert.equal(read({ n1: 'copies: [\n' }).made.problems.length, 1)
+})
