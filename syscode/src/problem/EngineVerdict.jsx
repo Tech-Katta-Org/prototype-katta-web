@@ -1,0 +1,97 @@
+import { Icon } from '../shell/icons.jsx'
+import { causesOf, figuresOf, headOf } from './engineResult.js'
+
+// Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
+function Cause({ cause, open }) {
+  return (
+    <li className="fail">
+      <details open={open || undefined}>
+        <summary className="row">
+          <span className="st">
+            <Icon name="x" />
+            <span className="sr">Failed</span>
+          </span>
+          <b>{cause.why}</b>
+        </summary>
+        {cause.detail && <p>{cause.detail}</p>}
+        <p className="quiet">
+          Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
+        </p>
+        {cause.story.length > 0 && (
+          <>
+            <h4>What happened</h4>
+            <ol className="story">
+              {cause.story.map(({ at, words }, i) => (
+                <li key={i}>
+                  <time>{at}</time>
+                  <span>{words}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </details>
+    </li>
+  )
+}
+
+// The new judge engine's answer inside the Result panel, in the look of the other verdicts
+export function EngineVerdict({ judging }) {
+  const { result, saved } = judging.outcome
+  const head = headOf(result)
+  const causes = causesOf(result.tests)
+  const passed = result.tests.filter((t) => t.passed)
+  const figures = figuresOf(result)
+  return (
+    <div className="result">
+      {judging.stale && <p className="stale">Your design changed after this result.</p>}
+      <div className={`verdict ${head.tone}`}>
+        <h2>{head.title}</h2>
+        <span className="quiet">{head.line}</span>
+      </div>
+      {head.detail && <p>{head.detail}</p>}
+      {saved === false && <p className="stale">Your browser did not save this submission.</p>}
+      {causes.length > 0 && (
+        <section>
+          <h3>To fix</h3>
+          <ul className="checks">
+            {causes.map((cause, i) => (
+              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {figures.length > 0 && (
+        <section>
+          <h3>Speed and cost</h3>
+          <dl className="figures">
+            {figures.map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {passed.length > 0 && (
+        <section>
+          <h3>Passed</h3>
+          <ul className="checks">
+            {passed.map((t) => (
+              <li key={t.name} className="pass">
+                <div className="row">
+                  <span className="st">
+                    <Icon name="check" />
+                    <span className="sr">Passed</span>
+                  </span>
+                  <b>{t.name.slice(0, 1).toUpperCase() + t.name.slice(1)}</b>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}

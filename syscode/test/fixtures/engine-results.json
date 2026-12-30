@@ -1,0 +1,555 @@
+{
+ "pass": {
+  "detail": null,
+  "ending": "judged",
+  "engine_version": "0.1.0",
+  "filled_in": [],
+  "monthly_cost": 980.14,
+  "speed": {
+   "median_seconds": 0.007,
+   "p95_seconds": 0.013
+  },
+  "start_number": 1,
+  "tests": [
+   {
+    "broke_at": null,
+    "name": "normal",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a bad body is refused",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "overlapping nights",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a refused booking is tried again",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a repeat after cancelling",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "cancel and book again",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a full hotel",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "the free list is at most 5 seconds old",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "same request twice",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "everything at one moment",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "crash after each call",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a machine stops and the guest gives up",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "each used service away for 10 s",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "the database fails over",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "the cache loses its primary",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "an availability zone is lost",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "message twice",
+    "passed": true,
+    "reason": "nothing to test here: your design has no queue or topic",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "old data for cheap reads",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "very slow calls",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "burst at the stated rate",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   }
+  ]
+ },
+ "oneCause": {
+  "detail": null,
+  "ending": "judged",
+  "engine_version": "0.1.0",
+  "filled_in": [],
+  "monthly_cost": 869.38,
+  "speed": {
+   "median_seconds": 0.006,
+   "p95_seconds": 0.022
+  },
+  "start_number": 1,
+  "tests": [
+   {
+    "broke_at": null,
+    "name": "normal",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a bad body is refused",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 12.688426576770668,
+    "name": "overlapping nights",
+    "passed": false,
+    "reason": "the same night of a room was sold twice: two bookings that stand share it.",
+    "story": [
+     "12.25 s: a customer sends POST /bookings with {\"id\": \"t14079-edge0-13\", \"hotel\": \"t14079-edge0\", \"room\": 14, \"from\": \"2031-12-29\", \"to\": \"2031-12-31\"}",
+     "12.25 s: a customer sends POST /bookings with {\"id\": \"t14079-next0-13\", \"hotel\": \"t14079-edge0\", \"room\": 14, \"from\": \"2031-12-30\", \"to\": \"2032-01-01\"}",
+     "12.66 s: PostBooking reads one record from Bookings (3 times)",
+     "12.66 s: Bookings,Rooms refuses the call of PostBooking: another transaction holds the same record (15 times)",
+     "12.67 s: PostBooking writes in one all-or-nothing step to Bookings,Rooms (2 times)",
+     "12.68 s: the request for /bookings is answered 201 (2 times)",
+     "12.69 s: a customer notices: the same night of a room was sold twice: two bookings that stand share it"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "a refused booking is tried again",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a repeat after cancelling",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "cancel and book again",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a full hotel",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "the free list is at most 5 seconds old",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "same request twice",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 0.4452052790788358,
+    "name": "everything at one moment",
+    "passed": false,
+    "reason": "the same night of a room was sold twice: two bookings that stand share it.",
+    "story": [
+     "0.00 s: a customer sends POST /bookings with {\"id\": \"t60552-r0-2\", \"hotel\": \"t60552-north\", \"room\": 1, \"from\": \"2031-03-01\", \"to\": \"2031-03-04\"}",
+     "0.00 s: a customer sends POST /bookings with {\"id\": \"t60552-r0-9\", \"hotel\": \"t60552-north\", \"room\": 1, \"from\": \"2031-03-01\", \"to\": \"2031-03-04\"}",
+     "0.41 s: PostBooking reads one record from Bookings (3 times)",
+     "0.42 s: Bookings,Rooms refuses the call of PostBooking: another transaction holds the same record (18 times)",
+     "0.42 s: PostBooking writes in one all-or-nothing step to Bookings,Rooms (2 times)",
+     "0.43 s: the request for /bookings is answered 201 (2 times)",
+     "0.45 s: a customer notices: the same night of a room was sold twice: two bookings that stand share it"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "crash after each call",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a machine stops and the guest gives up",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "each used service away for 10 s",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "the database fails over",
+    "passed": true,
+    "reason": "nothing to test here: your design has no database",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "the cache loses its primary",
+    "passed": true,
+    "reason": "nothing to test here: your design has no cache",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "an availability zone is lost",
+    "passed": true,
+    "reason": "nothing to test here: your design has no server, database or cache of its own",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "message twice",
+    "passed": true,
+    "reason": "nothing to test here: your design has no queue or topic",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "old data for cheap reads",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "very slow calls",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "burst at the stated rate",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   }
+  ]
+ },
+ "manyTests": {
+  "detail": null,
+  "ending": "judged",
+  "engine_version": "0.1.0",
+  "filled_in": [],
+  "monthly_cost": 979.9,
+  "speed": {
+   "median_seconds": 0.007,
+   "p95_seconds": 0.013
+  },
+  "start_number": 1,
+  "tests": [
+   {
+    "broke_at": 6.298823149999998,
+    "name": "normal",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free.",
+    "story": [
+     "1.27 s: a customer sends POST /bookings with {\"id\": \"t41102-d\", \"hotel\": \"t41102-north\", \"room\": 1, \"from\": \"2031-03-02\", \"to\": \"2031-03-16\"}",
+     "1.28 s: the request for /bookings is answered 201",
+     "6.30 s: GET /hotels/t41102-north/free?from=2031-03-01&to=2031-03-04 is answered 200 with {\"free\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "6.30 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "a bad body is refused",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 19.173755939999854,
+    "name": "overlapping nights",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free.",
+    "story": [
+     "6.45 s: a customer sends POST /bookings with {\"id\": \"t14079-beside\", \"hotel\": \"t14079-north\", \"room\": 4, \"from\": \"2031-03-11\", \"to\": \"2031-03-15\"}",
+     "6.46 s: the request for /bookings is answered 201",
+     "19.17 s: GET /hotels/t14079-north/free?from=2031-03-11&to=2031-03-15 is answered 200 with {\"free\": [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "19.17 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "a refused booking is tried again",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 11.762449369999993,
+    "name": "a repeat after cancelling",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free.",
+    "story": [
+     "6.69 s: a customer sends POST /bookings with {\"id\": \"t61759-next\", \"hotel\": \"t61759-north\", \"room\": 2, \"from\": \"2031-03-01\", \"to\": \"2031-03-04\"}",
+     "6.70 s: the request for /bookings is answered 201",
+     "6.73 s: a customer sends GET /bookings/t61759-next",
+     "6.74 s: the request for /bookings/t61759-next is answered 200",
+     "11.76 s: GET /hotels/t61759-north/free?from=2031-03-01&to=2031-03-04 is answered 200 with {\"free\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "11.76 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": 12.006346319999992,
+    "name": "cancel and book again",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free.",
+    "story": [
+     "6.98 s: a customer sends POST /bookings with {\"id\": \"t48860-was1\", \"hotel\": \"t48860-south\", \"room\": 2, \"from\": \"2031-03-01\", \"to\": \"2031-03-04\"}",
+     "6.99 s: the request for /bookings is answered 201",
+     "12.01 s: GET /hotels/t48860-south/free?from=2031-03-01&to=2031-03-04 is answered 200 with {\"free\": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "12.01 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "a full hotel",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 5.9328039499999985,
+    "name": "the free list is at most 5 seconds old",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free.",
+    "story": [
+     "0.50 s: a customer sends POST /bookings with {\"id\": \"t60979-in0\", \"hotel\": \"t60979-north\", \"room\": 1, \"from\": \"2031-03-01\", \"to\": \"2031-03-04\"}",
+     "0.92 s: the request for /bookings is answered 201",
+     "5.93 s: GET /hotels/t60979-north/free?from=2031-03-01&to=2031-03-04 is answered 200 with {\"free\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "5.93 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "same request twice",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "everything at one moment",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "crash after each call",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "a machine stops and the guest gives up",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "each used service away for 10 s",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 127.03830781000002,
+    "name": "the database fails over",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free. In this test the database's primary was lost and it failed over.",
+    "story": [
+     "90.50 s: GetFree fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.01 s: PostBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.11 s: PostBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.21 s: DeleteBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.31 s: GetBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.51 s: GetFree fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "122.00 s: a customer sends POST /bookings with {\"id\": \"t9809-after\", \"hotel\": \"t9809-north\", \"room\": 20, \"from\": \"2031-03-01\", \"to\": \"2031-03-03\"}",
+     "122.01 s: the request for /bookings is answered 201",
+     "122.02 s: a customer sends GET /bookings/t9809-after",
+     "122.02 s: the request for /bookings/t9809-after is answered 200",
+     "127.04 s: GET /hotels/t9809-north/free?from=2031-03-01&to=2031-03-03 is answered 200 with {\"free\": [1, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "127.04 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "the cache loses its primary",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 127.03830786000002,
+    "name": "an availability zone is lost",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free. In this test one availability zone was lost.",
+    "story": [
+     "90.51 s: GetFree fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.01 s: PostBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.11 s: PostBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.21 s: DeleteBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.31 s: GetBooking fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "91.51 s: GetFree fails with an error: OperationalError: connection failed: connection to server at \"database.judge0000000.us-east-1.rds.amazonaws.com\", port 5",
+     "122.00 s: a customer sends POST /bookings with {\"id\": \"t48338-after\", \"hotel\": \"t48338-north\", \"room\": 20, \"from\": \"2031-03-01\", \"to\": \"2031-03-03\"}",
+     "122.01 s: the request for /bookings is answered 201",
+     "122.02 s: a customer sends GET /bookings/t48338-after",
+     "122.02 s: the request for /bookings/t48338-after is answered 200",
+     "127.04 s: GET /hotels/t48338-north/free?from=2031-03-01&to=2031-03-03 is answered 200 with {\"free\": [1, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "127.04 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": null,
+    "name": "message twice",
+    "passed": true,
+    "reason": "nothing to test here: your design has no queue or topic",
+    "story": []
+   },
+   {
+    "broke_at": null,
+    "name": "old data for cheap reads",
+    "passed": true,
+    "reason": "held",
+    "story": []
+   },
+   {
+    "broke_at": 16.267202010000023,
+    "name": "very slow calls",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a room booked before that is listed as free. In this test some calls were very slow.",
+    "story": [
+     "7.20 s: a customer sends GET /hotels/t85676-race0/free?from=2031-03-21&to=2031-03-22",
+     "7.21 s: a customer sends POST /bookings with {\"id\": \"t85676-race0\", \"hotel\": \"t85676-race0\", \"room\": 1, \"from\": \"2031-03-21\", \"to\": \"2031-03-22\"}",
+     "7.21 s: the request for /hotels/t85676-race0/free?from=2031-03-21&to=2031-03-22 is answered 200",
+     "7.22 s: the request for /bookings is answered 201",
+     "16.26 s: a customer sends GET /hotels/t85676-race0/free?from=2031-03-21&to=2031-03-22",
+     "16.27 s: the request for /hotels/t85676-race0/free?from=2031-03-21&to=2031-03-22 is answered 200",
+     "16.27 s: GET /hotels/t85676-race0/free?from=2031-03-21&to=2031-03-22 is answered 200 with {\"free\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "16.27 s: a customer notices: the free list is more than 5 seconds old or wrong: a room booked before that is listed as free"
+    ]
+   },
+   {
+    "broke_at": 15.253761960000265,
+    "name": "burst at the stated rate",
+    "passed": false,
+    "reason": "the free list is more than 5 seconds old or wrong: a free room is not in it.",
+    "story": [
+     "6.21 s: a customer sends GET /bookings/t28465-e25",
+     "6.62 s: the request for /bookings/t28465-e25 is answered 200",
+     "6.79 s: a customer sends GET /bookings/t28465-e25",
+     "6.79 s: the request for /bookings/t28465-e25 is answered 200",
+     "7.09 s: a customer sends GET /bookings/t28465-e25",
+     "7.09 s: the request for /bookings/t28465-e25 is answered 200",
+     "7.11 s: a customer sends DELETE /bookings/t28465-e25",
+     "7.12 s: the request for /bookings/t28465-e25 is answered 204",
+     "7.39 s: a customer sends GET /bookings/t28465-e25",
+     "7.39 s: the request for /bookings/t28465-e25 is answered 404",
+     "15.25 s: GET /hotels/t28465-h00/free?from=2031-03-01&to=2031-03-03 is answered 200 with {\"free\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}",
+     "15.25 s: a customer notices: the free list is more than 5 seconds old or wrong: a free room is not in it"
+    ]
+   }
+  ]
+ }
+}
