@@ -3,7 +3,7 @@ import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
 import './alias.mjs'
 import { watchOtherTabs } from '../src/account/tabs.js'
-import { apiAddress } from '../src/backend/address.js'
+import { apiAddress, apiOf } from '../src/backend/address.js'
 import { createAuth, wasSignedIn } from '../src/backend/auth.js'
 import { createHttp } from '../src/backend/http.js'
 import * as seam from '../src/backend/index.js'
@@ -544,4 +544,10 @@ test('a finished save drops only the copy it saved', async () => {
   const again = createRemote({ request: async () => ({ canvas: { doc: second, version: 2 } }), user: { id: 'keeper' } })
   await again.saveCanvas('paste-bin', second, 1)
   assert.equal((await back.getWorkspace('paste-bin')).unsaved, undefined)
+})
+
+// Why: the live build is always given an API address, so the switch in src/flags.js alone must decide whether Google is on the site
+test('the sign-in switch decides whether a build gets the API address', () => {
+  assert.equal(apiOf(false, 'https://api.example.com'), '')
+  assert.equal(apiOf(true, 'https://api.example.com'), 'https://api.example.com')
 })
