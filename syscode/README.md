@@ -27,7 +27,7 @@ In the API's `backend/` set `GOOGLE_CLIENT_ID`, `SESSION_SECRET`, `MONGODB_URI`,
 Then here: `VITE_API_URL=http://localhost:<its port> npm run dev`.
 
 ## What an API deployment must allow
-- Origin `https://prototype.katta.cc` as `FRONTEND_ORIGIN`: one origin only, for CORS with cookies (`app.js`) and every write (`middleware/writeGuards.js`).
+- Origins `https://syscode.katta.cc,https://prototype.katta.cc` as `FRONTEND_ORIGIN`, for CORS with cookies (`app.js`) and every write (`middleware/writeGuards.js`).
 - Cookies: `tk_session` is HttpOnly, SameSite=Lax, Secure in production (`middleware/requireAuth.js`), so the API must be on `katta.cc` too.
-- Google: `https://prototype.katta.cc` as an authorised JavaScript origin of the client in `GOOGLE_CLIENT_ID` (`server.js`; the page reads the id from `GET /v1/auth/config`).
+- Google: both addresses as authorised JavaScript origins of the client in `GOOGLE_CLIENT_ID` (`server.js`; the page reads the id from `GET /v1/auth/config`).
 - Sign-in left on (no `AUTH_DISABLED=renovate`, `config.js`): otherwise every visitor is one shared test user.
