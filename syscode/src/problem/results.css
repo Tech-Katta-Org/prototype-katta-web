@@ -37,6 +37,12 @@
 .checks .st { display: inline-flex; width: 18px; flex: none }
 .checks .pass .st { color: var(--pass) }
 .checks .fail .st { color: var(--fail) }
+.checks .advice .st { color: var(--warn, var(--accent, currentColor)) }
+.pillar { margin: 0 0 12px }
+.pillar h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600 }
+.pillar h4 .quiet { font-weight: 400 }
+.pillar .st { align-self: flex-start; margin-top: 2px }
+.firststeps ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; list-style: decimal }
 .peak { display: grid; gap: 4px }
 .peak li { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto auto; align-items: center; gap: 12px }
 .peak.ends li { grid-template-columns: minmax(0, 1fr) auto auto }
@@ -59,6 +65,7 @@
 .checks .story li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); border-radius: 0; background: none; overflow-wrap: anywhere }
 .story time { color: var(--muted); font-variant-numeric: tabular-nums }
 /* why: the last step is where a customer notices the mistake */
+.checks .story li.plain { grid-template-columns: minmax(0, 1fr) }
 .checks .story li:last-child { color: var(--fail); font-weight: 600 }
 .figures { display: grid; gap: 4px; margin: 0 }
 .figures div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 4px 12px; background: var(--bar); border-radius: var(--r) }

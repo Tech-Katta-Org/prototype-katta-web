@@ -3,7 +3,7 @@ import { setNodeLabel } from '@renovate/canvas/doc.js'
 import { namesOf, toDrawing } from './drawing.js'
 import { fileOf, partOf } from './parts.js'
 import { readSettings, settingsText } from './settingsFile.js'
-import { starterOf } from './starter.js'
+import { isIdle, starterOf } from './starter.js'
 
 // Why a label for every part: its name in the code and its name on the canvas are then the same word
 export function labelled(doc, catalog) {
@@ -20,11 +20,13 @@ export function reachOf(id, drawing, names) {
   return own.map((to) => ({ name: to.to ?? to, type: drawing.boxes[to.to ?? to]?.type })).filter((one) => one.type)
 }
 
-// The same with each table of a SQL database on its own, as code writes it: Db.items.read(key)
+// The same with what its words depend on: a sorted table, a split counter, and each table of a SQL database on its own, as code writes it: Db.items.read(key)
 export const usableOf = (id, drawing, names) =>
   reachOf(id, drawing, names).flatMap((one) => {
-    const tables = Object.keys(drawing.boxes[one.name].tables ?? {})
-    return tables.length ? tables.map((table) => ({ name: `${one.name}.${table}`, type: one.type })) : [one]
+    const { tables, sort, split } = drawing.boxes[one.name]
+    const listed = Object.entries(tables ?? {})
+    if (listed.length) return listed.map(([name, table]) => ({ name: `${one.name}.${name}`, type: one.type, table }))
+    return [{ ...one, ...(sort && { sort }), ...(split && { split }) }]
   })
 
 // { files: [{ id, name, label, title, kind, syntax, text, touched }], made, settings }. Every part the judge runs has a file, those with code first.
@@ -54,7 +56,7 @@ export function readBench({ doc, bench, catalog, endpoints }) {
       text = starterOf({ node, doc, catalog, endpoints, written })
       written.push(text)
     }
-    return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched }
+    return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched, idle: !touched && isIdle({ node, doc, catalog }, text) }
   })
   files.sort((a, b) => (b.kind === 'code') - (a.kind === 'code'))
   const code = Object.fromEntries(files.filter((file) => file.kind !== 'settings').map((file) => [file.id, file.text]))
@@ -70,6 +72,7 @@ export function wanted(files, drawing, names) {
   return files
     .filter((file) => file.kind === 'code')
     .flatMap((file) => {
+      if (file.idle) return [{ id: file.id, line: 0, words: `Nothing starts ${file.name} yet. Draw an arrow to it from a queue, a topic or a clock, or write one of the problem's addresses in its file.` }]
       const reach = new Set(reachOf(file.id, drawing, names).map((one) => one.name))
       const seen = new Set()
       return file.text.split('\n').flatMap((text, at) => {

@@ -17,7 +17,7 @@ const handlerName = (e) => {
 const noted = (text) => {
   const lines = ['']
   for (const word of text.split(' ')) {
-    if (lines.at(-1).length + word.length > 96) lines.push('  ')
+    if (lines.at(-1).length + word.length > 74) lines.push('  ')
     lines[lines.length - 1] += `${lines.at(-1).trim() ? ' ' : ''}${word}`
   }
   return lines.map((line) => `    # ${line}`).join('\n')
@@ -51,13 +51,26 @@ const TIMED = `@on_timer
 def every_few_minutes():
     return
 `
-const TABLES = `# Each table: its columns (text or number), its key of one or two columns, and what must be unique or fast to look up
-items: {columns: {id: text, name: text, count: number}, key: id}
+const TABLES = `# Each table has columns (text or number) and a key of one or two columns.
+# unique: no two rows may have the same. index: fast to search by.
+items:
+  columns: {id: text, name: text, count: number}
+  key: id
+# votes:
+#   columns: {poll: text, person: text, choice: text, ticket: text}
+#   key: [poll, person]
+#   unique: [ticket]
+#   index: [[poll, choice]]
 `
 const RULES = `# Which paths the CDN answers itself, and for how many seconds. The first that fits is taken; all else goes to your code
 # - {path: "/items/*", keep_for: 5}
 []
 `
+
+const SENDERS = ['sqs', 'sns', 'stream', 'event_bus', 's3', 'workflow']
+const feedsOf = ({ node, doc, catalog }) => doc.edges.filter((e) => e.to === node.id).map((e) => partOf(catalog, doc.nodes.find((n) => n.id === e.from)?.component)?.type)
+// a starting text that nothing would run yet: every address has its code elsewhere, and no part sends messages here
+export const isIdle = (given, text) => text === QUEUED && !feedsOf(given).some((type) => SENDERS.includes(type))
 
 // The first text of a part's file. `written` are the texts of the other files, so that no address is offered twice
 export function starterOf({ node, doc, catalog, endpoints, written }) {
@@ -65,9 +78,9 @@ export function starterOf({ node, doc, catalog, endpoints, written }) {
   if (part?.file === 'tables') return TABLES
   if (part?.file === 'rules') return RULES
   if (!runsCode(part)) return ''
-  const feeds = doc.edges.filter((e) => e.to === node.id).map((e) => partOf(catalog, doc.nodes.find((n) => n.id === e.from)?.component)?.type)
+  const feeds = feedsOf({ node, doc, catalog })
   if (feeds.includes('schedule')) return TIMED
-  if (feeds.some((type) => ['sqs', 'sns', 'stream', 'event_bus', 's3', 'workflow'].includes(type))) return QUEUED
+  if (feeds.some((type) => SENDERS.includes(type))) return QUEUED
   const all = written.join('\n')
   const open = endpoints.filter((e) => !all.includes(`@router.${e.method.toLowerCase()}("${e.path}"`))
   return open.length ? `${open.map(handler).join('\n\n\n')}\n` : QUEUED

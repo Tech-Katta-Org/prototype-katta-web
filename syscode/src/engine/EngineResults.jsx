@@ -26,7 +26,7 @@ function Next({ problem }) {
   )
 }
 
-export function EngineResults({ problem, run, stale, problems, names, onProblem, onFix, slug, hidden, full, onFull }) {
+export function EngineResults({ problem, run, stale, problems, names, why, onProblem, onFix, slug, hidden, full, onFull }) {
   const { state, last, failure } = run
   return (
     <Panel
@@ -78,7 +78,17 @@ export function EngineResults({ problem, run, stale, problems, names, onProblem,
         )}
         {!state && last && !last.quick && !stale && problem && allPassed(last.result) && <Next problem={problem} />}
         {!state && last && <EngineVerdict judging={{ outcome: { result: last.result, saved: run.saved, quick: last.quick }, stale, verdicts: slug }} />}
-        {!state && !last && !failure && problems.length === 0 && <p className="quiet">Run tries your design with customers on a copy of the cloud. Submit also breaks things while they come: machines stop, services fail, messages arrive twice.</p>}
+        {!state && !last && !failure && problems.length === 0 && (
+          <div className="quiet firststeps">
+            {why && <p><b>{why}.</b></p>}
+            <ol>
+              <li>Draw: add parts and connect them, from the caller to what it calls.</li>
+              <li>Code: write what your functions and servers do. Every part has a file there.</li>
+              <li>Run tries it with customers on a copy of the cloud. Nothing breaks, so it is quick.</li>
+              <li>Submit also stops machines, lets services fail and sends messages twice, then says how reliable, scalable and secure your design is.</li>
+            </ol>
+          </div>
+        )}
       </div>
     </Panel>
   )

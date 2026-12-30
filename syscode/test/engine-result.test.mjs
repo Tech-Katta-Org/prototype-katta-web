@@ -65,3 +65,24 @@ test('a design that was not judged says so, without numbers', () => {
   assert.ok(draw(ended('stopped', 'the run took longer than 120 seconds')).includes('120 seconds'))
   assert.deepEqual(figuresOf({ speed: null, monthly_cost: 0.2 }), [['This design on AWS at the stated load', 'under $1 a month']])
 })
+
+// Why: a design can pass with one machine, and the reader must still learn what that means
+test('reliability, scalability and security stand beside the tests', async () => {
+  const { isIdle, pillarsOf } = await import('../src/problem/engineResult.js')
+  const mark = (name, about, reason = 'held') => ({ name, about, passed: true, reason, broke_at: null, story: [] })
+  const tests = [mark('normal', 'works'), mark('a machine stops', 'reliability'), mark('message twice', 'reliability', 'nothing to test here: your design has no queue or topic')]
+  const review = [{ about: 'reliability', good: true, text: 'App goes on' }, { about: 'reliability', good: false, text: 'Db is one machine' }, { about: 'security', good: true, text: 'every part' }]
+  assert.deepEqual(pillarsOf({ tests }), [])
+  const [first, second] = pillarsOf({ tests, review })
+  assert.deepEqual([first.key, first.tests, first.findings[0].words, second.key], ['reliability', [1, 1], 'Db is one machine', 'security'])
+  assert.deepEqual(tests.map(isIdle), [false, false, true])
+  const page = draw({ ending: 'judged', tests, review, speed: null, monthly_cost: null })
+  assert.match(page, /How good it is/)
+  assert.match(page, /Not needed, as your design has no such part: message twice/)
+})
+test('a slow answer says where its time went, uncut', () => {
+  const story = ['on average a request took 400 ms in App', `try this first: ${'more copies '.repeat(20)}`]
+  const page = draw({ ending: 'judged', tests: [{ name: 'burst', about: 'scalability', passed: false, reason: 'too slow.', broke_at: 1, story }], speed: null, monthly_cost: null })
+  assert.match(page, /Where the time went/)
+  assert.doesNotMatch(page, /…/)
+})

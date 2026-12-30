@@ -132,7 +132,7 @@ test('the tables of a SQL database are offered by name, and a missing arrow to i
   const code = { n1: '@router.get("/items/{id}")\ndef item(id):\n    return Db.items.read(id)\n', n2: 'items: {columns: {id: text}, key: id}\n' }
   const read = (edges) => readBench({ doc: drawn(nodes, edges), bench: { code, settings: {} }, catalog, endpoints: [] })
   const joined = read([['n1', 'n2']])
-  assert.deepEqual(usableOf('n1', joined.made.drawing, joined.made.names), [{ name: 'Db.items', type: 'sql_database' }])
+  assert.deepEqual(usableOf('n1', joined.made.drawing, joined.made.names), [{ name: 'Db.items', type: 'sql_database', table: joined.made.drawing.boxes.Db.tables.items }])
   assert.deepEqual(wanted(joined.files, joined.made.drawing, joined.made.names), [])
   const apart = read([])
   assert.deepEqual(wanted(apart.files, apart.made.drawing, apart.made.names).map((one) => one.fix), [{ arrow: ['n1', 'n2'] }])
@@ -173,4 +173,45 @@ test('a settings file says what is wrong on its line, and names the second queue
   assert.deepEqual(good.made.drawing.boxes, { Cache: { type: 'cache', copies: 3, keeps_data: true }, Queue: { type: 'sqs', after_tries: 4, then: 'Failed' }, Failed: { type: 'sqs' } })
   assert.equal(renamed({ n2: 'then: Failed # the second\n' }, new Map([['Failed', 'Lost']])).n2, 'then: Lost # the second\n')
   assert.equal(read({ n1: 'copies: [\n' }).made.problems.length, 1)
+})
+
+// Why: an agent playing a new reader lost runs to sizes the cloud does not sell, and to words that did not fit the table
+test('a server gets only memory that goes with its processor, and it follows a new one', async () => {
+  const { followers, optionsOf, PARTS } = await import('../src/engine/parts.js')
+  const { settings } = PARTS.server
+  const memory = settings.find((one) => one.key === 'memory')
+  assert.deepEqual(optionsOf(memory, { cpu: 4096 }).map(([value]) => value), [8192])
+  assert.deepEqual(followers(PARTS.server, { cpu: 2048 }), [['memory', 4096]])
+  assert.deepEqual(followers(PARTS.server, { cpu: 256, memory: 8192 }), [['memory', 2048]])
+  assert.deepEqual(followers(PARTS.server, { cpu: 1024, memory: 4096 }), [])
+  assert.deepEqual(followers(undefined, {}), [])
+})
+test('the words beside the code fit the table they are for', async () => {
+  const { wordsOf } = await import('../src/engine/words.js')
+  const texts = (type, shape) => wordsOf(type, shape).map(([, text]) => text)
+  assert.ok(texts('dynamodb', { sort: 'number' }).includes('read(key, sort)'))
+  assert.deepEqual(wordsOf('dynamodb', { split: 10 }).map(([word]) => word), ['add', 'read_total'])
+  const votes = texts('sql_database', { table: { columns: { poll: 'text', person: 'text', choice: 'text' }, key: ['poll', 'person'] } })
+  assert.ok(votes.includes('read(poll, person)') && votes.some((text) => text.startsWith('read_many({"poll": poll}')))
+})
+test('Tidy up puts every part after the last one that calls it, and leaves zones alone', async () => {
+  const { tidied } = await import('../src/canvas/tidy.js')
+  const node = (id, component = 'server') => ({ id, component, pos: [0, 0, 0] })
+  const nodes = [node('db'), node('app'), node('who', 'client'), node('queue')]
+  const edges = [['who', 'app'], ['app', 'db'], ['app', 'queue'], ['queue', 'app'], ['who', 'db']].map(([from, to]) => ({ from, to }))
+  const at = Object.fromEntries(tidied({ v: 1, nodes, groups: [], edges }).doc.nodes.map((n) => [n.id, n.pos]))
+  assert.ok(at.who[0] < at.app[0] && at.app[0] < at.db[0] && at.db[0] === at.queue[0] && at.db[2] !== at.queue[2])
+  const zoned = { v: 1, nodes, groups: [{ id: 'g1' }], edges }
+  assert.equal(tidied(zoned).doc, zoned)
+})
+// Why: the judge spoke of "Work", a name nobody had written, as soon as a second function was added
+test('a second function says in plain words that nothing starts it yet', () => {
+  const endpoints = [{ key: 'GET /x', method: 'GET', path: '/x', title: 'Look', request: [], errors: [], response: { status: 200, rows: [] } }]
+  const nodes = [['n1', 'function', 'Api'], ['n2', 'function', 'Other'], ['n3', 'queue', 'Jobs']].map(([id, component, label], i) => ({ id, component, label, pos: [i * 10, 0, 0] }))
+  const found = (edges) => {
+    const { files, made } = readBench({ doc: { v: 1, nodes, groups: [], edges }, bench: { code: {}, settings: {} }, catalog, endpoints })
+    return wanted(files, made.drawing, made.names).map(({ id, words }) => [id, words.split('.')[0]])
+  }
+  assert.deepEqual(found([]), [['n2', 'Nothing starts Other yet']])
+  assert.deepEqual(found([{ from: 'n3', to: 'n2' }]), [])
 })

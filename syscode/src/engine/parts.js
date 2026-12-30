@@ -5,6 +5,9 @@ const whole = (key, label, min, max, value, hint) => ({ key, label, kind: 'whole
 const choice = (key, label, options, value, hint) => ({ key, label, kind: 'choice', options, value, hint })
 const YES = [['', 'No'], [true, 'Yes']]
 
+// the least and most memory AWS gives a server with so much processor
+const MEMORY = { 256: [512, 2048], 512: [1024, 4096], 1024: [2048, 8192], 2048: [4096, 16384], 4096: [8192, 30720] }
+
 const FUNCTION = [
   whole('timeout', 'Longest run, seconds', 1, 900, 10, 'A web request gets at most 29'),
   choice('memory', 'Memory, MB', [128, 256, 512, 1024].map((n) => [n, n]), 256),
@@ -19,9 +22,11 @@ export const PARTS = {
     type: 'server', name: 'App',
     settings: [
       whole('tasks', 'Copies', 1, 40, 2),
-      choice('cpu', 'Processor', [[256, '1/4'], [512, '1/2'], [1024, '1'], [2048, '2'], [4096, '4']], 512),
-      choice('memory', 'Memory, MB', [512, 1024, 2048, 3072, 4096, 8192].map((n) => [n, n]), 1024),
+      choice('cpu', 'Processor', [[256, '1/4'], [512, '1/2'], [1024, '1'], [2048, '2'], [4096, '4']], 512, 'For each copy. AWS offers other sizes of memory for each'),
+      { ...choice('memory', 'Memory, MB', [512, 1024, 2048, 3072, 4096, 8192].map((n) => [n, n]), 1024), fits: (value, { cpu = 512 }) => value >= MEMORY[cpu][0] && value <= MEMORY[cpu][1] },
+      whole('processes', 'Processes in a copy', 1, 8, 2, 'Each uses one processor at a time'),
       whole('threads', 'Requests at once in a process', 1, 64, 16),
+      whole('connections', 'Database connections of a process', 1, 64, 5, 'A request waits when all are taken'),
     ],
   },
   'key-value-store': {
@@ -36,9 +41,9 @@ export const PARTS = {
   'sql-database': {
     type: 'sql_database', name: 'Db', file: 'tables',
     settings: [
-      choice('engine', 'Kind', [['postgres', 'PostgreSQL'], ['aurora', 'Aurora'], ['dsql', 'Aurora DSQL']], 'postgres'),
-      choice('multi_az', 'Standby in a second zone', YES, ''),
-      whole('replicas', 'Read copies', 0, 5, 0),
+      choice('engine', 'Kind', [['postgres', 'PostgreSQL'], ['aurora', 'Aurora'], ['dsql', 'Aurora DSQL']], 'postgres', 'PostgreSQL: one machine, the cheapest. Aurora: its copies share the data, so one takes over in seconds. DSQL: no machines, paid by use; two writes of one row at once: one fails'),
+      choice('multi_az', 'Standby in a second zone', YES, '', 'Takes over when the first is lost. Twice the price'),
+      whole('replicas', 'Read copies', 0, 5, 0, 'Only reads without newest=True go there'),
     ],
   },
   'search-engine': { type: 'search', name: 'Search', settings: [choice('nodes', 'Nodes', [[1, '1'], [3, '3, in three zones']], 1)] },
@@ -72,6 +77,15 @@ export const BY_SERVICE = {
 
 // Drawn for the reader's own picture; requests pass them and the judge has nothing to run there
 const PASSED = new Set(['client', 'dns', 'waf', 'api-gateway', 'external-service', 'identity', 'secrets', 'monitoring'])
+
+// The values a setting may take beside the others, so that nobody can pick a pair the judge refuses
+export const optionsOf = (setting, given) => (setting.fits ? setting.options.filter(([value]) => setting.fits(value, given)) : setting.options)
+// What else must change when one setting does: [[key, value]], such as the memory of a server with a new processor
+export const followers = (part, given) =>
+  (part?.settings ?? []).filter((one) => one.fits && !one.fits(given[one.key] ?? one.value, given)).map((one) => {
+    const values = optionsOf(one, given).map(([value]) => value)
+    return [one.key, values.findLast((value) => value <= (given[one.key] ?? one.value)) ?? values[0]]
+  })
 
 export const isPassed = (catalog, component) => PASSED.has(catalog.blockOf(component))
 // null for a part that the engine can not run

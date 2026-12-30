@@ -1,5 +1,5 @@
 import { Icon } from '../shell/icons.jsx'
-import { causesOf, figuresOf, headOf } from './engineResult.js'
+import { causesOf, figuresOf, headOf, isIdle, pillarsOf } from './engineResult.js'
 
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
 function Cause({ cause, open }) {
@@ -19,11 +19,11 @@ function Cause({ cause, open }) {
         </p>
         {cause.story.length > 0 && (
           <>
-            <h4>What happened</h4>
+            <h4>{cause.story[0].at ? 'What happened' : 'Where the time went'}</h4>
             <ol className="story">
               {cause.story.map(({ at, words }, i) => (
-                <li key={i}>
-                  <time>{at}</time>
+                <li key={i} className={at ? undefined : 'plain'}>
+                  {at && <time>{at}</time>}
                   <span>{words}</span>
                 </li>
               ))}
@@ -35,12 +35,38 @@ function Cause({ cause, open }) {
   )
 }
 
+// Why beside the tests and in no score: a design may pass with one machine, and the reader should still know what that means
+function Pillar({ title, about, tests: [passed, all], findings }) {
+  return (
+    <section className="pillar">
+      <h4>
+        {title} <span className="quiet">{all ? `${passed} of ${all} tests passed: ${about}` : about}</span>
+      </h4>
+      <ul className="checks">
+        {findings.map((one) => (
+          <li key={one.words} className={one.good ? 'pass' : 'advice'}>
+            <div className="row">
+              <span className="st">
+                <Icon name={one.good ? 'check' : 'warn'} />
+                <span className="sr">{one.good ? 'Good' : 'To improve'}</span>
+              </span>
+              <span>{one.words}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 // The new judge engine's answer inside the Result panel, in the look of the other verdicts
 export function EngineVerdict({ judging }) {
   const { result, saved, quick } = judging.outcome
   const head = headOf(result, quick)
   const causes = causesOf(result.tests)
-  const passed = result.tests.filter((t) => t.passed)
+  const passed = result.tests.filter((t) => t.passed && !isIdle(t))
+  const idle = result.tests.filter(isIdle)
+  const pillars = pillarsOf(result)
   const figures = figuresOf(result)
   return (
     <div className="result">
@@ -59,6 +85,14 @@ export function EngineVerdict({ judging }) {
               <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} />
             ))}
           </ul>
+        </section>
+      )}
+      {pillars.length > 0 && (
+        <section>
+          <h3>How good it is</h3>
+          {pillars.map((one) => (
+            <Pillar key={one.key} title={one.title} about={one.about} tests={one.tests} findings={one.findings} />
+          ))}
         </section>
       )}
       {figures.length > 0 && (
@@ -90,6 +124,7 @@ export function EngineVerdict({ judging }) {
               </li>
             ))}
           </ul>
+          {idle.length > 0 && <p className="quiet">Not needed, as your design has no such part: {idle.map((t) => t.name).join(', ')}.</p>}
         </section>
       )}
     </div>

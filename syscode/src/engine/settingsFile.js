@@ -13,7 +13,7 @@ const namesFor = (setting, id, others) => (setting.kind === 'part' ? others.filt
 
 // `others` are the drawing's parts: [{ id, name, block }]
 export function settingsText({ id, part, name, title, given = {}, others = [] }) {
-  const words = wordsOf(part.type)
+  const words = wordsOf(part.type, given)
   const lines = [`# ${name}: ${title}`]
   if (words.length) lines.push('# In your code:', ...words.map(([, text]) => `#   ${name}.${text}`))
   if (!part.settings.length) lines.push('', '# There is nothing to set here.')

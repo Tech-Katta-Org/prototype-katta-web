@@ -104,6 +104,8 @@
 /* why: the line about a copied solution carries a button, so unlike the plain hint it takes the pointer */
 .hint.acts { display: flex; align-items: center; gap: 8px; padding-block: 0; pointer-events: auto }
 .hint[hidden] { display: none }
+/* why: the card of the chosen part covers the right side, and with it half of a line in the middle */
+@media (min-width: 641px) { .draw:has(.settings) .hint { left: 8px; transform: none; max-width: calc(100% - 260px); text-align: left } }
 
 .flat.linking, .flat.linking .node { cursor: crosshair }
 .flat .box.on rect { stroke: var(--s-sel); stroke-width: 0.16 }

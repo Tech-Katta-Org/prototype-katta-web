@@ -14,7 +14,7 @@ const NONE = []
 
 // The words for the parts this file can reach, written with their names, so that a line can be copied as it stands
 function Usable({ name, reach }) {
-  const known = reach.filter((one) => wordsOf(one.type).length)
+  const known = reach.filter((one) => wordsOf(one.type, one).length)
   return (
     <details className="canuse">
       <summary>What you can write here</summary>
@@ -23,7 +23,7 @@ function Usable({ name, reach }) {
         <section key={one.name}>
           <h4>{one.name}</h4>
           <dl className="words">
-            {wordsOf(one.type).map(([word, text, about]) => (
+            {wordsOf(one.type, one).map(([word, text, about]) => (
               <div key={word}>
                 <dt>
                   <code>
