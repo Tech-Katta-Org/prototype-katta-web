@@ -191,6 +191,12 @@ test('a server gets only memory that goes with its processor, and it follows a n
   assert.deepEqual(followers(PARTS.server, { cpu: 256, memory: 8192 }), [['memory', 2048]])
   assert.deepEqual(followers(PARTS.server, { cpu: 1024, memory: 4096 }), [])
   assert.deepEqual(followers(undefined, {}), [])
+  // a database: only the sizes its kind has, and never a silent jump to the biggest one
+  const size = PARTS['sql-database'].settings.find((one) => one.key === 'size')
+  const sizes = (engine) => optionsOf(size, { engine }).map(([value]) => value)
+  assert.ok(sizes(undefined).includes('db.t4g.small') && !sizes('aurora').includes('db.t4g.small') && sizes('aurora').includes('db.t4g.large'))
+  assert.deepEqual(sizes('dsql'), [''])
+  assert.deepEqual(followers(PARTS['sql-database'], { engine: 'aurora', size: 'db.t4g.small' }), [['size', '']])
 })
 test('the words beside the code fit the table they are for', async () => {
   const { wordsOf } = await import('../src/engine/words.js')
@@ -238,4 +244,27 @@ test('a second function says in plain words that nothing starts it yet', () => {
   }
   assert.deepEqual(found([]), [['n2', 'Nothing starts Other yet']])
   assert.deepEqual(found([{ from: 'n3', to: 'n2' }]), [])
+})
+
+// Before: a reader who drew a function and needed a server had to delete it, and lost all its code
+test('a function turned into a server keeps its code, its name and its arrows', async () => {
+  const { turnInto } = await import('../src/canvas/actions.js')
+  let doc = { v: 2, nodes: [{ id: 'a', component: 'function', label: 'Payouts', pos: [0, 0, 0] }, { id: 'b', component: 'sql-database', pos: [3, 0, 0] }], edges: [{ from: 'a', to: 'b' }] }
+  const editor = { commit: (change) => { doc = change(doc).doc }, seal() {} }
+  const code = 'def helper():\n    return 1\n'
+  const bench = { code: { a: code }, settings: {} }
+  turnInto(editor, 'a', 'server')
+  const { drawing } = toDrawing({ doc, bench, catalog })
+  assert.equal(drawing.boxes.Payouts.type, 'server')
+  assert.equal(drawing.code.Payouts, code)
+  assert.deepEqual(drawing.arrows.Payouts, ['Db'])
+})
+
+// Before: "DSQL has no machines of yours; remove multi_az", a word that stands nowhere on the page
+test('what a database without machines has no use for is not sent', () => {
+  const doc = { v: 2, nodes: [{ id: 'b', component: 'sql-database', pos: [3, 0, 0] }], edges: [] }
+  const made = (engine) => toDrawing({ doc, bench: { code: {}, settings: { b: { engine, multi_az: true, replicas: 1, size: 'db.t4g.large' } } }, catalog }).drawing.boxes.Db
+  assert.deepEqual([made('aurora').multi_az, made('aurora').replicas, made('aurora').size], [true, 1, 'db.t4g.large'])
+  const { type, engine, multi_az, replicas, size } = made('dsql')
+  assert.deepEqual({ type, engine, multi_az, replicas, size }, { type: 'sql_database', engine: 'dsql', multi_az: undefined, replicas: undefined, size: undefined })
 })

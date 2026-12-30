@@ -1,6 +1,6 @@
 // Why this file: the canvas and the code screen become the one drawing the judge engine takes. Pure, so it is tested in Node
 import { parse } from 'yaml'
-import { isPassed, partOf, runsCode } from './parts.js'
+import { counts, isPassed, partOf, runsCode } from './parts.js'
 
 export const NAME = /^[A-Za-z][A-Za-z0-9_]{0,29}$/
 // What the small Python of the judge already means, so a part must not be called so
@@ -46,6 +46,7 @@ function targetsOf(doc, catalog, id, seen = new Set()) {
 const settingsOf = (part, given, names) =>
   Object.fromEntries(
     part.settings
+      .filter((setting) => counts(setting, given))
       .map(({ key, kind }) => [key, kind === 'part' ? names.get(given?.[key]) : given?.[key]])
       .filter(([, value]) => value !== undefined && value !== null && value !== ''),
   )

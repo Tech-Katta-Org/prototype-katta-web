@@ -111,6 +111,7 @@ taken = Db.sql("""
     RETURNING id
     """, pool=pool)
 `}</Code>
+      <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one fails. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
       <h3>8. Faster reads</h3>
       <p>What rarely changes can be kept: in the memory of each copy of your code, or in a cache that all copies share.</p>
       <Code>{`

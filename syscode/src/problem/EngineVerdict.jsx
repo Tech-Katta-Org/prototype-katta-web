@@ -1,5 +1,21 @@
+import { useState } from 'react'
 import { Icon } from '../shell/icons.jsx'
 import { causesOf, figuresOf, headOf, isIdle, pillarsOf } from './engineResult.js'
+
+// Why cut and not hidden: a step may hold a whole answer, but an error's last words are often the ones that help
+function Step({ words, all }) {
+  const [whole, setWhole] = useState(false)
+  return (
+    <span>
+      {whole ? all : words}{' '}
+      {all && (
+        <button type="button" className="link" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+          {whole ? 'Show less' : 'Show all'}
+        </button>
+      )}
+    </span>
+  )
+}
 
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
 function Cause({ cause, open }) {
@@ -21,10 +37,10 @@ function Cause({ cause, open }) {
           <>
             <h4>{cause.story[0].at ? 'What happened' : 'Where the time went'}</h4>
             <ol className="story">
-              {cause.story.map(({ at, words }, i) => (
+              {cause.story.map(({ at, words, all }, i) => (
                 <li key={i} className={at ? undefined : 'plain'}>
                   {at && <time>{at}</time>}
-                  <span>{words}</span>
+                  <Step words={words} all={all} />
                 </li>
               ))}
             </ol>

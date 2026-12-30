@@ -90,3 +90,11 @@ test('a slow answer says where its time went, uncut', () => {
   assert.match(page, /Where the time went/)
   assert.doesNotMatch(page, /…/)
 })
+
+// Before: "port 5432 failed: Connectio…", and no way to read on
+test('a long step can be read to its end', () => {
+  const long = `App fails with an error: ${'connection refused by the server '.repeat(12)}at last`
+  const [cause] = causesOf([{ name: 'a', passed: false, reason: 'It failed.', story: [`3.00 s: ${long}`, '4.00 s: short'] }])
+  assert.ok(cause.story[0].words.length < 170 && cause.story[0].all.endsWith('at last'))
+  assert.equal(cause.story[1].all, undefined)
+})

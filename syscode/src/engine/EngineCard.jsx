@@ -1,11 +1,11 @@
 // Why this file: the settings card of a part on the new judge's page: its name in code, what the judge lets a reader set, and the way to its code
 import { useState } from 'react'
-import { duplicate, setService } from '../canvas/actions.js'
+import { duplicate, setService, turnInto } from '../canvas/actions.js'
 import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { nameFrom } from './drawing.js'
-import { fileOf, isPassed, optionsOf, partOf } from './parts.js'
+import { counts, fileOf, isPassed, optionsOf, partOf, runsCode } from './parts.js'
 
 // Why written on leaving or Enter: every file follows the name, and a half-typed one would run through all of them
 function NameField({ name, onChange }) {
@@ -72,6 +72,23 @@ function PartField({ setting, value, options, onChange }) {
     </label>
   )
 }
+// Why here: a reader who finds that a function was the wrong choice keeps its code, its name and its arrows
+const RUNS_AS = [['function', 'Serverless function'], ['server', 'App server']]
+function RunsAs({ part, onChange }) {
+  return (
+    <label className="row">
+      <span>Runs as</span>
+      <select value={part.type === 'server' ? 'server' : 'function'} onChange={(e) => onChange(e.target.value)}>
+        {RUNS_AS.map(([block, words]) => (
+          <option key={block} value={block}>
+            {words}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 const FIELDS = { whole: WholeField, choice: ChoiceField, part: PartField }
 
 export function EngineCard({ editor, doc, node, engine }) {
@@ -99,7 +116,20 @@ export function EngineCard({ editor, doc, node, engine }) {
           {file === 'code' ? 'Write its code' : file === 'tables' ? 'Write its tables' : 'Write its rules'}
         </button>
       )}
-      {own?.settings.map((setting) => {
+      {runsCode(own) && (
+        <>
+          <RunsAs
+            part={own}
+            onChange={(component) => {
+              turnInto(editor, node.id, component)
+              // the two offer different sizes; the other settings keep their names
+              engine.set(node.id, 'memory', null)
+            }}
+          />
+          <p className="muted small">Its code stays when you change this. A function gets a copy for each request; a server takes many at once.</p>
+        </>
+      )}
+      {own?.settings.filter((setting) => counts(setting, given)).map((setting) => {
         const Field = FIELDS[setting.kind]
         const options = setting.kind === 'part' ? others.filter((other) => catalog.blockOf(other.component) === setting.block).map((other) => [other.id, engine.names.get(other.id)]) : null
         return (
