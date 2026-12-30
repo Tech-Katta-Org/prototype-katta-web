@@ -32,6 +32,8 @@ const prices = async (cloud) => (await import(`../src/data/prices/${cloud}.js`))
 const handle = makeHandler({ judge, texts, prices })
 
 // Why: the page asks no API, so the built tables must be the ones GET /v1/hld/prices serves
+const { CLOUDS } = await import('../src/flags.js')
+
 test('each built price table is the one the API serves', async () => {
   const served = await loadHldPrices()
   for (const cloud of Object.keys(words.CLOUD_NAMES)) assert.deepEqual(await prices(cloud), JSON.parse(served.clouds[cloud].json), cloud)
@@ -138,12 +140,12 @@ test('the pricer keeps the newest question only and can try again after a failur
   await assert.rejects(createPricer({ spawn: () => { throw new Error('no worker') }, timers }).ask({}))
 })
 
-// Why: each state has its own plain words, the switch stays in all of them, and the word "estimate" goes with every number
+// Why: each state has its own plain words, the switch between clouds is there only when there is more than one, and the word "estimate" goes with every number
 test('the line says each state', () => {
-  const draw = (cost) => renderToStaticMarkup(createElement(CostView, { cost, cloud: 'azure', onCloud() {}, doc: { nodes: [] }, words: {} }))
+  const draw = (cost) => renderToStaticMarkup(createElement(CostView, { cost, cloud: 'aws', onCloud() {}, doc: { nodes: [] }, words: {} }))
   for (const kind of ['loading', 'empty', 'unread', 'error']) {
     const html = draw({ kind })
-    assert.match(html, /<select aria-label="Prices of"/)
+    assert.equal(html.includes('<select aria-label="Prices of"'), CLOUDS.length > 1)
     assert.doesNotMatch(html, /\$/)
   }
   const html = draw({ kind: 'priced', text: '≈ $12.00 / month', parts: [] })

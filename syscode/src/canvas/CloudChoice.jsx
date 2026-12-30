@@ -1,4 +1,4 @@
-// Why this file: whose parts the side bar lists, as one small choice of four
+// Why this file: whose parts the side bar lists, as one small choice
 import { CHOICES } from './groups.js'
 
 // Why radio buttons by hand: arrow keys move and pick, and Tab stops once, as a reader expects of one choice

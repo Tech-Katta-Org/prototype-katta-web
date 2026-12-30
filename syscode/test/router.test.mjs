@@ -20,8 +20,8 @@ test('parseRoute calls everything else not found', () => {
 })
 
 // Why: every card links to one of these addresses
-test('parseRoute knows the four learn pages', () => {
-  for (const slug of ['system-design', 'aws', 'azure', 'gcp']) {
+test('parseRoute knows the learn pages', () => {
+  for (const slug of ['system-design', 'aws']) {
     assert.deepEqual(parseRoute(`/p/syscode/learn/${slug}`), { page: 'learn', slug })
     assert.deepEqual(parseRoute(`/p/syscode/learn/${slug}/`), { page: 'learn', slug })
   }
@@ -29,7 +29,7 @@ test('parseRoute knows the four learn pages', () => {
 
 // Why: only listed tracks have a page, and a built-in object name must not count as one
 test('parseRoute calls other learn addresses not found', () => {
-  for (const path of ['/p/syscode/learn', '/p/syscode/learn/', '/p/syscode/learn/oracle', '/p/syscode/learn/AWS', '/p/syscode/learn/constructor', '/p/syscode/learn/aws/x', '/p/syscode/learn//aws']) {
+  for (const path of ['/p/syscode/learn', '/p/syscode/learn/', '/p/syscode/learn/oracle', '/p/syscode/learn/azure', '/p/syscode/learn/gcp', '/p/syscode/learn/AWS', '/p/syscode/learn/constructor', '/p/syscode/learn/aws/x', '/p/syscode/learn//aws']) {
     assert.deepEqual(parseRoute(path), { page: 'notFound' }, path)
   }
 })

@@ -1,5 +1,6 @@
 // Why this file: panel sizes are a device setting like the look, remembered and kept in reach
 import { read, readText, write, writeText } from './backend/store.js'
+import { CLOUDS } from './flags.js'
 
 const KEY = 'layout'
 // statement narrow, drawing wide: x is the statement's width, y the canvas's height, in percent (31-SYSCODE-PLAN.md section 4)
@@ -29,10 +30,10 @@ export const readDim = () => readText('dim', (v) => v === '2d' || v === '3d', '3
 export const saveDim = (dim) => writeText('dim', dim)
 
 // Why per device: a reader who designs with one cloud does so on every problem; anything unknown means the plain parts
-export const readCloud = () => readText('cloud', (v) => ['plain', 'aws', 'azure', 'gcp'].includes(v), 'plain')
+export const readCloud = () => readText('cloud', (v) => v === 'plain' || CLOUDS.includes(v), 'plain')
 export const saveCloud = (cloud) => writeText('cloud', cloud)
 
 // Why its own key and not the side bar's: looking up another cloud's price must not change which parts the side bar lists.
 // AWS by default, because the judge's base cost reads that table
-export const readPriceCloud = () => readText('price-cloud', (v) => ['aws', 'azure', 'gcp'].includes(v), 'aws')
+export const readPriceCloud = () => readText('price-cloud', (v) => CLOUDS.includes(v), 'aws')
 export const savePriceCloud = (cloud) => writeText('price-cloud', cloud)
