@@ -1,0 +1,21 @@
+# Your design: the boxes you use, the arrows between them, and what each function does, step by step.
+# It runs as it is, but every request gets an error. Press Submit to see how a result looks, then write your steps.
+boxes:
+  Players:     {type: dynamodb}
+  AddScore:    {type: lambda, starts: "POST /scores"}
+  PlayerTotal: {type: lambda, starts: "GET /players/{player}"}
+  TopTen:      {type: lambda, starts: "GET /top"}
+
+# An arrow lets a function use a box.
+arrows:
+  AddScore: [Players]
+  PlayerTotal: [Players]
+  TopTen: [Players]
+
+steps:
+  AddScore:
+    - answer: 500
+  PlayerTotal:
+    - answer: 500
+  TopTen:
+    - answer: 500

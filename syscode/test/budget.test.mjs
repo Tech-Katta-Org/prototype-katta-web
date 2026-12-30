@@ -55,7 +55,10 @@ test('the build has the hosted layout and a small first view', async (t) => {
   assert.ok(!shipped.includes('"catches":'))
 
   // Why: without VITE_API_URL nothing may know an API or Google
-  for (const address of ['accounts.google.com', 'syscode-api', '/v1/auth', '/v1/me', 'renovate-api', '/v1/contests']) assert.ok(!shipped.includes(address), address)
+  for (const address of ['accounts.google.com', '/v1/auth', '/v1/me', 'renovate-api', '/v1/contests']) assert.ok(!shipped.includes(address), address)
+  // the Build pages ask the judge without an account; no other file may know the API
+  const knows = listed.filter((file) => file.endsWith('.js') && readFileSync(join(out, file), 'utf8').includes('syscode-api'))
+  assert.deepEqual(knows.map((file) => file.replace(/-[^-]*$/, '')), ['assets/BuildProblem'])
   // Why the address and the chunks too: without the flag there is no tab ('/contest' is its link) and no contest code to open
   assert.ok(!shipped.includes('/contest'))
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(out, '.vite', 'manifest.json'), 'utf8'))).filter((key) => key.startsWith('src/contest/')), [])

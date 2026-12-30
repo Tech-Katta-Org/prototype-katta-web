@@ -32,3 +32,9 @@ Then set `SIGN_IN` to `true` in `src/flags.js`, and here: `VITE_API_URL=http://l
 - Cookies: `tk_session` is HttpOnly, SameSite=Lax, Secure in production (`middleware/requireAuth.js`), so the API must be on `katta.cc` too.
 - Google: both addresses as authorised JavaScript origins of the client in `GOOGLE_CLIENT_ID` (`server.js`; the page reads the id from `GET /v1/auth/config`).
 - Sign-in left on (no `AUTH_DISABLED=renovate`, `config.js`): otherwise every visitor is one shared test user.
+
+## Build pages (`src/build/`)
+Designs that the judge engine (`judge-engine` repo) really runs, through the API's `/v1/engine`; no sign-in, no cookies.
+- `content/`: the engine's `problems/<name>/statement.md` and `docs/drawing-guide.md`, copied by hand, and a starting design each.
+- When the engine's `version` of a problem goes up, copy its statement again and raise `version` in `problems.js`.
+- Off: `BUILD` in `src/flags.js`. Another judge for tests: `VITE_ENGINE_URL=http://localhost:<port>`.

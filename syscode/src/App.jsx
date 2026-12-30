@@ -18,6 +18,9 @@ import { Skeleton } from './Waiting.jsx'
 
 // Why lazy: most visits never open it, so it stays out of the first view
 const Profile = lazy(() => import('./pages/Profile.jsx').then((m) => ({ default: m.Profile })))
+const BuildList = lazy(() => import('./build/BuildList.jsx').then((m) => ({ default: m.BuildList })))
+// Why lazy: the editor and the YAML reader are for this page only
+const BuildProblem = lazy(() => import('./build/BuildProblem.jsx').then((m) => ({ default: m.BuildProblem })))
 // Why lazy: the canvas brings the catalog of 188 parts, which the list, the plan and the lessons never use
 const Problem = lazy(() => import('./pages/Problem.jsx').then((m) => ({ default: m.Problem })))
 
@@ -32,6 +35,8 @@ const ContestProblem = contests ? lazy(() => import('./contest/ContestProblem.js
 const PAGES = {
   problems: [Problems, 'Problems'],
   problem: [Problem],
+  build: [BuildList, 'Build'],
+  buildProblem: [BuildProblem],
   plan: [Plan, 'Study plan'],
   learn: [Learn],
   profile: [Profile, 'Profile'],
@@ -78,7 +83,7 @@ export function App() {
   }, [moves])
 
   // the problem page is a workspace with its own bar and fills the window
-  const bare = page === 'problem' || page === 'contestProblem'
+  const bare = page === 'problem' || page === 'contestProblem' || page === 'buildProblem'
 
   return (
     <>

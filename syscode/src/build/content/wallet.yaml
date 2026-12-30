@@ -1,0 +1,25 @@
+# Your design: the boxes you use, the arrows between them, and what each function does, step by step.
+# It runs as it is, but every request gets an error. Press Submit to see how a result looks, then write your steps.
+boxes:
+  Wallets:    {type: dynamodb}
+  OpenWallet: {type: lambda, starts: "POST /wallets"}
+  Pay:        {type: lambda, starts: "POST /payments"}
+  Balance:    {type: lambda, starts: "GET /wallets/{wallet}"}
+  History:    {type: lambda, starts: "GET /wallets/{wallet}/payments"}
+
+# An arrow lets a function use a box.
+arrows:
+  OpenWallet: [Wallets]
+  Pay: [Wallets]
+  Balance: [Wallets]
+  History: [Wallets]
+
+steps:
+  OpenWallet:
+    - answer: 500
+  Pay:
+    - answer: 500
+  Balance:
+    - answer: 500
+  History:
+    - answer: 500

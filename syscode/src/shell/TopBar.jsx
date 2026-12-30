@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { account } from '../account.js'
 import { CONTESTS } from '../contest/flag.js'
+import { BUILD } from '../flags.js'
 import { TRACKS } from '../learn/tracks.js'
 import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
@@ -13,6 +14,7 @@ import { UserMenu } from './UserMenu.jsx'
 // the places of the site; a problem belongs to Problems
 const PLACES = [
   ['/', 'Problems', ['problems', 'problem']],
+  ...(BUILD ? [['/build', 'Build', ['build', 'buildProblem']]] : []),
   ['/plan', 'Study plan', ['plan']],
   ...(CONTESTS ? [['/contest', 'Contest', ['contests', 'contest', 'contestRanking']]] : []),
 ]
@@ -66,7 +68,7 @@ export function TopBar({ page, slug }) {
     <>
       <SkipLink page={page} />
       {/* `many`: the extra tab needs the logo's room on a narrow phone (style.css) */}
-      <header className={CONTESTS ? 'top many' : 'top'}>
+      <header className={CONTESTS || BUILD ? 'top many' : 'top'}>
         <div className="inner">
           <Link className="brand" to="/">
             <Mark />
