@@ -1,5 +1,6 @@
 // Why this file: one box finds any of the 188 parts by its own name, its other names, its maker or the plain part it fills
 import { normalise, queryWords, titleRank } from '@renovate/canvas/search.js'
+import { CLOUDS } from '../flags.js'
 import { catalog } from './catalog.js'
 import { shortName } from './names.js'
 
@@ -12,7 +13,7 @@ function indexOf(details) {
   if (!built.has(details))
     built.set(
       details,
-      catalog.components.map((part) => {
+      catalog.components.filter((part) => !part.provider || CLOUDS.includes(part.provider)).map((part) => {
         // before the details arrive a service is known by its title alone
         const known = !part.provider || details
         const aliases = part.provider ? (details?.[part.id]?.aliases ?? []) : part.aliases

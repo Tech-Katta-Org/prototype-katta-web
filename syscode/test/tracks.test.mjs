@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs'
 import { TRACKS, trackOf } from '../src/learn/tracks.js'
 
 // Why: the addresses are public, so a slug must not change or repeat by accident
-test('there are four tracks, each with its own address and title', () => {
-  assert.deepEqual(TRACKS.map((t) => t.slug), ['system-design', 'aws', 'azure', 'gcp'])
-  assert.equal(new Set(TRACKS.map((t) => t.title)).size, 4)
+test('system design and AWS have a track, each with its own address and title', () => {
+  assert.deepEqual(TRACKS.map((t) => t.slug), ['system-design', 'aws'])
+  assert.equal(new Set(TRACKS.map((t) => t.title)).size, 2)
   for (const track of TRACKS) assert.equal(trackOf(track.slug), track)
+  for (const slug of ['azure', 'gcp']) assert.equal(trackOf(slug), undefined)
 })
 
 // Why: the page shows the sentence and the picture is drawn from the parts, so neither may be missing

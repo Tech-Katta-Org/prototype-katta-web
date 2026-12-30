@@ -1,4 +1,5 @@
 // Why this file: 188 parts need headings, and they are grouped by what a part does in a design, not by the file they came from
+import { CLOUDS } from '../flags.js'
 import { catalog } from './catalog.js'
 
 // the headings, in the order a request meets them
@@ -49,7 +50,7 @@ export const CHOICES = [
   ['aws', 'AWS'],
   ['azure', 'Azure'],
   ['gcp', 'Google Cloud'],
-]
+].filter(([id]) => id === 'plain' || CLOUDS.includes(id))
 
 // the parts most designs are made of, shown first among the plain ones
 const COMMON = ['client', 'cdn', 'load-balancer', 'server', 'cache', 'sql-database', 'key-value-store', 'queue', 'event-stream', 'worker']

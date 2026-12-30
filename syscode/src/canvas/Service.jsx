@@ -2,7 +2,7 @@
 import { catalog } from './catalog.js'
 import { CHOICES } from './groups.js'
 
-const CLOUDS = CHOICES.slice(1)
+const OFFERED = CHOICES.slice(1)
 // whose documentation a link leads to
 const DOCS = { aws: 'AWS docs', azure: 'Azure docs', gcp: 'Google Cloud docs' }
 
@@ -19,7 +19,9 @@ export function ServiceChoice({ part, block, onChange }) {
       <span>Service</span>
       <select aria-label="Cloud service for this part" value={part.id} onChange={(e) => onChange(e.target.value)}>
         <option value={block}>Plain {catalog.byId.get(block).title}</option>
-        {CLOUDS.map(([cloud, name]) => {
+        {/* a drawing saved when more clouds were offered keeps its part until the reader picks another */}
+        {part.provider && !OFFERED.some(([cloud]) => cloud === part.provider) && <option value={part.id}>{part.title}</option>}
+        {OFFERED.map(([cloud, name]) => {
           const own = services.filter((s) => s.provider === cloud)
           return (
             own.length > 0 && (
@@ -62,7 +64,7 @@ export function ServiceFacts({ part, about, plain }) {
         </details>
       )}
       {/* why said: the judge's numbers are the lowest of the three clouds, so a swap never changes a result */}
-      <p className="muted small">Judged as a plain {plain}, with the same numbers on every cloud.</p>
+      <p className="muted small">Judged as a plain {plain}, with the same numbers.</p>
     </>
   )
 }

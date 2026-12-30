@@ -143,21 +143,23 @@ test('search finds by name, other names, maker and block', () => {
   const ids = (query, choice = 'plain', known = details) => search(query, choice, known).map((p) => p.id)
   assert.equal(search('  ', 'aws', details), null)
   assert.equal(ids('s3')[0], 'aws.s3')
-  assert.ok(ids('blob').includes('azure.blob-storage'))
+  assert.ok(ids('object storage').includes('aws.s3'))
   assert.ok(ids('aws cache').includes('aws.elasticache'))
   assert.ok(ids('aws cache').every((id) => id.startsWith('aws.')))
-  for (const maker of ['gcp', 'google cloud']) assert.ok(services.filter((s) => s.provider === 'gcp').every((s) => ids(maker).includes(s.id)), maker)
-  assert.ok(ids('microsoft').includes('azure.blob-storage'))
+  for (const maker of ['aws', 'amazon']) assert.ok(services.filter((s) => s.provider === 'aws').every((s) => ids(maker).includes(s.id)), maker)
+  // only the clouds of flags.js are offered: in the side bar, by name and by maker
+  assert.deepEqual(CHOICES.map(([id]) => id), ['plain', 'aws'])
+  for (const query of ['blob', 'bigtable', 'azure', 'microsoft', 'google cloud', 'dns', 'storage', 'a']) assert.ok(ids(query).every((id) => !/^(azure|gcp)\./.test(id)), query)
   assert.deepEqual(ids('cáche'), ids('cache'))
   assert.deepEqual(ids('zzzz'), [])
   // the title itself first, then the chosen cloud before the plain parts and the others
   assert.equal(ids('cache')[0], 'cache')
-  const chosen = ids('dns', 'azure')
-  assert.ok(chosen.indexOf('azure.dns') < chosen.indexOf('gcp.cloud-dns'), chosen.join())
+  const word = (choice) => ids('elastic', choice).findIndex((id) => id.startsWith('aws.'))
+  assert.equal(word('aws'), 0)
   // before the other names arrive, titles alone are searched
   assert.deepEqual(ids('hosted zone', 'plain', null), [])
   assert.ok(ids('hosted zone').includes('aws.route-53'))
-  assert.ok(ids('blob', 'plain', null).includes('azure.blob-storage'))
+  assert.ok(ids('dynamodb', 'plain', null).includes('aws.dynamodb'))
 })
 
 test('short names drop the maker only where the rest is clear and unique', () => {

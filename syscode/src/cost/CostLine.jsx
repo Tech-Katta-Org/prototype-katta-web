@@ -2,6 +2,7 @@
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
 import { catalog } from '../canvas/catalog.js'
 import { describer } from '../canvas/describe.js'
+import { CLOUDS } from '../flags.js'
 import { readPriceCloud, savePriceCloud } from '../layout.js'
 import { useCost } from './useCost.js'
 import { CLOUD_NAMES } from './words.js'
@@ -136,13 +137,15 @@ export function CostView({ cost, cloud, onCloud, doc, words, hidden }) {
         <span className="quiet">{SAID[cost.kind]}</span>
       )}
       {/* drawn in every state: a table that failed must not hold the reader on that cloud */}
-      <select aria-label="Prices of" value={cloud} onChange={(event) => onCloud(event.target.value)}>
-        {Object.entries(CLOUD_NAMES).map(([id, name]) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
-      </select>
+      {CLOUDS.length > 1 && (
+        <select aria-label="Prices of" value={cloud} onChange={(event) => onCloud(event.target.value)}>
+          {CLOUDS.map((id) => (
+            <option key={id} value={id}>
+              {CLOUD_NAMES[id]}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
   )
 }

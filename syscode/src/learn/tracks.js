@@ -1,10 +1,12 @@
 // Why one list: the row, the router, the page and dev/learn-art.mjs must agree on the tracks. Plain JS, so node can read it.
 
+import { CLOUDS } from '../flags.js'
+
 // Why a short form: a drawing here is only parts and arrows, in the shape the 3D scene takes. `category` picks the shared model of a kind without its own.
 const part = (id, component, x, z, category) => ({ id, component, category, pos: [x, 0, z] })
 const drawing = (nodes, edges = []) => ({ nodes, groups: [], edges: edges.map(([from, to]) => ({ from, to })) })
 
-export const TRACKS = [
+const ALL = [
   // open: false keeps a track "Coming soon"; its lessons then show only with ?draft=1. Opening a track is this one flag
   // about: what is planned, with no date or promise. drawing: parts in the card's colour (red, orange, blue, green), and only system design has arrows, so no two look alike
   {
@@ -40,6 +42,9 @@ export const TRACKS = [
     drawing: drawing([part('a', 'key-value-store', -1.6, 0.6), part('b', 'sql-database', 1.4, -0.6)]),
   },
 ]
+
+// a track about a cloud that is not offered (flags.js) has no card and no page
+export const TRACKS = ALL.filter(({ slug }) => slug === 'system-design' || CLOUDS.includes(slug))
 
 // Why find: a plain object lookup would also answer to names like "constructor" typed into the address
 export const trackOf = (slug) => TRACKS.find((track) => track.slug === slug)
