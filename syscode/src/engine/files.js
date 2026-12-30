@@ -3,7 +3,7 @@ import { setNodeLabel } from '@renovate/canvas/doc.js'
 import { namesOf, toDrawing } from './drawing.js'
 import { fileOf, partOf } from './parts.js'
 import { readSettings, settingsText } from './settingsFile.js'
-import { starterOf } from './starter.js'
+import { isIdle, starterOf } from './starter.js'
 
 // Why a label for every part: its name in the code and its name on the canvas are then the same word
 export function labelled(doc, catalog) {
@@ -56,7 +56,7 @@ export function readBench({ doc, bench, catalog, endpoints }) {
       text = starterOf({ node, doc, catalog, endpoints, written })
       written.push(text)
     }
-    return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched }
+    return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched, idle: !touched && isIdle({ node, doc, catalog }, text) }
   })
   files.sort((a, b) => (b.kind === 'code') - (a.kind === 'code'))
   const code = Object.fromEntries(files.filter((file) => file.kind !== 'settings').map((file) => [file.id, file.text]))
@@ -72,6 +72,7 @@ export function wanted(files, drawing, names) {
   return files
     .filter((file) => file.kind === 'code')
     .flatMap((file) => {
+      if (file.idle) return [{ id: file.id, line: 0, words: `Nothing starts ${file.name} yet. Draw an arrow to it from a queue, a topic or a clock, or write one of the problem's addresses in its file.` }]
       const reach = new Set(reachOf(file.id, drawing, names).map((one) => one.name))
       const seen = new Set()
       return file.text.split('\n').flatMap((text, at) => {

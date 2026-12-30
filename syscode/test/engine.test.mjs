@@ -204,3 +204,14 @@ test('Tidy up puts every part after the last one that calls it, and leaves zones
   const zoned = { v: 1, nodes, groups: [{ id: 'g1' }], edges }
   assert.equal(tidied(zoned).doc, zoned)
 })
+// Why: the judge spoke of "Work", a name nobody had written, as soon as a second function was added
+test('a second function says in plain words that nothing starts it yet', () => {
+  const endpoints = [{ key: 'GET /x', method: 'GET', path: '/x', title: 'Look', request: [], errors: [], response: { status: 200, rows: [] } }]
+  const nodes = [['n1', 'function', 'Api'], ['n2', 'function', 'Other'], ['n3', 'queue', 'Jobs']].map(([id, component, label], i) => ({ id, component, label, pos: [i * 10, 0, 0] }))
+  const found = (edges) => {
+    const { files, made } = readBench({ doc: { v: 1, nodes, groups: [], edges }, bench: { code: {}, settings: {} }, catalog, endpoints })
+    return wanted(files, made.drawing, made.names).map(({ id, words }) => [id, words.split('.')[0]])
+  }
+  assert.deepEqual(found([]), [['n2', 'Nothing starts Other yet']])
+  assert.deepEqual(found([{ from: 'n3', to: 'n2' }]), [])
+})
