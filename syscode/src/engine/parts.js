@@ -83,7 +83,7 @@ export const PARTS = {
   workflow: { type: 'workflow', name: 'Flow', settings: [whole('tries', 'Tries of a step', 1, 10, 1)] },
   'data-pipeline': { type: 'delivery', name: 'Delivery', settings: [whole('every_seconds', 'Writes a file every, seconds', 1, 900, 60)] },
   'load-balancer': { type: 'load_balancer', name: 'Balancer', settings: [choice('algorithm', 'Chooses', [['round_robin', 'the next server'], ['least_outstanding_requests', 'the least busy server']], 'round_robin')] },
-  cdn: { type: 'cdn', name: 'Cdn', file: 'rules', settings: [whole('keep_errors_for', 'Keeps an error, seconds', 0, 600, 10)] },
+  cdn: { type: 'cdn', name: 'Cdn', file: 'rules', settings: [whole('keep_errors_for', 'Keeps an error, seconds', 0, 600, 10, 'Also a "not found" (404), and on paths that keep nothing else. With 0 the next request asks your code again')] },
 }
 // Why by service: two parts of one kind that the engine tells apart
 export const BY_SERVICE = {
