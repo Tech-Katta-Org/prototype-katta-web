@@ -1,27 +1,24 @@
-// build-renovate: the hosted build (https://prototype.katta.cc/p/renovate/ calling https://renovate-api.katta.cc).
-// A script instead of a long shell line so it behaves the same on every machine and in CI.
-import { cpSync, rmSync } from 'node:fs'
+// build-renovate: what https://prototype.katta.cc/p/renovate/ shows. The owner had renovate taken down (2026-12-30), so the
+// Worker holds one "closed" page, and its API is off too. The full build is in this file's git history.
+// Why the site's own build and not a deleted Worker: a later push here would put the old site back.
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { build } from 'vite'
-import { bundleJudge } from './judge-bundle.mjs'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
+const dist = fileURLToPath(new URL('../dist', import.meta.url))
 
-// The two settings that make this the hosted build. Set before Vite reads its config, and overridable only for a local
-// check against the harness (VITE_API_BASE=http://localhost:4000 npm run build:renovate), never for the real deploy.
-process.env.VITE_BASE = '/p/renovate/'
-process.env.VITE_API_BASE = process.env.VITE_API_BASE ?? 'https://renovate-api.katta.cc'
-// The dev sign-in must not exist in a hosted build, even if a local .env switches it on.
-process.env.VITE_DEV_SIGNIN = ''
-
-// Run's judge core, component data and Pyodide, from the API commit in .api-ref (fails the build when the API checkout is missing, FRONTEND.md 2)
-await bundleJudge()
-
-// start clean so a file removed from the app cannot linger in what gets uploaded
-rmSync(`${root}/dist`, { recursive: true, force: true })
-await build({ root, build: { outDir: 'dist/p/renovate', emptyOutDir: true } })
-
-// The Worker serves dist/ and answers unknown paths under the route with dist/index.html (single-page-application fallback),
-// so the page that boots the router must exist at the root of dist/ too. Its asset URLs are absolute (/p/renovate/assets/...).
-cpSync(`${root}/dist/p/renovate/index.html`, `${root}/dist/index.html`)
-console.log('Built dist/p/renovate/ and copied index.html to dist/index.html')
+// start clean, so no file of the old site is uploaded
+rmSync(dist, { recursive: true, force: true })
+mkdirSync(dist)
+// Why 404.html: with it the Worker answers every address with status 404, so search engines drop the old pages
+writeFileSync(`${dist}/404.html`, `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>This site is closed</title>
+<style>body{font:18px/1.5 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 1rem}</style>
+<h1>This site is closed</h1>
+<p>The problems are now on <a href="/p/syscode/">syscode</a>.</p>
+</html>
+`)
+console.log('Built the closed page')
