@@ -8,6 +8,7 @@ System design practice. Version 1 runs wholly in the browser. It can use `protot
 
 ## The variable
 `VITE_API_URL`: the API's origin, `https://…` or `http://localhost:…`, no path (`src/backend/address.js` stops the build otherwise).
+`SIGN_IN` in `src/flags.js` must be `true` too (off since 2026-12-30, owner); while it is `false` the address is ignored.
 Empty (default): no sign-in, no requests, no account code in the build (`src/main.jsx`).
 
 `VITE_CONTESTS=1` with `VITE_API_URL` adds the contest pages (`src/contest/`, the API's `/v1/contests`). Without both, the build has no tab, address or code for them.
@@ -24,10 +25,10 @@ Pages use only `src/backend/index.js`. It starts as `local.js` (browser storage)
 ## Against a local API
 In the API's `backend/` set `GOOGLE_CLIENT_ID`, `SESSION_SECRET`, `MONGODB_URI`, `FRONTEND_ORIGIN=http://localhost:5173`
 (its `server.js` refuses to start without them), leave `NODE_ENV` unset so the cookie works over http, and `npm start`.
-Then here: `VITE_API_URL=http://localhost:<its port> npm run dev`.
+Then set `SIGN_IN` to `true` in `src/flags.js`, and here: `VITE_API_URL=http://localhost:<its port> npm run dev`.
 
 ## What an API deployment must allow
-- Origin `https://prototype.katta.cc` as `FRONTEND_ORIGIN`: one origin only, for CORS with cookies (`app.js`) and every write (`middleware/writeGuards.js`).
+- Origins `https://syscode.katta.cc,https://prototype.katta.cc` as `FRONTEND_ORIGIN`, for CORS with cookies (`app.js`) and every write (`middleware/writeGuards.js`).
 - Cookies: `tk_session` is HttpOnly, SameSite=Lax, Secure in production (`middleware/requireAuth.js`), so the API must be on `katta.cc` too.
-- Google: `https://prototype.katta.cc` as an authorised JavaScript origin of the client in `GOOGLE_CLIENT_ID` (`server.js`; the page reads the id from `GET /v1/auth/config`).
+- Google: both addresses as authorised JavaScript origins of the client in `GOOGLE_CLIENT_ID` (`server.js`; the page reads the id from `GET /v1/auth/config`).
 - Sign-in left on (no `AUTH_DISABLED=renovate`, `config.js`): otherwise every visitor is one shared test user.

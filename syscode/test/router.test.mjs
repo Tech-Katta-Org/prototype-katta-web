@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { href, isPlainClick, parseRoute } from '../src/router.js'
+import { BASE, pageBase } from '../src/base.js'
 
 // Why: deep links are answered by the host with the app, so this function alone decides what they show
 test('parseRoute knows the four pages under the base', () => {
@@ -54,4 +55,14 @@ test('only a plain left click is taken over', () => {
   for (const change of [{ button: 1 }, { defaultPrevented: true }, { metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }]) {
     assert.equal(isPlainClick({ ...click, ...change }), false)
   }
+})
+
+// Why: the site's own domain has short addresses, and the old address must keep every shared link
+test('the own domain has pages at its root, every other host under the old path', () => {
+  assert.equal(pageBase('syscode.katta.cc'), '/')
+  for (const host of ['prototype.katta.cc', 'localhost', undefined]) assert.equal(pageBase(host), BASE)
+  assert.deepEqual(parseRoute('/', false, '/'), { page: 'problems' })
+  assert.deepEqual(parseRoute('/plan', false, '/'), { page: 'plan' })
+  assert.deepEqual(parseRoute('/problems/url-shortener/', false, '/'), { page: 'problem', slug: 'url-shortener' })
+  assert.deepEqual(parseRoute('/nope', false, '/'), { page: 'notFound' })
 })

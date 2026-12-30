@@ -1,6 +1,6 @@
 // Why a small router of our own: a handful of addresses do not justify a library
 import { useEffect, useState } from 'react'
-import { BASE } from './base.js'
+import { HOME } from './base.js'
 import { CONTESTS } from './contest/flag.js'
 import { isArticle } from './learn/articleIndex.js'
 import { trackOf } from './learn/tracks.js'
@@ -14,10 +14,11 @@ const MOVED = 'syscode:moved'
 
 // Why pure: it decides what a deep link shows, so it is tested without a browser
 // Why `contests` is handed in: without the build's flag these addresses are not pages, and both cases are tested here
-export function parseRoute(pathname, contests = false) {
+// Why `home` is handed in: the site's own domain has short addresses, and both kinds are tested here
+export function parseRoute(pathname, contests = false, home = HOME) {
   // the address without the last slash is the start page too
-  if (pathname !== BASE.slice(0, -1) && !pathname.startsWith(BASE)) return { page: 'notFound' }
-  const [first, second, ...rest] = pathname.slice(BASE.length).replace(/\/$/, '').split('/')
+  if (pathname !== home.slice(0, -1) && !pathname.startsWith(home)) return { page: 'notFound' }
+  const [first, second, ...rest] = pathname.slice(home.length).replace(/\/$/, '').split('/')
   // articles are one step deeper, and only those of their own track's list
   if (first === 'learn' && rest.length === 1 && isArticle(second, rest[0])) return { page: 'learn', slug: second, lesson: rest[0] }
   // Why before the workspace: "ranking" could also be a problem's slug
@@ -39,7 +40,7 @@ export function parseRoute(pathname, contests = false) {
 }
 
 // Why: pages write addresses as '/plan' and never repeat the base
-export const href = (path) => BASE + path.slice(1)
+export const href = (path) => HOME + path.slice(1)
 
 // Why: a new tab, a new window or a download must stay the browser's job
 export const isPlainClick = (event) => !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey

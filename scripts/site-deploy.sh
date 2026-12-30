@@ -75,7 +75,7 @@ install() {
 build_site() {
   export API_DIR=$api
   if [ "$site" = syscode ]; then
-    # API address turns on sign-in and accounts, CONTESTS shows the Contest tab (owner, 2026-12-26)
+    # API address turns on sign-in and accounts (only while SIGN_IN in syscode/src/flags.js is true), CONTESTS shows the Contest tab (owner, 2026-12-26)
     VITE_API_URL=https://syscode-api.katta.cc VITE_CONTESTS=1 npm run build
   else
     # this script sets renovate's own path prefix and API address
