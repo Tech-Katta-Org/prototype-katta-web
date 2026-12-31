@@ -84,5 +84,5 @@ export function requestsOf({ requests, orders }) {
   const pair = pairs.find((block) => block.requests.some((one) => one.wrong)) ?? pairs.at(-1)
   const right = ordersOf(orders, pair?.requests ?? list)
   if (pair) pair.orders = right
-  return { blocks, wrong: list.filter((one) => one.wrong).map((one) => one.number), full: numberOf(kept[0].number) ? list[0].number > 1 : list.length === MOST, orders: pair ? [] : right }
+  return { blocks, wrong: list.filter((one) => one.wrong).map((one) => one.number), full: numberOf(kept[0].number) ? list[0].number > 1 : list.length === MOST, hidden: numberOf(kept[0].number) ? list[0].number - 1 : 0, orders: pair ? [] : right }
 }

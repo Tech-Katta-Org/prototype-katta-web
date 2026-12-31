@@ -75,7 +75,9 @@ function Orders({ orders }) {
   )
 }
 
-export function Requests({ asked: { blocks, wrong, full, orders, test } }) {
+export function Requests({ asked: { blocks, wrong, full, hidden, orders, test, reason } }) {
+  // Why: with no request marked and no right order to compare, only the reason says what to look for in the list
+  const unmarked = !wrong.length && !orders.length && !blocks.some((block) => block.orders?.length)
   return (
     <section className="requests">
       <h4>Requests of the test “{test}”, in order</h4>
@@ -84,7 +86,13 @@ export function Requests({ asked: { blocks, wrong, full, orders, test } }) {
           {wrong.length === 1 ? `Request ${wrong[0]} is the wrong one.` : `Requests ${wrong.join(', ')} are wrong.`}
         </p>
       )}
-      {full && <p className="quiet">Only the last requests of a long test are kept.</p>}
+      {unmarked && reason && (
+        <p>
+          <b>Why it failed:</b> {reason}
+        </p>
+      )}
+      {/* Why a number when there is one: a list that begins at request 42 must not read as broken */}
+      {full && <p className="quiet">{hidden > 1 ? `The first ${hidden} requests are not shown.` : hidden === 1 ? 'The first request is not shown.' : 'Only the last requests of a long test are kept.'}</p>}
       <ol className="list">
         {blocks.map((block, i) =>
           block.requests.length === 1 ? (

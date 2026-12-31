@@ -198,3 +198,25 @@ test('two equal requests at one moment are told apart by number', () => {
   const [order] = pair.orders
   assert.deepEqual([order.first, order.then, ...order.answers.map((a) => a.name)], [name(9), name(8), name(9), name(8)])
 })
+
+// Why: a long test's list begins in the middle, and the reader must know that nothing is broken
+test('a cut list says how many requests are not shown', () => {
+  const page = (first) => draw(judged(failed({ requests: [take({ number: first }), take({ number: first + 1, wrong: true })] })))
+  assert.match(page(42), /The first 41 requests are not shown\./)
+  assert.ok(page(42).indexOf('not shown') < page(42).indexOf('<b>Request 42</b>'))
+  assert.match(page(2), /The first request is not shown\./)
+  assert.doesNotMatch(page(1), /not shown|Only the last/)
+  // without numbers only a full list tells that it was cut
+  assert.match(draw(judged(failed({ requests: Array.from({ length: 60 }, () => take()) }))), /Only the last requests/)
+})
+
+// Why: with no request marked and no right order the reader must still see, beside the list, what to look for
+test('a list with nothing marked has the whole reason beside it', () => {
+  const requests = [take({ together: 1 }), take({ together: 1 })]
+  const reason = 'these t14079-rows must be equal: true, false.'
+  const page = draw(judged(failed({ reason, requests })))
+  assert.match(page, /<b>Why it failed:<\/b> These rows must be equal: true, false\./)
+  assert.match(page, /These 2 requests were sent at the same moment/)
+  assert.ok(page.indexOf('Why it failed') < page.indexOf('class="together"'))
+  for (const marked of [{ requests: [take({ wrong: true })] }, { requests, orders: [{ first: 'a', then: 'b', answers: [] }] }]) assert.doesNotMatch(draw(judged(failed(marked))), /Why it failed/)
+})
