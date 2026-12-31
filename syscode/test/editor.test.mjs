@@ -349,3 +349,19 @@ test('while Connect is on, only the part the arrow starts from is selected', () 
   editor.startConnect('n2')
   assert.equal(picked(), 'n2')
 })
+
+// Why: three people in a row pressed Connect before each arrow, which switched it off, and wondered where every second arrow was
+test('Connect pressed before each arrow draws each of them, and pressed twice it ends', () => {
+  const doc = { v: 1, nodes: ['load-balancer', 'server', 'sql-database'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i * 4, 0, 0], props: {} })), edges: [], groups: [] }
+  const editor = createEditor({ workspace: { doc, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  for (const [from, to] of [['n1', 'n2'], ['n2', 'n3']]) {
+    editor.toggleConnect()
+    editor.connectPress(from)
+    editor.connectPress(to)
+  }
+  assert.deepEqual(editor.getState().doc.edges.map((e) => `${e.from} ${e.to}`), ['n1 n2', 'n2 n3'])
+  editor.toggleConnect()
+  assert.ok(editor.getState().connecting)
+  editor.toggleConnect()
+  assert.equal(editor.getState().connecting, null)
+})

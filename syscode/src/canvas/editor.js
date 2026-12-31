@@ -153,13 +153,15 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   }
 
   // Why in the store: 2D, 3D and the keyboard share one half-made arrow
-  // `keep` (the Connect button and the C key): the mode stays for the next line until Escape or Connect again, so a design is wired in one go
+  // `keep` (the Connect button and the C key): the mode stays for the next line until Escape or Connect with no line drawn since its last press, so a design is wired in one go
   // Why the selection is the start or nothing: a part left highlighted from before reads as the start of the next arrow
   const startConnect = (from = null, keep = false) => {
     merging = null
     emit({ connecting: { from, ...(keep && { keep }) }, selected: from ? partRef(from) : null, note: '' })
   }
   const stopConnect = () => state.connecting && emit({ connecting: null })
+  // The Connect button: on, off again when nothing was drawn since the last press, else ready for one more
+  const toggleConnect = () => (state.connecting && !state.connecting.drew ? stopConnect() : startConnect(null, true))
   function connectPress(id) {
     if (!state.connecting) return
     const next = press({ from: state.connecting.from }, id)
@@ -171,7 +173,8 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
       return emit({ connecting: { ...next.state, ...(keep && { keep }) }, selected: partRef(next.state.from) })
     }
     const [from, to] = next.connect
-    emit({ connecting: again, ...(keep && { selected: null }) })
+    // `drew`: a person who presses Connect before each arrow means "one more", not "stop"
+    emit({ connecting: again && { ...again, drew: true }, ...(keep && { selected: null }) })
     merging = null
     // Why nothing is selected while the mode stays: the settings card would cover the parts the next line goes to
     if (!commit((doc) => connect(doc, from, to)).error && !keep) select(partRef(to))
@@ -230,6 +233,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     startConnect,
     stopConnect,
     connectPress,
+    toggleConnect,
     undo: step(undo),
     redo: step(redo),
     flush,

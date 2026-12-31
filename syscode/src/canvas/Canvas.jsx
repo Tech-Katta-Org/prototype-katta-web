@@ -190,11 +190,10 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
           ))}
         </div>
         <button type="button" className="tbtn" aria-pressed={Boolean(state.connecting)} onClick={(event) => {
-          if (state.connecting) return editor.stopConnect()
           // a press by Enter or Space counts no clicks
           setByKey(event.detail === 0)
           // Why no source: a part left selected after adding or editing it drew arrows nobody asked for. The C key still starts from the selection
-          editor.startConnect(null, true)
+          editor.toggleConnect()
         }}>
           <Icon name="link" />
           Connect
