@@ -85,7 +85,7 @@ export const PARTS = {
   ] },
   cache: {
     type: 'cache', name: 'Cache', zone: cacheZone,
-    settings: [whole('copies', 'Copies', 1, 6, 1), choice('keeps_data', 'Keeps data when a machine is lost', YES, '')],
+    settings: [whole('copies', 'Copies', 1, 6, null, 'Empty: 1, or 2 when it keeps its data'), choice('keeps_data', 'Keeps data when a machine is lost', YES, '')],
   },
   'object-storage': { type: 's3', name: 'Files', settings: [] },
   queue: {
