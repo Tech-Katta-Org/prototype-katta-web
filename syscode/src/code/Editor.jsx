@@ -108,8 +108,12 @@ export default function Editor({ path, value, syntax, readOnly, label, described
       view.current.focus()
     }
     host.current.addEventListener('mousedown', beside)
+    // Why: the list of words beside the code hands the keyboard back, to the line the reader was on
+    const take = () => view.current.focus()
+    host.current.addEventListener('takefocus', take)
     return () => {
       host.current?.removeEventListener('mousedown', beside)
+      host.current?.removeEventListener('takefocus', take)
       view.current.destroy()
       view.current = null
       open.current = null

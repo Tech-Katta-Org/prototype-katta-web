@@ -92,3 +92,18 @@ test('problems are shown numbered without gaps, in the same order', () => {
     assert.doesNotMatch(read(path), /\{(?:[\w.]+\.)?number\}|Continue with \{next\}/, path)
   }
 })
+
+// Why: the open list hid the code, so a word could not be looked up with the code in sight
+test('the list of words stands beside the code where there is room, and can be searched and closed', () => {
+  const css = read('engine/engine.css')
+  // beside: it takes the files' column, which is as wide closed as open, so no line of code moves
+  assert.match(css, /@container codebench \(min-width: 760px\)/)
+  const column = /\.below \.rail \{ width: (\d+)px/.exec(css)[1]
+  assert.match(css, new RegExp(`--beside: 1;[^}]*left: 0;[^}]*width: ${column}px`))
+  const panel = read('engine/CodePanel.jsx')
+  assert.match(panel, /type="search"[^>]*aria-label="Find a word"/)
+  assert.match(panel, /No word has that\./)
+  // over the code: a press outside and Escape close it, and the editor gets the keyboard back
+  for (const part of [/addEventListener\('mousedown', press\)/, /addEventListener\('keydown', key\)/, /new Event\('takefocus'\)/]) assert.match(panel, part)
+  assert.match(read('code/Editor.jsx'), /addEventListener\('takefocus', take\)/)
+})

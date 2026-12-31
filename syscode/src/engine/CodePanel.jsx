@@ -1,5 +1,5 @@
 // Why this file: the code screen of the new judge. A list of files beside the editor, one for each part of the drawing, with no step before it
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { catalog } from '../canvas/catalog.js'
 import { describer } from '../canvas/describe.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
@@ -12,28 +12,71 @@ import '../code/code.css'
 const Editor = lazy(() => import('../code/Editor.jsx'))
 const NONE = []
 
+// Why the style decides: only the style sheet knows whether there is room for the list beside the code
+const isBeside = (list) => getComputedStyle(list.querySelector('.canlist')).getPropertyValue('--beside').trim() === '1'
+
+// Why asked and not focused from here: the editor alone knows where its cursor was
+const toEditor = (list) => list.parentElement.querySelector('.editor')?.dispatchEvent(new Event('takefocus'))
+
 // Why prevented: Escape closes the list and nothing else, such as the full screen around it
 const closeOnEscape = (event) => {
   if (event.key !== 'Escape' || !event.currentTarget.open) return
   event.preventDefault()
   event.currentTarget.open = false
-  event.currentTarget.querySelector('summary').focus()
+  toEditor(event.currentTarget)
+}
+
+// What a press or Escape outside the list does while it lies over the code; beside the code it stays, as both are in use
+function useClosedFromOutside(list, open) {
+  useEffect(() => {
+    if (!open) return
+    const press = (event) => {
+      const own = list.current
+      if (own.contains(event.target) || isBeside(own)) return
+      own.open = false
+      // Why only then: a press on another control or in the text keeps the keyboard where it went
+      if (event.target.closest('button, a, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]')) return
+      event.preventDefault()
+      toEditor(own)
+    }
+    const key = (event) => {
+      // Why not when prevented: the editor's own lists and search box close first
+      if (event.key !== 'Escape' || event.defaultPrevented || list.current.contains(event.target) || isBeside(list.current)) return
+      event.preventDefault()
+      list.current.open = false
+      toEditor(list.current)
+    }
+    document.addEventListener('mousedown', press)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('mousedown', press)
+      document.removeEventListener('keydown', key)
+    }
+  }, [list, open])
 }
 
 // The words for the parts this file can reach, written with their names, so that a line can be copied as it stands
 function Usable({ name, reach }) {
+  const list = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [sought, setSought] = useState('')
+  useClosedFromOutside(list, open)
+  const found = (text, about) => `${text} ${about}`.toLowerCase().includes(sought.trim().toLowerCase())
   const known = reach.filter((one) => wordsOf(one.type, one).length)
-  // Why the list lies over the editor: a list that pushed it down made the next click miss the code
+  const own = known.map((one) => ({ name: one.name, words: wordsOf(one.type, one).filter(([, text, about]) => found(`${one.name}.${text}`, about)) })).filter((one) => one.words.length)
+  const plain = PLAIN_WORDS.filter(([, text, about]) => found(text, about))
+  // Why the list never pushes the editor: a list that moved the code made the next click miss it
   return (
-    <details className="canuse over" onKeyDown={closeOnEscape}>
+    <details ref={list} className="canuse over" onKeyDown={closeOnEscape} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>What you can write here</summary>
       <div className="canlist" tabIndex={0} aria-label="What you can write here">
+        <input type="search" className="canfind" aria-label="Find a word" placeholder="Find a word" value={sought} onChange={(event) => setSought(event.target.value)} />
         {known.length === 0 && <p>No arrow leaves {name} yet. Draw one to a table, a queue or another part, or write its name with .read(...) here and press the button that appears.</p>}
-        {known.map((one) => (
+        {own.map((one) => (
           <section key={one.name}>
             <h4>{one.name}</h4>
             <dl className="words">
-              {wordsOf(one.type, one).map(([word, text, about]) => (
+              {one.words.map(([word, text, about]) => (
                 <div key={text}>
                   <dt>
                     <code>
@@ -46,19 +89,24 @@ function Usable({ name, reach }) {
             </dl>
           </section>
         ))}
-        <section>
-          <h4>In every file</h4>
-          <dl className="words">
-            {PLAIN_WORDS.map(([word, text, about]) => (
-              <div key={word}>
-                <dt>
-                  <code>{text}</code>
-                </dt>
-                <dd>{about}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        {plain.length > 0 && (
+          <section>
+            <h4>In every file</h4>
+            <dl className="words">
+              {plain.map(([word, text, about]) => (
+                <div key={word}>
+                  <dt>
+                    <code>{text}</code>
+                  </dt>
+                  <dd>{about}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+        <p className="quiet" role="status">
+          {own.length + plain.length === 0 ? 'No word has that.' : ''}
+        </p>
       </div>
     </details>
   )

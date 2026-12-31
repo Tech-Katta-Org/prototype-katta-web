@@ -60,11 +60,12 @@ function named(number, send, group) {
   return found ? `Request ${found.number}, ${found.path}` : line(send) || 'A request'
 }
 
-const ordersOf = (orders, group) =>
+// Why the whole list for an answer: an order may also tell what comes after the two
+const ordersOf = (orders, group, list) =>
   (Array.isArray(orders) ? orders : []).filter(isObject).slice(0, 2).map((order) => ({
     first: named(order.first_number, order.first, group),
     then: named(order.then_number, order.then, group),
-    answers: (Array.isArray(order.answers) ? order.answers : []).filter(isObject).slice(0, 2).map((a) => ({ name: named(a.number, a.send, group), status: statusOf(a.status), answer: valueOf(a.answer) })),
+    answers: (Array.isArray(order.answers) ? order.answers : []).filter(isObject).slice(0, 6).map((a) => ({ name: named(a.number, a.send, list.some((one) => one.number === numberOf(a.number)) ? list : group), status: statusOf(a.status), answer: valueOf(a.answer) })),
   }))
 
 // what the judge writes when it takes a machine or a data store away
@@ -82,7 +83,7 @@ function forgiven(reason, kept) {
 }
 
 // The requests of one test as blocks, each one request or those sent at the same moment. Null without any, as for an old result
-export function requestsOf({ requests, orders, reason }) {
+export function requestsOf({ requests, orders, reason, requests_left_out: left }) {
   if (!Array.isArray(requests)) return null
   const kept = requests.filter(isObject).slice(-MOST)
   const list = kept.map(requestOf)
@@ -96,7 +97,11 @@ export function requestsOf({ requests, orders, reason }) {
   // Why one block only: the two allowed orders are of one pair, the one the complaint is about
   const pairs = blocks.filter((block) => block.requests.length > 1)
   const pair = pairs.find((block) => block.requests.some((one) => one.wrong)) ?? pairs.at(-1)
-  const right = ordersOf(orders, pair?.requests ?? list)
+  const right = ordersOf(orders, pair?.requests ?? list, list)
   if (pair) pair.orders = right
-  return { blocks, forgiven: forgiven(reason, kept), wrong: list.filter((one) => one.wrong).map((one) => one.number), full: numberOf(kept[0].number) ? list[0].number > 1 : list.length === MOST, orders: pair ? [] : right }
+  const wrong = list.filter((one) => one.wrong).map((one) => one.number)
+  const before = numberOf(kept[0].number) ? list[0].number - 1 : 0
+  // Why the judge's own count first: it keeps an early request that may be wrong, and then the gap is not at the start
+  const missing = numberOf(left) ?? before
+  return { blocks, wrong, forgiven: forgiven(reason, kept), full: missing > 0 || (!numberOf(kept[0].number) && list.length === MOST), hidden: missing, gap: missing > before, orders: pair ? [] : right }
 }

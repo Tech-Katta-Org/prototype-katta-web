@@ -35,7 +35,7 @@ export function causesOf(tests) {
     // Why the first: the engine runs its plain tests before the ones that break things, and the plain one tells the mistake best
     // Why one test for all three: the requests, the steps inside and the exact case must tell of the same run
     const asked = !cause.asked && requestsOf(test)
-    if (asked) Object.assign(cause, { asked: { ...asked, test: capital(test.name) }, detail: detailOf(test.reason), story: test.story.map(stepOf) })
+    if (asked) Object.assign(cause, { asked: { ...asked, test: capital(test.name), reason: capital(unmarked(test.reason)) }, detail: detailOf(test.reason), story: test.story.map(stepOf) })
     else if (!cause.asked && !cause.story.length) cause.story = test.story.map(stepOf)
     causes.set(why, cause)
   }
