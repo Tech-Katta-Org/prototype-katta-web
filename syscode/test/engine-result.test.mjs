@@ -198,3 +198,26 @@ test('two equal requests at one moment are told apart by number', () => {
   const [order] = pair.orders
   assert.deepEqual([order.first, order.then, ...order.answers.map((a) => a.name)], [name(9), name(8), name(9), name(8)])
 })
+
+// Why: errors early in a test with a lost machine looked like ones the judge missed
+test('errors forgiven while something was away are explained, and only then', () => {
+  const early = take({ at: 3, path: 'POST /jobs', status: 500, expected: 'status 201' })
+  const wrong = take({ status: 404, expected: 'status 200', wrong: true })
+  const reason = 'A job was lost. In this test sqs was away for 10 seconds.'
+  const said = /Errors before it are not counted: the design has some time to recover\./
+  const page = (requests, why = reason) => draw(judged(failed({ reason: why, requests })))
+  assert.match(page([early, wrong]), said)
+  for (const why of ['the machine running Api stopped after call 2', "the database's primary was lost and it failed over", "the cache's primary was lost", 'one availability zone was lost'])
+    assert.match(page([early, wrong], `A job was lost. In this test ${why}.`), said)
+  // no answer is an error too
+  assert.match(page([{ ...early, status: null }, wrong]), said)
+  // nothing was taken away
+  assert.doesNotMatch(page([early, wrong], 'A job was lost.'), said)
+  assert.doesNotMatch(page([early, wrong], 'A job was lost. In this test messages were delivered twice.'), said)
+  // no earlier error, an error that was the expected answer, or one only after the wrong request
+  assert.doesNotMatch(page([take(), wrong]), said)
+  assert.doesNotMatch(page([{ ...early, expected: 'status 201 or status 500' }, wrong]), said)
+  assert.doesNotMatch(page([wrong, early]), said)
+  // tests where the judge counts every such error
+  assert.doesNotMatch(page([early, wrong], 'GET /a: the status is 500 while its data does not answer, expected 503. In this test the cache\'s primary was lost.'), said)
+})

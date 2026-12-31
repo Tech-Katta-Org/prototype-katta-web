@@ -67,8 +67,22 @@ const ordersOf = (orders, group) =>
     answers: (Array.isArray(order.answers) ? order.answers : []).filter(isObject).slice(0, 2).map((a) => ({ name: named(a.number, a.send, group), status: statusOf(a.status), answer: valueOf(a.answer) })),
   }))
 
+// what the judge writes when it takes a machine or a data store away
+const TAKEN_AWAY = /\. In this test (the machine |[^.]* was away for |the database's primary was lost|the cache|one availability zone )/
+// and when it counts every error of that time, with no time to recover
+const NONE_FORGIVEN = /while its data does not answer|because the cache did not answer/
+const failed = ({ status }) => status === null || status === undefined || status >= 500
+
+// Why said only here: an error early in such a test looks like one the judge missed. Both the trouble and an
+// earlier error that was not the expected answer must be in the result itself
+function forgiven(reason, kept) {
+  const first = kept.findIndex((one) => one.wrong === true)
+  if (first < 0 || typeof reason !== 'string' || !TAKEN_AWAY.test(reason) || NONE_FORGIVEN.test(reason)) return false
+  return kept.slice(0, first).some((one) => failed(one) && !String(one.expected ?? '').includes(`status ${one.status}`))
+}
+
 // The requests of one test as blocks, each one request or those sent at the same moment. Null without any, as for an old result
-export function requestsOf({ requests, orders }) {
+export function requestsOf({ requests, orders, reason }) {
   if (!Array.isArray(requests)) return null
   const kept = requests.filter(isObject).slice(-MOST)
   const list = kept.map(requestOf)
@@ -84,5 +98,5 @@ export function requestsOf({ requests, orders }) {
   const pair = pairs.find((block) => block.requests.some((one) => one.wrong)) ?? pairs.at(-1)
   const right = ordersOf(orders, pair?.requests ?? list)
   if (pair) pair.orders = right
-  return { blocks, wrong: list.filter((one) => one.wrong).map((one) => one.number), full: numberOf(kept[0].number) ? list[0].number > 1 : list.length === MOST, orders: pair ? [] : right }
+  return { blocks, forgiven: forgiven(reason, kept), wrong: list.filter((one) => one.wrong).map((one) => one.number), full: numberOf(kept[0].number) ? list[0].number > 1 : list.length === MOST, orders: pair ? [] : right }
 }

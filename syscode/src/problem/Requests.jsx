@@ -75,7 +75,7 @@ function Orders({ orders }) {
   )
 }
 
-export function Requests({ asked: { blocks, wrong, full, orders, test } }) {
+export function Requests({ asked: { blocks, wrong, forgiven, full, orders, test } }) {
   return (
     <section className="requests">
       <h4>Requests of the test “{test}”, in order</h4>
@@ -84,6 +84,7 @@ export function Requests({ asked: { blocks, wrong, full, orders, test } }) {
           {wrong.length === 1 ? `Request ${wrong[0]} is the wrong one.` : `Requests ${wrong.join(', ')} are wrong.`}
         </p>
       )}
+      {forgiven && <p>Errors before {wrong.length === 1 ? 'it' : 'them'} are not counted: the design has some time to recover.</p>}
       {full && <p className="quiet">Only the last requests of a long test are kept.</p>}
       <ol className="list">
         {blocks.map((block, i) =>

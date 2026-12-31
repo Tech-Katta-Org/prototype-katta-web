@@ -84,7 +84,7 @@ for attempt in range(5):
 fail(503, "busy")
 `}</Code>
       <h3>7. Tables of a SQL database</h3>
-      <p>Open the database's file and write its tables. In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
+      <p>Open the database's file and write its tables. A table’s key names one or two columns; if you need three, join two values into one column. In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
       <Code>{`
 # in the database's file
 jobs:

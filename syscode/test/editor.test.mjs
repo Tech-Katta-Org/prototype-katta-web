@@ -5,7 +5,7 @@ import { addNode, connect, toSaveable } from '../../frontend/src/canvas/doc.js'
 
 // the sources import renovate through the alias Vite resolves, so Node is told the same
 register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
-const { createEditor, SAVE_AFTER_MS } = await import('../src/canvas/editor.js')
+const { createEditor, partRef, SAVE_AFTER_MS } = await import('../src/canvas/editor.js')
 const { moveTo, remove, addAt, clearDrawing, duplicate } = await import('../src/canvas/actions.js')
 const { boxAt, addZone, setZone, copyToZone, moveZone, settleZones, resizeZone, zoneHit, arrowAt } = await import('../src/canvas/zones.js')
 const { catalog } = await import('../src/canvas/catalog.js')
@@ -327,4 +327,25 @@ test('a press past the part limit adds nothing and says why', () => {
   full.commit((doc) => connect(doc, 'n2', 'n3'))
   remove(full, { kind: 'part', id: 'n3' })
   assert.equal(full.getState().doc.nodes.length, 2)
+})
+
+// Why: a part left highlighted read as the start of the next arrow, so only the start may be highlighted
+test('while Connect is on, only the part the arrow starts from is selected', () => {
+  const doc = { v: 1, nodes: ['load-balancer', 'server', 'sql-database'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i * 4, 0, 0], props: {} })), edges: [], groups: [] }
+  const editor = createEditor({ workspace: { doc, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  const picked = () => editor.getState().selected?.id ?? null
+  editor.select(partRef('n3'))
+  editor.startConnect(null, true)
+  assert.equal(picked(), null)
+  editor.connectPress('n1')
+  assert.equal(picked(), 'n1')
+  // the same part again gives the start up
+  editor.connectPress('n1')
+  assert.deepEqual([picked(), editor.getState().connecting.from], [null, null])
+  editor.connectPress('n1')
+  editor.connectPress('n2')
+  assert.equal(picked(), null)
+  // the C key and "Connect from here" start from a part, which is then the one selected
+  editor.startConnect('n2')
+  assert.equal(picked(), 'n2')
 })

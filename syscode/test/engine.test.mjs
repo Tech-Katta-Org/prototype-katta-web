@@ -8,7 +8,7 @@ import './alias.mjs'
 const { fromDrawing } = await import('../src/engine/fromDrawing.js')
 const { labelled, readBench, usableOf, wanted } = await import('../src/engine/files.js')
 const { completer } = await import('../src/engine/words.js')
-const { nameFrom, namesOf, placeOf, renamed, toDrawing } = await import('../src/engine/drawing.js')
+const { madeFor, nameFrom, namesOf, placeOf, renamed, stillTrue, toDrawing } = await import('../src/engine/drawing.js')
 const { handler, starterOf } = await import('../src/engine/starter.js')
 const { VERSIONS } = await import('../src/engine/versions.js')
 const { catalog } = await import('../src/canvas/catalog.js')
@@ -350,4 +350,27 @@ test('the two orders of a table differ from the first word, and the hint says wh
   const css = readFileSync(new URL('../src/engine/engine.css', import.meta.url), 'utf8')
   assert.match(css, /\.card\.settings \.row:has\(> select\) \{ flex-direction: column/)
   assert.match(css, /\.card\.settings \.row > select \{ width: 100% \}/)
+})
+
+// Why: errors of a function stayed on screen after its database's tables were repaired in another file
+test('a finding of the judge is dropped when what it was read against changes', () => {
+  const made = (tables, api = 'a\nb', other = 'x') => ({ names: new Map([['n1', 'Api'], ['n2', 'Other'], ['n3', 'Db']]), drawing: { boxes: { Db: { type: 'sql_database', tables } }, arrows: { Api: ['Db'] }, code: { Api: api, Other: other } } })
+  const before = made({ items: {} })
+  const found = [{ id: 'n1', line: 2, words: 'table items has no column day' }, { id: 'n3', line: 0, words: 'key names 1 or 2' }, { id: 'n1', line: 0, words: 'it has no handler yet' }].map((one) => madeFor(one, before))
+  const left = (now) => stillTrue(found, now).map((one) => one.words)
+  assert.deepEqual(stillTrue(found, before)[0], { id: 'n1', line: 2, words: 'table items has no column day' })
+  // the tables file changed: nothing stays, in the function's file or the database's
+  assert.deepEqual(left(made({ items: { columns: { day: 'text' } } })), [])
+  // typing in another function's file takes nothing away
+  assert.equal(left(made({ items: {} }, 'a\nb', 'y')).length, 3)
+  // a change in the file itself keeps only what is about an unchanged line, or about a part
+  assert.deepEqual(left(made({ items: {} }, 'a2\nb')), ['table items has no column day', 'key names 1 or 2'])
+})
+
+// Why: a reader wrote a key of three columns and had to redesign; the limit must be said where tables are explained
+test('where tables are explained, a key is said to take one or two columns', () => {
+  const page = readFileSync(new URL('../src/engine/HowToCode.jsx', import.meta.url), 'utf8')
+  assert.match(page, /key names one or two columns; if you need three, join two values into one column/)
+  const file = readFileSync(new URL('../src/engine/starter.js', import.meta.url), 'utf8')
+  assert.match(file, /key of one or two columns\.\n# If you need three, join two values into one column\./)
 })

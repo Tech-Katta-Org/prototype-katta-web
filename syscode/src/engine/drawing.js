@@ -112,6 +112,23 @@ export function placeOf(text, names) {
   return { id, line: Number(line) || 0, words: plain.slice(0, 1).toUpperCase() + plain.slice(1) }
 }
 
+// Why the line, or with none the whole code: a finding is about the text it was made for
+const textAt = (made, { id, line }) => {
+  const code = made.drawing.code?.[made.names.get(id)]
+  return line ? code?.split('\n')[line - 1] : code
+}
+// the parts, their settings and tables, and the arrows: what every file is read against
+const shapeOf = ({ drawing }) => JSON.stringify([drawing.boxes, drawing.arrows])
+// a finding of the judge with what it was made for
+export const madeFor = (one, made) => ({ ...one, was: textAt(made, one), shape: shapeOf(made) })
+
+// The findings that may stay until the judge answers again. Why none after a change of a part, a table or an arrow:
+// the repair may be in another file than the one the finding names, and an error that was put right must not stay
+export function stillTrue(found, made) {
+  const shape = shapeOf(made)
+  return found.filter((one) => one.shape === shape && textAt(made, one) === one.was).map(({ was, shape: _, ...one }) => one)
+}
+
 // New names in every file. Why only whole words that are used as a part: "Orders" in a text stays. `names` maps old to new, all at once
 export function renamed(code, names) {
   if (!names.size) return code
