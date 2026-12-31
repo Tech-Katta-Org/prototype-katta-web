@@ -1,0 +1,88 @@
+// Why this file: what a failed test's requests (TestResult.requests and .orders) read as, kept pure so it is tested in Node.
+// Every value here comes from the reader's own design or the judge's test, so none is trusted to have the agreed shape
+
+// Why limits: the judge cuts long values, but a page must stay usable even when it does not
+const SHORT = 120
+const LONGEST = 4000
+const MOST = 60
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const unmarked = (text) => text.replace(/\bt\d+-/g, '')
+
+// Why never a throw: one odd value must not take the whole result off the screen
+function written(value, spaced) {
+  if (typeof value === 'string') return value
+  try {
+    return JSON.stringify(value, null, spaced) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+// one value as { words } and, when it is long, also { all } to unfold; null when there is nothing
+export function valueOf(value) {
+  if (value === null || value === undefined) return null
+  const flat = unmarked(written(value))
+  if (flat.length <= SHORT) return { words: flat }
+  const all = unmarked(written(value, 1))
+  return { words: `${flat.slice(0, SHORT)}…`, all: all.length > LONGEST ? `${all.slice(0, LONGEST)}… (cut here)` : all }
+}
+
+// a short text such as a path; long ones are cut, as they are names and not bodies
+const line = (value) => {
+  const text = value === null || value === undefined ? '' : unmarked(written(value))
+  return text.length > 300 ? `${text.slice(0, 300)}…` : text
+}
+
+// Why the words "no answer came": a missing status is what happened, and an empty place would read as our gap
+const statusOf = (status) => (status === null || status === undefined ? 'no answer came' : `status ${line(status)}`)
+
+// Why checked: the judge numbers requests by their place in the whole story; without that, their place in this list is the best there is
+const numberOf = (value) => (Number.isSafeInteger(value) && value >= 1 ? value : null)
+
+const requestOf = (one, i) => ({
+  number: numberOf(one.number) ?? i + 1,
+  at: Number.isFinite(one.at) ? `${one.at.toFixed(2)} s` : '',
+  send: line(one.send),
+  path: line(one.path) || line(one.send) || 'A request',
+  body: valueOf(one.body),
+  status: statusOf(one.status),
+  answer: valueOf(one.answer),
+  expected: valueOf(one.expected),
+  wrong: one.wrong === true,
+  together: Number.isFinite(one.together) ? one.together : null,
+})
+
+// Why the number first: two requests alike have one `send`, and only the number tells them apart
+function named(number, send, group) {
+  const same = group.filter((one) => one.send === line(send))
+  const found = group.find((one) => one.number === numberOf(number)) ?? (same.length === 1 ? same[0] : null)
+  return found ? `Request ${found.number}, ${found.path}` : line(send) || 'A request'
+}
+
+const ordersOf = (orders, group) =>
+  (Array.isArray(orders) ? orders : []).filter(isObject).slice(0, 2).map((order) => ({
+    first: named(order.first_number, order.first, group),
+    then: named(order.then_number, order.then, group),
+    answers: (Array.isArray(order.answers) ? order.answers : []).filter(isObject).slice(0, 2).map((a) => ({ name: named(a.number, a.send, group), status: statusOf(a.status), answer: valueOf(a.answer) })),
+  }))
+
+// The requests of one test as blocks, each one request or those sent at the same moment. Null without any, as for an old result
+export function requestsOf({ requests, orders }) {
+  if (!Array.isArray(requests)) return null
+  const kept = requests.filter(isObject).slice(-MOST)
+  const list = kept.map(requestOf)
+  if (!list.length) return null
+  const blocks = []
+  for (const one of list) {
+    const last = blocks.at(-1)
+    if (one.together !== null && last?.together === one.together) last.requests.push(one)
+    else blocks.push({ together: one.together, requests: [one] })
+  }
+  // Why one block only: the two allowed orders are of one pair, the one the complaint is about
+  const pairs = blocks.filter((block) => block.requests.length > 1)
+  const pair = pairs.find((block) => block.requests.some((one) => one.wrong)) ?? pairs.at(-1)
+  const right = ordersOf(orders, pair?.requests ?? list)
+  if (pair) pair.orders = right
+  return { blocks, wrong: list.filter((one) => one.wrong).map((one) => one.number), full: numberOf(kept[0].number) ? list[0].number > 1 : list.length === MOST, orders: pair ? [] : right }
+}

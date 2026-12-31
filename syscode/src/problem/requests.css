@@ -1,0 +1,30 @@
+/* why: the requests of a failed test, one card each, inside the card of its mistake */
+.requests { margin: 8px 0 0 26px; font-size: 13px; overflow-wrap: anywhere }
+.checks .requests h4 { margin: 0 0 4px }
+.requests .list, .requests .orders ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 4px 0; padding: 0; list-style: none }
+/* why .result .checks: the rules for the cause's own card (its rows, paragraphs and "Details") must not reach these */
+.result .checks .requests p { margin: 0 }
+.result .checks .requests .asked { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 10px }
+/* why a double edge: seen without colour */
+.result .checks .requests .asked.wrong { border: 1px solid var(--fail); border-left: 6px double var(--fail) }
+.result .checks .requests li.together { background: none; border: 1px dashed var(--muted); border-radius: var(--r); padding: 6px }
+.requests .reqhead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px }
+.requests time { color: var(--muted); font-variant-numeric: tabular-nums }
+.requests .flag { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--fail) }
+.requests .flag svg { width: 14px; height: 14px }
+.requests code { font-size: 12px }
+.requests .path { font-weight: 600 }
+.requests .label { color: var(--muted) }
+.requests pre { margin: 4px 0; padding: 6px 8px; max-height: 240px; overflow: auto; background: var(--bar); border-radius: var(--r); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere }
+.result .checks .requests summary::after, .result .checks .inside summary::after { content: none }
+.requests .more { font-size: 12px; text-decoration: underline; color: var(--muted) }
+.requests .more::after { content: 'Show all' }
+.requests details[open] > summary .more::after { content: 'Show less' }
+.requests .orders { margin-top: 6px }
+.result .checks .requests .orders li { background: none; padding: 0 0 0 10px; border-radius: 0; border-left: 2px solid var(--line) }
+.requests .given { margin: 2px 0 0 8px }
+/* why: the engine's own steps stay one press away */
+.inside { margin: 8px 0 4px 26px }
+.inside summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted) }
+.result .checks .inside .story { margin-left: 0 }
+@media (max-width: 640px) { .requests, .inside { margin-left: 0 } }

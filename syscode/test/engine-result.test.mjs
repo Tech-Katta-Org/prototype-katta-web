@@ -9,6 +9,7 @@ import './jsx.mjs'
 
 const { causesOf, figuresOf, headOf, isEngineResult } = await import('../src/problem/engineResult.js')
 const { ResultsPanel } = await import('../src/problem/ResultsPanel.jsx')
+const { requestsOf, valueOf } = await import('../src/problem/engineRequests.js')
 const real = JSON.parse(readFileSync(new URL('./fixtures/engine-results.json', import.meta.url)))
 
 // the panel as a reader has it after a Submit
@@ -97,4 +98,103 @@ test('a long step can be read to its end', () => {
   const [cause] = causesOf([{ name: 'a', passed: false, reason: 'It failed.', story: [`3.00 s: ${long}`, '4.00 s: short'] }])
   assert.ok(cause.story[0].words.length < 170 && cause.story[0].all.endsWith('at last'))
   assert.equal(cause.story[1].all, undefined)
+})
+
+// a failed test as the judge sends it with its requests
+const take = (over) => ({ at: 31.86, send: 'POST /takes/$take/done', path: 'POST /takes/A3zhr8/done', body: null, status: 200, answer: { ok: true }, expected: null, ...over })
+const failed = (over) => ({ name: 'two workers', passed: false, reason: 'A job was done twice: request 2 took it again.', broke_at: null, story: ['1.00 s: App reads Jobs'], ...over })
+const judged = (...tests) => ({ ending: 'judged', tests, speed: null, monthly_cost: null })
+
+// Why: the reader must see each request, what came and what should have come, with the reason before all of it
+test('a failed test lists its requests in order, after the reason', () => {
+  const requests = [
+    take({ at: 1, path: 'POST /jobs', body: { id: 't14079-j1' }, status: 201, answer: { job_id: 'PDuF' } }),
+    take({ status: 409, answer: { error: 'taken' }, expected: 'status 200, job_id = the 1st job\'s', wrong: true }),
+    take({ path: 'GET /jobs/PDuF', status: null, answer: null }),
+  ]
+  const page = draw(judged(failed({ requests })))
+  const places = ['A job was done twice', 'Request 2 is the wrong one.', '1.00 s', 'POST /jobs', 'status 201', '31.86 s', 'This one is wrong', 'status 409', 'status 200, job_id', 'No answer came', 'What happened inside', 'App reads Jobs'].map((text) => page.indexOf(text, page.indexOf('To fix')))
+  assert.deepEqual(places, [...places].sort((a, b) => a - b))
+  assert.ok(places[0] > 0)
+  assert.equal(page.match(/This one is wrong/g).length, 1)
+  assert.match(page, /<details class="inside"><summary>What happened inside/)
+  assert.doesNotMatch(page, /t14079|>What happened</)
+})
+
+// Why: with two requests at once a reader must know that either order is allowed, and what each gives
+test('requests sent at one moment stand together with both right orders', () => {
+  const a = { send: 'POST /a', path: 'POST /a', together: 1 }
+  const b = { send: 'POST /b', path: 'POST /b', together: 1 }
+  const answers = [{ send: 'POST /a', status: 200, answer: { seat: 1 } }, { send: 'POST /b', status: 409, answer: null }]
+  const orders = [{ first: 'POST /a', then: 'POST /b', answers }, { first: 'POST /b', then: 'POST /a', answers: [...answers].reverse() }]
+  const page = draw(judged(failed({ requests: [take({ path: 'POST /before' }), take(a), take({ ...b, wrong: true })], orders })))
+  assert.match(page, /These 2 requests were sent at the same moment/)
+  assert.match(page, /Right would be one of these/)
+  assert.ok(page.includes('Request 2, POST /a first, then Request 3, POST /b'))
+  assert.ok(page.includes('Request 3, POST /b first, then Request 2, POST /a'))
+  assert.ok(page.indexOf('class="together"') > page.indexOf('POST /before'))
+  // two alike can't be told apart by number
+  const same = requestsOf({ requests: [take({ together: 1 }), take({ together: 1 })], orders: [{ first: 'POST /takes/$take/done', then: 'POST /takes/$take/done', answers: [] }] })
+  assert.equal(same.blocks[0].orders[0].first, 'POST /takes/$take/done')
+})
+
+// Why: results kept in the browser and the old judge have no requests, and must read as before
+test('a result without requests looks as before', () => {
+  const page = draw(real.oneCause)
+  assert.match(page, /<h4>What happened<\/h4>/)
+  assert.doesNotMatch(page, /class="requests"|What happened inside/)
+  for (const requests of [undefined, null, [], 'x', {}, [null, 3, 'x', []]]) assert.equal(requestsOf({ requests }), null)
+  assert.equal(draw(judged(failed({ requests: [] }))), draw(judged(failed())))
+})
+
+// Why: the steps and requests shown together must come from the same test of a mistake
+test('a mistake shows the requests of the first of its tests that has them', () => {
+  const [cause] = causesOf([failed({ name: 'old', story: ['1.00 s: old step'] }), failed({ name: 'new', requests: [take()], story: ['2.00 s: new step'] })])
+  assert.deepEqual([cause.asked.test, cause.story[0].words, cause.tests], ['New', 'New step', ['Old', 'New']])
+})
+
+// Why: a judge of another version must not blank the panel
+test('odd shapes are shown as text and break nothing', () => {
+  const requests = [{ at: 'soon', path: 7, body: [1, 2], status: '500', answer: 'plain <b>text</b>', expected: { status: 200 }, wrong: 'yes', together: 'a' }, {}]
+  const page = draw(judged(failed({ requests, orders: [null, { answers: 'x' }, 4] })))
+  assert.ok(page.includes('[1,2]') && page.includes('status 500') && page.includes('No answer came') && page.includes('Right would be'))
+  assert.ok(page.includes('plain &lt;b&gt;text&lt;/b&gt;') && !page.includes('<b>text</b>'))
+  assert.doesNotMatch(page, /This one is wrong|same moment|soon|NaN|undefined|\[object/)
+  const deep = {}
+  deep.self = deep
+  assert.equal(valueOf(deep).words, '')
+})
+
+// Why: one huge body must not bury the list, and its end must still be readable
+test('long values fold and very long ones are bounded', () => {
+  const long = { list: `${'seat '.repeat(100)}the end` }
+  const page = draw(judged(failed({ requests: [take({ body: long, path: `GET /${'a'.repeat(1000)}` })] })))
+  assert.match(page, /<details class="value long">/)
+  assert.ok(page.includes('the end</') || page.includes('the end&quot;'))
+  assert.ok(!page.includes('a'.repeat(400)))
+  assert.ok(valueOf('x'.repeat(100_000)).all.length < 4100)
+  const many = requestsOf({ requests: Array.from({ length: 200 }, (_, i) => take({ path: `GET /${i}` })) })
+  assert.deepEqual([many.blocks.length, many.full, many.blocks[0].requests[0].path], [60, true, 'GET /140'])
+})
+
+// Why: "request N" in the judge's texts counts the whole story, also the part that was cut off
+test('a cut list keeps the judge\'s numbers', () => {
+  const requests = [take({ number: 41 }), take({ number: 42, wrong: true })]
+  const asked = requestsOf({ requests })
+  assert.deepEqual([asked.blocks.map((b) => b.requests[0].number), asked.wrong, asked.full], [[41, 42], [42], true])
+  assert.match(draw(judged(failed({ requests }))), /Request 42 is the wrong one/)
+  assert.equal(requestsOf({ requests: Array.from({ length: 60 }, (_, i) => take({ number: i + 1 })) }).full, false)
+  // anything but a whole number from 1 counts as none
+  for (const number of [0, -1, 1.5, '7', null]) assert.equal(requestsOf({ requests: [take({ number })] }).blocks[0].requests[0].number, 1)
+})
+
+// Why: two equal requests sent at once have one `send`, and the orders must still say which is which
+test('two equal requests at one moment are told apart by number', () => {
+  const requests = [take({ number: 8, together: 1 }), take({ number: 9, together: 1 })]
+  const send = 'POST /takes/$take/done'
+  const answers = [{ number: 9, send, status: 200 }, { number: 8, send, status: 409 }]
+  const [pair] = requestsOf({ requests, orders: [{ first: send, then: send, first_number: 9, then_number: 8, answers }] }).blocks
+  const name = (n) => `Request ${n}, POST /takes/A3zhr8/done`
+  const [order] = pair.orders
+  assert.deepEqual([order.first, order.then, ...order.answers.map((a) => a.name)], [name(9), name(8), name(9), name(8)])
 })

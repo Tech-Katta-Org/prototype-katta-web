@@ -1,0 +1,110 @@
+// Why this file: the requests of a failed test in order, so a reader sees what was sent, what came back and what should have
+import { Icon } from '../shell/icons.jsx'
+import './requests.css'
+
+// Why folded and not cut: the end of a long body is often the part that is wrong
+function Value({ label, value }) {
+  if (!value) return null
+  if (!value.all) {
+    return (
+      <p className="value">
+        <span className="label">{label}:</span> <code>{value.words}</code>
+      </p>
+    )
+  }
+  return (
+    <details className="value long">
+      <summary>
+        <span className="label">{label}:</span> <code>{value.words}</code> <span className="more" />
+      </summary>
+      <pre>{value.all}</pre>
+    </details>
+  )
+}
+
+// Why words, an icon and a heavier edge: the wrong one must stand out without colour
+function Request({ one }) {
+  return (
+    <li className={one.wrong ? 'asked wrong' : 'asked'}>
+      <p className="reqhead">
+        <b>Request {one.number}</b>
+        {one.at && <time>{one.at}</time>}
+        {one.wrong && (
+          <strong className="flag">
+            <Icon name="x" /> This one is wrong
+          </strong>
+        )}
+      </p>
+      <p>
+        <code className="path">{one.path}</code>
+      </p>
+      <Value label="Sent" value={one.body} />
+      <p className="came">{one.status === 'no answer came' ? <b>No answer came</b> : <>Came back: <b>{one.status}</b></>}</p>
+      <Value label="Answer" value={one.answer} />
+      <Value label="Expected" value={one.expected} />
+    </li>
+  )
+}
+
+// Why both orders: with two requests at once either may be handled first, and both results are right
+function Orders({ orders }) {
+  if (!orders?.length) return null
+  return (
+    <div className="orders">
+      <p>
+        <b>Right would be{orders.length > 1 ? ' one of these' : ''}:</b>
+      </p>
+      <ol>
+        {orders.map((order, i) => (
+          <li key={i}>
+            <p>
+              {order.first} first, then {order.then}
+            </p>
+            {order.answers.map((a, j) => (
+              <div key={j} className="given">
+                <p>
+                  {a.name}: <b>{a.status}</b>
+                </p>
+                <Value label="Answer" value={a.answer} />
+              </div>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+export function Requests({ asked: { blocks, wrong, full, orders, test } }) {
+  return (
+    <section className="requests">
+      <h4>Requests of the test “{test}”, in order</h4>
+      {wrong.length > 0 && (
+        <p>
+          {wrong.length === 1 ? `Request ${wrong[0]} is the wrong one.` : `Requests ${wrong.join(', ')} are wrong.`}
+        </p>
+      )}
+      {full && <p className="quiet">Only the last requests of a long test are kept.</p>}
+      <ol className="list">
+        {blocks.map((block, i) =>
+          block.requests.length === 1 ? (
+            <Request key={i} one={block.requests[0]} />
+          ) : (
+            <li key={i} className="together">
+              <p>
+                <b>These {block.requests.length} requests were sent at the same moment.</b>
+              </p>
+              <ol className="list">
+                {block.requests.map((one, j) => (
+                  <Request key={j} one={one} />
+                ))}
+              </ol>
+              <Orders orders={block.orders} />
+            </li>
+          ),
+        )}
+      </ol>
+      <Orders orders={orders} />
+    </section>
+  )
+}
