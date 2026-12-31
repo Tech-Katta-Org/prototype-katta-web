@@ -46,5 +46,6 @@ code:
 
     @router.get("/sms/{phone}")
     def texts(phone):
-        rows = get(Phones.read(phone, newest=True), "texts", [])
-        return {"code": rows[0].code if rows else "", "texts": [{"request_id": t.request_id, "code": t.code} for t in rows]}
+        # Kept newest first; the description wants those of the last 10 minutes, oldest first.
+        rows = [t for t in get(Phones.read(phone, newest=True), "texts", []) if t.at > now() - WINDOW]
+        return {"code": rows[0].code if rows else "", "texts": [{"request_id": t.request_id, "code": t.code} for t in reversed(rows)]}
