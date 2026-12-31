@@ -101,7 +101,15 @@ export default function Editor({ path, value, syntax, readOnly, label, described
 
   useEffect(() => {
     view.current = new EditorView({ parent: host.current })
+    // Why: a press beside the lines, on their numbers, left the keyboard outside the text, and "select all" then took the whole page
+    const beside = (event) => {
+      if (!event.target.closest('.cm-gutters')) return
+      event.preventDefault()
+      view.current.focus()
+    }
+    host.current.addEventListener('mousedown', beside)
     return () => {
+      host.current?.removeEventListener('mousedown', beside)
       view.current.destroy()
       view.current = null
       open.current = null

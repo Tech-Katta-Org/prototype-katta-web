@@ -56,9 +56,10 @@ def mail_it(id):
       <p>In the table's settings, choose many records under one key. Then every call takes a key and a sort value.</p>
       <Code>{`
 Posts.save(author, at, {"text": text})
-newest = Posts.read_many(author, limit=20, newest_first=True)
+newest = Posts.read_many(author, limit=20, newest_first=True, newest=True)
 return {"posts": [{"at": p.sort, "text": p.text} for p in newest]}
 `}</Code>
+      <p>newest_first=True turns the order around. newest=True is something else: never an old copy, so what was saved a moment ago is there.</p>
       <h3>5. Something that ends after a time</h3>
       <p>Save the moment it ends and compare it with now(). Nothing has to run at that moment: whoever looks next sees that it is over. To act by yourself, send a message that arrives later.</p>
       <Code>{`
@@ -139,6 +140,16 @@ def search(owner, text, from_, to):
         where={"owner": owner}, between={"day": [from_, to]},
         order_by="-day", limit=20)
     return {"items": [{"id": n.id, "text": n.text} for n in found]}
+`}</Code>
+      <h3>10. Numbers, texts, times and answers</h3>
+      <p>now() is the time as a whole number: milliseconds since 1970. str() makes a text of a value and int() a whole number of a text, or None. A plain return answers 200; write return 201, {'{...}'} for another status. fail() ends with an error: 503 says that it can't be done now and the caller may try again.</p>
+      <Code>{`
+made = now()                          # such as 1893456000000
+id = str(made) + "-" + make_code(6)   # a text
+limit = int(how_many) or 20           # from the address, where all is text
+if not Seats.take(show, "free", 1):
+    fail(503, "busy")
+return 201, {"id": id, "made": iso(made)}
 `}</Code>
       <h3>How your design is judged</h3>
       <p>Any design that works passes; there is no single right drawing. The judge only plays the callers: it asks the addresses of the problem and looks at the answers.</p>

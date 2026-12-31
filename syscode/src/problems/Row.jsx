@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { Link } from '../Link.jsx'
 import { store } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
+import { shownNumber } from './shown.js'
 
 // the short words that fit the difficulty column
 export const SHORT = { easy: 'Easy', medium: 'Med.', hard: 'Hard' }
@@ -40,7 +41,7 @@ export function Title({ halves, children }) {
 
 // Why memo with plain values: a keystroke or one bookmark redraws only the rows that changed
 export const Row = memo(function Row({ problem, status, marked, daily, next, tail, halves, onMarked }) {
-  const { number, slug, title, topics, difficulty } = problem
+  const { slug, title, topics, difficulty } = problem
   // Why a button beside the link: a control inside a link cannot be used on its own
   const mark = () => {
     store.setMark(slug, !marked)
@@ -51,7 +52,7 @@ export const Row = memo(function Row({ problem, status, marked, daily, next, tai
       <Link className="row" to={`/problems/${slug}`}>
         <Status status={status} daily={daily} />
         <Title halves={halves}>
-          {number}. {title}
+          {shownNumber(problem)}. {title}
         </Title>
         {/* Why replaceable: the profile says when it was solved, or the note, in the same column */}
         <span className="topic">{tail ?? topics[0]}</span>

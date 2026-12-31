@@ -15,6 +15,7 @@ import { ErrorBoundary } from '../ErrorBoundary.jsx'
 import { TopBar } from '../shell/TopBar.jsx'
 import { useLoad } from '../useLoad.js'
 import { NotFound } from './NotFound.jsx'
+import { shownNumber } from '../problems/shown.js'
 
 // Why lazy: nothing of LLD mode is downloaded until it is opened
 const CodeScreen = lazy(() => import('../code/CodeScreen.jsx'))
@@ -58,7 +59,7 @@ export function Problem({ slug, contest }) {
 
   // the tab and the history list name the problem
   useEffect(() => {
-    if (problem) document.title = `${problem.number}. ${problem.title} · syscode`
+    if (problem) document.title = `${shownNumber(problem)}. ${problem.title} · syscode`
     if (missing) document.title = 'Page not found · syscode'
   }, [problem, missing])
 

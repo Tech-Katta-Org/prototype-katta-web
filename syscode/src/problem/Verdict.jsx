@@ -6,6 +6,7 @@ import { Icon } from '../shell/icons.jsx'
 import { Numbers } from './Numbers.jsx'
 import { headroomWords, nextProblem, partsOf, passedText, servesWords, stageShown, titleOf, zoneNote } from './results.js'
 import { sayer } from './say.js'
+import { shownNumber } from '../problems/shown.js'
 
 // Why a word with every state: tone is never carried by colour alone
 const STAGE_WORDS = { pass: 'passed', fail: 'failed', none: 'not run', later: 'not tested', partly: 'partly run' }
@@ -74,7 +75,7 @@ function Next({ problem }) {
     <p className="nextstep">
       <span className="quiet">Next in the {next.from === 'plan' ? 'study plan' : 'list'}: </span>
       <Link className="link" to={`/problems/${next.problem.slug}`}>
-        {next.problem.number}. {next.problem.title}
+        {shownNumber(next.problem)}. {next.problem.title}
       </Link>
     </p>
   )

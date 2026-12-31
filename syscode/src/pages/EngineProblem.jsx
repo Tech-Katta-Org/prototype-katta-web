@@ -10,11 +10,13 @@ import { EngineResults } from '../engine/EngineResults.jsx'
 import { HowToCode } from '../engine/HowToCode.jsx'
 import { EngineRuns, EngineSolution } from '../engine/LeftPanes.jsx'
 import { addPast, createBench } from '../backend/benches.js'
+import { checkDrawing } from '../backend/engine.js'
 import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
-import { renamed } from '../engine/drawing.js'
+import { placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf } from '../engine/parts.js'
 import { labelled, nameOf, readBench, wanted } from '../engine/files.js'
+import { stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
 import { allPassed } from '../backend/designs.js'
 import { useRun } from '../build/useRun.js'
@@ -32,6 +34,7 @@ import { TopBar } from '../shell/TopBar.jsx'
 import { useLoad } from '../useLoad.js'
 import { NotFound } from './NotFound.jsx'
 import '../engine/engine.css'
+import { shownNumber } from '../problems/shown.js'
 
 const NAMES = { hld: 'Design', lld: 'Code' }
 const NONE = []
@@ -88,7 +91,7 @@ function Workspace({ slug }) {
   })
 
   useEffect(() => {
-    if (problem) document.title = `${problem.number}. ${problem.title} · syscode`
+    if (problem) document.title = `${shownNumber(problem)}. ${problem.title} · syscode`
     if (load.code === 404) document.title = 'Page not found · syscode'
   }, [problem, load.code])
   useEffect(() => {
@@ -173,14 +176,46 @@ function Workspace({ slug }) {
     [bench, editor, made.names, settings, setOne, problems, open],
   )
 
-  // Why these reasons: a button that is off must say what to do
-  const why = !files.some((one) => one.kind === 'code') ? 'Add a function or a server to your design first' : problems.length ? 'Something must be put right first: see Result' : ''
+  // Why off only for these: a button that is off can't say why. With an error it stays on, and a press shows the error
+  const why = !files.some((one) => one.kind === 'code') ? 'Add a function or a server to your design first' : ''
   const can = Boolean(problem && editor && !why && !run.state)
-  const send = (quick) => {
-    if (!can) return
+  // { words, text }: said beside the buttons until the design changes
+  const [notSent, setNotSent] = useState(null)
+  const asking = useRef(false)
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
+  const send = async (quick) => {
+    if (!can || asking.current) return
     editor.flush()
     bench.flush()
-    sent.current = { doc: editor.getState().doc, bench: { code: Object.fromEntries(files.filter((one) => one.kind !== 'settings').map((one) => [one.id, one.text])), settings } }
+    setNotSent(null)
+    const held = { doc: editor.getState().doc, bench: { code: Object.fromEntries(files.filter((one) => one.kind !== 'settings').map((one) => [one.id, one.text])), settings } }
+    let wrong = problems
+    if (!wrong.length) {
+      // Why asked again: a press right after typing comes before the check of that text
+      asking.current = true
+      try {
+        wrong = (await checkDrawing({ problem: slug, version: VERSIONS[slug], drawing: made.drawing }, { signal: AbortSignal.timeout(3000) })).map((one) => placeOf(one, made.names))
+      } catch {
+        // without an answer the run itself says what is wrong
+      }
+      asking.current = false
+      if (!here.current) return
+    }
+    if (wrong.length) {
+      const { at, words } = stopped(wrong, files, made.names)
+      setNotSent({ words, text })
+      go(at)
+      // where the panels are one under another, the file is brought into sight too
+      requestAnimationFrame(() => document.querySelector(at.line ? '.panel.code .editor' : '.panel.results')?.scrollIntoView({ block: 'nearest' }))
+      return
+    }
+    sent.current = held
     run.submit(text, made.drawing, quick)
     requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
   }
@@ -253,7 +288,7 @@ function Workspace({ slug }) {
   return (
     <EngineContext.Provider value={engine}>
       <div className="work" style={{ '--x': `${layout.x}%`, '--y': layout.y }}>
-        <ProblemBar slug={slug} problems={list} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={judging} mode={mode} setMode={setMode} names={NAMES} />
+        <ProblemBar slug={slug} problems={list} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={judging} mode={mode} setMode={setMode} names={NAMES} notice={notSent?.text === text && !run.state ? { words: notSent.words, close: () => setNotSent(null) } : null} />
         <div className="panes">
           <LeftPanel load={load} mode="engine" engine={panes} editor={editor} {...frame('left')} />
           <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />

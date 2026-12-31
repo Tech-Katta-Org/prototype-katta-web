@@ -15,7 +15,7 @@ const WHY_OFF = 'Add a part to your drawing first'
 // `names` are the words of the two modes where one Run judges both, as on the new judge's page
 // `gateRef` takes the line under the buttons, where the code screen says why LLD is closed
 // `contest` puts the way back, the problem's name and the time left where the ways to other problems and the stopwatch are
-export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef, contest, names }) {
+export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef, contest, names, notice }) {
   const at = problems.findIndex((p) => p.slug === slug)
   const go = (p) => navigate(href(`/problems/${p.slug}`))
   // Why wrapping: the arrows never lead to a dead end
@@ -57,6 +57,14 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
       </button>
       {/* Why inside this block: it sticks to the top with the buttons, so the reason is in sight wherever LLD was pressed, and Tab goes on into it */}
       {stacked && <div className="gateslot" ref={gateRef} />}
+      {notice && (
+        <div className="notsent">
+          <span role="alert">{notice.words}</span>
+          <button type="button" className="icon" aria-label="Close this message" onClick={notice.close}>
+            <Icon name="x" />
+          </button>
+        </div>
+      )}
     </div>
   )
   return (

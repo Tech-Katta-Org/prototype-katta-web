@@ -2,6 +2,7 @@
 import { lldOffered } from '../problem/mode.js'
 import { halvesOf, statusOf } from '../progress.js'
 import { isCompany, mentions } from './companies.js'
+import { shownNumber } from './shown.js'
 
 // the values each choice accepts, with the words on screen; '' means all
 export const STATUSES = [['', 'All'], ['todo', 'To do'], ['tried', 'Attempted'], ['solved', 'Solved']]
@@ -48,7 +49,7 @@ export function applyFilters(list, filters, { progress, marks }) {
   const q = filters.q.trim().toLowerCase()
   const rows = list.filter(
     (p) =>
-      (!q || `${p.number}. ${p.title}`.toLowerCase().includes(q)) &&
+      (!q || `${shownNumber(p)}. ${p.title}`.toLowerCase().includes(q)) &&
       (!filters.diff || p.difficulty === filters.diff) &&
       hasStatus(p.slug, progress, filters.status) &&
       (!filters.topic || p.topics.includes(filters.topic)) &&
