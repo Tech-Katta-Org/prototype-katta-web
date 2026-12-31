@@ -100,8 +100,8 @@ export function EngineVerdict({ judging }) {
   return (
     <div className="result">
       {judging.stale && <p className="stale">Your design changed after this result.</p>}
-      <div className={`verdict ${head.tone}`}>
-        <h2>{head.title}</h2>
+      <div className={`verdict ${judging.stale ? 'old' : head.tone}`}>
+        <h2>{judging.stale ? `Before your change: ${head.title}` : head.title}</h2>
         <span className="quiet">{head.line}</span>
       </div>
       {head.detail && <p>{head.detail}</p>}

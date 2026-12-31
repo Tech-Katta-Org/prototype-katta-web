@@ -8,6 +8,8 @@
 .verdict.ok h2 { color: var(--pass) }
 .verdict.warn h2 { color: var(--med) }
 .verdict.bad h2 { color: var(--fail) }
+/* why: an answer about an older design must not read like one about this design */
+.verdict.old h2 { color: var(--muted) }
 /* why: as large as body text and boxed, so it reads together with "Accepted" */
 .nohidden { padding: 2px 8px; border: 1px solid var(--med); border-radius: var(--r); color: var(--med); font-size: 14px }
 .stamp { font-size: 12px; margin: -4px 0 0 }

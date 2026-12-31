@@ -56,6 +56,7 @@ test('the panel shows the count, the mistake, what happened, speed and cost', ()
   const good = draw(real.pass)
   assert.ok(good.includes('All 20 tests passed') && !good.includes('To fix'))
   assert.ok(draw(real.pass, { stale: true }).includes('Your design changed after this result.'))
+  assert.match(draw(real.pass, { stale: true }), /class="verdict old"><h2>Before your change: All \d+ tests passed/)
 })
 
 // Why: a reader must not read our gap or our failure as a mistake of the design, nor a missing cost as free
