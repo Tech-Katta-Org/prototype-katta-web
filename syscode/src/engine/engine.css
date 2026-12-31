@@ -15,10 +15,24 @@
 .card.settings .row:has(> select) { flex-direction: column; align-items: stretch; gap: 2px }
 .card.settings .row > select { width: 100% }
 /* why: the open list of words lies over the code and leaves it where it was. From the right, so the start of each line stays in sight */
-.below { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column }
+.below { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; container: codebench / inline-size }
 .canuse.over, .canuse.over[open] { max-height: none; overflow: visible }
 .canuse.over > .canlist { position: absolute; right: 0; z-index: 5; width: min(560px, 100%); max-height: min(calc(100% - 40px), 480px); overflow: auto; margin-top: 4px; padding: 4px 12px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px var(--scrim) }
 @media (max-width: 900px) { .canuse.over > .canlist { max-height: 60vh } }
+.canfind { position: sticky; top: 0; z-index: 1; width: 100%; height: 32px; margin: 4px 0; padding: 0 8px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
+.canfind::placeholder { color: var(--muted) }
+/* why: where there is room the list takes the files' place, beside the code. The column is as wide open as closed, so no line of code wraps anew
+   and none moves. --beside tells the panel that a press outside must then leave it open. The summary's height is fixed to know where the list starts */
+.canuse.over > summary { line-height: 24px }
+@media (min-width: 901px) {
+  @container codebench (min-width: 760px) {
+    .below .rail { width: 260px }
+    .below:has(.rail:not([hidden])) .canuse.over[open] ~ .split-code .rail { visibility: hidden }
+    .below:has(.rail:not([hidden])) .canuse.over > .canlist { --beside: 1; top: 33px; bottom: 0; left: 0; right: auto; width: 260px; max-height: none; margin: 0; padding: 0 8px 8px; border-width: 0 1px 0 0; border-radius: 0; box-shadow: none }
+    .below:has(.rail:not([hidden])) .canuse.over .words div { grid-template-columns: minmax(0, 1fr) }
+    .below:has(.rail:not([hidden])) .canuse.over .words div + div { margin-top: 4px }
+  }
+}
 /* why: the line under Run and Submit that says nothing was sent */
 .actions:has(.notsent) { z-index: 25 }
 .notsent { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(440px, 92vw); margin-top: 6px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; background: var(--panel); color: var(--ink); border: 2px solid var(--fail); border-radius: var(--r); font-size: 13px; font-weight: 600; text-align: left }
