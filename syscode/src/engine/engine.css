@@ -11,7 +11,9 @@
 .card.settings .row input.whole { flex: none; width: 72px; height: 28px; padding: 0 6px; font: inherit; text-align: right }
 .panel.code .soon { display: grid; justify-items: center; gap: 12px }
 @media (max-width: 640px) { .canuse .words div { grid-template-columns: minmax(0, 1fr) } }
-.card.settings .row select { width: auto; max-width: 140px }
+/* why: beside its label a list showed only the start of a choice ("Yes, in text"), so each list takes a line of its own */
+.card.settings .row:has(> select) { flex-direction: column; align-items: stretch; gap: 2px }
+.card.settings .row > select { width: 100% }
 /* why: the open list of words lies over the code and leaves it where it was. From the right, so the start of each line stays in sight */
 .below { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column }
 .canuse.over, .canuse.over[open] { max-height: none; overflow: visible }

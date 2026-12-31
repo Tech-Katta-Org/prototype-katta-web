@@ -268,3 +268,86 @@ test('what a database without machines has no use for is not sent', () => {
   const { type, engine, multi_az, replicas, size } = made('dsql')
   assert.deepEqual({ type, engine, multi_az, replicas, size }, { type: 'sql_database', engine: 'dsql', multi_az: undefined, replicas: undefined, size: undefined })
 })
+
+// every handler that a text has, as "GET /x"
+const addressesIn = (text) => [...text.matchAll(/^@router\.(\w+)\("([^"]+)"/gm)].map(([, method, path]) => `${method.toUpperCase()} ${path}`)
+const addressOf = (e) => `${e.method} ${e.path}`
+// one function for each caller, each with an arrow from its caller's own client, straight or through a part that passes requests on
+const perCaller = (callers, between, order = callers) => {
+  const clients = callers.map((c, i) => ({ ...node(`c${i}`, 'client'), app: c.id }))
+  const own = order.map((c) => node(`f${callers.indexOf(c)}`, between === 'load-balancer' ? 'server' : 'function', `For${callers.indexOf(c)}`))
+  const middle = between ? callers.map((_, i) => node(`m${i}`, between)) : []
+  const edges = callers.flatMap((_, i) => (between ? [[`c${i}`, `m${i}`], [`m${i}`, `f${i}`]] : [[`c${i}`, `f${i}`]]))
+  return drawn([...clients, ...own, ...middle], edges)
+}
+
+// Why: with two functions the first opened with every address of the problem, and the second said that nothing starts it
+test('every problem with more than one caller gives each function its callers\' addresses, none twice and none lost', async () => {
+  const { getProblem } = await import('../src/backend/local.js')
+  let seen = 0
+  for (const { slug } of PROBLEMS) {
+    const { callers, endpoints } = (await getProblem(slug)).description
+    // each address says who calls it, or no function could be given it
+    for (const e of endpoints) assert.ok(e.calledById?.some((id) => callers.some((c) => c.id === id)), `${slug} ${addressOf(e)}`)
+    if (callers.length < 2) continue
+    seen++
+    for (const between of [null, 'api-gateway', 'load-balancer', 'cdn'])
+      for (const order of [callers, [...callers].reverse()]) {
+        const doc = perCaller(callers, between, order)
+        const { files } = readBench({ doc, bench: { code: {}, settings: {} }, catalog, endpoints })
+        const given = new Map(files.filter((file) => file.kind === 'code').map((file) => [file.id, addressesIn(file.text)]))
+        assert.deepEqual([...given.values()].flat().sort(), endpoints.map(addressOf).sort(), `${slug} ${between}`)
+        for (const e of endpoints) {
+          // the first function in the drawing among those that a caller of this address points at
+          const first = order.find((c) => e.calledById.includes(c.id))
+          assert.ok(given.get(`f${callers.indexOf(first)}`).includes(addressOf(e)), `${slug} ${between} ${addressOf(e)}`)
+        }
+      }
+  }
+  assert.ok(seen > 40)
+})
+
+const two = {
+  callers: [{ id: 'checkout' }, { id: 'merchant' }],
+  endpoints: [['POST', 'checkout'], ['GET', 'merchant']].map(([method, by]) => ({ key: `${method} /x`, title: `${method} x`, method, path: '/x', calledById: [by] })),
+}
+const texts = (doc, code = {}) => Object.fromEntries(readBench({ doc, bench: { code, settings: {} }, catalog, endpoints: two.endpoints }).files.map((file) => [file.id, file]))
+
+test('an address that no arrow gives to a function goes to the first, and moves when its caller\'s arrow is drawn', () => {
+  const doc = perCaller(two.callers)
+  const alone = texts({ ...doc, edges: [doc.edges[0]] })
+  assert.deepEqual([addressesIn(alone.f0.text), addressesIn(alone.f1.text)], [['POST /x', 'GET /x'], []])
+  const none = texts({ ...doc, edges: [] })
+  assert.deepEqual(addressesIn(none.f0.text), ['POST /x', 'GET /x'])
+  const both = texts(doc)
+  assert.deepEqual([addressesIn(both.f0.text), addressesIn(both.f1.text)], [['POST /x'], ['GET /x']])
+})
+
+test('text that the reader has touched never changes, and its addresses are not given again', () => {
+  const mine = `${handler(two.endpoints[0])}\n\n\n${handler(two.endpoints[1])}\n`
+  const files = texts(perCaller(two.callers), { f0: mine })
+  assert.equal(files.f0.text, mine)
+  assert.deepEqual(addressesIn(files.f1.text), [])
+  // a touched file that left both out: the other function gets its caller's, and the one no function takes this way
+  assert.deepEqual(addressesIn(texts(perCaller(two.callers), { f0: 'x = 1\n' }).f1.text), ['POST /x', 'GET /x'])
+})
+
+test('a function that a caller points at is told which file has the address, not to draw a queue', () => {
+  const doc = perCaller(two.callers)
+  const mine = `${handler(two.endpoints[0])}\n\n\n${handler(two.endpoints[1])}\n`
+  const { files, made } = readBench({ doc, bench: { code: { f0: mine }, settings: {} }, catalog, endpoints: two.endpoints })
+  const [{ id, words }] = wanted(files, made.drawing, made.names)
+  assert.equal(id, 'f1')
+  assert.equal(words, 'For1 has no address yet: For0.py already has GET /x. To answer here, move that code to For1.py.')
+})
+
+// Why: the list showed "Yes, in text" and no reader could see that there are two orders
+test('the two orders of a table differ from the first word, and the hint says what they mean', async () => {
+  const { PARTS } = await import('../src/engine/parts.js')
+  const sort = PARTS['key-value-store'].settings.find((one) => one.key === 'sort')
+  assert.deepEqual(sort.options, [['', 'No'], ['text', 'Text order'], ['number', 'Number order']])
+  assert.match(sort.hint, /"10" comes before "9"/)
+  const css = readFileSync(new URL('../src/engine/engine.css', import.meta.url), 'utf8')
+  assert.match(css, /\.card\.settings \.row:has\(> select\) \{ flex-direction: column/)
+  assert.match(css, /\.card\.settings \.row > select \{ width: 100% \}/)
+})
