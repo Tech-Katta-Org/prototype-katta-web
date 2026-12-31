@@ -1,5 +1,5 @@
 // Why this file: nobody should face an empty file. Each address of the problem starts as a handler that can be run
-import { runsCode, partOf } from './parts.js'
+import { isPassed, runsCode, partOf } from './parts.js'
 
 const PLAIN = { string: 'text', integer: 'whole number', number: 'number', boolean: 'true or false' }
 const typeOf = (type) => PLAIN[type] ?? type.replace(/^list of (\w+)$/, (_, one) => `list of ${PLAIN[one] ?? one}s`)
@@ -69,11 +69,52 @@ const RULES = `# Which paths the CDN answers itself, and for how many seconds. T
 
 const SENDERS = ['sqs', 'sns', 'stream', 'event_bus', 's3', 'workflow']
 const feedsOf = ({ node, doc, catalog }) => doc.edges.filter((e) => e.to === node.id).map((e) => partOf(catalog, doc.nodes.find((n) => n.id === e.from)?.component)?.type)
+// whether a text has the handler of an address
+export const holds = (text, e) => text.includes(`@router.${e.method.toLowerCase()}("${e.path}"`)
+
 // a starting text that nothing would run yet: every address has its code elsewhere, and no part sends messages here
 export const isIdle = (given, text) => text === QUEUED && !feedsOf(given).some((type) => SENDERS.includes(type))
 
-// The first text of a part's file. `written` are the texts of the other files, so that no address is offered twice
-export function starterOf({ node, doc, catalog, endpoints, written }) {
+// parts a request from a caller goes through before it reaches code
+const onTheWay = (catalog, component) => isPassed(catalog, component) || ['load_balancer', 'cdn'].includes(partOf(catalog, component)?.type)
+
+// The callers that point at a part, straight or through a gateway, a balancer or a CDN: their ids
+export function callersOf({ node, doc, catalog }) {
+  const found = new Set()
+  for (const client of doc.nodes.filter((n) => n.app)) {
+    const seen = new Set([client.id])
+    const visit = (id) => {
+      for (const { from, to } of doc.edges) {
+        if (from !== id || seen.has(to)) continue
+        seen.add(to)
+        if (to === node.id) found.add(client.app)
+        else if (onTheWay(catalog, doc.nodes.find((n) => n.id === to)?.component)) visit(to)
+      }
+    }
+    visit(client.id)
+  }
+  return found
+}
+
+// an address that one of these callers asks for
+export const calledBy = (e, callers) => (e.calledById ?? []).some((id) => callers.has(id))
+
+// Why before any text is made: the first function took every address, also the ones whose caller points at another.
+// Address -> the first function that a caller of it points at and whose text is still ours to write
+export function takersOf({ doc, catalog, endpoints, touched }) {
+  const takers = new Map()
+  for (const node of doc.nodes) {
+    const given = { node, doc, catalog }
+    if (touched[node.id] !== undefined || !runsCode(partOf(catalog, node.component)) || feedsOf(given).some((type) => type === 'schedule' || SENDERS.includes(type))) continue
+    const callers = callersOf(given)
+    for (const e of endpoints) if (!takers.has(e) && calledBy(e, callers)) takers.set(e, node.id)
+  }
+  return takers
+}
+
+// The first text of a part's file. `written` are the texts of the other files, so that no address is offered twice.
+// `takers` holds the addresses that wait for a certain function; the others go to the first that asks
+export function starterOf({ node, doc, catalog, endpoints, written, takers = new Map() }) {
   const part = partOf(catalog, node.component)
   if (part?.file === 'tables') return TABLES
   if (part?.file === 'rules') return RULES
@@ -82,7 +123,7 @@ export function starterOf({ node, doc, catalog, endpoints, written }) {
   if (feeds.includes('schedule')) return TIMED
   if (feeds.some((type) => SENDERS.includes(type))) return QUEUED
   const all = written.join('\n')
-  const open = endpoints.filter((e) => !all.includes(`@router.${e.method.toLowerCase()}("${e.path}"`))
+  const open = endpoints.filter((e) => !holds(all, e) && (takers.get(e) ?? node.id) === node.id)
   return open.length ? `${open.map(handler).join('\n\n\n')}\n` : QUEUED
 }
 
