@@ -15,7 +15,7 @@ const SIZES = [
   ['db.t4g.medium', '4 GB, 450 connections'],
   ['db.t4g.large', '8 GB, 901 connections'],
   ['db.r6g.large', '16 GB, 1,802 connections'],
-  ['db.r6g.xlarge', '32 GB, 4 processors, 3,604 connections'],
+  ['db.r6g.xlarge', '32 GB, 3,604 connections'],
 ]
 const hasMachines = ({ engine }) => engine !== 'dsql'
 const fitsKind = (size, { engine }) => !size || (engine === 'aurora' ? !['db.t4g.small', 'db.t4g.medium'].includes(size) : hasMachines({ engine }))
@@ -64,7 +64,7 @@ export const PARTS = {
     type: 'dynamodb', name: 'Table',
     zone: () => 'The table goes on: AWS keeps it in several zones. There is nothing to set.',
     settings: [
-      choice('sort', 'Many records under one key', [['', 'No'], ['text', 'Yes, in text order'], ['number', 'Yes, in number order']], '', 'Then save and read take a key and a sort value'),
+      choice('sort', 'Many records under one key', [['', 'No'], ['text', 'Text order'], ['number', 'Number order']], '', 'With an order, save and read take a key and a sort value. In text order "10" comes before "9"; in number order 9 comes before 10'),
       whole('split', 'Split a counter into', 2, 100, null, 'Only for add and read_total. One record takes about 1,000 writes a second'),
     ],
   },

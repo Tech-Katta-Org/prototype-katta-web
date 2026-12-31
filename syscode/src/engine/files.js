@@ -3,7 +3,7 @@ import { setNodeLabel } from '@renovate/canvas/doc.js'
 import { namesOf, toDrawing } from './drawing.js'
 import { fileOf, partOf } from './parts.js'
 import { readSettings, settingsText } from './settingsFile.js'
-import { isIdle, starterOf } from './starter.js'
+import { calledBy, callersOf, holds, isIdle, starterOf, takersOf } from './starter.js'
 
 // Why a label for every part: its name in the code and its name on the canvas are then the same word
 export function labelled(doc, catalog) {
@@ -38,6 +38,7 @@ export function readBench({ doc, bench, catalog, endpoints }) {
   const written = nodes.map((node) => bench.code[node.id]).filter((text) => text !== undefined)
   const settings = { ...bench.settings }
   const wrong = []
+  const takers = takersOf({ doc, catalog, endpoints, touched: bench.code })
   const files = nodes.map((node) => {
     const { id } = node
     const part = partOf(catalog, node.component)
@@ -53,15 +54,30 @@ export function readBench({ doc, bench, catalog, endpoints }) {
     } else if (kind === 'settings') text = settingsText({ id, part, name, title, given: bench.settings[id], others })
     else if (!touched) {
       // Why `written` grows: a starting text offers only the addresses that no file has yet
-      text = starterOf({ node, doc, catalog, endpoints, written })
+      text = starterOf({ node, doc, catalog, endpoints, written, takers })
       written.push(text)
     }
     return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched, idle: !touched && isIdle({ node, doc, catalog }, text) }
   })
+  // for a function that a caller points at and that got no address: which file has the addresses of that caller
+  for (const file of files.filter((one) => one.idle)) {
+    const callers = callersOf({ node: doc.nodes.find((n) => n.id === file.id), doc, catalog })
+    file.held = files
+      .filter((other) => other.kind === 'code' && other.id !== file.id)
+      .map((other) => ({ label: other.label, addresses: endpoints.filter((e) => calledBy(e, callers) && holds(other.text, e)).map((e) => `${e.method} ${e.path}`) }))
+      .filter((one) => one.addresses.length)
+  }
   files.sort((a, b) => (b.kind === 'code') - (a.kind === 'code'))
   const code = Object.fromEntries(files.filter((file) => file.kind !== 'settings').map((file) => [file.id, file.text]))
   const made = toDrawing({ doc, bench: { code, settings }, catalog })
   return { files, settings, made: wrong.length ? { ...made, problems: [...made.problems, ...wrong] } : made }
+}
+
+// Why two texts: a reader whose caller already points at the function needs no queue, but to know where its addresses are
+const idleWords = ({ name, label, held }) => {
+  if (!held.length) return `Nothing starts ${name} yet. Draw an arrow to it from a queue, a topic or a clock, or write one of the problem's addresses in its file.`
+  const where = held.map((one) => `${one.label} already has ${one.addresses.join(' and ')}`).join(', and ')
+  return `${name} has no address yet: ${where}. To answer here, move that code to ${label}.`
 }
 
 const STORES = '(?:read|save|change|add|take|delete|read_many|read_total|sql)'
@@ -72,7 +88,7 @@ export function wanted(files, drawing, names) {
   return files
     .filter((file) => file.kind === 'code')
     .flatMap((file) => {
-      if (file.idle) return [{ id: file.id, line: 0, words: `Nothing starts ${file.name} yet. Draw an arrow to it from a queue, a topic or a clock, or write one of the problem's addresses in its file.` }]
+      if (file.idle) return [{ id: file.id, line: 0, words: idleWords(file) }]
       const reach = new Set(reachOf(file.id, drawing, names).map((one) => one.name))
       const seen = new Set()
       return file.text.split('\n').flatMap((text, at) => {
