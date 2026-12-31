@@ -1,4 +1,5 @@
 // Why this file: what the panel reads out of a result of the new judge engine (judge-engine, messages/result.py), kept pure so it is tested in Node
+import { requestsOf } from './engineRequests.js'
 
 // Why by this field: only the new engine says how a run ended, so both judges' results can come through one panel
 export const isEngineResult = (result) => typeof result?.ending === 'string'
@@ -32,7 +33,10 @@ export function causesOf(tests) {
     const cause = causes.get(why) ?? { why, detail: detailOf(test.reason), tests: [], story: [] }
     cause.tests.push(capital(test.name))
     // Why the first: the engine runs its plain tests before the ones that break things, and the plain one tells the mistake best
-    if (!cause.story.length) cause.story = test.story.map(stepOf)
+    // Why one test for all three: the requests, the steps inside and the exact case must tell of the same run
+    const asked = !cause.asked && requestsOf(test)
+    if (asked) Object.assign(cause, { asked: { ...asked, test: capital(test.name) }, detail: detailOf(test.reason), story: test.story.map(stepOf) })
+    else if (!cause.asked && !cause.story.length) cause.story = test.story.map(stepOf)
     causes.set(why, cause)
   }
   return [...causes.values()]

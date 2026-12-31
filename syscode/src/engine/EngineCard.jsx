@@ -139,6 +139,11 @@ export function EngineCard({ editor, doc, node, engine }) {
           </div>
         )
       })}
+      {own?.zone && (
+        <p className="muted small">
+          <b>If a zone fails:</b> {own.zone(given)}
+        </p>
+      )}
       <ServiceChoice part={part} block={block} onChange={(component) => setService(editor, node.id, component)} />
       <button
         type="button"

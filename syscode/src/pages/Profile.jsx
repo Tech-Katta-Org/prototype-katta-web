@@ -17,6 +17,7 @@ import { Tabs } from '../Tabs.jsx'
 import { useLoad } from '../useLoad.js'
 import { NARROW, useMedia } from '../useMedia.js'
 import { LoadError, Skeleton } from '../Waiting.jsx'
+import { shownNumber } from '../problems/shown.js'
 
 // Why these ids: the user menu links to them
 const TABS = [
@@ -70,7 +71,7 @@ function Submission({ problem, row }) {
           <Icon name={row.passed ? 'check' : 'x'} />
         </span>
         <span className="title">
-          {problem.number}. {problem.title}
+          {shownNumber(problem)}. {problem.title}
         </span>
         <span className="subkind">{row.kind.toUpperCase()}</span>
         <span className={row.passed ? 'verdict easy' : 'verdict hard'}>{row.title}</span>
@@ -189,7 +190,7 @@ export function Profile() {
             {first && (
               <Link className="btn primary" to={`/problems/${first.slug}`}>
                 <Icon name="play" />
-                Start with problem {first.number}
+                Start with problem {shownNumber(first)}
               </Link>
             )}
           </section>

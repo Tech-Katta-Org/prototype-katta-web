@@ -6,6 +6,7 @@ import { lldOffered } from '../problem/mode.js'
 import { halfCounts, halfWords, statusOf, useStore } from '../progress.js'
 import { Icon } from '../shell/icons.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
+import { shownNumber } from '../problems/shown.js'
 
 // Why: the same rows in a fixed order, so there is nothing new to learn
 export function Plan() {
@@ -28,7 +29,7 @@ export function Plan() {
         {next && (
           <Link className="btn primary" to={`/problems/${byNumber.get(next).slug}`}>
             <Icon name="play" />
-            Continue with {next}
+            Continue with {shownNumber(byNumber.get(next))}
           </Link>
         )}
       </header>

@@ -39,7 +39,8 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 /* why: the panel of the other mode keeps its state and takes no room; .panel sets display, which would beat the attribute */
 .panel[hidden] { display: none }
 .panel.results { flex: calc(100 - var(--y)) 1 0 }
-.panel.max { position: fixed; inset: 8px; width: auto; z-index: 20; box-shadow: 0 0 0 8px var(--gutter) }
+/* why: under the 48 px bar, so Problem list, Run, Submit and the rest work at once while a panel fills the screen */
+.panel.max { position: fixed; inset: 48px 8px 8px; width: auto; z-index: 20; box-shadow: 0 0 0 8px var(--gutter) }
 .phead { flex: none; height: 34px; background: var(--bar); display: flex; align-items: center; gap: 4px; padding: 0 4px }
 .phead h2 { padding-left: 8px }
 .phead .icon { height: 28px }
@@ -173,6 +174,8 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
   .gatebar .quiet { font-weight: 400; font-size: 13px }
   html:has(.gatebar) { scroll-padding-top: 112px }
   .panes, .rightcol { flex-direction: column; gap: 8px }
+  /* why: here the bar scrolls away with the page, so there is nothing to keep free */
+  .panel.max { inset: 8px }
   .panel.left { width: auto; min-width: 0 }
   .panel.canvas, .panel.results, .panel.code { flex: none; min-height: 240px }
   /* why: a finger needs 40 px; the switch and both buttons then take a row of their own */

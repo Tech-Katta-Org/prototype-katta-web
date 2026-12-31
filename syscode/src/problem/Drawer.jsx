@@ -8,6 +8,7 @@ import { Tabs } from '../Tabs.jsx'
 import { LoadError, Skeleton } from '../Waiting.jsx'
 import { lldOffered } from './mode.js'
 import { SideDialog } from './SideDialog.jsx'
+import { shownNumber } from '../problems/shown.js'
 
 // Why a side sheet (SideDialog): the drawing stays in sight behind it
 export function Drawer({ slug, onClose }) {
@@ -24,7 +25,7 @@ export function Drawer({ slug, onClose }) {
   }, [status])
 
   const query = q.trim().toLowerCase()
-  const found = problems.filter((p) => `${p.number}. ${p.title}`.toLowerCase().includes(query))
+  const found = problems.filter((p) => `${shownNumber(p)}. ${p.title}`.toLowerCase().includes(query))
   const lld = lldOffered(location.search)
   const tabs = statusesFor(lld).map(([id, text]) => ({ id, text, count: found.filter((p) => hasStatus(p.slug, progress, id)).length }))
   const rows = found.filter((p) => hasStatus(p.slug, progress, shown))
@@ -52,7 +53,7 @@ export function Drawer({ slug, onClose }) {
                 <Link to={`/problems/${p.slug}`} aria-current={p.slug === slug ? 'page' : undefined} onClick={close}>
                   <Status status={statusOf(p.slug, progress)} />
                   <Title halves={lld ? halfWords(p.slug, progress) : ''}>
-                    {p.number}. {p.title}
+                    {shownNumber(p)}. {p.title}
                   </Title>
                   <span className={p.difficulty}>{SHORT[p.difficulty]}</span>
                 </Link>

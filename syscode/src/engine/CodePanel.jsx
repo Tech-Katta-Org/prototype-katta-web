@@ -12,43 +12,54 @@ import '../code/code.css'
 const Editor = lazy(() => import('../code/Editor.jsx'))
 const NONE = []
 
+// Why prevented: Escape closes the list and nothing else, such as the full screen around it
+const closeOnEscape = (event) => {
+  if (event.key !== 'Escape' || !event.currentTarget.open) return
+  event.preventDefault()
+  event.currentTarget.open = false
+  event.currentTarget.querySelector('summary').focus()
+}
+
 // The words for the parts this file can reach, written with their names, so that a line can be copied as it stands
 function Usable({ name, reach }) {
   const known = reach.filter((one) => wordsOf(one.type, one).length)
+  // Why the list lies over the editor: a list that pushed it down made the next click miss the code
   return (
-    <details className="canuse">
+    <details className="canuse over" onKeyDown={closeOnEscape}>
       <summary>What you can write here</summary>
-      {known.length === 0 && <p>No arrow leaves {name} yet. Draw one to a table, a queue or another part, or write its name with .read(...) here and press the button that appears.</p>}
-      {known.map((one) => (
-        <section key={one.name}>
-          <h4>{one.name}</h4>
+      <div className="canlist" tabIndex={0} aria-label="What you can write here">
+        {known.length === 0 && <p>No arrow leaves {name} yet. Draw one to a table, a queue or another part, or write its name with .read(...) here and press the button that appears.</p>}
+        {known.map((one) => (
+          <section key={one.name}>
+            <h4>{one.name}</h4>
+            <dl className="words">
+              {wordsOf(one.type, one).map(([word, text, about]) => (
+                <div key={text}>
+                  <dt>
+                    <code>
+                      {one.name}.{text}
+                    </code>
+                  </dt>
+                  <dd>{about}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+        <section>
+          <h4>In every file</h4>
           <dl className="words">
-            {wordsOf(one.type, one).map(([word, text, about]) => (
-              <div key={text}>
+            {PLAIN_WORDS.map(([word, text, about]) => (
+              <div key={word}>
                 <dt>
-                  <code>
-                    {one.name}.{text}
-                  </code>
+                  <code>{text}</code>
                 </dt>
                 <dd>{about}</dd>
               </div>
             ))}
           </dl>
         </section>
-      ))}
-      <section>
-        <h4>In every file</h4>
-        <dl className="words">
-          {PLAIN_WORDS.map(([word, text, about]) => (
-            <div key={word}>
-              <dt>
-                <code>{text}</code>
-              </dt>
-              <dd>{about}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      </div>
     </details>
   )
 }
@@ -161,15 +172,17 @@ export function CodePanel({ doc, description, files, active, made, problems, sav
               {saved ? 'Saved' : 'Saving…'}
             </span>
           </div>
-          {file.kind === 'code' && <Usable name={file.name} reach={reach} />}
-          <div className="split-code">
-            <nav id="engine-files" className="rail" aria-label="Files" hidden={!listed}>
-              <Files files={files} active={file.id} looks={looks} problems={problems} passed={passed} onOpen={choose} />
-            </nav>
-            <Suspense fallback={<p className="quiet loading">Loading the editor.</p>}>
-              {/* Why the kind too: a part's file can turn from tables to code, and the editor keeps one state for each path */}
-              <Editor path={`${file.id}.${file.kind}`} value={file.text} syntax={file.syntax} readOnly={false} label={file.label} describedBy="engine-problems" onChange={(next) => onWrite(file.id, next)} complete={helps} marks={marks} jump={jump?.id === file.id ? jump : null} />
-            </Suspense>
+          <div className="below">
+            {file.kind === 'code' && <Usable name={file.name} reach={reach} />}
+            <div className="split-code">
+              <nav id="engine-files" className="rail" aria-label="Files" hidden={!listed}>
+                <Files files={files} active={file.id} looks={looks} problems={problems} passed={passed} onOpen={choose} />
+              </nav>
+              <Suspense fallback={<p className="quiet loading">Loading the editor.</p>}>
+                {/* Why the kind too: a part's file can turn from tables to code, and the editor keeps one state for each path */}
+                <Editor path={`${file.id}.${file.kind}`} value={file.text} syntax={file.syntax} readOnly={false} label={file.label} describedBy="engine-problems" onChange={(next) => onWrite(file.id, next)} complete={helps} marks={marks} jump={jump?.id === file.id ? jump : null} />
+              </Suspense>
+            </div>
           </div>
         </div>
       )}

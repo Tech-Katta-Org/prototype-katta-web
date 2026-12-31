@@ -9,6 +9,7 @@ import { QuickCheck } from './QuickCheck.jsx'
 import { Rich } from './Rich.jsx'
 import { Sheet } from './Sheet.jsx'
 import { constraints, quickCheck } from './statement.js'
+import { shownNumber } from '../problems/shown.js'
 
 const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
 
@@ -67,7 +68,7 @@ function Similar({ slugs }) {
         {found.map((p) => (
           <Link key={p.slug} className="similar" to={`/problems/${p.slug}`}>
             <span>
-              {p.number}. {p.title}
+              {shownNumber(p)}. {p.title}
             </span>
             <span className={p.difficulty}>{SHORT[p.difficulty]}</span>
           </Link>
@@ -80,7 +81,7 @@ function Similar({ slugs }) {
 // Why in this order: the story, then each call, then the limits a design must hold
 // In a `contest` nothing that hints at the approach or speaks of before it: topics, companies, similar problems and old passes
 export function Description({ problem, mode, extra, contest }) {
-  const { number, slug, title, difficulty, topics, related, description } = problem
+  const { slug, title, difficulty, topics, related, description } = problem
   const { progress } = useStore()
   // Why two marks: HLD and LLD are passed apart, and one "Solved" would not say which
   const passed = contest ? {} : halvesOf(slug, progress)
@@ -89,7 +90,7 @@ export function Description({ problem, mode, extra, contest }) {
     <article className="prose">
       <div className="ptitle">
         <h1>
-          {number}. {title}
+          {shownNumber(problem)}. {title}
         </h1>
         {/* Why one box: the two marks then stand on one line, as in the list */}
         {mode === 'engine' && passed.hld && passed.lld && (

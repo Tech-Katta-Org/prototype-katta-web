@@ -26,6 +26,25 @@ const FUNCTION = [
   whole('copies', 'Most copies at once', 1, 900, null, 'Empty: up to 1,000'),
 ]
 
+// Why said in words: what a lost zone does differs by kind of database and by its settings, and the card showed none of it.
+// Each line is what the judge does in its test that loses a zone
+const sqlZone = ({ engine = 'postgres', multi_az: standby, replicas = 0 }) => {
+  if (engine === 'dsql') return 'The database goes on: AWS runs it in several zones.'
+  const aurora = engine === 'aurora'
+  if (standby) return `The standby in a second zone takes over after about ${aurora ? '30' : '90'} seconds. Saved data is kept.`
+  if (aurora && replicas > 0) return 'A read copy takes over after about 30 seconds. Saved data is kept.'
+  const away = `If its zone is the one that fails, the database is away for about ${aurora ? '10' : '5'} minutes. Saved data is kept. Choose a standby to avoid this.`
+  return replicas > 0 ? `${away} A read copy goes on answering reads without newest=True, but does not take over.` : away
+}
+const documentZone = ({ replicas = 1 }) =>
+  replicas > 0 ? 'If the zone of its main machine fails, a read copy in another zone takes over after about 30 seconds.' : 'With no read copy it is one machine: if its zone fails, it is away for about 10 minutes.'
+const searchZone = ({ nodes = 1 }) => (nodes > 1 ? 'The search goes on: its nodes are in three zones.' : 'One node: if its zone fails, the search is away until a new one is up. Choose 3 nodes to avoid this.')
+// a cache that keeps its data has two copies unless told otherwise
+const cacheZone = ({ keeps_data: keeps, copies = keeps ? 2 : 1 }) => {
+  if (copies > 1) return 'If the zone of its main machine fails, another copy takes over after about 10 seconds.'
+  return `One copy: if its zone fails, the cache is away until a new machine is up${keeps ? '.' : ', and it comes back empty.'}`
+}
+
 export const PARTS = {
   function: { type: 'lambda', name: 'Api', settings: FUNCTION },
   // the same to the judge; only its look and its name differ
@@ -43,15 +62,16 @@ export const PARTS = {
   },
   'key-value-store': {
     type: 'dynamodb', name: 'Table',
+    zone: () => 'The table goes on: AWS keeps it in several zones. There is nothing to set.',
     settings: [
       choice('sort', 'Many records under one key', [['', 'No'], ['text', 'Yes, in text order'], ['number', 'Yes, in number order']], '', 'Then save and read take a key and a sort value'),
       whole('split', 'Split a counter into', 2, 100, null, 'Only for add and read_total. One record takes about 1,000 writes a second'),
     ],
   },
-  'document-database': { type: 'document_database', name: 'Docs', settings: [whole('replicas', 'Read copies', 0, 2, 1)] },
-  'wide-column-database': { type: 'wide_column', name: 'Wide', settings: [whole('split', 'Split a counter into', 2, 100, null)] },
+  'document-database': { type: 'document_database', name: 'Docs', zone: documentZone, settings: [whole('replicas', 'Read copies', 0, 2, 1)] },
+  'wide-column-database': { type: 'wide_column', name: 'Wide', zone: () => 'The table goes on: AWS keeps it in several zones. A request at that moment can fail once.', settings: [whole('split', 'Split a counter into', 2, 100, null)] },
   'sql-database': {
-    type: 'sql_database', name: 'Db', file: 'tables',
+    type: 'sql_database', name: 'Db', file: 'tables', zone: sqlZone,
     settings: [
       choice('engine', 'Kind', [['postgres', 'PostgreSQL'], ['aurora', 'Aurora'], ['dsql', 'Aurora DSQL']], 'postgres', 'PostgreSQL: one machine, the cheapest. Aurora: its copies share the data, so with a standby one takes over in about 30 seconds. DSQL: no machines, paid by use; nobody waits for a lock: of two writes of one row at once, one fails and is tried again'),
       { ...choice('size', 'Size', SIZES, '', 'Smallest: 112 connections, with Aurora 450. Each copy of a function keeps one; a server shares a few'), fits: fitsKind, only: hasMachines },
@@ -59,13 +79,13 @@ export const PARTS = {
       { ...whole('replicas', 'Read copies', 0, 5, 0, 'Only reads without newest=True go there'), only: hasMachines },
     ],
   },
-  'search-engine': { type: 'search', name: 'Search', settings: [
+  'search-engine': { type: 'search', name: 'Search', zone: searchZone, settings: [
     choice('instance', 'Size of a node', [['t3.small.search', '2 processors, 2 GB'], ['m7g.medium.search', '1 processor, 4 GB'], ['r7g.large.search', '2 processors, 16 GB'], ['r6g.xlarge.search', '4 processors, 32 GB'], ['r6g.2xlarge.search', '8 processors, 64 GB']], 't3.small.search', 'The first is for small loads only: it slows down when it stays busy'),
     choice('nodes', 'Nodes', [[1, '1'], [3, '3, in three zones'], [6, '6, in three zones'], [9, '9, in three zones']], 1, 'More nodes answer more searches and writes at once'),
   ] },
   cache: {
-    type: 'cache', name: 'Cache',
-    settings: [whole('copies', 'Copies', 1, 6, 1), choice('keeps_data', 'Keeps data when a machine is lost', YES, '')],
+    type: 'cache', name: 'Cache', zone: cacheZone,
+    settings: [whole('copies', 'Copies', 1, 6, null, 'Empty: 1, or 2 when it keeps its data'), choice('keeps_data', 'Keeps data when a machine is lost', YES, '')],
   },
   'object-storage': { type: 's3', name: 'Files', settings: [] },
   queue: {
