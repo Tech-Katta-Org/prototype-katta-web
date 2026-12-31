@@ -75,7 +75,7 @@ function Orders({ orders }) {
   )
 }
 
-export function Requests({ asked: { blocks, wrong, full, hidden, gap, orders, test, reason } }) {
+export function Requests({ asked: { blocks, wrong, forgiven, full, hidden, gap, orders, test, reason } }) {
   // Why: with no request marked and no right order to compare, only the reason says what to look for in the list
   const unmarked = !wrong.length && !orders.length && !blocks.some((block) => block.orders?.length)
   return (
@@ -86,6 +86,7 @@ export function Requests({ asked: { blocks, wrong, full, hidden, gap, orders, te
           {wrong.length === 1 ? `Request ${wrong[0]} is the wrong one.` : `Requests ${wrong.slice(0, -1).join(', ')} and ${wrong.at(-1)} do not fit together. Any of them may be the wrong one.`}
         </p>
       )}
+      {forgiven && <p>Errors before {wrong.length === 1 ? 'it' : 'them'} are not counted: the design has some time to recover.</p>}
       {unmarked && reason && (
         <p>
           <b>Why it failed:</b> {reason}

@@ -68,8 +68,22 @@ const ordersOf = (orders, group, list) =>
     answers: (Array.isArray(order.answers) ? order.answers : []).filter(isObject).slice(0, 6).map((a) => ({ name: named(a.number, a.send, list.some((one) => one.number === numberOf(a.number)) ? list : group), status: statusOf(a.status), answer: valueOf(a.answer) })),
   }))
 
+// what the judge writes when it takes a machine or a data store away
+const TAKEN_AWAY = /\. In this test (the machine |[^.]* was away for |the database's primary was lost|the cache|one availability zone )/
+// and when it counts every error of that time, with no time to recover
+const NONE_FORGIVEN = /while its data does not answer|because the cache did not answer/
+const failed = ({ status }) => status === null || status === undefined || status >= 500
+
+// Why said only here: an error early in such a test looks like one the judge missed. Both the trouble and an
+// earlier error that was not the expected answer must be in the result itself
+function forgiven(reason, kept) {
+  const first = kept.findIndex((one) => one.wrong === true)
+  if (first < 0 || typeof reason !== 'string' || !TAKEN_AWAY.test(reason) || NONE_FORGIVEN.test(reason)) return false
+  return kept.slice(0, first).some((one) => failed(one) && !String(one.expected ?? '').includes(`status ${one.status}`))
+}
+
 // The requests of one test as blocks, each one request or those sent at the same moment. Null without any, as for an old result
-export function requestsOf({ requests, orders, requests_left_out: left }) {
+export function requestsOf({ requests, orders, reason, requests_left_out: left }) {
   if (!Array.isArray(requests)) return null
   const kept = requests.filter(isObject).slice(-MOST)
   const list = kept.map(requestOf)
@@ -89,5 +103,5 @@ export function requestsOf({ requests, orders, requests_left_out: left }) {
   const before = numberOf(kept[0].number) ? list[0].number - 1 : 0
   // Why the judge's own count first: it keeps an early request that may be wrong, and then the gap is not at the start
   const missing = numberOf(left) ?? before
-  return { blocks, wrong, full: missing > 0 || (!numberOf(kept[0].number) && list.length === MOST), hidden: missing, gap: missing > before, orders: pair ? [] : right }
+  return { blocks, wrong, forgiven: forgiven(reason, kept), full: missing > 0 || (!numberOf(kept[0].number) && list.length === MOST), hidden: missing, gap: missing > before, orders: pair ? [] : right }
 }

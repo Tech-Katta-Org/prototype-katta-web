@@ -52,6 +52,7 @@ def every_few_minutes():
     return
 `
 const TABLES = `# Each table has columns (text or number) and a key of one or two columns.
+# If you need three, join two values into one column.
 # unique: no two rows may have the same. index: fast to search by.
 items:
   columns: {id: text, name: text, count: number}

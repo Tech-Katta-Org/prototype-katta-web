@@ -154,9 +154,10 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
 
   // Why in the store: 2D, 3D and the keyboard share one half-made arrow
   // `keep` (the Connect button and the C key): the mode stays for the next line until Escape or Connect again, so a design is wired in one go
+  // Why the selection is the start or nothing: a part left highlighted from before reads as the start of the next arrow
   const startConnect = (from = null, keep = false) => {
     merging = null
-    emit({ connecting: { from, ...(keep && { keep }) }, note: '' })
+    emit({ connecting: { from, ...(keep && { keep }) }, selected: from ? partRef(from) : null, note: '' })
   }
   const stopConnect = () => state.connecting && emit({ connecting: null })
   function connectPress(id) {
@@ -164,9 +165,13 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     const next = press({ from: state.connecting.from }, id)
     const { keep } = state.connecting
     const again = keep ? { from: null, keep } : null
-    if (!next.connect) return emit({ connecting: next.state.from === idle().from ? again : { ...next.state, ...(keep && { keep }) } })
+    if (!next.connect) {
+      if (next.state.from === idle().from) return emit({ connecting: again, ...(keep && { selected: null }) })
+      // the chosen start is highlighted in both views
+      return emit({ connecting: { ...next.state, ...(keep && { keep }) }, selected: partRef(next.state.from) })
+    }
     const [from, to] = next.connect
-    emit({ connecting: again })
+    emit({ connecting: again, ...(keep && { selected: null }) })
     merging = null
     // Why nothing is selected while the mode stays: the settings card would cover the parts the next line goes to
     if (!commit((doc) => connect(doc, from, to)).error && !keep) select(partRef(to))
