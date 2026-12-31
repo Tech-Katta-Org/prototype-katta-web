@@ -57,8 +57,9 @@ test('the build has the hosted layout and a small first view', async (t) => {
   // Why: without VITE_API_URL nothing may know an API or Google
   for (const address of ['accounts.google.com', '/v1/auth', '/v1/me', 'renovate-api', '/v1/contests']) assert.ok(!shipped.includes(address), address)
   // the problem and Build pages ask the judge without an account, through one shared file; no other may know the API
+  // Why eight characters: that is the hash of a file name, and it may hold a '-' itself
   const knows = listed.filter((file) => file.endsWith('.js') && readFileSync(join(out, file), 'utf8').includes('syscode-api'))
-  assert.deepEqual(knows.map((file) => file.replace(/-[^-]*$/, '')), ['assets/useRun'])
+  assert.deepEqual(knows.map((file) => file.replace(/-.{8}\.js$/, '')), ['assets/useRun'])
   // Why the address and the chunks too: without the flag there is no tab ('/contest' is its link) and no contest code to open
   assert.ok(!shipped.includes('/contest'))
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(out, '.vite', 'manifest.json'), 'utf8'))).filter((key) => key.startsWith('src/contest/')), [])
