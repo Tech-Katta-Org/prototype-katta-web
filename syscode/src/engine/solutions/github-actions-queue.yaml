@@ -31,10 +31,24 @@ code:
         if not is_whole(hold_seconds, 5, 600):
             fail(400, "invalid_hold")
         for _ in range(40):
-            free = [r for r in Line.read_many(pool_id, limit=200, newest=True) if r.held_until <= now()]
-            if not free:
+            # The oldest free job: read on past the held ones, however many stand in front. The line is in the
+            # order the jobs came, so a job whose hold has ended is met in its old place.
+            job, last, size, more = None, None, 200, True
+            for _ in range(100):
+                rows = Line.read_many(pool_id, after=last, limit=size, newest=True)
+                for row in rows:
+                    last = row.sort
+                    if row.held_until <= now():
+                        job = row
+                        break
+                more = job is None and len(rows) == size
+                if not more:
+                    break
+                size = 1000
+            if job is None:
+                if more:
+                    raise Busy
                 fail(404, "nothing_waiting")
-            job = free[0]
             take_id = make_code(20)
             if together(
                 Line.change(pool_id, job.sort, {"take_id": take_id, "held_until": now() + hold_seconds * 1000}, only_if={"take_id": job.take_id}),
