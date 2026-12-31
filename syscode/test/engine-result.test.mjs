@@ -210,6 +210,30 @@ test('a cut list says how many requests are not shown', () => {
   assert.match(draw(judged(failed({ requests: Array.from({ length: 60 }, () => take()) }))), /Only the last requests/)
 })
 
+// Why: of two requests that do not fit together either may be the wrong one, and calling both wrong would be false
+test('several marked requests are told as ones that may be wrong', () => {
+  const requests = [take({ number: 3, wrong: true, together: 1 }), take({ number: 4, wrong: true, together: 1 })]
+  const page = draw(judged(failed({ requests })))
+  assert.match(page, /Requests 3 and 4 do not fit together\. Any of them may be the wrong one\./)
+  assert.match(page, /This one may be wrong/)
+  assert.doesNotMatch(page, /This one is wrong/)
+})
+
+// Why: the judge keeps an early request that may be wrong, so the gap is after it and not at the start
+test('the judge\'s own count of left out requests is told', () => {
+  const requests = [take({ number: 3, wrong: true }), take({ number: 45 }), take({ number: 46, wrong: true })]
+  assert.match(draw(judged(failed({ requests, requests_left_out: 43 }))), /Earlier requests not shown: 43\./)
+  assert.match(draw(judged(failed({ requests: [take({ number: 42 })], requests_left_out: 41 }))), /The first 41 requests are not shown\./)
+})
+
+// Why: an order worked out by the problem's rules also tells what the reads after the two must show
+test('an order shows the answers that follow the two', () => {
+  const requests = [take({ number: 1, together: 1 }), take({ number: 2, together: 1 }), take({ number: 3, path: 'GET /list' })]
+  const answers = [1, 2, 3].map((number) => ({ number, send: 'x', status: 200 }))
+  const [pair] = requestsOf({ requests, orders: [{ first_number: 1, then_number: 2, answers }] }).blocks
+  assert.equal(pair.orders[0].answers[2].name, 'Request 3, GET /list')
+})
+
 // Why: with no request marked and no right order the reader must still see, beside the list, what to look for
 test('a list with nothing marked has the whole reason beside it', () => {
   const requests = [take({ together: 1 }), take({ together: 1 })]

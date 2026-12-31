@@ -23,7 +23,7 @@ function Value({ label, value }) {
 }
 
 // Why words, an icon and a heavier edge: the wrong one must stand out without colour
-function Request({ one }) {
+function Request({ one, only }) {
   return (
     <li className={one.wrong ? 'asked wrong' : 'asked'}>
       <p className="reqhead">
@@ -31,7 +31,7 @@ function Request({ one }) {
         {one.at && <time>{one.at}</time>}
         {one.wrong && (
           <strong className="flag">
-            <Icon name="x" /> This one is wrong
+            <Icon name="x" /> {only ? 'This one is wrong' : 'This one may be wrong'}
           </strong>
         )}
       </p>
@@ -75,7 +75,7 @@ function Orders({ orders }) {
   )
 }
 
-export function Requests({ asked: { blocks, wrong, full, hidden, orders, test, reason } }) {
+export function Requests({ asked: { blocks, wrong, full, hidden, gap, orders, test, reason } }) {
   // Why: with no request marked and no right order to compare, only the reason says what to look for in the list
   const unmarked = !wrong.length && !orders.length && !blocks.some((block) => block.orders?.length)
   return (
@@ -83,7 +83,7 @@ export function Requests({ asked: { blocks, wrong, full, hidden, orders, test, r
       <h4>Requests of the test “{test}”, in order</h4>
       {wrong.length > 0 && (
         <p>
-          {wrong.length === 1 ? `Request ${wrong[0]} is the wrong one.` : `Requests ${wrong.join(', ')} are wrong.`}
+          {wrong.length === 1 ? `Request ${wrong[0]} is the wrong one.` : `Requests ${wrong.slice(0, -1).join(', ')} and ${wrong.at(-1)} do not fit together. Any of them may be the wrong one.`}
         </p>
       )}
       {unmarked && reason && (
@@ -92,11 +92,11 @@ export function Requests({ asked: { blocks, wrong, full, hidden, orders, test, r
         </p>
       )}
       {/* Why a number when there is one: a list that begins at request 42 must not read as broken */}
-      {full && <p className="quiet">{hidden > 1 ? `The first ${hidden} requests are not shown.` : hidden === 1 ? 'The first request is not shown.' : 'Only the last requests of a long test are kept.'}</p>}
+      {full && <p className="quiet">{gap ? `Earlier requests not shown: ${hidden}.` : hidden > 1 ? `The first ${hidden} requests are not shown.` : hidden === 1 ? 'The first request is not shown.' : 'Only the last requests of a long test are kept.'}</p>}
       <ol className="list">
         {blocks.map((block, i) =>
           block.requests.length === 1 ? (
-            <Request key={i} one={block.requests[0]} />
+            <Request key={i} one={block.requests[0]} only={wrong.length === 1} />
           ) : (
             <li key={i} className="together">
               <p>
@@ -104,7 +104,7 @@ export function Requests({ asked: { blocks, wrong, full, hidden, orders, test, r
               </p>
               <ol className="list">
                 {block.requests.map((one, j) => (
-                  <Request key={j} one={one} />
+                  <Request key={j} one={one} only={wrong.length === 1} />
                 ))}
               </ol>
               <Orders orders={block.orders} />
