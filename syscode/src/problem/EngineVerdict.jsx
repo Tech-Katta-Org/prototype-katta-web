@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../shell/icons.jsx'
 import { causesOf, figuresOf, headOf, isIdle, pillarsOf } from './engineResult.js'
+import { Requests } from './Requests.jsx'
 
 // Why cut and not hidden: a step may hold a whole answer, but an error's last words are often the ones that help
 function Step({ words, all }) {
@@ -16,6 +17,18 @@ function Step({ words, all }) {
     </span>
   )
 }
+
+// the engine's own steps of one test
+const Story = ({ story }) => (
+  <ol className="story">
+    {story.map(({ at, words, all }, i) => (
+      <li key={i} className={at ? undefined : 'plain'}>
+        {at && <time>{at}</time>}
+        <Step words={words} all={all} />
+      </li>
+    ))}
+  </ol>
+)
 
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
 function Cause({ cause, open }) {
@@ -33,19 +46,19 @@ function Cause({ cause, open }) {
         <p className="quiet">
           Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
         </p>
-        {cause.story.length > 0 && (
-          <>
-            <h4>{cause.story[0].at ? 'What happened' : 'Where the time went'}</h4>
-            <ol className="story">
-              {cause.story.map(({ at, words, all }, i) => (
-                <li key={i} className={at ? undefined : 'plain'}>
-                  {at && <time>{at}</time>}
-                  <Step words={words} all={all} />
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
+        {cause.asked && <Requests asked={cause.asked} />}
+        {cause.story.length > 0 &&
+          (cause.asked ? (
+            <details className="inside">
+              <summary>What happened inside</summary>
+              <Story story={cause.story} />
+            </details>
+          ) : (
+            <>
+              <h4>{cause.story[0].at ? 'What happened' : 'Where the time went'}</h4>
+              <Story story={cause.story} />
+            </>
+          ))}
       </details>
     </li>
   )
