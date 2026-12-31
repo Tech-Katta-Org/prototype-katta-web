@@ -7,6 +7,7 @@ import './alias.mjs'
 
 const { fromDrawing } = await import('../src/engine/fromDrawing.js')
 const { labelled, readBench, usableOf, wanted } = await import('../src/engine/files.js')
+const { completer } = await import('../src/engine/words.js')
 const { nameFrom, namesOf, placeOf, renamed, toDrawing } = await import('../src/engine/drawing.js')
 const { handler, starterOf } = await import('../src/engine/starter.js')
 const { VERSIONS } = await import('../src/engine/versions.js')
@@ -132,7 +133,12 @@ test('the tables of a SQL database are offered by name, and a missing arrow to i
   const code = { n1: '@router.get("/items/{id}")\ndef item(id):\n    return Db.items.read(id)\n', n2: 'items: {columns: {id: text}, key: id}\n' }
   const read = (edges) => readBench({ doc: drawn(nodes, edges), bench: { code, settings: {} }, catalog, endpoints: [] })
   const joined = read([['n1', 'n2']])
-  assert.deepEqual(usableOf('n1', joined.made.drawing, joined.made.names), [{ name: 'Db.items', type: 'sql_database', table: joined.made.drawing.boxes.Db.tables.items }])
+  assert.deepEqual(usableOf('n1', joined.made.drawing, joined.made.names), [{ name: 'Db.items', type: 'sql_database', table: joined.made.drawing.boxes.Db.tables.items }, { name: 'Db', type: 'sql_database', tables: joined.made.drawing.boxes.Db.tables }])
+  // the reader's own SQL is offered on the database itself
+  const line = 'rows = Db.'
+  const offered = completer(() => usableOf('n1', joined.made.drawing, joined.made.names))({ pos: line.length, state: { doc: { lineAt: () => ({ from: 0, text: line }) } } })
+  assert.deepEqual(offered.options.map((one) => one.label), ['items', 'sql', 'sql'])
+  assert.match(offered.options[1].apply, /^sql\("SELECT \* FROM items WHERE id = :id", id=id\)$/)
   assert.deepEqual(wanted(joined.files, joined.made.drawing, joined.made.names), [])
   const apart = read([])
   assert.deepEqual(wanted(apart.files, apart.made.drawing, apart.made.names).map((one) => one.fix), [{ arrow: ['n1', 'n2'] }])
@@ -185,6 +191,12 @@ test('a server gets only memory that goes with its processor, and it follows a n
   assert.deepEqual(followers(PARTS.server, { cpu: 256, memory: 8192 }), [['memory', 2048]])
   assert.deepEqual(followers(PARTS.server, { cpu: 1024, memory: 4096 }), [])
   assert.deepEqual(followers(undefined, {}), [])
+  // a database: only the sizes its kind has, and never a silent jump to the biggest one
+  const size = PARTS['sql-database'].settings.find((one) => one.key === 'size')
+  const sizes = (engine) => optionsOf(size, { engine }).map(([value]) => value)
+  assert.ok(sizes(undefined).includes('db.t4g.small') && !sizes('aurora').includes('db.t4g.small') && sizes('aurora').includes('db.t4g.large'))
+  assert.deepEqual(sizes('dsql'), [''])
+  assert.deepEqual(followers(PARTS['sql-database'], { engine: 'aurora', size: 'db.t4g.small' }), [['size', '']])
 })
 test('the words beside the code fit the table they are for', async () => {
   const { wordsOf } = await import('../src/engine/words.js')
@@ -204,6 +216,24 @@ test('Tidy up puts every part after the last one that calls it, and leaves zones
   const zoned = { v: 1, nodes, groups: [{ id: 'g1' }], edges }
   assert.equal(tidied(zoned).doc, zoned)
 })
+// Why: before the first arrow all parts got one line, and every longer arrow drawn after it ran over the parts between
+test('Tidy up leaves no part under an arrow between two others', async () => {
+  const { tidied } = await import('../src/canvas/tidy.js')
+  const { NODE_W } = await import('@renovate/canvas/geometry.js')
+  const nodes = ['who', 'web', 'app', 'db', 'queue', 'worker'].map((id, i) => ({ id, component: i ? 'server' : 'client', pos: [0, 0, 0] }))
+  const edges = [['who', 'web'], ['web', 'app'], ['app', 'db'], ['app', 'queue'], ['queue', 'worker'], ['worker', 'db'], ['who', 'db']].map(([from, to]) => ({ from, to }))
+  const pos = (doc) => new Map(doc.nodes.map((n) => [n.id, [n.pos[0], n.pos[2]]]))
+  const at = pos(tidied({ v: 1, nodes, groups: [], edges }).doc)
+  for (const { from, to } of edges)
+    for (const [id, [x, z]] of at) {
+      if (id === from || id === to) continue
+      const [[ax, az], [bx, bz]] = [at.get(from), at.get(to)]
+      const along = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
+      assert.ok(Math.hypot(ax + along * (bx - ax) - x, az + along * (bz - az) - z) > NODE_W / 2, `${from} to ${to} runs over ${id}`)
+    }
+  assert.equal(new Set([...at.values()].map(String)).size, nodes.length)
+  assert.equal(new Set([...pos(tidied({ v: 1, nodes, groups: [], edges: [] }).doc).values()].map(([, z]) => z)).size, 2)
+})
 // Why: the judge spoke of "Work", a name nobody had written, as soon as a second function was added
 test('a second function says in plain words that nothing starts it yet', () => {
   const endpoints = [{ key: 'GET /x', method: 'GET', path: '/x', title: 'Look', request: [], errors: [], response: { status: 200, rows: [] } }]
@@ -214,4 +244,27 @@ test('a second function says in plain words that nothing starts it yet', () => {
   }
   assert.deepEqual(found([]), [['n2', 'Nothing starts Other yet']])
   assert.deepEqual(found([{ from: 'n3', to: 'n2' }]), [])
+})
+
+// Before: a reader who drew a function and needed a server had to delete it, and lost all its code
+test('a function turned into a server keeps its code, its name and its arrows', async () => {
+  const { turnInto } = await import('../src/canvas/actions.js')
+  let doc = { v: 2, nodes: [{ id: 'a', component: 'function', label: 'Payouts', pos: [0, 0, 0] }, { id: 'b', component: 'sql-database', pos: [3, 0, 0] }], edges: [{ from: 'a', to: 'b' }] }
+  const editor = { commit: (change) => { doc = change(doc).doc }, seal() {} }
+  const code = 'def helper():\n    return 1\n'
+  const bench = { code: { a: code }, settings: {} }
+  turnInto(editor, 'a', 'server')
+  const { drawing } = toDrawing({ doc, bench, catalog })
+  assert.equal(drawing.boxes.Payouts.type, 'server')
+  assert.equal(drawing.code.Payouts, code)
+  assert.deepEqual(drawing.arrows.Payouts, ['Db'])
+})
+
+// Before: "DSQL has no machines of yours; remove multi_az", a word that stands nowhere on the page
+test('what a database without machines has no use for is not sent', () => {
+  const doc = { v: 2, nodes: [{ id: 'b', component: 'sql-database', pos: [3, 0, 0] }], edges: [] }
+  const made = (engine) => toDrawing({ doc, bench: { code: {}, settings: { b: { engine, multi_az: true, replicas: 1, size: 'db.t4g.large' } } }, catalog }).drawing.boxes.Db
+  assert.deepEqual([made('aurora').multi_az, made('aurora').replicas, made('aurora').size], [true, 1, 'db.t4g.large'])
+  const { type, engine, multi_az, replicas, size } = made('dsql')
+  assert.deepEqual({ type, engine, multi_az, replicas, size }, { type: 'sql_database', engine: 'dsql', multi_az: undefined, replicas: undefined, size: undefined })
 })

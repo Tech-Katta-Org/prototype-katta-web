@@ -15,7 +15,7 @@ const stepOf = (line) => {
   const [, at, words] = /^([\d.]+ s): (.*)$/s.exec(line) ?? [null, '', line]
   const text = capital(unmarked(words))
   // Why never a line without a moment: it says where the time went, and its end is what to try
-  return { at, words: at && text.length > LONGEST ? `${text.slice(0, LONGEST)}…` : text }
+  return at && text.length > LONGEST ? { at, words: `${text.slice(0, LONGEST)}…`, all: text } : { at, words: text }
 }
 
 // Why cut at both: after the colon comes the exact case, and "In this test ..." says what we broke; the mistake is what stands before them
@@ -42,7 +42,7 @@ export function causesOf(tests) {
 const ENDINGS = {
   not_supported: ['Not judged', 'warn', 'The judge does not support this yet, so your design was not judged.'],
   stopped: ['Stopped', 'bad', 'Your design reached a limit before the tests ended.'],
-  our_fault: ['Something failed on our side', 'warn', 'Your design was not judged. Submit it again.'],
+  our_fault: ['Something failed on our side', 'warn', 'This was not your design. It was not judged; please send it once more.'],
 }
 
 // Title, tone (as in the other verdicts: ok, warn, bad) and the one line below it

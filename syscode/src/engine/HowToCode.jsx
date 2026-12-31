@@ -83,7 +83,7 @@ for attempt in range(5):
 fail(503, "busy")
 `}</Code>
       <h3>7. Tables of a SQL database</h3>
-      <p>Open the database's file and write its tables. In code each table is a part of its own, and you ask for rows with the words below instead of SQL. Rows are found by any columns; an index makes that quick.</p>
+      <p>Open the database's file and write its tables. In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
       <Code>{`
 # in the database's file
 jobs:
@@ -94,7 +94,24 @@ jobs:
 # in your code
 Db.jobs.save(id, {"pool": pool, "state": "waiting", "at": now()})
 oldest = Db.jobs.read_many({"pool": pool, "state": "waiting"}, in_order_of="at", limit=10)
+
+# your own SQL; each :name gets its value beside the text
+busy = Db.sql("""
+    SELECT pool, count(*) AS waiting FROM jobs
+    WHERE state = 'waiting' AND at < :before
+    GROUP BY pool ORDER BY waiting DESC LIMIT 5
+    """, before=now() - 60_000)
+return {"pools": [{"pool": b.pool, "waiting": b.waiting} for b in busy]}
+
+# take the oldest job; two runners at once never get the same one
+taken = Db.sql("""
+    UPDATE jobs SET state = 'running' WHERE id = (
+        SELECT id FROM jobs WHERE pool = :pool AND state = 'waiting'
+        ORDER BY at LIMIT 1 FOR UPDATE SKIP LOCKED)
+    RETURNING id
+    """, pool=pool)
 `}</Code>
+      <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one fails. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
       <h3>8. Faster reads</h3>
       <p>What rarely changes can be kept: in the memory of each copy of your code, or in a cache that all copies share.</p>
       <Code>{`
@@ -129,12 +146,14 @@ def search(owner, text, from_, to):
         <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
         <li>Scalability: in the busiest second every address must be fast enough. The result also says whether your copies would hold the full peak.</li>
         <li>Security: a part may only reach what has an arrow. An arrow your code never uses is a right nobody needs.</li>
-        <li>Not looked at: who signs in, and whether the data of years fits on your machines. Think of both yourself.</li>
+        <li>A red line beside the marks is advice: it does not change whether you pass.</li>
+        <li>Not looked at: who signs in, whether the data of years fits on your machines, and how long work in the background takes with millions of records. Think of all three yourself.</li>
       </ul>
       <h3>Good to know</h3>
       <ul className="bullets">
         <li>A read without newest=True can be a moment old. That is fine for a page, not for a decision.</li>
-        <li>It is a small part of Python: if, for, functions of your own (without a line above them), lists, dictionaries and text. There are no imports and no classes.</li>
+        <li>It is a small part of Python: if, for with break and continue, try, functions of your own (without a line above them), lists, dictionaries and text. There is no while, no import and no class.</li>
+        <li>A record can have a name first: <code>{'row = {"at": now()}'}</code>, then <code>Notes.save(id, row)</code>. For a row of a database the judge must be sure of its columns, so write the same ones on every way.</li>
         <li>Nothing is kept between two requests but what is in your parts.</li>
         <li>Mistakes are underlined while you type. The list "What you can write here" over the code has every word.</li>
         <li>Run is quick and nothing breaks. Submit also stops machines and lets services fail.</li>

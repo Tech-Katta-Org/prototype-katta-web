@@ -8,6 +8,18 @@ const YES = [['', 'No'], [true, 'Yes']]
 // the least and most memory AWS gives a server with so much processor
 const MEMORY = { 256: [512, 2048], 512: [1024, 4096], 1024: [2048, 8192], 2048: [4096, 16384], 4096: [8192, 30720] }
 
+// a database takes a fixed number of connections, by its memory; Aurora starts at 4 GB, and DSQL has no machines
+const SIZES = [
+  ['', 'Smallest'],
+  ['db.t4g.small', '2 GB, 225 connections'],
+  ['db.t4g.medium', '4 GB, 450 connections'],
+  ['db.t4g.large', '8 GB, 901 connections'],
+  ['db.r6g.large', '16 GB, 1,802 connections'],
+  ['db.r6g.xlarge', '32 GB, 4 processors, 3,604 connections'],
+]
+const hasMachines = ({ engine }) => engine !== 'dsql'
+const fitsKind = (size, { engine }) => !size || (engine === 'aurora' ? !['db.t4g.small', 'db.t4g.medium'].includes(size) : hasMachines({ engine }))
+
 const FUNCTION = [
   whole('timeout', 'Longest run, seconds', 1, 900, 10, 'A web request gets at most 29'),
   choice('memory', 'Memory, MB', [128, 256, 512, 1024].map((n) => [n, n]), 256),
@@ -41,9 +53,10 @@ export const PARTS = {
   'sql-database': {
     type: 'sql_database', name: 'Db', file: 'tables',
     settings: [
-      choice('engine', 'Kind', [['postgres', 'PostgreSQL'], ['aurora', 'Aurora'], ['dsql', 'Aurora DSQL']], 'postgres', 'PostgreSQL: one machine, the cheapest. Aurora: its copies share the data, so one takes over in seconds. DSQL: no machines, paid by use; two writes of one row at once: one fails'),
-      choice('multi_az', 'Standby in a second zone', YES, '', 'Takes over when the first is lost. Twice the price'),
-      whole('replicas', 'Read copies', 0, 5, 0, 'Only reads without newest=True go there'),
+      choice('engine', 'Kind', [['postgres', 'PostgreSQL'], ['aurora', 'Aurora'], ['dsql', 'Aurora DSQL']], 'postgres', 'PostgreSQL: one machine, the cheapest. Aurora: its copies share the data, so with a standby one takes over in about 30 seconds. DSQL: no machines, paid by use; nobody waits for a lock: of two writes of one row at once, one fails and is tried again'),
+      { ...choice('size', 'Size', SIZES, '', 'Smallest: 112 connections, with Aurora 450. Each copy of a function keeps one; a server shares a few'), fits: fitsKind, only: hasMachines },
+      { ...choice('multi_az', 'Standby in a second zone', YES, '', 'Takes over when the first is lost: after about 90 seconds, with Aurora 30. Twice the price'), only: hasMachines },
+      { ...whole('replicas', 'Read copies', 0, 5, 0, 'Only reads without newest=True go there'), only: hasMachines },
     ],
   },
   'search-engine': { type: 'search', name: 'Search', settings: [
@@ -60,7 +73,7 @@ export const PARTS = {
     settings: [
       whole('hide_seconds', 'Hidden while worked on, seconds', 1, 900, 30, 'Longer than the longest run of its function'),
       whole('after_tries', 'Tries before it goes to the second queue', 1, 100, null),
-      { key: 'then', label: 'Second queue', kind: 'part', block: 'queue', value: '' },
+      { key: 'then', label: 'Second queue', kind: 'part', block: 'queue', value: '', hint: 'Keeps the messages that always fail, so that you can look at them. Draw one more queue first, then choose it here' },
     ],
   },
   'event-stream': { type: 'stream', name: 'Stream', settings: [whole('shards', 'Shards', 1, 10, 1, 'Each takes 1,000 messages a second'), whole('batch', 'Most messages in one run', 1, 100, 10)] },
@@ -70,7 +83,7 @@ export const PARTS = {
   workflow: { type: 'workflow', name: 'Flow', settings: [whole('tries', 'Tries of a step', 1, 10, 1)] },
   'data-pipeline': { type: 'delivery', name: 'Delivery', settings: [whole('every_seconds', 'Writes a file every, seconds', 1, 900, 60)] },
   'load-balancer': { type: 'load_balancer', name: 'Balancer', settings: [choice('algorithm', 'Chooses', [['round_robin', 'the next server'], ['least_outstanding_requests', 'the least busy server']], 'round_robin')] },
-  cdn: { type: 'cdn', name: 'Cdn', file: 'rules', settings: [whole('keep_errors_for', 'Keeps an error, seconds', 0, 600, 10)] },
+  cdn: { type: 'cdn', name: 'Cdn', file: 'rules', settings: [whole('keep_errors_for', 'Keeps an error, seconds', 0, 600, 10, 'Also a "not found" (404), and on paths that keep nothing else. With 0 the next request asks your code again')] },
 }
 // Why by service: two parts of one kind that the engine tells apart
 export const BY_SERVICE = {
@@ -81,13 +94,17 @@ export const BY_SERVICE = {
 // Drawn for the reader's own picture; requests pass them and the judge has nothing to run there
 const PASSED = new Set(['client', 'dns', 'waf', 'api-gateway', 'external-service', 'identity', 'secrets', 'monitoring'])
 
+// Why asked: some settings mean nothing beside another, as the size of a database without machines. The judge refuses them, so they are neither shown nor sent
+export const counts = (setting, given = {}) => !setting.only || setting.only(given)
 // The values a setting may take beside the others, so that nobody can pick a pair the judge refuses
 export const optionsOf = (setting, given) => (setting.fits ? setting.options.filter(([value]) => setting.fits(value, given)) : setting.options)
 // What else must change when one setting does: [[key, value]], such as the memory of a server with a new processor
 export const followers = (part, given) =>
   (part?.settings ?? []).filter((one) => one.fits && !one.fits(given[one.key] ?? one.value, given)).map((one) => {
     const values = optionsOf(one, given).map(([value]) => value)
-    return [one.key, values.findLast((value) => value <= (given[one.key] ?? one.value)) ?? values[0]]
+    const now = given[one.key] ?? one.value
+    // numbers: the next smaller; words have no order, so the first
+    return [one.key, (typeof now === 'number' ? values.findLast((value) => value <= now) : null) ?? values[0]]
   })
 
 export const isPassed = (catalog, component) => PASSED.has(catalog.blockOf(component))

@@ -65,6 +65,12 @@ export function setService(editor, id, component) {
   editor.seal()
 }
 
+// Why the same box: what is kept by its id, as its code, stays with it when a function becomes a server
+export function turnInto(editor, id, block) {
+  editor.commit((doc) => ({ doc: { ...doc, nodes: doc.nodes.map((n) => (n.id === id ? { ...n, component: block } : n)) } }))
+  editor.seal()
+}
+
 export function reverse(editor, from, to) {
   const result = editor.commit((doc) => connect(removeEdge(doc, from, to).doc, to, from))
   editor.seal()

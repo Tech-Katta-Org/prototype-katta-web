@@ -59,6 +59,8 @@ function makeState({ value, syntax, readOnly, label, describedBy }, onText, comp
       bracketMatching(),
       closeBrackets(),
       highlightActiveLine(),
+      // Why: a line half out of sight hides its own mistake, and moves the start of every other line away
+      EditorView.lineWrapping,
       highlightSelectionMatches(),
       search({ top: true }),
       EditorState.phrases.of(PHRASES),

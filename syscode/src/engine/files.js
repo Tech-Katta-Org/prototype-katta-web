@@ -25,7 +25,7 @@ export const usableOf = (id, drawing, names) =>
   reachOf(id, drawing, names).flatMap((one) => {
     const { tables, sort, split } = drawing.boxes[one.name]
     const listed = Object.entries(tables ?? {})
-    if (listed.length) return listed.map(([name, table]) => ({ name: `${one.name}.${name}`, type: one.type, table }))
+    if (listed.length) return [...listed.map(([name, table]) => ({ name: `${one.name}.${name}`, type: one.type, table })), { ...one, tables }]
     return [{ ...one, ...(sort && { sort }), ...(split && { split }) }]
   })
 
@@ -64,7 +64,7 @@ export function readBench({ doc, bench, catalog, endpoints }) {
   return { files, settings, made: wrong.length ? { ...made, problems: [...made.problems, ...wrong] } : made }
 }
 
-const STORES = '(?:read|save|change|add|take|delete|read_many|read_total)'
+const STORES = '(?:read|save|change|add|take|delete|read_many|read_total|sql)'
 // What the code asks for and the drawing does not have yet: [{ id, line, words, fix }].
 // `fix` is { arrow: [from, to] } or { part: name, from }, so that one press puts it right
 export function wanted(files, drawing, names) {
