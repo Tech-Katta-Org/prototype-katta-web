@@ -41,7 +41,7 @@ export const VERSIONS = Object.fromEntries(`
   lyft-upfront-price 3
   microsoft-rewards 2
   microsoft-sign-in-lock 2
-  news-feed 3
+  news-feed 4
   notification-sender 3
   order-status-updates 3
   paste-bin 4
