@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { TestChoice } from './InsideBar.jsx'
 import { Load } from './Load.jsx'
 import { Log } from './Log.jsx'
-import { judgedWords, STATE_WORDS } from './read.js'
+import { ABOUT_WEB_ADDRESS, judgedWords, STATE_WORDS, WEB_ADDRESS } from './read.js'
 import { RequestList } from './RequestList.jsx'
 import './panel.css'
 
@@ -44,6 +44,7 @@ export default function InsidePanel({ inside }) {
           </button>
         ))}
       </div>
+      {part.name === WEB_ADDRESS && <p className="quiet">{ABOUT_WEB_ADDRESS}</p>}
       {part.says && <p className={`in-says in-${part.state}`}>{part.says}</p>}
       {part.first && <p>Try first: {part.first}</p>}
       {test.judged !== null && <p className="quiet">{judgedWords(test)}</p>}

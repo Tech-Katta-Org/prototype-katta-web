@@ -1,9 +1,17 @@
 // Why this file: the rules of what is open, kept pure so each is tested in Node; the hook and the pane only call them
 import { capital } from './read.js'
 
-const closed = (result) => ({ result, at: 0, look: null })
+// Why no test yet: which one opens depends on the tests of the run (startAt)
+const closed = (result) => ({ result, at: null, look: null })
 
-// What is open for this run. A new run starts closed at its busiest second. Once the run is stale the panel is forgotten,
+// Why not always the busiest second: when it passed, every part read "Fine" right beside a failure that another test found
+export function startAt(tests) {
+  const [first] = tests ?? []
+  if (!first || first.second === null || !first.passed) return 0
+  return Math.max(0, tests.findIndex((test) => !test.passed))
+}
+
+// What is open for this run. A new run starts closed. Once the run is stale the panel is forgotten,
 // not only hidden: an Undo would otherwise open it again by itself and take the focus from the drawing
 export function heldFor(held, result, stale) {
   if (held.result !== result) return closed(result)

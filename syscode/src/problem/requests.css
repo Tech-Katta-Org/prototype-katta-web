@@ -17,6 +17,8 @@
 .requests .label { color: var(--muted) }
 .requests pre { margin: 4px 0; padding: 6px 8px; max-height: 240px; overflow: auto; background: var(--bar); border-radius: var(--r); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere }
 .result .checks .requests summary::after, .result .checks .inside summary::after { content: none }
+/* why a plain bar: the folded requests are one press away, with their number on it. Why beside .result .checks: the row of the cause is a summary too */
+.result .checks .requests .later > summary { display: list-item; min-height: var(--ctl); padding: 6px 2px; cursor: pointer; font-weight: 600 }
 .requests .more { font-size: 12px; text-decoration: underline; color: var(--muted) }
 .requests .more::after { content: 'Show all' }
 .requests details[open] > summary .more::after { content: 'Show less' }

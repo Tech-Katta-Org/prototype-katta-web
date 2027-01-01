@@ -108,6 +108,29 @@ function RunsAs({ part, onChange }) {
   )
 }
 
+// Why on the CDN's card: a rule to a files box did not say which file a path means, and a missing file came back with another error than the API's.
+// The rules are the ones sent to the judge, with those an arrow adds by itself
+export function BucketPaths({ drawing, name }) {
+  const rules = (drawing.arrows[name] ?? []).filter((rule) => drawing.boxes[rule?.to]?.type === 's3')
+  if (!rules.length) return null
+  // Why worked out: with a load balancer the CDN sends to it, and `web` would name nothing the reader drew
+  const balancer = Object.keys(drawing.boxes).find((box) => drawing.boxes[box].type === 'load_balancer')
+  return (
+    <div className="muted small">
+      {rules.map((rule) => {
+        // Why an example: "the whole path is the key" was not understood without one
+        const path = String(rule.path ?? '').replace(/\*.*$/, 'cat.png')
+        return (
+          <p key={`${rule.path} ${rule.to}`}>
+            <code>{String(rule.path)}</code> goes to {rule.to}. The whole path is the file's name: <code>{path}</code> is the file <code>{path.replace(/^\//, '')}</code>.
+          </p>
+        )
+      })}
+      <p>A file that is not there is answered by the bucket itself: 404 with the cloud's own error page (XML), not the error your API names. Send an address that needs your API's error to <code>{balancer ?? 'web'}</code>.</p>
+    </div>
+  )
+}
+
 const FIELDS = { whole: WholeField, choice: ChoiceField, part: PartField }
 
 export function EngineCard({ editor, doc, node, engine }) {
@@ -168,6 +191,7 @@ export function EngineCard({ editor, doc, node, engine }) {
           </div>
         )
       })}
+      {own?.type === 'cdn' && <BucketPaths drawing={engine.drawing} name={engine.names.get(node.id)} />}
       {own?.zone && (
         <p className="muted small">
           <b>If a zone fails:</b> {own.zone(given)}

@@ -83,6 +83,19 @@ function forgiven(reason, kept) {
   return kept.slice(0, first).some((one) => failed(one) && !String(one.expected ?? '').includes(`status ${one.status}`))
 }
 
+// Why a few after: what came just after shows what the mistake led to; dozens more hid the one that mattered
+const AFTER = 3
+
+// The place of the first block to fold away: after the last marked one and a few requests behind it. All stay where none is marked
+export function laterFrom(blocks) {
+  const marked = blocks.findLastIndex((block) => block.requests.some((one) => one.wrong) || block.orders?.length)
+  if (marked < 0) return blocks.length
+  let at = marked + 1
+  // Why whole blocks: requests sent at the same moment are read together
+  for (let shown = 0; at < blocks.length && shown < AFTER; at++) shown += blocks[at].requests.length
+  return at
+}
+
 // The requests of one test as blocks, each one request or those sent at the same moment. Null without any, as for an old result
 export function requestsOf({ requests, orders, reason, requests_left_out: left }) {
   if (!Array.isArray(requests)) return null

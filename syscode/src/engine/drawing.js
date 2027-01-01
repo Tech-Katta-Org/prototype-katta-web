@@ -51,6 +51,9 @@ const settingsOf = (part, given, names) =>
       .filter(([, value]) => value !== undefined && value !== null && value !== ''),
   )
 
+// Why asked: with nothing drawn, the last verdict and its parts' names belong to a design that is not there
+export const isEmptyDesign = (doc, catalog) => doc.nodes.every((node) => isPassed(catalog, node.component))
+
 // { drawing, problems: [{ id, line, words }] }; `id` is the part a problem belongs to, null for the whole drawing
 export function toDrawing({ doc, bench, catalog }) {
   const names = namesOf(doc, catalog)

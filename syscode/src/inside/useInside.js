@@ -1,6 +1,6 @@
 // Why this file: which test and which part the reader looks at, for the run that is on the screen
 import { useMemo, useState } from 'react'
-import { chosenTest, heldFor, testFor } from './look.js'
+import { chosenTest, heldFor, startAt, testFor } from './look.js'
 import { loadOf, readInside, worstOf } from './read.js'
 
 const NONE = new Map()
@@ -14,7 +14,7 @@ export function useInside({ result, stale, names, onOpen }) {
   const mine = heldFor(held, result, stale)
   // Why set while drawing, as React allows for state that follows a prop: the forgetting must stay after an Undo
   if (mine !== held && held.result === result) setHeld(mine)
-  const test = tests ? (tests[mine.at] ?? tests[0]) : null
+  const test = tests ? (tests[mine.at ?? startAt(tests)] ?? tests[0]) : null
   const load = useMemo(() => (test && !stale ? loadOf(test, names) : NONE), [test, stale, names])
   return useMemo(() => {
     if (!test) return null
