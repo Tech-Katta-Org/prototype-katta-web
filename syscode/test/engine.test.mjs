@@ -438,3 +438,22 @@ test('the words of a cache say what else its save and read take', async () => {
   assert.match(said.save, /only_if_new=True/)
   assert.match(said.read, /remember=60/)
 })
+
+// Why: a rule said "checked for not_found, own_code, already_joined in this order" and the comments showed another
+test('the comments of a handler list its errors in the order a rule names', async () => {
+  const { getProblem } = await import('../src/backend/local.js')
+  const listed = async (slug, path) => {
+    const { endpoints, rules } = (await getProblem(slug)).description
+    const e = endpoints.find((one) => `${one.method} ${one.path}` === path)
+    const doc = drawn([node('n1', 'client'), node('n2', 'function')])
+    const { files } = readBench({ doc, bench: { code: {}, settings: {} }, catalog, endpoints: [e], rules })
+    return [...files[0].text.matchAll(/# fail\(\d+, "(\w+)"\)/g)].map(([, code]) => code)
+  }
+  assert.deepEqual(await listed('cash-app-invites', 'POST /codes/{code}/joins'), ['not_found', 'own_code', 'already_joined'])
+  assert.deepEqual(await listed('x-polls', 'POST /polls/{poll_id}/votes'), ['not_found', 'invalid_option', 'closed', 'already_voted'])
+  assert.deepEqual(await listed('amazon-flex-shifts', 'POST /shifts/{shift_id}/drivers'), ['not_found', 'overlaps', 'full'])
+  assert.deepEqual(await listed('dropbox-folders', 'PATCH /entries/{entry_id}'), ['not_found', 'into_itself', 'name_taken'])
+  // a rule that gives no order moves nothing
+  assert.deepEqual(await listed('instagram-stories', 'POST /stories/{story_id}/views'), ['not_found', 'ended'])
+  assert.match(readFileSync(new URL('../src/pages/EngineProblem.jsx', import.meta.url), 'utf8'), /readBench\([^\n]*endpoints, rules \}\)/)
+})

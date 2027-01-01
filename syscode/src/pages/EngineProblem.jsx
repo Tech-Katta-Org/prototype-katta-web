@@ -16,7 +16,7 @@ import { EngineContext } from '../engine/context.js'
 import { placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf, STARTS } from '../engine/parts.js'
 import { labelled, nameOf, readBench, wanted, withFound } from '../engine/files.js'
-import { stopped } from '../engine/stopped.js'
+import { opensFile, stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
 import { allPassed } from '../backend/designs.js'
 import { useRun } from '../build/useRun.js'
@@ -63,9 +63,10 @@ function Workspace({ slug }) {
   const canvas = editor ?? quiet
   const { doc } = useSyncExternalStore(canvas.subscribe, canvas.getState)
   const endpoints = problem?.description.endpoints ?? NONE
+  const rules = problem?.description.rules ?? NONE
   // Why these two and not `held`: it is a new object for every "Saved"
   const { code, settings: chosen } = held
-  const { files, made, settings } = useMemo(() => readBench({ doc, bench: { code, settings: chosen }, catalog, endpoints }), [doc.nodes, doc.edges, code, chosen, endpoints])
+  const { files, made, settings } = useMemo(() => readBench({ doc, bench: { code, settings: chosen }, catalog, endpoints, rules }), [doc.nodes, doc.edges, code, chosen, endpoints, rules])
 
   const [active, setActive] = useState(null)
   const [jump, setJump] = useState(null)
@@ -146,6 +147,8 @@ function Workspace({ slug }) {
     names.current = null
     shown.current = nodes
     bench.replace(next)
+    // Why forgotten: ids are used again, so the file picked before could now be a balancer's. The first with code shows
+    setActive(null)
     setFull(null)
   }
 
@@ -242,7 +245,7 @@ function Workspace({ slug }) {
     )
 
   const go = ({ id, line }) => {
-    if (id && files.some((one) => one.id === id)) return open(id, line)
+    if (opensFile({ id, line }, files)) return open(id, line)
     setMode('hld')
     if (id) editor?.show([id])
   }

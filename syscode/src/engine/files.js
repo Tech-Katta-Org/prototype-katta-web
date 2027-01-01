@@ -32,7 +32,7 @@ export const usableOf = (id, drawing, names) =>
 
 // { files: [{ id, name, label, title, kind, syntax, text, touched }], made, settings }. Every part the judge runs has a file, those with code first.
 // `made` is toDrawing's answer with the starting texts filled in; `settings` is what holds now, typed in a file or chosen on a card
-export function readBench({ doc, bench, catalog, endpoints }) {
+export function readBench({ doc, bench, catalog, endpoints, rules }) {
   const names = namesOf(doc, catalog)
   const nodes = doc.nodes.filter((node) => names.has(node.id))
   const others = nodes.map((node) => ({ id: node.id, name: names.get(node.id), block: catalog.blockOf(node.component) }))
@@ -55,7 +55,7 @@ export function readBench({ doc, bench, catalog, endpoints }) {
     } else if (kind === 'settings') text = settingsText({ id, part, name, title, given: bench.settings[id], others })
     else if (!touched) {
       // Why `written` grows: a starting text offers only the addresses that no file has yet
-      text = starterOf({ node, doc, catalog, endpoints, written, takers })
+      text = starterOf({ node, doc, catalog, endpoints, rules, written, takers })
       written.push(text)
     }
     return { id, name, title, label: `${name}.${kind === 'code' ? 'py' : 'yaml'}`, kind, syntax: kind === 'code' ? 'python' : 'yaml', text, touched, idle: !touched && isIdle({ node, doc, catalog }, text) }
@@ -75,8 +75,9 @@ export function readBench({ doc, bench, catalog, endpoints }) {
 }
 
 // Why two texts: a reader whose caller already points at the function needs no queue, but to know where its addresses are
+// Why these kinds: each of them starts a function with code. Not a workflow: the drawing sent has no word for that
 const idleWords = ({ name, label, held }) => {
-  if (!held.length) return `Nothing starts ${name} yet. Draw an arrow to it from a queue, a topic or a clock, or write one of the problem's addresses in its file.`
+  if (!held.length) return `Nothing starts ${name} yet. Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus or a clock, or write one of the problem's addresses in its file.`
   const where = held.map((one) => `${one.label} already has ${one.addresses.join(' and ')}`).join(', and ')
   return `${name} has no address yet: ${where}. To answer here, move that code to ${label}.`
 }
