@@ -53,7 +53,8 @@ def every_few_minutes():
 `
 const TABLES = `# Each table has columns (text or number) and a key of one or two columns.
 # If you need three, join two values into one column.
-# unique: no two rows may have the same. index: fast to search by.
+# unique: no two rows may have the same; [a, b] is each of the two alone, [[a, b]] is the pair.
+# index: fast to search by.
 items:
   columns: {id: text, name: text, count: number}
   key: id
@@ -64,7 +65,9 @@ items:
 #   index: [[poll, choice]]
 `
 const RULES = `# Which paths the CDN answers itself, and for how many seconds. The first that fits is taken; all else goes to your code
+# The query (?after=20) and cookies are left out of the copy's name, so all get one answer, unless key names them
 # - {path: "/items/*", keep_for: 5}
+# - {path: "/pages/*", keep_for: 5, key: [query]}
 []
 `
 

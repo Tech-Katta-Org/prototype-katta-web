@@ -35,7 +35,7 @@ test('Connect from the toolbar takes its source from the first click, not from t
   editor.connectPress('n2')
   assert.deepEqual(editor.getState().doc.edges.map((e) => [e.from, e.to]), [['n1', 'n2']])
   // the button itself passes no part
-  assert.match(read('canvas/Canvas.jsx'), /editor\.startConnect\(null, true\)/)
+  assert.match(read('canvas/editor.js'), /toggleConnect = .*startConnect\(null, true\)/)
 })
 
 // Why: the check behind the line reads only the status and the shape, so the line may claim no more

@@ -37,4 +37,4 @@ code:
         found = []
         for square in [f"{a}_{b}" for a in [x - 1, x, x + 1] for b in [y - 1, y, y + 1] if a >= 0 and b >= 0]:
             found += [r.sort for r in Squares.read_many(square, limit=100)]
-        return {"driver_ids": found[0:100]}
+        return {"driver_ids": sorted(found)[0:100]}

@@ -10,7 +10,7 @@ export const BOX_WORDS = {
     ['add', 'add(key, "count", by=1)', 'adds to a number, never losing one; gives the new number'],
     ['take', 'take(key, "left", 1)', 'takes from a number if enough is there, else False'],
     ['delete', 'delete(key)', 'removes a record'],
-    ['read_many', 'read_many(key, limit=20, newest_first=True)', 'records under one key in the order of their sort value; after=, before=. newest=True: never an old copy'],
+    ['read_many', 'read_many(key, limit=20, newest_first=True)', 'records under one key in the order of their sort value; after=, before=. 100 without a limit, 1000 at most. newest=True: never an old copy'],
     ['read_total', 'read_total(key, "count")', 'the sum of a split counter. newest=True: never an old sum'],
   ],
   sqs: [
@@ -52,7 +52,7 @@ Object.assign(BOX_WORDS, {
 })
 // a key-value table with many records under one key: every word takes the sort value too, and the record has it as .sort
 const SORTED = [
-  ['read_many', 'read_many(key, limit=20, newest_first=True)', 'the records under one key, in the order of their sort value (record.sort). after=, before= start at one. newest=True: never an old copy'],
+  ['read_many', 'read_many(key, limit=20, newest_first=True)', 'the records under one key, in the order of their sort value (record.sort). after=, before= start at one. 100 without a limit, 1000 at most. newest=True: never an old copy'],
   ...BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many' && w !== 'read_total').map(([w, text, about]) => [w, text.replace('(key', '(key, sort'), about]),
 ]
 const PARTED = BOX_WORDS.dynamodb.filter(([w]) => w === 'add' || w === 'read_total').map(([w, text, about]) => [w, text.replace(', by=1', ''), about])
@@ -62,7 +62,7 @@ function ownSql(tables) {
   const [table, { columns = {}, key = [] }] = Object.entries(tables)[0]
   const id = [key].flat()[0] ?? Object.keys(columns)[0] ?? 'id'
   return [
-    ['sql', `sql("SELECT * FROM ${table} WHERE ${id} = :${id}", ${id}=${id})`, 'your own SQL: SELECT, INSERT, UPDATE, DELETE and WITH, with JOIN, GROUP BY, ON CONFLICT, RETURNING, FOR UPDATE. Gives a list of rows, or how many rows it changed. Values go beside the text, never into it. newest=True: never an old copy'],
+    ['sql', `sql("SELECT * FROM ${table} WHERE ${id} = :${id}", ${id}=${id})`, 'your own SQL: SELECT, INSERT, UPDATE, DELETE and WITH (also RECURSIVE), with JOIN, GROUP BY, ON CONFLICT, RETURNING, FOR UPDATE. Gives a list of rows, or how many rows it changed. Values go beside the text, never into it. newest=True: never an old copy'],
     ['sql', `sql("DELETE FROM ${table} WHERE ${id} = :${id}", ${id}=${id}, must_change=True)`, 'in together(...): if no row was changed, none of the writes is kept and together gives False'],
   ]
 }
@@ -79,7 +79,7 @@ function sqlWords({ columns = {}, key = [], unique, index }) {
   const search = keys.length > 1 ? keys[0] : other
   return [
     ['read', `read(${at})`, `one row, or None. Any column finds it too: read({"${other}": ${other}}). newest=True: never an old copy`],
-    ['read_many', `read_many({"${search}": ${search}}, in_order_of="${number in columns ? number : keys.at(-1)}", limit=20)`, `all rows that fit, like WHERE. Also newest_first=True, after=, before=, newest=True (never an old copy). Quick to search by: ${[keys[0], ...quick].join('; ')}. A search by another column reads the whole table: add it to index`],
+    ['read_many', `read_many({"${search}": ${search}}, in_order_of="${number in columns ? number : keys.at(-1)}", limit=20)`, `the rows that fit, like WHERE: 100 without a limit, 1000 at most. Also newest_first=True, after=, before=, newest=True (never an old copy). Quick to search by: ${[keys[0], ...quick].join('; ')}. A search by another column reads the whole table: add it to index`],
     ['save', `save(${at}, {"${other}": ${other}})`, 'writes a whole row. only_if_new=True: False if it is there already'],
     ['change', `change(${at}, {"${other}": ${other}}, only_if={"${other}": "old"})`, 'changes some columns; False if only_if does not fit, so of two at once only one wins'],
     ['add', `add(${at}, "${number}", by=1)`, 'adds to a number, never losing one; gives the new number'],
@@ -92,7 +92,7 @@ function sqlWords({ columns = {}, key = [], unique, index }) {
 export const PLAIN_WORDS = [
   ['fail', 'fail(404, "not_found")', 'answers with an error and ends. Such as 404 not there, 409 taken, or fail(503, "busy"): not possible right now, try later'],
   ['return', 'return {"id": id}', 'answers; return 201, {...} for another status'],
-  ['together', 'together(A.save(...), B.change(...))', 'all of these writes or none; False if one did not fit'],
+  ['together', 'together(A.save(...), B.change(...))', 'all of these writes or none; False if one did not fit. A list of them goes in too: [A.take(x.id, "left", 1) for x in items]'],
   ['make_code', 'make_code(8)', 'random letters and digits; make_code(8, value) is always the same for a value. digits(6): only digits'],
   ['now', 'now()', 'the time now, a whole number: milliseconds since 1970, so 60 seconds are 60_000. iso(now()) writes it as a date'],
   ['for', 'for attempt in range(5):', 'tries again, or goes through a list; break leaves it, continue starts the next round. There is no while'],
