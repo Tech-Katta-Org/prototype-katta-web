@@ -1,56 +1,111 @@
-# The account and the address are two small records, changed together and only if nobody changed them since they were read.
+# Functions and two tables. The idea: each account and each address is one small record with its wrong tries and the
+# end of its lock. A wrong try reads both, works out both new records and writes them together, but only if nobody
+# changed them since the read; else it starts again. So tries at the same moment take turns, and none is lost.
 boxes:
+  # One record for each account: its wrong tries in a row, and when its lock ends.
   Accounts: {type: dynamodb}
+  # One record for each address: the times of its wrong tries, and when its block ends.
   Addresses: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Accounts, Addresses]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     ACCOUNT_TRIES = 5
     ADDRESS_TRIES = 20
+    # now() is in milliseconds, so these are too.
     ACCOUNT_LOCK = 900000
     HOUR = 3600000
+    # A number from 0 to 255; an address is four of them with dots between.
+    PART = "(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])"
+    ADDRESS = "(" + PART + "[.]){3}" + PART
+    # What we know of an account or address that was never seen. version counts the changes of a record.
+    NEW_ACCOUNT = {"wrong": 0, "locked_until": 0, "version": 0}
+    NEW_ADDRESS = {"tries": [], "blocked_until": 0, "version": 0}
+
+    def answer(account, allowed, ends, t):
+        # + 999: rounded up to whole seconds.
+        return {"account": account, "allowed": allowed, "wait_seconds": max(0, ends - t + 999) // 1000}
 
     @router.post("/attempts")
     def attempt(account, address, ok):
-        if not fits(address, "((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])([.]|$)){4}") or address[-1] == ".":
+        if not fits(address, ADDRESS):
             fail(400, "invalid_address")
+        # Again only when another try changed a record between our read and our write.
         for _ in range(60):
-            a = Accounts.read(account, newest=True)
-            b = Addresses.read(address, newest=True)
+            # newest: a lock that was set a moment ago must count.
+            known = Accounts.read(account, newest=True)
+            seen = Addresses.read(address, newest=True)
+            a = known or NEW_ACCOUNT
+            b = seen or NEW_ADDRESS
+            # Write only over the version we read; None: only while there is still no record.
+            same_account = {"version": a["version"] if known else None}
+            same_address = {"version": b["version"] if seen else None}
             t = now()
-            until = max(get(a, "locked_until", 0), get(b, "blocked_until", 0))
-            if until > t:
-                if a is None:
+
+            # Locked or blocked: answer the longer wait and count nothing.
+            ends = max(a["locked_until"], b["blocked_until"])
+            if ends > t:
+                # A refused try is a try too: the help desk must find this account.
+                if not known:
                     Accounts.save(account, {"wrong": 0, "locked_until": 0, "version": 1}, only_if_new=True)
-                return {"account": account, "allowed": False, "wait_seconds": (until - t + 999) // 1000}
-            wrong = 0 if ok else get(a, "wrong", 0) + 1
-            locked_until = t + ACCOUNT_LOCK if wrong >= ACCOUNT_TRIES else 0
-            new_account = {"wrong": 0 if locked_until else wrong, "locked_until": locked_until}
+                return answer(account, False, ends, t)
+
             if ok:
-                if Accounts.change(account, {"wrong": 0, "locked_until": 0, "version": get(a, "version", 0) + 1}, only_if={"version": get(a, "version")}):
-                    return {"account": account, "allowed": True, "wait_seconds": 0}
+                # Most people have no wrong tries: then there is nothing to change, and no write to pay for.
+                if known and a["wrong"] == 0:
+                    return answer(account, True, 0, t)
+                # The address keeps its tries, or an attacker could clear them by signing in to an own account.
+                if Accounts.change(
+                    account,
+                    {"wrong": 0, "locked_until": 0, "version": a["version"] + 1},
+                    only_if=same_account,
+                ):
+                    return answer(account, True, 0, t)
                 continue
-            tries = [x for x in get(b, "tries", []) if x > t - HOUR] + [t]
-            blocked_until = t + HOUR if len(tries) >= ADDRESS_TRIES else 0
+
+            # A wrong try counts for the account. The 5th locks it, and the count starts at 0 for the time after.
+            wrong = a["wrong"] + 1
+            locked_until = 0
+            if wrong >= ACCOUNT_TRIES:
+                wrong = 0
+                locked_until = t + ACCOUNT_LOCK
+            # It also counts for the address, where only the tries of the last hour matter.
+            tries = [x for x in b["tries"] if x > t - HOUR] + [t]
+            blocked_until = 0
+            if len(tries) >= ADDRESS_TRIES:
+                tries = []
+                blocked_until = t + HOUR
+            # Both or none, and only if both are as we read them.
             if together(
-                Accounts.change(account, {"wrong": new_account["wrong"], "locked_until": locked_until, "version": get(a, "version", 0) + 1}, only_if={"version": get(a, "version")}),
-                Addresses.change(address, {"tries": [] if blocked_until else tries, "blocked_until": blocked_until, "version": get(b, "version", 0) + 1}, only_if={"version": get(b, "version")}),
+                Accounts.change(
+                    account,
+                    {"wrong": wrong, "locked_until": locked_until, "version": a["version"] + 1},
+                    only_if=same_account,
+                ),
+                Addresses.change(
+                    address,
+                    {"tries": tries, "blocked_until": blocked_until, "version": b["version"] + 1},
+                    only_if=same_address,
+                ),
             ):
-                return {"account": account, "allowed": False, "wait_seconds": max(0, max(locked_until, blocked_until) - t) // 1000}
-        raise Busy
+                return answer(account, False, max(locked_until, blocked_until), t)
+        # 60 others were faster. Say so instead of guessing.
+        fail(503, "busy")
 
     @router.delete("/accounts/{account}/lock")
     def unlock(account):
-        for _ in range(40):
+        for _ in range(60):
             a = Accounts.read(account, newest=True)
             if a is None:
                 fail(404, "not_found")
-            if Accounts.change(account, {"wrong": 0, "locked_until": 0, "version": a["version"] + 1}, only_if={"version": a["version"]}):
+            # The record stays, so that the account is still known. A try that read it before our write sees another
+            # version and starts again, so it can't bring the old count back.
+            if Accounts.change(
+                account,
+                {"wrong": 0, "locked_until": 0, "version": a["version"] + 1},
+                only_if={"version": a["version"]},
+            ):
                 return {"unlocked": True}
-        raise Busy
+        # 60 others were faster. Say so instead of guessing.
+        fail(503, "busy")
