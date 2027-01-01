@@ -9,6 +9,10 @@ arrows:
   Api: [Stock, Orders, Reservations]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.put("/warehouses/{warehouse_id}/stock/{product}")
     def save_count(warehouse_id, product, count):
         if not is_whole(count, 0, 1000000):

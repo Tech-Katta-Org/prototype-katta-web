@@ -6,6 +6,10 @@ arrows:
   Api: [Links]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     DAY = 86400000
 
     def fine(code):

@@ -7,6 +7,10 @@ arrows:
   Api: [Runs, Parts]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/runs", status_code=201)
     def start(runner_id):
         run_id = make_code(16)

@@ -9,7 +9,7 @@ arrows:
 code:
   Api: |
     def shown(b, id):
-        return {"booking_id": id, "show_id": b.show_id, "seat_id": b.seat_id, "fan_id": b.fan_id}
+        return {"booking_id": id, "show_id": b["show_id"], "seat_id": b["seat_id"], "fan_id": b["fan_id"]}
 
     @router.get("/shows/{show_id}/seats")
     def seat_map(show_id):
@@ -17,10 +17,10 @@ code:
         last = None
         for _ in range(50):
             rows = Shows.read_many(show_id, after=last, limit=1000)
-            booked += [r.sort for r in rows]
+            booked += [r["sort"] for r in rows]
             if len(rows) < 1000:
                 break
-            last = rows[-1].sort
+            last = rows[-1]["sort"]
         return {"show_id": show_id, "booked": booked}
 
     @router.post("/shows/{show_id}/bookings")
@@ -33,9 +33,9 @@ code:
             Shows.save(show_id, seat_id, {"gone": True}),
         ):
             seat = Seats.read(f"{show_id}/{seat_id}", newest=True)
-            if seat.fan_id != fan_id:
+            if seat["fan_id"] != fan_id:
                 fail(409, "seat_taken")
-            booking_id = seat.booking_id
+            booking_id = seat["booking_id"]
         return shown(booking, booking_id)
 
     @router.get("/bookings/{booking_id}")

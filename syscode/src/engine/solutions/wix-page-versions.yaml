@@ -8,6 +8,10 @@ arrows:
   Api: [Drafts, Pages, Versions]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.put("/sites/{site_id}/draft")
     def save_draft(site_id, blocks, based_on):
         if not is_list(blocks, 0, 100) or not is_whole(based_on, 0) or not all([is_text(b, 0, 500) for b in blocks]):

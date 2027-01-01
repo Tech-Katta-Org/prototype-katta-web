@@ -7,6 +7,10 @@ arrows:
   Api: [Shifts, Drivers]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MOST_PLACES = 500
 
     @router.post("/shifts", status_code=201)

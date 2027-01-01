@@ -7,6 +7,10 @@ arrows:
   Api: [Keys, Uses]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/keys", status_code=201)
     def make(partner, daily_limit):
         if not is_whole(daily_limit, 1):

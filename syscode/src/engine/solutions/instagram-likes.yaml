@@ -7,6 +7,10 @@ arrows:
   Api: [Likes, Photos]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.put("/photos/{photo_id}/likes/{person_id}")
     def like(photo_id, person_id):
         key = f"{photo_id}/{person_id}"

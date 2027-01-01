@@ -21,9 +21,9 @@ code:
         poll = Polls.read(poll_id, newest=True, remember=60)
         if poll is None:
             fail(404, "not_found")
-        if option not in poll.options:
+        if option not in poll["options"]:
             fail(400, "invalid_option")
-        if now() >= poll.closes_at:
+        if now() >= poll["closes_at"]:
             fail(410, "closed")
         if not together(
             Votes.save(f"{poll_id}/{person_id}", {"option": option}, only_if_new=True),
@@ -38,6 +38,6 @@ code:
         if poll is None:
             fail(404, "not_found")
         votes = []
-        for option in poll.options:
+        for option in poll["options"]:
             votes.append({"option": option, "count": Counts.read_total(f"{poll_id}/{option}", "votes", newest=True)})
-        return {"votes": votes, "total": sum([v.count for v in votes])}
+        return {"votes": votes, "total": sum([v["count"] for v in votes])}

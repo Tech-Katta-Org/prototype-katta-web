@@ -141,9 +141,9 @@ out, so work that comes late or twice changes nothing; a `delete` with a version
 
 ## Code instead of steps
 
-A function or server box may have a file under `code:` instead of `steps:`. It looks like Python, with one handler for
-each address or message it serves, and is turned into the steps above: it can do what steps can do, and nothing else
-runs. The box then needs no `starts`; its addresses are the handlers'.
+A function or server box may have a file under `code:` instead of `steps:`. It is Python, with one handler for each
+address or message it serves, and it runs as written: `while`, classes, generators and the standard library work as in
+Python. The box then needs no `starts`; its addresses are the handlers'.
 
 ```yaml
 code:
@@ -157,14 +157,22 @@ code:
         return {"note_id": note_id}
 ```
 
-- A handler's names are values of the path, the body or the `?query`; write `from_` for a field called `from`.
+- A handler's names are values of the path, the body or the `?query`; write `from_` for a field called `from`. A usual
+  value (`most=10`) counts when the field was not sent; a field sent as `null` is `None`.
 - A box is used by its name: `Notes.read(key, newest=True)` gives a record or `None`; `save(..., only_if_new=True)`,
   `change(..., only_if={...})`, `take` and `later` say whether they were done; `read_many`, `add`, `find` and `link`
-  give their result. `together(...)` takes writes, or lists of them.
+  give their result.
+- `together(...)` takes writes, or lists of them, written right inside it. A write made before is already done.
+- A record from a box has its fields both ways, `card.left` and `card["left"]`. A field it lacks is an error, as in
+  Python; `card.get("left")` gives `None`. A dict of your own has only the brackets.
 - `@on_message`, `@on_timer` and `@on_file` mark the handler of a queue, a clock and a files box; the arrow from that
   box to this one starts it.
-- `if`, `for` (there is no `while`), `continue`, `break`, lists, records, f-texts, small functions of your
-  own and `try` / `except` work as in Python. `fail(status, code)` answers an error, any `raise` is an error: 500, or the message comes back.
+- `fail(status, code)` answers an error and ends the handler; `except Exception` does not catch it. Any other error is
+  a 500, or the message comes back.
+- Python's own words are Python's: `int("x")` raises `ValueError` (`whole("x")` gives `None`) and `round(2.5)` is 2.
+- A name outside the functions is kept from one request to the next only by the same handler in the same copy.
+- There are no threads, no `asyncio`, no network and no libraries of the services: the boxes and `call` are the way
+  out.
 
 ## Formulas
 

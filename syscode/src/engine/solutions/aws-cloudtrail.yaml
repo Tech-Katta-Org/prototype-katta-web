@@ -8,6 +8,10 @@ arrows:
   Api: [Changes, ByItem, ByDay]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     PAGE = 50
 
     @router.post("/changes", status_code=201)
@@ -42,9 +46,9 @@ code:
 
     @router.get("/people/{who}/changes")
     def of_person(who, day, after):
-        if not is_whole(int(day), 0, 999999):
+        if not is_whole(whole(day), 0, 999999):
             fail(400, "invalid_day")
-        rows = ByDay.read_many(f"{who}/{int(day)}", after=None if after == "start" else after, limit=PAGE + 1)
+        rows = ByDay.read_many(f"{who}/{whole(day)}", after=None if after == "start" else after, limit=PAGE + 1)
         page = rows[0:PAGE]
         return {
             "changes": [{"change_id": r.change_id, "who": r.who, "what": r.what} for r in page],

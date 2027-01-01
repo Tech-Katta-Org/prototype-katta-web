@@ -35,6 +35,10 @@ code:
         rows = Days.read_many(page, after=f"{from_}/", before=f"{to}0", limit=1000)
         return {"visitors": sum([r.people for r in rows if r.sort[11:] < from_])}
   Worker: |
+    class Busy(Exception):
+        pass
+
+
     @on_message
     def count(person_id, page, day):
         key = f"{page}/{person_id}"

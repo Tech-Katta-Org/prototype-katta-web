@@ -8,6 +8,10 @@ arrows:
   Api: [Shows, Keys, Comments]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     PAGE = 20
 
     @router.post("/shows/{show_id}/comments", status_code=201)
