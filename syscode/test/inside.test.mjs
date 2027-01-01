@@ -1,0 +1,168 @@
+// Why: the panel draws whatever the judge sends in `inside`, so its reading, its sums and its drawing are each held here
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import './alias.mjs'
+import './jsx.mjs'
+import { fakeStorage, useStorage } from './fake-storage.mjs'
+
+const { readInside, loadOf, namedIn, testTitle, cut } = await import('../src/inside/read.js')
+const { rowsOf, shownRows, wayOf, PAGE } = await import('../src/inside/requests.js')
+const { byFullness, lineOf, pathOf, spoken, stateOf, valueAt } = await import('../src/inside/curve.js')
+const { default: InsidePanel } = await import('../src/inside/InsidePanel.jsx')
+const { readLast, saveLast } = await import('../src/backend/designs.js')
+const { InsideBar, LookInside } = await import('../src/inside/InsideBar.jsx')
+const { ResultsPanel } = await import('../src/problem/ResultsPanel.jsx')
+
+const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/inside-${name}.json`, import.meta.url)))
+const failed = fixture('failed')
+const passed = fixture('passed')
+// the judge's own results, cut to their first 40 requests
+const real = [fixture('real-failed'), fixture('real-passed')]
+const old = JSON.parse(readFileSync(new URL('./fixtures/engine-results.json', import.meta.url))).oneCause
+
+const insideOf = (tests, look, over) => ({ tests, test: tests[0], at: 0, stale: false, parts: tests[0].parts.map((p) => p.name), look, open() {}, choose() {}, setLook() {}, close() {}, ...over })
+// Why without React's comments: they split the words a reader sees as one
+const bare = (html) => html.replaceAll('<!-- -->', '')
+const panel = (result, part, tab, request = null) => bare(renderToStaticMarkup(createElement(InsidePanel, { inside: insideOf(readInside(result), { part, tab, request }) })))
+const draw = (result, inside) => bare(renderToStaticMarkup(createElement(ResultsPanel, { problem: null, judging: { phase: 'done', busy: false, kind: 'submit', verdicts: 1, inside, outcome: { kind: 'submit', result } } })))
+
+// Why both examples: every tab of every part must draw whatever the judge really sends
+test('every part of both examples draws in every tab', () => {
+  for (const result of [failed, passed, ...real]) {
+    const tests = readInside(result)
+    assert.ok(tests.length)
+    for (const [at, one] of tests.entries()) {
+      for (const part of one.parts) {
+        for (const tab of ['load', 'requests', 'log']) {
+          const html = renderToStaticMarkup(createElement(InsidePanel, { inside: insideOf(tests, { part: part.name, tab }, { test: one, at }) }))
+          assert.ok(html.includes(`Inside ${part.name}`))
+          assert.doesNotMatch(html, /NaN|undefined|Infinity|\[object/)
+        }
+      }
+    }
+  }
+})
+
+test('the panel says what happened, what to try first, the curves, the facts and the log', () => {
+  const load = panel(failed, 'App', 'load')
+  for (const words of ['App was full', 'Try first: ', 'busy threads', '32 of 32 · full', 'Where the time went', 'waiting in line', 'role="slider"', 'Db was away', 'Nearly full']) assert.ok(load.includes(words), words)
+  assert.match(panel(failed, 'App', 'log'), /Error: .*gave up[\s\S]*3 more lines were left out/)
+  const requests = panel(failed, 'App', 'requests', 0)
+  for (const words of ['<table>', 'In this part', '4 of 4', 'POST /people/{person_id}/code', 'The way of request 1321:', 'waits in line', '>Db</button>']) assert.ok(requests.includes(words), words)
+})
+
+// Why: requests of a part are those with a visit there, and overlapping calls must not count twice
+test('requests are read, timed, sorted and filtered by part', () => {
+  const [one] = readInside(failed)
+  const rows = rowsOf(one, 'App')
+  assert.deepEqual(rows.map((r) => [r.number, r.here, r.failed]), [[1321, 700, false], [1322, 40, false], [1323, 900, true], [1324, 5, true]])
+  assert.deepEqual(rowsOf(one, 'Db').map((r) => r.number), [1321, 1323])
+  assert.deepEqual(shownRows(rows).map((r) => r.number), [1323, 1321, 1322, 1324])
+  assert.deepEqual(shownRows(rows, { sort: 'sent' }).map((r) => r.number), [1324, 1321, 1322, 1323])
+  // no answer is the longest of all
+  assert.equal(shownRows(rows, { sort: 'took' })[0].number, 1323)
+  assert.deepEqual(shownRows(rows, { failed: true }).map((r) => r.number), [1323, 1324])
+  assert.deepEqual(shownRows(rows, { address: 'GET /people/{person_id}' }).map((r) => r.number), [1322, 1324])
+  const way = wayOf(one, 0)
+  assert.deepEqual([way.total, way.steps.map((s) => s.part)], [716, ['Balancer', 'App', 'App', 'Db']])
+  assert.equal(wayOf(one, 99), null)
+  // the longest step that holds no other, and the step that names another part
+  assert.deepEqual(way.steps.map((s) => [s.longest, s.call]), [[false, false], [true, false], [false, false], [false, false]])
+  const spans = { ...one, visits: [{ request: 0, part: 'App', after: 0, ms: 90, what: 'all of it' }, { request: 0, part: 'App', after: 5, ms: 20, what: 'calls Db' }] }
+  assert.deepEqual(wayOf(spans, 0).steps.map((s) => [s.longest, s.call]), [[false, false], [true, true]])
+})
+
+// Why: a long test must not put thousands of rows on the page
+test('two thousand requests show a page at a time', () => {
+  const big = structuredClone(failed)
+  big.inside[0].requests = Array.from({ length: 2000 }, (_, i) => [i + 1, i / 100, 0, 200, 10])
+  big.inside[0].visits = Array.from({ length: 2000 }, (_, i) => [i, 1, 0, 10, 0, false])
+  const html = panel(big, 'App', 'requests')
+  assert.ok(html.includes('2,000 of 2,000') && html.includes('Page 1 of 20'))
+  assert.equal(html.match(/<tr/g).length, PAGE + 1)
+  // the reader who comes with a chosen request lands on its page
+  assert.ok(panel(big, 'App', 'requests', 1500).includes('Page 16 of 20'))
+})
+
+// Why: a level holds until the next point and a flow is 0 in between; a curve drawn the other way lies
+test('curves of levels and of flows', () => {
+  const level = { holds: true, points: [[0, 1], [3, 5]], peak: 5, limit: 10, refused: 0 }
+  const flow = { holds: false, points: [[1, 4], [5, 2]], peak: 4, limit: null, refused: 0 }
+  assert.deepEqual(lineOf(level, 6), [[0, 0], [0, 0], [0, 1], [3, 1], [3, 5], [6, 5]])
+  assert.deepEqual(lineOf(flow, 8), [[0, 0], [1, 4], [2, 0], [4, 0], [5, 2], [6, 0], [7, 0]])
+  assert.deepEqual([valueAt(level, 2), valueAt(level, 3), valueAt(level, 5), valueAt(flow, 1), valueAt(flow, 2)], [1, 5, 5, 4, 0])
+  assert.match(pathOf(level, 6, 300, 100), /^M0 100 .* L300 /)
+  assert.match(pathOf(flow, 8, 300, 100, true), / Z$/)
+  assert.equal(pathOf({ ...flow, points: [] }, 1, 300, 100), 'M0 100')
+})
+
+test('curves come most full first and say their state', () => {
+  const of = (name, peak, limit, refused = 0) => ({ name, one: '', peak, limit, refused, at: 2, guess: false })
+  assert.deepEqual(byFullness([of('free', 9, null), of('low', 1, 10), of('full', 10, 10), of('near', 7, 10)]).map((m) => m.name), ['full', 'near', 'low', 'free'])
+  assert.deepEqual([stateOf(of('a', 69, 100)), stateOf(of('a', 70, 100)), stateOf(of('a', 100, 100)), stateOf(of('a', 1, 100, 2)), stateOf(of('a', 5, null))], ['fine', 'near', 'full', 'full', ''])
+  assert.equal(spoken(of('busy', 3, 10, 2)), 'busy: most 3 of 10 at second 2, 2 refused')
+})
+
+test('the drawing gets a state and a word for each part by its name', () => {
+  const [one] = readInside(failed)
+  const load = loadOf(one, new Map([['n1', 'App'], ['n2', 'Db'], ['n3', 'Other']]))
+  assert.deepEqual([...load.values()].map((v) => v.word), ['Full', 'Nearly full'])
+  assert.equal(testTitle(one), 'Busiest second (failed)')
+  assert.equal(testTitle(readInside(failed)[1]), 'The database fails over (failed)')
+  assert.deepEqual(namedIn('Db was away, not Dbs or MyApp', ['App', 'Db']), ['Db'])
+  assert.equal(cut('x'.repeat(400)).length, 301)
+})
+
+// Why: an old result, or an old judge, has no `inside`; none of the panel shows and nothing breaks
+test('a result without inside shows as before', () => {
+  assert.equal(readInside(old), null)
+  assert.equal(readInside({ ...old, inside: [] }), null)
+  const html = draw(old, null)
+  assert.ok(html.includes('18 of 20 tests passed') && !html.includes('Look inside'))
+  assert.equal(renderToStaticMarkup(createElement(InsideBar, { inside: null })), '')
+})
+
+test('the result has the button and a link at each part it names, and a changed drawing says why they went', () => {
+  const inside = insideOf(readInside(failed), null)
+  const html = renderToStaticMarkup(createElement(LookInside, { inside }))
+  assert.ok(html.includes('Look inside the parts') && html.includes('App'))
+  assert.ok(draw(failed, inside).includes('Look inside Db'))
+  const stale = renderToStaticMarkup(createElement(InsideBar, { inside: { ...inside, stale: true } }))
+  assert.match(stale, /You changed the design after the run/)
+  assert.equal(renderToStaticMarkup(createElement(LookInside, { inside: { ...inside, stale: true } })), '')
+})
+
+// Why: strange data must never give a white page, and words from a design must never be run as HTML
+test('broken and strange data is dropped or shown as plain text', () => {
+  for (const bad of [null, 5, 'x', {}, [null], [{ parts: 'x' }], [{ parts: [null, 3, {}] }]]) assert.equal(readInside({ inside: bad }), null)
+  const odd = {
+    inside: [{
+      until: 'x', second: 'y', test: 7, trouble: [null, { at: 'x' }], addresses: [null, {}], whats: 3,
+      requests: [null, 'x', [1, 'x', 99, 'x', -1]], visits: [null, [0, 0], [2, 0, 'x', NaN, 9, 1], [99, 0, 0, 1, 0]],
+      parts: [{ name: '<img src=x onerror=1>', state: 'toString', says: { a: 1 }, measures: [null, { points: [['a'], null, [1, Infinity], [2, -5]], limit: 0, peak: 'x' }], facts: [{ rows: [null, [{}, [], 'zzz']] }], log: [null, [1], 'x'] }],
+    }],
+  }
+  const [one] = readInside(odd)
+  assert.deepEqual([one.until >= 1, one.parts[0].state, one.parts[0].measures[0].points], [true, '', [[2, 0]]])
+  assert.equal(loadOf(one, new Map([['n1', '<img src=x onerror=1>']])).size, 0)
+  for (const tab of ['load', 'requests', 'log']) {
+    const html = panel(odd, '<img src=x onerror=1>', tab, 2)
+    assert.ok(!html.includes('<img') && !/NaN|Infinity|\[object/.test(html), html)
+  }
+})
+
+// Why: kept with every problem, the requests of a few runs would fill the browser's storage and stop drawings being saved
+test('only the latest run keeps its insides in the browser', () => {
+  const storage = fakeStorage()
+  useStorage(() => storage)
+  const run = (text) => ({ text, result: { ending: 'judged', tests: [], inside: failed.inside } })
+  saveLast('a', run('one'))
+  saveLast('b', run('two'))
+  assert.equal(readLast('a').result.inside, undefined)
+  assert.equal(readLast('b').result.inside.length, failed.inside.length)
+  saveLast('b', { text: 'two', result: { ending: 'judged', tests: [] } })
+  assert.equal(readLast('b').result.inside, undefined)
+})
