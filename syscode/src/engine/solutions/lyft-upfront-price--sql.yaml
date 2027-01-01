@@ -1,0 +1,75 @@
+# Servers that are always on, and one SQL database with a standby in another zone. The idea: the database decides
+# who gets a quote, with one UPDATE that fits only an unused quote that has not run out. Two rides that try at
+# the same moment queue up for the same row, and the second finds it taken.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 12, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.xlarge
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      areas:
+        columns: {area_id: text, cents: number}
+        key: area_id
+      quotes:
+        columns: {quote_id: text, total: number, made_at: number, ride_id: text}
+        key: quote_id
+arrows:
+  App: [Db]
+code:
+  App: |
+    @router.put("/areas/{area_id}/fee")
+    def set_fee(area_id, cents):
+        if not is_whole(cents, 0, 5000):
+            fail(400, "invalid_fee")
+        # One statement, so setting the same fee again changes nothing. Quotes are not touched.
+        Db.sql(
+            "INSERT INTO areas (area_id, cents) VALUES (:area_id, :cents) "
+            "ON CONFLICT (area_id) DO UPDATE SET cents = :cents",
+            area_id=area_id, cents=cents,
+        )
+        return {"cents": cents}
+
+    @router.post("/quotes", status_code=201)
+    def ask(area_id, ride_cents):
+        # newest: ask the main machine, so a fee that was just set counts.
+        found = Db.sql("SELECT cents FROM areas WHERE area_id = :area_id", area_id=area_id, newest=True)
+        if not found:
+            fail(404, "area_not_found")
+        quote_id = make_code(16)
+        # Worked out once and stored, so the rider pays what was shown.
+        total = ride_cents + found[0].cents
+        made_at = now()
+        # ride_id stays empty until a ride pays. The key refuses a second quote with the same id.
+        Db.sql(
+            "INSERT INTO quotes (quote_id, total, made_at) VALUES (:quote_id, :total, :made_at)",
+            quote_id=quote_id, total=total, made_at=made_at,
+        )
+        return {"quote_id": quote_id, "total_cents": total, "expires_at": made_at // 1000 + 300}
+
+    @router.post("/quotes/{quote_id}/use")
+    def use(quote_id, ride_id):
+        # Takes the quote only if no ride has it and it is at most 300 seconds old; else it changes nothing.
+        oldest = now() - 300000
+        Db.sql(
+            "UPDATE quotes SET ride_id = :ride_id "
+            "WHERE quote_id = :quote_id AND ride_id IS NULL AND made_at >= :oldest",
+            quote_id=quote_id, ride_id=ride_id, oldest=oldest,
+        )
+        # Whatever happened, the row now tells the answer, also to a ride that sends its payment again.
+        found = Db.sql(
+            "SELECT total, ride_id FROM quotes WHERE quote_id = :quote_id", quote_id=quote_id, newest=True
+        )
+        if not found:
+            fail(404, "not_found")
+        # Still no ride on it: the UPDATE left it alone because it was too old.
+        if found[0].ride_id is None:
+            fail(410, "expired")
+        if found[0].ride_id != ride_id:
+            fail(409, "already_used")
+        return {"total_cents": found[0].total}

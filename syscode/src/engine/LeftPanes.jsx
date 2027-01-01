@@ -1,6 +1,7 @@
 // Why this file: what the left panel shows on the new judge's page only: how to write the code, our design, and what was submitted
 import { Suspense, lazy, useState } from 'react'
 import { parse } from 'yaml'
+import { Tabs } from '../Tabs.jsx'
 import { CopyButton } from '../problem/Solution.jsx'
 import { SolutionDrawing } from '../problem/SolutionDrawing.jsx'
 import { whenText } from '../problem/submitted.js'
@@ -30,34 +31,50 @@ function Design({ design, callers, active, editor, onTake, text, what, name }) {
   )
 }
 
-function OurDesign({ problem, ...rest }) {
+// every design of ours for a problem, the simplest first: <slug>.yaml, then <slug>--sql.yaml and its like
+const waysOf = (slug) => Object.keys(TEXTS).filter((path) => path === `./solutions/${slug}.yaml` || path.startsWith(`./solutions/${slug}--`)).sort((a, b) => a.length - b.length)
+const WAYS = ['First way', 'Second way', 'Third way', 'Fourth way']
+const titleOf = (ways) => (ways.length > 1 ? 'Ways to solve it' : 'One way to solve it')
+
+function OurDesign({ problem, path, ...rest }) {
   const { callers } = problem.description
   const load = useLoad(async () => {
-    const text = await TEXTS[`./solutions/${problem.slug}.yaml`]()
-    // the first line says in words how the design works
+    const text = await TEXTS[path]()
+    // the lines above the drawing say in words how the design works
     const about = text.split('\n').filter((line) => line.startsWith('#')).map((line) => line.slice(1).trim()).join(' ')
     return { about, design: fromDrawing(parse(text), callers) }
-  }, problem.slug)
+  }, path)
   if (load.status === 'error') return <LoadError error="The solution could not be loaded. Check your connection." code={0} retry={load.retry} />
   if (load.status !== 'ready') return <p className="quiet">Loading the solution.</p>
   return (
-    <article className="prose solution">
-      <h2>One way to solve it</h2>
+    <>
       <p>{load.data.about}</p>
       <Design design={load.data.design} callers={callers} text="Copy design and code" what="solution" name="Drawing of the solution" {...rest} />
-    </article>
+    </>
   )
 }
 
 export function EngineSolution(props) {
   const [shown, setShown] = useState(false)
-  if (shown) return <OurDesign {...props} />
+  const ways = waysOf(props.problem.slug)
+  const [path, setPath] = useState(ways[0])
+  if (shown)
+    return (
+      <article className="prose solution">
+        <h2>{titleOf(ways)}</h2>
+        {ways.length > 1 && <Tabs label="Ways to solve it" panel="solution-way" tabs={ways.map((id, i) => ({ id, text: WAYS[i] }))} value={path} onChange={setPath} />}
+        {/* the key: another design brings its own drawing and code, nothing of the one before stays */}
+        <div id="solution-way" key={path}>
+          <OurDesign {...props} path={path} />
+        </div>
+      </article>
+    )
   return (
     <div className="prose cover">
-      <h2>One way to solve it</h2>
-      <p className="quiet">Other designs pass too: the tests check the rules, not this answer.</p>
+      <h2>{titleOf(ways)}</h2>
+      <p className="quiet">Other designs pass too: the tests check the rules, not {ways.length > 1 ? 'these answers' : 'this answer'}.</p>
       <button type="button" className="btn" onClick={() => setShown(true)}>
-        Show solution
+        Show {ways.length > 1 ? 'solutions' : 'solution'}
       </button>
     </div>
   )

@@ -16,7 +16,7 @@ code:
             fail(422, "invalid_device")
         token = make_code(40)
         together(
-            Sessions.save(token, {"person_id": person_id, "device": device, "used_at": now()}, only_if_new=True),
+            Sessions.save(token, {"person_id": person_id, "device": device, "used_at": now(), "ended": False}, only_if_new=True),
             People.save(person_id, token, {"device": device}),
         )
         return {"token": token}
@@ -24,7 +24,7 @@ code:
     @router.get("/sessions/{token}")
     def check(token):
         session = Sessions.read(token, newest=True)
-        if session is None or now() - session.used_at >= MONTH:
+        if session is None or session.ended or now() - session.used_at >= MONTH:
             fail(401, "signed_out")
         if now() - session.used_at > HOUR // 2:
             Sessions.change(token, {"used_at": now()}, only_if={"used_at": session.used_at})
@@ -42,7 +42,9 @@ code:
         count = 0
         for row in People.read_many(person_id, limit=1000, newest=True):
             session = Sessions.read(row.sort, newest=True)
+            # Only the one sign-out that marks a session counts it, also when two run at once.
+            ours = session and Sessions.change(row.sort, {"ended": True}, only_if={"ended": False})
             together(Sessions.delete(row.sort), People.delete(person_id, row.sort))
-            if session and now() - session.used_at < MONTH:
+            if ours and now() - session.used_at < MONTH:
                 count += 1
         return {"signed_out_count": count}

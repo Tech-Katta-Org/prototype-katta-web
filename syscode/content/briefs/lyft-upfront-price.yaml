@@ -3,8 +3,8 @@
 
 # Why these facts: a promised price that outlives a fee change is what decides the design
 brief: >-
-  Design the service behind Lyft's price before a ride. It keeps the fee of each area and the promised prices, called quotes.
-  A quote is promised for 5 minutes, even if the area gets more expensive.
+  Design the service behind Lyft's price before a ride: the price of the ride plus the fee of its area. A shown price, called a quote,
+  is promised for 5 minutes, even if the fee rises.
 
 # Why in this order: fee and quote first, then the two cases that decide the design: the old price after a fee change and a second ride
 examples:
@@ -24,11 +24,13 @@ examples:
   - request: { method: POST, path: /quotes/q-7Qx/use, body: { ride_id: r-2 } }
     response: { status: 409, body: { error: already_used } }
 
-# Why: price, time and use of a quote in the order of its life
+# Why: price, time and use of a quote in the order of its life; the same rules as problem.yaml's, as the judge tests each of them
 rules:
-  - A quote keeps its price when the fee changes. A new quote has the newest fee.
-  - A quote ends 300 seconds after it was made.
+  - A new quote has the newest fee; an older one keeps its price.
+  - Every price shown is a new quote, which can be used at once.
+  - An unused quote ends 300 seconds after it was made.
   - One quote pays for one ride.
-  - The same `ride_id` again gives the same answer, also after the 300 seconds.
-  - Quotes are kept for one day.
-  - A saved fee, quote or use survives the loss of any one machine or zone.
+  - The same `ride_id` again gets the same answer, also after the 300 seconds.
+  - Nobody can guess another rider's `quote_id`.
+  - Quotes are kept for at least one day.
+  - What was saved survives the loss of any machine or zone.
