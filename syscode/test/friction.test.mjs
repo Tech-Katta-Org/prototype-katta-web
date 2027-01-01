@@ -140,3 +140,25 @@ test('a function that nothing starts is told every part that can start it', () =
   const { files, made } = readBench({ doc: { v: 1, nodes, groups: [], edges: [] }, bench: { code: {}, settings: {} }, catalog, endpoints: [] })
   assert.match(wanted(files, made.drawing, made.names)[0].words, /Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus or a clock,/)
 })
+
+// Why: three readers thought the rename had failed, one took 8 copies for 8 processors, `take` did not say what success gives
+test('the card and the words say what readers had to guess', async () => {
+  const { nameFrom } = await import('../src/engine/drawing.js')
+  const { renameWords, processorWords } = await import('../src/engine/parts.js')
+  assert.equal(renameWords('orders', 'Table', nameFrom('orders')), 'Press Enter to rename')
+  for (const typed of [null, 'Table', '']) assert.equal(renameWords(typed, 'Table', nameFrom(typed)), '')
+  assert.match(read('engine/EngineCard.jsx'), /renameWords\(typed, name, nameFrom\(typed\)\)/)
+  // The line keeps its room, or leaving the field moves the buttons before the click lands
+  assert.match(read('engine/EngineCard.jsx'), /<p className="muted small" role="status">\{waits \|\| '\\u00a0'\}<\/p>/)
+
+  const server = PARTS.server
+  assert.equal(processorWords(server, { tasks: 8 }), '8 copies with 0.5 processors each: 4 together. The 2 processes of a copy share it.')
+  assert.equal(processorWords(server, { cpu: 1024, processes: 1 }), '2 copies with 1 processor each: 2 together.')
+  assert.equal(processorWords(server, { tasks: 1, cpu: 4096 }), '1 copy with 4 processors each, of which 2 processes can use 2: 2 together.')
+  assert.equal(processorWords(PARTS.function, {}), '')
+  assert.match(read('engine/EngineCard.jsx'), /processorWords\(own, given\)/)
+
+  const take = wordsOf('dynamodb').find(([word]) => word === 'take')
+  assert.match(take[2], /gives True \(also when 0 is left\), else False/)
+  assert.match(read('engine/HowToCode.jsx'), /order_by=id/)
+})
