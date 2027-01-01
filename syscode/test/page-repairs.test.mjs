@@ -121,7 +121,7 @@ test('code opens on the function that answers a caller, and a settings file is n
   assert.equal(firstFile([], doc, catalog), undefined)
   assert.equal(firstFile(files.filter((file) => file.kind !== 'code'), doc, catalog), undefined)
   const page = read('pages/EngineProblem.jsx')
-  assert.match(page, /\?\? firstFile\(files, doc, catalog\)/)
+  assert.match(page, /\[peek, active, first\]\.find/)
   assert.match(page, /if \(!coding\) setPeek\(null\)/)
   // with no function yet, no store's file stands open by itself: the page offers to add one
   assert.match(read('engine/CodePanel.jsx'), /files\.some\(\(one\) => one\.kind === 'code'\) \? files\[0\] : undefined/)

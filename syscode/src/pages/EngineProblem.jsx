@@ -72,7 +72,7 @@ function Workspace({ slug }) {
   const { files, made, settings } = useMemo(() => readBench({ doc, bench: { code, settings: chosen }, catalog, endpoints, rules }), [doc.nodes, doc.edges, code, chosen, endpoints, rules])
 
   const [active, setActive] = useState(null)
-  // Why apart from `active`: a file without code that a card or a finding opened is for this visit only, and "Code" goes back to code
+  // Why a state of its own: a file without code that a card or a finding opened is for this visit only, and "Code" goes back to code
   const [peek, setPeek] = useState(null)
   const [jump, setJump] = useState(null)
   const missing = useMemo(() => wanted(files, made.drawing, made.names), [files, made])
@@ -127,7 +127,9 @@ function Workspace({ slug }) {
     setFull(null)
     if (!coding) setPeek(null)
   }, [coding])
-  const shownFile = files.find((one) => one.id === peek) ?? files.find((one) => one.id === active) ?? firstFile(files, doc, catalog)
+  // Why only for the parts and arrows: which files there are comes from them, and typing must not walk the drawing again
+  const first = useMemo(() => firstFile(files, doc, catalog)?.id, [doc.nodes, doc.edges])
+  const shownFile = [peek, active, first].find((id) => files.some((one) => one.id === id))
   // Why a ref: `open` is handed to the cards once, and must know what kind the file is now
   const filesNow = useRef(files)
   filesNow.current = files
@@ -337,7 +339,7 @@ function Workspace({ slug }) {
           <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
           <div className="rightcol">
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
-            <CodePanel doc={doc} description={problem?.description} files={files} active={shownFile?.id} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={(id) => {
+            <CodePanel doc={doc} description={problem?.description} files={files} active={shownFile} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={(id) => {
               setActive(id)
               setPeek(null)
             }} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
