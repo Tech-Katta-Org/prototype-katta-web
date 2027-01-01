@@ -97,3 +97,11 @@ test('births are kept over a reload, and an older result is told by names and ki
   assert.match(read('pages/EngineProblem.jsx'), /!belongs\(run\.last/)
   assert.match(read('build/useRun.js'), /follow\(async \(\) => open\.id, open\.text, open\.quick === true, open\.parts\)/)
 })
+
+// Why: the note about a changed design came above the board, the list of parts moved, and a click added a second load balancer
+test('the note about the shown run lies on the drawing, so nothing under the mouse moves', () => {
+  const canvas = read('canvas/Canvas.jsx')
+  assert.ok(canvas.indexOf('<InsideBar ') > canvas.indexOf('className="draw"'))
+  assert.ok(canvas.indexOf('<InsideBar ') > canvas.indexOf('<Palette '))
+  assert.match(read('inside/inside.css'), /\.draw > \.in-bar \{ position: absolute; top: 0/)
+})

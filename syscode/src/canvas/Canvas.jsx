@@ -233,11 +233,12 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
           </button>
         </div>
       )}
-      <InsideBar inside={inside} />
       {!engine && <CostLine slug={problem.slug} doc={state.doc} words={words} hidden={hidden} />}
       <div className="board">
         <Palette editor={editor} callers={words.callers} surface={surface} onAdded={fitAll} />
         <div className="draw" ref={body} tabIndex={-1} onKeyDown={(event) => moveKey(editor, event) && event.preventDefault()}>
+          {/* Why on the drawing and not above it: the note came and went, the list of parts moved, and a click added a second load balancer */}
+          <InsideBar inside={inside} />
           {shown === '3d' ? (
             <View3D load={inside?.load} editor={editor} state={state} words={words} fit={fit} surface={surface} onKeyboard={setOnStage} onFail={() => setNoGl(true)} />
           ) : (
