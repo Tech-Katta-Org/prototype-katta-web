@@ -8,7 +8,7 @@ import './alias.mjs'
 import './jsx.mjs'
 import { fakeStorage, useStorage } from './fake-storage.mjs'
 
-const { readInside, loadOf, namedIn, testTitle, cut } = await import('../src/inside/read.js')
+const { readInside, loadOf, namedIn, testTitle, cut, worstOf } = await import('../src/inside/read.js')
 const { rowsOf, shownRows, wayOf, PAGE } = await import('../src/inside/requests.js')
 const { byFullness, lineOf, pathOf, spoken, stateOf, valueAt } = await import('../src/inside/curve.js')
 const { default: InsidePanel } = await import('../src/inside/InsidePanel.jsx')
@@ -117,6 +117,21 @@ test('the drawing gets a state and a word for each part by its name', () => {
   assert.equal(testTitle(readInside(failed)[1]), 'The database fails over (failed)')
   assert.deepEqual(namedIn('Db was away, not Dbs or MyApp', ['App', 'Db']), ['Db'])
   assert.equal(cut('x'.repeat(400)).length, 301)
+})
+
+// Why: a part with errors that had room must not be called Full, but must stand out as much
+test('a part that had errors is told as that, in the words and the red of the drawing', () => {
+  const [one] = readInside({ inside: [{ test: 'crash', parts: [{ name: 'Rank', state: 'failed', says: 'Rank failed: it gave up' }] }] })
+  assert.deepEqual([...loadOf(one, new Map([['n1', 'Rank']])).values()], [{ name: 'Rank', state: 'failed', word: 'Had errors' }])
+  const css = readFileSync(new URL('../src/inside/inside.css', import.meta.url), 'utf8')
+  assert.match(css, /\.in-full, \.in-failed \{ --tone: var\(--fail\) \}/)
+  for (const where of ['.node.in-failed:', '.tag3.in-failed span,', '.tag3.in-failed span::before']) assert.ok(css.includes(where), where)
+})
+
+// Why: the part opened first is the one to look at
+test('the part opened first is the full one, then the one with errors, then the nearly full one', () => {
+  const of = (...states) => worstOf(states.map((state) => ({ name: state, state }))).name
+  assert.deepEqual([of('fine', 'near', 'failed', 'full'), of('fine', 'near', 'failed'), of('fine', 'near'), of('fine')], ['full', 'failed', 'near', 'fine'])
 })
 
 // Why: an old result, or an old judge, has no `inside`; none of the panel shows and nothing breaks

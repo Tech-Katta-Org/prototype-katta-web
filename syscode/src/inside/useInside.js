@@ -1,7 +1,7 @@
 // Why this file: which test and which part the reader looks at, for the run that is on the screen
 import { useMemo, useState } from 'react'
 import { chosenTest, heldFor, testFor } from './look.js'
-import { loadOf, readInside } from './read.js'
+import { loadOf, readInside, worstOf } from './read.js'
 
 const NONE = new Map()
 
@@ -34,8 +34,7 @@ export function useInside({ result, stale, names, onOpen }) {
       close: () => set({ look: null }),
       // Why the worst part when none is named: it is the one to look at. `under` names the tests a link stands under
       open(name, under) {
-        const worst = ['full', 'near'].map((state) => test.parts.find((part) => part.state === state)).find(Boolean) ?? test.parts[0]
-        const here = parts.includes(name) ? name : worst.name
+        const here = parts.includes(name) ? name : worstOf(test.parts).name
         const at = testFor(tests, tests.indexOf(test), here, under)
         set({ at, look: { part: here, tab: 'load', request: null } })
         onOpen?.()

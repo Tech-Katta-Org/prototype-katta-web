@@ -7,7 +7,8 @@ const LINE = 300
 const MOST = { tests: 6, parts: 60, measures: 60, facts: 20, rows: 30, log: 200, points: 5000, requests: 20000, visits: 200000, trouble: 20 }
 
 // Why these words: a state is told by a word as well as a colour, and an unknown state claims nothing
-export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', full: 'Full' }
+// Why failed beside full: a part with errors and room to spare must not read as too small
+export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', failed: 'Had errors', full: 'Full' }
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const list = (value, most) => (Array.isArray(value) ? value.slice(0, most) : [])
@@ -122,6 +123,9 @@ export function loadOf(test, names) {
   }
   return load
 }
+
+// Why this order: what ran out first, then what broke, then what is close to running out
+export const worstOf = (parts) => ['full', 'failed', 'near'].map((state) => parts.find((part) => part.state === state)).find(Boolean) ?? parts[0]
 
 // Why whole words only: "Db" must not be found inside "Dbs". The parts a sentence names, in the order of the list
 export function namedIn(words, names) {
