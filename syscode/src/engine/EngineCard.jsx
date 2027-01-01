@@ -5,7 +5,7 @@ import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { nameFrom } from './drawing.js'
-import { counts, cutWords, fileOf, isPassed, optionsOf, partOf, runsCode } from './parts.js'
+import { counts, cutWords, fileOf, isPassed, optionsOf, partOf, runsCode, STARTS } from './parts.js'
 
 // Why written on leaving or Enter: every file follows the name, and a half-typed one would run through all of them
 function NameField({ name, onChange }) {
@@ -150,7 +150,11 @@ export function EngineCard({ editor, doc, node, engine }) {
           <b>If a zone fails:</b> {own.zone(given)}
         </p>
       )}
-      <ServiceChoice part={part} block={block} onChange={(component) => setService(editor, node.id, component)} />
+      <ServiceChoice part={part} block={block} onChange={(component) => {
+        // Why the engine with it: Aurora on the card and another database in the judge would be two different designs
+        if (STARTS[component] || STARTS[node.component]) engine.set(node.id, 'engine', STARTS[component]?.engine ?? null)
+        setService(editor, node.id, component)
+      }} />
       <button
         type="button"
         className="btn"
