@@ -10,7 +10,7 @@ export const BOX_WORDS = {
     ['add', 'add(key, "count", by=1)', 'adds to a number, never losing one; gives the new number'],
     ['take', 'take(key, "left", 1)', 'takes from a number if enough is there and gives True (also when 0 is left), else False'],
     ['delete', 'delete(key)', 'removes a record'],
-    ['read_many', 'read_many(key, limit=20, newest_first=True)', 'records under one key in the order of their sort value; after=, before=. 100 without a limit, 1000 at most. newest=True: never an old copy'],
+    ['read_many', 'read_many(key, limit=20, newest_first=True)', 'records under one key in the order of their sort value; after=, before=. 100 without a limit, 1000 at most. newest=True: never an old copy. No remember= here: only read has it'],
     ['read_total', 'read_total(key, "count")', 'the sum of a split counter. newest=True: never an old sum'],
   ],
   sqs: [
@@ -52,7 +52,7 @@ Object.assign(BOX_WORDS, {
 })
 // a key-value table with many records under one key: every word takes the sort value too, and the record has it as .sort
 const SORTED = [
-  ['read_many', 'read_many(key, limit=20, newest_first=True)', 'the records under one key, in the order of their sort value (record.sort). after=x: those with a larger sort value than x, before=x: a smaller one, x itself is left out. 100 without a limit, 1000 at most: for more, go on with after= the last one you got, or with before= when the newest come first. newest=True: never an old copy'],
+  ['read_many', 'read_many(key, limit=20, newest_first=True)', 'the records under one key, in the order of their sort value (record.sort). after=x: those with a larger sort value than x, before=x: a smaller one, x itself is left out. 100 without a limit, 1000 at most: for more, go on with after= the last one you got, or with before= when the newest come first. newest=True: never an old copy. No remember= here: only read has it'],
   ...BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many' && w !== 'read_total').map(([w, text, about]) => [w, text.replace('(key', '(key, sort'), about]),
 ]
 const PARTED = BOX_WORDS.dynamodb.filter(([w]) => w === 'add' || w === 'read_total').map(([w, text, about]) => [w, text.replace(', by=1', ''), about])
@@ -116,7 +116,7 @@ export const PLAIN_WORDS = [
   ['lower', 'text.lower()', 'also upper, strip, split, startswith, replace; text.zfill(3) puts zeros in front, so 7 becomes 007'],
   ['str', 'str(value)', 'a value as text. f"{user}-{day}" puts values into a text'],
   ['int', 'int(value)', 'the whole number in a text such as "12", or None; of 3.9 it gives 3. What comes in an address is always a text'],
-  ['len', 'len(items)', 'how many; also sum, min, max, abs, round, floor, log'],
+  ['len', 'len(items)', 'how many; also sum, min, max, abs, round, floor, log. log is the logarithm, not a way to write a line: there is no print'],
   ['sorted', 'sorted(items, key=lambda x: x.at, reverse=True)', 'in order; also reversed(items), set(items) for each value once, list(record) for its names'],
   ['range', 'range(10)', 'the numbers 0 to 9; any(...) and all(...) ask about a list'],
   ['join', '", ".join(items)', 'one text from a list; words(text) gives the words of a text in small letters'],

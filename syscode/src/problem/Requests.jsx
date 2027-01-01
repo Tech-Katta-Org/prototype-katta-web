@@ -94,7 +94,8 @@ const block = (one, i, only, slow) =>
     </li>
   )
 
-export function Requests({ asked: { blocks, wrong, forgiven, full, hidden, gap, orders, test, reason, slow } }) {
+// `recoversIn` are the problem's seconds to be well again, where the page knows them
+export function Requests({ asked: { blocks, wrong, forgiven, full, hidden, gap, orders, test, reason, slow }, recoversIn }) {
   // Why: with no request marked and no right order to compare, only the reason says what to look for in the list
   const unmarked = !wrong.length && !orders.length && !blocks.some((block) => block.orders?.length)
   const from = laterFrom(blocks)
@@ -107,7 +108,12 @@ export function Requests({ asked: { blocks, wrong, forgiven, full, hidden, gap, 
           {slow ? `The slowest was request ${wrong[0]}. Its answer came too late; nothing else is wrong with it.` : wrong.length === 1 ? `Request ${wrong[0]} is the wrong one.` : `Requests ${wrong.slice(0, -1).join(', ')} and ${wrong.at(-1)} do not fit together. Any of them may be the wrong one.`}
         </p>
       )}
-      {forgiven && <p>Errors before {wrong.length === 1 ? 'it' : 'them'} are not counted: the design has some time to recover.</p>}
+      {/* Why the number: requests 2 to 10 failed and "request 11 is the wrong one" did not say that 30 seconds were allowed */}
+      {forgiven && (
+        <p>
+          Errors before {wrong.length === 1 ? 'it' : 'them'} are not counted: {recoversIn ? `after something breaks, the design has ${recoversIn} seconds to be well again.` : 'the design has some time to recover.'}
+        </p>
+      )}
       {unmarked && reason && (
         <p>
           <b>Why it failed:</b> {reason}

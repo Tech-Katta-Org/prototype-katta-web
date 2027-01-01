@@ -55,7 +55,7 @@ def mail_it(id):
     Mail.mail(note.to, "Hello", note.text)
 `}</Code>
       <h3>4. Lists in order</h3>
-      <p>In the settings of a key-value store, choose many records under one key. Then every call takes a key and a sort value.</p>
+      <p>In the settings of a key-value store, choose Many records under one key. Then every call takes a key and a sort value. In messages this setting is called sort: “sort: text” means Text order, “sort: number” Number order.</p>
       <Code>{`
 Posts.save(author, at, {"text": text})
 newest = Posts.read_many(author, limit=20, newest_first=True, newest=True)
@@ -133,6 +133,8 @@ if not together(
       <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one is tried again by itself, up to 8 times; if it still loses, the line ends with an error, which <code>try</code> and <code>except</code> can catch. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
       <h3>8. Faster reads</h3>
       <p>What rarely changes can be kept: in the memory of each copy of your code, or in a cache that all copies share.</p>
+      {/* Why said: readers wrote it on read_many, which only a run refused */}
+      <p>Only <code>read</code> has <code>remember=</code>: <code>read_many</code> has not.</p>
       <Code>{`
 paste = Pastes.read(id, remember=60)      # up to a minute old
 
@@ -204,7 +206,7 @@ return 201, {"id": id, "made": iso(made)}
       <h3>Good to know</h3>
       <ul className="bullets">
         <li>A read without newest=True can be a moment old. That is fine for a page, not for a decision.</li>
-        <li>It is a small part of Python: if, for with break and continue, try, functions of your own (without a line above them), lists, dictionaries and text. There is no while, no import and no class.</li>
+        <li>It is a small part of Python: if, for with break and continue, try, functions of your own (without a line above them), lists, dictionaries and text. There is no while, no import and no class. There is no print either: log is the logarithm.</li>
         <li>A record can have a name first: <code>{'row = {"at": now()}'}</code>, then <code>Notes.save(id, row)</code>. For a row of a database the judge must be sure of its columns, so write the same ones on every way.</li>
         <li>Nothing is kept between two requests but what is in your parts.</li>
         <li>Mistakes are underlined while you type. The list "What you can write here" over the code has every word.</li>

@@ -54,6 +54,16 @@ const settingsOf = (part, given, names) =>
 // Why asked: with nothing drawn, the last verdict and its parts' names belong to a design that is not there
 export const isEmptyDesign = (doc, catalog) => doc.nodes.every((node) => isPassed(catalog, node.component))
 
+// Why here: the judge takes one of each and said so only later, after the second was added, named and wired. Per part type:
+// [what the page says, what the judge says of the same drawing, which must not be said twice]
+const ONE_ONLY = {
+  load_balancer: ['load balancer', 'load_balancer part'],
+  cache: ['cache', 'cache part'],
+  cdn: ['CDN', 'cache part'],
+  sql_database: ['SQL database', 'sql_database part'],
+  document_database: ['document database', 'document_database part'],
+}
+
 // { drawing, problems: [{ id, line, words }] }; `id` is the part a problem belongs to, null for the whole drawing
 export function toDrawing({ doc, bench, catalog }) {
   const names = namesOf(doc, catalog)
@@ -63,8 +73,12 @@ export function toDrawing({ doc, bench, catalog }) {
   const code = {}
   const own = doc.nodes.filter((node) => !isPassed(catalog, node.component))
   const balancer = own.find((node) => partOf(catalog, node.component)?.type === 'load_balancer')
+  const had = new Set()
   for (const node of own) {
     const part = partOf(catalog, node.component)
+    const one = ONE_ONLY[part?.type]
+    if (one && had.has(part.type)) problems.push({ id: node.id, line: 0, words: `Only one ${one[0]} is supported yet. Delete this one.`, instead: `Only one ${one[1]} is supported yet` })
+    had.add(part?.type)
     if (!part) {
       problems.push({ id: node.id, line: 0, words: `The judge can't run ${catalog.byId.get(node.component)?.title ?? 'this part'} yet. Use another part here.` })
       continue
@@ -103,6 +117,9 @@ export function toDrawing({ doc, bench, catalog }) {
   return { drawing: { boxes, arrows, code }, names, problems }
 }
 const boxesType = (doc, catalog, id) => partOf(catalog, doc.nodes.find((n) => n.id === id)?.component)?.type
+
+// the browser's findings first, then the judge's, without those the browser already said in its own words
+export const withJudge = (own, found) => [...own, ...found.filter((one) => !own.some((mine) => mine.instead === one.words.replace(/\.$/, '')))]
 
 // What the judge says about a drawing ("Api line 12 (together): words") by the part it speaks of
 export function placeOf(text, names) {

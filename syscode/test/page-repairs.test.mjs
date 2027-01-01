@@ -157,3 +157,52 @@ test('a fitted drawing keeps clear of the lines over its top and foot', () => {
   assert.match(read('canvas/Flat.jsx'), /h: size\.h - top - foot/)
   assert.match(read('canvas/View3D.jsx'), /bandsOf\(host\.current\.clientHeight\)/)
 })
+
+const { toDrawing, withJudge } = await import('../src/engine/drawing.js')
+const { settingWords } = await import('../src/engine/parts.js')
+const { causesOf } = await import('../src/problem/engineResult.js')
+const { requestsOf } = await import('../src/problem/engineRequests.js')
+const { Requests } = await import('../src/problem/Requests.jsx')
+const { createElement } = await import('react')
+const { renderToStaticMarkup } = await import('react-dom/server')
+
+// Why: requests 2 to 10 got 500, then "Request 11 is the wrong one", and nothing said that 30 seconds are allowed
+test('a failed failover test says that the time to recover is allowed', () => {
+  const ask = (number, status, wrong) => ({ number, send: 'POST /jobs', path: 'POST /jobs', status, expected: 'status 201', wrong })
+  const asked = requestsOf({ requests: [ask(1, 201), ask(2, 500), ask(3, 500, true)], reason: "A job was lost. In this test the database's main machine was lost." })
+  assert.equal(asked.forgiven, true)
+  const said = (recoversIn) => renderToStaticMarkup(createElement(Requests, { asked: { ...asked, test: 'T' }, recoversIn })).replaceAll('<!-- -->', '')
+  assert.match(said(30), /Errors before it are not counted: after something breaks, the design has 30 seconds to be well again\./)
+  assert.match(said(undefined), /the design has some time to recover\./)
+  assert.match(read('engine/EngineResults.jsx'), /recoversIn: problem\?\.description\.targets\?\.recoverWithinS/)
+})
+
+// Why: the advice said "CPU 2048, Memory 4096" where the settings say "Processor" and "2"
+test('advice is told in the words of the settings', () => {
+  const advice = "more Copies can't do it: set CPU 2048, Memory 4096, Processes 2 and Copies 9"
+  assert.equal(settingWords(advice), "more Copies can't do it: set Processor 2, Memory 4096 MB, Processes 2 and Copies 9")
+  assert.equal(settingWords('take a bigger CPU with as many Processes, CPU 256, CPU 7'), 'take a bigger Processor with as many Processes, Processor 1/4, CPU 7')
+  assert.equal(settingWords('Memory 4096 MB'), 'Memory 4096 MB')
+  const [cause] = causesOf([{ name: 'burst', passed: false, reason: `App is too small: ${advice}.`, story: [] }])
+  assert.match(cause.detail, /set Processor 2, Memory 4096 MB/i)
+})
+
+// Why: "Only one cache part is supported yet" came long after a second cache was added, named and wired
+test('a second part of a kind that the judge takes once is told when it is added', () => {
+  const add = (...components) => toDrawing({ doc: { nodes: components.map((component, i) => ({ id: `n${i + 1}`, component, pos: [0, 0, 0] })), edges: [], groups: [] }, bench: { code: {}, settings: {} }, catalog }).problems
+  assert.deepEqual(add('cache', 'queue', 'queue', 'key-value-store', 'key-value-store'), [])
+  for (const [component, words] of [['cache', 'cache'], ['cdn', 'CDN'], ['sql-database', 'SQL database'], ['document-database', 'document database'], ['load-balancer', 'load balancer']])
+    assert.deepEqual(add(component, component).map(({ id, words }) => [id, words]), [['n2', `Only one ${words} is supported yet. Delete this one.`]])
+  const judged = [{ id: null, line: 0, words: 'Only one cache part is supported yet' }, { id: null, line: 0, words: 'Another thing' }]
+  assert.deepEqual(withJudge(add('cache', 'cache'), judged).map((one) => one.words), ['Only one cache is supported yet. Delete this one.', 'Another thing'])
+})
+
+// Why: readers wrote remember= on read_many and print(), and did not know that "sort" in a message is the setting on the page
+test('the help says what read_many and print can not do, and both names of the sort setting', async () => {
+  const { PLAIN_WORDS, wordsOf } = await import('../src/engine/words.js')
+  for (const given of [{}, { sort: 'text' }]) assert.match(wordsOf('dynamodb', given).find(([word]) => word === 'read_many')[2], /No remember= here/)
+  assert.match(PLAIN_WORDS.find(([word]) => word === 'len')[2], /log is the logarithm.*there is no print/)
+  assert.match(PARTS['key-value-store'].settings[0].hint, /"sort: text" is Text order/)
+  const help = read('engine/HowToCode.jsx')
+  for (const words of ['Many records under one key', '“sort: text” means Text order', '<code>read_many</code> has not', 'There is no print']) assert.ok(help.includes(words), words)
+})

@@ -64,7 +64,7 @@ export const PARTS = {
     type: 'dynamodb', name: 'Table',
     zone: () => 'The table goes on: AWS keeps it in several zones. There is nothing to set.',
     settings: [
-      choice('sort', 'Many records under one key', [['', 'No'], ['text', 'Text order'], ['number', 'Number order']], '', 'With an order, save and read take a key and a sort value. In text order "10" comes before "9"; in number order 9 comes before 10'),
+      choice('sort', 'Many records under one key', [['', 'No'], ['text', 'Text order'], ['number', 'Number order']], '', 'With an order, save and read take a key and a sort value. In text order "10" comes before "9"; in number order 9 comes before 10. Messages call this setting sort: "sort: text" is Text order, "sort: number" Number order'),
       whole('split', 'Split a counter into', 2, 100, null, 'Only for add and read_total. One record takes about 1,000 writes a second'),
     ],
   },
@@ -158,6 +158,15 @@ export const processorWords = (part, { tasks, cpu, processes }) => {
   const idle = run < each ? `, of which ${many(run, 'process')} can use ${run}` : ''
   const words = `${copies} ${copies === 1 ? 'copy' : 'copies'} with ${many(each, 'processor')} each${idle}: ${copies * Math.min(each, run)} together.`
   return run > each && run > 1 ? `${words} The ${run} processes of a copy share ${each > 1 ? 'them' : 'it'}.` : words
+}
+
+// Why: the judge's advice says "set CPU 2048, Memory 4096", while the settings say "Processor" and "2"
+export const settingWords = (text) => {
+  const sizes = new Map(PARTS.server.settings.find((one) => one.key === 'cpu').options)
+  return String(text)
+    .replace(/\bCPU (\d+)\b/g, (said, n) => (sizes.has(Number(n)) ? `Processor ${sizes.get(Number(n))}` : said))
+    .replace(/\bbigger CPU\b/g, 'bigger Processor')
+    .replace(/\bMemory (\d{3,})\b(?! ?MB)/g, 'Memory $1 MB')
 }
 
 export const isPassed = (catalog, component) => PASSED.has(catalog.blockOf(component))

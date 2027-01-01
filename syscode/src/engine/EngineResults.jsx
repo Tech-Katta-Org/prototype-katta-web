@@ -112,7 +112,7 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
           </p>
         )}
         {!state && last && !last.quick && !stale && problem && allPassed(last.result) && <Next problem={problem} />}
-        {!state && last && <EngineVerdict judging={{ outcome: { result: last.result, saved: run.saved, quick: last.quick }, stale, verdicts: slug, inside }} />}
+        {!state && last && <EngineVerdict judging={{ outcome: { result: last.result, saved: run.saved, quick: last.quick }, stale, verdicts: slug, inside, recoversIn: problem?.description.targets?.recoverWithinS }} />}
         {!state && !last && !failure && problems.length === 0 && (
           <div className="quiet firststeps">
             {why && <p><b>{why}.</b></p>}
