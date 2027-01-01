@@ -178,7 +178,7 @@ test('the limits sentence holds for an error and for a rule', () => {
 // Why: each of these was found out only from a run
 test('the code help says how records, statements and texts behave', () => {
   const html = renderToStaticMarkup(createElement(HowToCode))
-  for (const words of ['field can’t be called id or sort', 'one plain text', 'capital letters come before small ones']) assert.ok(html.includes(words), words)
+  for (const words of ['field can’t be called id or sort', 'statement as one text', 'capital letters come before small ones']) assert.ok(html.includes(words), words)
 })
 
 // Why a row of each kind: too slow must stand out, and a broken row must not claim a speed

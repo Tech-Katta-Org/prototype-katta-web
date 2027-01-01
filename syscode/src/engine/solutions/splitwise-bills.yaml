@@ -7,6 +7,10 @@ arrows:
   Api: [Groups, Bills]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/groups", status_code=201)
     def make(people):
         if not is_list(people, 2, 50) or not all([is_text(p, 1, 40) for p in people]) or len(set(people)) != len(people):

@@ -68,6 +68,7 @@ return {"posts": [{"at": p.sort, "text": p.text} for p in newest]}
       <p>Save the moment it ends and compare it with now(). Nothing has to run at that moment: whoever looks next sees that it is over. To act by yourself, send a message that arrives later.</p>
       <Code>{`
 # taken for one minute, by one person; free again when the time is over
+# (every seat is saved at the start with "until": 0)
 seat = Seats.read(id, newest=True)
 if seat.until > now():
     fail(409, "taken")
@@ -81,7 +82,7 @@ Reminders.later({"id": id}, seconds=60)   # a queue; the message comes in a minu
       <Code>{`
 for attempt in range(5):
     job = Jobs.read(id, newest=True)
-    if job.state != "waiting":
+    if job is None or job.state != "waiting":
         fail(409, "not_waiting")
     if Jobs.change(id, {"state": "running"}, only_if={"state": "waiting"}):
         return {"job_id": id}
@@ -128,7 +129,7 @@ if not together(
     fail(409, "not_enough")
 `}</Code>
       {/* Why said: readers wrote "id" into a key-value record, joined SQL from pieces and guessed the order of names, and only a run told them */}
-      <p>Your statement is one plain text: not joined with + and no f-string. Each value goes beside it by its name.</p>
+      <p>Write your statement as one text and give each value beside it by its name. Never put a value into the text with + or an f-string: what a caller sends could then change your statement.</p>
       <p>Texts are sorted character by character, as with COLLATE "C": capital letters come before small ones, so "Zed" is before "adam".</p>
       <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one is tried again by itself, up to 8 times; if it still loses, the line ends with an error, which <code>try</code> and <code>except</code> can catch. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
       <h3>8. Faster reads</h3>
@@ -181,11 +182,11 @@ Front.forget_copy(f"/items/{id}")    # a CDN drops its copies of one path
 `}</Code>
       <p>A topic, an event bus and a workflow have <code>send</code>, as a queue has.</p>
       <h3>11. Numbers, texts, times and answers</h3>
-      <p>now() is the time as a whole number: milliseconds since 1970. str() makes a text of a value and int() a whole number of a text, or None. A plain return answers 200; write return 201, {'{...}'} for another status. fail() ends with an error: 503 says that it can't be done now and the caller may try again.</p>
+      <p>now() is the time as a whole number: milliseconds since 1970. str() makes a text of a value and int() a whole number of a text. int() of a text that is no number is an error, so for what a caller sent use whole(), which gives None then. A plain return answers 200; write return 201, {'{...}'} for another status. fail() ends with an error: 503 says that it can't be done now and the caller may try again.</p>
       <Code>{`
 made = now()                          # such as 1893456000000
 id = str(made) + "-" + make_code(6)   # a text
-limit = int(how_many) or 20           # from the address, where all is text
+limit = whole(how_many) or 20         # from the address, where all is text
 if not Seats.take(show, "free", 1):
     fail(503, "busy")
 return 201, {"id": id, "made": iso(made)}
@@ -206,9 +207,12 @@ return 201, {"id": id, "made": iso(made)}
       <h3>Good to know</h3>
       <ul className="bullets">
         <li>A read without newest=True can be a moment old. That is fine for a page, not for a decision.</li>
-        <li>It is a small part of Python: if, for with break and continue, try, functions of your own (without a line above them), lists, dictionaries and text. There is no while, no import and no class. There is no print either: log is the logarithm.</li>
-        <li>A record can have a name first: <code>{'row = {"at": now()}'}</code>, then <code>Notes.save(id, row)</code>. For a row of a database the judge must be sure of its columns, so write the same ones on every way.</li>
-        <li>Nothing is kept between two requests but what is in your parts.</li>
+        <li>It is real Python and runs as you write it: while, classes and the standard library too. There are no threads, no asyncio, no network and no libraries of the cloud: use your parts and call(...).</li>
+        <li>A record from a part has its fields both ways, note.text and note["text"]. A field it does not have is an error; note.get("text") gives None. A dictionary you make yourself has only the brackets.</li>
+        {/* Why said: log reads like a way to write a line */}
+        <li>print() writes a line that can show in the results. log is the logarithm.</li>
+        <li>A record can have a name first: <code>{'row = {"at": now()}'}</code>, then <code>Notes.save(id, row)</code>.</li>
+        <li>Keep what matters in your parts. A name outside your functions may still be there at the next request, but only in the same copy of your code.</li>
         <li>Mistakes are underlined while you type. The list "What you can write here" over the code has every word.</li>
         <li>Run is quick and nothing breaks. Submit also stops machines and lets services fail.</li>
       </ul>

@@ -6,6 +6,10 @@ arrows:
   Api: [Deliveries]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MOST_TRIES = 5
 
     @router.post("/deliveries", status_code=201)

@@ -462,8 +462,8 @@ test('the comments of a handler list its errors in the order a rule names', asyn
 test('a number in the address is said to come as text, beside the field', () => {
   const field = (where, name, type) => ({ where, name, type, optional: false, limits: [] })
   const text = handler({ method: 'GET', path: '/items/{nr}', title: 'Read', request: [field('path', 'nr', 'integer'), field('query', 'first', 'integer'), field('body', 'count', 'integer'), field('path', 'id', 'string')], response: { status: 200, rows: [] }, errors: [] })
-  assert.match(text, /# nr: whole number; comes as text: int\(nr\) makes it a number/)
-  assert.match(text, /# first: whole number; comes as text: int\(first\) makes it a\s*\n?\s*(#\s*)?number/)
+  assert.match(text, /# nr: whole number; comes as text: whole\(nr\) makes it a number/)
+  assert.match(text, /# first: whole number; comes as text: whole\(first\) makes it a\s*\n?\s*(#\s*)?number/)
   assert.match(text, /# count: whole number\n/)
   assert.doesNotMatch(text, /# id:/)
 })

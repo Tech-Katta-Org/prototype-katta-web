@@ -6,6 +6,10 @@ arrows:
   Api: [People]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MOST = 20
 
     @router.post("/people/{person_id}/views", status_code=201)
@@ -16,11 +20,11 @@ code:
             person = People.read(person_id, newest=True)
             views = get(person, "views", [])
             cleared = get(person, "cleared", -1)
-            known = [v.at for v in views if v.product_id == product_id]
+            known = [v["at"] for v in views if v["product_id"] == product_id]
             if at <= cleared or (known and known[0] >= at):
                 return {"product_id": product_id}
-            others = [v for v in views if v.product_id != product_id]
-            views = sorted(others + [{"product_id": product_id, "at": at}], key=lambda v: [0 - v.at, v.product_id])[0:MOST]
+            others = [v for v in views if v["product_id"] != product_id]
+            views = sorted(others + [{"product_id": product_id, "at": at}], key=lambda v: [0 - v["at"], v["product_id"]])[0:MOST]
             if People.change(person_id, {"views": views, "cleared": cleared, "version": get(person, "version", 0) + 1}, only_if={"version": get(person, "version")}):
                 return {"product_id": product_id}
             continue
@@ -29,7 +33,7 @@ code:
     @router.get("/people/{person_id}/views")
     def show(person_id):
         person = People.read(person_id, newest=True)
-        return {"product_ids": [v.product_id for v in get(person, "views", [])]}
+        return {"product_ids": [v["product_id"] for v in get(person, "views", [])]}
 
     @router.delete("/people/{person_id}/views")
     def clear(person_id):
@@ -38,7 +42,7 @@ code:
             views = get(person, "views", [])
             if not views:
                 return {"cleared": True}
-            if People.change(person_id, {"views": [], "cleared": views[0].at, "version": person.version + 1}, only_if={"version": person.version}):
+            if People.change(person_id, {"views": [], "cleared": views[0]["at"], "version": person["version"] + 1}, only_if={"version": person["version"]}):
                 return {"cleared": True}
             continue
         raise Busy

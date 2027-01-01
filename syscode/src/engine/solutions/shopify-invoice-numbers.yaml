@@ -8,6 +8,10 @@ arrows:
   Api: [Shops, Orders, Invoices]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/shops/{shop_id}/invoices", status_code=201)
     def write(shop_id, order_id, cents):
         if not is_whole(cents, 1, 100000000):

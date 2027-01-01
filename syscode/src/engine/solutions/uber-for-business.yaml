@@ -9,6 +9,10 @@ arrows:
   Api: [Companies, Rides, Days, Months]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MOST = 1000000000000
 
     def real(d):

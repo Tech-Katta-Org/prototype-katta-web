@@ -6,6 +6,10 @@ arrows:
   Api: [Feeds]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.get("/feeds/{user_id}")
     def open_feed(user_id):
         return {"user_id": user_id, "posts": get(Feeds.read(user_id, newest=True), "posts", [])}

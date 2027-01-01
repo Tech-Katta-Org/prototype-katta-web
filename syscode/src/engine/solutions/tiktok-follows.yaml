@@ -9,6 +9,10 @@ arrows:
   Api: [Follows, People, Followers, Creators]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     PAGE = 100
     MOST = 5000
 

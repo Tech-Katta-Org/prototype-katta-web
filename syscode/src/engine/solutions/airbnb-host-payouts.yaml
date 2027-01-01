@@ -7,9 +7,17 @@ arrows:
   Api: [Days, Payouts]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
+    def as_day(text):
+        return day(text)
+
+
     @router.post("/hosts/{host_id}/entries", status_code=201)
     def add_entry(host_id, entry_key, day, cents):
-        if not day(day):
+        if not as_day(day):
             fail(400, "invalid_day")
         key = f"{host_id}/{day}"
         for _ in range(40):
@@ -27,7 +35,7 @@ code:
 
     @router.post("/days/{day}/close", status_code=202)
     def close(day):
-        if not day(day):
+        if not as_day(day):
             fail(400, "invalid_day")
         Days.save(day, {"closed": True})
         return {"day": day}

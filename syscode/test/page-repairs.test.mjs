@@ -201,8 +201,8 @@ test('a second part of a kind that the judge takes once is told when it is added
 test('the help says what read_many and print can not do, and both names of the sort setting', async () => {
   const { PLAIN_WORDS, wordsOf } = await import('../src/engine/words.js')
   for (const given of [{}, { sort: 'text' }]) assert.match(wordsOf('dynamodb', given).find(([word]) => word === 'read_many')[2], /No remember= here/)
-  assert.match(PLAIN_WORDS.find(([word]) => word === 'len')[2], /log is the logarithm.*there is no print/)
+  assert.match(PLAIN_WORDS.find(([word]) => word === 'len')[2], /log is the logarithm.*print\(\) does that/)
   assert.match(PARTS['key-value-store'].settings[0].hint, /"sort: text" is Text order/)
   const help = read('engine/HowToCode.jsx')
-  for (const words of ['Many records under one key', '“sort: text” means Text order', '<code>read_many</code> has not', 'There is no print']) assert.ok(help.includes(words), words)
+  for (const words of ['Many records under one key', '“sort: text” means Text order', '<code>read_many</code> has not', 'print() writes a line']) assert.ok(help.includes(words), words)
 })

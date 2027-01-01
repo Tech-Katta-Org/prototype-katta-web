@@ -7,6 +7,10 @@ arrows:
   Api: [Stock, Sales]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MAX_STOCK = 10000
 
     @router.put("/products/{product_id}/stock")

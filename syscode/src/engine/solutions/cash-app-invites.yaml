@@ -7,6 +7,10 @@ arrows:
   Api: [People, Codes]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     REWARD = 500
     MOST_FRIENDS = 20
 

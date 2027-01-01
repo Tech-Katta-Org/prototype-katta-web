@@ -7,6 +7,10 @@ arrows:
   Api: [People, Messages]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     def unread_of(person_id):
         return get(People.read(person_id, newest=True), "unread", 0)
 

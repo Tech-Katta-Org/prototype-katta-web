@@ -1,4 +1,4 @@
-// Why this file: the words of the judge's small Python, for the completions and for the help beside the code
+// Why this file: the words the judge gives Python code, for the completions and for the help beside the code
 
 const FUNCTION = { call: 'call("https://...", {...}, same_key=id, wait=3)', gives: 'status, answer', about: 'asks an outside company' }
 // each part's words: how it is written after the part's name, and what it does
@@ -95,11 +95,11 @@ function sqlWords({ columns = {}, key = [], unique, index }) {
 export const PLAIN_WORDS = [
   ['fail', 'fail(404, "not_found")', 'answers with an error and ends. Such as 404 not there, 409 taken, or fail(503, "busy"): not possible right now, try later'],
   ['return', 'return {"id": id}', 'answers; return 201, {...} for another status'],
-  ['together', 'together(A.save(...), B.change(...))', 'all of these writes or none; False if one did not fit. A list of them goes in too: [A.take(x.id, "left", 1) for x in items]'],
+  ['together', 'together(A.save(...), B.change(...))', 'all of these writes or none; False if one did not fit. Write them right inside it, also as a list: [A.take(x.id, "left", 1) for x in items]. A write you made before is already done'],
   ['make_code', 'make_code(8)', 'random letters and digits; make_code(8, value) is always the same for a value. digits(6): only digits'],
   ['now', 'now()', 'the time now, a whole number: milliseconds since 1970, so 60 seconds are 60_000. iso(now()) writes it as a date'],
-  ['for', 'for attempt in range(5):', 'tries again, or goes through a list; break leaves it, continue starts the next round. There is no while'],
-  ['def', 'def total(items, fee=0):', 'a function of your own, without a line above it. It may return anywhere, answer with fail(...) and use your parts'],
+  ['for', 'for attempt in range(5):', 'tries again, or goes through a list; break leaves it, continue starts the next round. while works too'],
+  ['def', 'def total(items, fee=0):', 'a function of your own. It may return anywhere, answer with fail(...) and use your parts'],
   ['day', 'day(value)', 'the day as "2030-01-31", from a time such as now() or from a text. None when the text is not a real date. day(day) works too, where a value of the request is called day'],
   ['add_months', 'add_months("2030-01-31", 1)', 'the same day of a later month, or its last day: "2030-02-28". Below zero goes back'],
   ['add_days', 'add_days("2030-01-31", 1)', 'the day after so many days: "2030-02-01"'],
@@ -115,15 +115,16 @@ export const PLAIN_WORDS = [
   ['put', 'put(record, name, value)', 'the record with one more field, whose name is worked out'],
   ['lower', 'text.lower()', 'also upper, strip, split, startswith, replace; text.zfill(3) puts zeros in front, so 7 becomes 007'],
   ['str', 'str(value)', 'a value as text. f"{user}-{day}" puts values into a text'],
-  ['int', 'int(value)', 'the whole number in a text such as "12", or None; of 3.9 it gives 3. What comes in an address is always a text'],
-  ['len', 'len(items)', 'how many; also sum, min, max, abs, round, floor, log. log is the logarithm, not a way to write a line: there is no print'],
+  ['int', 'int(value)', 'the whole number in a text such as "12"; of 3.9 it gives 3. A text that is no number is an error (ValueError). What comes in an address is always a text'],
+  ['whole', 'whole(value)', 'the whole number in a text, or None when it is not one: safe for what a caller sent'],
+  ['len', 'len(items)', 'how many; also sum, min, max, abs, round, floor, log. log is the logarithm, not a way to write a line: print() does that, and what it writes can show in the results'],
   ['sorted', 'sorted(items, key=lambda x: x.at, reverse=True)', 'in order; also reversed(items), set(items) for each value once, list(record) for its names'],
   ['range', 'range(10)', 'the numbers 0 to 9; any(...) and all(...) ask about a list'],
   ['join', '", ".join(items)', 'one text from a list; words(text) gives the words of a text in small letters'],
   ['hash', 'hash(value)', '64 characters 0-9 and a-f, always the same for one value; int(hash(value)[:8], 16) makes a number of it'],
   ['isinstance', 'isinstance(value, str)', 'whether it is a str, int, list, dict or bool'],
   ['del', 'del record["name"]', 'takes a field out of a record; record["name"] = value puts one in'],
-  ['try', 'try: ... except Exception: ...', 'what to do when a line fails, such as a part that is away'],
+  ['try', 'try: ... except Exception: ...', 'what to do when a line fails, such as a part that is away. It does not catch fail()'],
   ['router', '@router.post("/notes", status_code=201)', 'above a function: the address it answers. Also get, put, patch and delete'],
   ['on_message', '@on_message', 'above a function: runs for each message. @on_file for a new file: def take_it(key) gets its key. @on_timer for a clock. def mail_it(id, message_id) also gets the message\'s own number'],
   ['call', FUNCTION.call, FUNCTION.about],

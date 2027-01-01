@@ -6,6 +6,10 @@ arrows:
   Api: [Places]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     KEPT = 120000
 
     def between(x, low, high):

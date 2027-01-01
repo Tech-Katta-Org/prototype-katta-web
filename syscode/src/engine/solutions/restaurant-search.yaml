@@ -12,6 +12,10 @@ arrows:
   Changes: [Worker]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     def clean(value):
         return " ".join(value.lower().split())
 

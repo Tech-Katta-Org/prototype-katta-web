@@ -8,6 +8,10 @@ arrows:
   Api: [Carts, Keys, Items]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/group-carts", status_code=201)
     def open_cart(owner):
         cart_id = make_code(16)

@@ -11,6 +11,10 @@ arrows:
   Pushes: [Push]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     STEPS = ["placed", "preparing", "picked_up", "on_the_way", "delivered"]
 
     def blank(value):
@@ -74,6 +78,10 @@ code:
             fail(404, "not_found")
         return {"order_id": order_id, "events": [{"status": r.status, "seq": r.sort} for r in rows]}
   Push: |
+    class TryAgain(Exception):
+        pass
+
+
     @on_message
     def tell(order_id, seq, status):
         # The same key for each step, so the company shows it once, however often the message comes.

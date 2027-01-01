@@ -7,6 +7,10 @@ arrows:
   Api: [Lines, Guests]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MOST = 100
 
     @router.post("/restaurants/{restaurant_id}/line", status_code=201)

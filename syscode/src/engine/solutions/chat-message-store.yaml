@@ -20,7 +20,7 @@ code:
         return show(message)
 
     def show(m):
-        return {"message_id": m.message_id, "chat_id": m.chat_id, "sender_id": m.sender_id, "body": m.body, "sent_at": m.sent_at}
+        return {"message_id": m["message_id"], "chat_id": m["chat_id"], "sender_id": m["sender_id"], "body": m["body"], "sent_at": m["sent_at"]}
 
     @router.get("/chats/{chat_id}/messages")
     def open_chat(chat_id):

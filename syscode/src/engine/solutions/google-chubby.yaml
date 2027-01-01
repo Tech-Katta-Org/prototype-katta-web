@@ -6,6 +6,10 @@ arrows:
   Api: [Locks]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/locks/{name}", status_code=201)
     def take(name, owner, seconds):
         if not is_whole(seconds, 1, 300):

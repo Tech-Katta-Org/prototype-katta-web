@@ -7,6 +7,10 @@ arrows:
   Api: [Pairs, Matches]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/swipes")
     def swipe(from_, to, yes):
         if from_ == to:

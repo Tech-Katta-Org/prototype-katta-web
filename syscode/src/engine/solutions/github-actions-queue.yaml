@@ -9,6 +9,10 @@ arrows:
   Api: [Pools, Keys, Line, Takes]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/pools/{pool_id}/jobs", status_code=201)
     def put_in(pool_id, job_key):
         key = f"{pool_id}/{job_key}"

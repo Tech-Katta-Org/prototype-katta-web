@@ -4,12 +4,13 @@ import { isPassed, runsCode, partOf } from './parts.js'
 const PLAIN = { string: 'text', integer: 'whole number', number: 'number', boolean: 'true or false' }
 const typeOf = (type) => PLAIN[type] ?? type.replace(/^list of (\w+)$/, (_, one) => `list of ${PLAIN[one] ?? one}s`)
 
-// Why said at the field: what comes in the address reaches the code as text, and `first < 0` failed every first Run
-const AS_TEXT = { integer: (name) => `comes as text: int(${name}) makes it a number`, number: () => 'comes as text, not as a number', boolean: () => 'comes as the text "true" or "false"' }
+// Why said at the field: what comes in the address reaches the code as text, and `first < 0` failed every first Run.
+// Why whole() and not int(): int() of a bad text is an error, so a caller's typo would answer 500
+const AS_TEXT = { integer: (name) => `comes as text: whole(${name}) makes it a number, or None`, number: () => 'comes as text, not as a number', boolean: () => 'comes as the text "true" or "false"' }
 const inAddress = (f) => (f.where === 'query' || f.where === 'path') && AS_TEXT[f.type]
 
 // Python's own words can't be parameters: the judge reads from_ as from
-const PYTHON = new Set('from in is not and or if else for while class def return pass import as with try except finally global lambda None True False'.split(' '))
+const PYTHON = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '))
 export const argument = (name) => (PYTHON.has(name) ? `${name}_` : name)
 
 const handlerName = (e) => {

@@ -7,6 +7,10 @@ arrows:
   Api: [Cards, Spent]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/cards", status_code=201)
     def sell(cents):
         if not is_whole(cents, 500, 50000):

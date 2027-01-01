@@ -7,6 +7,10 @@ arrows:
   Api: [Accounts, Addresses]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     ACCOUNT_TRIES = 5
     ADDRESS_TRIES = 20
     ACCOUNT_LOCK = 900000
@@ -35,7 +39,7 @@ code:
             tries = [x for x in get(b, "tries", []) if x > t - HOUR] + [t]
             blocked_until = t + HOUR if len(tries) >= ADDRESS_TRIES else 0
             if together(
-                Accounts.change(account, {"wrong": new_account.wrong, "locked_until": locked_until, "version": get(a, "version", 0) + 1}, only_if={"version": get(a, "version")}),
+                Accounts.change(account, {"wrong": new_account["wrong"], "locked_until": locked_until, "version": get(a, "version", 0) + 1}, only_if={"version": get(a, "version")}),
                 Addresses.change(address, {"tries": [] if blocked_until else tries, "blocked_until": blocked_until, "version": get(b, "version", 0) + 1}, only_if={"version": get(b, "version")}),
             ):
                 return {"account": account, "allowed": False, "wait_seconds": max(0, max(locked_until, blocked_until) - t) // 1000}
@@ -47,6 +51,6 @@ code:
             a = Accounts.read(account, newest=True)
             if a is None:
                 fail(404, "not_found")
-            if Accounts.change(account, {"wrong": 0, "locked_until": 0, "version": a.version + 1}, only_if={"version": a.version}):
+            if Accounts.change(account, {"wrong": 0, "locked_until": 0, "version": a["version"] + 1}, only_if={"version": a["version"]}):
                 return {"unlocked": True}
         raise Busy

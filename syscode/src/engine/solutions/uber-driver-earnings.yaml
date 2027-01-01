@@ -7,6 +7,10 @@ arrows:
   Api: [Trips, Days]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     def real(d):
         return day(d)
 

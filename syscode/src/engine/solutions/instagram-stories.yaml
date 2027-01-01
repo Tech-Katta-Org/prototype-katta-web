@@ -29,15 +29,15 @@ code:
         story = Stories.read(story_id, newest=True)
         if story is None:
             fail(404, "not_found")
-        if now() - story.posted_at >= DAY:
+        if now() - story["posted_at"] >= DAY:
             fail(410, "ended")
-        Views.save(f"{story.writer_id}/{person_id}", f"{pad(story.posted_at, 14)}/{story_id}", {"story_id": story_id})
+        Views.save(f"{story["writer_id"]}/{person_id}", f"{pad(story["posted_at"], 14)}/{story_id}", {"story_id": story_id})
         return {"seen": True}
 
     @router.get("/people/{writer_id}/stories/for/{viewer}")
     def show(writer_id, viewer):
         first = pad(now() - DAY, 14)
         rows = reversed(Writers.read_many(writer_id, after=first, limit=100, newest_first=True))
-        seen = [r.story_id for r in Views.read_many(f"{writer_id}/{viewer}", after=first, limit=1000, newest=True)]
-        live = [{"story_id": r.story_id, "seen": r.story_id in seen} for r in rows if now() - r.posted_at < DAY]
-        return {"stories": [s for s in live if not s.seen] + [s for s in live if s.seen]}
+        seen = [r["story_id"] for r in Views.read_many(f"{writer_id}/{viewer}", after=first, limit=1000, newest=True)]
+        live = [{"story_id": r["story_id"], "seen": r["story_id"] in seen} for r in rows if now() - r["posted_at"] < DAY]
+        return {"stories": [s for s in live if not s["seen"]] + [s for s in live if s["seen"]]}
