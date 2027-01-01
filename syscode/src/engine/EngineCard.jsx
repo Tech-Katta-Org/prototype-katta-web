@@ -22,7 +22,8 @@ function NameField({ name, onChange }) {
         <span>Name in code</span>
         <input type="text" value={typed ?? name} maxLength={30} spellCheck={false} autoComplete="off" onChange={(e) => setTyped(e.target.value)} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
       </label>
-      <p className="muted small" role="status" hidden={!waits}>{waits}</p>
+      {/* Why never hidden: a press below leaves the field; a line that went then moved the button away from under the click */}
+      <p className="muted small" role="status">{waits || '\u00a0'}</p>
     </>
   )
 }

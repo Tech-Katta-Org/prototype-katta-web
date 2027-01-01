@@ -148,6 +148,8 @@ test('the card and the words say what readers had to guess', async () => {
   assert.equal(renameWords('orders', 'Table', nameFrom('orders')), 'Press Enter to rename')
   for (const typed of [null, 'Table', '']) assert.equal(renameWords(typed, 'Table', nameFrom(typed)), '')
   assert.match(read('engine/EngineCard.jsx'), /renameWords\(typed, name, nameFrom\(typed\)\)/)
+  // The line keeps its room, or leaving the field moves the buttons before the click lands
+  assert.match(read('engine/EngineCard.jsx'), /<p className="muted small" role="status">\{waits \|\| '\\u00a0'\}<\/p>/)
 
   const server = PARTS.server
   assert.equal(processorWords(server, { tasks: 8 }), '8 copies with 0.5 processors each: 4 together. The 2 processes of a copy share it.')
