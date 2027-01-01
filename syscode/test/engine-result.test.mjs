@@ -273,8 +273,8 @@ test('a list with nothing marked has the whole reason beside it', () => {
 test('what must be repaired is read before a verdict, and an old verdict says it is old', async () => {
   const { spokenState } = await import('../src/engine/EngineResults.jsx')
   assert.equal(spokenState([], 'All tests passed', false), 'Verdict: All tests passed')
-  assert.equal(spokenState([{}], 'All tests passed', true), 'Not sent: see Before you run. Verdict before your change: All tests passed')
-  assert.equal(spokenState([{}], null, false), 'Not sent: see Before you run')
+  assert.equal(spokenState([{}], 'All tests passed', true), 'Not ready to run: see Before you run. Verdict before your change: All tests passed')
+  assert.equal(spokenState([{}], null, false), 'Not ready to run: see Before you run')
   assert.equal(spokenState([], undefined, false), '')
 })
 
