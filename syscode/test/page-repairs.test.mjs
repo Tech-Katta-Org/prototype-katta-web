@@ -135,3 +135,25 @@ test('a settings file says that code goes elsewhere, then its values, then what 
   assert.ok(lines.indexOf('# Search: Search engine') > 4 && lines.some((line) => line.startsWith('#   nodes: Nodes (')))
   assert.match(settingsText({ id: 'n1', part: PARTS['object-storage'], name: 'Files', title: 'Object storage' }), /^# Only settings.*\n\n# There is nothing to set here\./)
 })
+
+const { bandsOf } = await import('../src/canvas/covered.js')
+const { makeCamera } = await import('../src/scene/camera.js')
+const THREE = await import('three')
+
+// Why: after "Tidy up" the lowest part of a tall drawing lay under the line that says what to press next
+test('a fitted drawing keeps clear of the lines over its top and foot', () => {
+  assert.deepEqual([bandsOf(355), bandsOf(200)], [{ top: 36, foot: 48 }, { top: 0, foot: 0 }])
+  const points = [[-20, -12], [20, -12], [-20, 12], [20, 12]].map(([x, z]) => new THREE.Vector3(x, 0, z))
+  const scene = new THREE.Scene()
+  scene.fog = new THREE.Fog(0, 30, 90)
+  const camera = makeCamera(scene)
+  const heights = (bands) => {
+    camera.fit(points, 800, 355, bands)
+    const ys = points.map((p) => ((1 - p.clone().project(camera.camera).y) / 2) * 355)
+    return [Math.min(...ys), Math.max(...ys)]
+  }
+  const [top, foot] = heights(bandsOf(355))
+  assert.ok(top >= 36 && foot <= 355 - 48, `${top} ${foot}`)
+  assert.match(read('canvas/Flat.jsx'), /h: size\.h - top - foot/)
+  assert.match(read('canvas/View3D.jsx'), /bandsOf\(host\.current\.clientHeight\)/)
+})

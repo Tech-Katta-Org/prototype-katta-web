@@ -95,8 +95,8 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     stage.shadows(x, z, span)
     floor.cover(x, z, span)
   }
-  function frameAll(right = 0) {
-    if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, nearest, air, turns })
+  function frameAll(right = 0, bands) {
+    if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, ...bands, nearest, air, turns })
     moved = false
     redraw()
   }

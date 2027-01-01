@@ -11,6 +11,10 @@ export function coveredBy(view) {
   return right && view.clientWidth - right >= LEAST ? right : 0
 }
 
+// Why these: lines lie over the drawing's top (the shown test of a run) and its foot (what to press next), and a fitted drawing put
+// parts under them, so that after "Tidy up" the lowest part could not be seen. None on a low drawing, which has no room to give
+export const bandsOf = (height) => (height > 240 ? { top: 36, foot: 48 } : { top: 0, foot: 0 })
+
 // Why asked before fitting: a view that shows everything is the reader's and stays. `right` is the width the card covers, `size` the panel's
 export function cut(doc, view, size, right) {
   const unit = pxPerUnit(view.dist)

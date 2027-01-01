@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HANDLE_OFFSET, handlePoints } from '@renovate/canvas/connect.js'
 import { NODE_H, NODE_W, arrowHead, fitView, panBy, pxPerUnit, toWorld, zoomAt, DEFAULT_VIEW } from '@renovate/canvas/geometry.js'
-import { coveredBy, cut } from './covered.js'
+import { bandsOf, coveredBy, cut } from './covered.js'
 import { describer } from './describe.js'
 import { Chip } from './Chip.jsx'
 import { arrowRef, partRef, zoneRef } from './editor.js'
@@ -50,9 +50,11 @@ export function Flat({ editor, state, words, fit, surface, load }) {
     moved.current = false
     lastFit.current = fit
     const right = coveredBy(svg.current)
-    const framed = fitView(editor.getState().doc, { w: size.w - right, h: size.h })
-    // the drawing is centred in what the card leaves free
-    setView({ ...framed, target: [framed.target[0] + right / 2 / pxPerUnit(framed.dist), framed.target[1], framed.target[2]] })
+    const { top, foot } = bandsOf(size.h)
+    const framed = fitView(editor.getState().doc, { w: size.w - right, h: size.h - top - foot })
+    // the drawing is centred in what the card and the two lines leave free
+    const unit = pxPerUnit(framed.dist)
+    setView({ ...framed, target: [framed.target[0] + right / 2 / unit, framed.target[1], framed.target[2] + (foot - top) / 2 / unit] })
   }, [size, fit])
 
   useShowMarked({ svg, size, state, moved, setView })

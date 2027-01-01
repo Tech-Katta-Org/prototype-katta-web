@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { S3 } from '@renovate/canvas/scene3d.js'
 import { describer } from './describe.js'
 import { attachGestures } from './gestures.js'
-import { coveredBy } from './covered.js'
+import { bandsOf, coveredBy } from './covered.js'
 
 // Why imperative: three.js owns its canvas; React only tells it what changed
 export function View3D({ editor, state, words, fit, surface, onKeyboard = () => {}, onFail, load }) {
@@ -85,7 +85,7 @@ export function View3D({ editor, state, words, fit, surface, onKeyboard = () => 
 
   // the Fit button counts presses
   useEffect(() => {
-    if (fit) scene.current?.frame(coveredBy(host.current))
+    if (fit) scene.current?.frame(coveredBy(host.current), bandsOf(host.current.clientHeight))
   }, [fit])
 
   // the tip in the line under the drawing goes with the stage
