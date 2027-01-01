@@ -11,6 +11,7 @@ import { useDetails } from './details.js'
 import { ServiceChoice, ServiceFacts } from './Service.jsx'
 import { EngineCard } from '../engine/EngineCard.jsx'
 import { EngineContext } from '../engine/context.js'
+import { InsideContext } from '../inside/context.js'
 import { STATELESS, copyToZone, nameZone, setZone, sizeZone } from './zones.js'
 
 // Why both: most sizes are a press or two away, but some problems need well over a hundred copies
@@ -166,6 +167,7 @@ function PartCard({ editor, doc, node, words, problem }) {
 export function Card({ editor, state, words, problem, locks }) {
   const { doc, selected } = state
   const engine = useContext(EngineContext)
+  const inside = useContext(InsideContext)
   const describe = useMemo(() => describer(doc, words), [doc, words])
   // Why none while an arrow is drawn: the card covers the right-hand parts, and a press meant for one of them did nothing
   if (!selected || state.connecting) return null
@@ -197,6 +199,16 @@ export function Card({ editor, state, words, problem, locks }) {
       </div>
       {/* Why said here, before a size or a part is changed: the code screen locks on any change to a passed drawing, and nobody expected it */}
       {locks && <p className="muted small">After a change here, LLD needs the drawing to pass HLD again. Your code is kept.</p>}
+      {/* Why first in the card: after a run, how the part did is what it is opened for */}
+      {node && inside?.load.get(node.id) && (
+        <>
+          <p className={`in-state in-${inside.load.get(node.id).state}`}>In the run: {inside.load.get(node.id).word}</p>
+          <button type="button" className="btn" onClick={() => inside.open(inside.load.get(node.id).name)}>
+            <Icon name="search" />
+            Look inside
+          </button>
+        </>
+      )}
       {node && engine && node.component !== 'client' && <EngineCard key={node.id} editor={editor} doc={doc} node={node} engine={engine} />}
       {node && !(engine && node.component !== 'client') && <PartCard key={node.id} editor={editor} doc={doc} node={node} words={words} problem={problem} />}
       {from && (

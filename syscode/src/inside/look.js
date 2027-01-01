@@ -1,0 +1,28 @@
+// Why this file: the rules of what is open, kept pure so each is tested in Node; the hook and the pane only call them
+import { capital } from './read.js'
+
+const closed = (result) => ({ result, at: 0, look: null })
+
+// What is open for this run. A new run starts closed at its busiest second. Once the run is stale the panel is forgotten,
+// not only hidden: an Undo would otherwise open it again by itself and take the focus from the drawing
+export function heldFor(held, result, stale) {
+  if (held.result !== result) return closed(result)
+  return stale && held.look ? { ...held, look: null } : held
+}
+
+// Why without the chosen request: its place in another test's list is another request
+export const chosenTest = (held, at) => ({ ...held, at, look: held.look && { ...held.look, request: null } })
+
+// the test to show a part in: one of `wanted` (the names of the tests a link stands under) if it lists the part, else the shown one, else any that does
+export function testFor(tests, at, part, wanted = []) {
+  const has = (test) => test.parts.some((one) => one.name === part)
+  const named = (test) => wanted.includes(capital(test.test))
+  if (has(tests[at]) && (!wanted.length || named(tests[at]))) return at
+  const match = tests.findIndex((test) => named(test) && has(test))
+  if (match >= 0) return match
+  return has(tests[at]) ? at : tests.findIndex(has)
+}
+
+// Why only when the focus went with the panel (or with "Back to the result"): typing in the code also closes the panel,
+// and moving the focus then would lose the rest of the words. A removed element leaves the focus on the page itself
+export const focusGoesBack = (wasOpen, open, active, page) => wasOpen && !open && (!active || active === page)
