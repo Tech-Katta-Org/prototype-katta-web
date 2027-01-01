@@ -374,3 +374,27 @@ test('where tables are explained, a key is said to take one or two columns', () 
   const file = readFileSync(new URL('../src/engine/starter.js', import.meta.url), 'utf8')
   assert.match(file, /key of one or two columns\.\n# If you need three, join two values into one column\./)
 })
+
+// Why: "Amazon Aurora" from the list was a plain PostgreSQL until somebody looked at its card
+test('Aurora and DSQL from the list of parts start as what they are called', async () => {
+  const { STARTS, partOf } = await import('../src/engine/parts.js')
+  const { createBench } = await import('../src/backend/benches.js')
+  const bench = createBench('starts', { setTimeout: () => 0, clearTimeout: () => {} })
+  bench.set('n1', 'size', 'db.r6g.large')
+  for (const [component, engine] of [['aws.aurora', 'aurora'], ['aws.aurora-dsql', 'dsql'], ['aws.rds', undefined]]) {
+    assert.equal(partOf(catalog, component).type, 'sql_database')
+    bench.added('n1', null, STARTS[component])
+    assert.deepEqual(bench.getState().settings.n1, engine && { engine })
+    const doc = { v: 2, nodes: [{ id: 'n1', component, label: 'Db', pos: [0, 0, 0] }], edges: [] }
+    assert.equal(toDrawing({ doc, bench: bench.getState(), catalog }).drawing.boxes.Db.engine, engine)
+  }
+  bench.added('n1', null, STARTS['aws.aurora'])
+  bench.added('n2', 'n1')
+  assert.deepEqual(bench.getState().settings.n2, { engine: 'aurora' })
+})
+
+// Why: 150 copies became 40 without a word
+test('a number that is too large or too small says what the most and the least are', async () => {
+  const { cutWords } = await import('../src/engine/parts.js')
+  assert.deepEqual([150, 40, 0, NaN].map((n) => cutWords(n, { min: 1, max: 40 })), ['At most 40 here', '', 'At least 1 here', ''])
+})

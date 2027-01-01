@@ -44,11 +44,13 @@
 .frow { border-radius: var(--r) }
 .frow:hover { background: var(--hover) }
 .frow.on { background: var(--chip); box-shadow: inset 3px 0 var(--accent-line) }
-/* why a grid: the dot stands beside the name, and the words and the state sit under the name */
-.fopen { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 8px; align-items: center; width: 100%; min-height: 36px; padding: 4px 8px; text-align: left; border-radius: var(--r) }
+/* why a grid: the dot stands beside the name, and the words sit under the name; the state is in the name's line, so the list does not move under the pointer when it comes */
+.fopen { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; width: 100%; min-height: 36px; padding: 4px 8px; text-align: left; border-radius: var(--r) }
 .fopen:focus-visible { outline-offset: -2px }
 .fopen .dot { width: 8px; height: 8px; border-radius: 2px; grid-column: 1 }
-.fname, .fwords, .fstate { grid-column: 2 }
+.fname { grid-column: 2 }
+.fwords { grid-column: 2 / -1 }
+.fstate { grid-column: 3; grid-row: 1 }
 .fwords { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
 .fstate:empty { display: none }
 .fstate { font-size: 12px; font-weight: 600 }

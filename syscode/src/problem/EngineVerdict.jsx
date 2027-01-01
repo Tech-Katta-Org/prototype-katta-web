@@ -32,6 +32,7 @@ const Story = ({ story }) => (
 
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
 function Cause({ cause, open }) {
+  const slow = Boolean(cause.asked?.slow) && cause.story.length > 0
   return (
     <li className="fail">
       <details open={open || undefined}>
@@ -46,8 +47,15 @@ function Cause({ cause, open }) {
         <p className="quiet">
           Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
         </p>
+        {/* Why before the requests and open: a slow answer shows no mistake, and people guessed for hours with the cause folded away below */}
+        {slow && (
+          <>
+            <h4>Where the time went</h4>
+            <Story story={cause.story} />
+          </>
+        )}
         {cause.asked && <Requests asked={cause.asked} />}
-        {cause.story.length > 0 &&
+        {cause.story.length > 0 && !slow &&
           (cause.asked ? (
             <details className="inside">
               <summary>What happened inside</summary>
@@ -65,11 +73,11 @@ function Cause({ cause, open }) {
 }
 
 // Why beside the tests and in no score: a design may pass with one machine, and the reader should still know what that means
-function Pillar({ title, about, tests: [passed, all], findings }) {
+function Pillar({ title, about, tests: [passed, all], findings, quick }) {
   return (
     <section className="pillar">
       <h4>
-        {title} <span className="quiet">{all ? `${passed} of ${all} tests passed: ${about}` : about}</span>
+        {title} <span className="quiet">{all ? `${passed} of ${all} tests passed: ${about}` : quick ? 'not tested in this run; this is what your drawing shows' : about}</span>
       </h4>
       <ul className="checks">
         {findings.map((one) => (
@@ -121,7 +129,7 @@ export function EngineVerdict({ judging }) {
           <h3>How good it is</h3>
           {pillars.some((one) => one.findings.some((f) => !f.good)) && <p className="quiet">A line with a warning is advice. It does not change your marks.</p>}
           {pillars.map((one) => (
-            <Pillar key={one.key} title={one.title} about={one.about} tests={one.tests} findings={one.findings} />
+            <Pillar key={one.key} title={one.title} about={one.about} tests={one.tests} findings={one.findings} quick={quick} />
           ))}
         </section>
       )}

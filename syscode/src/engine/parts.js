@@ -23,7 +23,7 @@ const fitsKind = (size, { engine }) => !size || (engine === 'aurora' ? !['db.t4g
 const FUNCTION = [
   whole('timeout', 'Longest run, seconds', 1, 900, 10, 'A web request gets at most 29'),
   choice('memory', 'Memory, MB', [128, 256, 512, 1024].map((n) => [n, n]), 256),
-  whole('copies', 'Most copies at once', 1, 900, null, 'Empty: up to 1,000'),
+  whole('copies', 'Most copies at once', 1, 900, null, 'Empty: as many as are needed, up to 1,000 for all functions together. A number keeps that many for this one'),
 ]
 
 // Why said in words: what a lost zone does differs by kind of database and by its settings, and the card showed none of it.
@@ -55,7 +55,7 @@ export const PARTS = {
       whole('tasks', 'Copies', 1, 40, 2),
       choice('cpu', 'Processor', [[256, '1/4'], [512, '1/2'], [1024, '1'], [2048, '2'], [4096, '4']], 512, 'For each copy. AWS offers other sizes of memory for each'),
       { ...choice('memory', 'Memory, MB', [512, 1024, 2048, 3072, 4096, 8192].map((n) => [n, n]), 1024), fits: (value, { cpu = 512 }) => value >= MEMORY[cpu][0] && value <= MEMORY[cpu][1] },
-      whole('processes', 'Processes in a copy', 1, 8, 2, 'Each uses one processor at a time'),
+      whole('processes', 'Processes in a copy', 1, 8, 2, 'Each uses one processor at a time. All servers of a design together have at most 64 here'),
       whole('threads', 'Requests at once in a process', 1, 64, 16),
       whole('connections', 'Database connections of a process', 1, 64, 5, 'A request waits when all are taken'),
     ],
@@ -96,7 +96,7 @@ export const PARTS = {
       { key: 'then', label: 'Second queue', kind: 'part', block: 'queue', value: '', hint: 'Keeps the messages that always fail, so that you can look at them. Draw one more queue first, then choose it here' },
     ],
   },
-  'event-stream': { type: 'stream', name: 'Stream', settings: [whole('shards', 'Shards', 1, 10, 1, 'Each takes 1,000 messages a second'), whole('batch', 'Most messages in one run', 1, 100, 10)] },
+  'event-stream': { type: 'stream', name: 'Stream', settings: [whole('shards', 'Shards', 1, 10, 1, 'Each takes 1,000 messages a second. At most 10 here; a queue has no such limit'), whole('batch', 'Most messages in one run', 1, 100, 10)] },
   pubsub: { type: 'sns', name: 'Topic', settings: [] },
   notification: { type: 'mail', name: 'Mail', settings: [] },
   scheduler: { type: 'schedule', name: 'Clock', settings: [whole('every_minutes', 'Every, minutes', 1, 1440, 5)] },
@@ -110,6 +110,9 @@ export const BY_SERVICE = {
   'aws.eventbridge': { type: 'event_bus', name: 'Bus', settings: [] },
   'aws.end-user-messaging': { type: 'text_messages', name: 'Sms', settings: [] },
 }
+
+// Why: who picks "Amazon Aurora" from the list means that kind, not the first of the list on the card
+export const STARTS = { 'aws.aurora': { engine: 'aurora' }, 'aws.aurora-dsql': { engine: 'dsql' } }
 
 // Drawn for the reader's own picture; requests pass them and the judge has nothing to run there
 const PASSED = new Set(['client', 'dns', 'waf', 'api-gateway', 'external-service', 'identity', 'secrets', 'monitoring'])
@@ -126,6 +129,9 @@ export const followers = (part, given) =>
     // numbers: the next smaller; words have no order, so the first
     return [one.key, (typeof now === 'number' ? values.findLast((value) => value <= now) : null) ?? values[0]]
   })
+
+// What is said when a typed number is outside the range and was changed
+export const cutWords = (typed, { min, max }) => (typed > max ? `At most ${max.toLocaleString('en-US')} here` : typed < min ? `At least ${min.toLocaleString('en-US')} here` : '')
 
 export const isPassed = (catalog, component) => PASSED.has(catalog.blockOf(component))
 // null for a part that the engine can not run

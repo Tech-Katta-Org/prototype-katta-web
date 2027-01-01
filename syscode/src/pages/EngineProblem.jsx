@@ -14,7 +14,7 @@ import { checkDrawing } from '../backend/engine.js'
 import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
 import { placeOf, renamed } from '../engine/drawing.js'
-import { followers, partOf } from '../engine/parts.js'
+import { followers, partOf, STARTS } from '../engine/parts.js'
 import { labelled, nameOf, readBench, wanted } from '../engine/files.js'
 import { stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
@@ -172,7 +172,7 @@ function Workspace({ slug }) {
   // back to the starting text, or to the settings a part has when it is new
   const startOver = (id) => (files.find((one) => one.id === id)?.kind === 'settings' ? bench.setSettings(id, {}) : bench.reset(id))
   const engine = useMemo(
-    () => ({ prepare, nameOf: nameOf(catalog), added: bench.added, set: setOne, names: made.names, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
+    () => ({ prepare, nameOf: nameOf(catalog), added: (id, from, component) => bench.added(id, from, STARTS[component]), set: setOne, names: made.names, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
     [bench, editor, made.names, settings, setOne, problems, open],
   )
 

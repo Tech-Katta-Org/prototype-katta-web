@@ -32,7 +32,7 @@ export function addAt(editor, component, { pos = null, around = [0, 0], callers 
   })
   editor.seal()
   if (!result.id || result.error) return
-  editor.added?.(result.id)
+  editor.added?.(result.id, null, component)
   // Why no arrow is ever drawn for the reader: some pairs were joined and others not (a database but never the balancer), and which depended on what was
   // selected. Why said: a part that looks joined to nothing must not be a surprise at Run
   const { doc } = editor.getState()
@@ -80,6 +80,7 @@ export function reverse(editor, from, to) {
 // Why the parts inside a removed zone are settled again: they may still stand in an outer box
 export function remove(editor, ref = editor.getState().selected) {
   if (!ref) return
+  const caller = ref.kind === 'part' && editor.getState().doc.nodes.some((n) => n.id === ref.id && n.component === 'client')
   editor.commit((doc) => {
     if (ref.kind === 'part') return removeNode(doc, ref.id)
     if (ref.kind === 'arrow') return removeEdge(doc, ...ref.id.split('>'))
@@ -87,6 +88,8 @@ export function remove(editor, ref = editor.getState().selected) {
     return { doc: settle(removeGroup(doc, ref.id).doc, inside) }
   })
   editor.seal()
+  // Why said: a person deleted it by mistake and noticed four steps later; the line has an Undo
+  if (caller) editor.tell('The caller is deleted. All requests come from it, so a design needs it.')
 }
 
 export const setName = (editor, id, name) => editor.commit((doc) => setNodeLabel(doc, id, name), `name:${id}`)
@@ -96,6 +99,9 @@ export const setServes = (editor, id, list) => editor.commit((doc) => setNodeSer
 
 // Why back to the starting drawing and not empty: the callers of the problem are never drawn by the reader
 export function clearDrawing(editor, callers) {
+  const before = editor.getState().doc.nodes.length
   editor.commit(() => ({ doc: startingDoc(callers) }))
   editor.seal()
+  // Why said: four people in a row missed a question before it; the line has an Undo
+  if (before > editor.getState().doc.nodes.length) editor.tell('The drawing is cleared.')
 }

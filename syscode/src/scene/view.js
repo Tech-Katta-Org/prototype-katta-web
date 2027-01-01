@@ -211,6 +211,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     setHovered: (hovered) => hovered !== marks.hovered && mark({ hovered }),
     setStates: (states) => mark({ states: states ?? {} }),
     ...pointing,
+    pickAt: (x, y) => names?.partAt(x, y) ?? pointing.pickAt(x, y),
     preview,
     getCamera: camera.get,
     setCamera: (next) => {

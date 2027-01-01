@@ -268,3 +268,27 @@ test('a list with nothing marked has the whole reason beside it', () => {
   assert.ok(page.indexOf('Why it failed') < page.indexOf('class="together"'))
   for (const marked of [{ requests: [take({ wrong: true })] }, { requests, orders: [{ first: 'a', then: 'b', answers: [] }] }]) assert.doesNotMatch(draw(judged(failed(marked))), /Why it failed/)
 })
+
+// Why: after a refused Run a screen reader heard "All tests passed" of the drawing before
+test('what must be repaired is read before a verdict, and an old verdict says it is old', async () => {
+  const { spokenState } = await import('../src/engine/EngineResults.jsx')
+  assert.equal(spokenState([], 'All tests passed', false), 'Verdict: All tests passed')
+  assert.equal(spokenState([{}], 'All tests passed', true), 'Not sent: see Before you run. Verdict before your change: All tests passed')
+  assert.equal(spokenState([{}], null, false), 'Not sent: see Before you run')
+  assert.equal(spokenState([], undefined, false), '')
+})
+
+// Why: a right answer that came too late was marked "This one is wrong", and people looked for a mistake in it
+test('a request that was only too slow is not called wrong', () => {
+  const requests = [{ number: 408, path: 'POST /shops/s-1/invoices', status: 201, answer: '{"number": 7}', wrong: true }]
+  const html = (reason) => draw({ ...real.manyTests, tests: [{ name: 'burst', kind: 'scalability', passed: false, reason, story: ['on average a request took 139 ms in Api', 'try this first: let Api answer faster'], requests }] })
+  const slow = html('in the busiest second 5 of 100 POST /shops/{shop_id}/invoices took longer than 480 ms; 200 ms is allowed.')
+  assert.match(slow, /The slowest was request 408\. Its answer came too late/)
+  assert.match(slow, /This one was too slow/)
+  assert.doesNotMatch(slow, /This one is wrong|is the wrong one/)
+  // the cause is open and comes before the requests
+  assert.ok(slow.indexOf('Where the time went') > 0 && slow.indexOf('let Api answer faster') < slow.indexOf('Requests of the test'))
+  assert.doesNotMatch(slow, /What happened inside/)
+  assert.match(html('the status is 500, expected 201'), /This one is wrong/)
+  assert.match(html('the status is 500, expected 201'), /What happened inside/)
+})

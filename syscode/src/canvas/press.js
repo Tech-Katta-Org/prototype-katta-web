@@ -38,7 +38,8 @@ export function beginPress(editor, { id = null, handle = null, point, route }) {
     const dz = point ? node.pos[2] - point[1] : 0
     return { move: (p) => p && moveTo(editor, id, p[0] + dx, p[1] + dz, key), end: nothing }
   }
-  if (connecting) return { pan: true, move: nothing, end: (_, moved) => !moved && editor.stopConnect() }
+  // Why a click beside a part changes nothing while the mode stays: it ended Connect unseen, and the next clicks drew no arrow
+  if (connecting) return { pan: true, move: nothing, end: (_, moved) => !moved && !connecting.keep && editor.stopConnect() }
 
   const arrow = point && arrowAt(doc, point, route)
   const hit = point && !arrow && zoneHit(doc, point, selected?.kind === 'zone' ? selected.id : null)

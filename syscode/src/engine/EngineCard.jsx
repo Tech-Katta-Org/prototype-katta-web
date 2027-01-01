@@ -5,7 +5,7 @@ import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { nameFrom } from './drawing.js'
-import { counts, fileOf, isPassed, optionsOf, partOf, runsCode } from './parts.js'
+import { counts, cutWords, fileOf, isPassed, optionsOf, partOf, runsCode, STARTS } from './parts.js'
 
 // Why written on leaving or Enter: every file follows the name, and a half-typed one would run through all of them
 function NameField({ name, onChange }) {
@@ -26,17 +26,23 @@ function NameField({ name, onChange }) {
 function WholeField({ setting, value, onChange }) {
   const { label, min, max } = setting
   const [typed, setTyped] = useState(null)
+  // Why said: 150 became 40 without a word, and people sized the rest of their design for 150
+  const [cut, setCut] = useState('')
   const settle = () => {
     if (typed === null) return
     setTyped(null)
     const next = parseInt(typed, 10)
+    setCut(cutWords(next, setting))
     onChange(Number.isNaN(next) ? null : Math.max(min, Math.min(max, next)))
   }
   return (
-    <label className="row">
-      <span>{label}</span>
-      <input type="text" className="whole" inputMode="numeric" placeholder="None" title={`${min} to ${max.toLocaleString('en-US')}`} value={typed ?? value ?? setting.value ?? ''} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
-    </label>
+    <>
+      <label className="row">
+        <span>{label}</span>
+        <input type="text" className="whole" inputMode="numeric" placeholder="None" title={`${min} to ${max.toLocaleString('en-US')}`} value={typed ?? value ?? setting.value ?? ''} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
+      </label>
+      <p className="muted small" role="status" hidden={!cut}>{cut}</p>
+    </>
   )
 }
 
@@ -144,7 +150,11 @@ export function EngineCard({ editor, doc, node, engine }) {
           <b>If a zone fails:</b> {own.zone(given)}
         </p>
       )}
-      <ServiceChoice part={part} block={block} onChange={(component) => setService(editor, node.id, component)} />
+      <ServiceChoice part={part} block={block} onChange={(component) => {
+        // Why the engine with it: Aurora on the card and another database in the judge would be two different designs
+        if (STARTS[component] || STARTS[node.component]) engine.set(node.id, 'engine', STARTS[component]?.engine ?? null)
+        setService(editor, node.id, component)
+      }} />
       <button
         type="button"
         className="btn"

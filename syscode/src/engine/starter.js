@@ -68,6 +68,8 @@ const RULES = `# Which paths the CDN answers itself, and for how many seconds. T
 # The query (?after=20) and cookies are left out of the copy's name, so all get one answer, unless key names them
 # - {path: "/items/*", keep_for: 5}
 # - {path: "/pages/*", keep_for: 5, key: [query]}
+# To a bucket instead of your code, for every request with that path, also those that write:
+# - {path: "/pictures/*", to: Files}
 []
 `
 

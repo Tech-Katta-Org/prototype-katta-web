@@ -133,9 +133,18 @@ export function makeLabels(host, crowdedPx = CROWDED_PX) {
     })
   }
 
+  // the id of the part whose name is under the pointer, or null: a name is a part of its part, not of the floor behind it
+  function partAt(x, y) {
+    for (const { el, part } of tags) {
+      const r = !el.hidden && el.firstChild.getBoundingClientRect()
+      if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return part.id
+    }
+    return null
+  }
+
   const dispose = () => {
     labels.clear()
     layer.remove()
   }
-  return { update, dispose }
+  return { update, partAt, dispose }
 }

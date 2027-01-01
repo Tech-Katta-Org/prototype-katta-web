@@ -26,6 +26,10 @@ function Next({ problem }) {
   )
 }
 
+// Read aloud: what has to be repaired comes before a verdict, and one of an older drawing says so
+export const spokenState = (problems, verdict, stale) =>
+  [problems.length > 0 && 'Not sent: see Before you run', verdict && `${stale ? 'Verdict before your change' : 'Verdict'}: ${verdict}`].filter(Boolean).join('. ')
+
 export function EngineResults({ problem, run, stale, problems, names, why, onProblem, onFix, slug, hidden, full, onFull }) {
   const { state, last, failure } = run
   return (
@@ -43,7 +47,7 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
       }
     >
       <p className="sr" role="status">
-        {state ? 'Running' : last ? `Verdict: ${headOf(last.result, last.quick).title}` : ''}
+        {state ? 'Running' : spokenState(problems, last && headOf(last.result, last.quick).title, stale)}
       </p>
       <div className="scroll" tabIndex={0} aria-label="Result">
         <div id="engine-problems">
