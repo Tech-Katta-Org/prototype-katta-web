@@ -74,7 +74,7 @@ export const PARTS = {
     type: 'sql_database', name: 'Db', file: 'tables', zone: sqlZone,
     settings: [
       choice('engine', 'Kind', [['postgres', 'PostgreSQL'], ['aurora', 'Aurora'], ['dsql', 'Aurora DSQL']], 'postgres', 'PostgreSQL: one machine, the cheapest. Aurora: its copies share the data, so with a standby one takes over in about 30 seconds. DSQL: no machines, paid by use; nobody waits for a lock: of two writes of one row at once, one fails and is tried again'),
-      { ...choice('size', 'Size', SIZES, '', 'Smallest: 112 connections, with Aurora 450. Each copy of a function keeps one; a server shares a few'), fits: fitsKind, only: hasMachines },
+      { ...choice('size', 'Size', SIZES, '', 'Smallest: 112 connections, with Aurora 450. Each copy of a function keeps one; a server shares a few. Processors set how much work it does at once: 2 up to 16 GB, 4 with 32 GB'), fits: fitsKind, only: hasMachines },
       { ...choice('multi_az', 'Standby in a second zone', YES, '', 'Takes over when the first is lost: after about 90 seconds, with Aurora 30. Twice the price'), only: hasMachines },
       { ...whole('replicas', 'Read copies', 0, 5, 0, 'Only reads without newest=True go there'), only: hasMachines },
     ],
@@ -129,6 +129,16 @@ export const followers = (part, given) =>
     // numbers: the next smaller; words have no order, so the first
     return [one.key, (typeof now === 'number' ? values.findLast((value) => value <= now) : null) ?? values[0]]
   })
+
+// Why said: Memory went from 1024 to 2048 MB without a word when Processor was changed
+export const followedWords = (part, given, key, value) =>
+  followers(part, { ...given, [key]: value })
+    .map(([other, to]) => {
+      const setting = part.settings.find((one) => one.key === other)
+      const said = (chosen) => setting.options.find(([option]) => option === chosen)?.[1] ?? chosen
+      return `${setting.label} changed from ${said(given[other] ?? setting.value)} to ${said(to)}, to go with this choice.`
+    })
+    .join(' ')
 
 // What is said when a typed number is outside the range and was changed
 export const cutWords = (typed, { min, max }) => (typed > max ? `At most ${max.toLocaleString('en-US')} here` : typed < min ? `At least ${min.toLocaleString('en-US')} here` : '')

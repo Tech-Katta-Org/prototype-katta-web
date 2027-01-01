@@ -28,7 +28,7 @@ function Next({ problem }) {
 
 // Read aloud: what has to be repaired comes before a verdict, and one of an older drawing says so
 export const spokenState = (problems, verdict, stale) =>
-  [problems.length > 0 && 'Not sent: see Before you run', verdict && `${stale ? 'Verdict before your change' : 'Verdict'}: ${verdict}`].filter(Boolean).join('. ')
+  [problems.length > 0 && 'Not ready to run: see Before you run', verdict && `${stale ? 'Verdict before your change' : 'Verdict'}: ${verdict}`].filter(Boolean).join('. ')
 
 export function EngineResults({ problem, run, stale, problems, names, why, onProblem, onFix, slug, hidden, full, onFull }) {
   const { state, last, failure } = run

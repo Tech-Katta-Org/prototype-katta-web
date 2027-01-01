@@ -81,6 +81,13 @@ const idleWords = ({ name, label, held }) => {
 }
 
 const STORES = '(?:read|save|change|add|take|delete|read_many|read_total|sql)'
+// Why ours first and once: the judge says the same about that line, but has no button. A missing part it may also say
+// for a later line, in the same words but for the full stop
+export function withFound(missing, found) {
+  const said = (words) => words.replace(/\.$/, '')
+  return [...missing, ...found.filter((one) => !missing.some((own) => (own.id === one.id && own.line === one.line) || said(own.words) === said(one.words)))]
+}
+
 // What the code asks for and the drawing does not have yet: [{ id, line, words, fix }].
 // `fix` is { arrow: [from, to] } or { part: name, from }, so that one press puts it right
 export function wanted(files, drawing, names) {

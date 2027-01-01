@@ -96,6 +96,7 @@ jobs:
 # in your code
 Db.jobs.save(id, {"pool": pool, "state": "waiting", "at": now()})
 oldest = Db.jobs.read_many({"pool": pool, "state": "waiting"}, in_order_of="at", limit=10)
+# a key of two columns, such as key: [card, order], is two values: Db.spends.read(card, order)
 
 # your own SQL; each :name gets its value beside the text
 busy = Db.sql("""
@@ -113,7 +114,9 @@ taken = Db.sql("""
     RETURNING id
     """, pool=pool)
 
-# several statements as one transaction: all of them or none. Write each one out here
+# several statements as one transaction: all of them or none. Write each one out here.
+# An INSERT of a key that is there already is an error; with ON CONFLICT DO NOTHING and
+# must_change=True none is done and together gives False
 if not together(
     Db.sql("UPDATE purses SET cents = cents - :price WHERE id = :id AND cents >= :price",
            id=owner, price=price, must_change=True),
@@ -121,7 +124,7 @@ if not together(
 ):
     fail(409, "not_enough")
 `}</Code>
-      <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one fails. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
+      <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one is tried again by itself, up to 8 times; if it still loses, the line ends with an error, which <code>try</code> and <code>except</code> can catch. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
       <h3>8. Faster reads</h3>
       <p>What rarely changes can be kept: in the memory of each copy of your code, or in a cache that all copies share.</p>
       <Code>{`

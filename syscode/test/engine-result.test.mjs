@@ -86,6 +86,19 @@ test('reliability, scalability and security stand beside the tests', async () =>
   assert.match(page, /How good it is/)
   assert.match(page, /Not needed, as your design has no such part: message twice/)
 })
+// Why: a quick Run read as "Good" about scale, and only Submit said the design was too small
+test('a quick run says nothing good about what it did not test', () => {
+  const tests = [{ name: 'normal', about: 'works', passed: true, reason: 'held', broke_at: null, story: [] }]
+  const review = [{ about: 'scalability', good: true, text: 'App needs about 3 processors and has 12' }, { about: 'reliability', good: false, text: 'Db is one machine' }, { about: 'security', good: true, text: 'every part' }]
+  const result = { ending: 'judged', tests, review, speed: null, monthly_cost: null }
+  const page = draw(result, { kind: 'run', outcome: { kind: 'run', quick: true, result } })
+  assert.doesNotMatch(page, /has 12/)
+  assert.match(page, /not tested in this run; Submit tests it/)
+  assert.match(page, /Db is one machine/)
+  assert.match(page, /Every part/)
+  assert.match(draw(result), /has 12/)
+})
+
 test('a slow answer says where its time went, uncut', () => {
   const story = ['on average a request took 400 ms in App', `try this first: ${'more copies '.repeat(20)}`]
   const page = draw({ ending: 'judged', tests: [{ name: 'burst', about: 'scalability', passed: false, reason: 'too slow.', broke_at: 1, story }], speed: null, monthly_cost: null })
@@ -273,8 +286,8 @@ test('a list with nothing marked has the whole reason beside it', () => {
 test('what must be repaired is read before a verdict, and an old verdict says it is old', async () => {
   const { spokenState } = await import('../src/engine/EngineResults.jsx')
   assert.equal(spokenState([], 'All tests passed', false), 'Verdict: All tests passed')
-  assert.equal(spokenState([{}], 'All tests passed', true), 'Not sent: see Before you run. Verdict before your change: All tests passed')
-  assert.equal(spokenState([{}], null, false), 'Not sent: see Before you run')
+  assert.equal(spokenState([{}], 'All tests passed', true), 'Not ready to run: see Before you run. Verdict before your change: All tests passed')
+  assert.equal(spokenState([{}], null, false), 'Not ready to run: see Before you run')
   assert.equal(spokenState([], undefined, false), '')
 })
 

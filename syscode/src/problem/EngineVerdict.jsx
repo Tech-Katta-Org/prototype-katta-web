@@ -73,11 +73,11 @@ function Cause({ cause, open }) {
 }
 
 // Why beside the tests and in no score: a design may pass with one machine, and the reader should still know what that means
-function Pillar({ title, about, tests: [passed, all], findings, quick }) {
+function Pillar({ title, about, untested, tests: [passed, all], findings, quick }) {
   return (
     <section className="pillar">
       <h4>
-        {title} <span className="quiet">{all ? `${passed} of ${all} tests passed: ${about}` : quick ? 'not tested in this run; this is what your drawing shows' : about}</span>
+        {title} <span className="quiet">{all ? `${passed} of ${all} tests passed: ${about}` : untested ? 'not tested in this run; Submit tests it' : quick ? 'this is what your drawing shows' : about}</span>
       </h4>
       <ul className="checks">
         {findings.map((one) => (
@@ -103,7 +103,7 @@ export function EngineVerdict({ judging }) {
   const causes = causesOf(result.tests)
   const passed = result.tests.filter((t) => t.passed && !isIdle(t))
   const idle = result.tests.filter(isIdle)
-  const pillars = pillarsOf(result)
+  const pillars = pillarsOf(result, quick)
   const figures = figuresOf(result)
   return (
     <div className="result">
@@ -129,7 +129,7 @@ export function EngineVerdict({ judging }) {
           <h3>How good it is</h3>
           {pillars.some((one) => one.findings.some((f) => !f.good)) && <p className="quiet">A line with a warning is advice. It does not change your marks.</p>}
           {pillars.map((one) => (
-            <Pillar key={one.key} title={one.title} about={one.about} tests={one.tests} findings={one.findings} quick={quick} />
+            <Pillar key={one.key} title={one.title} about={one.about} untested={one.untested} tests={one.tests} findings={one.findings} quick={quick} />
           ))}
         </section>
       )}

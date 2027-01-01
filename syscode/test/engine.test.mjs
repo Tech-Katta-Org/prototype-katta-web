@@ -198,6 +198,28 @@ test('a server gets only memory that goes with its processor, and it follows a n
   assert.deepEqual(sizes('dsql'), [''])
   assert.deepEqual(followers(PARTS['sql-database'], { engine: 'aurora', size: 'db.t4g.small' }), [['size', '']])
 })
+// Why: Memory went from 1024 to 2048 MB without a word when Processor was changed
+test('a setting that changes another says so', async () => {
+  const { followedWords, PARTS } = await import('../src/engine/parts.js')
+  assert.equal(followedWords(PARTS.server, { cpu: 512 }, 'cpu', 1024), 'Memory, MB changed from 1024 to 2048, to go with this choice.')
+  assert.equal(followedWords(PARTS['sql-database'], { size: 'db.t4g.small' }, 'engine', 'aurora'), 'Size changed from 2 GB, 225 connections to Smallest, to go with this choice.')
+  assert.equal(followedWords(PARTS.server, { cpu: 1024, memory: 4096 }, 'cpu', 2048), '')
+})
+
+// Why: connections alone did not say which size carries more load; the judge counts the processors (2, or 4 with 32 GB)
+test('the size of a database is explained by its processors too', async () => {
+  const { PARTS } = await import('../src/engine/parts.js')
+  assert.match(PARTS['sql-database'].settings.find((one) => one.key === 'size').hint, /2 up to 16 GB, 4 with 32 GB/)
+})
+
+// Why: the judge said the same missing part for a later line, and one mistake read as two
+test('a missing part is listed once, also when the judge names another line', async () => {
+  const { withFound } = await import('../src/engine/files.js')
+  const ours = [{ id: 'a', line: 2, words: 'Your design has no part called Book.' }]
+  const theirs = [{ id: 'a', line: 9, words: 'Your design has no part called Book' }, { id: 'a', line: 11, words: 'There is no .read() here' }]
+  assert.deepEqual(withFound(ours, theirs), [ours[0], theirs[1]])
+})
+
 test('the words beside the code fit the table they are for', async () => {
   const { wordsOf } = await import('../src/engine/words.js')
   const texts = (type, shape) => wordsOf(type, shape).map(([, text]) => text)

@@ -43,6 +43,7 @@ const numberOf = (value) => (Number.isSafeInteger(value) && value >= 1 ? value :
 const requestOf = (one, i) => ({
   number: numberOf(one.number) ?? i + 1,
   at: Number.isFinite(one.at) ? `${one.at.toFixed(2)} s` : '',
+  took: Number.isFinite(one.took) ? (one.took < 1 ? `${Math.max(1, Math.round(one.took * 1000))} ms` : `${one.took.toFixed(1)} s`) : '',
   send: line(one.send),
   path: line(one.path) || line(one.send) || 'A request',
   body: valueOf(one.body),

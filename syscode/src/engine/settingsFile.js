@@ -15,7 +15,7 @@ const namesFor = (setting, id, others) => (setting.kind === 'part' ? others.filt
 export function settingsText({ id, part, name, title, given = {}, others = [] }) {
   const words = wordsOf(part.type, given)
   const lines = [`# ${name}: ${title}`]
-  if (words.length) lines.push('# In your code:', ...words.map(([, text]) => `#   ${name}.${text}`))
+  if (words.length) lines.push('# In your code:', ...words.map(([, text, about]) => `#   ${name}.${text}${about ? `: ${about}` : ''}`))
   if (!part.settings.length) lines.push('', '# There is nothing to set here.')
   for (const setting of part.settings) {
     const targets = namesFor(setting, id, others)

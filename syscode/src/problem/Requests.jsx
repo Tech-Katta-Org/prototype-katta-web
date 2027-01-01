@@ -28,10 +28,10 @@ function Request({ one, only, slow }) {
     <li className={one.wrong ? 'asked wrong' : 'asked'}>
       <p className="reqhead">
         <b>Request {one.number}</b>
-        {one.at && <time>{one.at}</time>}
+        {one.at && <time>sent at {one.at} of the test</time>}
         {one.wrong && (
           <strong className="flag">
-            <Icon name="x" /> {slow ? 'This one was too slow' : only ? 'This one is wrong' : 'This one may be wrong'}
+            <Icon name="x" /> {slow ? `This one was too slow${one.took ? `: it took ${one.took}` : ''}` : only ? 'This one is wrong' : 'This one may be wrong'}
           </strong>
         )}
       </p>
