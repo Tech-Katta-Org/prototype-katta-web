@@ -7,6 +7,10 @@ arrows:
   Api: [Readings, Hours]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/machines/{machine_id}/readings", status_code=201)
     def reading(machine_id, at, percent):
         if not is_whole(at, 0) or not is_whole(percent, 0, 100):

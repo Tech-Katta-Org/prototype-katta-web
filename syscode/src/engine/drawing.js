@@ -3,7 +3,7 @@ import { parse } from 'yaml'
 import { counts, isPassed, partOf, runsCode } from './parts.js'
 
 export const NAME = /^[A-Za-z][A-Za-z0-9_]{0,29}$/
-// What the small Python of the judge already means, so a part must not be called so
+// What the judge's code already means, so a part must not be called so
 const TAKEN = new Set(['web', 'router', 'fail', 'now', 'call', 'together', 'True', 'False', 'None', 'Exception', 'TryAgain'])
 
 // a label a reader typed as a name for code: "Short links" is ShortLinks

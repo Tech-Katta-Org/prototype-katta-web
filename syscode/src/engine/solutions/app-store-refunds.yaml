@@ -7,6 +7,10 @@ arrows:
   Api: [Refunds, Purchases]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     AT_ONCE = 500
 
     @router.post("/refunds", status_code=201)

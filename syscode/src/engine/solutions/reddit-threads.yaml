@@ -8,6 +8,10 @@ arrows:
   Api: [Posts, Comments, Threads]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/posts/{post_id}/comments", status_code=201)
     def write(post_id, comment_key, parent_id, text):
         comment_id = make_code(16, f"{post_id}/{comment_key}")

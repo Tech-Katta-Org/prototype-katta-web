@@ -6,6 +6,10 @@ arrows:
   Api: [People]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MOST = 50
 
     @router.put("/people/{person_id}/saved/{home_id}")

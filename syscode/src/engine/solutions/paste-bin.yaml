@@ -6,6 +6,10 @@ arrows:
   Api: [Pastes]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.get("/pastes/{id}")
     def open_paste(id):
         if len(id) > 32:

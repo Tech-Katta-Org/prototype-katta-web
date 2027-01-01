@@ -7,6 +7,10 @@ arrows:
   Api: [Requests, Phones]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     WINDOW = 600000
     LIFE = 300000
 

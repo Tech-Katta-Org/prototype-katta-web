@@ -7,6 +7,10 @@ arrows:
   Api: [Names, People]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     CLOSED = 2592000000
 
     def fine(name):

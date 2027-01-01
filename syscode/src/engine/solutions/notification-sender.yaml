@@ -27,6 +27,10 @@ code:
     def show(id):
         return {"id": id, "status": get(Notes.read(id, newest=True), "status", "queued")}
   Push: |
+    class TryAgain(Exception):
+        pass
+
+
     MOST_TRIES = 8
 
     @on_message

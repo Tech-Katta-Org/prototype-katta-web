@@ -6,14 +6,18 @@ arrows:
   Api: [Customers]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     def real(value):
         return day(value)
 
     def can_spend(p, d):
-        return p.left > 0 and p.earned_on <= d and d <= add_days(p.earned_on, 365)
+        return p["left"] > 0 and p["earned_on"] <= d and d <= add_days(p["earned_on"], 365)
 
     def balance(purchases, d):
-        return sum([p.left for p in purchases if can_spend(p, d)])
+        return sum([p["left"] for p in purchases if can_spend(p, d)])
 
     @router.post("/customers/{customer_id}/points", status_code=201)
     def add(customer_id, purchase_id, points, earned_on):
@@ -24,10 +28,10 @@ code:
         for _ in range(40):
             customer = Customers.read(customer_id, newest=True)
             purchases = get(customer, "purchases", [])
-            known = [p for p in purchases if p.id == purchase_id]
+            known = [p for p in purchases if p["id"] == purchase_id]
             if known:
-                return {"balance": balance(purchases, known[0].earned_on)}
-            purchases = sorted(purchases + [{"id": purchase_id, "left": points, "earned_on": earned_on}], key=lambda p: p.earned_on)
+                return {"balance": balance(purchases, known[0]["earned_on"])}
+            purchases = sorted(purchases + [{"id": purchase_id, "left": points, "earned_on": earned_on}], key=lambda p: p["earned_on"])
             if Customers.change(customer_id, {"purchases": purchases, "version": get(customer, "version", 0) + 1}, only_if={"version": get(customer, "version")}):
                 return {"balance": balance(purchases, earned_on)}
         raise Busy
@@ -47,10 +51,10 @@ code:
             need = points
             after = []
             for p in purchases:
-                taken = min(need, p.left) if can_spend(p, on) else 0
+                taken = min(need, p["left"]) if can_spend(p, on) else 0
                 need -= taken
-                after.append(put(p, "left", p.left - taken))
-            if Customers.change(customer_id, {"purchases": after, "spent": put(spent, spend_key, on), "version": customer.version + 1}, only_if={"version": customer.version}):
+                after.append(put(p, "left", p["left"] - taken))
+            if Customers.change(customer_id, {"purchases": after, "spent": put(spent, spend_key, on), "version": customer["version"] + 1}, only_if={"version": customer["version"]}):
                 return {"balance": balance(after, on)}
         raise Busy
 
@@ -60,6 +64,6 @@ code:
             fail(400, "invalid_day")
         usable = [p for p in get(Customers.read(customer_id, newest=True), "purchases", []) if can_spend(p, day)]
         return {
-            "balance": sum([p.left for p in usable]),
-            "ending_next": sum([p.left for p in usable if p.earned_on == usable[0].earned_on]),
+            "balance": sum([p["left"] for p in usable]),
+            "ending_next": sum([p["left"] for p in usable if p["earned_on"] == usable[0]["earned_on"]]),
         }

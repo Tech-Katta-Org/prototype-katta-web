@@ -8,6 +8,10 @@ arrows:
   Api: [Homes, Reviews, Newest]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     PAGE = 20
 
     @router.put("/homes/{home_id}/reviews/{guest_id}")

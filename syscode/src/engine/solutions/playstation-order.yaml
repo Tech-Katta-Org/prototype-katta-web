@@ -7,6 +7,10 @@ arrows:
   Api: [Orders, Keys]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.post("/orders", status_code=201)
     def place(customer_id, store_id, product_ids, request_key):
         if not product_ids:

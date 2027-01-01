@@ -6,6 +6,10 @@ arrows:
   Api: [Carts]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MAX_PRODUCTS = 30
     MAX_COUNT = 20
 

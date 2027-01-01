@@ -8,9 +8,17 @@ arrows:
   Api: [Counters, Visits, Numbers]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
+    def as_day(text):
+        return day(text)
+
+
     @router.post("/stores/{store_id}/days/numbers", status_code=201)
     def give(store_id, day, visit_id):
-        if not day(day):
+        if not as_day(day):
             fail(400, "invalid_day")
         if not is_text(visit_id, 1, 64):
             fail(400, "invalid_visit")

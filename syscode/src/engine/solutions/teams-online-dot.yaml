@@ -6,6 +6,10 @@ arrows:
   Api: [People]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     @router.put("/people/{person_id}/here")
     def here(person_id):
         for _ in range(20):
