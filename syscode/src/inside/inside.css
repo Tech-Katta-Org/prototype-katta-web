@@ -1,0 +1,25 @@
+/* Why this file: what shows with the drawing and the result before the panel is opened */
+/* why: one colour per state for text, borders and curves alike; a word always stands beside it */
+.in-fine { --tone: var(--pass) }
+.in-near { --tone: var(--med) }
+.in-full { --tone: var(--fail) }
+.in-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 12px }
+.in-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; list-style: none }
+.in-legend li { color: var(--tone) }
+.in-legend li::before, .in-chip span::before { content: '●'; margin-right: 4px }
+.in-test { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted) }
+.in-test select { min-width: 0; max-width: 220px; height: 28px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink) }
+.in-look, .in-parts, .in-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.in-links { gap: 4px 12px; margin: 4px 0 0 26px }
+.checks details .in-links .link { margin: 0 }
+.in-chip { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ctl); padding: 2px 10px; border: 1px solid var(--tone, var(--line)); border-radius: var(--r) }
+.in-chip span { color: var(--tone); font-size: 12px; font-weight: 600 }
+.in-chip[aria-pressed=true] { box-shadow: 0 0 0 2px var(--focus); border-color: var(--focus) }
+
+/* the drawing: a part's edge and a pill with the word, under its name */
+.flat .node.in-near:not(.on):not(:focus-visible) > rect, .flat .node.in-full:not(.on):not(:focus-visible) > rect, .flat .node.in-fine:not(.on):not(:focus-visible) > rect { stroke: var(--tone); stroke-width: 0.18 }
+.flat .node g.load rect { fill: var(--pill-bg); stroke: var(--tone); stroke-width: 0.1 }
+.flat .node g.load text { fill: var(--tone); font-size: 0.6px; font-weight: 700 }
+.tag3.in-near span, .tag3.in-full span, .tag3.in-fine span { color: var(--tone); border-color: var(--tone); font-weight: 700 }
+.tag3.in-near span::before, .tag3.in-full span::before, .tag3.in-fine span::before { content: '● ' }
+.card.settings .in-state { color: var(--tone); font-weight: 600 }
