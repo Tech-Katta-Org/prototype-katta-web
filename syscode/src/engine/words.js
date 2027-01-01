@@ -8,7 +8,7 @@ export const BOX_WORDS = {
     ['save', 'save(key, {"name": value})', 'writes a whole record. only_if_new=True: False if it is there already'],
     ['change', 'change(key, {"name": value}, only_if={"version": 3})', 'changes some fields; False if only_if does not fit'],
     ['add', 'add(key, "count", by=1)', 'adds to a number, never losing one; gives the new number'],
-    ['take', 'take(key, "left", 1)', 'takes from a number if enough is there, else False'],
+    ['take', 'take(key, "left", 1)', 'takes from a number if enough is there and gives True (also when 0 is left), else False'],
     ['delete', 'delete(key)', 'removes a record'],
     ['read_many', 'read_many(key, limit=20, newest_first=True)', 'records under one key in the order of their sort value; after=, before=. 100 without a limit, 1000 at most. newest=True: never an old copy'],
     ['read_total', 'read_total(key, "count")', 'the sum of a split counter. newest=True: never an old sum'],
@@ -86,7 +86,7 @@ function sqlWords({ columns = {}, key = [], unique, index }) {
     ['save', `save(${at}, {"${other}": ${other}})`, 'writes a whole row. only_if_new=True: False if it is there already'],
     ['change', `change(${at}, {"${other}": ${other}}, only_if={"${other}": "old"})`, 'changes some columns; False if only_if does not fit, so of two at once only one wins'],
     ['add', `add(${at}, "${number}", by=1)`, 'adds to a number, never losing one; gives the new number'],
-    ['take', `take(${at}, "${number}", 1)`, 'takes from a number if enough is there, else False'],
+    ['take', `take(${at}, "${number}", 1)`, 'takes from a number if enough is there and gives True (also when 0 is left), else False'],
     ['delete', `delete(${at})`, 'removes a row'],
     ['read_total', `read_total({"${search}": ${search}}, "${number}")`, 'the sum of a column. newest=True: never an old sum'],
   ]

@@ -18,7 +18,10 @@ code:
         if not is_whole(below_cents, 1):
             fail(400, "invalid_price")
         alert_id = make_code(16)
-        Changes.send({"kind": "alert", "flight_id": flight_id, "alert_id": alert_id, "person_id": person_id, "cents": below_cents, "at": 0}, order_by=flight_id)
+        # Which price counts now: a message of an older one may still be on its way and must not fire this alert.
+        flight = Flights.read(flight_id, newest=True)
+        at = flight.changed_at if flight else 0
+        Changes.send({"kind": "alert", "flight_id": flight_id, "alert_id": alert_id, "person_id": person_id, "cents": below_cents, "at": at}, order_by=flight_id)
         return {"alert_id": alert_id}
 
     @router.put("/flights/{flight_id}/price")
@@ -48,7 +51,8 @@ code:
     def apply(kind, flight_id, alert_id, person_id, cents, at):
         price = Flights.read(seen(flight_id), newest=True)
         if kind == "alert":
-            if price and price.cents < cents:
+            # For an alert, at is the price that counted when it was made: an older one seen here was replaced.
+            if price and price.changed_at >= at and price.cents < cents:
                 together(
                     Alerts.save(alert_id, {"fired": True}, only_if_new=True),
                     Messages.save(person_id, f"{pad(now(), 14)}/{alert_id}", {"alert_id": alert_id, "cents": price.cents}),
@@ -56,15 +60,22 @@ code:
             else:
                 together(
                     Alerts.save(alert_id, {"fired": False}, only_if_new=True),
-                    Waiting.save(flight_id, f"{pad(cents, 12)}/{alert_id}", {"alert_id": alert_id, "person_id": person_id}),
+                    Waiting.save(flight_id, f"{pad(cents, 12)}/{alert_id}", {"alert_id": alert_id, "person_id": person_id, "made_at": at}),
                 )
             return
-        if price and price.changed_at > at:
+        # A change may be saved first and sent last: it counted, so it still fires. Only a repeat is skipped.
+        done = f"done/{flight_id}/{at}"
+        if Flights.read(done, newest=True):
             return
-        Flights.save(seen(flight_id), {"cents": cents, "changed_at": at})
+        if not price or price.changed_at <= at:
+            Flights.save(seen(flight_id), {"cents": cents, "changed_at": at})
+        after = pad(cents + 1, 12)
         for _ in range(50):
-            rows = Waiting.read_many(flight_id, after=pad(cents + 1, 12), limit=100, newest=True)
+            rows = Waiting.read_many(flight_id, after=after, limit=100, newest=True)
             for row in rows:
+                # This price was replaced before the alert was made, so it never counted for it.
+                if row.made_at > at:
+                    continue
                 together(
                     Alerts.change(row.alert_id, {"fired": True}, only_if={"fired": False}),
                     Waiting.delete(flight_id, row.sort),
@@ -72,3 +83,6 @@ code:
                 )
             if len(rows) < 100:
                 break
+            # Rows that were skipped stay, so the next page starts behind the last one, not at the top.
+            after = rows[-1].sort
+        Flights.save(done, {"cents": cents})

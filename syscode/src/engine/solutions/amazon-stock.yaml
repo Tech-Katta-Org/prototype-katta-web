@@ -19,7 +19,7 @@ code:
     @router.post("/products/{product_id}/sales", status_code=201)
     def sell(product_id, order_id, count):
         if not is_text(order_id, 1, 64) or not is_whole(count, 1):
-            fail(400, "invalid_request")
+            fail(422, "invalid_request")
         sale = f"{product_id}/{order_id}"
         for _ in range(20):
             known = Sales.read(sale, newest=True)

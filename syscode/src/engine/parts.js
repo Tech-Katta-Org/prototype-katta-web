@@ -143,6 +143,20 @@ export const followedWords = (part, given, key, value) =>
 // What is said when a typed number is outside the range and was changed
 export const cutWords = (typed, { min, max }) => (typed > max ? `At most ${max.toLocaleString('en-US')} here` : typed < min ? `At least ${min.toLocaleString('en-US')} here` : '')
 
+// Why: the name changes only when the field is left, so that files are not renamed letter by letter; three readers thought it had failed
+export const renameWords = (typed, name, next) => (typed !== null && next && next !== name ? 'Press Enter to rename' : '')
+
+// Why: 8 copies of half a processor are 4, which only the review after Submit told. Counted as the judge counts: a process runs on one
+// processor at a time, so of each copy's processors and processes the smaller number works
+export const processorWords = (part, { tasks, cpu, processes }) => {
+  if (part?.type !== 'server') return ''
+  const [copies, each, run] = [tasks ?? 2, (cpu ?? 512) / 1024, processes ?? 2]
+  const many = (count, word) => `${count} ${word}${count === 1 ? '' : /s$/.test(word) ? 'es' : 's'}`
+  const idle = run < each ? `, of which ${many(run, 'process')} can use ${run}` : ''
+  const words = `${copies} ${copies === 1 ? 'copy' : 'copies'} with ${many(each, 'processor')} each${idle}: ${copies * Math.min(each, run)} together.`
+  return run > each && run > 1 ? `${words} The ${run} processes of a copy share ${each > 1 ? 'them' : 'it'}.` : words
+}
+
 export const isPassed = (catalog, component) => PASSED.has(catalog.blockOf(component))
 // null for a part that the engine can not run
 export const partOf = (catalog, component) => BY_SERVICE[component] ?? PARTS[catalog.blockOf(component)] ?? null
