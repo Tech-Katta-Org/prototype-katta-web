@@ -170,6 +170,19 @@ test('every part the judge runs has a file, and its settings read back as they a
   }
 })
 
+test('Python in a file that holds no code is told where it belongs', () => {
+  const code = '\n@router.get("/a")\ndef a():\n    return {}\n'
+  const nodes = [node('n1', 'function'), node('n2', 'key-value-store', 'Areas'), node('n3', 'sql-database')]
+  for (const [id, file, what] of [['n2', 'Areas.yaml', 'settings'], ['n3', 'Db.yaml', 'tables']]) {
+    const { made } = readBench({ doc: drawn(nodes), bench: { code: { [id]: code }, settings: {} }, catalog, endpoints: [] })
+    const said = made.problems.filter((one) => one.id === id)
+    assert.deepEqual(said, [{ id, line: 2, words: `This is Python, and ${file} holds only the ${what} of ${file.replace('.yaml', '')}. Write your code in Api.py.` }])
+  }
+  // a setting that is only mistyped keeps its own words
+  const { made } = readBench({ doc: drawn(nodes), bench: { code: { n2: 'sort: nobody' }, settings: {} }, catalog, endpoints: [] })
+  assert.match(made.problems[0].words, /"sort" can be/)
+})
+
 test('a settings file says what is wrong on its line, and names the second queue', () => {
   const nodes = [node('n1', 'cache'), node('n2', 'queue'), node('n3', 'queue', 'Failed')]
   const read = (code) => readBench({ doc: drawn(nodes), bench: { code, settings: {} }, catalog, endpoints: [] })

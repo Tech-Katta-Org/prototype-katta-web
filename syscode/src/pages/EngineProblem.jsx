@@ -340,8 +340,10 @@ function Workspace({ slug }) {
           <div className="rightcol">
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
             <CodePanel doc={doc} description={problem?.description} files={files} active={shownFile} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={(id) => {
-              setActive(id)
-              setPeek(null)
+              // Why a file without code only for this visit: after "Clear drawing" a new store had the id of the old one, and "Code" opened its settings
+              const other = files.some((one) => one.id === id && one.kind !== 'code')
+              setPeek(other ? id : null)
+              if (!other) setActive(id)
             }} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
             <EngineResults problem={problem} run={seen} stale={stale} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
