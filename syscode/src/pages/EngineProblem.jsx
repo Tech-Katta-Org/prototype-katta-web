@@ -93,11 +93,13 @@ function Workspace({ slug }) {
   })
 
   // Why hidden and not forgotten: Undo brings the drawing back, and its result must come with it. Only once the canvas is there, as before that nothing is drawn yet
-  const seen = editor && isEmptyDesign(doc, catalog) ? { ...run, last: null } : run
+  const empty = Boolean(editor) && isEmptyDesign(doc, catalog)
+  const seen = empty ? { ...run, last: null } : run
   const stale = Boolean(seen.last) && seen.last.text !== text
-  const inside = useInside({
-    result: seen.last?.result,
-    stale,
+  const looked = useInside({
+    // Why the kept result also for an empty drawing: only as a stale one is the open panel forgotten, so that Undo doesn't open it again
+    result: run.last?.result,
+    stale: empty || stale,
     names: made.names,
     // Why left and scrolled: a full-screen drawing, or a phone's long page, would hide the panel that was just asked for
     onOpen() {
@@ -105,6 +107,7 @@ function Workspace({ slug }) {
       requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
     },
   })
+  const inside = empty ? null : looked
   useEffect(() => {
     if (problem) document.title = `${shownNumber(problem)}. ${problem.title} · syscode`
     if (load.code === 404) document.title = 'Page not found · syscode'

@@ -93,9 +93,12 @@ test('a drawing with nothing to judge shows no verdict', () => {
   assert.equal(isEmptyDesign({ nodes: [node('n1', 'client')] }, catalog), true)
   assert.equal(isEmptyDesign({ nodes: [node('n1', 'client'), node('n2', 'function')] }, catalog), false)
   const page = read('pages/EngineProblem.jsx')
-  // Why these three: the panel, the states on the drawing and the stale words must all read the hidden result, and the kept one stays for Undo
-  assert.match(page, /editor && isEmptyDesign\(doc, catalog\) \? \{ \.\.\.run, last: null \} : run/)
-  assert.match(page, /result: seen\.last\?\.result/)
+  // Why these: the panel, the states on the drawing and the stale words must all show nothing, and the kept result stays for Undo
+  assert.match(page, /empty = Boolean\(editor\) && isEmptyDesign\(doc, catalog\)/)
+  assert.match(page, /empty \? \{ \.\.\.run, last: null \} : run/)
+  assert.match(page, /inside = empty \? null : looked/)
+  // Why stale and not without a result: only so is an open panel forgotten, and Undo doesn't open it again by itself
+  assert.match(page, /result: run\.last\?\.result,\s+stale: empty \|\| stale/)
   assert.match(page, /<EngineResults problem=\{problem\} run=\{seen\}/)
 })
 
