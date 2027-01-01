@@ -11,8 +11,8 @@ const FIRST = 8
 
 function Curve({ measure, test }) {
   const { until, trouble, judged } = test
-  // Why the judged second where there is one: the fullest is often one of the warm-up, and readers took its requests for the judged ones
-  const strip = judged ?? (measure.at === null ? null : Math.floor(measure.at))
+  // Why the judged time where the judge names one: the fullest is often one of the warm-up, and readers took its requests for the judged ones
+  const strip = judged ?? (measure.at === null ? null : [Math.floor(measure.at), Math.floor(measure.at) + 1])
   // the second being read, or null
   const [at, setAt] = useState(null)
   const state = stateOf(measure)
@@ -57,7 +57,7 @@ function Curve({ measure, test }) {
           {trouble.map((t, i) => (
             <rect key={i} className="in-trouble" y="0" height={H} {...band(t.at, t.until)} />
           ))}
-          {strip !== null && <rect className="in-peak" y="0" height={H} {...band(strip, strip + 1)} />}
+          {strip !== null && <rect className="in-peak" y="0" height={H} {...band(...strip)} />}
           <path className="in-area" d={pathOf(measure, until, W, H, true)} />
           <path className="in-line" d={pathOf(measure, until, W, H)} />
           {measure.limit !== null && <line className="in-limit" x1="0" x2={W} y1={limit} y2={limit} />}
@@ -92,7 +92,7 @@ export function Load({ test, part }) {
               {all ? `Show the first ${FIRST}` : `Show all ${measures.length}`}
             </button>
           )}
-          <p className="quiet small">Each card has its own seconds, so its numbers don’t add up with another’s. The dashed line is the limit. The light strip is the {test.judged === null ? 'fullest' : 'judged'} second.{test.trouble.length ? ' The striped time is when something was wrong.' : ''}</p>
+          <p className="quiet small">Each card has its own seconds, so its numbers don’t add up with another’s. The dashed line is the limit. The light strip is {test.judged === null ? 'the fullest second' : 'when the judged requests were sent'}.{test.trouble.length ? ' The striped time is when something was wrong.' : ''}</p>
         </>
       )}
       {test.trouble.length > 0 && (

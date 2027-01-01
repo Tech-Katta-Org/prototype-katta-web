@@ -38,8 +38,11 @@ function covered(spans) {
 // Why not trouble on the way: a request that got its 201 at a second try read "201 failed"; that is told apart
 const failedStatus = (status) => status === null || status >= 500 || status === 429
 
-// Why false where no second is judged: the filter is then not offered at all
-export const isJudged = ({ judged }, sent) => judged !== null && sent !== null && sent >= judged
+// Why false where no time is named: the filter is then not offered at all
+export const isJudged = ({ judged }, sent) => judged !== null && sent !== null && sent >= judged[0] && sent <= judged[1]
+
+// Why three words: a request sent after the judged ones warmed nothing up. '' where the judge names no time, so no row claims either
+export const whenOf = (test, sent) => (test.judged === null || sent === null ? '' : isJudged(test, sent) ? 'judged' : sent < test.judged[0] ? 'warm-up' : 'not judged')
 
 // Why on at first: the judged requests are the ones that decide. Off when it would hide the request the reader came with, or leave nothing
 export const onlyJudged = (rows, chosen) => rows.some((row) => row.judged) && (chosen === null || !rows.some((row) => row.id === chosen && !row.judged))
@@ -66,14 +69,14 @@ function lookups(test) {
   return found
 }
 
-// every request that visited the part: [{ id, number, address, sent, status, here, took, failed, trouble, judged }]
+// every request that visited the part: [{ id, number, address, sent, status, here, took, failed, trouble, judged, when }]
 export function rowsOf(test, part) {
   const found = lookups(test)
   let rows = found.rows.get(part)
   if (!rows) {
     rows = [...(found.parts.get(part) ?? [])].map(([id, spans]) => {
       const { number, address, sent, status, took } = test.requests[id]
-      return { id, number, address, sent, status, took, here: covered(spans), failed: failedStatus(status), trouble: found.troubled.has(id), judged: isJudged(test, sent) }
+      return { id, number, address, sent, status, took, here: covered(spans), failed: failedStatus(status), trouble: found.troubled.has(id), judged: isJudged(test, sent), when: whenOf(test, sent) }
     })
     found.rows.set(part, rows)
   }
