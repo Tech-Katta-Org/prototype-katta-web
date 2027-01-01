@@ -204,6 +204,9 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
 
   if (dirty) schedule()
 
+  // Why: a key that does nothing must say why in the line under the drawing
+  const say = (note) => emit({ note })
+
   // Why a door of its own: the line is about two commits, so it is said after the last
   const tell = (drew) => emit({ drew })
 
@@ -222,6 +225,7 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     commit,
     copyIn,
     tell,
+    say,
     spread,
     // Why: the next commit with the same key starts a new undo step, as after letting go of a drag
     seal: () => {

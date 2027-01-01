@@ -305,3 +305,21 @@ test('a request that was only too slow is not called wrong', () => {
   assert.match(html('the status is 500, expected 201'), /This one is wrong/)
   assert.match(html('the status is 500, expected 201'), /What happened inside/)
 })
+
+// Why: a deleted part "Files" was offered as "Add the table", and a long wait beside "Run is quick" read as a hang
+test('the button names what it adds, and a wait says that a large design takes longer', async () => {
+  const { fixWords, progress } = await import('../src/engine/EngineResults.jsx')
+  assert.equal(fixWords({ part: 'Files', kind: 'object-storage' }), 'Add the object storage')
+  assert.equal(fixWords({ part: 'Users' }), 'Add the part')
+  assert.equal(fixWords({ arrow: ['n1', 'n2'] }), 'Draw the arrow')
+  assert.equal(progress({ state: 'waiting', ahead: 2, quick: true }), '2 designs are before yours. A large one can take some minutes.')
+})
+
+// Why: with Connect on, Delete on a clicked part did nothing and said nothing
+test('Delete while Connect is on and nothing is selected says so', async () => {
+  const { canvasKey } = await import('../src/canvas/keys.js')
+  const said = []
+  const editor = { getState: () => ({ selected: null, connecting: { from: null, keep: true } }), say: (words) => said.push(words) }
+  assert.equal(canvasKey(editor, { key: 'Delete', target: {} }, {}), true)
+  assert.match(said[0], /Connect is on/)
+})

@@ -57,6 +57,8 @@ export function canvasKey(editor, event, { fit, view }) {
     ;(key === 'y' || event.shiftKey ? editor.redo : editor.undo)()
   } else if (event.altKey || choosing(event.target)) return false
   else if ((key === 'delete' || key === 'backspace') && selected) remove(editor)
+  // Why said: while Connect is on a click picks no part, so Delete did nothing and looked broken
+  else if ((key === 'delete' || key === 'backspace') && connecting) editor.say('Connect is on, so no part is selected. Press Esc, click the part, then press Delete.')
   else if (key === 'escape' && (connecting || selected)) {
     if (connecting) editor.stopConnect()
     else editor.select(null)

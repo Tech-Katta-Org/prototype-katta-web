@@ -8,12 +8,19 @@ import { Link } from '../Link.jsx'
 import { useStore } from '../progress.js'
 import '../problem/results.css'
 
-const progress = ({ state, ahead, seconds, quick }) => {
-  if (state === 'waiting') return `${ahead === 1 ? 'One design is' : `${ahead} designs are`} before yours.`
+export const progress = ({ state, ahead, seconds, quick }) => {
+  // Why said: beside "Run is quick" a long wait read as a hang. A large design ahead takes minutes, and no time is promised
+  if (state === 'waiting') return `${ahead === 1 ? 'One design is' : `${ahead} designs are`} before yours. A large one can take some minutes.`
   if (state === 'running') return `Running your design for ${seconds} s. ${quick ? 'This takes under a minute.' : 'It takes about a minute, sometimes two.'}`
   return 'Sending your design.'
 }
-const FIX = { arrow: 'Draw the arrow', part: 'Add the table' }
+// Why per kind: the button must name what it adds, and "part" where the code does not tell
+const KIND = {
+  'key-value-store': 'table', 'object-storage': 'object storage', cache: 'cache', queue: 'queue', 'search-engine': 'search engine',
+  'sql-database': 'SQL database', 'document-database': 'document database', 'wide-column-database': 'wide-column database',
+  'event-stream': 'stream', pubsub: 'topic', cdn: 'CDN', 'load-balancer': 'load balancer',
+}
+export const fixWords = (fix) => (fix.part ? `Add the ${KIND[fix.kind] ?? 'part'}` : 'Draw the arrow')
 
 // Why only after a full pass: until then the next thing to do stands in the result itself
 function Next({ problem }) {
@@ -64,7 +71,7 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
                       <span>{one.words}</span>
                       {one.fix && (
                         <button type="button" className="tbtn lined" onClick={() => onFix(one.fix)}>
-                          {FIX[one.fix.part ? 'part' : 'arrow']}
+                          {fixWords(one.fix)}
                         </button>
                       )}
                     </div>

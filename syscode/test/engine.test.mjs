@@ -420,3 +420,21 @@ test('a number that is too large or too small says what the most and the least a
   const { cutWords } = await import('../src/engine/parts.js')
   assert.deepEqual([150, 40, 0, NaN].map((n) => cutWords(n, { min: 1, max: 40 })), ['At most 40 here', '', 'At least 1 here', ''])
 })
+
+// Why: a deleted object storage part was offered back as "Add the table"
+test('a missing part is added as the kind the code points to, or just as a part', async () => {
+  const { wanted } = await import('../src/engine/files.js')
+  const doc = drawn([node('n1', 'function')], [])
+  const text = 'Files.save(id, {})\nFiles.read(id)\nPages.save(id, {}, forget_after=60)\nUploads.save(id, {})\nUploads.link(id, "upload")\nUsers.save(id, {})\n'
+  const { files, made } = readBench({ doc, bench: { code: { n1: text }, settings: {} }, catalog, endpoints: [] })
+  assert.deepEqual(wanted(files, made.drawing, made.names).map(({ fix }) => [fix.part, fix.kind]),
+    [['Files', 'object-storage'], ['Pages', 'cache'], ['Uploads', 'object-storage'], ['Users', undefined]])
+})
+
+// Why: only_if_new works on a cache, and the list beside the code did not say so
+test('the words of a cache say what else its save and read take', async () => {
+  const { wordsOf } = await import('../src/engine/words.js')
+  const said = Object.fromEntries(wordsOf('cache').map(([word, , about]) => [word, about]))
+  assert.match(said.save, /only_if_new=True/)
+  assert.match(said.read, /remember=60/)
+})

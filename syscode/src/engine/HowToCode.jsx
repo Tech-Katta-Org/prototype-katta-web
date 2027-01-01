@@ -140,6 +140,7 @@ if page is None:
       <h3>9. Search by words, and a function of your own</h3>
       <p>A search engine finds records by the words in them, about a second after they are saved. Keep the real record in a table and fill the index from a queue.</p>
       <Code>{`
+# day(day) works too, where a value of the request is called day
 def check_day(day_text):
     if not day(day_text):
         fail(400, "invalid_day")
