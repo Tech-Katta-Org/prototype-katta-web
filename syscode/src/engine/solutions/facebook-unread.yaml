@@ -7,13 +7,16 @@ arrows:
   Api: [People, Messages]
 code:
   Api: |
+    def unread_of(person_id):
+        return get(People.read(person_id, newest=True), "unread", 0)
+
     @router.post("/people/{person_id}/messages", status_code=201)
     def arrives(person_id, message_key):
         key = f"{person_id}/{message_key}"
         for _ in range(40):
             unread = get(People.read(person_id, newest=True), "unread")
             if Messages.read(key, newest=True):
-                return {"unread": unread or 0}
+                return {"unread": unread_of(person_id)}
             number = (unread or 0) + 1
             if together(
                 Messages.save(key, {"read": False}, only_if_new=True),
@@ -31,7 +34,8 @@ code:
             if message is None:
                 fail(404, "not_found")
             if message["read"]:
-                return {"unread": unread}
+                # the number again: it was read before the message, and may be from before that one was read
+                return {"unread": unread_of(person_id)}
             if together(
                 Messages.change(key, {"read": True}, only_if={"read": False}),
                 People.change(person_id, {"unread": unread - 1}, only_if={"unread": unread}),
@@ -41,4 +45,4 @@ code:
 
     @router.get("/people/{person_id}/unread")
     def number(person_id):
-        return {"unread": get(People.read(person_id, newest=True), "unread", 0)}
+        return {"unread": unread_of(person_id)}

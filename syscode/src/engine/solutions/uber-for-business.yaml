@@ -40,6 +40,10 @@ code:
             company_left = limits.company - (spent_month or 0) - more
             if known:
                 return {"worker_left": max(0, worker_left), "company_left": max(0, company_left)}
+            if worker_left < 0 or company_left < 0:
+                # the money may be gone for this very ride, counted a moment ago
+                if Rides.read(f"{company_id}/{ride_id}", newest=True):
+                    continue
             if worker_left < 0:
                 fail(409, "worker_limit")
             if company_left < 0:

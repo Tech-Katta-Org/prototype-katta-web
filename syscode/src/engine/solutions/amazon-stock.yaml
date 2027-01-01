@@ -29,6 +29,9 @@ code:
             if product is None:
                 fail(404, "not_found")
             if product.left < count:
+                # this very order may have taken the last pieces a moment ago
+                if Sales.read(sale, newest=True):
+                    continue
                 fail(409, "sold_out")
             left = product.left - count
             try:
