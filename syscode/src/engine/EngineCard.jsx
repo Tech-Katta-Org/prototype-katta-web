@@ -5,7 +5,7 @@ import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { nameFrom } from './drawing.js'
-import { counts, cutWords, fileOf, followedWords, isPassed, optionsOf, partOf, runsCode, STARTS } from './parts.js'
+import { counts, cutWords, fileOf, followedWords, isPassed, optionsOf, partOf, processorWords, renameWords, runsCode, STARTS } from './parts.js'
 
 // Why written on leaving or Enter: every file follows the name, and a half-typed one would run through all of them
 function NameField({ name, onChange }) {
@@ -15,11 +15,15 @@ function NameField({ name, onChange }) {
     if (typed !== null && next && next !== name) onChange(next)
     setTyped(null)
   }
+  const waits = renameWords(typed, name, nameFrom(typed))
   return (
-    <label className="row">
-      <span>Name in code</span>
-      <input type="text" value={typed ?? name} maxLength={30} spellCheck={false} autoComplete="off" onChange={(e) => setTyped(e.target.value)} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
-    </label>
+    <>
+      <label className="row">
+        <span>Name in code</span>
+        <input type="text" value={typed ?? name} maxLength={30} spellCheck={false} autoComplete="off" onChange={(e) => setTyped(e.target.value)} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
+      </label>
+      <p className="muted small" role="status" hidden={!waits}>{waits}</p>
+    </>
   )
 }
 
@@ -147,6 +151,7 @@ export function EngineCard({ editor, doc, node, engine }) {
               engine.set(node.id, setting.key, value)
             }} />
             {followed.id === node.id && followed.key === setting.key && followed.words && <p className="muted small" role="status">{followed.words}</p>}
+            {setting.key === 'cpu' && <p className="muted small">{processorWords(own, given)}</p>}
             {setting.hint && <p className="muted small">{setting.hint}</p>}
           </div>
         )

@@ -59,9 +59,12 @@ code:
                     Waiting.save(flight_id, f"{pad(cents, 12)}/{alert_id}", {"alert_id": alert_id, "person_id": person_id}),
                 )
             return
-        if price and price.changed_at > at:
+        # A change may be saved first and sent last: it counted, so it still fires. Only a repeat is skipped.
+        done = f"done/{flight_id}/{at}"
+        if Flights.read(done, newest=True):
             return
-        Flights.save(seen(flight_id), {"cents": cents, "changed_at": at})
+        if not price or price.changed_at <= at:
+            Flights.save(seen(flight_id), {"cents": cents, "changed_at": at})
         for _ in range(50):
             rows = Waiting.read_many(flight_id, after=pad(cents + 1, 12), limit=100, newest=True)
             for row in rows:
@@ -72,3 +75,4 @@ code:
                 )
             if len(rows) < 100:
                 break
+        Flights.save(done, {"cents": cents})

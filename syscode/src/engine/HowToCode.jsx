@@ -44,6 +44,8 @@ if not together(
 `}</Code>
       <h3>3. Work for later</h3>
       <p>Send a message to a queue, and draw an arrow from the queue to a second function. A message can arrive twice, so doing the work twice must change nothing.</p>
+      {/* Why said: without order_by two changes of one thing can arrive the other way round */}
+      <p>A stream keeps the messages of one thing in order: <code>{'Changes.send({"id": id}, order_by=id)'}</code>.</p>
       <Code>{`
 ToMail.send({"id": id})
 
