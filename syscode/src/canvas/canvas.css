@@ -80,7 +80,9 @@
 .palette .none { margin: 0; padding: 8px; color: var(--muted) }
 .ghost { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; padding: 4px 8px; background: var(--pill-bg); color: var(--pill-ink); border: 1px solid var(--s-sel); border-radius: var(--r); font-size: 12px; font-weight: 600 }
 
-.settings { position: absolute; top: 8px; right: 8px; width: 232px; max-height: calc(100% - 16px); overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; font-size: 13px; z-index: 3; touch-action: pan-y; user-select: text }
+.settings { position: absolute; top: 8px; right: 8px; width: 232px; max-height: calc(100% - 16px); overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; font-size: 13px; z-index: 3; touch-action: pan-y; user-select: text; overscroll-behavior: contain }
+/* why: the card is taller than the drawing (room.js), and the panel would cut it off at its foot */
+@media (min-width: 901px) { .panel.canvas:has(.settings) { overflow: visible } }
 .settings > * { flex: none; margin: 0 }
 .settings .row { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .settings select, .settings input[type=text] { min-width: 0; width: 140px; height: 28px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink) }
