@@ -190,3 +190,49 @@ test('every line of the costs is shown, whatever it is called', () => {
   const rows = figuresOf({ monthly_cost: 30, cost_parts: { 'key-value tables': 20, functions: 10 } })
   assert.deepEqual(rows.slice(1).map(([name]) => name), ['of it, key-value tables', 'of it, functions'])
 })
+
+// Why a page of our own making: the order of the names in it is the order they are painted in, which is the point
+const fakePage = () => {
+  const el = () => {
+    const node = {
+      children: [], style: {}, dataset: {}, parent: null, textContent: '', className: '', hidden: false, rect: { left: 0, right: 10, top: 0, bottom: 10, width: 10 },
+      setAttribute() {},
+      get firstChild() { return node.children[0] },
+      get lastChild() { return node.children.at(-1) },
+      append(...kids) { kids.forEach((kid) => node.appendChild(kid)) },
+      appendChild(kid) { kid.remove(); kid.parent = node; node.children.push(kid) },
+      remove() { if (node.parent) node.parent.children.splice(node.parent.children.indexOf(node), 1); node.parent = null },
+      getBoundingClientRect: () => node.rect,
+      compareDocumentPosition: (other) => (node.parent.children.indexOf(other) > node.parent.children.indexOf(node) ? 4 : 2),
+    }
+    return node
+  }
+  return el
+}
+
+test('the name painted on top wins a click, and no dot shows while Connect waits', async () => {
+  const el = fakePage()
+  const was = globalThis.document
+  globalThis.document = { createElement: el }
+  try {
+    const { makeLabels } = await import('../src/scene/labels.js')
+    const host = el()
+    const names = makeLabels(host)
+    const parts = new Map(['n1', 'n2'].map((id) => [id, { id, x: 0, z: 0, model: { top: 1 }, look: { title: id } }]))
+    const draw = (over) => names.update({ parts, paths: new Map(), zones: new Map(), camera: new THREE.PerspectiveCamera(), width: 100, height: 100, pxPerUnit: 100, states: {}, ...over })
+    const layer = host.children[0]
+    const dot = () => layer.children.some((one) => one.className === 'handle3')
+    draw({})
+    assert.equal(names.partAt(5, 5), 'n2')
+    // far out only the chosen part keeps its name; back in, the other is added again, over it
+    draw({ pxPerUnit: 1, selected: 'n2' })
+    draw({ selected: 'n2' })
+    assert.equal(names.partAt(5, 5), 'n1')
+    assert.ok(dot())
+    draw({ selected: 'n2', connecting: true })
+    assert.ok(!dot())
+    assert.match(read('canvas/View3D.jsx'), /view\.setConnecting\(Boolean\(connecting\)\)/)
+  } finally {
+    globalThis.document = was
+  }
+})
