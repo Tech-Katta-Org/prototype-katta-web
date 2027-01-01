@@ -38,7 +38,7 @@ export const VERSIONS = Object.fromEntries(`
   launchdarkly-switches 2
   leaderboard 4
   lyft-nearby-drivers 2
-  lyft-upfront-price 2
+  lyft-upfront-price 3
   microsoft-rewards 2
   microsoft-sign-in-lock 2
   news-feed 3
