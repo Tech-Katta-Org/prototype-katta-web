@@ -1,0 +1,70 @@
+# The queue in one table of a SQL database. Two runners that ask at the same moment skip each other's row
+# instead of waiting for it.
+boxes:
+  Balancer: {type: load_balancer}
+  App: {type: server, tasks: 4, cpu: 1024, memory: 2048, processes: 1, threads: 24}
+  Db:
+    type: sql_database
+    # The standby of `postgres` needs 90 seconds to take over; the description allows 30.
+    engine: aurora
+    size: db.r6g.large
+    multi_az: true
+    tables:
+      jobs:
+        columns: {job_id: text, pool: text, job_key: text, number: number, held_until: number, take_id: text, done: number}
+        key: job_id
+        unique: [[pool, job_key]]
+        index: [[pool, done, number]]
+      takes:
+        columns: {take_id: text, job_id: text}
+        key: take_id
+arrows:
+  App: [Db]
+code:
+  App: |
+    @router.post("/pools/{pool_id}/jobs", status_code=201)
+    def put_in(pool_id, job_key):
+        made = Db.sql(
+            """
+            INSERT INTO jobs (job_id, pool, job_key, number, held_until, done)
+            VALUES (:id, :pool, :job_key, :at, 0, 0)
+            ON CONFLICT (pool, job_key) DO UPDATE SET pool = EXCLUDED.pool
+            RETURNING job_id
+            """,
+            id=make_code(16), pool=pool_id, job_key=job_key, at=now(),
+        )
+        return {"job_id": made[0].job_id}
+
+    @router.post("/pools/{pool_id}/take")
+    def take(pool_id, runner, hold_seconds):
+        if not is_whole(hold_seconds, 5, 600):
+            fail(400, "invalid_hold")
+        take_id = make_code(20)
+        taken = Db.sql(
+            """
+            WITH next AS (
+                SELECT job_id FROM jobs
+                WHERE pool = :pool AND done = 0 AND held_until <= :now
+                ORDER BY number LIMIT 1
+                FOR UPDATE SKIP LOCKED
+            ), noted AS (
+                INSERT INTO takes (take_id, job_id) SELECT :take_id, n.job_id FROM next n
+            )
+            UPDATE jobs j SET take_id = :take_id, held_until = :until
+            FROM next WHERE j.job_id = next.job_id
+            RETURNING j.job_id
+            """,
+            pool=pool_id, now=now(), take_id=take_id, until=now() + hold_seconds * 1000,
+        )
+        if not taken:
+            fail(404, "nothing_waiting")
+        return {"job_id": taken[0].job_id, "take_id": take_id}
+
+    @router.post("/takes/{take_id}/done")
+    def done(take_id):
+        if Db.sql("UPDATE jobs SET done = 1 WHERE take_id = :take_id", take_id=take_id) == 1:
+            return {"done": True}
+        found = Db.sql("SELECT count(*) AS n FROM takes WHERE take_id = :take_id", take_id=take_id, newest=True)
+        if found[0].n == 0:
+            fail(404, "not_found")
+        fail(409, "taken_over")

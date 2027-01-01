@@ -23,7 +23,9 @@ const sorted = (arrows = {}) => Object.fromEntries(Object.entries(arrows).map(([
 const same = (a, b) => assert.deepEqual({ ...a, arrows: sorted(a.arrows) }, { ...b, arrows: sorted(b.arrows) })
 
 test('every problem has our design and its version', () => {
-  assert.deepEqual(solutions.map(([slug]) => slug).sort(), Object.keys(VERSIONS).sort())
+  // a further design of a problem is <slug>--<name>.yaml
+  assert.deepEqual(solutions.map(([name]) => name).filter((name) => !name.includes('--')).sort(), Object.keys(VERSIONS).sort())
+  assert.deepEqual(solutions.map(([name]) => name.split('--')[0]).filter((slug) => !(slug in VERSIONS)), [])
   assert.deepEqual(PROBLEMS.map((p) => p.slug).filter((slug) => !(slug in VERSIONS)), [])
 })
 

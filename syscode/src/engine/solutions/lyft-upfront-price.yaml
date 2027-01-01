@@ -1,6 +1,9 @@
-# A quote holds its own price and time. Only one ride can put its id on it.
+# Functions and two tables. The idea: a quote is a record of its own that holds the price promised to the rider,
+# and only one ride can ever write its id on it.
 boxes:
+  # The fee of each area, as the pricing system last set it.
   Areas: {type: dynamodb}
+  # One record for each price a rider was shown.
   Quotes: {type: dynamodb}
   Api: {type: lambda}
 arrows:
@@ -11,18 +14,26 @@ code:
     def set_fee(area_id, cents):
         if not is_whole(cents, 0, 5000):
             fail(400, "invalid_fee")
+        # Only the area changes: quotes made before keep the price written on them.
         Areas.save(area_id, {"cents": cents})
         return {"cents": cents}
 
     @router.post("/quotes", status_code=201)
     def ask(area_id, ride_cents):
+        # newest: a fee that was just set must count for this price.
         area = Areas.read(area_id, newest=True)
         if area is None:
             fail(404, "area_not_found")
+        # A random id for every request: two riders who ask the same never share a quote.
         quote_id = make_code(16)
+        # Worked out once and stored, so the rider pays what was shown also when the fee changes.
         total = ride_cents + area.cents
         made_at = now()
-        Quotes.save(quote_id, {"total": total, "made_at": made_at, "ride_id": None}, only_if_new=True)
+        # only_if_new: never write over somebody's quote. With 16 random letters and digits it does not happen
+        # in practice; if it did, an error is better than handing out another rider's quote.
+        if not Quotes.save(quote_id, {"total": total, "made_at": made_at, "ride_id": None}, only_if_new=True):
+            fail(500, "try_again")
+        # now() is in milliseconds, expires_at in whole seconds.
         return {"quote_id": quote_id, "total_cents": total, "expires_at": made_at // 1000 + 300}
 
     @router.post("/quotes/{quote_id}/use")
@@ -31,10 +42,15 @@ code:
         if quote is None:
             fail(404, "not_found")
         if quote.ride_id is None:
+            # Only an unused quote can expire: the ride that paid is answered the same for ever after.
             if now() - quote.made_at > 300000:
                 fail(410, "expired")
+            # The write happens only while no ride is on the quote, so of two at once exactly one gets it.
             if not Quotes.change(quote_id, {"ride_id": ride_id}, only_if={"ride_id": None}):
+                # Another request was first: look whose ride it was.
                 quote = Quotes.read(quote_id, newest=True)
+        # Still our copy from before the write (no ride on it) means our write was the one that counted.
         if quote.ride_id is not None and quote.ride_id != ride_id:
             fail(409, "already_used")
+        # The same ride asking again lands here and gets the same answer.
         return {"total_cents": quote.total}

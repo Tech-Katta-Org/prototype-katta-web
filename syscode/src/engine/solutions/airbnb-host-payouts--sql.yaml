@@ -1,0 +1,67 @@
+# Entries and closed days in one SQL database; one statement makes the sum. An entry holds the row of
+# its day while it is written, so a close comes before it or after it and a payout, once shown, never changes.
+boxes:
+  Balancer: {type: load_balancer}
+  App: {type: server, tasks: 6, cpu: 1024, memory: 2048, processes: 1, threads: 24, connections: 8}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    multi_az: true
+    tables:
+      days:
+        columns: {day: text, closed: number}
+        key: day
+      entries:
+        columns: {host_day: text, entry_key: text, day: text, cents: number}
+        key: [host_day, entry_key]
+arrows:
+  App: [Db]
+code:
+  App: |
+    def as_day(text):
+        return day(text)
+
+
+    @router.post("/hosts/{host_id}/entries", status_code=201)
+    def add_entry(host_id, entry_key, day, cents):
+        if not as_day(day):
+            fail(400, "invalid_day")
+        Db.sql("INSERT INTO days (day, closed) VALUES (:day, 0) ON CONFLICT DO NOTHING", day=day)
+        added = Db.sql(
+            """
+            WITH open AS (SELECT day FROM days WHERE day = :day AND closed = 0 FOR SHARE)
+            INSERT INTO entries (host_day, entry_key, day, cents)
+            SELECT :host_day, :entry_key, day, :cents::numeric FROM open
+            ON CONFLICT DO NOTHING
+            """,
+            day=day, host_day=f"{host_id}/{day}", entry_key=entry_key, cents=cents,
+        )
+        if added == 0:
+            counted = Db.sql(
+                "SELECT cents FROM entries WHERE host_day = :host_day AND entry_key = :entry_key",
+                host_day=f"{host_id}/{day}", entry_key=entry_key, newest=True,
+            )
+            if not counted:
+                fail(409, "day_closed")
+        return {"entry_key": entry_key}
+
+    @router.post("/days/{day}/close", status_code=202)
+    def close(day):
+        if not as_day(day):
+            fail(400, "invalid_day")
+        Db.sql("INSERT INTO days (day, closed) VALUES (:day, 1) ON CONFLICT (day) DO UPDATE SET closed = 1", day=day)
+        return {"day": day}
+
+    @router.get("/hosts/{host_id}/payouts/{day}")
+    def show(host_id, day):
+        found = Db.sql(
+            """
+            SELECT sum(e.cents) AS cents, count(*) AS n FROM entries e JOIN days d ON d.day = e.day
+            WHERE e.host_day = :host_day AND d.closed = 1
+            """,
+            host_day=f"{host_id}/{day}", newest=True,
+        )
+        if found[0].n == 0:
+            fail(404, "not_found")
+        return {"status": "ready", "cents": found[0].cents}
