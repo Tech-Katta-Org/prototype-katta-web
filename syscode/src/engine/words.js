@@ -24,9 +24,9 @@ export const BOX_WORDS = {
     ['delete', 'delete(key)', 'removes a file'],
   ],
   cache: [
-    ['read', 'read(key)', 'what is kept, or None'],
-    ['save', 'save(key, {"name": value}, forget_after=60)', 'keeps it for some seconds'],
-    ['add', 'add(key, "count")', 'counts; gives the new number'],
+    ['read', 'read(key)', 'what is kept, or None. remember=60: each copy of your code keeps it for 60 seconds'],
+    ['save', 'save(key, {"name": value}, forget_after=60)', 'keeps it for some seconds. only_if_new=True: False if it is there already'],
+    ['add', 'add(key, "count", by=1)', 'counts; gives the new number'],
     ['delete', 'delete(key)', 'forgets it'],
   ],
   search: [

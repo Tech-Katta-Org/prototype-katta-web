@@ -1,9 +1,10 @@
 // Why this file: which files the code screen shows for a drawing, and what is in them. Pure, so it is tested in Node
 import { setNodeLabel } from '@renovate/canvas/doc.js'
 import { namesOf, toDrawing } from './drawing.js'
-import { fileOf, partOf } from './parts.js'
+import { BY_SERVICE, PARTS, fileOf, partOf } from './parts.js'
 import { readSettings, settingsText } from './settingsFile.js'
 import { calledBy, callersOf, holds, isIdle, starterOf, takersOf } from './starter.js'
+import { BOX_WORDS } from './words.js'
 
 // Why a label for every part: its name in the code and its name on the canvas are then the same word
 export function labelled(doc, catalog) {
@@ -88,10 +89,29 @@ export function withFound(missing, found) {
   return [...missing, ...found.filter((one) => !missing.some((own) => (own.id === one.id && own.line === one.line) || said(own.words) === said(one.words)))]
 }
 
+// Why: a deleted object storage part was offered back as "Add the table". Each kind with the words code may use on it
+const KINDS = Object.entries({ ...PARTS, ...BY_SERVICE }).map(([component, part]) => ({
+  component,
+  name: part.name,
+  words: new Set(part.type === 'sql_database' ? ['sql'] : (BOX_WORDS[part.type] ?? []).map(([word]) => word)),
+}))
+
+// The kind of a part that is not there, where the code tells it: by the words used on it, or among those that fit by
+// the name a new part of that kind gets. Null where it can't be known
+function kindOf(name, code) {
+  // forget_after is a setting of a cache only, and no word of its own
+  if (new RegExp(`(?<![\\w.])${name}\\.save\\(.*forget_after=`).test(code)) return 'cache'
+  const used = [...code.matchAll(new RegExp(`(?<![\\w."'])${name}\\.(\\w+)\\(`, 'g'))].map(([, word]) => word)
+  const fit = KINDS.filter((kind) => used.every((word) => kind.words.has(word)))
+  return (fit.length === 1 ? fit[0] : fit.find((kind) => kind.name === name.replace(/\d+$/, '')))?.component ?? null
+}
+
 // What the code asks for and the drawing does not have yet: [{ id, line, words, fix }].
-// `fix` is { arrow: [from, to] } or { part: name, from }, so that one press puts it right
+// `fix` is { arrow: [from, to] } or { part: name, from, kind? }, so that one press puts it right
 export function wanted(files, drawing, names) {
   const ids = new Map([...names].map(([id, name]) => [name, id]))
+  // every file, as another one may use the word that tells the kind
+  const all = files.filter((file) => file.kind === 'code').map((file) => file.text.replace(/#.*$/gm, '')).join('\n')
   return files
     .filter((file) => file.kind === 'code')
     .flatMap((file) => {
@@ -109,7 +129,7 @@ export function wanted(files, drawing, names) {
           seen.add(name)
           return id
             ? [{ id: file.id, line: at + 1, words: `There is no arrow from ${file.name} to ${name}.`, fix: { arrow: [file.id, id] } }]
-            : [{ id: file.id, line: at + 1, words: `Your design has no part called ${name}.`, fix: { part: name, from: file.id } }]
+            : [{ id: file.id, line: at + 1, words: `Your design has no part called ${name}.`, fix: { part: name, from: file.id, ...(kindOf(name, all) && { kind: kindOf(name, all) }) } }]
         })
       })
     })

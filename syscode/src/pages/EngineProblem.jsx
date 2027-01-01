@@ -246,10 +246,10 @@ function Workspace({ slug }) {
     setMode('hld')
     if (id) editor?.show([id])
   }
-  const fix = ({ arrow, part, from }) => {
+  const fix = ({ arrow, part, from, kind = 'key-value-store' }) => {
     if (arrow) editor.commit((now) => connect(now, ...arrow))
     else {
-      const id = addAt(editor, 'key-value-store', { around: doc.nodes.find((n) => n.id === from)?.pos.filter((_, i) => i !== 1) })
+      const id = addAt(editor, kind, { around: doc.nodes.find((n) => n.id === from)?.pos.filter((_, i) => i !== 1) })
       if (!id) return
       setName(editor, id, part)
       editor.commit((now) => connect(now, from, id))
