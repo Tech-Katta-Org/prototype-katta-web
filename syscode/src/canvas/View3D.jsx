@@ -5,9 +5,12 @@ import { attachGestures } from './gestures.js'
 import { coveredBy } from './covered.js'
 
 // Why imperative: three.js owns its canvas; React only tells it what changed
-export function View3D({ editor, state, words, fit, surface, onKeyboard = () => {}, onFail }) {
+export function View3D({ editor, state, words, fit, surface, onKeyboard = () => {}, onFail, load }) {
   const host = useRef(null)
   const scene = useRef(null)
+  // Why a ref too: the scene arrives later than the first render
+  const loaded = useRef(load)
+  loaded.current = load
 
   // Why lazy: three.js loads with the first 3D view; no WebGL or no file means the 2D view
   useEffect(() => {
@@ -62,6 +65,7 @@ export function View3D({ editor, state, words, fit, surface, onKeyboard = () => 
         }
         unsubscribe = editor.subscribe(follow)
         follow()
+        view.setLoad(loaded.current)
       })
       .catch(onFail)
     return () => {
@@ -73,6 +77,10 @@ export function View3D({ editor, state, words, fit, surface, onKeyboard = () => 
       scene.current = null
     }
   }, [editor])
+
+  useEffect(() => {
+    scene.current?.setLoad(load)
+  }, [load])
 
   // the Fit button counts presses
   useEffect(() => {

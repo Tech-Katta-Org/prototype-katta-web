@@ -48,16 +48,18 @@ export function makeLabels(host, crowdedPx = CROWDED_PX) {
     el.style.transform = `translate(${x}px, ${y}px)`
   }
 
-  function update({ parts, paths, zones, camera, width, height, pxPerUnit, selected, zone: chosen, hovered, states }) {
+  function update({ parts, paths, zones, camera, width, height, pxPerUnit, selected, zone: chosen, hovered, states, load }) {
     const seen = new Set()
     tags = []
     const crowded = pxPerUnit < crowdedPx
     for (const part of parts.values()) {
-      const marked = part.id === selected || part.id === hovered || states[part.id]
+      const full = load?.get(part.id)
+      // Why a part that ran short keeps its name when far out: its state is what the reader came to see
+      const marked = part.id === selected || part.id === hovered || states[part.id] || (full && full.state !== 'fine')
       if (crowded && !marked) continue
       const { title, sizes, serves } = part.look
-      const state = states[part.id] ? ` ${states[part.id]}` : ''
-      const el = label(`p${part.id}`, `tag3${state}${part.id === selected ? ' on' : ''}`, title, [sizes, serves].filter(Boolean).join(' · '))
+      const state = `${states[part.id] ? ` ${states[part.id]}` : ''}${full ? ` in-${full.state}` : ''}`
+      const el = label(`p${part.id}`, `tag3${state}${part.id === selected ? ' on' : ''}`, title, full?.word ?? [sizes, serves].filter(Boolean).join(' · '))
       at(el, camera, part.x, part.model.top + 0.25, part.z, width, height)
       tags.push({ el, part })
       seen.add(`p${part.id}`)

@@ -46,7 +46,7 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   let T = null
   let doc = null
   // `selected` is a part's id; a chosen zone or arrow is kept apart from it
-  const marks = { selected: null, zone: null, arrow: null, hovered: null, states: {} }
+  const marks = { selected: null, zone: null, arrow: null, hovered: null, states: {}, load: null }
   let frame = 0
   let last = 0
   let onScreen = false
@@ -210,6 +210,8 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     },
     setHovered: (hovered) => hovered !== marks.hovered && mark({ hovered }),
     setStates: (states) => mark({ states: states ?? {} }),
+    // how full each part was in a run: Map of id to { state, word }
+    setLoad: (load) => mark({ load: load ?? null }),
     ...pointing,
     pickAt: (x, y) => names?.partAt(x, y) ?? pointing.pickAt(x, y),
     preview,
