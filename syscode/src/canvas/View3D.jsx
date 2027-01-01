@@ -60,6 +60,7 @@ export function View3D({ editor, state, words, fit, surface, onKeyboard = () => 
           }
           if (next.connecting !== connecting) {
             connecting = next.connecting
+            view.setConnecting(Boolean(connecting))
             view.preview()
           }
         }

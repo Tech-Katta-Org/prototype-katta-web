@@ -19,7 +19,7 @@ import { readDesign } from './design.js'
 import { buildProblem } from './problems.js'
 import { LONGEST, readDesignText, saveText } from '../backend/designs.js'
 import { loadText } from './texts.js'
-import { useRun } from './useRun.js'
+import { progress, useRun } from './useRun.js'
 import './build.css'
 
 const Editor = lazy(() => import('../code/Editor.jsx'))
@@ -28,13 +28,6 @@ const LEFT = [
   { id: 'guide', text: 'How to write a design' },
 ]
 const NO_MARKS = []
-
-// what the reader is told while a run goes on
-const progress = (state) => {
-  if (state.state === 'waiting') return `${state.ahead === 1 ? 'One design is' : `${state.ahead} designs are`} before yours. A run takes about a minute.`
-  if (state.state === 'running') return `Running your design for ${state.seconds} s. It takes about a minute, sometimes two or three.`
-  return 'Sending your design.'
-}
 
 export function BuildProblem({ slug }) {
   const load = useLoad(() => Promise.all([loadText(`${slug}.md`), loadText(`${slug}.yaml`), loadText('guide.md')]), slug)

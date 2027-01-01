@@ -75,12 +75,26 @@ function Cause({ cause, open, inside }) {
 }
 
 // Why beside the tests and in no score: a design may pass with one machine, and the reader should still know what that means
-function Pillar({ title, about, untested, tests: [passed, all], findings, quick, inside }) {
+function Pillar({ title, about, untested, tests: [passed, all], findings, speeds = [], quick, inside }) {
   return (
     <section className="pillar">
       <h4>
         {title} <span className="quiet">{all ? `${passed} of ${all} tests passed: ${about}` : untested ? 'not tested in this run; Submit tests it' : quick ? 'this is what your drawing shows' : about}</span>
       </h4>
+      {speeds.length > 0 && (
+        <ul className="speeds" aria-label="Speed of each address in the busiest second">
+          {speeds.map((one) => (
+            <li key={one.address}>
+              <code>{one.address}</code>
+              {/* Why a word too: colour alone must not carry it */}
+              <span className={one.slow ? 'slow' : undefined}>
+                {one.words}
+                {one.slow && <b> (too slow)</b>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <ul className="checks">
         {findings.map((one) => (
           <li key={one.words} className={one.good ? 'pass' : 'advice'}>
@@ -134,7 +148,7 @@ export function EngineVerdict({ judging }) {
           <h3>How good it is</h3>
           {pillars.some((one) => one.findings.some((f) => !f.good)) && <p className="quiet">A line with a warning is advice. It does not change your marks.</p>}
           {pillars.map((one) => (
-            <Pillar key={one.key} title={one.title} about={one.about} untested={one.untested} tests={one.tests} findings={one.findings} quick={quick} inside={inside} />
+            <Pillar key={one.key} title={one.title} about={one.about} untested={one.untested} tests={one.tests} findings={one.findings} speeds={one.speeds} quick={quick} inside={inside} />
           ))}
         </section>
       )}

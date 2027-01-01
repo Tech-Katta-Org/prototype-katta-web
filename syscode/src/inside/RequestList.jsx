@@ -1,6 +1,6 @@
 // Why this file: the Requests tab: every request that visited the part, and the way of the chosen one through all parts
 import { useEffect, useRef, useState } from 'react'
-import { PAGE, rowsOf, shownRows, SORTS, wayOf } from './requests.js'
+import { isJudged, onlyJudged, PAGE, rowsOf, shownRows, SORTS, wayOf } from './requests.js'
 
 const count = (n) => n.toLocaleString('en-US')
 const ms = (value) => (value === null ? 'no answer' : `${count(Math.round(value))} ms`)
@@ -23,6 +23,8 @@ function Way({ test, id, onPart }) {
       </h4>
       <p className="quiet">
         Sent at {moment(request.sent)}. {request.took === null ? 'No answer came.' : `It took ${ms(request.took)}, status ${statusWords(request.status)}.`}
+        {/* Why said here too: the way is reached from other parts, and must say whether this request counted */}
+        {test.judged !== null && (isJudged(test, request.sent) ? ' It was judged.' : ' It was warm-up, so it is not judged.')}
       </p>
       {/* Why words too: colour alone must not carry it */}
       <p className="in-key">
@@ -59,7 +61,7 @@ function Way({ test, id, onPart }) {
 
 export function RequestList({ test, part, chosen, onChoose, onPart }) {
   const rows = rowsOf(test, part.name)
-  const [filter, setFilter] = useState({ sort: 'here', address: '', failed: false })
+  const [filter, setFilter] = useState(() => ({ sort: 'here', address: '', failed: false, trouble: false, judged: onlyJudged(rows, chosen) }))
   const shown = shownRows(rows, filter)
   // Why opened on the chosen one's page: the reader came from its way in another part
   const [page, setPage] = useState(() => Math.max(0, Math.floor(shown.findIndex((row) => row.id === chosen) / PAGE)))
@@ -104,8 +106,19 @@ export function RequestList({ test, part, chosen, onChoose, onPart }) {
         </label>
         <label className="in-check">
           <input type="checkbox" checked={filter.failed} onChange={(e) => set({ failed: e.target.checked })} />
-          Failed only
+          Failed
         </label>
+        <label className="in-check">
+          <input type="checkbox" checked={filter.trouble} onChange={(e) => set({ trouble: e.target.checked })} />
+          Had trouble
+        </label>
+        {rows.some((row) => row.judged) && (
+          <label className="in-check">
+            <input type="checkbox" checked={filter.judged} onChange={(e) => set({ judged: e.target.checked })} />
+            Judged second only
+          </label>
+        )}
+        {/* Why both numbers: a filter that is on from the start must not hide how many requests there were */}
         <span role="status">
           {count(shown.length)} of {count(rows.length)}
         </span>
@@ -135,10 +148,16 @@ export function RequestList({ test, part, chosen, onChoose, onPart }) {
                     </button>
                   </td>
                   <td>{row.address}</td>
-                  <td>{moment(row.sent)}</td>
+                  <td>
+                    {moment(row.sent)}
+                    {/* Why in every row: a slow warm-up request was taken for one the judge had let pass */}
+                    {test.judged !== null && <span className="in-when">{row.judged ? 'judged' : 'warm-up'}</span>}
+                  </td>
                   <td>
                     {statusWords(row.status)}
                     {row.failed && <b> failed</b>}
+                    {/* Why its own words: an answer that came in the end is no failure, and the reader still should see the trouble */}
+                    {row.trouble && !row.failed && <span className="in-trouble-word">, trouble on the way</span>}
                   </td>
                   <td>{ms(row.here)}</td>
                   <td>{ms(row.took)}</td>

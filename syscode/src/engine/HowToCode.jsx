@@ -61,6 +61,7 @@ Posts.save(author, at, {"text": text})
 newest = Posts.read_many(author, limit=20, newest_first=True, newest=True)
 return {"posts": [{"at": p.sort, "text": p.text} for p in newest]}
 `}</Code>
+      <p>Here, outside a SQL database, a record’s field can’t be called id or sort: those are its key. Write {'{"visit": id}'}, not {'{"id": id}'}.</p>
       <p>One call gives 1000 records at most, and 100 when you give no limit. For more, call again with <code>after=</code> the sort value of the last one, or <code>before=</code> it when the newest come first.</p>
       <p>newest_first=True turns the order around. newest=True is something else: never an old copy, so what was saved a moment ago is there.</p>
       <h3>5. Something that ends after a time</h3>
@@ -126,6 +127,9 @@ if not together(
 ):
     fail(409, "not_enough")
 `}</Code>
+      {/* Why said: readers wrote "id" into a key-value record, joined SQL from pieces and guessed the order of names, and only a run told them */}
+      <p>Your statement is one plain text: not joined with + and no f-string. Each value goes beside it by its name.</p>
+      <p>Texts are sorted character by character, as with COLLATE "C": capital letters come before small ones, so "Zed" is before "adam".</p>
       <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one is tried again by itself, up to 8 times; if it still loses, the line ends with an error, which <code>try</code> and <code>except</code> can catch. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
       <h3>8. Faster reads</h3>
       <p>What rarely changes can be kept: in the memory of each copy of your code, or in a cache that all copies share.</p>

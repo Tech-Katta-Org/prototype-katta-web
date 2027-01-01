@@ -62,7 +62,7 @@ export function quickCheck(endpoints) {
 
 // Why sentences: the reader needs the limits a design is judged on, in words
 // Why the same line for every problem: a solver could not tell whether input outside a stated limit has to be answered, when no error is listed for it
-export const INSIDE_LIMITS = 'Requests stay inside these limits unless the API lists an error for it.'
+export const INSIDE_LIMITS = 'Requests stay inside these limits unless the API lists an error or a rule for it.'
 
 // Why a number of its own: the LLD judge's simulator refuses more worker processes than this (the API's runtime/katta/parts/worker.py), while the HLD
 // judge takes up to the problem's copies, so a design above it passes HLD and can never pass LLD

@@ -15,6 +15,7 @@
 .in-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px }
 .in-value { color: var(--tone, var(--ink)); font-weight: 600; font-variant-numeric: tabular-nums }
 .in-refused { color: var(--fail); font-weight: 600 }
+.in-what { font-size: 12px; color: var(--muted) }
 /* why: pushed to the bottom so that the curves of one row stand level */
 .in-curve { margin-top: auto; cursor: crosshair; touch-action: pan-y }
 .in-curve svg { display: block; width: 100%; height: 90px; overflow: visible }
@@ -53,10 +54,15 @@
 /* why: a number cut in two reads as two numbers; only the address may break */
 .in-panel th, .in-panel td:not(:nth-child(2)) { overflow-wrap: normal }
 .in-panel td:not(:nth-child(2)) { white-space: nowrap }
+/* why the status may wrap: its words about trouble are long for a narrow panel */
+.in-panel td:nth-child(4) { white-space: normal }
 .in-panel tbody tr { cursor: pointer }
 .in-panel tbody tr:hover { background: var(--hover) }
 .in-panel tbody tr.on { background: var(--chip) }
 .in-panel tr.in-bad td b { color: var(--fail) }
+/* why under the time: a column of its own would not fit on a phone */
+.in-when { display: block; font-size: 11px; color: var(--muted) }
+.in-trouble-word { color: var(--med) }
 .in-pages { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 0 0; font-size: 13px }
 .in-way { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bar) }
 .results .in-way h4 { margin: 0; font-size: 14px; color: var(--ink) }

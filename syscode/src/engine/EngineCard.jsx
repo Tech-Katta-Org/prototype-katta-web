@@ -5,7 +5,7 @@ import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { nameFrom } from './drawing.js'
-import { counts, cutWords, fileOf, followedWords, isPassed, optionsOf, partOf, processorWords, renameWords, runsCode, STARTS } from './parts.js'
+import { counts, cutWords, draftOf, fileOf, followedWords, isPassed, optionsOf, partOf, processorWords, renameWords, runsCode, STARTS } from './parts.js'
 
 // Why written on leaving or Enter: every file follows the name, and a half-typed one would run through all of them
 function NameField({ name, onChange }) {
@@ -28,12 +28,15 @@ function NameField({ name, onChange }) {
   )
 }
 
-function WholeField({ setting, value, onChange }) {
+// `onDraft` hears the number while it is typed, and null when the field is left
+function WholeField({ setting, value, onChange, onDraft }) {
   const { label, min, max } = setting
   const [typed, setTyped] = useState(null)
   // Why said: 150 became 40 without a word, and people sized the rest of their design for 150
   const [cut, setCut] = useState('')
+  const over = typed !== null && Number(typed) > max ? cutWords(Number(typed), setting) : ''
   const settle = () => {
+    onDraft(null)
     if (typed === null) return
     setTyped(null)
     const next = parseInt(typed, 10)
@@ -44,9 +47,14 @@ function WholeField({ setting, value, onChange }) {
     <>
       <label className="row">
         <span>{label}</span>
-        <input type="text" className="whole" inputMode="numeric" placeholder="None" title={`${min} to ${max.toLocaleString('en-US')}`} value={typed ?? value ?? setting.value ?? ''} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
+        <input type="text" className="whole" inputMode="numeric" placeholder="None" title={`${min} to ${max.toLocaleString('en-US')}`} value={typed ?? value ?? setting.value ?? ''} onChange={(e) => {
+          const next = e.target.value.replace(/\D/g, '')
+          setTyped(next)
+          onDraft(draftOf(next, setting))
+        }} onFocus={(e) => e.target.select()} onBlur={settle} onKeyDown={(e) => e.key === 'Enter' && settle()} />
       </label>
-      <p className="muted small" role="status" hidden={!cut}>{cut}</p>
+      {/* Why while typing only above the most: a 1 on the way to 10 is not yet too few */}
+      <p className="muted small" role="status" hidden={!(over || cut)}>{over || cut}</p>
     </>
   )
 }
@@ -106,7 +114,10 @@ export function EngineCard({ editor, doc, node, engine }) {
   const part = catalog.byId.get(node.component)
   const block = catalog.blockOf(node.component)
   const own = partOf(catalog, node.component)
-  const given = engine.settings[node.id] ?? {}
+  const saved = engine.settings[node.id] ?? {}
+  // Why over the saved settings: the notes follow the number as it is typed, while the drawing changes only when the field is left
+  const [draft, setDraft] = useState(null)
+  const given = draft?.id === node.id ? { ...saved, [draft.key]: draft.value } : saved
   const file = own && fileOf(own)
   const problems = engine.problems.filter((one) => one.id === node.id)
   const others = doc.nodes.filter((other) => other.id !== node.id && engine.names.has(other.id))
@@ -147,8 +158,8 @@ export function EngineCard({ editor, doc, node, engine }) {
         const options = setting.kind === 'part' ? others.filter((other) => catalog.blockOf(other.component) === setting.block).map((other) => [other.id, engine.names.get(other.id)]) : null
         return (
           <div key={setting.key}>
-            <Field setting={setting} value={given[setting.key]} given={given} options={options} onChange={(value) => {
-              setFollowed({ id: node.id, key: setting.key, words: followedWords(own, given, setting.key, value) })
+            <Field setting={setting} onDraft={(value) => setDraft(value === null ? null : { id: node.id, key: setting.key, value })} value={saved[setting.key]} given={given} options={options} onChange={(value) => {
+              setFollowed({ id: node.id, key: setting.key, words: followedWords(own, saved, setting.key, value) })
               engine.set(node.id, setting.key, value)
             }} />
             {followed.id === node.id && followed.key === setting.key && followed.words && <p className="muted small" role="status">{followed.words}</p>}

@@ -1,6 +1,7 @@
 // Why HTML over the canvas: names stay sharp in the page's own font and tokens, at any zoom
 import * as THREE from 'three'
 import { placePills } from './pills.js'
+import { LABEL_LIFT } from './pointing.js'
 import './scene.css'
 
 // below this many pixels per scene unit names would only cover each other, so only the marked parts keep theirs
@@ -48,7 +49,7 @@ export function makeLabels(host, crowdedPx = CROWDED_PX) {
     el.style.transform = `translate(${x}px, ${y}px)`
   }
 
-  function update({ parts, paths, zones, camera, width, height, pxPerUnit, selected, zone: chosen, hovered, states, load }) {
+  function update({ parts, paths, zones, camera, width, height, pxPerUnit, selected, zone: chosen, hovered, states, load, connecting }) {
     const seen = new Set()
     tags = []
     const crowded = pxPerUnit < crowdedPx
@@ -60,10 +61,11 @@ export function makeLabels(host, crowdedPx = CROWDED_PX) {
       const { title, sizes, serves } = part.look
       const state = `${states[part.id] ? ` ${states[part.id]}` : ''}${full ? ` in-${full.state}` : ''}`
       const el = label(`p${part.id}`, `tag3${state}${part.id === selected ? ' on' : ''}`, title, full?.word ?? [sizes, serves].filter(Boolean).join(' · '))
-      at(el, camera, part.x, part.model.top + 0.25, part.z, width, height)
+      at(el, camera, part.x, part.model.top + LABEL_LIFT, part.z, width, height)
       tags.push({ el, part })
       seen.add(`p${part.id}`)
-      if (part.id === selected) {
+      // Why none while Connect waits, as in 2D: a press on the dot is not a drag from it then, and it lies over the next part
+      if (part.id === selected && !connecting) {
         // Why an element in the label layer: it follows the camera, and it alone takes the pointer
         const handle = label('handle', 'handle3', '', '')
         handle.dataset.handle = part.id
@@ -137,11 +139,18 @@ export function makeLabels(host, crowdedPx = CROWDED_PX) {
 
   // the id of the part whose name is under the pointer, or null: a name is a part of its part, not of the floor behind it
   function partAt(x, y) {
+    let top = null
+    // Why the page's order and not that of `tags`: a name dropped when far out is added again at the end, and so is painted over the others
     for (const { el, part } of tags) {
-      const r = !el.hidden && el.firstChild.getBoundingClientRect()
-      if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return part.id
+      // Why both lines: the second ("full", the sizes) is as much the name as the first, and a click on it fell through
+      const over = !el.hidden && [...el.children].some((line) => {
+        const r = line.getBoundingClientRect()
+        return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+      })
+      // 4: DOCUMENT_POSITION_FOLLOWING, which Node has no name for in the tests
+      if (over && (!top || top.el.compareDocumentPosition(el) & 4)) top = { el, id: part.id }
     }
-    return null
+    return top?.id ?? null
   }
 
   const dispose = () => {

@@ -54,7 +54,7 @@ test('the panel says what happened, what to try first, the curves, the facts and
   for (const words of ['App was full', 'Try first: ', 'busy threads', '32 of 32 · full', 'Where the time went', 'waiting in line', 'role="slider"', 'Db was away', 'Nearly full']) assert.ok(load.includes(words), words)
   assert.match(panel(failed, 'App', 'log'), /Error: .*gave up[\s\S]*3 more lines were left out/)
   const requests = panel(failed, 'App', 'requests', 0)
-  for (const words of ['<table>', 'In this part', '4 of 4', 'POST /people/{person_id}/code', 'The way of request 1321:', 'waits in line', '>Db</button>']) assert.ok(requests.includes(words), words)
+  for (const words of ['<table>', 'In this part', '3 of 4', 'Judged second only', 'class="in-when">judged<', 'POST /people/{person_id}/code', 'The way of request 1321:', 'waits in line', '>Db</button>']) assert.ok(requests.includes(words), words)
 })
 
 // Why: requests of a part are those with a visit there, and overlapping calls must not count twice
