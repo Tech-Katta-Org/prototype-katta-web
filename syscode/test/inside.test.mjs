@@ -12,6 +12,8 @@ const { readInside, loadOf, namedIn, testTitle, cut } = await import('../src/ins
 const { rowsOf, shownRows, wayOf, PAGE } = await import('../src/inside/requests.js')
 const { byFullness, lineOf, pathOf, spoken, stateOf, valueAt } = await import('../src/inside/curve.js')
 const { default: InsidePanel } = await import('../src/inside/InsidePanel.jsx')
+const { chosenTest, focusGoesBack, heldFor, testFor } = await import('../src/inside/look.js')
+const { writeText, readText, CACHE } = await import('../src/backend/store.js')
 const { readLast, saveLast } = await import('../src/backend/designs.js')
 const { InsideBar, LookInside } = await import('../src/inside/InsideBar.jsx')
 const { ResultsPanel } = await import('../src/problem/ResultsPanel.jsx')
@@ -21,6 +23,7 @@ const failed = fixture('failed')
 const passed = fixture('passed')
 // the judge's own results, cut to their first 40 requests
 const real = [fixture('real-failed'), fixture('real-passed')]
+const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
 const old = JSON.parse(readFileSync(new URL('./fixtures/engine-results.json', import.meta.url))).oneCause
 
 const insideOf = (tests, look, over) => ({ tests, test: tests[0], at: 0, stale: false, parts: tests[0].parts.map((p) => p.name), look, open() {}, choose() {}, setLook() {}, close() {}, ...over })
@@ -165,4 +168,86 @@ test('only the latest run keeps its insides in the browser', () => {
   assert.equal(readLast('b').result.inside.length, failed.inside.length)
   saveLast('b', { text: 'two', result: { ending: 'judged', tests: [] } })
   assert.equal(readLast('b').result.inside, undefined)
+})
+
+// Why: an Undo brought the panel back by itself, and it took the focus from the drawing
+test('a stale run forgets the open panel, and a new run starts closed', () => {
+  const result = {}
+  const held = { result, at: 1, look: { part: 'App', request: 3 } }
+  assert.equal(heldFor(held, result, false), held)
+  const forgot = heldFor(held, result, true)
+  assert.equal(forgot.look, null)
+  assert.equal(heldFor(forgot, result, false).look, null)
+  assert.deepEqual(heldFor(held, {}, false).look, null)
+})
+
+// Why: the same place in another test's list is another request
+test('choosing another test lets go of the chosen request', () => {
+  assert.deepEqual(chosenTest({ at: 0, look: { part: 'App', tab: 'requests', request: 3 } }, 1), { at: 1, look: { part: 'App', tab: 'requests', request: null } })
+  assert.equal(chosenTest({ at: 0, look: null }, 1).look, null)
+})
+
+// Why: a link under a failed test must not open another test's numbers
+test('a link under a failed test opens that test', () => {
+  const tests = readInside(failed)
+  assert.equal(testFor(tests, 0, 'Db', ['The database fails over']), 1)
+  assert.equal(testFor(tests, 1, 'Db', ['Burst at the stated rate']), 0)
+  assert.equal(testFor(tests, 1, 'Db'), 1)
+  assert.equal(testFor(tests, 1, 'Db', ['A test with no insides']), 1)
+  assert.match(read('problem/EngineVerdict.jsx'), /<PartLinks inside=\{inside\} tests=\{cause\.tests\}/)
+})
+
+// Why: typing in the code closed the panel, the focus jumped to the result and the rest of the words were lost
+test('the focus moves to the result only when it went with the panel', () => {
+  const page = {}
+  assert.ok(focusGoesBack(true, false, page, page))
+  assert.ok(!focusGoesBack(true, false, { editor: true }, page))
+  assert.ok(!focusGoesBack(false, false, page, page))
+  assert.ok(!focusGoesBack(true, true, page, page))
+})
+
+// Why: after a run that failed, or during one, "Look inside" did nothing: the panel was hidden for as long as that lasted
+test('a run or its failure closes the panel once and does not keep it shut', () => {
+  const pane = read('engine/EngineResults.jsx')
+  assert.match(pane, /const looking = Boolean\(inside\?\.look\)\n/)
+  assert.match(pane, /if \(running \|\| failure\) inside\?\.close\(\)\n {2}\}, \[running, failure\]\)/)
+})
+
+// Why: the insides filled the storage, and then drawings and code could not be saved
+test('the insides are given up before any other write is refused', () => {
+  const storage = fakeStorage()
+  const set = storage.setItem
+  // room for 1000 letters in all
+  storage.setItem = (key, value) => {
+    const others = [...storage.data].filter(([other]) => other !== key).reduce((sum, [, text]) => sum + text.length, 0)
+    if (others + value.length > 1000) throw new Error('full')
+    set(key, value)
+  }
+  useStorage(() => storage)
+  assert.ok(writeText(CACHE, 'x'.repeat(900)))
+  assert.ok(writeText('design.a', 'y'.repeat(500)))
+  assert.equal(readText(CACHE, () => true, null), null)
+  // the old insides go before a new result is written
+  writeText(CACHE, 'x'.repeat(400))
+  assert.ok(saveLast('a', { text: 't', result: { ending: 'judged', tests: [] } }))
+  assert.equal(readText(CACHE, () => true, null), null)
+  assert.ok(!writeText('design.b', 'z'.repeat(2000)))
+})
+
+// Why: "the longest step" pointed at a wrong one when a step of 0 ms, or a call beside another, fell inside its time
+test('only a whole span of a part is passed over as the longest step', () => {
+  const [one] = readInside(failed)
+  const way = (visits) => wayOf({ ...one, visits: visits.map(([part, after, ms]) => ({ request: 0, part, after, ms, what: '' })) }, 0).steps.map((s) => s.longest)
+  assert.deepEqual(way([['App', 0, 90], ['App', 10, 0], ['Db', 95, 5]]), [true, false, false])
+  assert.deepEqual(way([['App', 0, 100], ['App', 5, 60], ['App', 10, 20]]), [false, true, false])
+  assert.deepEqual(way([['Balancer', 0, 100], ['App', 2, 96], ['App', 2, 70], ['Db', 80, 10]]), [false, false, true, false])
+  assert.deepEqual(way([['App', 0, 5], ['Db', 10, 80], ['Balancer', 20, 10]]), [false, true, false])
+})
+
+// Why: with requests cut for size, "no request visited this part" is a false claim
+test('an empty list says when requests were left out', () => {
+  const cut = structuredClone(failed)
+  cut.inside[0].visits = []
+  cut.inside[0].left_out = 12
+  assert.ok(panel(cut, 'App', 'requests').includes('None of the kept requests visited this part. 12 requests of this test were left out'))
 })

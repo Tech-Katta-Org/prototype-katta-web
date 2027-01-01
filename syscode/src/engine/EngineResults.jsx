@@ -2,6 +2,7 @@
 import { useContext, useEffect, useRef } from 'react'
 import { InsideContext } from '../inside/context.js'
 import { InsideHost } from '../inside/InsideHost.jsx'
+import { focusGoesBack } from '../inside/look.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
 import { EngineVerdict } from '../problem/EngineVerdict.jsx'
 import { headOf } from '../problem/engineResult.js'
@@ -44,13 +45,17 @@ export const spokenState = (problems, verdict, stale) =>
 export function EngineResults({ problem, run, stale, problems, names, why, onProblem, onFix, slug, hidden, full, onFull }) {
   const { state, last, failure } = run
   const inside = useContext(InsideContext)
-  // Why not during a run: its progress must be seen
-  const looking = Boolean(inside?.look) && !state && !failure
+  const looking = Boolean(inside?.look)
+  // Why closed once, and not hidden for as long: a run's progress and its failure must be seen, but a later press of "Look inside" must still work
+  const running = Boolean(state)
+  useEffect(() => {
+    if (running || failure) inside?.close()
+  }, [running, failure])
   const result = useRef(null)
   // Why: "Back to the result" goes with the panel, and the keyboard must not fall to the top of the page
   const was = useRef(looking)
   useEffect(() => {
-    if (was.current && !looking) result.current?.focus({ preventScroll: true })
+    if (focusGoesBack(was.current, looking, document.activeElement, document.body)) result.current?.focus({ preventScroll: true })
     was.current = looking
   }, [looking])
   return (

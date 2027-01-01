@@ -3,6 +3,9 @@
 // every key starts with this, so nothing of ours can collide with renovate's
 export const PREFIX = 'syscode.v1.'
 
+// the insides of the latest run (designs.js): up to 1.5 MB that can be had again by running again
+export const CACHE = 'build.inside'
+
 // Why: plain strings (the look) are read before first paint by index.html, so they are stored without JSON
 export function readText(key, valid, fallback) {
   try {
@@ -20,7 +23,16 @@ export function writeText(key, text) {
     localStorage.setItem(PREFIX + key, text)
     return true
   } catch {
-    return false
+    // Why here, where every write goes: the one large cache must be given up before any work of the reader is refused
+    if (key === CACHE) return false
+    try {
+      if (localStorage.getItem(PREFIX + CACHE) === null) return false
+      localStorage.removeItem(PREFIX + CACHE)
+      localStorage.setItem(PREFIX + key, text)
+      return true
+    } catch {
+      return false
+    }
   }
 }
 

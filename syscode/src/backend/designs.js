@@ -1,5 +1,5 @@
 // Why this file: the Build pages' designs and results live in this browser only, and storage is untrusted
-import { read, readText, remove, write, writeText } from './store.js'
+import { CACHE, read, readText, remove, write, writeText } from './store.js'
 
 // the judge takes 100 KB with everything around it; no honest design comes near this
 export const LONGEST = 60_000
@@ -9,22 +9,21 @@ export const saveText = (slug, text) => writeText(`build.design.${slug}`, text)
 const isLast = (v) => v !== null && typeof v === 'object' && typeof v.text === 'string' && typeof v.result?.ending === 'string' && Array.isArray(v.result.tests)
 // Why one place for `inside` and not with each problem's result: it holds every request of a run, up to 1.5 MB, and a few of them
 // would fill this browser's storage, so that drawings could no longer be saved. Only the latest run keeps it
-const INSIDE = 'build.inside'
 const isInside = (v) => v !== null && typeof v === 'object' && typeof v.slug === 'string' && typeof v.text === 'string' && Array.isArray(v.inside)
 
 // { text, result }: the last design that got a result
 export function readLast(slug) {
   const last = read(`build.last.${slug}`, (v) => v === null || isLast(v), null)
-  const kept = last && read(INSIDE, isInside, null)
+  const kept = last && read(CACHE, isInside, null)
   return kept?.slug === slug && kept.text === last.text ? { ...last, result: { ...last.result, inside: kept.inside } } : last
 }
 // Why the answer is about the result only: without `inside` after a reload nothing is lost that the reader was promised
 export function saveLast(slug, last) {
   const { inside, ...result } = last.result
+  // Why first: the old insides make room, and must not be shown with this result
+  remove(CACHE)
   const saved = write(`build.last.${slug}`, { ...last, result })
-  // an older run's insides must not be shown with this result
-  if (read(INSIDE, isInside, null)?.slug === slug) remove(INSIDE)
-  if (inside) write(INSIDE, { slug, text: last.text, inside })
+  if (inside) write(CACHE, { slug, text: last.text, inside })
   return saved
 }
 

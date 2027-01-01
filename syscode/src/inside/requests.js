@@ -4,8 +4,20 @@ import { namedIn } from './read.js'
 
 // Why 100: a page of rows draws at once even with thousands of requests
 export const PAGE = 100
-// Why: a step that holds others is a whole span (all the work of a part), and naming it the longest would say nothing
-const holdsOther = (a, b) => a !== b && a.after <= b.after && a.after + a.ms >= b.after + b.ms && a.ms > b.ms
+const end = (step) => step.after + step.ms
+const inside = (a, b) => a !== b && b.ms > 0 && b.ms < a.ms && b.after >= a.after && end(b) <= end(a)
+const outermost = (step, among) => among.every((other) => step.after <= other.after && end(step) >= end(other))
+
+// A whole span (all the time of a part) says nothing as "the longest step". Read from the times, not the judge's words: it starts
+// first and ends last of its part, with steps of that part inside. Why the second case: a part in front, such as a balancer,
+// has only its span, which holds the whole way through the others. A step that merely runs beside a shorter one is neither
+function isWhole(step, all) {
+  const real = all.filter((other) => other.ms > 0)
+  const own = real.filter((other) => other.part === step.part)
+  if (!step.ms || !outermost(step, own)) return false
+  if (own.some((other) => inside(step, other))) return true
+  return own.length === 1 && outermost(step, real) && real.some((other) => inside(step, other))
+}
 
 // Why a limit: a request that loops could visit thousands of times, and each visit is a bar
 export const STEPS = 200
@@ -82,7 +94,7 @@ export function wayOf(test, id) {
   const total = Math.max(1, request.took ?? 0, ...all.slice(0, STEPS).map((step) => step.after + step.ms))
   const shown = all.slice(0, STEPS)
   const names = test.parts.map((part) => part.name)
-  const leaves = shown.filter((step) => !shown.some((other) => holdsOther(step, other)))
+  const leaves = shown.filter((step) => !isWhole(step, shown))
   const longest = leaves.reduce((best, step) => (step.ms > (best?.ms ?? 0) ? step : best), null)
   const steps = shown.map((step) => ({ ...step, longest: step === longest, call: namedIn(step.what, names).some((name) => name !== step.part) }))
   return { request, total, steps, more: Math.max(0, all.length - STEPS) }

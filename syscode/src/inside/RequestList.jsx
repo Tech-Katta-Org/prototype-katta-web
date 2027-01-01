@@ -69,7 +69,14 @@ export function RequestList({ test, part, chosen, onChoose, onPart }) {
     setFilter({ ...filter, ...patch })
     setPage(0)
   }
-  if (!rows.length) return <p className="quiet">No request visited this part in this test.</p>
+  if (!rows.length) {
+    // Why two texts: with requests left out, "no request" would be a false claim
+    return (
+      <p className="quiet">
+        {test.leftOut > 0 ? `None of the kept requests visited this part. ${count(test.leftOut)} requests of this test were left out to keep the result small.` : 'No request visited this part in this test.'}
+      </p>
+    )
+  }
   const addresses = [...new Set(rows.map((row) => row.address))].sort()
   return (
     <>

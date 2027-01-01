@@ -45,7 +45,7 @@ function Cause({ cause, open, inside }) {
           <b>{cause.why}</b>
         </summary>
         {cause.detail && <p>{cause.detail}</p>}
-        <PartLinks inside={inside} words={[cause.why, cause.detail, ...cause.story.map((step) => step.all ?? step.words)].join(' ')} />
+        <PartLinks inside={inside} tests={cause.tests} words={[cause.why, cause.detail, ...cause.story.map((step) => step.all ?? step.words)].join(' ')} />
         <p className="quiet">
           Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
         </p>

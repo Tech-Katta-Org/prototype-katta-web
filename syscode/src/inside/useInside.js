@@ -1,5 +1,6 @@
 // Why this file: which test and which part the reader looks at, for the run that is on the screen
 import { useMemo, useState } from 'react'
+import { chosenTest, heldFor, testFor } from './look.js'
 import { loadOf, readInside } from './read.js'
 
 const NONE = new Map()
@@ -8,9 +9,11 @@ const NONE = new Map()
 export function useInside({ result, stale, names, onOpen }) {
   // Why once per result: reading thousands of requests again at every key press would make typing slow
   const tests = useMemo(() => readInside(result), [result])
-  // Why kept with its result: a new run starts at its busiest second with the panel closed
+  // kept with its result, so that a new run starts anew
   const [held, setHeld] = useState({})
-  const mine = held.result === result ? held : { result, at: 0, look: null }
+  const mine = heldFor(held, result, stale)
+  // Why set while drawing, as React allows for state that follows a prop: the forgetting must stay after an Undo
+  if (mine !== held && held.result === result) setHeld(mine)
   const test = tests ? (tests[mine.at] ?? tests[0]) : null
   const load = useMemo(() => (test && !stale ? loadOf(test, names) : NONE), [test, stale, names])
   return useMemo(() => {
@@ -25,17 +28,15 @@ export function useInside({ result, stale, names, onOpen }) {
       stale,
       load,
       parts,
-      // Why closed while stale: the insides are of another drawing
-      look: stale ? null : mine.look,
-      choose: (at) => set({ at }),
+      look: mine.look,
+      choose: (at) => setHeld(chosenTest(mine, at)),
       setLook: (patch) => set({ look: { ...mine.look, ...patch } }),
       close: () => set({ look: null }),
-      // Why the worst part when none is named: it is the one to look at
-      open(name) {
+      // Why the worst part when none is named: it is the one to look at. `under` names the tests a link stands under
+      open(name, under) {
         const worst = ['full', 'near'].map((state) => test.parts.find((part) => part.state === state)).find(Boolean) ?? test.parts[0]
         const here = parts.includes(name) ? name : worst.name
-        // a part only another test knows: go to that test
-        const at = test.parts.some((part) => part.name === here) ? mine.at : tests.findIndex((one) => one.parts.some((part) => part.name === here))
+        const at = testFor(tests, tests.indexOf(test), here, under)
         set({ at, look: { part: here, tab: 'load', request: null } })
         onOpen?.()
       },
