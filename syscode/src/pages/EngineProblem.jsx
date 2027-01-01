@@ -15,7 +15,7 @@ import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
 import { placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf, STARTS } from '../engine/parts.js'
-import { labelled, nameOf, readBench, wanted } from '../engine/files.js'
+import { labelled, nameOf, readBench, wanted, withFound } from '../engine/files.js'
 import { stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
 import { allPassed } from '../backend/designs.js'
@@ -71,8 +71,7 @@ function Workspace({ slug }) {
   const [jump, setJump] = useState(null)
   const missing = useMemo(() => wanted(files, made.drawing, made.names), [files, made])
   const found = useCheck({ slug, version: VERSIONS[slug], made, on: files.some((one) => one.kind === 'code') })
-  // Why ours first and once: the judge says the same about that line, but has no button
-  const problems = useMemo(() => [...missing, ...found.filter((one) => !missing.some((own) => own.id === one.id && own.line === one.line))], [missing, found])
+  const problems = useMemo(() => withFound(missing, found), [missing, found])
 
   const sent = useRef(null)
   const [submits, setSubmits] = useState(0)

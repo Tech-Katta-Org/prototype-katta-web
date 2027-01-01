@@ -5,7 +5,7 @@ import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { nameFrom } from './drawing.js'
-import { counts, cutWords, fileOf, isPassed, optionsOf, partOf, runsCode, STARTS } from './parts.js'
+import { counts, cutWords, fileOf, followedWords, isPassed, optionsOf, partOf, runsCode, STARTS } from './parts.js'
 
 // Why written on leaving or Enter: every file follows the name, and a half-typed one would run through all of them
 function NameField({ name, onChange }) {
@@ -105,6 +105,8 @@ export function EngineCard({ editor, doc, node, engine }) {
   const file = own && fileOf(own)
   const problems = engine.problems.filter((one) => one.id === node.id)
   const others = doc.nodes.filter((other) => other.id !== node.id && engine.names.has(other.id))
+  // Why with the part's id: the card stays when another part is picked, and the words are about one part
+  const [followed, setFollowed] = useState({})
   return (
     <>
       {own && <NameField name={engine.names.get(node.id)} onChange={(name) => engine.rename(node.id, name)} />}
@@ -140,7 +142,11 @@ export function EngineCard({ editor, doc, node, engine }) {
         const options = setting.kind === 'part' ? others.filter((other) => catalog.blockOf(other.component) === setting.block).map((other) => [other.id, engine.names.get(other.id)]) : null
         return (
           <div key={setting.key}>
-            <Field setting={setting} value={given[setting.key]} given={given} options={options} onChange={(value) => engine.set(node.id, setting.key, value)} />
+            <Field setting={setting} value={given[setting.key]} given={given} options={options} onChange={(value) => {
+              setFollowed({ id: node.id, key: setting.key, words: followedWords(own, given, setting.key, value) })
+              engine.set(node.id, setting.key, value)
+            }} />
+            {followed.id === node.id && followed.key === setting.key && followed.words && <p className="muted small" role="status">{followed.words}</p>}
             {setting.hint && <p className="muted small">{setting.hint}</p>}
           </div>
         )

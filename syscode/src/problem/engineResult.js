@@ -88,12 +88,16 @@ const PILLARS = [
 export const isIdle = (test) => test.passed && /^nothing to test here/.test(test.reason)
 
 // How good the design is beside right or wrong: [{ key, title, about, tests: [passed, all], findings }].
-// Empty for a result from before the judge looked at it, and for a quick run
-export function pillarsOf({ tests, review }) {
+// Empty for a result from before the judge looked at it
+// Why `quick` drops the good lines: that run breaks nothing and has no busiest second, yet "has 12 processors" read as good about scale.
+// Security has no test at all; the judge reads it from the drawing, so its lines hold after a quick run too
+const TESTED = new Set(['reliability', 'scalability'])
+export function pillarsOf({ tests, review }, quick = false) {
   if (!review?.length) return []
   return PILLARS.map(([key, title, about]) => {
     const own = tests.filter((test) => test.about === key && !isIdle(test))
-    const findings = review.filter((one) => one.about === key).map((one) => ({ good: one.good, words: capital(one.text) })).sort((a, b) => a.good - b.good)
-    return { key, title, about, tests: [own.filter((test) => test.passed).length, own.length], findings }
-  }).filter(({ tests: [, all], findings }) => all || findings.length)
+    const untested = quick && TESTED.has(key) && !own.length
+    const findings = review.filter((one) => one.about === key && !(untested && one.good)).map((one) => ({ good: one.good, words: capital(one.text) })).sort((a, b) => a.good - b.good)
+    return { key, title, about, untested, tests: [own.filter((test) => test.passed).length, own.length], findings }
+  }).filter(({ untested, tests: [, all], findings }) => untested || all || findings.length)
 }
