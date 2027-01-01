@@ -622,7 +622,8 @@ const LAST = {
   Azure: ['azure.entra-id', 'azure.key-vault', 'azure.monitor', 'azure.application-insights', 'azure.foundry', 'azure.machine-learning', 'azure.synapse-analytics', 'azure.stream-analytics'],
 }
 // Why from the note: the calls a reader is shown must run, as written, on the client the starting line made
-const examples = (note) => note.filter((l) => /^ {2}\S/.test(l) && !/^ {2}(from |Also works|Down:|Every |A call |Keep |For |Each |\w+ = (boto3\.client|initialize_app|\w+\.\w*Client|identity\(|monitoring\(|ml_model\(|genai\.Client|OpenAI|SecretClient|LogsIngestionClient|pyodbc\.connect)\()/.test(l))
+// A sentence about the part is indented like a call, so it is left out by its first words
+const examples = (note) => note.filter((l) => /^ {2}\S/.test(l) && !/^ {2}(from |Also works|Down:|Every |A call |Keep |For |Each |Check the |\w+ = (boto3\.client|initialize_app|\w+\.\w*Client|identity\(|monitoring\(|ml_model\(|genai\.Client|OpenAI|SecretClient|LogsIngestionClient|pyodbc\.connect)\()/.test(l))
   .map((l) => l.trim().replace(/ {3}#.*$/, ''))
 
 // Why one service a drawing: two parts of one kind start with the same example names (a secret, a namespace), and a call by that name is refused as unclear
