@@ -193,7 +193,7 @@ test('the lines name the provider and the wired parts with their sizes, and say 
   assert.ok(of('db').wired.includes('Arrow from web: App server, 3 copies'))
   // Why: the most it grows to means nothing until autoscale is on
   assert.ok(!of('web').judged.concat(of('web').other).some((l) => l.startsWith('Max instances')))
-  assert.match(textOf(files, 'web'), /Shards: each row[\s\S]*Replicas: they serve reads/)
+  assert.match(textOf(files, 'web'), /Shards: each row[\s\S]*Replicas: they serve a connection made with target_session_attrs="prefer-standby"/)
   assert.ok(of('hot').judged.some((l) => l.startsWith('Provider: AWS')))
   assert.ok(of('hot').other.some((l) => l.includes('assumed in the HLD')))
   const pay = plan.parts.find((p) => p.stem === 'pay')
