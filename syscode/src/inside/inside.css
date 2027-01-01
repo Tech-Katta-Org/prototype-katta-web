@@ -4,6 +4,12 @@
 .in-near { --tone: var(--med) }
 .in-full, .in-failed { --tone: var(--fail) }
 .in-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 12px }
+/* why laid over the drawing's top: in the flow it came, went and changed height, and moved what was under the mouse. Why presses
+   pass through: the parts under it must still be picked and dragged; only the choice of the test takes a press */
+.draw > .in-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; justify-content: flex-start; margin: 0; background: var(--panel); pointer-events: none }
+.draw > .in-bar label { pointer-events: auto }
+/* why: the card of the chosen part takes the right side, and would lie over the choice of the test */
+@media (min-width: 641px) { .draw:has(.settings) > .in-bar { right: 248px } }
 .in-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; list-style: none }
 .in-legend li { color: var(--tone) }
 .in-legend li::before, .in-chip span::before { content: '●'; margin-right: 4px }

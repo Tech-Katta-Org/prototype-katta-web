@@ -1,6 +1,6 @@
 // Why this file: the Requests tab: every request that visited the part, and the way of the chosen one through all parts
 import { useEffect, useRef, useState } from 'react'
-import { isJudged, onlyJudged, PAGE, rowsOf, shownRows, SORTS, wayOf } from './requests.js'
+import { onlyJudged, PAGE, rowsOf, shownRows, SORTS, wayOf, whenOf } from './requests.js'
 
 const count = (n) => n.toLocaleString('en-US')
 const ms = (value) => (value === null ? 'no answer' : `${count(Math.round(value))} ms`)
@@ -24,7 +24,7 @@ function Way({ test, id, onPart }) {
       <p className="quiet">
         Sent at {moment(request.sent)}. {request.took === null ? 'No answer came.' : `It took ${ms(request.took)}, status ${statusWords(request.status)}.`}
         {/* Why said here too: the way is reached from other parts, and must say whether this request counted */}
-        {test.judged !== null && (isJudged(test, request.sent) ? ' It was judged.' : ' It was warm-up, so it is not judged.')}
+        {{ judged: ' It was judged.', 'warm-up': ' It was warm-up, so it is not judged.', 'not judged': ' It was not judged.' }[whenOf(test, request.sent)]}
       </p>
       {/* Why words too: colour alone must not carry it */}
       <p className="in-key">
@@ -151,7 +151,7 @@ export function RequestList({ test, part, chosen, onChoose, onPart }) {
                   <td>
                     {moment(row.sent)}
                     {/* Why in every row: a slow warm-up request was taken for one the judge had let pass */}
-                    {test.judged !== null && <span className="in-when">{row.judged ? 'judged' : 'warm-up'}</span>}
+                    {row.when && <span className="in-when">{row.when}</span>}
                   </td>
                   <td>
                     {statusWords(row.status)}

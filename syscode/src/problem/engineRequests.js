@@ -70,7 +70,8 @@ const ordersOf = (orders, group, list) =>
   }))
 
 // what the judge writes when it takes a machine or a data store away
-const TAKEN_AWAY = /\. In this test (the machine |[^.]* was away for |the database's primary was lost|the cache|one availability zone )/
+// Why two words for the database's machine: the judge now says "main machine", and a failover test then explained no early error
+const TAKEN_AWAY = /\. In this test (the machine |[^.]* was away for |the database's (primary|main machine) was lost|the cache|one availability zone )/
 // and when it counts every error of that time, with no time to recover
 const NONE_FORGIVEN = /while its data does not answer|because the cache did not answer/
 const failed = ({ status }) => status === null || status === undefined || status >= 500

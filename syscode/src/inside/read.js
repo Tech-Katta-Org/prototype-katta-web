@@ -69,15 +69,12 @@ const requestOf = (one, addresses) =>
     ? { number: number(one[0]), sent: number(one[1]), address: addresses[index(one[2], addresses.length)] ?? '', status: number(one[3]), took: number(one[4]) }
     : null
 
-// Why worked out: `second` is the fuller of the clock's seconds, while the judge's one second may begin inside the one before.
-// A quiet of some seconds parts the warm-up from it, so the judged one begins where the requests began to come without a break
-function judgedFrom(second, requests) {
-  if (second === null) return null
-  const sent = requests.flatMap((request) => (request && request.sent !== null ? [request.sent] : [])).sort((a, b) => a - b)
-  let at = sent.findIndex((one) => one >= second)
-  if (at < 0 || sent[at] >= second + 1) return second
-  while (at > 0 && sent[at - 1] >= second - 1 && sent[at] - sent[at - 1] < 1) at--
-  return sent[at]
+// Why only the judge's word: it was worked out from the send times before, and named 8.1 s to 9.1 s for a slow request sent
+// at 24.21 s. A result without it (an older one) names no judged time at all, since any guess can be as wrong
+function judgedOf(value) {
+  if (!Array.isArray(value)) return null
+  const [from, to] = [number(value[0]), number(value[1])]
+  return from !== null && to !== null && from >= 0 && to >= from ? [from, to] : null
 }
 
 function testOf(one) {
@@ -105,8 +102,8 @@ function testOf(one) {
     test: cut(one.test, NAME),
     passed: one.passed === true,
     second: number(one.second),
-    // from when requests count, for the one second that is judged; null where all of a test does
-    judged: judgedFrom(number(one.second), requests),
+    // [from, to]: when the requests that count in the busiest second were sent; null where the judge names none
+    judged: judgedOf(one.judged),
     until: one.until > 0 && Number.isFinite(one.until) ? one.until : Math.max(1, Math.ceil(last)),
     trouble,
     parts: named,
@@ -127,12 +124,12 @@ export function readInside(result) {
   }
 }
 
-// Why one sentence: readers took slow requests of the warm-up for the ones that failed them
+// Why one sentence: readers took slow requests of the warm-up for the ones that failed them.
+// Rounded outwards, so that a time shown in a row never falls outside the times named here
 export function judgedWords({ judged }) {
   if (judged === null) return ''
-  const round = (seconds) => Math.round(seconds * 10) / 10
-  const which = Number.isInteger(round(judged)) ? `second ${round(judged)}` : `the second from ${round(judged)} s to ${round(judged + 1)} s`
-  return `Only ${which} is judged; the seconds before it only warm the design up.`
+  const [from, to] = judged
+  return `Only requests sent from ${Math.floor(from * 10) / 10} s to ${Math.ceil(to * 10) / 10} s are judged; the ones before only warm the design up.`
 }
 
 // how a test reads in the choice above the drawing

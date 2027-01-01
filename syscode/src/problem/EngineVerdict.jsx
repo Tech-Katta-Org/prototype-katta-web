@@ -32,7 +32,7 @@ const Story = ({ story }) => (
 )
 
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
-function Cause({ cause, open, inside }) {
+function Cause({ cause, open, inside, recoversIn }) {
   const slow = Boolean(cause.asked?.slow) && cause.story.length > 0
   return (
     <li className="fail">
@@ -56,7 +56,7 @@ function Cause({ cause, open, inside }) {
             <Story story={cause.story} />
           </>
         )}
-        {cause.asked && <Requests asked={cause.asked} />}
+        {cause.asked && <Requests asked={cause.asked} recoversIn={recoversIn} />}
         {cause.story.length > 0 && !slow &&
           (cause.asked ? (
             <details className="inside">
@@ -116,7 +116,7 @@ function Pillar({ title, about, untested, tests: [passed, all], findings, speeds
 // The new judge engine's answer inside the Result panel, in the look of the other verdicts
 export function EngineVerdict({ judging }) {
   const { result, saved, quick } = judging.outcome
-  const { inside } = judging
+  const { inside, recoversIn } = judging
   const head = headOf(result, quick)
   const causes = causesOf(result.tests)
   const passed = result.tests.filter((t) => t.passed && !isIdle(t))
@@ -138,7 +138,7 @@ export function EngineVerdict({ judging }) {
           <h3>To fix</h3>
           <ul className="checks">
             {causes.map((cause, i) => (
-              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} inside={inside} />
+              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} inside={inside} recoversIn={recoversIn} />
             ))}
           </ul>
         </section>

@@ -90,29 +90,30 @@ test('Delete stays at the foot of the card, and the chosen name is filled', () =
   assert.match(read('scene/scene.css'), /\.tag3\.on:not\(\.bad, \.warn\) b \{ background: var\(--pill-ink\); color: var\(--pill-bg\) \}/)
 })
 
-// Why a second that begins inside a clock second: the judge's one second does, and `second` then names only its fuller half
-const result = (requests, second) => ({
+// Why a judged time that begins inside a clock second: the judge's one second does, and `second` then names only its fuller half
+const result = (requests, second, judged) => ({
   inside: [{
-    test: 'burst', second, until: 30,
+    test: 'burst', second, until: 30, ...(judged !== undefined && { judged }),
     parts: [{ name: 'App', state: 'fine', measures: [{ name: 'busy', one: '', peak: 5, at: 5, limit: 32, points: [[5, 5]] }, { name: 'requests', one: '', peak: 472, at: 16, holds: false, points: [[16, 472]] }] }],
     addresses: ['GET /a'],
     requests: requests.map(([sent, status, took], i) => [i + 1, sent, 0, status, took]),
     visits: requests.map((_, i) => [i, 0, 0, 5, 0, i === 3]),
   }],
 })
-const sample = result([[5, 200, 900], [16.2, 201, 10], [16.9, 503, 10], [17.1, 201, 10]], 16)
+const SENT = [[5, 200, 900], [16.2, 201, 10], [16.9, 503, 10], [17.1, 201, 10]]
+const sample = result(SENT, 16, [16.2, 17.1])
 const panel = (given, tab, request = null) => {
   const tests = readInside(given)
   return bare(renderToStaticMarkup(createElement(InsidePanel, { inside: { tests, test: tests[0], at: 0, parts: ['App'], look: { part: 'App', tab, request }, setLook() {}, choose() {} } })))
 }
 
 // Why: slow warm-up requests in the list were taken for ones the judge had passed
-test('the judged second is said, shaded, and told for each request', () => {
+test('the judged time is said, shaded, and told for each request', () => {
   const [one] = readInside(sample)
-  assert.equal(one.judged, 16.2)
-  assert.equal(judgedWords(one), 'Only the second from 16.2 s to 17.2 s is judged; the seconds before it only warm the design up.')
-  assert.equal(judgedWords(readInside(result([[3, 200, 1], [24, 200, 1]], 24))[0]), 'Only second 24 is judged; the seconds before it only warm the design up.')
-  assert.equal(readInside(result([[3, 200, 1]], null))[0].judged, null)
+  assert.deepEqual(one.judged, [16.2, 17.1])
+  assert.equal(judgedWords(one), 'Only requests sent from 16.2 s to 17.1 s are judged; the ones before only warm the design up.')
+  assert.equal(judgedWords(readInside(result(SENT, 24, [24.0, 24.998]))[0]), 'Only requests sent from 24 s to 25 s are judged; the ones before only warm the design up.')
+  assert.equal(readInside(result([[3, 200, 1]], null, null))[0].judged, null)
   const rows = rowsOf(one, 'App')
   assert.deepEqual(rows.map((row) => row.judged), [false, true, true, true])
   assert.equal(shownRows(rows, { judged: true }).length, 3)
@@ -123,8 +124,22 @@ test('the judged second is said, shaded, and told for each request', () => {
   assert.ok(warm.includes('4 of 4') && warm.includes('warm-up') && warm.includes('It was warm-up, so it is not judged.'))
   assert.ok(panel(sample, 'requests', 1).includes('It was judged.'))
   const load = panel(sample, 'load')
-  assert.ok(load.includes('The light strip is the judged second.') && load.includes('Only the second from 16.2 s'))
-  assert.match(read('inside/Load.jsx'), /band\(strip, strip \+ 1\)/)
+  assert.ok(load.includes('The light strip is when the judged requests were sent.') && load.includes('Only requests sent from 16.2 s'))
+  assert.match(read('inside/Load.jsx'), /band\(\.\.\.strip\)/)
+})
+
+// Why: the live page said 8.1 s to 9.1 s were judged, while the slow request that failed the test was sent at 24.21 s
+test('without the judge naming the time, no time is named, no row is warm-up and nothing is filtered', () => {
+  for (const judged of [undefined, null, [9.1, 8.1], [8.1], 'x']) assert.equal(readInside(result(SENT, 16, judged))[0].judged, null)
+  const old = result([[8.1, 200, 10], [24.21, 200, 900]], 24)
+  const rows = rowsOf(readInside(old)[0], 'App')
+  assert.deepEqual(rows.map((row) => [row.judged, row.when]), [[false, ''], [false, '']])
+  const html = panel(old, 'requests', 0) + panel(old, 'load')
+  for (const words of ['are judged', 'warm-up', 'Judged second only', 'It was judged', 'not judged', 'judged requests']) assert.ok(!html.includes(words), words)
+  assert.ok(html.includes('2 of 2') && html.includes('The light strip is the fullest second.'))
+  // sent after the judged ones: not judged, and no warm-up either
+  const late = rowsOf(readInside(result([[24.2, 200, 1], [26, 200, 1]], 24, [24, 24.998]))[0], 'App')
+  assert.deepEqual(late.map((row) => row.when), ['judged', 'not judged'])
 })
 
 // Why: a request answered at a second try read "201 failed"

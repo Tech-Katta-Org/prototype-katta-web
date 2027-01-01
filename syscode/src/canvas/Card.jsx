@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { capFor, limitsFor, sizeCapFor } from '@renovate/problem/caps.js'
 import { CODE_BLOCKS, SIZE_PROPS, defaultServes } from '@renovate/judge2/hld/design.js'
 import { unitLine } from '@renovate/judge2/hld/unitText.js'
@@ -7,6 +7,7 @@ import { Icon } from '../shell/icons.jsx'
 import { duplicate, remove, reverse, setCaller, setServes, setService, setSize } from './actions.js'
 import { catalog } from './catalog.js'
 import { describer, sizeName } from './describe.js'
+import { fitCard } from './room.js'
 import { useDetails } from './details.js'
 import { ServiceChoice, ServiceFacts } from './Service.jsx'
 import { EngineCard } from '../engine/EngineCard.jsx'
@@ -169,6 +170,9 @@ export function Card({ editor, state, words, problem, locks }) {
   const engine = useContext(EngineContext)
   const inside = useContext(InsideContext)
   const describe = useMemo(() => describer(doc, words), [doc, words])
+  // Why held as state: the card comes and goes with the choice, and its height must be set each time it comes
+  const [card, setCard] = useState(null)
+  useEffect(() => (card ? fitCard(card) : undefined), [card])
   // Why none while an arrow is drawn: the card covers the right-hand parts, and a press meant for one of them did nothing
   if (!selected || state.connecting) return null
   const node = selected.kind === 'part' && doc.nodes.find((n) => n.id === selected.id)
@@ -190,7 +194,7 @@ export function Card({ editor, state, words, problem, locks }) {
     editor.select(null)
   }
   return (
-    <div className="card settings" tabIndex={-1} role="group" aria-label={`Settings: ${title}`} onKeyDown={back}>
+    <div ref={setCard} className="card settings" tabIndex={-1} role="group" aria-label={`Settings: ${title}`} onKeyDown={back}>
       <div className="row">
         <b>{title}</b>
         <button type="button" className="icon" aria-label="Close" onClick={close}>

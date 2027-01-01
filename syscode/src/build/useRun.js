@@ -25,7 +25,7 @@ export function useRun({ slug, version, onDone }) {
   const [saved, setSaved] = useState(true)
   const current = useRef(null)
 
-  const follow = async (begin, text, quick = false) => {
+  const follow = async (begin, text, quick = false, parts) => {
     const stop = new AbortController()
     current.current = stop
     setFailure(null)
@@ -34,7 +34,7 @@ export function useRun({ slug, version, onDone }) {
       const id = await begin(stop.signal)
       const result = await waitForRun(id, { signal: stop.signal, onState: (now) => !stop.signal.aborted && setState({ ...now, quick }) })
       if (stop.signal.aborted) return
-      const next = { text, result, ...(quick && { quick }) }
+      const next = { text, result, ...(quick && { quick }), ...(parts && { parts }) }
       setLast(next)
       setSaved(saveLast(slug, next))
       if (!quick && allPassed(result)) addPassed(slug)
@@ -49,7 +49,7 @@ export function useRun({ slug, version, onDone }) {
 
   useEffect(() => {
     const open = readOpen(slug)
-    if (open) follow(async () => open.id, open.text, open.quick === true)
+    if (open) follow(async () => open.id, open.text, open.quick === true, open.parts)
     // leaving the page stops the asking; the run stays noted, so coming back finds it
     return () => current.current?.abort()
   }, [slug])
@@ -65,11 +65,12 @@ export function useRun({ slug, version, onDone }) {
       saveOpen(slug, null)
       setState(null)
     },
-    submit: (text, drawing, quick = false) =>
+    // `parts` are kept with the result, which can then tell whether the drawing is still its own (engine/belongs.js)
+    submit: (text, drawing, quick = false, parts) =>
       follow(async (signal) => {
         const id = await startRun({ problem: slug, version, drawing, quick }, { signal })
-        saveOpen(slug, { id, text, ...(quick && { quick }) })
+        saveOpen(slug, { id, text, ...(quick && { quick }), ...(parts && { parts }) })
         return id
-      }, text, quick),
+      }, text, quick, parts),
   }
 }

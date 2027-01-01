@@ -1,5 +1,6 @@
 // Why this file: what the panel reads out of a result of the new judge engine (judge-engine, messages/result.py), kept pure so it is tested in Node
 import { requestsOf } from './engineRequests.js'
+import { settingWords } from '../engine/parts.js'
 
 // Why by this field: only the new engine says how a run ended, so both judges' results can come through one panel
 export const isEngineResult = (result) => typeof result?.ending === 'string'
@@ -20,10 +21,10 @@ const stepOf = (line) => {
 }
 
 // Why cut at both: after the colon comes the exact case, and "In this test ..." says what we broke; the mistake is what stands before them
-const mistakeOf = (reason) => capital(unmarked(reason).split('. In this test')[0].split(': ')[0].replace(/\.$/, ''))
+const mistakeOf = (reason) => capital(unmarked(settingWords(reason)).split('. In this test')[0].split(': ')[0].replace(/\.$/, ''))
 
 // Why only what follows the mistake: the title above it says the rest, and twice reads as two things
-const detailOf = (reason) => capital(unmarked(reason).split(': ').slice(1).join(': '))
+const detailOf = (reason) => capital(unmarked(settingWords(reason)).split(': ').slice(1).join(': '))
 
 // Why grouped: one mistake often fails many tests, and nine red rows read as nine things to fix
 export function causesOf(tests) {
@@ -35,7 +36,7 @@ export function causesOf(tests) {
     // Why the first: the engine runs its plain tests before the ones that break things, and the plain one tells the mistake best
     // Why one test for all three: the requests, the steps inside and the exact case must tell of the same run
     const asked = !cause.asked && requestsOf(test)
-    if (asked) Object.assign(cause, { asked: { ...asked, test: capital(test.name), reason: capital(unmarked(test.reason)) }, detail: detailOf(test.reason), story: test.story.map(stepOf) })
+    if (asked) Object.assign(cause, { asked: { ...asked, test: capital(test.name), reason: capital(unmarked(settingWords(test.reason))) }, detail: detailOf(test.reason), story: test.story.map(stepOf) })
     else if (!cause.asked && !cause.story.length) cause.story = test.story.map(stepOf)
     causes.set(why, cause)
   }
@@ -107,7 +108,7 @@ export function pillarsOf({ tests, review = [], address_speeds: measured }, quic
   return PILLARS.map(([key, title, about]) => {
     const own = tests.filter((test) => test.about === key && !isIdle(test))
     const untested = quick && TESTED.has(key) && !own.length
-    const findings = review.filter((one) => one.about === key && !(untested && one.good)).map((one) => ({ good: one.good, words: capital(one.text) })).sort((a, b) => a.good - b.good)
+    const findings = review.filter((one) => one.about === key && !(untested && one.good)).map((one) => ({ good: one.good, words: capital(settingWords(one.text)) })).sort((a, b) => a.good - b.good)
     // Why under Scalability: it is about the busiest second, as the speed of all addresses together is
     const rows = key === 'scalability' ? speeds : []
     return { key, title, about, untested, tests: [own.filter((test) => test.passed).length, own.length], findings, speeds: rows }
