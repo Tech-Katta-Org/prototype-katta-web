@@ -4,7 +4,7 @@
 # Why these facts: the small ready feed and "no fan-out" say what is and is not to be built
 brief: >-
   Design a community app's home feed: open it, and publish a post into it.
-  It keeps the newest 20 posts, about 4 KB. No fan-out: one post is one write to one feed.
+  It shows the newest 20 posts, about 4 KB. No fan-out: a post goes into one feed only.
 
 # Why in this order: post and open first, then the order of two posts, then the empty feed
 examples:
@@ -27,7 +27,8 @@ examples:
 # Why: what a feed shows first, then how fresh it is, then what may never be lost
 rules:
   - A post sent after another was answered comes before it in the feed.
-  - Every post gets its own `id`, even with the same text.
+  - Every post gets its own `id`, even with the same text, and shows once.
+  - A post stays in the feed until 20 newer ones push it out.
   - A `text` comes back exactly as sent.
   - A user with no posts has an empty feed.
   - An accepted post shows within 30 seconds.

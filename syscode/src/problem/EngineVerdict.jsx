@@ -75,7 +75,7 @@ function Cause({ cause, open, inside, recoversIn }) {
 }
 
 // Why beside the tests and in no score: a design may pass with one machine, and the reader should still know what that means
-function Pillar({ title, about, untested, tests: [passed, all], findings, speeds = [], quick, inside }) {
+function Pillar({ title, about, untested, tests: [passed, all], failed = [], findings, speeds = [], quick, inside }) {
   return (
     <section className="pillar">
       <h4>
@@ -96,6 +96,17 @@ function Pillar({ title, about, untested, tests: [passed, all], findings, speeds
         </ul>
       )}
       <ul className="checks">
+        {failed.map((why) => (
+          <li key={why} className="fail">
+            <div className="row">
+              <span className="st">
+                <Icon name="x" />
+                <span className="sr">Failed</span>
+              </span>
+              <span>{why}. More under “To fix”.</span>
+            </div>
+          </li>
+        ))}
         {findings.map((one) => (
           <li key={one.words} className={one.good ? 'pass' : 'advice'}>
             <div className="row">
@@ -148,7 +159,7 @@ export function EngineVerdict({ judging }) {
           <h3>How good it is</h3>
           {pillars.some((one) => one.findings.some((f) => !f.good)) && <p className="quiet">A line with a warning is advice. It does not change your marks.</p>}
           {pillars.map((one) => (
-            <Pillar key={one.key} title={one.title} about={one.about} untested={one.untested} tests={one.tests} findings={one.findings} speeds={one.speeds} quick={quick} inside={inside} />
+            <Pillar key={one.key} title={one.title} about={one.about} untested={one.untested} tests={one.tests} failed={one.failed} findings={one.findings} speeds={one.speeds} quick={quick} inside={inside} />
           ))}
         </section>
       )}

@@ -1,0 +1,58 @@
+# Servers and an SQL database. The idea: every post is a row with a number, and the database counts for each feed.
+# Two posts at the same moment wait for each other at the counter, so each gets its own number. The feed is the 20
+# highest numbers; older rows are deleted with the same statement.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 16, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.xlarge
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    # Opening a feed is most of the work. These copies answer it, a moment behind the main machine.
+    replicas: 2
+    tables:
+      feeds:
+        columns: {user_id: text, last: bigint}
+        key: user_id
+      posts:
+        columns: {user_id: text, number: bigint, post_id: text, text: text}
+        # The key is also the order of the rows, so the newest 20 of one user lie next to each other.
+        key: [user_id, number]
+arrows:
+  App: [Db]
+code:
+  App: |
+    @router.get("/feeds/{user_id}")
+    def open_feed(user_id):
+        # Without newest=True a copy may answer. It is less than a second behind, and a post has 30 seconds to show.
+        rows = Db.sql(
+            "SELECT post_id AS id, text FROM posts WHERE user_id = :user_id ORDER BY number DESC LIMIT 20",
+            user_id=user_id,
+        )
+        return {"user_id": user_id, "posts": [{"id": row["id"], "text": row["text"]} for row in rows]}
+
+    @router.post("/feeds/{user_id}/posts")
+    def publish(user_id, text):
+        # A random id for every post: the same words sent again are another post.
+        post_id = make_code(16)
+        # One statement, so all of it is done or nothing: take the feed's next number, write the post under it,
+        # and delete what 20 newer posts have pushed out.
+        Db.sql(
+            """
+            WITH next AS (
+                INSERT INTO feeds (user_id, last) VALUES (:user_id, 1)
+                ON CONFLICT (user_id) DO UPDATE SET last = feeds.last + 1
+                RETURNING last
+            ), gone AS (
+                DELETE FROM posts USING next WHERE posts.user_id = :user_id AND posts.number <= next.last - 20
+            )
+            INSERT INTO posts (user_id, number, post_id, text)
+            SELECT :user_id, last, :post_id, :text FROM next
+            """,
+            user_id=user_id, post_id=post_id, text=text,
+        )
+        return {"id": post_id}

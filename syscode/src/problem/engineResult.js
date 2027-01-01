@@ -111,6 +111,8 @@ export function pillarsOf({ tests, review = [], address_speeds: measured }, quic
     const findings = review.filter((one) => one.about === key && !(untested && one.good)).map((one) => ({ good: one.good, words: capital(settingWords(one.text)) })).sort((a, b) => a.good - b.good)
     // Why under Scalability: it is about the busiest second, as the speed of all addresses together is
     const rows = key === 'scalability' ? speeds : []
-    return { key, title, about, untested, tests: [own.filter((test) => test.passed).length, own.length], findings, speeds: rows }
+    // Why here too: "0 of 1 tests passed" stood above lines that were all fine, and the one reason was taken for advice
+    const failed = [...new Set(own.filter((test) => !test.passed).map((test) => mistakeOf(test.reason)))]
+    return { key, title, about, untested, tests: [own.filter((test) => test.passed).length, own.length], failed, findings, speeds: rows }
   }).filter(({ untested, tests: [, all], findings, speeds: rows }) => untested || all || findings.length || rows.length)
 }

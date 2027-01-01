@@ -1,25 +1,37 @@
-# One record for each person holds the 20 newest posts, so opening the app is one read.
+# Functions and one table. The idea: the whole feed of a user is one record with the newest 20 posts, so opening
+# the app is one read. A post is put in front of the list, and written only if nobody changed the feed meanwhile.
 boxes:
+  # One record for each user: the posts as the app shows them, and a number that grows with every change.
   Feeds: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Feeds]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     @router.get("/feeds/{user_id}")
     def open_feed(user_id):
-        return {"user_id": user_id, "posts": get(Feeds.read(user_id, newest=True), "posts", [])}
+        # A cheap read may be about a second old. That is fine: a post has 30 seconds to show.
+        feed = Feeds.read(user_id)
+        # Nobody has posted to this user yet: an empty feed, not an error.
+        if feed is None:
+            return {"user_id": user_id, "posts": []}
+        return {"user_id": user_id, "posts": feed["posts"]}
 
     @router.post("/feeds/{user_id}/posts")
     def publish(user_id, text):
-        post_id = make_code(16)
+        # A random id for every post: the same words sent again are another post.
+        post = {"id": make_code(16), "text": text}
         for _ in range(60):
+            # newest: here the list must be the real one, as it is written back.
             feed = Feeds.read(user_id, newest=True)
-            posts = ([{"id": post_id, "text": text}] + get(feed, "posts", []))[0:20]
-            if Feeds.change(user_id, {"posts": posts, "version": get(feed, "version", 0) + 1}, only_if={"version": get(feed, "version")}):
-                return {"id": post_id}
-        raise Busy
+            old, version = ([], None) if feed is None else (feed["posts"], feed["version"])
+            posts = [post] + old
+            # Only while the version is still the one we read. Of two posts at the same moment one is written
+            # first; the other one reads the longer list and tries again, so none is lost.
+            done = Feeds.change(
+                user_id, {"posts": posts[:20], "version": (version or 0) + 1}, only_if={"version": version}
+            )
+            if done:
+                return {"id": post["id"]}
+        # So many others were faster, which does not happen in practice. An error is better than a lost post.
+        fail(500, "try_again")

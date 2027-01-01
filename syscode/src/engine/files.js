@@ -30,6 +30,20 @@ export const usableOf = (id, drawing, names) =>
     return [{ ...one, ...(sort && { sort }), ...(split && { split }) }]
   })
 
+// how Python begins that a settings file, a list of tables or CDN rules never does
+const PYTHON = /^\s*(?:@\w+[.(]|(?:async )?def \w+\(|import \w|from [\w.]+ import )/
+// Why our own words: a beginner typed the function's code into a store's settings and was told "Implicit keys need to be on a single line"
+function inWrongFile(problems, files) {
+  const code = files.find((file) => file.kind === 'code')
+  const typed = files.filter((file) => file.kind !== 'code' && file.touched && file.text.split('\n').some((line) => PYTHON.test(line)))
+  const said = typed.map((file) => ({
+    id: file.id,
+    line: file.text.split('\n').findIndex((line) => PYTHON.test(line)) + 1,
+    words: `This is Python, and ${file.label} holds only the ${file.kind} of ${file.name}. Write your code in ${code ? code.label : 'the file of a function or a server'}.`,
+  }))
+  return [...problems.filter((one) => !typed.some((file) => file.id === one.id)), ...said]
+}
+
 // { files: [{ id, name, label, title, kind, syntax, text, touched }], made, settings }. Every part the judge runs has a file, those with code first.
 // `made` is toDrawing's answer with the starting texts filled in; `settings` is what holds now, typed in a file or chosen on a card
 export function readBench({ doc, bench, catalog, endpoints, rules }) {
@@ -71,7 +85,8 @@ export function readBench({ doc, bench, catalog, endpoints, rules }) {
   files.sort((a, b) => (b.kind === 'code') - (a.kind === 'code'))
   const code = Object.fromEntries(files.filter((file) => file.kind !== 'settings').map((file) => [file.id, file.text]))
   const made = toDrawing({ doc, bench: { code, settings }, catalog })
-  return { files, settings, made: wrong.length ? { ...made, problems: [...made.problems, ...wrong] } : made }
+  const problems = inWrongFile([...made.problems, ...wrong], files)
+  return { files, settings, made: problems.length ? { ...made, problems } : made }
 }
 
 // The file "Code" opens when the reader chose none: the code that answers a caller. Why: it opened the settings of a store, where a
