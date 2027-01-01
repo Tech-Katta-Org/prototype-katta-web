@@ -4,6 +4,10 @@ import { isPassed, runsCode, partOf } from './parts.js'
 const PLAIN = { string: 'text', integer: 'whole number', number: 'number', boolean: 'true or false' }
 const typeOf = (type) => PLAIN[type] ?? type.replace(/^list of (\w+)$/, (_, one) => `list of ${PLAIN[one] ?? one}s`)
 
+// Why said at the field: what comes in the address reaches the code as text, and `first < 0` failed every first Run
+const AS_TEXT = { integer: (name) => `comes as text: int(${name}) makes it a number`, number: () => 'comes as text, not as a number', boolean: () => 'comes as the text "true" or "false"' }
+const inAddress = (f) => (f.where === 'query' || f.where === 'path') && AS_TEXT[f.type]
+
 // Python's own words can't be parameters: the judge reads from_ as from
 const PYTHON = new Set('from in is not and or if else for while class def return pass import as with try except finally global lambda None True False'.split(' '))
 export const argument = (name) => (PYTHON.has(name) ? `${name}_` : name)
@@ -46,7 +50,7 @@ export function errorsInOrder(e, rules = []) {
 export function handler(e, rules) {
   const fields = e.request ?? []
   const names = [...new Set([...[...e.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]), ...fields.filter((f) => f.where !== 'header').map((f) => f.name.split('.')[0].replace('[]', ''))])]
-  const notes = fields.filter((f) => f.where === 'body' || f.where === 'query').map((f) => noted(`${f.name}: ${typeOf(f.type)}${f.optional ? ', may be missing (None)' : ''}${f.limits?.length ? `, ${f.limits.join(', ')}` : ''}`))
+  const notes = fields.filter((f) => f.where === 'body' || f.where === 'query' || inAddress(f)).map((f) => noted(`${f.name}: ${typeOf(f.type)}${f.optional ? ', may be missing (None)' : ''}${f.limits?.length ? `, ${f.limits.join(', ')}` : ''}${inAddress(f) ? `; ${AS_TEXT[f.type](argument(f.name))}` : ''}`))
   const answer = (e.response?.rows ?? []).filter((r) => r.where === 'body' && !/[.[]/.test(r.name)).map((r) => `"${r.name}": ...`)
   const status = e.response?.status ?? 200
   const lines = [
@@ -70,8 +74,9 @@ const TIMED = `@on_timer
 def every_few_minutes():
     return
 `
-const TABLES = `# Each table has columns (text or number) and a key of one or two columns.
+const TABLES = `# Each table has columns (text, number or integer) and a key of one or two columns.
 # If you need three, join two values into one column.
+# integer is a whole number: one divided by another drops the rest, as in PostgreSQL.
 # unique: no two rows may have the same; [a, b] is each of the two alone, [[a, b]] is the pair.
 # index: fast to search by.
 items:

@@ -67,13 +67,16 @@ function ownSql(tables) {
   ]
 }
 
+// Why these: the judge takes each as a column that add and take can count in
+const NUMBERS = ['number', 'n', 'integer', 'int', 'bigint']
+
 // The words of one table of a SQL database, with its own columns, so that a line fits the table as it stands
 function sqlWords({ columns = {}, key = [], unique, index }) {
   const keys = [key].flat()
   const names = Object.keys(columns)
   const free = names.filter((name) => !keys.includes(name))
   const other = free[0] ?? 'name'
-  const number = free.find((name) => columns[name] === 'number') ?? 'count'
+  const number = free.find((name) => NUMBERS.includes(columns[name])) ?? 'count'
   const at = keys.join(', ')
   const quick = [index ?? [], unique ?? []].flat().map((one) => [one].flat().join(' and '))
   const search = keys.length > 1 ? keys[0] : other

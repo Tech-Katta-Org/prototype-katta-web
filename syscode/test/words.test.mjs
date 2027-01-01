@@ -129,3 +129,22 @@ test('the fields fold tells of 422 and marks writes that are safe to retry', () 
   assert.equal(html.split('Safe to retry.').length - 1, 1)
   assert.match(html, /PUT \/xtrue<\/code><\/h3><p>Safe to retry\./)
 })
+
+// Why: a drawing's judge hands every request to the code unchecked, and the page promised a 422 for it
+test('in HLD the fields fold says that nothing is checked before the code', () => {
+  const description = { sheet: { brief: 'b', examples: [], rules: [] }, callers: [], endpoints: [], traffic: { peakRps: 1 }, data: { entities: [] } }
+  const html = renderToStaticMarkup(createElement(Sheet, { description, mode: 'hld' }))
+  assert.match(html, /Nothing is checked before your code runs/)
+  assert.doesNotMatch(html, /refused with <code>422/)
+})
+
+// Why: the list of files moved down when a code file opened, and code was pasted over the wrong file
+test('a file without words has the same bar over the list as a code file', async () => {
+  const before = globalThis.matchMedia
+  globalThis.matchMedia = () => ({ matches: false })
+  const { CodePanel } = await import('../src/engine/CodePanel.jsx')
+  const doc = { v: 2, nodes: [], edges: [] }
+  const shown = (kind) => renderToStaticMarkup(createElement(CodePanel, { doc, files: [{ id: 'n1', name: 'Db', label: 'Db', title: 'A', kind, text: '' }], active: 'n1', made: { drawing: { boxes: {}, arrows: {} }, names: new Map() }, problems: [] }))
+  for (const kind of ['code', 'tables', 'rules', 'settings']) assert.match(shown(kind), /class="canuse over"[\s\S]*class="split-code"/, kind)
+  globalThis.matchMedia = before
+})

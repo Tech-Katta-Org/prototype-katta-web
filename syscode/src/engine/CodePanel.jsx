@@ -221,7 +221,8 @@ export function CodePanel({ doc, description, files, active, made, problems, sav
             </span>
           </div>
           <div className="below">
-            {file.kind === 'code' && <Usable name={file.name} reach={reach} />}
+            {/* Why a bar also without words: the list of files stood higher without it, and a press then hit another file */}
+            {file.kind === 'code' ? <Usable name={file.name} reach={reach} /> : <div className="canuse over" aria-hidden="true">&nbsp;</div>}
             <div className="split-code">
               <nav id="engine-files" className="rail" aria-label="Files" hidden={!listed}>
                 <Files files={files} active={file.id} looks={looks} problems={problems} passed={passed} onOpen={choose} />
