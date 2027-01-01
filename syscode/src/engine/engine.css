@@ -22,8 +22,8 @@
 .canfind { position: sticky; top: 0; z-index: 1; width: 100%; height: 32px; margin: 4px 0; padding: 0 8px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
 .canfind::placeholder { color: var(--muted) }
 /* why: where there is room the list stands under the files, beside the code. It once took their place, and who then chose a file typed into another one. The column is as wide open as closed, so no line of code wraps anew
-   and none moves. --beside tells the panel that a press outside must then leave it open. The summary's height is fixed to know where the list starts */
-.canuse.over > summary { line-height: 24px }
+   and none moves. --beside tells the panel that a press outside must then leave it open. The bar's height is fixed to know where the list starts, and is the same on a file that has no words */
+.canuse.over, .canuse.over > summary { line-height: 24px }
 @media (min-width: 901px) {
   @container codebench (min-width: 760px) {
     .below .rail { width: 260px }

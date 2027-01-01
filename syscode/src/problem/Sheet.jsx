@@ -92,7 +92,7 @@ function Api({ endpoints }) {
 }
 
 // Why one fold for all calls: whoever needs one field's limit opens it once and searches one place
-function Details({ callers, endpoints }) {
+function Details({ callers, endpoints, lld }) {
   return (
     <>
       <ul>
@@ -102,10 +102,16 @@ function Details({ callers, endpoints }) {
           </li>
         ))}
       </ul>
-      {/* Why once here: the judge refuses these for every call, so a solver need not check them */}
-      <p>
-        A missing field or one of the wrong type is refused with <code>422</code> before your code runs.
-      </p>
+      {/* Why two texts: LLD's main.py checks every request; the judge of a drawing hands it to the code unchecked */}
+      {lld ? (
+        <p>
+          A missing field or one of the wrong type is refused with <code>422</code> before your code runs.
+        </p>
+      ) : (
+        <p>
+          Nothing is checked before your code runs: a missing or wrong value is yours to refuse. What comes in the address (query and path) is text: <code>int(...)</code> makes it a number.
+        </p>
+      )}
       {endpoints.map((e) => (
         <section key={e.key} className="endpoint">
           <h3>
@@ -154,7 +160,7 @@ export function Sheet({ description, mode }) {
       <details key={`fields ${mode}`} className="fold" open={lld}>
         <summary>Fields and errors</summary>
         <div>
-          <Details callers={callers} endpoints={endpoints} />
+          <Details callers={callers} endpoints={endpoints} lld={lld} />
         </div>
       </details>
       <h3>Rules</h3>

@@ -85,7 +85,7 @@ for attempt in range(5):
 fail(503, "busy")
 `}</Code>
       <h3>7. Tables of a SQL database</h3>
-      <p>Open the database's file and write its tables. A table’s key names one or two columns; if you need three, join two values into one column. In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
+      <p>Open the database's file and write its tables. A table’s key names one or two columns; if you need three, join two values into one column. A column is text, number or integer. integer is a whole number as in PostgreSQL: 7 / 2 gives 3. In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
       <Code>{`
 # in the database's file
 jobs:
@@ -138,7 +138,7 @@ if page is None:
     Quick.save(id, {"text": page.text}, forget_after=60)
 `}</Code>
       <h3>9. Search by words, and a function of your own</h3>
-      <p>A search engine finds records by the words in them, about a second after they are saved. Keep the real record in a table and fill the index from a queue.</p>
+      <p>A search engine finds records by the words in them, about a second after they are saved. A word is a run of letters, digits and _, so 5_6 is one word and e-mail is two; capital letters do not matter. Keep the real record in a table and fill the index from a queue.</p>
       <Code>{`
 # day(day) works too, where a value of the request is called day
 def check_day(day_text):
@@ -167,6 +167,8 @@ return 201, {"id": id, "made": iso(made)}
       <h3>How your design is judged</h3>
       <p>Any design that works passes; there is no single right drawing. The judge only plays the callers: it asks the addresses of the problem and looks at the answers.</p>
       <ul className="bullets">
+        {/* Why said: the tests ask again at once, and no page said so */}
+        <li>What was answered must show in the very next request, unless the problem’s text allows a delay, such as “within 30 seconds”.</li>
         <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
         <li>Scalability: in the busiest second every address must be fast enough. The result also says whether your copies would hold the full peak.</li>
         {/* Why said: problems give p99 and the judge asks for 95 of 100, which three readers took for a mistake */}

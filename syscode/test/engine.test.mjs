@@ -457,3 +457,27 @@ test('the comments of a handler list its errors in the order a rule names', asyn
   assert.deepEqual(await listed('instagram-stories', 'POST /stories/{story_id}/views'), ['not_found', 'ended'])
   assert.match(readFileSync(new URL('../src/pages/EngineProblem.jsx', import.meta.url), 'utf8'), /readBench\([^\n]*endpoints, rules \}\)/)
 })
+
+// Why: the page said integer and `first < 0` failed every first Run, as the address reaches the code as text
+test('a number in the address is said to come as text, beside the field', () => {
+  const field = (where, name, type) => ({ where, name, type, optional: false, limits: [] })
+  const text = handler({ method: 'GET', path: '/items/{nr}', title: 'Read', request: [field('path', 'nr', 'integer'), field('query', 'first', 'integer'), field('body', 'count', 'integer'), field('path', 'id', 'string')], response: { status: 200, rows: [] }, errors: [] })
+  assert.match(text, /# nr: whole number; comes as text: int\(nr\) makes it a number/)
+  assert.match(text, /# first: whole number; comes as text: int\(first\) makes it a\s*\n?\s*(#\s*)?number/)
+  assert.match(text, /# count: whole number\n/)
+  assert.doesNotMatch(text, /# id:/)
+})
+
+// Why: the judge asks again at once, a rule no page stated; and integer columns divide as whole numbers
+test('the page says what must show at once and what an integer column is', async () => {
+  const page = readFileSync(new URL('../src/engine/HowToCode.jsx', import.meta.url), 'utf8')
+  assert.match(page, /must show in the very next request, unless the problem’s text allows a delay/)
+  assert.match(page, /integer is a whole number as in PostgreSQL: 7 \/ 2 gives 3/)
+  assert.match(page, /A word is a run of letters, digits and _, so 5_6 is one word and e-mail is two/)
+  const { starterOf } = await import('../src/engine/starter.js')
+  const { wordsOf } = await import('../src/engine/words.js')
+  const doc = { v: 2, nodes: [{ id: 'n1', component: 'aws.rds', label: 'Db', pos: [0, 0, 0] }], edges: [] }
+  assert.match(starterOf({ node: doc.nodes[0], doc, catalog, endpoints: [], written: [] }), /integer is a whole number: one divided by another drops the rest/)
+  const words = wordsOf('sql_database', { name: 'Db.seats', table: { columns: { id: 'text', free: 'integer' }, key: 'id' } })
+  assert.ok(words.some(([word, line]) => word === 'add' && line.includes('"free"')))
+})
