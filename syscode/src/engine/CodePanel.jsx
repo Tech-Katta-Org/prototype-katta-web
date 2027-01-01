@@ -161,7 +161,8 @@ export function CodePanel({ doc, description, files, active, made, problems, sav
     // on a narrow screen the open list would keep the code out of view
     if (matchMedia(NARROW).matches) setListed(false)
   }
-  const file = files.find((one) => one.id === active) ?? files[0]
+  // Why no file of a store by itself: with no function yet it stood open, and a beginner wrote the function's code into it
+  const file = files.find((one) => one.id === active) ?? (files.some((one) => one.kind === 'code') ? files[0] : undefined)
   const reach = useMemo(() => (file?.kind === 'code' ? usableOf(file.id, made.drawing, made.names) : NONE), [file?.id, file?.kind, made])
   const now = useRef(reach)
   now.current = reach

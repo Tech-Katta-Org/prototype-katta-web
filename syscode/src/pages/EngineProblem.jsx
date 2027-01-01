@@ -18,7 +18,7 @@ import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
 import { isEmptyDesign, placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf, STARTS } from '../engine/parts.js'
-import { labelled, nameOf, readBench, wanted, withFound } from '../engine/files.js'
+import { firstFile, labelled, nameOf, readBench, wanted, withFound } from '../engine/files.js'
 import { opensFile, stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
 import { allPassed, readBorn, saveBorn } from '../backend/designs.js'
@@ -72,6 +72,8 @@ function Workspace({ slug }) {
   const { files, made, settings } = useMemo(() => readBench({ doc, bench: { code, settings: chosen }, catalog, endpoints, rules }), [doc.nodes, doc.edges, code, chosen, endpoints, rules])
 
   const [active, setActive] = useState(null)
+  // Why apart from `active`: a file without code that a card or a finding opened is for this visit only, and "Code" goes back to code
+  const [peek, setPeek] = useState(null)
   const [jump, setJump] = useState(null)
   const missing = useMemo(() => wanted(files, made.drawing, made.names), [files, made])
   const found = useCheck({ slug, version: VERSIONS[slug], made, on: files.some((one) => one.kind === 'code') })
@@ -123,7 +125,12 @@ function Workspace({ slug }) {
   }, [problem, load.code])
   useEffect(() => {
     setFull(null)
+    if (!coding) setPeek(null)
   }, [coding])
+  const shownFile = files.find((one) => one.id === peek) ?? files.find((one) => one.id === active) ?? firstFile(files, doc, catalog)
+  // Why a ref: `open` is handed to the cards once, and must know what kind the file is now
+  const filesNow = useRef(files)
+  filesNow.current = files
   useEffect(() => {
     if (!full) return
     const leave = (event) => event.key === 'Escape' && !event.defaultPrevented && !event.target.closest?.('.cm-editor') && setFull(null)
@@ -179,12 +186,15 @@ function Workspace({ slug }) {
     bench.replace(next)
     // Why forgotten: ids are used again, so the file picked before could now be a balancer's. The first with code shows
     setActive(null)
+    setPeek(null)
     setFull(null)
   }
 
   const open = useCallback(
     (id, line) => {
-      setActive(id)
+      const other = filesNow.current.some((one) => one.id === id && one.kind !== 'code')
+      setPeek(other ? id : null)
+      if (!other) setActive(id)
       setFull(null)
       setMode('lld')
       if (line) setJump((was) => ({ id, line, n: (was?.n ?? 0) + 1 }))
@@ -327,7 +337,10 @@ function Workspace({ slug }) {
           <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />
           <div className="rightcol">
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
-            <CodePanel doc={doc} description={problem?.description} files={files} active={active} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={setActive} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
+            <CodePanel doc={doc} description={problem?.description} files={files} active={shownFile?.id} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={(id) => {
+              setActive(id)
+              setPeek(null)
+            }} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
             <EngineResults problem={problem} run={seen} stale={stale} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
           </div>

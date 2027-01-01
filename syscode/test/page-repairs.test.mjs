@@ -105,3 +105,33 @@ test('the note about the shown run lies on the drawing, so nothing under the mou
   assert.ok(canvas.indexOf('<InsideBar ') > canvas.indexOf('<Palette '))
   assert.match(read('inside/inside.css'), /\.draw > \.in-bar \{ position: absolute; top: 0/)
 })
+
+const { firstFile, readBench } = await import('../src/engine/files.js')
+const { PARTS } = await import('../src/engine/parts.js')
+const { settingsText } = await import('../src/engine/settingsFile.js')
+
+// Why: "Code" opened the settings of the last chosen store, and a beginner typed the function's code there
+test('code opens on the function that answers a caller, and a settings file is no place for code', () => {
+  const part = (id, component, more) => ({ id, component, pos: [0, 0, 0], props: {}, ...more })
+  const doc = { v: 1, groups: [], nodes: [part('n1', 'client', { app: 'web' }), part('n2', 'queue'), part('n3', 'function'), part('n4', 'function'), part('n5', 'load-balancer')], edges: [{ from: 'n1', to: 'n5' }, { from: 'n5', to: 'n4' }, { from: 'n4', to: 'n2' }, { from: 'n2', to: 'n3' }] }
+  const { files } = readBench({ doc, bench: { code: {}, settings: {} }, catalog, endpoints: [], rules: [] })
+  // not the first drawn function, which the queue starts
+  assert.equal(firstFile(files, doc, catalog).id, 'n4')
+  assert.equal(firstFile(files, { ...doc, edges: [] }, catalog).kind, 'code')
+  assert.equal(firstFile([], doc, catalog), undefined)
+  assert.equal(firstFile(files.filter((file) => file.kind !== 'code'), doc, catalog), undefined)
+  const page = read('pages/EngineProblem.jsx')
+  assert.match(page, /\?\? firstFile\(files, doc, catalog\)/)
+  assert.match(page, /if \(!coding\) setPeek\(null\)/)
+  // with no function yet, no store's file stands open by itself: the page offers to add one
+  assert.match(read('engine/CodePanel.jsx'), /files\.some\(\(one\) => one\.kind === 'code'\) \? files\[0\] : undefined/)
+  assert.match(page, /one\.id === id && one\.kind !== 'code'/)
+})
+
+// Why: "nodes: 1" stood below a long block of comments
+test('a settings file says that code goes elsewhere, then its values, then what they mean', () => {
+  const lines = settingsText({ id: 'n1', part: PARTS['search-engine'], name: 'Search', title: 'Search engine' }).split('\n')
+  assert.deepEqual(lines.slice(0, 4), ['# Only settings here. Code goes in the .py file of a function or a server.', '', 'instance: t3.small.search', 'nodes: 1'])
+  assert.ok(lines.indexOf('# Search: Search engine') > 4 && lines.some((line) => line.startsWith('#   nodes: Nodes (')))
+  assert.match(settingsText({ id: 'n1', part: PARTS['object-storage'], name: 'Files', title: 'Object storage' }), /^# Only settings.*\n\n# There is nothing to set here\./)
+})

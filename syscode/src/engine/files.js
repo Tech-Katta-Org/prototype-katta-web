@@ -74,6 +74,12 @@ export function readBench({ doc, bench, catalog, endpoints, rules }) {
   return { files, settings, made: wrong.length ? { ...made, problems: [...made.problems, ...wrong] } : made }
 }
 
+// The file "Code" opens when the reader chose none: the code that answers a caller. Why: it opened the settings of a store, where a
+// beginner then typed the function's code
+export const firstFile = (files, doc, catalog) =>
+  files.find((file) => file.kind === 'code' && callersOf({ node: doc.nodes.find((node) => node.id === file.id), doc, catalog }).size) ??
+  files.find((file) => file.kind === 'code')
+
 // Why two texts: a reader whose caller already points at the function needs no queue, but to know where its addresses are
 // Why these kinds: each of them starts a function with code. Not a workflow: the drawing sent has no word for that
 const idleWords = ({ name, label, held }) => {

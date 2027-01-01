@@ -11,18 +11,25 @@ const allowed = ({ kind, options, min, max }, queues) =>
 // the names a setting may take when it points at another part, such as the second queue
 const namesFor = (setting, id, others) => (setting.kind === 'part' ? others.filter((one) => one.id !== id && one.block === setting.block) : [])
 
-// `others` are the drawing's parts: [{ id, name, block }]
+// Why said first and short: a beginner typed a function's code into the settings of a store
+export const NOT_CODE = '# Only settings here. Code goes in the .py file of a function or a server.'
+
+// `others` are the drawing's parts: [{ id, name, block }]. Why the values first and every word about them after: they stood below a
+// long block of comments, and readers did not find them
 export function settingsText({ id, part, name, title, given = {}, others = [] }) {
   const words = wordsOf(part.type, given)
-  const lines = [`# ${name}: ${title}`]
-  if (words.length) lines.push('# In your code:', ...words.map(([, text, about]) => `#   ${name}.${text}${about ? `: ${about}` : ''}`))
-  if (!part.settings.length) lines.push('', '# There is nothing to set here.')
+  const values = []
+  const about = []
   for (const setting of part.settings) {
     const targets = namesFor(setting, id, others)
     const value = given[setting.key] ?? setting.value
     const told = setting.kind === 'part' ? (targets.find((one) => one.id === value)?.name ?? 'no') : value === null ? '' : shown(value)
-    lines.push('', `# ${setting.label} (${allowed(setting, targets.map((one) => one.name))})${setting.hint ? `. ${setting.hint}` : ''}`, `${setting.key}: ${told}`.trimEnd())
+    values.push(`${setting.key}: ${told}`.trimEnd())
+    about.push(`#   ${setting.key}: ${setting.label} (${allowed(setting, targets.map((one) => one.name))})${setting.hint ? `. ${setting.hint}` : ''}`)
   }
+  const lines = [NOT_CODE, '', ...(values.length ? values : ['# There is nothing to set here.']), '', `# ${name}: ${title}`]
+  if (about.length) lines.push('# What can be set:', ...about)
+  if (words.length) lines.push('# In your code:', ...words.map(([, text, said]) => `#   ${name}.${text}${said ? `: ${said}` : ''}`))
   return `${lines.join('\n')}\n`
 }
 
