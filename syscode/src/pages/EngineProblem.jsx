@@ -13,6 +13,7 @@ import { useInside } from '../inside/useInside.js'
 import { EngineRuns, EngineSolution } from '../engine/LeftPanes.jsx'
 import { addPast, createBench } from '../backend/benches.js'
 import { checkDrawing } from '../backend/engine.js'
+import { belongs, births, designParts } from '../engine/belongs.js'
 import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
 import { isEmptyDesign, placeOf, renamed } from '../engine/drawing.js'
@@ -20,7 +21,7 @@ import { followers, partOf, STARTS } from '../engine/parts.js'
 import { labelled, nameOf, readBench, wanted, withFound } from '../engine/files.js'
 import { opensFile, stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
-import { allPassed } from '../backend/designs.js'
+import { allPassed, readBorn, saveBorn } from '../backend/designs.js'
 import { useRun } from '../build/useRun.js'
 import { judgeKey } from '../canvas/keys.js'
 import { DEFAULT_LAYOUT, readLayout, saveLayout } from '../layout.js'
@@ -92,8 +93,16 @@ function Workspace({ slug }) {
     },
   })
 
+  // Why kept in this browser: after a reload a part added where another was must still be a new one
+  const [born] = useState(() => births(readBorn(slug)))
+  const parts = useMemo(() => (editor ? designParts(doc, born.see(doc.nodes), catalog) : NONE), [editor, doc.nodes])
+  useEffect(() => {
+    if (editor) saveBorn(slug, Object.fromEntries([...born.see(doc.nodes)].filter(([, at]) => at)))
+  }, [parts])
   // Why hidden and not forgotten: Undo brings the drawing back, and its result must come with it. Only once the canvas is there, as before that nothing is drawn yet
-  const empty = Boolean(editor) && isEmptyDesign(doc, catalog)
+  let empty = Boolean(editor) && isEmptyDesign(doc, catalog)
+  // Why beside it: new parts drawn after "Clear drawing" are another design, whose result this is not
+  empty ||= Boolean(editor) && !belongs(run.last, { text, drawing: made.drawing, parts })
   const seen = empty ? { ...run, last: null } : run
   const stale = Boolean(seen.last) && seen.last.text !== text
   const looked = useInside({
@@ -156,9 +165,12 @@ function Workspace({ slug }) {
     names.current = null
   }, [doc.nodes])
   const take = (design, what) => {
-    swaps.current.set(editor.getState().doc.nodes, bench.getState())
+    const before = editor.getState().doc.nodes
+    swaps.current.set(before, bench.getState())
     editor.copyIn(design.doc, what)
     const { nodes } = editor.getState().doc
+    // not when the same drawing was already there, nor for a design of one's own sent before, which has its own parts
+    if (what === 'solution' && nodes !== before) born.renew(nodes)
     const next = { code: design.code ?? {}, settings: design.settings ?? {} }
     swaps.current.set(nodes, next)
     // no names to follow: the code that comes in has them already
@@ -236,7 +248,7 @@ function Workspace({ slug }) {
       return
     }
     sent.current = held
-    run.submit(text, made.drawing, quick)
+    run.submit(text, made.drawing, quick, parts)
     requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
   }
   const judging = { busy: Boolean(run.state), can: { run: can, submit: can }, why, run: () => send(true), submit: () => send(false), stop: run.stop }

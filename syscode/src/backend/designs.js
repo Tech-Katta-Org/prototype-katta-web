@@ -32,6 +32,10 @@ const isOpen = (v) => v !== null && typeof v === 'object' && typeof v.text === '
 export const readOpen = (slug) => read(`build.open.${slug}`, (v) => v === null || isOpen(v), null)
 export const saveOpen = (slug, open) => write(`build.open.${slug}`, open)
 
+// { part id: when it was added } of the drawing as it was left (engine/belongs.js); kept so a reload does not make a new part an old one
+export const readBorn = (slug) => read(`build.born.${slug}`, (v) => v !== null && typeof v === 'object', {})
+export const saveBorn = (slug, born) => write(`build.born.${slug}`, born)
+
 export const readPassed = () => read('build.passed', (v) => Array.isArray(v) && v.every((s) => typeof s === 'string'), [])
 export const addPassed = (slug) => write('build.passed', [...new Set([...readPassed(), slug])])
 export const allPassed = (result) => result.ending === 'judged' && result.tests.length > 0 && result.tests.every((t) => t.passed)

@@ -52,3 +52,48 @@ test('the wheel over the card scrolls the card alone', () => {
   assert.equal(heard.wheel, undefined)
   assert.match(read('canvas/canvas.css'), /overscroll-behavior: contain/)
 })
+
+const { belongs, births, designParts } = await import('../src/engine/belongs.js')
+const { catalog } = await import('../src/canvas/catalog.js')
+
+// Why as the editor gives them: a new list for each change, the same list again after Undo
+const nodes = (...ids) => ids.map((id) => ({ id, component: id === 'n1' ? 'client' : 'server' }))
+
+// Why: after "Clear drawing" and new parts, "All 40 tests passed" and advice for parts that were gone came back
+test('a result is shown only while its design is still drawn', () => {
+  let clock = 100
+  const born = births({}, () => (clock += 1))
+  const parts = (list) => designParts({ nodes: list }, born.see(list), catalog)
+  const first = nodes('n1', 'n2', 'n3', 'n4', 'n5')
+  const last = { text: 'sent', parts: parts(first) }
+  assert.equal(last.parts.length, 4)
+  const shown = (list, text = 'changed') => belongs(last, { text, parts: parts(list) })
+  const cleared = nodes('n1')
+  assert.equal(shown(cleared), false)
+  // the same ids and names again, and still other parts
+  const again = nodes('n1', 'n2', 'n3', 'n4', 'n5')
+  assert.equal(shown(again), false)
+  // Undo gives the old list back, and the result with it
+  assert.equal(shown(first), true)
+  assert.equal(shown(again), false)
+  // changed, not replaced: one part left of four is hardly any, two are a changed design
+  assert.deepEqual([shown(first), shown(nodes('n1', 'n2')), shown(first), shown(nodes('n1', 'n2', 'n3'))], [true, false, true, true])
+  // drawn exactly as sent, it is true whatever was removed before
+  assert.equal(shown(again, 'sent'), true)
+  // a copied solution reuses ids, and none of them is the same part
+  born.renew(first)
+  assert.equal(shown(first), false)
+})
+
+// Why: a reload must not turn a new part back into the one whose place it took, and older results remember no parts
+test('births are kept over a reload, and an older result is told by names and kinds', () => {
+  const born = births({ n2: 7 })
+  assert.deepEqual(designParts({ nodes: nodes('n1', 'n2', 'n3') }, born.see(nodes('n1', 'n2', 'n3')), catalog), ['n2@7', 'n3@0'])
+  const old = { text: JSON.stringify({ boxes: { App: { type: 'server' }, Db: { type: 'table' } } }) }
+  assert.equal(belongs(old, { text: 'x', drawing: { boxes: {} } }), false)
+  assert.equal(belongs(old, { text: 'x', drawing: { boxes: { App: { type: 'server' } } } }), true)
+  assert.equal(belongs(null, { text: 'x' }), true)
+  assert.equal(belongs({ text: 'broken' }, { text: 'x', drawing: { boxes: {} } }), true)
+  assert.match(read('pages/EngineProblem.jsx'), /!belongs\(run\.last/)
+  assert.match(read('build/useRun.js'), /follow\(async \(\) => open\.id, open\.text, open\.quick === true, open\.parts\)/)
+})
