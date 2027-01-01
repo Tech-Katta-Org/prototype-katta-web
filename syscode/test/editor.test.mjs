@@ -7,6 +7,7 @@ import { addNode, connect, toSaveable } from '../../frontend/src/canvas/doc.js'
 register(`data:text/javascript,export const resolve=(s,c,n)=>n(s.startsWith('@renovate/')?new URL(s.slice(10),'${new URL('../../frontend/src/', import.meta.url)}').href:s,c)`)
 const { createEditor, partRef, SAVE_AFTER_MS } = await import('../src/canvas/editor.js')
 const { moveTo, remove, addAt, clearDrawing, duplicate } = await import('../src/canvas/actions.js')
+const { beginPress } = await import('../src/canvas/press.js')
 const { boxAt, addZone, setZone, copyToZone, moveZone, settleZones, resizeZone, zoneHit, arrowAt } = await import('../src/canvas/zones.js')
 const { catalog } = await import('../src/canvas/catalog.js')
 const { startingDoc, opened } = await import('../src/canvas/start.js')
@@ -364,4 +365,43 @@ test('Connect pressed before each arrow draws each of them, and pressed twice it
   assert.ok(editor.getState().connecting)
   editor.toggleConnect()
   assert.equal(editor.getState().connecting, null)
+})
+
+// Why: in 3D a click just beside a part, or on its name, ended Connect without a word, and the next clicks drew no arrow
+test('a click beside a part leaves Connect on, and one after "Connect from here" still gives it up', () => {
+  const doc = { v: 1, nodes: ['load-balancer', 'server'].map((component, i) => ({ id: `n${i + 1}`, component, pos: [i * 4, 0, 0], props: {} })), edges: [], groups: [] }
+  const editor = createEditor({ workspace: { doc, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  const click = (id) => beginPress(editor, { id, point: [50, 50] }).end(id, false)
+  editor.toggleConnect()
+  for (const id of [null, 'n1', null, 'n2', null]) click(id)
+  assert.deepEqual(editor.getState().doc.edges.map((e) => `${e.from} ${e.to}`), ['n1 n2'])
+  assert.ok(editor.getState().connecting)
+  editor.stopConnect()
+  editor.startConnect('n2')
+  click(null)
+  assert.equal(editor.getState().connecting, null)
+})
+
+// Why: "Clear drawing" emptied hours of work without a word
+test('a cleared drawing says so, and its line can take it back', () => {
+  const doc = { v: 1, nodes: [{ id: 'n1', component: 'server', pos: [0, 0, 0], props: {} }], edges: [], groups: [] }
+  const editor = createEditor({ workspace: { doc, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  clearDrawing(editor, [])
+  assert.deepEqual([editor.getState().doc.nodes.length, editor.getState().drew], [0, 'The drawing is cleared.'])
+  editor.undo()
+  assert.deepEqual([editor.getState().doc.nodes.length, editor.getState().drew], [1, ''])
+  clearDrawing(editor, [])
+  clearDrawing(editor, [])
+  assert.equal(editor.getState().drew, '')
+})
+
+test('deleting the caller is said, with a way back; another part goes without a word', () => {
+  const doc = { v: 1, nodes: [{ id: 'n1', component: 'client', pos: [0, 0, 0] }, { id: 'n2', component: 'cache', pos: [4, 0, 0], props: {} }], groups: [], edges: [] }
+  const editor = createEditor({ workspace: { doc, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  remove(editor, { kind: 'part', id: 'n2' })
+  assert.ok(!editor.getState().drew)
+  remove(editor, { kind: 'part', id: 'n1' })
+  assert.match(editor.getState().drew, /caller is deleted/)
+  editor.undo()
+  assert.deepEqual(editor.getState().doc.nodes.map((n) => n.id), ['n1'])
 })

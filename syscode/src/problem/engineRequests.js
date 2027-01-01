@@ -103,5 +103,7 @@ export function requestsOf({ requests, orders, reason, requests_left_out: left }
   const before = numberOf(kept[0].number) ? list[0].number - 1 : 0
   // Why the judge's own count first: it keeps an early request that may be wrong, and then the gap is not at the start
   const missing = numberOf(left) ?? before
-  return { blocks, wrong, forgiven: forgiven(reason, kept), full: missing > 0 || (!numberOf(kept[0].number) && list.length === MOST), hidden: missing, gap: missing > before, orders: pair ? [] : right }
+  // Why told apart: a slow answer is right, and people looked for a mistake in it
+  const slow = wrong.length === 1 && /took longer than/.test(reason ?? '')
+  return { blocks, wrong, slow, forgiven: forgiven(reason, kept), full: missing > 0 || (!numberOf(kept[0].number) && list.length === MOST), hidden: missing, gap: missing > before, orders: pair ? [] : right }
 }

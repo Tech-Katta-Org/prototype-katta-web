@@ -43,12 +43,14 @@ export function createBench(slug, timers = globalThis) {
     setCode: (code) => put({ code }),
     reset: (id) => put({ code: without(state.code, id) }),
     // Why cleared: the canvas uses the ids of removed parts again, and a new part must not open with an old one's code
-    added(id, from = null) {
+    // `given`: the settings a new part starts with
+    added(id, from = null, given = null) {
       const next = { code: { ...state.code }, settings: { ...state.settings } }
       for (const kind of ['code', 'settings']) {
         if (from !== null && state[kind][from] !== undefined) next[kind][id] = state[kind][from]
         else delete next[kind][id]
       }
+      if (from === null && given) next.settings[id] = given
       put(next)
     },
     replace: ({ code, settings }) => put({ code, settings }),

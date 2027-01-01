@@ -18,7 +18,7 @@ export const BOX_WORDS = {
     ['later', 'later({"id": id}, seconds=60)', 'the message arrives after some seconds. name=id: only once'],
   ],
   s3: [
-    ['save', 'save(key, {"name": value})', 'writes a file'],
+    ['save', 'save(key, {"name": value})', 'writes a file. only_if_new=True: only when there is none, and it says whether it did'],
     ['read', 'read(key)', 'reads a file, or None'],
     ['link', 'link(key, "upload", seconds=300)', 'an address to send the file to, or with "download" to fetch it'],
     ['delete', 'delete(key)', 'removes a file'],
@@ -52,7 +52,7 @@ Object.assign(BOX_WORDS, {
 })
 // a key-value table with many records under one key: every word takes the sort value too, and the record has it as .sort
 const SORTED = [
-  ['read_many', 'read_many(key, limit=20, newest_first=True)', 'the records under one key, in the order of their sort value (record.sort). after=, before= start at one. 100 without a limit, 1000 at most. newest=True: never an old copy'],
+  ['read_many', 'read_many(key, limit=20, newest_first=True)', 'the records under one key, in the order of their sort value (record.sort). after=x: those with a larger sort value than x, before=x: a smaller one, x itself is left out. 100 without a limit, 1000 at most: for more, go on with after= the last one you got, or with before= when the newest come first. newest=True: never an old copy'],
   ...BOX_WORDS.dynamodb.filter(([w]) => w !== 'read_many' && w !== 'read_total').map(([w, text, about]) => [w, text.replace('(key', '(key, sort'), about]),
 ]
 const PARTED = BOX_WORDS.dynamodb.filter(([w]) => w === 'add' || w === 'read_total').map(([w, text, about]) => [w, text.replace(', by=1', ''), about])
@@ -112,17 +112,17 @@ export const PLAIN_WORDS = [
   ['put', 'put(record, name, value)', 'the record with one more field, whose name is worked out'],
   ['lower', 'text.lower()', 'also upper, strip, split, startswith, replace; text.zfill(3) puts zeros in front, so 7 becomes 007'],
   ['str', 'str(value)', 'a value as text. f"{user}-{day}" puts values into a text'],
-  ['int', 'int(value)', 'the whole number in a text such as "12", or None. What comes in an address is always a text'],
-  ['len', 'len(items)', 'how many; also sum, min, max, abs, round, floor'],
+  ['int', 'int(value)', 'the whole number in a text such as "12", or None; of 3.9 it gives 3. What comes in an address is always a text'],
+  ['len', 'len(items)', 'how many; also sum, min, max, abs, round, floor, log'],
   ['sorted', 'sorted(items, key=lambda x: x.at, reverse=True)', 'in order; also reversed(items), set(items) for each value once, list(record) for its names'],
   ['range', 'range(10)', 'the numbers 0 to 9; any(...) and all(...) ask about a list'],
   ['join', '", ".join(items)', 'one text from a list; words(text) gives the words of a text in small letters'],
-  ['hash', 'hash(value)', 'a long code that is always the same for one value'],
+  ['hash', 'hash(value)', '64 characters 0-9 and a-f, always the same for one value; int(hash(value)[:8], 16) makes a number of it'],
   ['isinstance', 'isinstance(value, str)', 'whether it is a str, int, list, dict or bool'],
   ['del', 'del record["name"]', 'takes a field out of a record; record["name"] = value puts one in'],
   ['try', 'try: ... except Exception: ...', 'what to do when a line fails, such as a part that is away'],
   ['router', '@router.post("/notes", status_code=201)', 'above a function: the address it answers. Also get, put, patch and delete'],
-  ['on_message', '@on_message', 'above a function: runs for each message. @on_file for a new file, @on_timer for a clock. def mail_it(id, message_id) also gets the message\'s own number'],
+  ['on_message', '@on_message', 'above a function: runs for each message. @on_file for a new file: def take_it(key) gets its key. @on_timer for a clock. def mail_it(id, message_id) also gets the message\'s own number'],
   ['call', FUNCTION.call, FUNCTION.about],
   ['TryAgain', 'raise TryAgain', 'in a message: bring it back later. In a request: answers 500'],
 ]

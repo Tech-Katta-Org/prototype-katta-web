@@ -21,14 +21,14 @@
 @media (max-width: 900px) { .canuse.over > .canlist { max-height: 60vh } }
 .canfind { position: sticky; top: 0; z-index: 1; width: 100%; height: 32px; margin: 4px 0; padding: 0 8px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
 .canfind::placeholder { color: var(--muted) }
-/* why: where there is room the list takes the files' place, beside the code. The column is as wide open as closed, so no line of code wraps anew
+/* why: where there is room the list stands under the files, beside the code. It once took their place, and who then chose a file typed into another one. The column is as wide open as closed, so no line of code wraps anew
    and none moves. --beside tells the panel that a press outside must then leave it open. The summary's height is fixed to know where the list starts */
 .canuse.over > summary { line-height: 24px }
 @media (min-width: 901px) {
   @container codebench (min-width: 760px) {
     .below .rail { width: 260px }
-    .below:has(.rail:not([hidden])) .canuse.over[open] ~ .split-code .rail { visibility: hidden }
-    .below:has(.rail:not([hidden])) .canuse.over > .canlist { --beside: 1; top: 33px; bottom: 0; left: 0; right: auto; width: 260px; max-height: none; margin: 0; padding: 0 8px 8px; border-width: 0 1px 0 0; border-radius: 0; box-shadow: none }
+    .below:has(.rail:not([hidden])) .canuse.over[open] ~ .split-code .rail { height: 40%; align-self: flex-start }
+    .below:has(.rail:not([hidden])) .canuse.over > .canlist { --beside: 1; top: calc(33px + (100% - 33px) * 0.4); bottom: 0; left: 0; right: auto; width: 260px; max-height: none; margin: 0; padding: 0 8px 8px; border-width: 1px 1px 0 0; border-radius: 0; box-shadow: none }
     .below:has(.rail:not([hidden])) .canuse.over .words div { grid-template-columns: minmax(0, 1fr) }
     .below:has(.rail:not([hidden])) .canuse.over .words div + div { margin-top: 4px }
   }

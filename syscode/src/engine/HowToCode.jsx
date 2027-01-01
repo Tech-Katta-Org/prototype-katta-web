@@ -53,12 +53,13 @@ def mail_it(id):
     Mail.mail(note.to, "Hello", note.text)
 `}</Code>
       <h3>4. Lists in order</h3>
-      <p>In the table's settings, choose many records under one key. Then every call takes a key and a sort value.</p>
+      <p>In the settings of a key-value store, choose many records under one key. Then every call takes a key and a sort value.</p>
       <Code>{`
 Posts.save(author, at, {"text": text})
 newest = Posts.read_many(author, limit=20, newest_first=True, newest=True)
 return {"posts": [{"at": p.sort, "text": p.text} for p in newest]}
 `}</Code>
+      <p>One call gives 1000 records at most, and 100 when you give no limit. For more, call again with <code>after=</code> the sort value of the last one, or <code>before=</code> it when the newest come first.</p>
       <p>newest_first=True turns the order around. newest=True is something else: never an old copy, so what was saved a moment ago is there.</p>
       <h3>5. Something that ends after a time</h3>
       <p>Save the moment it ends and compare it with now(). Nothing has to run at that moment: whoever looks next sees that it is over. To act by yourself, send a message that arrives later.</p>
@@ -111,6 +112,14 @@ taken = Db.sql("""
         ORDER BY at LIMIT 1 FOR UPDATE SKIP LOCKED)
     RETURNING id
     """, pool=pool)
+
+# several statements as one transaction: all of them or none. Write each one out here
+if not together(
+    Db.sql("UPDATE purses SET cents = cents - :price WHERE id = :id AND cents >= :price",
+           id=owner, price=price, must_change=True),
+    Db.sql("INSERT INTO buys (id, owner) VALUES (:buy, :id)", buy=buy_id, id=owner),
+):
+    fail(409, "not_enough")
 `}</Code>
       <p>PostgreSQL and Aurora take the same SQL. Aurora DSQL has no machines and nobody waits there: of two writes of one row at one moment, one fails. It has FOR UPDATE in a SELECT of its own, but not FOR SHARE, SKIP LOCKED or NOWAIT.</p>
       <h3>8. Faster reads</h3>
