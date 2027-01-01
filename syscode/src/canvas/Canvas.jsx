@@ -8,8 +8,8 @@ import { Icon } from '../shell/icons.jsx'
 import { clearDrawing } from './actions.js'
 import { Card } from './Card.jsx'
 import { catalog } from './catalog.js'
-import { describer } from './describe.js'
 import { Flat } from './Flat.jsx'
+import { hintOf } from './hint.js'
 import { KEY_HELP, canvasKey, moveKey } from './keys.js'
 import { Palette } from './Palette.jsx'
 import { tidied } from './tidy.js'
@@ -23,24 +23,6 @@ import './canvas.css'
 
 // Why "Saving" for a pending edit, as the code screen says: "Not saved" is kept for a save that failed, or a copy that must be chosen
 const saveWords = ({ status, failed }) => (status === 'conflict' || (status === 'unsaved' && failed) ? 'Not saved' : status === 'saved' ? 'Saved' : 'Saving…')
-
-// Why said: parts in 3D cannot be reached by keyboard, and nothing else says where they can
-const TIP = 'Press 2 for the 2D view, where Tab reaches every part.'
-
-// one line under the drawing: why something was refused, or what to do next
-// `tip` is for the keyboard in 3D only, so a mouse user never reads it
-function hintOf({ doc, connecting, note }, words, tip) {
-  if (note) return note
-  if (connecting) {
-    const from = doc.nodes.find((n) => n.id === connecting.from)
-    // Why both ends named: the reader must know whether this click is the start or the end of the arrow
-    const end = connecting.keep ? 'Esc ends Connect.' : 'Esc cancels.'
-    const next = from ? `From ${describer(doc, words)(from).title}. Now click the part it calls (to). ${end}` : `Click the part that calls (from). ${end}`
-    return tip ? `${next} ${TIP}` : next
-  }
-  if (tip) return TIP
-  return doc.nodes.every((n) => n.component === 'client') && !doc.groups.length ? 'Add a part, then connect it: press Connect, or drag the dot at its side to another part.' : ''
-}
 
 // Why keyed by problem from outside: each problem has its own editor, history and saved drawing
 // `hidden` while LLD mode has its place: it then keeps the drawing but hears no keys

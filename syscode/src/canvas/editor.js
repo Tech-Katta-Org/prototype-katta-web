@@ -168,13 +168,14 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
     const { keep } = state.connecting
     const again = keep ? { from: null, keep } : null
     if (!next.connect) {
-      if (next.state.from === idle().from) return emit({ connecting: again, ...(keep && { selected: null }) })
+      // Why said: the second click on one part dropped the arrow, which looked like a click that was lost
+      if (next.state.from === idle().from) return emit({ connecting: again, ...(keep && { selected: null }), note: 'A part cannot connect to itself, so the arrow was dropped.' })
       // the chosen start is highlighted in both views
-      return emit({ connecting: { ...next.state, ...(keep && { keep }) }, selected: partRef(next.state.from) })
+      return emit({ connecting: { ...next.state, ...(keep && { keep }) }, selected: partRef(next.state.from), note: '' })
     }
     const [from, to] = next.connect
     // `drew`: a person who presses Connect before each arrow means "one more", not "stop"
-    emit({ connecting: again && { ...again, drew: true }, ...(keep && { selected: null }) })
+    emit({ connecting: again && { ...again, drew: true }, ...(keep && { selected: null }), note: '' })
     merging = null
     // Why nothing is selected while the mode stays: the settings card would cover the parts the next line goes to
     if (!commit((doc) => connect(doc, from, to)).error && !keep) select(partRef(to))

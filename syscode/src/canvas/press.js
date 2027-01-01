@@ -11,14 +11,19 @@ export function beginPress(editor, { id = null, handle = null, point, route }) {
   const { doc, selected, connecting } = editor.getState()
   const key = `drag:${++presses}`
   const nothing = () => {}
+  // Why one sentence for all three ways: a press that draws nothing without a word looks broken
+  const missed = 'No part there, so no arrow was made.'
 
   // Why one "link": a click on two parts and a drag between them are the same two presses
   const link = (from, fresh) => ({
     move: nothing,
     end(under, moved) {
-      if (under && (under !== from || !fresh)) editor.connectPress(under)
+      if (under && (under !== from || !fresh)) return editor.connectPress(under)
+      // a press that stayed on its own part waits for the other end
+      if (under) return
       // a drag let go over nothing gives the arrow up
-      else if (moved && fresh) editor.stopConnect()
+      if (moved && fresh) editor.stopConnect()
+      if (moved) editor.say(missed)
     },
   })
   if (handle) {
@@ -39,7 +44,17 @@ export function beginPress(editor, { id = null, handle = null, point, route }) {
     return { move: (p) => p && moveTo(editor, id, p[0] + dx, p[1] + dz, key), end: nothing }
   }
   // Why a click beside a part changes nothing while the mode stays: it ended Connect unseen, and the next clicks drew no arrow
-  if (connecting) return { pan: true, move: nothing, end: (_, moved) => !moved && !connecting.keep && editor.stopConnect() }
+  if (connecting) {
+    return {
+      pan: true,
+      move: nothing,
+      end(_, moved) {
+        if (moved) return
+        if (!connecting.keep) editor.stopConnect()
+        editor.say(connecting.keep ? 'No part there.' : missed)
+      },
+    }
+  }
 
   const arrow = point && arrowAt(doc, point, route)
   const hit = point && !arrow && zoneHit(doc, point, selected?.kind === 'zone' ? selected.id : null)

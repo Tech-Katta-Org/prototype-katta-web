@@ -1,6 +1,6 @@
 // Why this file: the Load tab: a curve for each measure, most full first, then the cards of facts
 import { useState } from 'react'
-import { amount, byFullness, pathOf, placeOf, spoken, stateOf, topOf, valueAt } from './curve.js'
+import { amount, byFullness, pathOf, peakWords, placeOf, spoken, stateOf, topOf, valueAt } from './curve.js'
 import { capital, STATE_WORDS } from './read.js'
 
 // the drawing's own size; the card stretches it
@@ -10,7 +10,9 @@ const H = 100
 const FIRST = 8
 
 function Curve({ measure, test }) {
-  const { until, trouble } = test
+  const { until, trouble, judged } = test
+  // Why the judged second where there is one: the fullest is often one of the warm-up, and readers took its requests for the judged ones
+  const strip = judged ?? (measure.at === null ? null : Math.floor(measure.at))
   // the second being read, or null
   const [at, setAt] = useState(null)
   const state = stateOf(measure)
@@ -46,6 +48,7 @@ function Curve({ measure, test }) {
           {state === 'full' || state === 'near' ? ` · ${STATE_WORDS[state].toLowerCase()}` : ''}
         </span>
       </div>
+      <p className="in-what">{peakWords(measure)}</p>
       {measure.refused > 0 && <p className="in-refused">{amount(measure.refused)} refused</p>}
       {/* Why a slider: the keys and a screen reader then read one second at a time */}
       <div className="in-curve" tabIndex={0} role="slider" aria-label={spoken(measure)} aria-valuemin={0} aria-valuemax={last} aria-valuenow={at ?? Math.floor(measure.at ?? 0)} aria-valuetext={read ?? spoken(measure)}
@@ -54,7 +57,7 @@ function Curve({ measure, test }) {
           {trouble.map((t, i) => (
             <rect key={i} className="in-trouble" y="0" height={H} {...band(t.at, t.until)} />
           ))}
-          {measure.at !== null && <rect className="in-peak" y="0" height={H} {...band(Math.floor(measure.at), Math.floor(measure.at) + 1)} />}
+          {strip !== null && <rect className="in-peak" y="0" height={H} {...band(strip, strip + 1)} />}
           <path className="in-area" d={pathOf(measure, until, W, H, true)} />
           <path className="in-line" d={pathOf(measure, until, W, H)} />
           {measure.limit !== null && <line className="in-limit" x1="0" x2={W} y1={limit} y2={limit} />}
@@ -63,7 +66,7 @@ function Curve({ measure, test }) {
       </div>
       <p className="in-axis">
         <span>0 s</span>
-        <span>{read ?? (measure.at === null ? '' : `most at second ${amount(Math.floor(measure.at))}`)}</span>
+        <span>{read}</span>
         <span>{amount(Math.round(until))} s</span>
       </p>
     </li>
@@ -89,7 +92,7 @@ export function Load({ test, part }) {
               {all ? `Show the first ${FIRST}` : `Show all ${measures.length}`}
             </button>
           )}
-          <p className="quiet small">The dashed line is the limit. The light strip is the fullest second.{test.trouble.length ? ' The striped time is when something was wrong.' : ''}</p>
+          <p className="quiet small">Each card has its own seconds, so its numbers don’t add up with another’s. The dashed line is the limit. The light strip is the {test.judged === null ? 'fullest' : 'judged'} second.{test.trouble.length ? ' The striped time is when something was wrong.' : ''}</p>
         </>
       )}
       {test.trouble.length > 0 && (

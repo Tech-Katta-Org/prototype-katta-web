@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { TestChoice } from './InsideBar.jsx'
 import { Load } from './Load.jsx'
 import { Log } from './Log.jsx'
-import { STATE_WORDS } from './read.js'
+import { judgedWords, STATE_WORDS } from './read.js'
 import { RequestList } from './RequestList.jsx'
 import './panel.css'
 
@@ -46,6 +46,7 @@ export default function InsidePanel({ inside }) {
       </div>
       {part.says && <p className={`in-says in-${part.state}`}>{part.says}</p>}
       {part.first && <p>Try first: {part.first}</p>}
+      {test.judged !== null && <p className="quiet">{judgedWords(test)}</p>}
       <div className="in-tabs" role="tablist" aria-label={`Inside ${part.name}`} onKeyDown={keys}>
         {TABS.map(([key, words]) => (
           <button key={key} type="button" role="tab" id={`in-tab-${key}`} aria-controls="in-view" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => inside.setLook({ tab: key })}>

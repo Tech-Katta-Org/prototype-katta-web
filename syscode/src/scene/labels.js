@@ -1,6 +1,7 @@
 // Why HTML over the canvas: names stay sharp in the page's own font and tokens, at any zoom
 import * as THREE from 'three'
 import { placePills } from './pills.js'
+import { LABEL_LIFT } from './pointing.js'
 import './scene.css'
 
 // below this many pixels per scene unit names would only cover each other, so only the marked parts keep theirs
@@ -60,7 +61,7 @@ export function makeLabels(host, crowdedPx = CROWDED_PX) {
       const { title, sizes, serves } = part.look
       const state = `${states[part.id] ? ` ${states[part.id]}` : ''}${full ? ` in-${full.state}` : ''}`
       const el = label(`p${part.id}`, `tag3${state}${part.id === selected ? ' on' : ''}`, title, full?.word ?? [sizes, serves].filter(Boolean).join(' · '))
-      at(el, camera, part.x, part.model.top + 0.25, part.z, width, height)
+      at(el, camera, part.x, part.model.top + LABEL_LIFT, part.z, width, height)
       tags.push({ el, part })
       seen.add(`p${part.id}`)
       if (part.id === selected) {
@@ -137,11 +138,17 @@ export function makeLabels(host, crowdedPx = CROWDED_PX) {
 
   // the id of the part whose name is under the pointer, or null: a name is a part of its part, not of the floor behind it
   function partAt(x, y) {
+    let found = null
+    // Why the last one wins: a later name is painted over an earlier one, and the reader clicks what they see
     for (const { el, part } of tags) {
-      const r = !el.hidden && el.firstChild.getBoundingClientRect()
-      if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return part.id
+      // Why both lines: the second ("full", the sizes) is as much the name as the first, and a click on it fell through
+      const over = !el.hidden && [...el.children].some((line) => {
+        const r = line.getBoundingClientRect()
+        return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+      })
+      if (over) found = part.id
     }
-    return null
+    return found
   }
 
   const dispose = () => {

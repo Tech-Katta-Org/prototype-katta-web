@@ -65,6 +65,17 @@ const requestOf = (one, addresses) =>
     ? { number: number(one[0]), sent: number(one[1]), address: addresses[index(one[2], addresses.length)] ?? '', status: number(one[3]), took: number(one[4]) }
     : null
 
+// Why worked out: `second` is the fuller of the clock's seconds, while the judge's one second may begin inside the one before.
+// A quiet of some seconds parts the warm-up from it, so the judged one begins where the requests began to come without a break
+function judgedFrom(second, requests) {
+  if (second === null) return null
+  const sent = requests.flatMap((request) => (request && request.sent !== null ? [request.sent] : [])).sort((a, b) => a - b)
+  let at = sent.findIndex((one) => one >= second)
+  if (at < 0 || sent[at] >= second + 1) return second
+  while (at > 0 && sent[at - 1] >= second - 1 && sent[at] - sent[at - 1] < 1) at--
+  return sent[at]
+}
+
 function testOf(one) {
   // Why not filtered before the visits are read: they name a part by its place
   const raw = list(one.parts, MOST.parts)
@@ -90,6 +101,8 @@ function testOf(one) {
     test: cut(one.test, NAME),
     passed: one.passed === true,
     second: number(one.second),
+    // from when requests count, for the one second that is judged; null where all of a test does
+    judged: judgedFrom(number(one.second), requests),
     until: one.until > 0 && Number.isFinite(one.until) ? one.until : Math.max(1, Math.ceil(last)),
     trouble,
     parts: named,
@@ -108,6 +121,14 @@ export function readInside(result) {
     // Why never a throw: strange data must not take the result off the screen
     return null
   }
+}
+
+// Why one sentence: readers took slow requests of the warm-up for the ones that failed them
+export function judgedWords({ judged }) {
+  if (judged === null) return ''
+  const round = (seconds) => Math.round(seconds * 10) / 10
+  const which = Number.isInteger(round(judged)) ? `second ${round(judged)}` : `the second from ${round(judged)} s to ${round(judged + 1)} s`
+  return `Only ${which} is judged; the seconds before it only warm the design up.`
 }
 
 // how a test reads in the choice above the drawing

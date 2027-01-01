@@ -77,6 +77,9 @@ export function pathOf(measure, until, width, height, close = false) {
 // where a second stands across the box, 0 to 1, as pathOf places it
 export const placeOf = ({ holds }, until, at) => Math.min(1, Math.max(0, at / (holds ? until : Math.max(1, until - 1))))
 
+// Why said: 472, 25 and 482 stood bare, readers added them up, and each is the most of one moment at a second of its own
+export const peakWords = ({ holds, at }) => `The most ${holds ? 'at one time' : 'in one second'}${at === null ? '' : `, at second ${amount(Math.floor(at))}`}`
+
 // what a screen reader hears of the whole curve
 export function spoken(measure) {
   const { name, one, peak, limit, at, refused, guess } = measure

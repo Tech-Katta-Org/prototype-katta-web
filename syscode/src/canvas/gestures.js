@@ -47,7 +47,8 @@ export function attachGestures(host, scene, editor, scale) {
       return
     }
     if (e.button !== 0) return
-    const handle = e.target.dataset?.handle ?? null
+    // Why no handle while Connect waits: the chosen part's dot lies over its neighbour, and a click there must reach the neighbour
+    const handle = editor.getState().connecting ? null : (e.target.dataset?.handle ?? null)
     gesture = beginPress(editor, { handle, id: handle ? null : scene.pickAt(e.clientX, e.clientY), point: scene.groundAt(e.clientX, e.clientY), route: bent })
   }
 

@@ -8,6 +8,8 @@
 .tag3 span:empty { display: none }
 /* why ink: as the ring under the part, which must not be taken for the red of a part or of a failure */
 .tag3.on b { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus) }
+/* why filled as well: a thin edge was missed, and people took their click for lost. A failed or warned part keeps its own colours */
+.tag3.on:not(.bad, .warn) b { background: var(--pill-ink); color: var(--pill-bg) }
 .tag3.bad b { background: var(--bad-bg); color: var(--bad-ink) }
 .tag3.warn b { border-color: var(--med); color: var(--med) }
 .zone3 { color: var(--muted); font-weight: 600; margin: -20px 0 0 6px }

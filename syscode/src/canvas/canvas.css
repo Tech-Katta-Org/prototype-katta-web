@@ -93,6 +93,10 @@
 .settings p { line-height: 17px }
 .settings .btn { height: 28px; min-height: 28px; justify-content: center; gap: 8px; display: flex; align-items: center }
 .settings .danger { color: var(--fail) }
+/* why stuck to the foot: the card of a part is twice as tall as a 900 px window leaves it, and Delete was out of sight */
+.settings > .danger { position: sticky; bottom: 0; background: var(--panel); box-shadow: 0 0 0 10px var(--panel) }
+/* why: a field reached by Tab must not scroll in under the button */
+.settings:has(> .danger) { scroll-padding-bottom: 52px }
 /* why: a service's rows are kept tight, the card is long already */
 .settings .limits summary { cursor: pointer; font-weight: 600 }
 .settings .limits ul { margin: 4px 0; padding-left: 14px; display: grid; gap: 4px; line-height: 17px; overflow-wrap: anywhere }

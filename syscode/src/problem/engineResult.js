@@ -79,6 +79,15 @@ export function figuresOf({ speed, monthly_cost: cost, cost_parts: parts = {} })
   return rows
 }
 
+// Why checked one by one: a row with a part missing would claim a speed that was never measured
+const speedOf = (list) =>
+  (Array.isArray(list) ? list : []).flatMap((one) => {
+    const [address, asked, took, allowed] = Array.isArray(one) ? one : []
+    if (typeof address !== 'string' || ![asked, took, allowed].every(Number.isFinite) || asked < 1) return []
+    const ms = (seconds) => Math.max(1, Math.round(seconds * 1000)).toLocaleString('en-US')
+    return [{ address, slow: took > allowed, words: `95 of 100 within ${ms(took)} ms, allowed ${ms(allowed)} ms` }]
+  })
+
 const PILLARS = [
   ['reliability', 'Reliability', 'machines stop, services fail'],
   ['scalability', 'Scalability', 'the busiest second'],
@@ -92,12 +101,15 @@ export const isIdle = (test) => test.passed && /^nothing to test here/.test(test
 // Why `quick` drops the good lines: that run breaks nothing and has no busiest second, yet "has 12 processors" read as good about scale.
 // Security has no test at all; the judge reads it from the drawing, so its lines hold after a quick run too
 const TESTED = new Set(['reliability', 'scalability'])
-export function pillarsOf({ tests, review }, quick = false) {
-  if (!review?.length) return []
+export function pillarsOf({ tests, review = [], address_speeds: measured }, quick = false) {
+  const speeds = speedOf(measured)
+  if (!review.length && !speeds.length) return []
   return PILLARS.map(([key, title, about]) => {
     const own = tests.filter((test) => test.about === key && !isIdle(test))
     const untested = quick && TESTED.has(key) && !own.length
     const findings = review.filter((one) => one.about === key && !(untested && one.good)).map((one) => ({ good: one.good, words: capital(one.text) })).sort((a, b) => a.good - b.good)
-    return { key, title, about, untested, tests: [own.filter((test) => test.passed).length, own.length], findings }
-  }).filter(({ untested, tests: [, all], findings }) => untested || all || findings.length)
+    // Why under Scalability: it is about the busiest second, as the speed of all addresses together is
+    const rows = key === 'scalability' ? speeds : []
+    return { key, title, about, untested, tests: [own.filter((test) => test.passed).length, own.length], findings, speeds: rows }
+  }).filter(({ untested, tests: [, all], findings, speeds: rows }) => untested || all || findings.length || rows.length)
 }

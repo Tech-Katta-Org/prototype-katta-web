@@ -34,8 +34,15 @@ function covered(spans) {
   return total
 }
 
-// Why these count as failed: no answer, the server's fault, refused for load, or trouble on the way. A plain 404 may be the right answer
+// Why these count as failed: no answer, the server's fault or refused for load. A plain 404 may be the right answer.
+// Why not trouble on the way: a request that got its 201 at a second try read "201 failed"; that is told apart
 const failedStatus = (status) => status === null || status >= 500 || status === 429
+
+// Why false where no second is judged: the filter is then not offered at all
+export const isJudged = ({ judged }, sent) => judged !== null && sent !== null && sent >= judged
+
+// Why on at first: the judged requests are the ones that decide. Off when it would hide the request the reader came with, or leave nothing
+export const onlyJudged = (rows, chosen) => rows.some((row) => row.judged) && (chosen === null || !rows.some((row) => row.id === chosen && !row.judged))
 
 // Why one pass per test, kept: every part's table and every way is read from it
 const made = new WeakMap()
@@ -59,14 +66,14 @@ function lookups(test) {
   return found
 }
 
-// every request that visited the part: [{ id, number, address, sent, status, here, took, failed }]
+// every request that visited the part: [{ id, number, address, sent, status, here, took, failed, trouble, judged }]
 export function rowsOf(test, part) {
   const found = lookups(test)
   let rows = found.rows.get(part)
   if (!rows) {
     rows = [...(found.parts.get(part) ?? [])].map(([id, spans]) => {
       const { number, address, sent, status, took } = test.requests[id]
-      return { id, number, address, sent, status, took, here: covered(spans), failed: failedStatus(status) || found.troubled.has(id) }
+      return { id, number, address, sent, status, took, here: covered(spans), failed: failedStatus(status), trouble: found.troubled.has(id), judged: isJudged(test, sent) }
     })
     found.rows.set(part, rows)
   }
@@ -81,8 +88,8 @@ const ORDERS = {
 }
 export const SORTS = { here: 'Time in this part', sent: 'Sent at', took: 'Total time' }
 
-export function shownRows(rows, { sort = 'here', address = '', failed = false } = {}) {
-  return rows.filter((row) => (!address || row.address === address) && (!failed || row.failed)).sort(ORDERS[sort] ?? ORDERS.here)
+export function shownRows(rows, { sort = 'here', address = '', failed = false, trouble = false, judged = false } = {}) {
+  return rows.filter((row) => (!address || row.address === address) && (!failed || row.failed) && (!trouble || row.trouble) && (!judged || row.judged)).sort(ORDERS[sort] ?? ORDERS.here)
 }
 
 // one request through all parts: { request, total, steps, more }, or null when this test has no such request.

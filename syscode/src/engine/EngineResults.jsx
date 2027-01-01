@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef } from 'react'
 import { InsideContext } from '../inside/context.js'
 import { InsideHost } from '../inside/InsideHost.jsx'
 import { focusGoesBack } from '../inside/look.js'
+import { progress } from '../build/useRun.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
 import { EngineVerdict } from '../problem/EngineVerdict.jsx'
 import { headOf } from '../problem/engineResult.js'
@@ -13,12 +14,8 @@ import { Icon } from '../shell/icons.jsx'
 import { useStore } from '../progress.js'
 import '../problem/results.css'
 
-export const progress = ({ state, ahead, seconds, quick }) => {
-  // Why said: beside "Run is quick" a long wait read as a hang. A large design ahead takes minutes, and no time is promised
-  if (state === 'waiting') return `${ahead === 1 ? 'One design is' : `${ahead} designs are`} before yours. A large one can take some minutes.`
-  if (state === 'running') return `Running your design for ${seconds} s. ${quick ? 'This takes under a minute.' : 'It takes about a minute, sometimes two.'}`
-  return 'Sending your design.'
-}
+// Why handed on: the tests of this panel's words ask it here
+export { progress }
 // Why per kind: the button must name what it adds, and "part" where the code does not tell
 const KIND = {
   'key-value-store': 'table', 'object-storage': 'object storage', cache: 'cache', queue: 'queue', 'search-engine': 'search engine',

@@ -143,6 +143,9 @@ export const followedWords = (part, given, key, value) =>
 // What is said when a typed number is outside the range and was changed
 export const cutWords = (typed, { min, max }) => (typed > max ? `At most ${max.toLocaleString('en-US')} here` : typed < min ? `At least ${min.toLocaleString('en-US')} here` : '')
 
+// the number a half-typed field stands for, kept inside its range as leaving the field keeps it; undefined when empty
+export const draftOf = (typed, { min, max }) => (typed === '' ? undefined : Math.max(min, Math.min(max, Number(typed))))
+
 // Why: the name changes only when the field is left, so that files are not renamed letter by letter; three readers thought it had failed
 export const renameWords = (typed, name, next) => (typed !== null && next && next !== name ? 'Press Enter to rename' : '')
 
