@@ -169,6 +169,8 @@ return 201, {"id": id, "made": iso(made)}
       <ul className="bullets">
         <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
         <li>Scalability: in the busiest second every address must be fast enough. The result also says whether your copies would hold the full peak.</li>
+        {/* Why said: problems give p99 and the judge asks for 95 of 100, which three readers took for a mistake */}
+        <li>Speed: “p99: 200 ms” means that 99 of 100 requests should be answered within 200 ms. That is the real goal. The test asks for 95 of 100 of the busiest second: it plays only a few hundred requests, too few to judge 1 in 100 fairly, so it is a little milder.</li>
         <li>Security: a part may only reach what has an arrow. An arrow your code never uses is a right nobody needs.</li>
         <li>A red line beside the marks is advice: it does not change whether you pass.</li>
         <li>Not looked at: who signs in, whether the data of years fits on your machines, and how long work in the background takes with millions of records. Think of all three yourself.</li>

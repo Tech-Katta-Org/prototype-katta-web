@@ -23,8 +23,27 @@ const noted = (text) => {
   return lines.map((line) => `    # ${line}`).join('\n')
 }
 
+// a rule that says which of two errors answers
+const ORDER = /\bin (this )?order\b|is checked before|\bboth\b.+\bapply\b/i
+
+// Why sorted by the rules: the comments listed the errors one way and a rule named another order of checks.
+// Only the errors a rule names change places; `rules` are the ones of the whole problem
+export function errorsInOrder(e, rules = []) {
+  let errors = e.errors ?? []
+  for (const rule of [...(e.rules ?? []), ...rules].filter((one) => ORDER.test(one))) {
+    const at = (code) => rule.search(new RegExp(`(?<![a-z_])${code}(?![a-z_])`))
+    // "if both apply, the answer is b": b is the one checked first, wherever it stands
+    const wins = /the answer is `?([a-z_]+)/.exec(rule)?.[1]
+    const place = (x) => (x.code === wins ? -1 : at(x.code))
+    const named = errors.filter((x) => at(x.code) >= 0).sort((a, b) => place(a) - place(b))
+    let next = 0
+    errors = errors.map((x) => (at(x.code) >= 0 ? named[next++] : x))
+  }
+  return errors
+}
+
 // one address as a handler; what it takes, answers and refuses stands above the line to write
-export function handler(e) {
+export function handler(e, rules) {
   const fields = e.request ?? []
   const names = [...new Set([...[...e.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]), ...fields.filter((f) => f.where !== 'header').map((f) => f.name.split('.')[0].replace('[]', ''))])]
   const notes = fields.filter((f) => f.where === 'body' || f.where === 'query').map((f) => noted(`${f.name}: ${typeOf(f.type)}${f.optional ? ', may be missing (None)' : ''}${f.limits?.length ? `, ${f.limits.join(', ')}` : ''}`))
@@ -34,7 +53,7 @@ export function handler(e) {
     `@router.${e.method.toLowerCase()}("${e.path}"${status === 200 ? '' : `, status_code=${status}`})`,
     `def ${handlerName(e)}(${names.map(argument).join(', ')}):`,
     ...notes,
-    ...(e.errors ?? []).map((x) => noted(`fail(${x.status}, "${x.code}") when ${x.when}`)),
+    ...errorsInOrder(e, rules).map((x) => noted(`fail(${x.status}, "${x.code}") when ${x.when}`)),
     noted(`return {${answer.join(', ')}}`),
     '    fail(500, "not_written")',
   ]
@@ -120,7 +139,7 @@ export function takersOf({ doc, catalog, endpoints, touched }) {
 
 // The first text of a part's file. `written` are the texts of the other files, so that no address is offered twice.
 // `takers` holds the addresses that wait for a certain function; the others go to the first that asks
-export function starterOf({ node, doc, catalog, endpoints, written, takers = new Map() }) {
+export function starterOf({ node, doc, catalog, endpoints, rules, written, takers = new Map() }) {
   const part = partOf(catalog, node.component)
   if (part?.file === 'tables') return TABLES
   if (part?.file === 'rules') return RULES
@@ -130,7 +149,7 @@ export function starterOf({ node, doc, catalog, endpoints, written, takers = new
   if (feeds.some((type) => SENDERS.includes(type))) return QUEUED
   const all = written.join('\n')
   const open = endpoints.filter((e) => !holds(all, e) && (takers.get(e) ?? node.id) === node.id)
-  return open.length ? `${open.map(handler).join('\n\n\n')}\n` : QUEUED
+  return open.length ? `${open.map((e) => handler(e, rules)).join('\n\n\n')}\n` : QUEUED
 }
 
 // a file nobody has typed in may be made anew when the drawing changes

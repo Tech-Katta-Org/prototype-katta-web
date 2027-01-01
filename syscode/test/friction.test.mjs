@@ -10,6 +10,8 @@ const { applyFilters, DEFAULTS } = await import('../src/problems/filters.js')
 const { stopped } = await import('../src/engine/stopped.js')
 const { PLAIN_WORDS, completer, wordsOf } = await import('../src/engine/words.js')
 const { PARTS } = await import('../src/engine/parts.js')
+const { readBench, wanted } = await import('../src/engine/files.js')
+const { catalog } = await import('../src/canvas/catalog.js')
 
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
 
@@ -106,4 +108,35 @@ test('the list of words stands beside the code where there is room, and can be s
   // over the code: a press outside and Escape close it, and the editor gets the keyboard back
   for (const part of [/addEventListener\('mousedown', press\)/, /addEventListener\('keydown', key\)/, /new Event\('takefocus'\)/]) assert.match(panel, part)
   assert.match(read('code/Editor.jsx'), /addEventListener\('takefocus', take\)/)
+})
+
+// Why: a design with a balancer, a server and a table opened the code screen on Balancer.yaml
+test('the code screen opens on a file with code, and opens a part with only settings by itself for a line only', async () => {
+  const { opensFile } = await import('../src/engine/stopped.js')
+  const nodes = [['l', 'load-balancer'], ['s', 'server'], ['t', 'key-value-store']].map(([id, component]) => ({ id, component, pos: [0, 0, 0] }))
+  const { files } = readBench({ doc: { v: 1, nodes, groups: [], edges: [] }, bench: { code: {}, settings: {} }, catalog, endpoints: [] })
+  // what shows before the reader picks a file
+  assert.equal(files[0].label, 'App.py')
+  assert.equal(opensFile({ id: 'l', line: 0 }, files), false)
+  assert.equal(opensFile({ id: 's', line: 0 }, files), true)
+  // a line in a settings file is where the mistake is, so it is shown
+  assert.equal(opensFile({ id: 'l', line: 2 }, files), true)
+  assert.equal(opensFile({ id: 'gone', line: 2 }, files), false)
+  const page = read('pages/EngineProblem.jsx')
+  assert.match(page, /if \(opensFile\(\{ id, line \}, files\)\) return open\(id, line\)/)
+  // ids are used again in a design that is copied in, so the file picked before is forgotten
+  assert.match(page, /bench\.replace\(next\)\n(.*\/\/.*\n)? *setActive\(null\)/)
+})
+
+// Why: problems say p99 and the test asks for 95 of 100, which three readers took for a mistake
+test('"How to code" says why the speed test asks for 95 of 100 where a problem says p99', () => {
+  const how = read('engine/HowToCode.jsx')
+  assert.match(how, /p99: 200 ms.*99 of 100.*real goal.*95 of 100 of the busiest second/)
+})
+
+// Why: a reader with object storage or a stream was told only of a queue, a topic or a clock
+test('a function that nothing starts is told every part that can start it', () => {
+  const nodes = [['n1', 'function', 'Api'], ['n2', 'function', 'Other']].map(([id, component, label]) => ({ id, component, label, pos: [0, 0, 0] }))
+  const { files, made } = readBench({ doc: { v: 1, nodes, groups: [], edges: [] }, bench: { code: {}, settings: {} }, catalog, endpoints: [] })
+  assert.match(wanted(files, made.drawing, made.names)[0].words, /Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus or a clock,/)
 })
