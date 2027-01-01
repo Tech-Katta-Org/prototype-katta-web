@@ -8,6 +8,8 @@ import { startingDoc } from '../canvas/start.js'
 import { CodePanel } from '../engine/CodePanel.jsx'
 import { EngineResults } from '../engine/EngineResults.jsx'
 import { HowToCode } from '../engine/HowToCode.jsx'
+import { InsideContext } from '../inside/context.js'
+import { useInside } from '../inside/useInside.js'
 import { EngineRuns, EngineSolution } from '../engine/LeftPanes.jsx'
 import { addPast, createBench } from '../backend/benches.js'
 import { checkDrawing } from '../backend/engine.js'
@@ -90,6 +92,17 @@ function Workspace({ slug }) {
     },
   })
 
+  const stale = Boolean(run.last) && run.last.text !== text
+  const inside = useInside({
+    result: run.last?.result,
+    stale,
+    names: made.names,
+    // Why left and scrolled: a full-screen drawing, or a phone's long page, would hide the panel that was just asked for
+    onOpen() {
+      setFull((now) => (now === 'results' ? now : null))
+      requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
+    },
+  })
   useEffect(() => {
     if (problem) document.title = `${shownNumber(problem)}. ${problem.title} · syscode`
     if (load.code === 404) document.title = 'Page not found · syscode'
@@ -289,6 +302,7 @@ function Workspace({ slug }) {
     }
   return (
     <EngineContext.Provider value={engine}>
+      <InsideContext.Provider value={inside}>
       <div className="work" style={{ '--x': `${layout.x}%`, '--y': layout.y }}>
         <ProblemBar slug={slug} problems={list} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={judging} mode={mode} setMode={setMode} names={NAMES} notice={notSent?.text === text && !run.state ? { words: notSent.words, close: () => setNotSent(null) } : null} />
         <div className="panes">
@@ -298,11 +312,12 @@ function Workspace({ slug }) {
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
             <CodePanel doc={doc} description={problem?.description} files={files} active={active} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={setActive} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
-            <EngineResults problem={problem} run={run} stale={Boolean(run.last) && run.last.text !== text} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
+            <EngineResults problem={problem} run={run} stale={stale} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
           </div>
         </div>
         {drawer && <Drawer slug={slug} onClose={closed} />}
       </div>
+      </InsideContext.Provider>
     </EngineContext.Provider>
   )
 }

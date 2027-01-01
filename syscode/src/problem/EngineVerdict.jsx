@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LookInside, PartLinks } from '../inside/InsideBar.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { causesOf, figuresOf, headOf, isIdle, pillarsOf } from './engineResult.js'
 import { Requests } from './Requests.jsx'
@@ -31,7 +32,7 @@ const Story = ({ story }) => (
 )
 
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
-function Cause({ cause, open }) {
+function Cause({ cause, open, inside }) {
   const slow = Boolean(cause.asked?.slow) && cause.story.length > 0
   return (
     <li className="fail">
@@ -44,6 +45,7 @@ function Cause({ cause, open }) {
           <b>{cause.why}</b>
         </summary>
         {cause.detail && <p>{cause.detail}</p>}
+        <PartLinks inside={inside} tests={cause.tests} words={[cause.why, cause.detail, ...cause.story.map((step) => step.all ?? step.words)].join(' ')} />
         <p className="quiet">
           Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
         </p>
@@ -73,7 +75,7 @@ function Cause({ cause, open }) {
 }
 
 // Why beside the tests and in no score: a design may pass with one machine, and the reader should still know what that means
-function Pillar({ title, about, untested, tests: [passed, all], findings, quick }) {
+function Pillar({ title, about, untested, tests: [passed, all], findings, quick, inside }) {
   return (
     <section className="pillar">
       <h4>
@@ -89,6 +91,7 @@ function Pillar({ title, about, untested, tests: [passed, all], findings, quick 
               </span>
               <span>{one.words}</span>
             </div>
+            <PartLinks inside={inside} words={one.words} />
           </li>
         ))}
       </ul>
@@ -99,6 +102,7 @@ function Pillar({ title, about, untested, tests: [passed, all], findings, quick 
 // The new judge engine's answer inside the Result panel, in the look of the other verdicts
 export function EngineVerdict({ judging }) {
   const { result, saved, quick } = judging.outcome
+  const { inside } = judging
   const head = headOf(result, quick)
   const causes = causesOf(result.tests)
   const passed = result.tests.filter((t) => t.passed && !isIdle(t))
@@ -114,12 +118,13 @@ export function EngineVerdict({ judging }) {
       </div>
       {head.detail && <p>{head.detail}</p>}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
+      <LookInside inside={inside} />
       {causes.length > 0 && (
         <section>
           <h3>To fix</h3>
           <ul className="checks">
             {causes.map((cause, i) => (
-              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} />
+              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} inside={inside} />
             ))}
           </ul>
         </section>
@@ -129,7 +134,7 @@ export function EngineVerdict({ judging }) {
           <h3>How good it is</h3>
           {pillars.some((one) => one.findings.some((f) => !f.good)) && <p className="quiet">A line with a warning is advice. It does not change your marks.</p>}
           {pillars.map((one) => (
-            <Pillar key={one.key} title={one.title} about={one.about} untested={one.untested} tests={one.tests} findings={one.findings} quick={quick} />
+            <Pillar key={one.key} title={one.title} about={one.about} untested={one.untested} tests={one.tests} findings={one.findings} quick={quick} inside={inside} />
           ))}
         </section>
       )}

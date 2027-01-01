@@ -20,7 +20,7 @@ const squeeze = (text) => {
 }
 
 // Why SVG of the same document: the accessible view, and the whole editor where 3D cannot run
-export function Flat({ editor, state, words, fit, surface }) {
+export function Flat({ editor, state, words, fit, surface, load }) {
   const svg = useRef(null)
   const [size, setSize] = useState(null)
   const [view, setView] = useState(null)
@@ -183,21 +183,23 @@ export function Flat({ editor, state, words, fit, surface }) {
       {from && aim && <line className="aim" x1={from.pos[0]} y1={from.pos[2]} x2={aim[0]} y2={aim[1]} />}
       {doc.nodes.map((n) => {
         const look = describe(n)
+        const full = load?.get(n.id)
         const small = [look.sizes, look.serves].filter(Boolean).join(' · ')
         const [x, , z] = n.pos
         const callers = doc.edges.filter((e) => e.from === n.id).map((e) => describe(nodes.get(e.to)).title)
         const name = wrap(look.short)
         // Why: two lines and the small line need the whole box, so the first starts just under the chip
-        const lines = name.length > 1 ? (small ? [-0.1, 0.64] : [0.02, 0.82]) : [small ? 0 : 0.25]
+        // Why higher after a run: the word of the part's state takes the box's lower part
+        const lines = name.length > 1 ? (full ? [-0.34, 0.4] : small ? [-0.1, 0.64] : [0.02, 0.82]) : [small || full ? 0.05 : 0.25]
         return (
           <g
             key={n.id}
             data-part={n.id}
-            className={`node${picked('part', n.id) || connecting?.from === n.id ? ' on' : ''}${state.marks[n.id] ? ' bad' : ''}`}
+            className={`node${picked('part', n.id) || connecting?.from === n.id ? ' on' : ''}${state.marks[n.id] ? ' bad' : ''}${full ? ` in-${full.state}` : ''}`}
             tabIndex={0}
             role="button"
             aria-pressed={picked('part', n.id)}
-            aria-label={[look.title, small, callers.length ? `calls ${callers.join(', ')}` : '', state.marks[n.id] ? 'named in the result' : ''].filter(Boolean).join(', ')}
+            aria-label={[look.title, small, callers.length ? `calls ${callers.join(', ')}` : '', state.marks[n.id] ? 'named in the result' : '', full ? `in the run: ${full.word}` : ''].filter(Boolean).join(', ')}
             onFocus={() => !press.current && editor.select(partRef(n.id))}
             onKeyDown={enter(partRef(n.id))}
           >
@@ -210,10 +212,19 @@ export function Flat({ editor, state, words, fit, surface }) {
                 {line}
               </text>
             ))}
-            {small && (
+            {small && !full && (
               <text className="sub" x={x} y={z + (name.length > 1 ? 1.29 : 0.9)}>
                 {small}
               </text>
+            )}
+            {/* Why inside the box: the name stays whole above it, and the drag dot under a picked part does not cover the word */}
+            {full && (
+              <g className="load">
+                <rect x={x - 2.1} y={z + 0.55} width="4.2" height="0.8" rx="0.4" />
+                <text x={x} y={z + 1.16}>
+                  ● {full.word}
+                </text>
+              </g>
             )}
             {/* a sign beside the colour, so the mark does not rely on colour alone */}
             {state.marks[n.id] && (

@@ -1,10 +1,15 @@
 // Why this file: under the drawing and the code: what must be put right before a run, then what the run said
+import { useContext, useEffect, useRef } from 'react'
+import { InsideContext } from '../inside/context.js'
+import { InsideHost } from '../inside/InsideHost.jsx'
+import { focusGoesBack } from '../inside/look.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
 import { EngineVerdict } from '../problem/EngineVerdict.jsx'
 import { headOf } from '../problem/engineResult.js'
 import { nextProblem } from '../problem/results.js'
 import { allPassed } from '../backend/designs.js'
 import { Link } from '../Link.jsx'
+import { Icon } from '../shell/icons.jsx'
 import { useStore } from '../progress.js'
 import '../problem/results.css'
 
@@ -39,6 +44,20 @@ export const spokenState = (problems, verdict, stale) =>
 
 export function EngineResults({ problem, run, stale, problems, names, why, onProblem, onFix, slug, hidden, full, onFull }) {
   const { state, last, failure } = run
+  const inside = useContext(InsideContext)
+  const looking = Boolean(inside?.look)
+  // Why closed once, and not hidden for as long: a run's progress and its failure must be seen, but a later press of "Look inside" must still work
+  const running = Boolean(state)
+  useEffect(() => {
+    if (running || failure) inside?.close()
+  }, [running, failure])
+  const result = useRef(null)
+  // Why: "Back to the result" goes with the panel, and the keyboard must not fall to the top of the page
+  const was = useRef(looking)
+  useEffect(() => {
+    if (focusGoesBack(was.current, looking, document.activeElement, document.body)) result.current?.focus({ preventScroll: true })
+    was.current = looking
+  }, [looking])
   return (
     <Panel
       kind="results"
@@ -47,7 +66,14 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
       full={full}
       head={
         <>
-          <h2>Result</h2>
+          {looking ? (
+            <button type="button" className="tbtn" onClick={inside.close}>
+              <Icon name="left" />
+              Back to the result
+            </button>
+          ) : (
+            <h2>Result</h2>
+          )}
           <div className="grow" />
           <FullButton name="results" full={full} onFull={onFull} />
         </>
@@ -56,7 +82,8 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
       <p className="sr" role="status">
         {state ? 'Running' : spokenState(problems, last && headOf(last.result, last.quick).title, stale)}
       </p>
-      <div className="scroll" tabIndex={0} aria-label="Result">
+      {looking && <InsideHost inside={inside} />}
+      <div ref={result} className="scroll" tabIndex={0} aria-label="Result" hidden={looking}>
         <div id="engine-problems">
           {problems.length > 0 && (
             <section>
@@ -88,7 +115,7 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
           </p>
         )}
         {!state && last && !last.quick && !stale && problem && allPassed(last.result) && <Next problem={problem} />}
-        {!state && last && <EngineVerdict judging={{ outcome: { result: last.result, saved: run.saved, quick: last.quick }, stale, verdicts: slug }} />}
+        {!state && last && <EngineVerdict judging={{ outcome: { result: last.result, saved: run.saved, quick: last.quick }, stale, verdicts: slug, inside }} />}
         {!state && !last && !failure && problems.length === 0 && (
           <div className="quiet firststeps">
             {why && <p><b>{why}.</b></p>}

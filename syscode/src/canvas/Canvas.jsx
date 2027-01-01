@@ -16,6 +16,8 @@ import { tidied } from './tidy.js'
 import { useEditor } from './useEditor.js'
 import { EngineContext } from '../engine/context.js'
 import { View3D } from './View3D.jsx'
+import { InsideContext } from '../inside/context.js'
+import { InsideBar } from '../inside/InsideBar.jsx'
 import { addZone } from './zones.js'
 import './canvas.css'
 
@@ -46,6 +48,8 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
   const { backend } = useWork()
   // set on the page of the new judge: its parts have a name in code and settings of their own
   const engine = useContext(EngineContext)
+  // how full each part was in the shown test; null where no run tells it
+  const inside = useContext(InsideContext)
   // Why no endpoints there: which part answers what stands in its code, not on the drawing
   const words = useMemo(() => ({ catalog, callers: problem.description.callers, endpoints: engine ? [] : problem.description.endpoints, plain: Boolean(engine) }), [problem, Boolean(engine)])
   const [editor, state] = useEditor({
@@ -247,14 +251,15 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
           </button>
         </div>
       )}
+      <InsideBar inside={inside} />
       {!engine && <CostLine slug={problem.slug} doc={state.doc} words={words} hidden={hidden} />}
       <div className="board">
         <Palette editor={editor} callers={words.callers} surface={surface} onAdded={fitAll} />
         <div className="draw" ref={body} tabIndex={-1} onKeyDown={(event) => moveKey(editor, event) && event.preventDefault()}>
           {shown === '3d' ? (
-            <View3D editor={editor} state={state} words={words} fit={fit} surface={surface} onKeyboard={setOnStage} onFail={() => setNoGl(true)} />
+            <View3D load={inside?.load} editor={editor} state={state} words={words} fit={fit} surface={surface} onKeyboard={setOnStage} onFail={() => setNoGl(true)} />
           ) : (
-            <Flat editor={editor} state={state} words={words} fit={fit} surface={surface} />
+            <Flat load={inside?.load} editor={editor} state={state} words={words} fit={fit} surface={surface} />
           )}
           <p className={said ? 'hint acts' : 'hint'} role="status" hidden={!hint && !said}>
             {said ? (
