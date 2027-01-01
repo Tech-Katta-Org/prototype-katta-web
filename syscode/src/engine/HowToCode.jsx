@@ -160,7 +160,25 @@ def search(owner, text, from_, to):
         order_by="-day", limit=20)
     return {"items": [{"id": n.id, "text": n.text} for n in found]}
 `}</Code>
-      <h3>10. Numbers, texts, times and answers</h3>
+      <h3>10. Files, and other parts</h3>
+      {/* Why said: these commands stood only in the closed list above the editor, and readers did not find them */}
+      <p>Use a part by its name in the drawing, after you draw an arrow to it. A files box keeps one file under each name.</p>
+      <Code>{`
+Photos.save(id, {"owner": person})   # writes a file
+photo = Photos.read(id)              # the file, or None
+Photos.delete(id)
+url = Photos.link(id, "upload", seconds=300)   # the caller sends the file here
+url = Photos.link(id, "download")              # or fetches it here
+
+@on_file
+def take_it(key):                    # runs for each new file, with an arrow from the box
+    photo = Photos.read(key)
+
+Sms.sms(to, "Your code is 123456")   # text messages
+Front.forget_copy(f"/items/{id}")    # a CDN drops its copies of one path
+`}</Code>
+      <p>A topic, an event bus and a workflow have <code>send</code>, as a queue has.</p>
+      <h3>11. Numbers, texts, times and answers</h3>
       <p>now() is the time as a whole number: milliseconds since 1970. str() makes a text of a value and int() a whole number of a text, or None. A plain return answers 200; write return 201, {'{...}'} for another status. fail() ends with an error: 503 says that it can't be done now and the caller may try again.</p>
       <Code>{`
 made = now()                          # such as 1893456000000

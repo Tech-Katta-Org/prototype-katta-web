@@ -15,7 +15,7 @@ import { addPast, createBench } from '../backend/benches.js'
 import { checkDrawing } from '../backend/engine.js'
 import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
-import { placeOf, renamed } from '../engine/drawing.js'
+import { isEmptyDesign, placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf, STARTS } from '../engine/parts.js'
 import { labelled, nameOf, readBench, wanted, withFound } from '../engine/files.js'
 import { opensFile, stopped } from '../engine/stopped.js'
@@ -92,10 +92,14 @@ function Workspace({ slug }) {
     },
   })
 
-  const stale = Boolean(run.last) && run.last.text !== text
-  const inside = useInside({
+  // Why hidden and not forgotten: Undo brings the drawing back, and its result must come with it. Only once the canvas is there, as before that nothing is drawn yet
+  const empty = Boolean(editor) && isEmptyDesign(doc, catalog)
+  const seen = empty ? { ...run, last: null } : run
+  const stale = Boolean(seen.last) && seen.last.text !== text
+  const looked = useInside({
+    // Why the kept result also for an empty drawing: only as a stale one is the open panel forgotten, so that Undo doesn't open it again
     result: run.last?.result,
-    stale,
+    stale: empty || stale,
     names: made.names,
     // Why left and scrolled: a full-screen drawing, or a phone's long page, would hide the panel that was just asked for
     onOpen() {
@@ -103,6 +107,7 @@ function Workspace({ slug }) {
       requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
     },
   })
+  const inside = empty ? null : looked
   useEffect(() => {
     if (problem) document.title = `${shownNumber(problem)}. ${problem.title} · syscode`
     if (load.code === 404) document.title = 'Page not found · syscode'
@@ -187,8 +192,8 @@ function Workspace({ slug }) {
   // back to the starting text, or to the settings a part has when it is new
   const startOver = (id) => (files.find((one) => one.id === id)?.kind === 'settings' ? bench.setSettings(id, {}) : bench.reset(id))
   const engine = useMemo(
-    () => ({ prepare, nameOf: nameOf(catalog), added: (id, from, component) => bench.added(id, from, STARTS[component]), set: setOne, names: made.names, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
-    [bench, editor, made.names, settings, setOne, problems, open],
+    () => ({ prepare, nameOf: nameOf(catalog), added: (id, from, component) => bench.added(id, from, STARTS[component]), set: setOne, names: made.names, drawing: made.drawing, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
+    [bench, editor, made, settings, setOne, problems, open],
   )
 
   // Why off only for these: a button that is off can't say why. With an error it stays on, and a press shows the error
@@ -312,7 +317,7 @@ function Workspace({ slug }) {
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
             <CodePanel doc={doc} description={problem?.description} files={files} active={active} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={setActive} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
-            <EngineResults problem={problem} run={run} stale={stale} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
+            <EngineResults problem={problem} run={seen} stale={stale} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
           </div>
         </div>
         {drawer && <Drawer slug={slug} onClose={closed} />}

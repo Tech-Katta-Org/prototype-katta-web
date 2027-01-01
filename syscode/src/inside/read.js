@@ -10,6 +10,10 @@ const MOST = { tests: 6, parts: 60, measures: 60, facts: 20, rows: 30, log: 200,
 // Why failed beside full: a part with errors and room to spare must not read as too small
 export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', failed: 'Had errors', full: 'Full' }
 
+// Why told: the judge lists the cloud's front door as a part of its own, and readers looked for a part they never drew
+export const WEB_ADDRESS = 'web address'
+export const ABOUT_WEB_ADDRESS = 'You did not draw “web address”. It is the address that the cloud gives your functions: it takes their requests, and each one costs money. With servers, the load balancer does this.'
+
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const list = (value, most) => (Array.isArray(value) ? value.slice(0, most) : [])
 // Why finite or null: NaN and Infinity would break every path and width drawn from them
