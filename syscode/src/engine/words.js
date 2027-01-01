@@ -100,7 +100,7 @@ export const PLAIN_WORDS = [
   ['now', 'now()', 'the time now, a whole number: milliseconds since 1970, so 60 seconds are 60_000. iso(now()) writes it as a date'],
   ['for', 'for attempt in range(5):', 'tries again, or goes through a list; break leaves it, continue starts the next round. while works too'],
   ['def', 'def total(items, fee=0):', 'a function of your own. It may return anywhere, answer with fail(...) and use your parts'],
-  ['day', 'day(value)', 'the day as "2030-01-31", from a time such as now() or from a text. None when the text is not a real date. day(day) works too, where a value of the request is called day'],
+  ['day', 'day(value)', 'the day as "2030-01-31", from a time such as now() or from a text. None when the text is not a real date. A value of the request called day hides this word: then call day(...) in a small function of your own, as in part 9 of the examples'],
   ['add_months', 'add_months("2030-01-31", 1)', 'the same day of a later month, or its last day: "2030-02-28". Below zero goes back'],
   ['add_days', 'add_days("2030-01-31", 1)', 'the day after so many days: "2030-02-01"'],
   ['weekday', 'weekday("2030-01-31")', '0 is Monday, 6 is Sunday'],
