@@ -1,76 +1,55 @@
-# Functions and two tables. The idea: each request is one record with its code, its wrong tries and whether it was used;
-# each phone is one record with its last texts. A record is written only if it is still as it was read, else it is read
-# again. So of two requests at the same moment each sees what the other did.
+# The number of wrong tries is part of the condition of every write, so tries at the same moment all count.
 boxes:
-  # One record for each request_id.
   Requests: {type: dynamodb}
-  # One record for each phone: its texts of the last 10 minutes, oldest first.
   Phones: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Requests, Phones]
 code:
   Api: |
-    # now() is in milliseconds.
-    MINUTE = 60 * 1000
-    CODE_LIVES = 5 * MINUTE
-    MOST_TRIES = 5
-    MOST_CODES = 3
+    class Busy(Exception):
+        pass
 
-    def recent(phone):
-        # The texts of the last 10 minutes, counted back from now.
-        row = Phones.read(phone, newest=True)
-        texts = [text for text in row["texts"] if text["at"] > now() - 10 * MINUTE] if row else []
-        return texts, row["version"] if row else None
+
+    WINDOW = 600000
+    LIFE = 300000
 
     @router.post("/codes", status_code=201)
-    def ask(phone):
+    def text_code(phone):
         if not fits(phone, "[0-9]{8,15}"):
             fail(400, "invalid_phone")
-        # Both random and each on its own, so the request_id says nothing about the code.
         request_id = make_code(20)
         code = digits(6)
         for _ in range(40):
-            texts, version = recent(phone)
-            if len(texts) >= MOST_CODES:
+            row = Phones.read(phone, newest=True)
+            texts = get(row, "texts", [])
+            if len([t for t in texts if t.at > now() - WINDOW]) >= 3:
                 fail(429, "too_many")
-            t = now()
-            # The text and the request together, or neither. Only if no other text was faster since the read.
+            texts = ([{"request_id": request_id, "code": code, "at": now()}] + texts)[0:3]
             if together(
-                Phones.change(
-                    phone,
-                    {"texts": texts + [{"request_id": request_id, "code": code, "at": t}], "version": (version or 0) + 1},
-                    only_if={"version": version},
-                ),
-                Requests.save(request_id, {"code": code, "at": t, "tries": 0, "used": False}),
+                Phones.change(phone, {"texts": texts, "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}),
+                Requests.save(request_id, {"code": code, "made_at": now(), "tries": 0, "used": False}, only_if_new=True),
             ):
-                # Only the text tells the code; this answer does not.
                 return {"request_id": request_id, "wait_seconds": 30}
-        # 40 others were faster. Say so instead of sending one too many.
-        fail(503, "busy")
+        raise Busy
 
     @router.post("/codes/{request_id}/check")
     def check(request_id, code):
-        # A request changes at most 6 times: 5 wrong tries and its use. So the 7th round finds it at rest.
-        for _ in range(7):
-            request = Requests.read(request_id, newest=True)
-            if request is None:
+        for _ in range(40):
+            r = Requests.read(request_id, newest=True)
+            if r is None:
                 fail(404, "not_found")
-            # First of all, as a code that has ended answers the same whatever was typed.
-            if request["used"] or request["tries"] >= MOST_TRIES or now() - request["at"] >= CODE_LIVES:
+            if r.used or r.tries >= 5 or now() - r.made_at >= LIFE:
                 fail(410, "ended")
-            unchanged = {"used": False, "tries": request["tries"]}
-            if code == request["code"]:
-                if Requests.change(request_id, {"used": True}, only_if=unchanged):
+            right = code == r.code
+            if Requests.change(request_id, {"used": right, "tries": r.tries + (0 if right else 1)}, only_if={"used": False, "tries": r.tries}):
+                if right:
                     return {"signed_in": True}
-            elif Requests.change(request_id, {"tries": request["tries"] + 1}, only_if=unchanged):
                 fail(403, "wrong_code")
-        fail(503, "busy")
+        raise Busy
 
     @router.get("/sms/{phone}")
-    def show_texts(phone):
-        texts, _ = recent(phone)
-        return {
-            "code": texts[-1]["code"] if texts else "",
-            "texts": [{"request_id": text["request_id"], "code": text["code"]} for text in texts],
-        }
+    def texts(phone):
+        # Kept newest first; the description wants those of the last 10 minutes, oldest first.
+        rows = [t for t in get(Phones.read(phone, newest=True), "texts", []) if t.at > now() - WINDOW]
+        return {"code": rows[0].code if rows else "", "texts": [{"request_id": t.request_id, "code": t.code} for t in reversed(rows)]}

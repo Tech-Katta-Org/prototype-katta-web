@@ -1,90 +1,67 @@
-# Functions and two tables. The idea: the whole line of a restaurant is one record, at most 100 groups in their order. It
-# is changed only if it is still as it was read; else the function looks at the new line. So two tables never call the
-# same group, and a place is simply where a group stands in the list.
+# The whole line of a restaurant is one record of at most 100 groups, changed only if nobody changed it since it was read.
 boxes:
-  # One record for each restaurant: the groups that wait, the first one first.
   Lines: {type: dynamodb}
-  # One record for each group: its restaurant, and whether it was called. It stays when the group is gone.
   Guests: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Lines, Guests]
 code:
   Api: |
+    class Busy(Exception):
+        pass
+
+
     MOST = 100
-
-    def read(restaurant_id):
-        # newest: whoever joined or was called a moment ago must be seen.
-        row = Lines.read(restaurant_id, newest=True)
-        return (row["line"], row["version"]) if row else ([], None)
-
-    def changed(restaurant_id, line, version):
-        # Only over the version that was read; None: only while there is still no line.
-        return Lines.change(restaurant_id, {"line": line, "version": (version or 0) + 1}, only_if={"version": version})
-
-    def find(guest_id):
-        guest = Guests.read(guest_id, newest=True)
-        if guest is None:
-            fail(404, "not_found")
-        return guest
 
     @router.post("/restaurants/{restaurant_id}/line", status_code=201)
     def join(restaurant_id, name, people):
         guest_id = make_code(16)
-        # Again only when somebody else changed the line between our read and our write.
         for _ in range(60):
-            line, version = read(restaurant_id)
+            row = Lines.read(restaurant_id, newest=True)
+            line = get(row, "line", [])
             if len(line) >= MOST:
                 fail(409, "line_closed")
-            # Both or neither: nobody stands in the line without a record.
             if together(
-                Lines.change(
-                    restaurant_id,
-                    {"line": line + [{"guest_id": guest_id, "people": people}], "version": (version or 0) + 1},
-                    only_if={"version": version},
-                ),
-                Guests.save(guest_id, {"restaurant_id": restaurant_id, "name": name, "called": False}),
+                Lines.change(restaurant_id, {"line": line + [{"guest_id": guest_id, "people": people}], "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}),
+                Guests.save(guest_id, {"restaurant_id": restaurant_id, "name": name, "called": False}, only_if_new=True),
             ):
                 return {"guest_id": guest_id, "place": len(line) + 1}
-        # 60 others were faster. Say so instead of guessing.
-        fail(503, "busy")
+        raise Busy
 
     @router.post("/restaurants/{restaurant_id}/call")
     def call_group(restaurant_id, seats):
         for _ in range(60):
-            line, version = read(restaurant_id)
-            fitting = [group["guest_id"] for group in line if group["people"] <= seats]
+            row = Lines.read(restaurant_id, newest=True)
+            fitting = [g for g in get(row, "line", []) if g.people <= seats]
             if not fitting:
                 fail(404, "nobody_fits")
-            guest_id = fitting[0]
-            # If another table was faster, this one looks again and finds the next group.
+            guest_id = fitting[0].guest_id
             if together(
-                Lines.change(
-                    restaurant_id,
-                    {"line": [group for group in line if group["guest_id"] != guest_id], "version": version + 1},
-                    only_if={"version": version},
-                ),
+                Lines.change(restaurant_id, {"line": [g for g in row.line if g.guest_id != guest_id], "version": row.version + 1}, only_if={"version": row.version}),
                 Guests.change(guest_id, {"called": True}),
             ):
                 return {"guest_id": guest_id}
-        fail(503, "busy")
+        raise Busy
 
     @router.delete("/line/{guest_id}")
     def leave(guest_id):
-        restaurant_id = find(guest_id)["restaurant_id"]
+        guest = Guests.read(guest_id, newest=True)
+        if guest is None:
+            fail(404, "not_found")
         for _ in range(60):
-            line, version = read(restaurant_id)
-            rest = [group for group in line if group["guest_id"] != guest_id]
-            # Not in the line: called or gone before. Then nothing changes, and a called group stays called.
-            if len(rest) == len(line) or changed(restaurant_id, rest, version):
+            row = Lines.read(guest.restaurant_id, newest=True)
+            rest = [g for g in row.line if g.guest_id != guest_id]
+            if len(rest) == len(row.line) or Lines.change(guest.restaurant_id, {"line": rest, "version": row.version + 1}, only_if={"version": row.version}):
                 return {"left": True}
-        fail(503, "busy")
+        raise Busy
 
     @router.get("/line/{guest_id}")
-    def look(guest_id):
-        line, _ = read(find(guest_id)["restaurant_id"])
-        for place, group in enumerate(line, 1):
-            if group["guest_id"] == guest_id:
-                return {"place": place, "called": False}
-        # Read after the line, so a call that took the group out of it is seen here.
-        return {"place": 0, "called": find(guest_id)["called"]}
+    def place(guest_id):
+        guest = Guests.read(guest_id, newest=True)
+        if guest is None:
+            fail(404, "not_found")
+        line = Lines.read(guest.restaurant_id, newest=True).line
+        places = [i + 1 for i in range(len(line)) if line[i].guest_id == guest_id]
+        if places:
+            return {"place": places[0], "called": False}
+        return {"place": 0, "called": Guests.read(guest_id, newest=True).called}

@@ -63,8 +63,8 @@ export const VERSIONS = Object.fromEntries(`
   uber-for-business 2
   uber-share-trip 2
   url-shortener 2
-  walmart-cart 2
-  whatsapp-sign-in-codes 3
+  walmart-cart 1
+  whatsapp-sign-in-codes 2
   wix-page-versions 2
   x-polls 2
   yelp-waitlist 2
