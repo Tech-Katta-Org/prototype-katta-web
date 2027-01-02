@@ -62,3 +62,20 @@ export function fromDrawing({ boxes, arrows = {}, code = {} }, callers) {
   })
   return { doc: { ...start, nodes: [...start.nodes, ...nodes], edges }, ...bench }
 }
+
+// what a way is made of, by what the judge calls its parts. Why no balancer: it says nothing about how a way differs
+const COMPUTE = { lambda: 'Functions', server: 'Servers' }
+const KEPT = { dynamodb: ['one table', 'tables'], sql_database: ['an SQL database', 'SQL databases'], sqs: ['a queue', 'queues'], stream: ['a stream', 'streams'], cache: ['a cache', 'caches'], search: ['a search engine', 'search engines'], s3: ['a files box', 'files boxes'], cdn: ['a CDN', 'CDNs'] }
+
+// Why from the parts: "First way" and "Second way" said nothing about what they were
+export function wayName(boxes) {
+  const types = Object.values(boxes).map((box) => box.type)
+  const count = (type) => types.filter((one) => one === type).length
+  const words = [
+    ...Object.entries(COMPUTE).filter(([type]) => count(type)).map(([, word]) => word),
+    ...Object.entries(KEPT).filter(([type]) => count(type)).map(([type, [one, more]]) => (count(type) > 1 ? `${count(type)} ${more}` : one)),
+  ]
+  const name = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : (words[0] ?? 'Parts')
+  return capitalFirst(name)
+}
+const capitalFirst = (text) => text.slice(0, 1).toUpperCase() + text.slice(1)

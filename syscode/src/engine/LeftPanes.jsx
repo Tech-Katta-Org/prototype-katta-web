@@ -11,7 +11,7 @@ import { LoadError } from '../Waiting.jsx'
 import { readPast } from '../backend/benches.js'
 import { replaceSearch } from '../router.js'
 import { readBench } from './files.js'
-import { fromDrawing } from './fromDrawing.js'
+import { fromDrawing, wayName } from './fromDrawing.js'
 
 const SolutionCode = lazy(() => import('../problem/SolutionCode.jsx'))
 const TEXTS = import.meta.glob('./solutions/*.yaml', { query: '?raw', import: 'default' })
@@ -34,7 +34,6 @@ function Design({ design, callers, active, editor, onTake, onAsk, text, what, na
 
 // every design of ours for a problem, the simplest first: <slug>.yaml, then <slug>--sql.yaml and its like
 const waysOf = (slug) => Object.keys(TEXTS).filter((path) => path === `./solutions/${slug}.yaml` || path.startsWith(`./solutions/${slug}--`)).sort((a, b) => a.length - b.length)
-const WAYS = ['First way', 'Second way', 'Third way', 'Fourth way']
 const titleOf = (ways) => (ways.length > 1 ? 'Ways to solve it' : 'One way to solve it')
 
 function OurDesign({ problem, path, ...rest }) {
@@ -55,6 +54,13 @@ function OurDesign({ problem, path, ...rest }) {
   )
 }
 
+// Why all read at once: each tab is named by the parts of its own file
+function WayTabs({ ways, path, onChange }) {
+  const load = useLoad(() => Promise.all(ways.map(async (id) => ({ id, text: wayName(parse(await TEXTS[id]()).boxes) }))), ways.join())
+  if (load.status !== 'ready') return load.status === 'error' ? <LoadError error="The solution could not be loaded. Check your connection." code={0} retry={load.retry} /> : null
+  return <Tabs label="Ways to solve it" panel="solution-way" tabs={load.data} value={path} onChange={onChange} />
+}
+
 export function EngineSolution(props) {
   const [shown, setShown] = useState(false)
   const ways = waysOf(props.problem.slug)
@@ -63,7 +69,7 @@ export function EngineSolution(props) {
     return (
       <article className="prose solution">
         <h2>{titleOf(ways)}</h2>
-        {ways.length > 1 && <Tabs label="Ways to solve it" panel="solution-way" tabs={ways.map((id, i) => ({ id, text: WAYS[i] }))} value={path} onChange={setPath} />}
+        {ways.length > 1 && <WayTabs ways={ways} path={path} onChange={setPath} />}
         {/* the key: another design brings its own drawing and code, nothing of the one before stays */}
         <div id="solution-way" key={path}>
           <OurDesign {...props} path={path} />
@@ -109,6 +115,21 @@ export function EngineRuns({ problem, count, ...rest }) {
         <p className="quiet">
           <time dateTime={chosen.at}>{whenText(chosen.at)}</time>
         </p>
+        {/* Why kept with the try: a failed submission said how many tests passed, and not what had failed */}
+        {chosen.causes?.length > 0 && (
+          <>
+            <h4>To fix</h4>
+            <ul className="bullets">
+              {chosen.causes.map((cause) => (
+                <li key={`${cause.why} ${cause.request}`}>
+                  {cause.why}
+                  {cause.request && ` (${cause.request})`}
+                  {cause.tests > 1 && ` (${cause.tests} tests failed)`}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <Design key={chosen.at} design={{ doc: chosen.doc, ...chosen.bench }} callers={problem.description.callers} text="Open as my current design" what="submitted design" name="The submitted drawing" {...rest} />
       </article>
     )

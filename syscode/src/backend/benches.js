@@ -57,6 +57,7 @@ export function createBench(slug, timers = globalThis) {
   }
 }
 
+// Why the newer fields are not asked for: tries kept before them must still open
 const isPast = (v) => Array.isArray(v) && v.every((one) => isObject(one) && typeof one.at === 'string' && Number.isInteger(one.passed) && Number.isInteger(one.total) && isObject(one.doc) && isBench(one.bench))
 const MOST_PAST = 12
 // the last Submits with what was sent, newest first

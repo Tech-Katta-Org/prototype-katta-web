@@ -331,3 +331,20 @@ test('"How to code" has a table of contents, the drawn parts first, and tells wh
   assert.ok(page.indexOf('For the parts you drew') < page.indexOf('Answer a request'))
   assert.match(page, /keeps only records with exactly that value.*None leaves an end open.*largest first/s)
 })
+
+const { wayName } = await import('../src/engine/fromDrawing.js')
+const { keptCauses } = await import('../src/problem/engineResult.js')
+
+// Why: "First way", "Second way" said nothing, and a failed submission did not say what had failed
+test('every way is named by its parts, each problem\'s ways apart, and a Submit keeps its causes', async () => {
+  const { readdirSync } = await import('node:fs')
+  const dir = new URL('../src/engine/solutions/', import.meta.url)
+  const named = new Map()
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.yaml'))) {
+    const slug = file.replace(/(--\w[\w-]*)?\.yaml$/, '')
+    named.set(slug, [...(named.get(slug) ?? []), wayName(parse(readFileSync(new URL(file, dir), 'utf8')).boxes)])
+  }
+  for (const [slug, names] of named) assert.equal(new Set(names).size, names.length, `${slug}: ${names}`)
+  assert.deepEqual(named.get('paste-bin').sort(), ['Functions and one table', 'Functions, one table and a CDN'])
+  assert.deepEqual(keptCauses(six).map((one) => [one.why.slice(0, 12), one.tests]), [['Db was away ', 5], ['4 pastes wer', 1]])
+})

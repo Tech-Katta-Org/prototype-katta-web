@@ -98,6 +98,9 @@ export function repairOf(words) {
   return set ? { part: set, kind: 'settings', line: 0 } : null
 }
 
+// What of the causes is kept with a Submit. Why only the titles and counts: twelve tries share the browser's storage
+export const keptCauses = (tests) => causesOf(tests).map(({ why, request, tests: failed }) => ({ why, request, tests: failed.length }))
+
 // Why three titles: only `stopped` can be the design's own doing, and a reader must never take our gap for their mistake
 const ENDINGS = {
   not_supported: ['Not judged', 'warn', 'The judge does not support this yet, so your design was not judged.'],

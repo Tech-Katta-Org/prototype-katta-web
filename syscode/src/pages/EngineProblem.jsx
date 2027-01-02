@@ -9,6 +9,7 @@ import { startingDoc } from '../canvas/start.js'
 import { CodePanel } from '../engine/CodePanel.jsx'
 import { EngineResults } from '../engine/EngineResults.jsx'
 import { HowToCode } from '../engine/HowToCode.jsx'
+import { keptCauses } from '../problem/engineResult.js'
 import { InsideContext } from '../inside/context.js'
 import { useInside } from '../inside/useInside.js'
 import { EngineRuns, EngineSolution } from '../engine/LeftPanes.jsx'
@@ -109,7 +110,7 @@ function Workspace({ slug }) {
       const passed = allPassed(result)
       markEngine(slug, passed)
       // Why speed and cost too: after a pass they are set beside those of the try before
-      if (sent.current) addPast(slug, { at: new Date().toISOString(), passed: result.tests.filter((t) => t.passed).length, total: result.tests.length, speed: result.speed, monthly_cost: result.monthly_cost, ...sent.current })
+      if (sent.current) addPast(slug, { at: new Date().toISOString(), passed: result.tests.filter((t) => t.passed).length, total: result.tests.length, speed: result.speed, monthly_cost: result.monthly_cost, causes: keptCauses(result.tests), ...sent.current })
       setSubmits((n) => n + 1)
       store.load()
     },
