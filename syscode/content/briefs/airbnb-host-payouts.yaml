@@ -2,8 +2,8 @@
 # The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
 
 brief: >-
-  Design the daily payout of Airbnb hosts: the stays minus the fees.
-  Bookings report earnings and refunds, a night job closes the day, hosts look.
+  Every night each Airbnb host gets one payment for the day: the stays minus the refunds.
+  Bookings report entries, a night job closes the day.
 
 # Why in this order: an entry, the close and the payout, then the case that decides the design: a repeat after the close
 examples:
@@ -25,10 +25,10 @@ examples:
 # Why: every rule of problem.yaml, once
 rules:
   - An `entry_key` counts once for one host and day.
-  - A repeat of a counted entry has the same `day` and answers `201`, even after the close.
-  - After the close, a new entry answers `409 day_closed` and is not counted.
-  - 'One payout per host and day: the sum of its entries.'
-  - A payout is ready at most 60 seconds after the close; until then `404`.
+  - A repeat of a counted entry has the same `day` and `cents`. It answers `201`, also after the close.
+  - After the close, a new entry answers `409 day_closed` and doesn't count.
+  - 'One payout per host and day: the sum of its `201` entries, even if 0 or less.'
+  - A payout is ready within 60 seconds of the close; until then `404`.
   - A payout, once shown, never changes.
-  - Closing a day again answers `202` and changes nothing.
+  - Closing again answers `202` and changes nothing.
   - Nothing answered is lost, even if a machine or zone is.

@@ -31,3 +31,17 @@ rules:
   - A recorded result stays.
   - An unknown `id` reads `queued`, not an error.
   - The design keeps working when any one part fails.
+
+# Why: the judge plays this company, and no page said its address or how it answers: readers guessed both
+company:
+  name: The push company
+  says:
+    - It shows a push on the phone. Send it a JSON object that says whom and what; its fields get the names you like.
+    - It answers 200 when the push is shown, and 500 when it was not. Neither is an error in your code, so look at `status`.
+    - Sometimes no answer comes. Then `call` is an error, and nobody knows whether the push was shown. Send it again.
+    - It drops a push whose `same_key` it has shown already.
+  call: |
+    status, answer = call(
+        "https://push.example.com/send",
+        {"user": user_id, "text": text},
+        same_key=id, wait=3)

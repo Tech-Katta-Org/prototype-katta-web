@@ -1,6 +1,9 @@
-# Each part is a record of its own, saved in one step with the run's distance.
+# The distance of a run is kept ready, so a look is one read. A part and the distance it adds are written in one step:
+# the part's record makes it count once, and the run's record makes parts and the finish wait in line.
 boxes:
+  # One record for each run: its distance, how many parts are in it, and whether it is finished.
   Runs: {type: dynamodb}
+  # Every part is a record of its own under its run, sorted by its number.
   Parts: {type: dynamodb, sort: number}
   Api: {type: lambda}
 arrows:
@@ -8,59 +11,72 @@ arrows:
 code:
   Api: |
     class Busy(Exception):
-        pass
-
+        """Too many parts of one run at this moment: the watch gets a 500 and sends its part again."""
 
     @router.post("/runs", status_code=201)
     def start(runner_id):
+        # Random, so nobody can work out the id of another run.
         run_id = make_code(16)
         Runs.save(run_id, {"runner_id": runner_id, "metres": 0, "parts": 0, "finished": False}, only_if_new=True)
         return {"run_id": run_id}
 
+    def find(run_id):
+        # newest: a part that was answered a moment ago must be in it.
+        run = Runs.read(run_id, newest=True)
+        if run is None:
+            fail(404, "not_found")
+        return run
+
     @router.post("/runs/{run_id}/parts", status_code=201)
-    def part(run_id, part_no, metres):
-        if not is_whole(metres, 0, 2000) or not is_whole(part_no, 1):
+    def save_part(run_id, part_no, metres):
+        if not 0 <= metres <= 2000 or part_no < 1:
             fail(400, "invalid_part")
         for _ in range(60):
-            run = Runs.read(run_id, newest=True)
-            if run is None:
-                fail(404, "not_found")
+            run = find(run_id)
             if run.finished:
                 fail(409, "finished")
             if Parts.read(run_id, part_no, newest=True):
+                # It was counted before; only the answer got lost.
                 return {"part_no": part_no}
+            # Both or nothing: not if the part was saved meanwhile, and not if the run was changed or finished.
             if together(
                 Parts.save(run_id, part_no, {"metres": metres}, only_if_new=True),
-                Runs.change(run_id, {"metres": run.metres + metres, "parts": run.parts + 1}, only_if={"parts": run.parts, "finished": False}),
+                Runs.change(
+                    run_id, {"metres": run.metres + metres, "parts": run.parts + 1},
+                    only_if={"parts": run.parts, "finished": False},
+                ),
             ):
                 return {"part_no": part_no}
+            # Another part was faster: read again and try once more, after a short random wait.
+            continue
         raise Busy
+
+    def all_there(run_id, part_count):
+        """Whether parts 1 to part_count are saved. One read gives at most 1,000 records, so it goes on after the last."""
+        last = 0
+        while last < part_count:
+            rows = Parts.read_many(run_id, after=last, before=part_count + 1, limit=1000, newest=True)
+            # Without a hole, so many records end exactly so many numbers further on.
+            if not rows or rows[-1].sort != last + len(rows):
+                return False
+            last = rows[-1].sort
+        return True
 
     @router.post("/runs/{run_id}/finish")
     def finish(run_id, part_count):
-        for _ in range(40):
-            run = Runs.read(run_id, newest=True)
-            if run is None:
-                fail(404, "not_found")
+        for _ in range(60):
+            run = find(run_id)
             if run.finished:
                 return {"metres": run.metres}
-            if run.parts < part_count:
+            if not all_there(run_id, part_count):
                 fail(409, "parts_missing")
-            have = 0
-            for _ in range(100):
-                rows = Parts.read_many(run_id, after=have, before=part_count + 1, limit=1000, newest=True)
-                if not rows or rows[-1].sort != have + len(rows):
-                    break
-                have += len(rows)
-            if have < part_count:
-                fail(409, "parts_missing")
+            # Only if no part was added since the distance was read: then it is the final one.
             if Runs.change(run_id, {"finished": True}, only_if={"parts": run.parts, "finished": False}):
                 return {"metres": run.metres}
+            continue
         raise Busy
 
     @router.get("/runs/{run_id}")
     def look(run_id):
-        run = Runs.read(run_id, newest=True)
-        if run is None:
-            fail(404, "not_found")
+        run = find(run_id)
         return {"metres": run.metres, "finished": run.finished}

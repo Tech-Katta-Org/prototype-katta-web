@@ -1,33 +1,48 @@
-# One record for each person with the time of the last report; whether the dot is green is worked out when somebody asks.
+# A SQL database that grows with its use. The database itself keeps the later of two times, and one statement asks for
+# all people of a list, so a list of 100 takes hardly longer than one of 10.
 boxes:
-  People: {type: dynamodb}
+  Db:
+    type: sql_database
+    engine: dsql
+    tables:
+      people: {columns: {person_id: text, seen: number}, key: person_id}
   Api: {type: lambda}
 arrows:
-  Api: [People]
+  Api: [Db]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
+    # In milliseconds, as now() is.
+    ONLINE_FOR = 60 * 1000
 
     @router.put("/people/{person_id}/here")
     def here(person_id):
-        for _ in range(20):
-            seen = get(People.read(person_id, newest=True), "seen")
-            t = now()
-            if (seen or 0) >= t or People.change(person_id, {"seen": t}, only_if={"seen": seen}):
+        arrived = now()
+        for _ in range(8):
+            try:
+                # Of two reports of one person the later time stays, whichever is written last.
+                Db.sql(
+                    "INSERT INTO people (person_id, seen) VALUES (:person, :arrived) "
+                    "ON CONFLICT (person_id) DO UPDATE SET seen = EXCLUDED.seen WHERE people.seen < EXCLUDED.seen",
+                    person=person_id,
+                    arrived=arrived,
+                )
                 return {"online": True}
-        raise Busy
+            except Exception:
+                # This database does not let two writers of one row wait for each other: one is refused and tries again.
+                continue
+        fail(503, "busy")
 
     @router.post("/people/online")
     def who(ids):
         if len(ids) > 100:
             fail(400, "too_many_ids")
+        rows = Db.sql("SELECT person_id, seen FROM people WHERE person_id = ANY(:ids)", ids=ids, newest=True)
+        seen = {row.person_id: row.seen for row in rows}
         people = []
         for person_id in ids:
-            seen = get(People.read(person_id, newest=True), "seen")
-            if seen:
-                people.append({"person_id": person_id, "online": now() - seen < 60000, "last_seen": seen // 1000})
+            if person_id in seen:
+                green = now() - seen[person_id] < ONLINE_FOR
+                people.append({"person_id": person_id, "online": green, "last_seen": int(seen[person_id] // 1000)})
             else:
                 people.append({"person_id": person_id, "online": False})
         return {"people": people}
