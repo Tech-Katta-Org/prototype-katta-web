@@ -11,10 +11,10 @@ export const VERSIONS = Object.fromEntries(`
   amazon-warehouses 2
   app-store-refunds 2
   apple-store-numbers 2
-  aws-cloudtrail 2
+  aws-cloudtrail 3
   cash-app-invites 2
   chat-message-store 3
-  datadog-cpu 2
+  datadog-cpu 3
   doordash-delivery-area 2
   dropbox-folders 2
   ebay-purchase-history 3
@@ -24,10 +24,10 @@ export const VERSIONS = Object.fromEntries(`
   gmail-search 3
   google-analytics-visitors 2
   google-chubby 3
-  google-flights-alerts 2
+  google-flights-alerts 3
   google-maps-api-keys 2
   google-maps-hours 3
-  google-news 2
+  google-news 3
   google-sessions 2
   image-serving 3
   ind-vs-pak-live-score 3
@@ -61,7 +61,7 @@ export const VERSIONS = Object.fromEntries(`
   uber-driver-earnings 3
   uber-driver-location 1
   uber-for-business 2
-  uber-share-trip 2
+  uber-share-trip 3
   url-shortener 2
   walmart-cart 1
   whatsapp-sign-in-codes 2

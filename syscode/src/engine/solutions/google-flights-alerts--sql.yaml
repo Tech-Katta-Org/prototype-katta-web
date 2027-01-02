@@ -1,0 +1,70 @@
+# Nothing is ever fired: a message is worked out from the list of the flight's price changes when somebody looks. So no
+# work can get lost or done twice, and an alert costs one row.
+boxes:
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    multi_az: true
+    tables:
+      flights:
+        columns: {id: text, cents: number, changed_at: number, seq: number}
+        key: id
+      # Each price that counted, numbered from 1 for each flight.
+      changes:
+        columns: {flight_id: text, seq: number, cents: number}
+        key: [flight_id, seq]
+      # start_seq and start_cents: the price that counted when the alert was made.
+      alerts:
+        columns: {id: text, person_id: text, flight_id: text, below: number, start_seq: number, start_cents: number}
+        key: id
+        index: [[person_id]]
+  Api: {type: lambda}
+arrows:
+  Api: [Db]
+code:
+  Api: |
+    @router.post("/alerts", status_code=201)
+    def ask(person_id, flight_id, below_cents):
+        if not is_whole(below_cents, 1):
+            fail(400, "invalid_price")
+        alert_id = make_code(16)
+        # One statement sees one moment: the price and its number belong together without a lock.
+        Db.sql("""
+            INSERT INTO alerts (id, person_id, flight_id, below, start_seq, start_cents)
+            SELECT :id, :person_id, :flight_id, :below, coalesce(f.seq, 0), f.cents
+            FROM (SELECT 1 AS one) AS x LEFT JOIN flights f ON f.id = :flight_id
+        """, id=alert_id, person_id=person_id, flight_id=flight_id, below=below_cents)
+        return {"alert_id": alert_id}
+
+    @router.put("/flights/{flight_id}/price")
+    def change(flight_id, cents, changed_at):
+        if not is_whole(cents, 1):
+            fail(400, "invalid_price")
+        # The price and its line in the list change together; a change that is not newer touches nothing.
+        rows = Db.sql("""
+            WITH now AS (
+                INSERT INTO flights (id, cents, changed_at, seq) VALUES (:flight_id, :cents, :changed_at, 1)
+                ON CONFLICT (id) DO UPDATE
+                SET cents = excluded.cents, changed_at = excluded.changed_at, seq = flights.seq + 1
+                WHERE flights.changed_at < excluded.changed_at
+                RETURNING id, seq, cents
+            )
+            INSERT INTO changes (flight_id, seq, cents) SELECT id, seq, cents FROM now
+            RETURNING cents
+        """, flight_id=flight_id, cents=cents, changed_at=changed_at)
+        if not rows:
+            rows = [Db.flights.read(flight_id, newest=True)]
+        return {"cents": int(rows[0].cents)}
+
+    @router.get("/people/{person_id}/messages")
+    def messages(person_id):
+        rows = Db.sql("""
+            SELECT a.id, CASE WHEN a.start_cents < a.below THEN a.start_cents ELSE (
+                SELECT c.cents FROM changes c
+                WHERE c.flight_id = a.flight_id AND c.seq > a.start_seq AND c.cents < a.below
+                ORDER BY c.seq LIMIT 1
+            ) END AS cents
+            FROM alerts a WHERE a.person_id = :person_id ORDER BY a.id
+        """, person_id=person_id)
+        return {"messages": [{"alert_id": r.id, "cents": int(r.cents)} for r in rows if r.cents is not None]}

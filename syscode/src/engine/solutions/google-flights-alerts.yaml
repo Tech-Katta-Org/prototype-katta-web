@@ -1,18 +1,17 @@
-# Prices and alerts of one flight go through one stream in order, so each alert meets each price exactly once.
+# A price and its place in the flight's list of changes are saved in one step, so no change that counted is ever
+# skipped; a queue then fires the waiting alerts, and a new alert looks itself for changes that came while it was saved.
 boxes:
   Flights: {type: dynamodb}
-  Alerts: {type: dynamodb}
+  Changes: {type: dynamodb, sort: number}
   Waiting: {type: dynamodb, sort: text}
   Messages: {type: dynamodb, sort: text}
-  # Each shard hands over its messages one batch after the other. At the full peak about 40 batches must be
-  # worked on at one moment to keep up, so there are a few more shards than that.
-  Changes: {type: stream, shards: 50}
+  Queue: {type: sqs, hide_seconds: 30}
   Api: {type: lambda}
-  Worker: {type: lambda, timeout: 60}
+  Worker: {type: lambda, timeout: 30}
 arrows:
-  Api: [Flights, Messages, Changes]
-  Worker: [Flights, Alerts, Waiting, Messages]
-  Changes: [Worker]
+  Api: [Flights, Changes, Waiting, Messages, Queue]
+  Queue: [Worker]
+  Worker: [Changes, Waiting, Messages, Queue]
 code:
   Api: |
     @router.post("/alerts", status_code=201)
@@ -20,10 +19,20 @@ code:
         if not is_whole(below_cents, 1):
             fail(400, "invalid_price")
         alert_id = make_code(16)
-        # Which price counts now: a message of an older one may still be on its way and must not fire this alert.
         flight = Flights.read(flight_id, newest=True)
-        at = flight.changed_at if flight else 0
-        Changes.send({"kind": "alert", "flight_id": flight_id, "alert_id": alert_id, "person_id": person_id, "cents": below_cents, "at": at}, order_by=flight_id)
+        if flight and flight.cents < below_cents:
+            Messages.save(person_id, alert_id, {"cents": flight.cents})
+            return {"alert_id": alert_id}
+        # Only changes after this one count for the alert: a message of an older one may still be on its way.
+        since = flight.changed_at if flight else -1
+        key = f"{pad(below_cents, 12)}/{alert_id}"
+        Waiting.save(flight_id, key, {"person_id": person_id, "alert_id": alert_id, "below": below_cents, "since": since})
+        # A change that came before the alert was saved has not seen it.
+        for change in Changes.read_many(flight_id, after=since, limit=100, newest=True):
+            if change.cents < below_cents:
+                Messages.save(person_id, alert_id, {"cents": change.cents}, only_if_new=True)
+                Waiting.delete(flight_id, key)
+                break
         return {"alert_id": alert_id}
 
     @router.put("/flights/{flight_id}/price")
@@ -33,58 +42,39 @@ code:
         for _ in range(40):
             flight = Flights.read(flight_id, newest=True)
             if flight and flight.changed_at >= changed_at:
-                cents = flight.cents
-                changed_at = flight.changed_at
-                break
-            if Flights.change(flight_id, {"cents": cents, "changed_at": changed_at}, only_if={"changed_at": get(flight, "changed_at")}):
-                break
-        Changes.send({"kind": "price", "flight_id": flight_id, "alert_id": "", "person_id": "", "cents": cents, "at": changed_at}, order_by=flight_id)
-        return {"cents": cents}
+                # Perhaps the feed asks again because the first try broke before the queue had it.
+                mine = Changes.read(flight_id, changed_at, newest=True)
+                if mine:
+                    Queue.send({"flight_id": flight_id, "cents": mine.cents, "changed_at": changed_at, "after": ""})
+                return {"cents": flight.cents}
+            if together(
+                Flights.change(flight_id, {"cents": cents, "changed_at": changed_at}, only_if={"changed_at": get(flight, "changed_at")}),
+                Changes.save(flight_id, changed_at, {"cents": cents}),
+            ):
+                Queue.send({"flight_id": flight_id, "cents": cents, "changed_at": changed_at, "after": ""})
+                return {"cents": cents}
+        fail(503, "busy")
 
     @router.get("/people/{person_id}/messages")
     def messages(person_id):
         rows = Messages.read_many(person_id, limit=200)
-        return {"messages": [{"alert_id": r.alert_id, "cents": r.cents} for r in rows]}
+        return {"messages": [{"alert_id": r.sort, "cents": r.cents} for r in rows]}
   Worker: |
-    def seen(flight_id):
-        return f"seen/{flight_id}"
-
     @on_message
-    def apply(kind, flight_id, alert_id, person_id, cents, at):
-        price = Flights.read(seen(flight_id), newest=True)
-        if kind == "alert":
-            # For an alert, at is the price that counted when it was made: an older one seen here was replaced.
-            if price and price.changed_at >= at and price.cents < cents:
-                together(
-                    Alerts.save(alert_id, {"fired": True}, only_if_new=True),
-                    Messages.save(person_id, f"{pad(now(), 14)}/{alert_id}", {"alert_id": alert_id, "cents": price.cents}),
-                )
-            else:
-                together(
-                    Alerts.save(alert_id, {"fired": False}, only_if_new=True),
-                    Waiting.save(flight_id, f"{pad(cents, 12)}/{alert_id}", {"alert_id": alert_id, "person_id": person_id, "made_at": at}),
-                )
-            return
-        # A change may be saved first and sent last: it counted, so it still fires. Only a repeat is skipped.
-        done = f"done/{flight_id}/{at}"
-        if Flights.read(done, newest=True):
-            return
-        if not price or price.changed_at <= at:
-            Flights.save(seen(flight_id), {"cents": cents, "changed_at": at})
-        after = pad(cents + 1, 12)
-        for _ in range(50):
-            rows = Waiting.read_many(flight_id, after=after, limit=100, newest=True)
-            for row in rows:
-                # This price was replaced before the alert was made, so it never counted for it.
-                if row.made_at > at:
-                    continue
-                together(
-                    Alerts.change(row.alert_id, {"fired": True}, only_if={"fired": False}),
-                    Waiting.delete(flight_id, row.sort),
-                    Messages.save(row.person_id, f"{pad(now(), 14)}/{row.alert_id}", {"alert_id": row.alert_id, "cents": cents}),
-                )
-            if len(rows) < 100:
-                break
-            # Rows that were skipped stay, so the next page starts behind the last one, not at the top.
-            after = rows[-1].sort
-        Flights.save(done, {"cents": cents})
+    def fire(flight_id, cents, changed_at, after):
+        # Lowest limit first, and only limits above the price.
+        rows = Waiting.read_many(flight_id, after=after or pad(cents + 1, 12), limit=100, newest=True)
+        # Messages of two changes may turn around, so each alert gets the first change that was low enough, not this
+        # one. Changes far back have fired long ago.
+        recent = Changes.read_many(flight_id, before=changed_at, limit=100, newest_first=True, newest=True) if rows else []
+        for row in rows:
+            if row.since >= changed_at:
+                continue
+            first = cents
+            for change in recent:
+                if change.sort > row.since and change.cents < row.below:
+                    first = change.cents
+            Messages.save(row.person_id, row.alert_id, {"cents": first}, only_if_new=True)
+            Waiting.delete(flight_id, row.sort)
+        if len(rows) == 100:
+            Queue.send({"flight_id": flight_id, "cents": cents, "changed_at": changed_at, "after": rows[-1].sort})

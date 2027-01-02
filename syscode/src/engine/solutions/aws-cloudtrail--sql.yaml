@@ -1,0 +1,66 @@
+# One row for each change, and nothing else: both lists are indexes of this one table, which the database keeps itself.
+# So no list can miss a change or hold one twice. Aurora DSQL has no machine that could be too small for the peak.
+boxes:
+  Db:
+    type: sql_database
+    engine: dsql
+    tables:
+      changes:
+        columns: {change_key: text, change_id: text, who: text, what: text, item_id: text, at: number, day: number}
+        # The caller's key is the key of the row, so the same change has no second row.
+        key: change_key
+        index: [[item_id, at, change_id], [who, day, at, change_id]]
+  Api: {type: lambda}
+arrows:
+  Api: [Db]
+code:
+  Api: |
+    PAGE = 50
+
+    @router.post("/changes", status_code=201)
+    def write_down(change_key, who, what, item_id, at):
+        if not is_whole(at, 0, 9999999999):
+            fail(400, "invalid_time")
+        change_id = make_code(20)
+        row = {"change_id": change_id, "who": who, "what": what, "item_id": item_id, "at": at, "day": at // 86400}
+        if not Db.changes.save(change_key, row, only_if_new=True):
+            change_id = Db.changes.read(change_key, newest=True).change_id
+        return {"change_id": change_id}
+
+    @router.get("/items/{item_id}/changes")
+    def of_item(item_id, after):
+        at, change_id = place(after)
+        rows = Db.sql("""
+            SELECT change_id, who, what, at FROM changes
+            WHERE item_id = :item_id AND (at, change_id) > (:at, :change_id)
+            ORDER BY at, change_id LIMIT 51
+        """, item_id=item_id, at=at, change_id=change_id)
+        return page(rows)
+
+    @router.get("/people/{who}/changes")
+    def of_person(who, day, after="start"):
+        number = whole(day)
+        if not is_whole(number, 0, 999999):
+            fail(400, "invalid_day")
+        at, change_id = place(after)
+        rows = Db.sql("""
+            SELECT change_id, who, what, at FROM changes
+            WHERE who = :who AND day = :day AND (at, change_id) > (:at, :change_id)
+            ORDER BY at, change_id LIMIT 51
+        """, who=who, day=number, at=at, change_id=change_id)
+        return page(rows)
+
+    def place(after):
+        # A page begins after the last change of the page before: its time and, within one second, its id.
+        if after == "start":
+            return -1, ""
+        at, change_id = after.split("-")
+        return int(at), change_id
+
+    def page(rows):
+        # The 51st row only tells that another page follows.
+        shown = rows[:PAGE]
+        return {
+            "changes": [{"change_id": r.change_id, "who": r.who, "what": r.what} for r in shown],
+            "next": f"{shown[-1].at}-{shown[-1].change_id}" if len(rows) > PAGE else "end",
+        }
