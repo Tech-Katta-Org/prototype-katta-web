@@ -26,6 +26,7 @@ rules:
   - The same `payment_id` gives the same answer again. Any other answers `false` and gives nothing.
   - The reward needs a join answered before the first payment. Joining later is allowed but gives no reward.
   - Both rewards are given together or not at all, and only once.
+  - Two people may send the same `payment_id`; these are two payments.
   - A person is rewarded for at most 20 friends. A later friend's first payment answers `false` and rewards neither.
   - A person gets 500 cents once as a friend, and 500 cents for each rewarded friend.
   - "`friends` is the number of rewarded friends."
