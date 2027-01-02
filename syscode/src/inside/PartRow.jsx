@@ -5,13 +5,19 @@ import { PART_WORDS } from './read.js'
 // `chosen`: the part that is shown, or null where none is open yet
 export function PartRow({ parts, chosen = null, onChoose }) {
   const row = useRef(null)
-  // Why: with forty machines, or on a phone, the chosen one can stand outside the row's own view. Never the page itself
+  // Why: with forty machines, or on a phone, the chosen one can stand outside the row's own view. Never the page itself.
+  // Again when the window changes: a phone that is turned puts the row in another shape
   useEffect(() => {
-    const [box, on] = [row.current, row.current?.querySelector('[aria-pressed=true]')]
-    if (!box || !on) return
-    const [out, own] = [box.getBoundingClientRect(), on.getBoundingClientRect()]
-    if (own.left < out.left || own.right > out.right) box.scrollLeft += own.left - out.left - 8
-    if (own.top < out.top || own.bottom > out.bottom) box.scrollTop += own.top - out.top - 8
+    const show = () => {
+      const [box, on] = [row.current, row.current?.querySelector('[aria-pressed=true]')]
+      if (!box || !on) return
+      const [out, own] = [box.getBoundingClientRect(), on.getBoundingClientRect()]
+      if (own.left < out.left || own.right > out.right) box.scrollLeft += own.left - out.left - 8
+      if (own.top < out.top || own.bottom > out.bottom) box.scrollTop += own.top - out.top - 8
+    }
+    show()
+    window.addEventListener('resize', show)
+    return () => window.removeEventListener('resize', show)
   }, [chosen])
   // Why one stop for Tab and arrows within: forty machines would be forty presses on the way to the curves
   const keys = (event) => {

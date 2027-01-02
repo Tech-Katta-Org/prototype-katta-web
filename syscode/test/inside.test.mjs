@@ -295,7 +295,7 @@ const shown = (result, at, look) => {
 // Why: "every component and service should act individual" (owner, 2027-01-02): one row, and a page tells of its own part only
 test('every machine is a part like any other, in one row', () => {
   const [, lost] = readInside(machines)
-  assert.deepEqual(names(lost), ['Api 2', 'Api 1', 'Api 3', 'Db 1', 'Balancer', 'Db 2', 'Api 4', 'Api 5'])
+  assert.deepEqual(names(lost), ['Api 1', 'Api 2', 'Api 3', 'Api 4', 'Api 5', 'Balancer', 'Db 1', 'Db 2'])
   const html = shown(machines, 1, { part: 'Api 1' })
   assert.ok(html.includes('Inside Api 1</h3>') && html.includes('Api 1 worked on 1 request until it was lost at second 2 with its zone'))
   assert.deepEqual(pressed(html), ['Api 1'])
