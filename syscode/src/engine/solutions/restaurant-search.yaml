@@ -1,73 +1,80 @@
-# For each area and word a list of restaurants, so a search is one read. A stream brings the lists up to date.
+# For each word in each area a ready list of the open restaurants that have it, so a search is one read.
+# The list keeps what the order needs, and an area has at most 1,000 restaurants, so one read gives every match.
 boxes:
   Restaurants: {type: dynamodb}
-  Placed: {type: dynamodb}
+  # One record for each word and restaurant.
   Words: {type: dynamodb, sort: text}
-  # Each shard hands over its messages one batch after the other. At the full peak about 9 batches must be
-  # worked on at one moment to keep up, so there are a few more shards than that.
+  # Changes of one restaurant stay in order, so an older one can't overwrite a newer one. Each shard hands over one
+  # batch after the other, and at the full peak about 7 must be worked on at one moment.
   Changes: {type: stream, shards: 12}
   Api: {type: lambda}
-  Worker: {type: lambda, timeout: 120}
+  Worker: {type: lambda, timeout: 30}
 arrows:
   Api: [Restaurants, Words, Changes]
-  Worker: [Restaurants, Placed, Words]
+  Worker: [Restaurants, Words]
   Changes: [Worker]
 code:
   Api: |
-    class Busy(Exception):
-        pass
+    import json
 
-
-    def clean(value):
-        return " ".join(value.lower().split())
+    def clean(text):
+        return " ".join(text.lower().split())
 
     @router.put("/restaurants/{restaurant_id}")
     def list_restaurant(restaurant_id, name, area, eta_minutes, dishes):
-        found = unique([clean(d) for d in dishes if clean(d)])
-        if not found:
+        menu = unique([clean(dish) for dish in dishes if clean(dish)])
+        if not menu:
             fail(400, "empty_menu")
         if eta_minutes < 1:
             fail(400, "invalid_eta")
-        listing = {"name": name, "area": area, "eta": eta_minutes, "dishes": found}
-        for _ in range(20):
-            old = Restaurants.read(restaurant_id, newest=True)
-            is_open = get(old, "is_open", True)
-            if Restaurants.change(restaurant_id, {"listing": listing, "is_open": is_open}, only_if={"is_open": get(old, "is_open")}):
-                Changes.send({"restaurant_id": restaurant_id}, order_by=restaurant_id)
-                return {"restaurant_id": restaurant_id, "dishes": len(found), "is_open": is_open}
-        raise Busy
+        # Says nothing about open or closed, so a closing at the same moment is not undone.
+        Restaurants.change(restaurant_id, {"name": name, "area": area, "eta": eta_minutes, "menu": menu})
+        Changes.send({"restaurant_id": restaurant_id}, order_by=restaurant_id)
+        saved = Restaurants.read(restaurant_id, newest=True)
+        return {"restaurant_id": restaurant_id, "dishes": len(menu), "is_open": saved.get("is_open", True)}
 
     @router.put("/restaurants/{restaurant_id}/open")
     def open_or_close(restaurant_id, is_open):
-        old = Restaurants.read(restaurant_id, newest=True)
-        if old is None:
+        saved = Restaurants.read(restaurant_id, newest=True)
+        if saved is None:
             fail(404, "unknown_restaurant")
         Restaurants.change(restaurant_id, {"is_open": is_open})
         Changes.send({"restaurant_id": restaurant_id}, order_by=restaurant_id)
-        return {"restaurant_id": restaurant_id, "dishes": len(old.listing.dishes), "is_open": is_open}
+        return {"restaurant_id": restaurant_id, "dishes": len(saved.menu), "is_open": is_open}
 
     @router.get("/restaurants/search")
     def search(query, area):
-        if not clean(query):
+        words = clean(query)
+        if not words:
             fail(400, "empty_query")
-        rows = Words.read_many(f"{area}/{clean(query)}", limit=1000)
-        rows = sorted(rows, key=lambda r: [r.rank, r.eta, r.name, r.sort])
-        return {"query": clean(query), "area": area, "results": [{"restaurant_id": r.sort, "name": r.name, "eta_minutes": r.eta} for r in rows]}
+        # As JSON, so that no area and words together look like another pair.
+        rows = Words.read_many(json.dumps([area, words]), limit=1000)
+        rows = sorted(rows, key=lambda row: (row.rank, row.eta, row.name, row.sort))
+        results = [{"restaurant_id": row.sort, "name": row.name, "eta_minutes": row.eta} for row in rows]
+        return {"query": words, "area": area, "results": results}
   Worker: |
-    def parts(items):
-        return [items[i * 50:i * 50 + 50] for i in range((len(items) + 49) // 50)]
+    import json
+
+    def groups(items):
+        return [items[start:start + 100] for start in range(0, len(items), 100)]
 
     @on_message
-    def apply(restaurant_id):
+    def update_words(restaurant_id):
+        # The message only says who changed; what counts is the restaurant as it is now.
         r = Restaurants.read(restaurant_id, newest=True)
-        old = get(Placed.read(restaurant_id, newest=True), "keys", [])
-        dishes = r.listing.dishes if r.is_open else []
-        whole = [f"{r.listing.area}/{d}" for d in dishes]
-        new = unique(whole + [f"{r.listing.area}/{w}" for d in dishes for w in d.split()])
-        # Written first, so a worker that stops halfway leaves a list of all it may have touched.
-        Placed.save(restaurant_id, {"keys": unique(old + new)})
-        for part in parts([k for k in old if k not in new]):
-            together([Words.delete(k, restaurant_id) for k in part])
-        for part in parts(new):
-            together([Words.save(k, restaurant_id, {"name": r.listing.name, "eta": r.listing.eta, "rank": 0 if k in whole else 1}) for k in part])
-        Placed.save(restaurant_id, {"keys": new})
+        menu = r.menu if r.get("is_open", True) else []
+        ranks = {}
+        for dish in menu:
+            for word in dish.split():
+                ranks[json.dumps([r.area, word])] = 1
+        # After the words, as a whole dish counts more than a word of one.
+        for dish in menu:
+            ranks[json.dumps([r.area, dish])] = 0
+        listed = r.get("listed", [])
+        # Written first: a worker that stops halfway leaves a note of every list it may have touched.
+        Restaurants.change(restaurant_id, {"listed": unique(listed + list(ranks))})
+        for group in groups([key for key in listed if key not in ranks]):
+            together([Words.delete(key, restaurant_id) for key in group])
+        for group in groups(list(ranks)):
+            together([Words.save(key, restaurant_id, {"name": r.name, "eta": r.eta, "rank": ranks[key]}) for key in group])
+        Restaurants.change(restaurant_id, {"listed": list(ranks)})

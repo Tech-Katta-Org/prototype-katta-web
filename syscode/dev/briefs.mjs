@@ -8,7 +8,7 @@ export const BRIEFS = fileURLToPath(new URL('../content/briefs', import.meta.url
 // Why four: the page shows one small story, not a test suite (S24)
 const MOST_EXAMPLES = 4
 // Why closed lists: a mistyped key would silently drop a sentence or a time step
-const KEYS = { sheet: ['brief', 'examples', 'rules'], example: ['given', 'setup', 'later_days', 'later_seconds', 'clock', 'request', 'response', 'why'] }
+const KEYS = { sheet: ['brief', 'examples', 'rules', 'company'], company: ['name', 'says', 'call'], example: ['given', 'setup', 'later_days', 'later_seconds', 'clock', 'request', 'response', 'why'] }
 
 const said = (text) => typeof text === 'string' && text.trim() !== ''
 const onlyKeys = (what, object, keys, bad) => {
@@ -101,6 +101,12 @@ export function checkBrief(slug, sheet, spec, shapeProblems) {
   onlyKeys('the file', sheet, KEYS.sheet, bad)
   if (!said(sheet?.brief)) bad('brief is empty')
   if (!Array.isArray(sheet?.rules) || !sheet.rules.length || !sheet.rules.every(said)) bad('rules is empty, or holds an empty rule')
+  // Why all three: an address without what it answers, or the other way round, is what readers had to guess
+  if (sheet?.company) {
+    onlyKeys('company', sheet.company, KEYS.company, bad)
+    const { name, says, call } = sheet.company
+    if (![name, call].every(said) || !Array.isArray(says) || !says.every(said)) bad('company needs a name, what it says and a call')
+  }
   const examples = sheet?.examples
   if (!Array.isArray(examples) || !examples.length || examples.length > MOST_EXAMPLES) bad(`examples must be 1 to ${MOST_EXAMPLES}`)
   else {

@@ -48,13 +48,13 @@ export const VERSIONS = Object.fromEntries(`
   playstation-order 3
   rate-limiter 3
   reddit-threads 2
-  restaurant-search 3
+  restaurant-search 4
   shopify-import 2
   shopify-invoice-numbers 2
   splitwise-bills 2
   spotify-renewals 2
   strava-run 2
-  teams-online-dot 3
+  teams-online-dot 4
   ticket-booking 3
   tiktok-follows 2
   tinder-matching 2
