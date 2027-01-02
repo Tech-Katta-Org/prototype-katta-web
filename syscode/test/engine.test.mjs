@@ -180,6 +180,9 @@ test('"Code" opens the function, also after a store was looked at and the drawin
   // leaving the code screen forgets the look; the new drawing uses n2 again, for a store
   const after = [node('n2', 'key-value-store'), node('n3', 'function')]
   assert.equal(shownFileOf(filesOf(after), { peek: null, active: looked.active, first: firstOf(after) }), 'n3')
+  // also when the function was the one picked: its id is now a store's
+  const coded = pickedFile(filesOf([node('n1', 'function'), node('n2', 'function')]), 'n2')
+  assert.equal(shownFileOf(filesOf(after), { peek: null, active: coded.active, first: firstOf(after) }), 'n3')
   // a code file that was picked is the one to come back to
   const two = [node('n1', 'function'), node('n2', 'function')]
   assert.equal(shownFileOf(filesOf(two), { ...pickedFile(filesOf(two), 'n2'), first: 'n1' }), 'n2')

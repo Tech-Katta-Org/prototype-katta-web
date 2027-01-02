@@ -66,7 +66,8 @@ export function TodayStrip({ problem, day }) {
     <section className={folded ? 'today compact' : 'today'} aria-labelledby="today-h">
       <div className="pitch">
         <p className="eyebrow">Today's problem · {DATE.format(new Date(`${day}T00:00:00Z`))}</p>
-        <h2 id="today-h">{problem.title}</h2>
+        {/* Why a link too: two readers clicked the title, as in the list below, and nothing happened */}
+        <h2 id="today-h"><Link to={`/problems/${problem.slug}`}>{problem.title}</Link></h2>
         <p className="eyebrow">{[level, ...problem.topics].join(' · ')}</p>
         <Link className="btn solve" to={`/problems/${problem.slug}`}>
           <Icon name="play" />
