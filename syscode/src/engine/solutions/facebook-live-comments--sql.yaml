@@ -1,0 +1,89 @@
+# Servers and an SQL database: a comment is saved without a place. A viewer who finds few new ones has the database
+# number all that waits, in one step, under a lock of the show; a cache answers viewers for one second.
+boxes:
+  # Of 145,500 questions a second nearly all are the same few: only one of each reaches the servers.
+  Front: {type: cdn, keep_errors_for: 0}
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 16, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.2xlarge
+    # A standby in a second zone has every accepted comment and takes over by itself.
+    multi_az: true
+    replicas: 1
+    tables:
+      shows:
+        columns: {show_id: text, last: bigint}
+        key: show_id
+      comments:
+        # place is empty until a viewer's question gives the comment its number.
+        columns: {comment_id: text, show_id: text, body: text, person: text, sent: bigint, place: bigint}
+        key: comment_id
+        index: [[show_id, place]]
+arrows:
+  Front: [{to: Balancer, path: /*, keep_for: 1, key: [query]}]
+  App: [Db]
+code:
+  App: |
+    PAGE = 20
+
+
+    @router.post("/shows/{show_id}/comments", status_code=201)
+    def write(show_id, comment_key, person, text):
+        if not is_text(text, 1, 200):
+            fail(400, "invalid_text")
+        # The same for the same key, so a comment sent again meets its own row and adds nothing.
+        comment_id = make_code(16, f"{show_id}/{comment_key}")
+        # No counter here: 4,500 writes a second to one show must not wait for each other.
+        Db.sql(
+            """
+            INSERT INTO comments (comment_id, show_id, body, person, sent) VALUES (:id, :show_id, :body, :person, :sent)
+            ON CONFLICT (comment_id) DO NOTHING
+            """,
+            id=comment_id, show_id=show_id, body=text, person=person, sent=now(),
+        )
+        return {"comment_id": comment_id}
+
+    @router.get("/shows/{show_id}/comments")
+    def whats_new(show_id, after):
+        if after != "start" and not fits(after, "c[0-9]{1,12}"):
+            fail(400, "invalid_after")
+        place = 0 if after == "start" else int(after[1:])
+        rows = read(show_id, place)
+        if len(rows) < PAGE and Db.sql("SELECT 1 FROM comments WHERE show_id = :show_id AND place IS NULL LIMIT 1", show_id=show_id, newest=True):
+            number(show_id)
+            rows = read(show_id, place)
+        last = rows[-1]["place"] if rows else place
+        return {"comments": [{"comment_id": r["comment_id"], "text": r["body"]} for r in rows], "next": f"c{last}"}
+
+    def read(show_id, place):
+        return Db.sql(
+            "SELECT comment_id, body, place FROM comments WHERE show_id = :show_id AND place > :place ORDER BY place LIMIT 20",
+            show_id=show_id, place=place, newest=True,
+        )
+
+    def number(show_id):
+        """Gives every waiting comment the next places. One at a time for a show, all or nothing."""
+        together(
+            Db.sql("INSERT INTO shows (show_id, last) VALUES (:show_id, 0) ON CONFLICT (show_id) DO NOTHING", show_id=show_id),
+            # Locks the show's row: the next statement starts only when no other task is numbering, and sees its work.
+            Db.sql("UPDATE shows SET last = last WHERE show_id = :show_id", show_id=show_id),
+            Db.sql(
+                """
+                UPDATE comments SET place = waiting.place
+                FROM (
+                    SELECT comment_id, (SELECT last FROM shows WHERE show_id = :show_id) + ROW_NUMBER() OVER (ORDER BY sent, comment_id) AS place
+                    FROM comments WHERE show_id = :show_id AND place IS NULL
+                    ORDER BY sent, comment_id LIMIT 10000
+                ) AS waiting
+                WHERE comments.comment_id = waiting.comment_id
+                """,
+                show_id=show_id,
+            ),
+            Db.sql(
+                "UPDATE shows SET last = COALESCE((SELECT MAX(place) FROM comments WHERE show_id = :show_id), 0) WHERE show_id = :show_id",
+                show_id=show_id,
+            ),
+        )

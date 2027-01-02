@@ -1,4 +1,5 @@
-# For each person and word a list of mails, sorted by day. A stream, in order for each mail, brings the lists up to date.
+# Tables only. For each person and word a list of mails, sorted by day; a stream, in order for each mail, keeps the
+# lists up to date. A search reads the lists of its words in turns, so a rare word behind a common one is found too.
 boxes:
   Mails: {type: dynamodb}
   Placed: {type: dynamodb}
@@ -38,16 +39,20 @@ code:
             fail(400, "no_words")
         if not day(from_) or not day(to):
             fail(400, "invalid_day")
-        first = after if after and after != "start" else f"{to}0"
-        found = []
-        for _ in range(20):
-            rows = Words.read_many(f"{owner}/{asked[0]}", after=from_, before=first, limit=200, newest_first=True)
-            found += [r.sort for r in rows if all([w in r.words for w in asked])]
-            if len(rows) < 200 or len(found) > PAGE:
-                break
-            first = rows[-1].sort
-        page = found[0:PAGE]
-        return {"mail_ids": [place[11:] for place in page], "next": page[-1] if len(found) > PAGE else "end"}
+        newest = after if after and after != "start" else f"{to}0"
+        # Each row knows all words of its mail, so any asked word's list gives the whole answer. The lists are read
+        # in turns, and the first that ends or fills a page wins: a rare word costs no more than its short list.
+        before = [newest for _ in asked]
+        found = [[] for _ in asked]
+        while True:
+            for i, word in enumerate(asked):
+                rows = Words.read_many(f"{owner}/{word}", after=from_, before=before[i], limit=200, newest_first=True)
+                found[i] += [r.sort for r in rows if all([w in r.words for w in asked])]
+                if len(rows) < 200 or len(found[i]) > PAGE:
+                    page = found[i][0:PAGE]
+                    more = len(found[i]) > PAGE
+                    return {"mail_ids": [place[11:] for place in page], "next": page[-1] if more else "end"}
+                before[i] = rows[-1].sort
 
     def words_of(value):
         return words(value)
