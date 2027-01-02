@@ -1,43 +1,51 @@
-# The number of tries is part of the condition of every write, so tries at the same moment all count.
+# Functions and one table. The idea: each delivery is one small record with its code, its wrong tries and whether it is
+# closed. A try writes only if the record is still as it was read; else it reads again. So tries at the same moment take
+# turns, and each of them counts.
 boxes:
+  # One record for each delivery.
   Deliveries: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Deliveries]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     MOST_TRIES = 5
 
     @router.post("/deliveries", status_code=201)
     def make(order_id):
-        if not is_text(order_id, 1, 64):
-            fail(400, "invalid_request")
+        # A new random id for every call, so an order can have several deliveries.
         delivery_id = make_code(16)
+        # Drawn on its own, so the id says nothing about the code. A text, as 0042 must keep its zeros.
         code = digits(4)
-        Deliveries.save(delivery_id, {"order_id": order_id, "code": code, "tries": 0, "done": False}, only_if_new=True)
+        Deliveries.save(delivery_id, {"order_id": order_id, "code": code, "tries": 0, "done": False})
         return {"delivery_id": delivery_id, "code": code}
 
     @router.post("/deliveries/{delivery_id}/confirm")
     def confirm(delivery_id, code):
-        for _ in range(40):
-            found = Deliveries.read(delivery_id, newest=True)
-            if found is None:
+        # A delivery changes at most 6 times: 5 wrong tries and the closing. So the 7th round finds it at rest.
+        for _ in range(7):
+            # newest: a try that was counted a moment ago must be seen.
+            delivery = Deliveries.read(delivery_id, newest=True)
+            if delivery is None:
                 fail(404, "not_found")
-            right = code == found.code
-            if found.done:
+            right = code == delivery["code"]
+            tries = delivery["tries"]
+
+            # Closed: only the code matters now, and nothing is counted.
+            if delivery["done"]:
                 if right:
                     return {"delivered": True}
                 fail(403, "wrong_code")
-            if found.tries >= MOST_TRIES:
+            # Blocked: the right code gets the same answer as a wrong one.
+            if tries >= MOST_TRIES:
                 fail(423, "blocked")
-            tries = found.tries if right else found.tries + 1
-            if Deliveries.change(delivery_id, {"tries": tries, "done": right}, only_if={"tries": found.tries, "done": False}):
-                if right:
+
+            # Write only if no other try was faster since the read. If one was, look again.
+            unchanged = {"tries": tries, "done": False}
+            if right:
+                if Deliveries.change(delivery_id, {"done": True}, only_if=unchanged):
                     return {"delivered": True}
+            elif Deliveries.change(delivery_id, {"tries": tries + 1}, only_if=unchanged):
                 fail(403, "wrong_code")
-            continue
-        raise Busy
+        # Never reached; if it were, "not now" gives no guess away.
+        fail(503, "busy")
