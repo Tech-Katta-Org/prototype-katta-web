@@ -198,3 +198,22 @@ test('a failure card leads to the code file or the setting that the judge names,
   assert.match(card(`x: 500. ${AWAY}`), /Open the settings of Db/)
   assert.doesNotMatch(card('x: 500.'), /Open /)
 })
+
+const { applyFilters, DEFAULTS } = await import('../src/problems/filters.js')
+
+// Why: "caching" found nothing, right under a tag "caching 18"
+test('search finds topics and companies as well as titles', () => {
+  const list = [
+    { slug: 'a', number: 1, title: 'Design an App Store', difficulty: 'easy', topics: ['caching'] },
+    { slug: 'b', number: 2, title: 'Design Uber Eats search', difficulty: 'hard', topics: ['real-time'] },
+  ]
+  const found = (q) => applyFilters(list, { ...DEFAULTS, q }, { progress: { problems: {}, hldPassed: {} }, marks: new Set() }).map((p) => p.slug)
+  assert.deepEqual(found('Caching'), ['a'])
+  assert.deepEqual(found('cach'), ['a'])
+  assert.deepEqual(found('real time'), ['b'])
+  assert.deepEqual(found('apple'), ['a'])
+  assert.deepEqual(found('uber'), ['b'])
+  // not by a part in the middle of a name, nor by one or two signs
+  assert.deepEqual(found('ching'), [])
+  assert.deepEqual(found('ca'), [])
+})
