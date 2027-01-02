@@ -1,52 +1,57 @@
-# The message and the person's number change in one step, so a message counts once and the number is always right.
+# Functions and two tables. The idea: a message and the person's number are written in one step, both or none. The number
+# is written only if it is still as it was read, so requests at the same moment take turns, and each answers its own number.
 boxes:
+  # One record for each person: the number on the bell.
   People: {type: dynamodb}
-  Messages: {type: dynamodb}
+  # One record for each message of a person: whether it was read.
+  Messages: {type: dynamodb, sort: text}
   Api: {type: lambda}
 arrows:
   Api: [People, Messages]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     def unread_of(person_id):
-        return get(People.read(person_id, newest=True), "unread", 0)
+        # newest: an answer must have the number as it is now.
+        person = People.read(person_id, newest=True)
+        return person["unread"] if person else None
 
     @router.post("/people/{person_id}/messages", status_code=201)
     def arrives(person_id, message_key):
-        key = f"{person_id}/{message_key}"
+        # Again only when another request for this person was faster than we.
         for _ in range(40):
-            unread = get(People.read(person_id, newest=True), "unread")
-            if Messages.read(key, newest=True):
+            before = unread_of(person_id)
+            # Sent again: it was counted when it came first.
+            if Messages.read(person_id, message_key, newest=True):
                 return {"unread": unread_of(person_id)}
-            number = (unread or 0) + 1
+            unread = (before or 0) + 1
             if together(
-                Messages.save(key, {"read": False}, only_if_new=True),
-                People.change(person_id, {"unread": number}, only_if={"unread": unread}),
+                Messages.save(person_id, message_key, {"read": False}, only_if_new=True),
+                # None: only while this person still has no record.
+                People.change(person_id, {"unread": unread}, only_if={"unread": before}),
             ):
-                return {"unread": number}
-        raise Busy
+                return {"unread": unread}
+        # 40 others were faster. Say so; the chat service sends it again.
+        fail(503, "busy")
 
     @router.post("/people/{person_id}/read")
     def reads(person_id, message_key):
-        key = f"{person_id}/{message_key}"
         for _ in range(40):
-            unread = get(People.read(person_id, newest=True), "unread", 0)
-            message = Messages.read(key, newest=True)
+            before = unread_of(person_id)
+            message = Messages.read(person_id, message_key, newest=True)
             if message is None:
                 fail(404, "not_found")
+            # Read already. Ask for the number again: the first one may be from before that read.
             if message["read"]:
-                # the number again: it was read before the message, and may be from before that one was read
                 return {"unread": unread_of(person_id)}
             if together(
-                Messages.change(key, {"read": True}, only_if={"read": False}),
-                People.change(person_id, {"unread": unread - 1}, only_if={"unread": unread}),
+                Messages.change(person_id, message_key, {"read": True}, only_if={"read": False}),
+                People.change(person_id, {"unread": before - 1}, only_if={"unread": before}),
             ):
-                return {"unread": unread - 1}
-        raise Busy
+                return {"unread": before - 1}
+        fail(503, "busy")
 
     @router.get("/people/{person_id}/unread")
-    def number(person_id):
-        return {"unread": unread_of(person_id)}
+    def bell(person_id):
+        # Without newest it is half the price and at most a moment old; 5 seconds are allowed.
+        person = People.read(person_id)
+        return {"unread": person["unread"] if person else 0}
