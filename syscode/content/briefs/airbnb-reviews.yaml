@@ -21,15 +21,15 @@ examples:
   - later_seconds: 10
     request: { method: GET, path: "/homes/h-1/reviews?after=start" }
     response: { status: 200, body: { reviews: [{ guest_id: g-1, stars: 2, text: noisy }, { guest_id: g-2, stars: 4, text: quiet }], next: end } }
-    why: "The changed review is the newest again."
 
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
   - 'One review per guest and home: a new one replaces it, also in the average.'
-  - Every accepted `PUT` makes that review the newest, even with unchanged words.
-  - The average is rounded down to a tenth.
-  - A home without reviews has `average_tenths` 0, `count` 0 and an empty list.
-  - Lists are newest first, 20 on a page.
-  - 'The last page, even a full one, has `next: end`.'
+  - Every accepted `PUT` is the newest review, even with unchanged words.
+  - The average is rounded down.
+  - A home without reviews has 0, 0 and an empty list.
+  - Lists are newest first, 20 on a page, every text exactly as sent.
+  - The next page goes on after the last review, even if new ones came.
+  - 'The last page, even full, has `next: end`.'
   - A change shows within 10 seconds.
-  - No saved review is lost, even if a machine or zone is.
+  - No saved review is lost with a machine or zone.
