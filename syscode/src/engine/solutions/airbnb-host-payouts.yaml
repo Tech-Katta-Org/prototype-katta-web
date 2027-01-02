@@ -1,4 +1,5 @@
-# One record for each host and day holds its entries. The first look after the close freezes it, so the payout never changes.
+# Functions with tables: one record for each host and day holds the entry keys and their sum.
+# The first look after the close freezes it by a conditional write, so a shown payout never changes.
 boxes:
   Days: {type: dynamodb}
   Payouts: {type: dynamodb}
@@ -19,6 +20,7 @@ code:
     def add_entry(host_id, entry_key, day, cents):
         if not as_day(day):
             fail(400, "invalid_day")
+        # One record holds a host's day: tens of entries, far below the 400 KB a record may have.
         key = f"{host_id}/{day}"
         for _ in range(40):
             closed = Days.read(day, newest=True)
@@ -30,7 +32,6 @@ code:
                 fail(409, "day_closed")
             if Payouts.change(key, {"entries": entries + [entry_key], "cents": get(payout, "cents", 0) + cents, "frozen": False, "version": get(payout, "version", 0) + 1}, only_if={"version": get(payout, "version")}):
                 return {"entry_key": entry_key}
-            continue
         raise Busy
 
     @router.post("/days/{day}/close", status_code=202)
@@ -50,5 +51,4 @@ code:
                 fail(404, "not_found")
             if payout.frozen or Payouts.change(key, {"frozen": True, "version": payout.version + 1}, only_if={"version": payout.version}):
                 return {"status": "ready", "cents": payout.cents}
-            continue
         raise Busy

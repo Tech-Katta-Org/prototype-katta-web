@@ -27,8 +27,12 @@ rules:
   - Each part counts once, in any order.
   - A part sent again has the same `part_no` and `metres` and gets the same answer.
   - The distance is the sum of all parts received, even parts numbered above `part_count`.
+  - A part that was only ever answered with `finished` does not count.
+  - A look counts every part that was already answered.
   - A run may finish as soon as parts 1 to `part_count` are there.
   - With `part_count` 0, no part is needed.
+  - A refused finish changes nothing; the run goes on.
   - After the finish the distance never changes, and every part is answered with `finished`.
-  - Finishing again gives the same answer.
-  - A started run, a saved part and a final distance survive the loss of a machine or zone.
+  - Finishing again gives the same answer, whatever its `part_count`.
+  - Runs, parts and final distances survive the loss of a machine or zone.
+  - Nobody can guess another `run_id`.

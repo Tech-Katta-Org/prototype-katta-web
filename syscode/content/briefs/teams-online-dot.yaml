@@ -25,4 +25,6 @@ rules:
   - Several apps of one person count for the same dot.
   - A report shows in the very next answer.
   - A person who never reported is offline, not an error.
-  - "`last_seen` is never in the future and never goes back."
+  - An id that is asked twice is answered twice.
+  - "`last_seen` is never in the future and never goes back, even if a slow report ends after a newer one."
+  - The design keeps working if one part or zone fails, and forgets no last report.

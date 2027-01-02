@@ -138,7 +138,7 @@ test('"How to code" says why the speed test asks for 95 of 100 where a problem s
 test('a function that nothing starts is told every part that can start it', () => {
   const nodes = [['n1', 'function', 'Api'], ['n2', 'function', 'Other']].map(([id, component, label]) => ({ id, component, label, pos: [0, 0, 0] }))
   const { files, made } = readBench({ doc: { v: 1, nodes, groups: [], edges: [] }, bench: { code: {}, settings: {} }, catalog, endpoints: [] })
-  assert.match(wanted(files, made.drawing, made.names)[0].words, /Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus or a clock,/)
+  assert.match(wanted(files, made.drawing, made.names)[0].words, /Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus, a workflow or a clock,/)
 })
 
 // Why: three readers thought the rename had failed, one took 8 copies for 8 processors, `take` did not say what success gives

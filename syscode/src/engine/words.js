@@ -1,6 +1,6 @@
 // Why this file: the words the judge gives Python code, for the completions and for the help beside the code
 
-const FUNCTION = { call: 'call("https://...", {...}, same_key=id, wait=3)', gives: 'status, answer', about: 'asks an outside company' }
+const FUNCTION = { call: 'call("https://...", {...}, same_key=id, wait=3)', gives: 'status, answer', about: 'asks an outside company. status is its answer’s number: a refusal such as 500 is no error here, so check it. No answer within wait seconds is an error, which try catches. Without “status, answer =” in front, a refusal is an error too' }
 // each part's words: how it is written after the part's name, and what it does
 export const BOX_WORDS = {
   dynamodb: [
@@ -84,7 +84,7 @@ function sqlWords({ columns = {}, key = [], unique, index }) {
     ['read', `read(${at})`, `one row, or None. Any column finds it too: read({"${other}": ${other}}). newest=True: never an old copy`],
     ['read_many', `read_many({"${search}": ${search}}, in_order_of="${number in columns ? number : keys.at(-1)}", limit=20)`, `the rows that fit, like WHERE: 100 without a limit, 1000 at most. Also newest_first=True, after=, before=, newest=True (never an old copy). Quick to search by: ${[keys[0], ...quick].join('; ')}. A search by another column reads the whole table: add it to index`],
     ['save', `save(${at}, {"${other}": ${other}})`, 'writes a whole row. only_if_new=True: False if it is there already'],
-    ['change', `change(${at}, {"${other}": ${other}}, only_if={"${other}": "old"})`, 'changes some columns; False if only_if does not fit, so of two at once only one wins'],
+    ['change', `change(${at}, {"${other}": ${other}}, only_if={"${other}": "old"})`, 'changes some columns; False if only_if does not fit, so of two at once only one wins. Without only_if a row that is missing is made, so the log says INSERT'],
     ['add', `add(${at}, "${number}", by=1)`, 'adds to a number, never losing one; gives the new number'],
     ['take', `take(${at}, "${number}", 1)`, 'takes from a number if enough is there and gives True (also when 0 is left), else False'],
     ['delete', `delete(${at})`, 'removes a row'],

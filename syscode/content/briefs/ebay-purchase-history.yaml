@@ -29,6 +29,6 @@ rules:
   - The next page starts after the last order of the page before, so none repeats or goes missing.
   - "The last page, even one with 50 orders, has `next: end`."
   - "A customer without orders gets an empty list and `next: end`."
-  - A repeated `order_id` of this customer changes nothing, even with another time or seller.
+  - A repeated `order_id` of this customer changes nothing, however late, even with another time or seller.
   - An order shows as soon as it is answered.
-  - No order is lost, even if a machine or zone is.
+  - Orders are kept for good, even if a machine or zone is lost.

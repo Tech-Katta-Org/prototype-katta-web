@@ -1,0 +1,78 @@
+# Servers and Aurora DSQL. Every chat has a counter, and each message takes its next number, so the order does not
+# hang on any clock. The message's id is made of chat, sender and the app's own id: a retry is refused and reads the first.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 16, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    # Paid by use and spread over zones by AWS: it grows with the writes, and there is no main machine to size.
+    engine: dsql
+    tables:
+      chats:
+        columns: {chat_id: text, last: bigint}
+        key: chat_id
+      messages:
+        columns: {message_id: text, chat_id: text, number: bigint, sender_id: text, body: text, sent_at: bigint}
+        key: message_id
+        # The latest 20 of one chat lie next to each other here.
+        index: [[chat_id, number]]
+arrows:
+  App: [Db]
+code:
+  App: |
+    import json
+
+    @router.post("/chats/{chat_id}/messages")
+    def send(chat_id, sender_id, body, client_msg_id):
+        # As a list, not glued with a mark, so that two different sends never give the same text.
+        message_id = make_code(24, json.dumps([chat_id, sender_id, client_msg_id]))
+        # All or nothing. A message that is there already adds no row, and then the counter does not move either.
+        # Two writers of one chat clash at the counter; the database tries the one that lost again.
+        together(
+            Db.sql(
+                """
+                INSERT INTO chats (chat_id, last) VALUES (:chat_id, 1)
+                ON CONFLICT (chat_id) DO UPDATE SET last = chats.last + 1
+                """,
+                chat_id=chat_id,
+            ),
+            Db.sql(
+                """
+                INSERT INTO messages (message_id, chat_id, number, sender_id, body, sent_at)
+                SELECT :message_id, chat_id, last, :sender_id, :body, :sent_at FROM chats WHERE chat_id = :chat_id
+                ON CONFLICT (message_id) DO NOTHING
+                """,
+                message_id=message_id, chat_id=chat_id, sender_id=sender_id, body=body,
+                sent_at=now() // 1000, must_change=True,
+            ),
+        )
+        return find(message_id)
+
+    def find(message_id):
+        rows = Db.sql(
+            "SELECT message_id, chat_id, sender_id, body, sent_at FROM messages WHERE message_id = :message_id",
+            message_id=message_id, newest=True,
+        )
+        if not rows:
+            fail(404, "not_found")
+        return show(rows[0])
+
+    def show(m):
+        return {"message_id": m["message_id"], "chat_id": m["chat_id"], "sender_id": m["sender_id"], "body": m["body"], "sent_at": m["sent_at"]}
+
+    @router.get("/chats/{chat_id}/messages")
+    def open_chat(chat_id):
+        rows = Db.sql(
+            """
+            SELECT message_id, chat_id, sender_id, body, sent_at FROM messages
+            WHERE chat_id = :chat_id ORDER BY number DESC LIMIT 20
+            """,
+            chat_id=chat_id, newest=True,
+        )
+        return {"chat_id": chat_id, "messages": [show(m) for m in reversed(rows)]}
+
+    @router.get("/messages/{message_id}")
+    def get_message(message_id):
+        return find(message_id)

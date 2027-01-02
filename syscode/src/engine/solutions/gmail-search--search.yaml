@@ -1,0 +1,76 @@
+# A table holds the truth, with a version for each mail; a queue; the search engine finds the words. The indexer
+# writes the newest state under its version, so work that comes late or twice can never bring an older text back.
+boxes:
+  Mails: {type: dynamodb}
+  # Short, so a change that met a search box that was away is tried again soon enough.
+  Changes: {type: sqs, hide_seconds: 10}
+  # Three nodes in three zones: when one is lost, another has the copy.
+  Index: {type: search, instance: r6g.2xlarge.search, nodes: 9}
+  Api: {type: lambda}
+  Indexer: {type: lambda, timeout: 5}
+arrows:
+  Api: [Mails, Changes, Index]
+  Changes: [Indexer]
+  Indexer: [Mails, Index]
+code:
+  Api: |
+    PAGE = 50
+
+    # Writes the next version of one mail. Of two writers at once the second reads again, so versions only grow.
+    def keep(mail_id, fields):
+        for _ in range(20):
+            old = Mails.read(mail_id, newest=True)
+            if old is None:
+                done = Mails.save(mail_id, {"version": 1, **fields}, only_if_new=True)
+            else:
+                done = Mails.change(mail_id, {"version": old.version + 1, **fields}, only_if={"version": old.version})
+            if done:
+                # Sent after the write: without an answer the caller repeats, so no change is left unindexed.
+                Changes.send({"mail_id": mail_id})
+                return
+            continue
+        fail(503, "busy")
+
+    @router.put("/mails/{mail_id}")
+    def save_mail(mail_id, owner, text, sent_on):
+        if not day(sent_on):
+            fail(400, "invalid_day")
+        keep(mail_id, {"owner": owner, "text": text, "sent_on": sent_on, "gone": False})
+        return {"mail_id": mail_id}
+
+    # The record stays, marked, so that its version goes on growing if the mail is saved again.
+    @router.delete("/mails/{mail_id}")
+    def delete_mail(mail_id):
+        keep(mail_id, {"owner": "", "text": "", "sent_on": "", "gone": True})
+        return {"deleted": True}
+
+    @router.post("/search")
+    def search(owner, words, from_, to, after):
+        asked = unique([w for text in words for w in words_of(text)])
+        if not asked:
+            fail(400, "no_words")
+        if not day(from_) or not day(to):
+            fail(400, "invalid_day")
+        # A mail's place is "day/id": the order of the list, and where the next page goes on. No page is skipped
+        # over by counting, so a mail that arrives between two pages shifts nothing.
+        newest = after if after and after != "start" else f"{to}0"
+        # Two more than a page: one may be the last of the page before, one tells that more follow.
+        rows = Index.find(" ".join(asked), every_word=True, look_in=["words"], where={"owner": owner},
+                          between={"place": [from_, newest]}, order_by="-place", limit=PAGE + 2)
+        rows = [r for r in rows if r.place != after]
+        page = rows[0:PAGE]
+        return {"mail_ids": [r.place[11:] for r in page], "next": page[-1].place if len(rows) > PAGE else "end"}
+
+    def words_of(value):
+        return words(value)
+  Indexer: |
+    # The message only names the mail: what is written is what the table says now.
+    @on_message
+    def index(mail_id):
+        mail = Mails.read(mail_id, newest=True)
+        if mail.gone:
+            Index.delete(mail_id, version=mail.version)
+            return
+        # Our own words, so the engine cuts a text exactly as the search cuts the question.
+        Index.save(mail_id, {"owner": mail.owner, "words": " ".join(words(mail.text)),
+                             "place": f"{mail.sent_on}/{mail_id}"}, version=mail.version)

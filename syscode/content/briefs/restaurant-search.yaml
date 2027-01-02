@@ -3,7 +3,7 @@
 
 # Why these facts: almost all requests search, while menus and opening change under them
 brief: >-
-  Restaurants list menus, open and close. Customers search for dishes.
+  Restaurants list menus, open and close. Customers search dishes.
 
 # Why in this order: list and find first, then the case that decides the design: a closed restaurant must leave the results
 examples:
@@ -23,15 +23,15 @@ examples:
 
 # Why first what matches and in which order, then listing and opening, then how late and what may fail
 rules:
-  - A match is open, delivers to `area` and has the dish.
+  - A match is open, delivers to `area`, has the dish and shows once.
   - "One word matches a whole space-separated word: `thai` finds `pad thai`, `th` does not."
   - "Several words must be the whole dish: `green curry` misses `thai green curry`."
   - "Order: whole-dish match, soonest delivery, name, id."
-  - A restaurant shows once.
+  - Every match is listed. An area has at most 1,000 restaurants.
   - Capitals and extra spaces are ignored. Repeated dishes count once, blank ones never.
   - New restaurants are open.
   - Listing again replaces everything, but closed stays closed.
   - Closing or opening twice is fine.
-  - "Two mistakes in a listing: either error."
   - Every change is searchable within a minute.
-  - The design keeps working if any one part or zone fails, and loses no accepted listing.
+  - No accepted change is lost.
+  - The design keeps working if one part or zone fails.
