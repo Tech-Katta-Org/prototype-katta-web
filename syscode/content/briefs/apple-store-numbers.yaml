@@ -23,7 +23,8 @@ rules:
   - The same `visit_id` in another store or day is another visit.
   - The first number of a day is 1.
   - Each new visit gets the next number; none is skipped.
-  - No number is given twice, also when many visits ask at once.
-  - A visit that asks after another was answered gets a higher number.
-  - A visit that asks again gets the same number, with `201`.
+  - No number is given twice, also when many ask at once.
+  - Who asks after another was answered gets a higher number.
+  - A visit that asks again, also late or twice at once, gets the same number, with `201`.
+  - A number is found as soon as it was given.
   - No given number is lost, even if a machine or zone is.
