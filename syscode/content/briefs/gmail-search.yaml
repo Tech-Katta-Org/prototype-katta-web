@@ -22,12 +22,11 @@ examples:
 
 # Why: what matches, the order and how fresh a search is; the page size and `after` are in the fold of fields
 rules:
-  - A word is a run of letters and digits. Capitals do not count.
+  - A word is a run of letters and digits. Capitals don't count.
   - A mail matches when its text has every asked word.
   - Only the owner's mails from `from` to `to`, both included, are found.
-  - Latest `sent_on` first; same day, larger `mail_id` first.
+  - Latest `sent_on` first; same day, larger `mail_id` first, compared as text (`m-9` before `m-10`).
   - "The last page, even if full, has `next: end`."
-  - Saving a `mail_id` again replaces the mail, also after a delete.
-  - A new or changed text is found within 30 seconds.
-  - A deleted or replaced text is not found after 30 seconds.
+  - Saving a `mail_id` again replaces the mail, also after a delete. The last save or delete counts.
+  - Within 30 seconds a new text is found, and a deleted or replaced one no longer.
   - No saved mail is lost, even if a machine or zone is.
