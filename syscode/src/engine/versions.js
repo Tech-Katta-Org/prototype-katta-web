@@ -51,9 +51,9 @@ export const VERSIONS = Object.fromEntries(`
   restaurant-search 3
   shopify-import 2
   shopify-invoice-numbers 2
-  splitwise-bills 2
+  splitwise-bills 3
   spotify-renewals 2
-  strava-run 2
+  strava-run 3
   teams-online-dot 3
   ticket-booking 3
   tiktok-follows 2

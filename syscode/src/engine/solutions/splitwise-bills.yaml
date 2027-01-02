@@ -1,6 +1,9 @@
-# The group's record holds everyone's balance and changes in one step with the bill that moves it.
+# The group's record holds the balance of everybody, so a look is one read. A bill and the balances it moves are written
+# in one step: the bill's record makes its key count once, and the group's version makes two bills at once wait in line.
 boxes:
+  # One record for each group: the people, the balance of each in the same order, and how often it was changed.
   Groups: {type: dynamodb}
+  # One record for each bill, under its group and key.
   Bills: {type: dynamodb}
   Api: {type: lambda}
 arrows:
@@ -8,46 +11,60 @@ arrows:
 code:
   Api: |
     class Busy(Exception):
-        pass
-
+        """Too many bills of one group at this moment: the phone gets a 500 and sends its bill again."""
 
     @router.post("/groups", status_code=201)
-    def make(people):
-        if not is_list(people, 2, 50) or not all([is_text(p, 1, 40) for p in people]) or len(set(people)) != len(people):
+    def make_group(people):
+        if not 2 <= len(people) <= 50 or "" in people or len(set(people)) < len(people):
             fail(400, "invalid_people")
+        # Random, so nobody can work out the id of another group.
         group_id = make_code(16)
-        Groups.save(group_id, {"people": people, "cents": [0 for p in people], "version": 1}, only_if_new=True)
+        Groups.save(group_id, {"people": people, "cents": [0] * len(people), "version": 0}, only_if_new=True)
         return {"group_id": group_id}
 
-    def part(cents, names, person):
-        return sum([cents // len(names) + (1 if i < cents % len(names) else 0) for i in range(len(names)) if names[i] == person])
+    def parts_of(cents, shared_by):
+        """What each one has to pay. A name that stands there twice counts once."""
+        names = list(dict.fromkeys(shared_by))
+        each, left = divmod(cents, len(names))
+        # The first ones take the cents that are left, one each.
+        return {name: each + 1 if place < left else each for place, name in enumerate(names)}
 
     @router.post("/groups/{group_id}/bills", status_code=201)
     def add_bill(group_id, bill_key, paid_by, cents, shared_by):
-        if not is_text(bill_key, 1, 64) or not is_whole(cents, 1, 10000000) or not is_list(shared_by, 1, 50):
-            fail(422, "invalid_request")
+        if not 1 <= len(bill_key) <= 64 or not 1 <= cents <= 10_000_000 or not 1 <= len(shared_by) <= 50:
+            fail(422, "invalid_bill")
         key = f"{group_id}/{bill_key}"
+        # The same key always gives the same id, so a bill that is sent again gets the same answer.
         bill_id = make_code(16, key)
-        names = unique(shared_by)
+        parts = parts_of(cents, shared_by)
         for _ in range(60):
             group = Groups.read(group_id, newest=True)
             if group is None:
                 fail(404, "not_found")
+            if any(name not in group.people for name in [paid_by, *parts]):
+                fail(400, "unknown_person")
             if Bills.read(key, newest=True):
                 return {"bill_id": bill_id}
-            if not all([p in group.people for p in names + [paid_by]]):
-                fail(400, "unknown_person")
-            balances = [group.cents[i] + (cents if group.people[i] == paid_by else 0) - part(cents, names, group.people[i]) for i in range(len(group.people))]
+            balances = []
+            for name, balance in zip(group.people, group.cents):
+                paid = cents if name == paid_by else 0
+                balances.append(balance + paid - parts.get(name, 0))
+            # Both or nothing: not if the key was used meanwhile, and not if another bill moved the balances.
             if together(
-                Groups.change(group_id, {"cents": balances, "version": group.version + 1}, only_if={"version": group.version}),
-                Bills.save(key, {"paid_by": paid_by, "cents": cents, "shared_by": names}, only_if_new=True),
+                Groups.change(
+                    group_id, {"cents": balances, "version": group.version + 1}, only_if={"version": group.version},
+                ),
+                Bills.save(key, {"paid_by": paid_by, "cents": cents, "parts": parts}, only_if_new=True),
             ):
                 return {"bill_id": bill_id}
+            # Somebody was faster: read again and try once more, after a short random wait.
+            continue
         raise Busy
 
     @router.get("/groups/{group_id}/balances")
     def balances(group_id):
+        # newest: a bill that was answered a moment ago must be in it.
         group = Groups.read(group_id, newest=True)
         if group is None:
             fail(404, "not_found")
-        return {"balances": [{"person": group.people[i], "cents": group.cents[i]} for i in range(len(group.people))]}
+        return {"balances": [{"person": name, "cents": cents} for name, cents in zip(group.people, group.cents)]}
