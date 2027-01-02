@@ -6,7 +6,7 @@ import { parse } from 'yaml'
 import './alias.mjs'
 
 const { fromDrawing } = await import('../src/engine/fromDrawing.js')
-const { labelled, readBench, usableOf, wanted } = await import('../src/engine/files.js')
+const { firstFile, labelled, pickedFile, readBench, shownFileOf, usableOf, wanted } = await import('../src/engine/files.js')
 const { completer } = await import('../src/engine/words.js')
 const { madeFor, nameFrom, namesOf, placeOf, renamed, stillTrue, toDrawing } = await import('../src/engine/drawing.js')
 const { handler, starterOf } = await import('../src/engine/starter.js')
@@ -168,6 +168,21 @@ test('every part the judge runs has a file, and its settings read back as they a
     assert.deepEqual(typed.made.problems, [], slug)
     for (const { id } of plain) for (const [key, value] of Object.entries(bench.settings[id] ?? {})) assert.deepEqual(typed.settings[id][key], value, `${slug} ${id} ${key}`)
   }
+})
+
+// Why: a beginner pasted the function's code into the settings of a store that had the id of a deleted one
+test('"Code" opens the function, also after a store was looked at and the drawing was cleared', () => {
+  const filesOf = (nodes) => readBench({ doc: drawn(nodes), bench: { code: {}, settings: {} }, catalog, endpoints: [] }).files
+  const firstOf = (nodes) => firstFile(filesOf(nodes), drawn(nodes), catalog)?.id
+  const before = [node('n1', 'function'), node('n2', 'sql-database')]
+  const looked = pickedFile(filesOf(before), 'n2')
+  assert.equal(shownFileOf(filesOf(before), { ...looked, first: firstOf(before) }), 'n2')
+  // leaving the code screen forgets the look; the new drawing uses n2 again, for a store
+  const after = [node('n2', 'key-value-store'), node('n3', 'function')]
+  assert.equal(shownFileOf(filesOf(after), { peek: null, active: looked.active, first: firstOf(after) }), 'n3')
+  // a code file that was picked is the one to come back to
+  const two = [node('n1', 'function'), node('n2', 'function')]
+  assert.equal(shownFileOf(filesOf(two), { ...pickedFile(filesOf(two), 'n2'), first: 'n1' }), 'n2')
 })
 
 test('Python in a file that holds no code is told where it belongs', () => {
