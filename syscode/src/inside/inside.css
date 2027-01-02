@@ -3,6 +3,8 @@
 .in-fine { --tone: var(--pass) }
 .in-near { --tone: var(--med) }
 .in-full, .in-failed, .in-slow { --tone: var(--fail) }
+.in-stopped { --tone: var(--fail) }
+.in-idle, .in-ended { --tone: var(--muted) }
 .in-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 12px }
 /* why laid over the drawing's top: in the flow it came, went and changed height, and moved what was under the mouse. Why presses
    pass through: the parts under it must still be picked and dragged; only the choice of the test takes a press */
@@ -25,7 +27,7 @@
 .in-about { flex-basis: 100%; font-size: 12px }
 .in-chip { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ctl); padding: 2px 10px; border: 1px solid var(--tone, var(--line)); border-radius: var(--r) }
 .in-chip span { color: var(--tone); font-size: 12px; font-weight: 600 }
-.in-chip[aria-pressed=true] { box-shadow: 0 0 0 2px var(--focus); border-color: var(--focus) }
+.in-chip[aria-pressed=true], .in-chip[aria-checked=true] { box-shadow: 0 0 0 2px var(--focus); border-color: var(--focus) }
 
 /* the drawing: a part's edge and a pill with the word, under its name */
 .flat .node.in-near:not(.on):not(:focus-visible) > rect, .flat .node.in-full:not(.on):not(:focus-visible) > rect, .flat .node.in-failed:not(.on):not(:focus-visible) > rect, .flat .node.in-slow:not(.on):not(:focus-visible) > rect, .flat .node.in-fine:not(.on):not(:focus-visible) > rect { stroke: var(--tone); stroke-width: 0.18 }
