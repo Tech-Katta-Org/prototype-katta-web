@@ -174,7 +174,7 @@ export const processorWords = (part, { tasks, cpu, processes }) => {
   return run > each && run > 1 ? `${words} The ${run} processes of a copy share ${each > 1 ? 'them' : 'it'}.` : words
 }
 
-// Why: advice named "db.r6g.4xlarge", and the Size list of the card shows only "128 GB, 5,000 connections"
+// Why: advice named "db.r6g.4xlarge", and the Size list of the card shows only "128 GB, 16 processors, 5,000 connections"
 // Why two lists: a cache that keeps its data has machines of the same names with less memory for data
 const namesOf = (part, key) => PARTS[part].settings.find((one) => one.key === key).options.filter(([value]) => value)
 const STORE_SIZES = new Map([...namesOf('cache', 'size'), ...namesOf('search-engine', 'instance'), ...namesOf('sql-database', 'size')])
