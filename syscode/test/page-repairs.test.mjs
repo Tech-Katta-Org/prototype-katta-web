@@ -175,6 +175,9 @@ test('a failed failover test says that the time to recover is allowed', () => {
   const said = (recoversIn) => renderToStaticMarkup(createElement(Requests, { asked: { ...asked, test: 'T' }, recoversIn })).replaceAll('<!-- -->', '')
   assert.match(said(30), /Errors before it are not counted: after something breaks, the design has 30 seconds to be well again\./)
   assert.match(said(undefined), /the design has some time to recover\./)
+  // Why: each of them showed 500 beside an expected 201, as if the judge had missed four mistakes
+  assert.deepEqual(asked.blocks.flatMap((block) => block.requests.map((one) => Boolean(one.allowed))), [false, true, false])
+  assert.equal(said(30).match(/Allowed here: within the 30 seconds to be well again/g).length, 1)
   assert.match(read('engine/EngineResults.jsx'), /recoversIn: problem\?\.description\.targets\?\.recoverWithinS/)
 })
 
@@ -208,4 +211,14 @@ test('the help says what read_many and print can not do, and both names of the s
   assert.match(PARTS['key-value-store'].settings[0].hint, /"sort: text" is Text order/)
   const help = read('engine/HowToCode.jsx')
   for (const words of ['Many records under one key', '“sort: text” means Text order', '<code>read_many</code> has not', 'print() writes a line']) assert.ok(help.includes(words), words)
+})
+
+// Why: of three problems the first one's eleven requests filled the panel, and the other two were found by scrolling only
+test('with several problems the requests of each wait behind one press', async () => {
+  const { EngineVerdict } = await import('../src/problem/EngineVerdict.jsx')
+  const failing = (name, reason) => ({ name, passed: false, reason, story: [], requests: [{ number: 1, send: 'GET /a', path: 'GET /a', status: 200 }, { number: 2, send: 'GET /a', path: 'GET /a', status: 404, wrong: true }] })
+  const page = (...tests) => renderToStaticMarkup(createElement(EngineVerdict, { judging: { outcome: { result: { ending: 'judged', tests } } } })).replaceAll('<!-- -->', '')
+  const folded = /<summary>Show the 2 requests of this test \(number 2 is the wrong one\)<\/summary>/g
+  assert.equal(page(failing('a', 'An order was lost.'), failing('b', 'An order was there twice.')).match(folded).length, 2)
+  assert.doesNotMatch(page(failing('a', 'An order was lost.')), folded)
 })

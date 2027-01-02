@@ -2,7 +2,7 @@
 /* why: one colour per state for text, borders and curves alike; a word always stands beside it */
 .in-fine { --tone: var(--pass) }
 .in-near { --tone: var(--med) }
-.in-full, .in-failed { --tone: var(--fail) }
+.in-full, .in-failed, .in-slow { --tone: var(--fail) }
 .in-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 12px }
 /* why laid over the drawing's top: in the flow it came, went and changed height, and moved what was under the mouse. Why presses
    pass through: the parts under it must still be picked and dragged; only the choice of the test takes a press */
@@ -28,9 +28,9 @@
 .in-chip[aria-pressed=true] { box-shadow: 0 0 0 2px var(--focus); border-color: var(--focus) }
 
 /* the drawing: a part's edge and a pill with the word, under its name */
-.flat .node.in-near:not(.on):not(:focus-visible) > rect, .flat .node.in-full:not(.on):not(:focus-visible) > rect, .flat .node.in-failed:not(.on):not(:focus-visible) > rect, .flat .node.in-fine:not(.on):not(:focus-visible) > rect { stroke: var(--tone); stroke-width: 0.18 }
+.flat .node.in-near:not(.on):not(:focus-visible) > rect, .flat .node.in-full:not(.on):not(:focus-visible) > rect, .flat .node.in-failed:not(.on):not(:focus-visible) > rect, .flat .node.in-slow:not(.on):not(:focus-visible) > rect, .flat .node.in-fine:not(.on):not(:focus-visible) > rect { stroke: var(--tone); stroke-width: 0.18 }
 .flat .node g.load rect { fill: var(--pill-bg); stroke: var(--tone); stroke-width: 0.1 }
 .flat .node g.load text { fill: var(--tone); font-size: 0.6px; font-weight: 700 }
-.tag3.in-near span, .tag3.in-full span, .tag3.in-failed span, .tag3.in-fine span { color: var(--tone); border-color: var(--tone); font-weight: 700 }
-.tag3.in-near span::before, .tag3.in-full span::before, .tag3.in-failed span::before, .tag3.in-fine span::before { content: '● ' }
+.tag3.in-near span, .tag3.in-full span, .tag3.in-failed span, .tag3.in-slow span, .tag3.in-fine span { color: var(--tone); border-color: var(--tone); font-weight: 700 }
+.tag3.in-near span::before, .tag3.in-full span::before, .tag3.in-failed span::before, .tag3.in-slow span::before, .tag3.in-fine span::before { content: '● ' }
 .card.settings .in-state { color: var(--tone); font-weight: 600 }

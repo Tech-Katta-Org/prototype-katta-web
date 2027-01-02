@@ -8,7 +8,8 @@ const MOST = { tests: 6, parts: 60, measures: 60, facts: 20, rows: 30, log: 200,
 
 // Why these words: a state is told by a word as well as a colour, and an unknown state claims nothing
 // Why failed beside full: a part with errors and room to spare must not read as too small
-export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', failed: 'Had errors', full: 'Full' }
+// Why slow: a busiest second that failed for time showed every part as fine, also the one that took the time
+export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', slow: 'Too slow', failed: 'Had errors', full: 'Full' }
 
 // Why told: the judge lists the cloud's front door as a part of its own, and readers looked for a part they never drew
 export const WEB_ADDRESS = 'web address'
@@ -147,7 +148,7 @@ export function loadOf(test, names) {
 }
 
 // Why this order: what ran out first, then what broke, then what is close to running out
-export const worstOf = (parts) => ['full', 'failed', 'near'].map((state) => parts.find((part) => part.state === state)).find(Boolean) ?? parts[0]
+export const worstOf = (parts) => ['full', 'failed', 'slow', 'near'].map((state) => parts.find((part) => part.state === state)).find(Boolean) ?? parts[0]
 
 // Why whole words only: "Db" must not be found inside "Dbs". The parts a sentence names, in the order of the list
 export function namedIn(words, names) {
