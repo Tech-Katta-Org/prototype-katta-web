@@ -26,6 +26,6 @@ rules:
   - Comments come oldest first, at most 20 an answer.
   - A viewer who keeps asking sees every comment once.
   - All viewers see the same order, and it never changes.
-  - A comment shows within 3 seconds.
+  - Up-to-date viewers see comments within 3 seconds.
   - "`next` is never `end`. With nothing new, the list is empty and `next` asks from the same point."
   - No comment answered with 201 is lost, even if a machine or zone is.
