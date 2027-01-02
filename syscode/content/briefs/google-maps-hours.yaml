@@ -18,7 +18,7 @@ examples:
 
 # Why: every rule of problem.yaml once; days, minutes and that a repeated close answers the same are in the fold of fields
 rules:
-  - A saved week replaces the old one.
+  - A saved week replaces the old one; closed dates stay closed.
   - A day may have several times.
   - A time includes its `from` minute, not `to`.
   - "`to` below `from` is a night, ending next date."
@@ -31,4 +31,4 @@ rules:
   - Openings never join the next date's times.
   - When closed, `changes_at` is the next opening that date, else left out.
   - A change shows within 60 seconds.
-  - Nothing saved is lost, even if a machine or zone is.
+  - Nothing saved is lost, even if a zone is.
