@@ -104,10 +104,8 @@ export function EngineResults({ problem, run, stale, problems, warnings = [], na
                 {warnings.map((one) => (
                   <li key={`warning ${one.id}`} className="advice">
                     <div className="row">
-                      <span className="st">
-                        <Icon name="warn" />
-                        <span className="sr">Warning</span>
-                      </span>
+                      {/* Why no mark of its own: the rows of this list are a place and its words, and the advice row has its own look */}
+                      <span className="sr">Warning</span>
                       <button type="button" className="link" onClick={() => onProblem({ id: null, line: 0 })}>
                         Design
                       </button>
