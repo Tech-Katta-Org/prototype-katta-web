@@ -24,10 +24,10 @@ export const VERSIONS = Object.fromEntries(`
   gmail-search 3
   google-analytics-visitors 2
   google-chubby 4
-  google-flights-alerts 3
+  google-flights-alerts 2
   google-maps-api-keys 2
   google-maps-hours 3
-  google-news 3
+  google-news 2
   google-sessions 2
   image-serving 3
   ind-vs-pak-live-score 3

@@ -26,8 +26,10 @@ rules:
   - Newest `published_at` comes first, also when an article arrives late.
   - "Equal `published_at`: by url, character by character, capitals first."
   - A `title`, `source` or `published_at` outside limits gets `422`.
-  - A page has 20 articles; the topic `all` has every one.
+  - A page has 20 articles.
+  - The topic `all` has every article.
   - The next page starts after the last article shown, even if newer ones arrived.
   - "`next` is `end` on the last page, even a full one."
   - "An empty topic answers no articles and `next: end`."
-  - A new article shows within 60 seconds and is never lost, even if a machine or zone is.
+  - A new article shows within 60 seconds.
+  - No added article is lost, even if a machine or zone is.

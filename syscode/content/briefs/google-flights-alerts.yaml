@@ -4,6 +4,7 @@
 # Why these facts: many price changes, one message for each alert
 brief: >-
   Design price alerts for flights. A person asks to be told when a flight's price is below a limit.
+  Price changes arrive, and the person reads the messages.
 
 # Why this order: ask and change first, then an old change that arrives late, then the one message
 examples:
@@ -20,11 +21,10 @@ examples:
 # Why: when an alert fires and which price counts
 rules:
   - An alert fires once. If the price is already below its limit, it fires at once.
-  - Otherwise it waits, however long, for the first lower price, even one that counted only a moment.
+  - Otherwise it fires at the first later price below its limit.
   - A price equal to the limit fires no alert.
   - A fired alert's message is in the list within 30 seconds and stays.
   - A `changed_at` not higher than the stored one changes nothing.
   - A price change answers the price that counts now.
   - An unknown person has an empty list.
-  - No answered alert or price is lost, even if a machine or zone is.
-  - A person has at most 200 alerts.
+  - No saved alert or price is lost, even if a machine or zone is.
