@@ -1,0 +1,61 @@
+# Servers and an SQL database. The idea: customer and order_id are the key, so the database itself refuses an order that
+# it has already. An index keeps each history in order, and a page starts after the last order that was shown.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 16, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.2xlarge
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      orders:
+        columns: {customer_id: text, order_id: text, seller: text, placed_at: bigint}
+        key: [customer_id, order_id]
+        # The history in its order: a page reads 51 rows of it, also of a long history.
+        index: [[customer_id, placed_at, order_id]]
+arrows:
+  App: [Db]
+code:
+  App: |
+    PAGE = 50
+    LATEST = 100000000000
+
+    @router.post("/customers/{customer_id}/orders", status_code=201)
+    def keep(customer_id, order_id, seller, placed_at):
+        if placed_at < 0 or placed_at > LATEST:
+            fail(400, "invalid_time")
+        # Does nothing if this customer has the order already, also with another time or seller.
+        Db.sql(
+            "INSERT INTO orders (customer_id, order_id, seller, placed_at) "
+            "VALUES (:customer, :order_id, :seller, :placed_at) ON CONFLICT (customer_id, order_id) DO NOTHING",
+            customer=customer_id, order_id=order_id, seller=seller, placed_at=placed_at,
+        )
+        return {"order_id": order_id}
+
+    @router.get("/customers/{customer_id}/orders")
+    def page(customer_id, after):
+        # after is the time and the id of the last order that was shown, as in 200/o-7.
+        if after == "start":
+            # Later than every order, so the first page starts at the newest.
+            placed_at, order_id = LATEST + 1, ""
+        elif fits(after, "[0-9]{1,12}/.+"):
+            placed_at, order_id = after.split("/", 1)
+        else:
+            fail(400, "invalid_page")
+        # One more than a page: it tells whether there is an older order.
+        # newest: ask the main machine, as an order that was answered a moment ago must be there.
+        rows = Db.sql(
+            "SELECT order_id, placed_at FROM orders WHERE customer_id = :customer "
+            "AND (placed_at, order_id) < (:placed_at, :order_id) "
+            "ORDER BY placed_at DESC, order_id DESC LIMIT 51",
+            customer=customer_id, placed_at=int(placed_at), order_id=order_id, newest=True,
+        )
+        shown = rows[:PAGE]
+        following = "end"
+        if len(rows) > PAGE:
+            following = f"{shown[-1]['placed_at']}/{shown[-1]['order_id']}"
+        return {"orders": [{"order_id": row["order_id"]} for row in shown], "next": following}

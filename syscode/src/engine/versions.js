@@ -17,9 +17,9 @@ export const VERSIONS = Object.fromEntries(`
   datadog-cpu 2
   doordash-delivery-area 2
   dropbox-folders 2
-  ebay-purchase-history 2
+  ebay-purchase-history 3
   facebook-live-comments 2
-  facebook-unread 2
+  facebook-unread 3
   github-actions-queue 2
   gmail-search 2
   google-analytics-visitors 2
