@@ -200,6 +200,8 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
   .work[data-view]:not([data-view=problem]) .panel.left { display: none }
   .work:is([data-view=design], [data-view=code]) .panel.results { display: none }
   .work[data-view=result] .rightcol > :is(.panel.canvas, .panel.code) { display: none }
+  /* why: the list of parts made the panel two screens tall, and the drawing stood in its middle, out of sight */
+  .work[data-view=design] .panel.canvas:not(.max) { height: calc(100dvh - 160px); min-height: 360px }
   /* why: the bar is two rows here, and what is scrolled to must not go under it */
   html:has(.work[data-view]) { scroll-padding-top: 104px }
 }
