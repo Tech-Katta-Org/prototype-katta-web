@@ -1,70 +1,104 @@
-# The rows are saved in pieces of 50. A worker imports one piece after the other, each in one step with the progress.
+# The list is saved as one file, so the browser gets its answer at once. A worker then imports it step by step: each
+# step writes its products and the new progress together, so a crash never leaves a row half done or counted twice.
 boxes:
+  # Each list as it was sent, whole: 50,000 rows are one quick save.
+  Lists: {type: s3}
+  # One record for each import: which file it is, how many rows are behind it, how many were good and bad.
   Imports: {type: dynamodb}
-  Pieces: {type: dynamodb, sort: number}
   Products: {type: dynamodb}
-  Errors: {type: dynamodb, sort: number}
-  Work: {type: sqs, hide_seconds: 120}
-  Api: {type: lambda}
-  Worker: {type: lambda, timeout: 100}
+  # The bad rows of each step in one record (often none), sorted by the step.
+  BadRows: {type: dynamodb, sort: number}
+  # A message comes back after 60 seconds if its worker stopped. That is longer than a worker may run.
+  Work: {type: sqs, hide_seconds: 60}
+  Api: {type: lambda, memory: 512}
+  Worker: {type: lambda, timeout: 50, memory: 512}
 arrows:
-  Api: [Imports, Pieces, Products, Errors, Work]
-  Worker: [Imports, Pieces, Products, Errors, Work]
+  Api: [Lists, Imports, Products, BadRows, Work]
+  Worker: [Lists, Imports, Products, BadRows, Work]
   Work: [Worker]
 code:
   Api: |
-    PIECE = 50
-
     @router.post("/imports", status_code=202)
     def start(import_key, rows):
         if not rows:
             fail(400, "empty_list")
+        # The same key always gives the same id, so a list that is sent again finds its import.
         import_id = make_code(20, import_key)
         if Imports.read(import_id, newest=True) is None:
-            for n in range((len(rows) + PIECE - 1) // PIECE):
-                Pieces.save(import_id, n, {"rows": rows[n * PIECE:n * PIECE + PIECE]}, only_if_new=True)
-            Imports.save(import_id, {"total": len(rows), "next": 0, "done": 0, "failed": 0}, only_if_new=True)
-        # Sent for a repeat too: the first try may have stopped before this line.
+            # A file name of its own: of two sends at once, the one whose record is saved first decides the list.
+            file = make_code(20)
+            Lists.save(file, {"rows": rows})
+            Imports.save(import_id, {"file": file, "total": len(rows), "next": 0, "done": 0, "failed": 0}, only_if_new=True)
+        # Also for a list that is sent again: the first try may have stopped just before this line.
         Work.send({"import_id": import_id})
         return {"import_id": import_id}
 
+    def find(import_id):
+        found = Imports.read(import_id, newest=True)
+        if found is None:
+            fail(404, "not_found")
+        return found
+
     @router.get("/imports/{import_id}")
     def progress(import_id):
-        i = Imports.read(import_id, newest=True)
-        if i is None:
-            fail(404, "not_found")
-        return {"status": "finished" if i.done + i.failed == i.total else "running", "done": i.done, "failed": i.failed, "total": i.total}
+        found = find(import_id)
+        status = "finished" if found.next >= found.total else "running"
+        return {"status": status, "done": found.done, "failed": found.failed, "total": found.total}
 
     @router.get("/imports/{import_id}/errors")
-    def errors(import_id):
-        if Imports.read(import_id, newest=True) is None:
-            fail(404, "not_found")
-        rows = Errors.read_many(import_id, limit=1000, newest=True)
-        return {"errors": [{"row": r.sort, "reason": r.reason} for r in rows]}
+    def bad_rows(import_id):
+        find(import_id)
+        errors = []
+        last = None
+        # One read gives at most 1,000 records: go on after the last one until there are no more.
+        while True:
+            steps = BadRows.read_many(import_id, after=last, limit=1000, newest=True)
+            for step in steps:
+                errors += [{"row": row, "reason": "invalid_cents"} for row in step.rows]
+            if len(steps) < 1000:
+                return {"errors": errors}
+            last = steps[-1].sort
 
     @router.get("/products/{product_id}")
     def product(product_id):
-        p = Products.read(product_id, newest=True)
-        if p is None:
+        found = Products.read(product_id, newest=True)
+        if found is None:
             fail(404, "not_found")
-        return {"name": p.name, "cents": p.cents}
+        return {"name": found.name, "cents": found.cents}
   Worker: |
-    PIECE = 50
+    # At most 100 writes can be done together: the products of one step, its bad rows and the progress.
+    STEP = 90
 
     @on_message
     def work(import_id):
-        for _ in range(100):
-            i = Imports.read(import_id, newest=True)
-            if i.done + i.failed >= i.total:
-                return
-            rows = Pieces.read(import_id, i.next, newest=True).rows
-            good = [n for n in range(len(rows)) if rows[n].cents >= 0]
-            bad = [n for n in range(len(rows)) if rows[n].cents < 0]
-            # Of a product that is there twice only the later row is written.
-            last = [n for n in good if not any([rows[m].product_id == rows[n].product_id for m in good if m > n])]
-            together(
-                Imports.change(import_id, {"next": i.next + 1, "done": i.done + len(good), "failed": i.failed + len(bad)}, only_if={"next": i.next}),
-                [Products.save(rows[n].product_id, {"name": rows[n].name, "cents": rows[n].cents}) for n in last],
-                [Errors.save(import_id, i.next * PIECE + n + 1, {"reason": "invalid_cents"}) for n in bad],
+        found = Imports.read(import_id, newest=True)
+        if found.next >= found.total:
+            return
+        rows = Lists.read(found.file).rows
+        for _ in range(300):
+            start = found.next
+            good = {}
+            bad = []
+            for number, row in enumerate(rows[start:start + STEP], start + 1):
+                if row["cents"] < 0:
+                    bad.append(number)
+                else:
+                    # A later row of the same product takes the place of the earlier one.
+                    good[row["product_id"]] = {"name": row["name"], "cents": row["cents"]}
+            end = min(start + STEP, found.total)
+            done = found.done + end - start - len(bad)
+            failed = found.failed + len(bad)
+            # All or nothing, and only if no other worker has done this step.
+            mine = together(
+                Imports.change(import_id, {"next": end, "done": done, "failed": failed}, only_if={"next": start}),
+                [Products.save(product_id, fields) for product_id, fields in good.items()],
+                BadRows.save(import_id, start, {"rows": bad}),
             )
+            if not mine:
+                # Another worker has the same import, so this one is not needed.
+                return
+            if end == found.total:
+                return
+            found = Imports.read(import_id, newest=True)
+        # A very long list: the next worker goes on, before the time of this one is over.
         Work.send({"import_id": import_id})

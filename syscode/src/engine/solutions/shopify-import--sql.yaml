@@ -1,0 +1,120 @@
+# Servers and an SQL database. The idea: the list is one row of the database, and a worker takes 500 of its products at
+# a time over with one statement each. One transaction holds the products, the bad rows and the progress.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 4, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  # A message comes back after 60 seconds if its worker stopped. That is longer than a worker may run.
+  Work: {type: sqs, hide_seconds: 60}
+  Worker: {type: lambda, timeout: 50, memory: 512}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      imports:
+        # list holds the rows as one JSON text. next: how many of them are behind us.
+        columns: {import_id: text, list: text, total: integer, next: integer, failed: integer}
+        key: import_id
+      products:
+        columns: {product_id: text, name: text, cents: number}
+        key: product_id
+      bad_rows:
+        columns: {import_id: text, row: integer}
+        key: [import_id, row]
+arrows:
+  App: [Db, Work]
+  Worker: [Db, Work]
+  Work: [Worker]
+code:
+  App: |
+    import json
+
+    @router.post("/imports", status_code=202)
+    def start(import_key, rows):
+        if not rows:
+            fail(400, "empty_list")
+        # The same key always gives the same id, so a list that is sent again finds its import.
+        import_id = make_code(20, import_key)
+        # Does nothing if the import is there.
+        Db.sql(
+            "INSERT INTO imports (import_id, list, total, next, failed) VALUES (:id, :list, :total, 0, 0) "
+            "ON CONFLICT (import_id) DO NOTHING",
+            id=import_id, list=json.dumps(rows), total=len(rows),
+        )
+        # Also for a list that is sent again: the first try may have stopped just before this line.
+        Work.send({"import_id": import_id})
+        return {"import_id": import_id}
+
+    def find(import_id):
+        rows = Db.sql("SELECT total, next, failed FROM imports WHERE import_id = :id", id=import_id, newest=True)
+        if not rows:
+            fail(404, "not_found")
+        return rows[0]
+
+    @router.get("/imports/{import_id}")
+    def progress(import_id):
+        found = find(import_id)
+        status = "finished" if found["next"] == found["total"] else "running"
+        done = found["next"] - found["failed"]
+        return {"status": status, "done": done, "failed": found["failed"], "total": found["total"]}
+
+    @router.get("/imports/{import_id}/errors")
+    def bad_rows(import_id):
+        find(import_id)
+        rows = Db.sql("SELECT row FROM bad_rows WHERE import_id = :id ORDER BY row", id=import_id, newest=True)
+        return {"errors": [{"row": one["row"], "reason": "invalid_cents"} for one in rows]}
+
+    @router.get("/products/{product_id}")
+    def product(product_id):
+        rows = Db.sql("SELECT name, cents FROM products WHERE product_id = :id", id=product_id, newest=True)
+        if not rows:
+            fail(404, "not_found")
+        return {"name": rows[0]["name"], "cents": rows[0]["cents"]}
+  Worker: |
+    import json
+
+    STEP = 500
+
+    @on_message
+    def work(import_id):
+        found = Db.sql("SELECT list, next FROM imports WHERE import_id = :id", id=import_id, newest=True)[0]
+        rows = json.loads(found["list"])
+        start = found["next"]
+        while start < len(rows):
+            good = {}
+            bad = []
+            for number, row in enumerate(rows[start:start + STEP], start + 1):
+                if row["cents"] < 0:
+                    bad.append(number)
+                else:
+                    # A later row of the same product takes the place of the earlier one.
+                    good[row["product_id"]] = row
+            end = min(start + STEP, len(rows))
+            # All or nothing. must_change: if another worker has done this step, nothing of it is done again.
+            mine = together(
+                Db.sql(
+                    "UPDATE imports SET next = :end, failed = failed + :bad WHERE import_id = :id AND next = :start",
+                    must_change=True, id=import_id, start=start, end=end, bad=len(bad),
+                ),
+                # Always in the order of the ids: two imports with the same products then never wait for each other.
+                Db.sql(
+                    "INSERT INTO products (product_id, name, cents) "
+                    "SELECT one->>'product_id', one->>'name', (one->>'cents')::bigint "
+                    "FROM jsonb_array_elements(:good ::jsonb) AS one ORDER BY 1 "
+                    "ON CONFLICT (product_id) DO UPDATE SET name = excluded.name, cents = excluded.cents",
+                    good=json.dumps(list(good.values())),
+                ),
+                Db.sql(
+                    "INSERT INTO bad_rows (import_id, row) "
+                    "SELECT :id, one::integer FROM jsonb_array_elements_text(:bad ::jsonb) AS one",
+                    id=import_id, bad=json.dumps(bad),
+                ),
+            )
+            if not mine:
+                # Another worker has the same import, so this one is not needed.
+                return
+            start = end
