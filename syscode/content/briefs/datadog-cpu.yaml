@@ -27,15 +27,14 @@ examples:
 
 # Why: each rule changes what a graph or a period shows; the limits of a range are in the fold of errors
 rules:
-  - "`at` counts seconds from 0. An hour is 3,600, a day 86,400."
-  - Hours and days are numbered from 0.
+  - "`at` counts seconds from 0. An hour is 3,600, a day 86,400; both are numbered from 0."
   - Same machine and `at` means one reading; the last saved holds.
   - A late reading counts in the hour and day of its `at`.
   - A range includes both ends.
   - Hours without readings are left out.
-  - A machine without readings has an empty list.
+  - "No readings: an empty list."
   - In a row means next to each other in `at` order; a missing reading ends nothing.
   - "`from` and `to` are a period's first and last `at`."
   - A period never crosses midnight.
   - Readings are kept at least 30 days.
-  - No reading is lost, even if a machine or zone is.
+  - No answered reading is lost, even if a machine or zone is; the next look counts it.

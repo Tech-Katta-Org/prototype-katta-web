@@ -1,58 +1,68 @@
-# A home's record holds the count and the sum, so the average is one read. A review moves both in one step.
+# Functions and three tables. The idea: a home has one record with its numbers, so the average is one read. A review
+# changes that record, the guest's review and the list in one step, all or nothing, and only if nobody was faster.
 boxes:
+  # One record for each home: how many reviews, the sum of their stars, and how often anybody wrote.
   Homes: {type: dynamodb}
-  Reviews: {type: dynamodb}
-  Newest: {type: dynamodb, sort: text}
+  # One record for each guest of a home: the stars that count now, and where the review stands in the list.
+  Reviews: {type: dynamodb, sort: text}
+  # The list of a home, in the order of writing.
+  Newest: {type: dynamodb, sort: number}
   Api: {type: lambda}
 arrows:
   Api: [Homes, Reviews, Newest]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     PAGE = 20
 
     @router.put("/homes/{home_id}/reviews/{guest_id}")
     def write_review(home_id, guest_id, stars, text):
-        if not is_whole(stars, 1, 5):
+        if not 1 <= stars <= 5:
             fail(400, "invalid_stars")
-        key = f"{home_id}/{guest_id}"
-        row = {"guest_id": guest_id, "stars": stars, "text": text}
+        # Again only when another review of this home was faster than we.
         for _ in range(40):
-            old = Reviews.read(key, newest=True)
             home = Homes.read(home_id, newest=True)
-            place = f"{pad(now(), 14)}/{guest_id}"
-            count = get(home, "count", 0) + (0 if old else 1)
-            total = get(home, "total", 0) + stars - get(old, "stars", 0)
-            try:
-                saved = together(
-                    Homes.change(home_id, {"count": count, "total": total, "version": get(home, "version", 0) + 1}, only_if={"version": get(home, "version")}),
-                    Reviews.change(key, {"stars": stars, "place": place}, only_if={"place": get(old, "place")}),
-                    Newest.save(home_id, place, row),
-                    [Newest.delete(home_id, p) for p in ([old.place] if old and old.place != place else [])],
-                )
-            except Exception:
-                saved = False
-            if saved:
+            old = Reviews.read(home_id, guest_id, newest=True)
+            reviews, total, writes = (home["reviews"], home["total"], home["writes"]) if home else (0, 0, None)
+            # The number of the writing is the place in the list: no clock can put two reviews in the wrong order.
+            place = (writes or 0) + 1
+            if together(
+                # None: only while this home still has no record.
+                Homes.change(
+                    home_id,
+                    {
+                        "reviews": reviews + (0 if old else 1),
+                        "total": total + stars - (old["stars"] if old else 0),
+                        "writes": place,
+                    },
+                    only_if={"writes": writes},
+                ),
+                Reviews.save(home_id, guest_id, {"stars": stars, "place": place}),
+                Newest.save(home_id, place, {"guest_id": guest_id, "stars": stars, "text": text}),
+                # The old review leaves the list in the same step, so nobody is ever in it twice.
+                [Newest.delete(home_id, old["place"])] if old else [],
+            ):
                 return {"stars": stars}
-            continue
-        raise Busy
+        # 40 others were faster. Say so; the app sends it again.
+        fail(503, "busy")
 
     @router.get("/homes/{home_id}/rating")
     def rating(home_id):
+        # Without newest it is half the price and at most a moment old; 10 seconds are allowed.
         home = Homes.read(home_id)
         if home is None:
             return {"average_tenths": 0, "count": 0}
-        return {"average_tenths": home.total * 10 // home.count, "count": home.count}
+        # Whole numbers: // rounds down.
+        return {"average_tenths": home["total"] * 10 // home["reviews"], "count": home["reviews"]}
 
     @router.get("/homes/{home_id}/reviews")
     def reviews(home_id, after):
-        place = None if after in [None, "start"] else after
-        rows = Newest.read_many(home_id, before=place, limit=PAGE + 1, newest_first=True)
-        page = rows[0:PAGE]
+        # One more than a page shows whether there is a next one.
+        rows = Newest.read_many(
+            home_id, before=None if after == "start" else int(after), limit=PAGE + 1, newest_first=True
+        )
+        page = rows[:PAGE]
         return {
-            "reviews": [{"guest_id": r.guest_id, "stars": r.stars, "text": r.text} for r in page],
-            "next": page[-1].sort if len(rows) > PAGE else "end",
+            "reviews": [{"guest_id": r["guest_id"], "stars": r["stars"], "text": r["text"]} for r in page],
+            # The place of the last one: what is written meanwhile comes above it and moves nothing.
+            "next": str(page[-1].sort) if len(rows) > PAGE else "end",
         }

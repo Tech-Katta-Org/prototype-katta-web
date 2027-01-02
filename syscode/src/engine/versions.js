@@ -1,20 +1,20 @@
 // Made by dev/engine.mjs. The judge refuses another version, so an old page can't be judged by new tests
 export const VERSIONS = Object.fromEntries(`
   airbnb-host-payouts 3
-  airbnb-reviews 2
+  airbnb-reviews 3
   amazon-cancel-order 2
   amazon-delivery-code 3
-  amazon-flex-shifts 2
+  amazon-flex-shifts 3
   amazon-gift-cards 2
   amazon-recently-viewed 3
   amazon-stock 2
   amazon-warehouses 2
   app-store-refunds 2
   apple-store-numbers 2
-  aws-cloudtrail 2
+  aws-cloudtrail 3
   cash-app-invites 2
   chat-message-store 3
-  datadog-cpu 2
+  datadog-cpu 3
   doordash-delivery-area 2
   dropbox-folders 2
   ebay-purchase-history 3

@@ -1,78 +1,80 @@
-# A driver's record lists their shifts, and a shift's record counts its free places. Taking a place changes both or none.
+# Functions and two tables. The idea: a driver's record lists the shifts they have, and a shift's record counts its free
+# places. Taking a place changes both in one step or none, and only if the driver's list is still as it was read.
 boxes:
+  # One record for each shift: its times, its places, and how many are free.
   Shifts: {type: dynamodb}
+  # One record for each driver: the shifts they have, with the times, so an overlap is seen in one read.
   Drivers: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Shifts, Drivers]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     MOST_PLACES = 500
 
     @router.post("/shifts", status_code=201)
     def put_up(starts_at, ends_at, places):
-        if not is_whole(starts_at) or not is_whole(ends_at) or ends_at <= starts_at:
+        if ends_at <= starts_at:
             fail(400, "invalid_time")
-        if not is_whole(places, 1, MOST_PLACES):
+        if not 1 <= places <= MOST_PLACES:
             fail(400, "invalid_places")
         shift_id = make_code(16)
         Shifts.save(shift_id, {"starts_at": starts_at, "ends_at": ends_at, "places": places, "free": places})
         return {"shift_id": shift_id}
 
+    def shifts_of(driver_id):
+        # newest: an old list would let two shifts through that overlap. version None: no record yet.
+        driver = Drivers.read(driver_id, newest=True)
+        return (driver["shifts"], driver["version"]) if driver else ([], None)
+
     @router.post("/shifts/{shift_id}/drivers", status_code=201)
     def take_place(shift_id, driver_id):
-        shift = Shifts.read(shift_id, newest=True)
-        if shift is None:
-            fail(404, "not_found")
+        # Again only when this driver, or the last places, changed between our reads and our write.
         for _ in range(40):
-            driver = Drivers.read(driver_id, newest=True)
-            held = get(driver, "shifts", [])
-            if shift_id in [s.shift_id for s in held]:
+            held, version = shifts_of(driver_id)
+            shift = Shifts.read(shift_id, newest=True)
+            if shift is None:
+                fail(404, "not_found")
+            if shift_id in [one["shift_id"] for one in held]:
                 return {"shift_id": shift_id, "driver_id": driver_id}
-            if any([s.starts_at < shift.ends_at and shift.starts_at < s.ends_at for s in held]):
+            if any(one["starts_at"] < shift["ends_at"] and shift["starts_at"] < one["ends_at"] for one in held):
                 fail(409, "overlaps")
-            fresh = Shifts.read(shift_id, newest=True)
-            if fresh.free < 1:
+            if shift["free"] < 1:
+                # Perhaps this driver's other tap took the last place a moment ago: then the answer is 201.
+                if shifts_of(driver_id)[1] != version:
+                    continue
                 fail(409, "full")
-            mine = {"shift_id": shift_id, "starts_at": shift.starts_at, "ends_at": shift.ends_at}
-            try:
-                done = together(
-                    Shifts.take(shift_id, "free", 1),
-                    Drivers.change(driver_id, {"shifts": held + [mine], "version": get(driver, "version", 0) + 1}, only_if={"version": get(driver, "version")}),
-                )
-            except Exception:
-                done = False
-            if done:
+            mine = {"shift_id": shift_id, "starts_at": shift["starts_at"], "ends_at": shift["ends_at"]}
+            if together(
+                # Never below zero, however many drivers tap at once.
+                Shifts.take(shift_id, "free", 1),
+                Drivers.change(
+                    driver_id, {"shifts": held + [mine], "version": (version or 0) + 1}, only_if={"version": version}
+                ),
+            ):
                 return {"shift_id": shift_id, "driver_id": driver_id}
-            continue
-        raise Busy
+        # 40 others were faster. Say so; the app sends it again.
+        fail(503, "busy")
 
     @router.delete("/shifts/{shift_id}/drivers/{driver_id}")
     def give_back(shift_id, driver_id):
         for _ in range(40):
-            driver = Drivers.read(driver_id, newest=True)
-            held = get(driver, "shifts", [])
-            if shift_id not in [s.shift_id for s in held]:
+            held, version = shifts_of(driver_id)
+            left = [one for one in held if one["shift_id"] != shift_id]
+            if len(left) == len(held):
                 fail(404, "not_found")
-            try:
-                done = together(
-                    Shifts.add(shift_id, "free", by=1),
-                    Drivers.change(driver_id, {"shifts": [s for s in held if s.shift_id != shift_id], "version": driver.version + 1}, only_if={"version": driver.version}),
-                )
-            except Exception:
-                done = False
-            if done:
+            if together(
+                Shifts.add(shift_id, "free", by=1),
+                # Of two at once only one finds the version unchanged, so the place is freed once.
+                Drivers.change(driver_id, {"shifts": left, "version": version + 1}, only_if={"version": version}),
+            ):
                 return {"left": True}
-            continue
-        raise Busy
+        fail(503, "busy")
 
     @router.get("/shifts/{shift_id}")
     def look(shift_id):
+        # newest: taken counts every place taken or given back before the look.
         shift = Shifts.read(shift_id, newest=True)
         if shift is None:
             fail(404, "not_found")
-        return {"places": shift.places, "taken": shift.places - shift.free}
+        return {"places": shift["places"], "taken": shift["places"] - shift["free"]}
