@@ -2,8 +2,7 @@
 # The build checks every example against that file, and test/briefs.test.mjs runs them in order on a correct design.
 
 brief: >-
-  Design Uber driver earnings. Each finished trip's money is reported, and a driver sees the day and the week,
-  to compare with the weekly payment.
+  Design Uber driver earnings. Each finished trip's money is reported, and a driver sees the day and the week.
 
 # Why in this order: record a trip, then the case that decides the design: the same trip again; then the two views
 examples:
@@ -18,11 +17,15 @@ examples:
   - request: { method: GET, path: "/drivers/d-1/weeks?week=2026-W50" }
     response: { status: 200, body: { cents: 1200, trips: 1 } }
 
-# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
+# Why: every rule of problem.yaml, of the endpoints and of the whole problem, once.
+# Why the letters of an id: they tell the reader which sign can stand between two ids in one key
 rules:
-  - "A repeated `trip_id` for one driver answers `201` and adds nothing, even with another amount or day."
+  - "A trip is paid once: a repeated `trip_id` for one driver answers `201` and adds nothing, however late."
+  - A repeat with another amount or day adds nothing either.
+  - A trip counts for the day it names, also when reported weeks later.
   - A week is always the sum of its days.
   - Weeks run Monday to Sunday, numbered as in ISO 8601.
   - A day or week without trips has `cents` 0 and `trips` 0.
   - A new earning shows within 10 seconds.
-  - No answered earning is lost, even if a machine or zone is.
+  - No answered earning is lost, also when a machine or zone is.
+  - An id has only letters, digits, `-` and `_`.
