@@ -1,31 +1,39 @@
-# The token is long and random. Its record says when the link ends, also after it was taken back.
+# Functions and one table. The idea: the token is only a long random name. What the link may do stands in its record:
+# the trip, when it ends and whether it was taken back. Each look reads that record, so a link closes at once.
 boxes:
+  # One record for each link. It stays when the link has ended, so the answer is "ended" and not "not found".
   Links: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Links]
 code:
   Api: |
+    HOUR = 60 * 60 * 1000
+
     @router.post("/trips/{trip_id}/links", status_code=201)
     def share(trip_id, hours):
-        if not is_whole(hours, 1, 24):
+        if hours < 1 or hours > 24:
             fail(400, "invalid_hours")
+        # 32 random letters and digits: nobody finds one by trying, and no token says anything about another.
         token = make_code(32)
-        Links.save(token, {"trip_id": trip_id, "ends_at": now() + hours * 3600000, "revoked": False}, only_if_new=True)
+        Links.save(token, {"trip_id": trip_id, "ends_at": now() + hours * HOUR, "revoked": False})
         return {"token": token}
 
     @router.delete("/links/{token}")
     def take_back(token):
+        # A change of a record that isn't there would make one, so look first.
         if Links.read(token, newest=True) is None:
             fail(404, "not_found")
+        # Also for a link that has ended or was taken back before: it is the same answer.
         Links.change(token, {"revoked": True})
         return {"revoked": True}
 
     @router.get("/links/{token}")
     def open_link(token):
+        # newest: a link works as soon as it was answered, and closes as soon as it was taken back.
         link = Links.read(token, newest=True)
         if link is None:
             fail(404, "not_found")
-        if link.revoked or now() >= link.ends_at:
+        if link["revoked"] or now() >= link["ends_at"]:
             fail(410, "ended")
-        return {"trip_id": link.trip_id}
+        return {"trip_id": link["trip_id"]}
