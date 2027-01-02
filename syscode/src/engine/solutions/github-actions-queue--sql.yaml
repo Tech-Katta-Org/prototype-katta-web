@@ -24,15 +24,23 @@ code:
   App: |
     @router.post("/pools/{pool_id}/jobs", status_code=201)
     def put_in(pool_id, job_key):
+        # DO NOTHING and no change of the row: a changed row is locked for a moment, and a runner that asks just then
+        # would skip a job that is free.
         made = Db.sql(
             """
             INSERT INTO jobs (job_id, pool, job_key, number, held_until, done)
             VALUES (:id, :pool, :job_key, :at, 0, 0)
-            ON CONFLICT (pool, job_key) DO UPDATE SET pool = EXCLUDED.pool
+            ON CONFLICT (pool, job_key) DO NOTHING
             RETURNING job_id
             """,
             id=make_code(16), pool=pool_id, job_key=job_key, at=now(),
         )
+        if not made:
+            # It was sent before; the newest data, as that may have been a moment ago.
+            made = Db.sql(
+                "SELECT job_id FROM jobs WHERE pool = :pool AND job_key = :job_key",
+                pool=pool_id, job_key=job_key, newest=True,
+            )
         return {"job_id": made[0].job_id}
 
     @router.post("/pools/{pool_id}/take")
@@ -40,6 +48,7 @@ code:
         if not is_whole(hold_seconds, 5, 600):
             fail(400, "invalid_hold")
         take_id = make_code(20)
+        # One statement finds the oldest free job, holds it and writes the take down: all of it or nothing.
         taken = Db.sql(
             """
             WITH next AS (
@@ -62,6 +71,7 @@ code:
 
     @router.post("/takes/{take_id}/done")
     def done(take_id):
+        # A late runner counts too, as long as its take is still the job's last one.
         if Db.sql("UPDATE jobs SET done = 1 WHERE take_id = :take_id", take_id=take_id) == 1:
             return {"done": True}
         found = Db.sql("SELECT count(*) AS n FROM takes WHERE take_id = :take_id", take_id=take_id, newest=True)

@@ -1,0 +1,112 @@
+# A SQL database, and no queue. The same sketch as HyperLogLog: a person's hash picks one of 16,384 places and a rank, and
+# each place keeps the highest rank it saw. The function remembers the ranks that are saved, so nearly no visit reaches
+# the database; one that raises a rank is written by one statement before we answer, so nothing can be lost on the way.
+boxes:
+  Api: {type: lambda}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    multi_az: true
+    tables:
+      # A piece holds 512 places of a page's day, one letter each: 32 pieces are a whole day.
+      pieces:
+        columns: {page: text, piece: text, letters: text}
+        key: [page, piece]
+arrows:
+  Api: [Db]
+code:
+  Api: |
+    import math
+    from collections import Counter
+
+    PLACES, PIECES, SIZE = 16384, 32, 512
+    # One letter for each rank; they stand in the order of their worth, so max() works on them.
+    LETTERS = "0123456789abcdefghijklmnopqrstuvwxyz"
+    # How old the numbers in a copy's memory may be; the text allows a minute.
+    FRESH_MS = 30000
+    known = {}
+    answers = {}
+
+    # Apart from the addresses, whose own value `day` hides the word day().
+    def is_date(value):
+        return day(value) is not None
+
+    def sketch(page, first, last):
+        """The 32 pieces of these days together."""
+        days = [[] for _ in range(PIECES)]
+        # By the bytes of the text ("C"), as the order of a language puts signs elsewhere. "0" is the sign after "/".
+        rows = Db.sql(
+            """
+            SELECT piece, letters FROM pieces
+            WHERE page = :page AND piece COLLATE "C" > :first AND piece COLLATE "C" < :last
+            """,
+            page=page, first=f"{first}/", last=f"{last}0",
+        )
+        for row in rows:
+            days[int(row.piece[11:])].append(row.letters)
+        return [[max(ranks) for ranks in zip(*some)] if some else ["0"] * SIZE for some in days]
+
+    def people(pieces):
+        """How many people leave such a sketch (Otmar Ertl's sum for HyperLogLog, right for few and for many)."""
+        counts = Counter(letter for piece in pieces for letter in piece)
+        empty = counts.pop("0", 0) / PLACES
+        if empty == 1:
+            return 0
+        total = sum(count / 2 ** LETTERS.index(letter) for letter, count in counts.items())
+        # What the empty places add.
+        power, twice, share = empty, 1, empty
+        while twice * power * power > 1e-12:
+            power = power * power
+            share += power * twice
+            twice += twice
+        return round(PLACES * PLACES / (2 * math.log(2)) / (total + PLACES * share))
+
+    def memory(store, key, make):
+        """What this copy worked out a moment ago, or anew. It may be lost at any time: it is only a copy."""
+        kept = store.get(key)
+        if kept is None or now() - kept[0] > FRESH_MS:
+            if len(store) > 200:
+                store.clear()
+            kept = store[key] = (now(), make())
+        return kept[1]
+
+    @router.post("/visits", status_code=202)
+    def visit(person_id, page, day):
+        if not is_date(day):
+            fail(400, "invalid_day")
+        code = hash(person_id)
+        piece, at = divmod(int(code[:8], 16) % PLACES, SIZE)
+        # The zeros in front of a 64 bit number, and one: each more is half as likely.
+        letter = LETTERS[min(65 - int(code[8:24], 16).bit_length(), 35)]
+        pieces = memory(known, (page, day), lambda: sketch(page, day, day))
+        if pieces[piece][at] < letter:
+            # One statement: of two visits at once, neither overwrites the other's place, and a rank never falls.
+            Db.sql(
+                """
+                INSERT INTO pieces (page, piece, letters)
+                VALUES (:page, :piece, overlay(repeat('0', 512) PLACING :letter FROM :at FOR 1))
+                ON CONFLICT (page, piece) DO UPDATE
+                SET letters = overlay(pieces.letters PLACING :letter FROM :at FOR 1)
+                WHERE substr(pieces.letters, :at, 1) COLLATE "C" < :letter
+                """,
+                page=page, piece=f"{day}/{piece:02d}", letter=letter, at=at + 1,
+            )
+            # Only now: what we remember must be saved.
+            pieces[piece][at] = letter
+        return {"saved": True}
+
+    def visitors(page, first, last):
+        return {"visitors": memory(answers, (page, first, last), lambda: people(sketch(page, first, last)))}
+
+    @router.get("/pages/{page}/visitors/{day}")
+    def one_day(page, day):
+        if not is_date(day):
+            fail(400, "invalid_day")
+        return visitors(page, day, day)
+
+    @router.get("/pages/{page}/visitors/{from}/{to}")
+    def several_days(page, from_, to):
+        if not is_date(from_) or not is_date(to) or to < from_ or to > add_days(from_, 30):
+            fail(400, "invalid_range")
+        return visitors(page, from_, to)

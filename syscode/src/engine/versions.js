@@ -20,9 +20,9 @@ export const VERSIONS = Object.fromEntries(`
   ebay-purchase-history 3
   facebook-live-comments 3
   facebook-unread 3
-  github-actions-queue 2
+  github-actions-queue 3
   gmail-search 3
-  google-analytics-visitors 2
+  google-analytics-visitors 3
   google-chubby 4
   google-flights-alerts 2
   google-maps-api-keys 2

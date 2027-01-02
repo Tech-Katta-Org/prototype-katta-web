@@ -26,7 +26,8 @@ examples:
 # Why: how people are counted and how exact the number is; the date errors are in the fold
 rules:
   - A person counts once for each page and day, and once in a range of days.
-  - A range includes both days and has at most 31 days.
+  - A visit counts for the day it names, also when it is reported later.
+  - A range includes both days, which may be the same, and has at most 31 days.
   - The number may be 2 % off and one minute old.
   - A page or day without visits has 0 visitors.
   - No accepted visit is lost, even if a machine or zone is.

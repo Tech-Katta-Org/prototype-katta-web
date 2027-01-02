@@ -1,62 +1,117 @@
-# For each day we count people by the day of their visit before. A range then counts those whose visit before lies outside.
+# We don't keep who came, only a sketch of it, as HyperLogLog does. A person's hash picks one of 16,384 places and a
+# rank; of 1,000 people about one has a rank above 10. Each place keeps the highest rank it saw. From all places
+# together one can tell how many people there were, about 0.8 % off. The same person again changes nothing, and for
+# several days we take the higher rank of each place. A day is 16,384 letters, however many people come.
 boxes:
-  People: {type: dynamodb}
+  # A day is 32 pieces of 512 places. Four pieces of all days of a page stand under one key, so a page has eight keys:
+  # enough for the writes of a page on the news (one key takes 1,000 a second), few enough to read them all at once.
   Days: {type: dynamodb, sort: text}
-  # Each shard hands over its messages one batch after the other, so the work goes on in as many lines as there
-  # are shards: as many as an account gets without asking.
-  Visits: {type: stream, shards: 500}
+  # A message that fails 50 times is broken; no outage is as long as that.
+  Raises: {type: sqs, after_tries: 50, then: Broken}
+  Broken: {type: sqs}
   Api: {type: lambda}
-  Worker: {type: lambda, timeout: 60}
+  Worker: {type: lambda}
 arrows:
-  Api: [Days, Visits]
-  Worker: [People, Days]
-  Visits: [Worker]
+  Api: [Days, Raises]
+  Raises: [Worker]
+  Worker: [Days]
 code:
   Api: |
+    import math
+    from collections import Counter
+
+    PLACES, PIECES, SIZE, KEYS = 16384, 32, 512, 8
+    # One letter for each rank; they stand in the order of their worth, so max() works on them.
+    LETTERS = "0123456789abcdefghijklmnopqrstuvwxyz"
+    # How old the numbers in a copy's memory may be. The text allows a minute, and the queue needs some of it.
+    FRESH_MS = 20000
+    known = {}
+    answers = {}
+
+    # Apart from the addresses, whose own value `day` hides the word day().
+    def is_date(value):
+        return day(value) is not None
+
+    def sketch(page, first, last):
+        """The 32 pieces of these days together."""
+        days = [[] for _ in range(PIECES)]
+        for key in range(KEYS):
+            # "0" is the sign after "/": so all pieces of the last day are in. 31 days are 124 records of a key.
+            for row in Days.read_many(f"{page}/{key}", after=f"{first}/", before=f"{last}0", limit=200):
+                days[int(row.sort[11:])].append(row.letters)
+        return [[max(ranks) for ranks in zip(*some)] if some else ["0"] * SIZE for some in days]
+
+    def people(pieces):
+        """How many people leave such a sketch (Otmar Ertl's sum for HyperLogLog, right for few and for many)."""
+        counts = Counter(letter for piece in pieces for letter in piece)
+        empty = counts.pop("0", 0) / PLACES
+        if empty == 1:
+            return 0
+        total = sum(count / 2 ** LETTERS.index(letter) for letter, count in counts.items())
+        # What the empty places add.
+        power, twice, share = empty, 1, empty
+        while twice * power * power > 1e-12:
+            power = power * power
+            share += power * twice
+            twice += twice
+        return round(PLACES * PLACES / (2 * math.log(2)) / (total + PLACES * share))
+
+    def memory(store, key, make):
+        """What this copy worked out a moment ago, or anew. It may be lost at any time: it is only a copy."""
+        kept = store.get(key)
+        if kept is None or now() - kept[0] > FRESH_MS:
+            if len(store) > 200:
+                store.clear()
+            kept = store[key] = (now(), make())
+        return kept[1]
+
     @router.post("/visits", status_code=202)
     def visit(person_id, page, day):
-        if not iso_day(day):
+        if not is_date(day):
             fail(400, "invalid_day")
-        Visits.send({"person_id": person_id, "page": page, "day": day}, order_by=person_id)
+        code = hash(person_id)
+        piece, at = divmod(int(code[:8], 16) % PLACES, SIZE)
+        # The zeros in front of a 64 bit number, and one: each more is half as likely.
+        letter = LETTERS[min(65 - int(code[8:24], 16).bit_length(), 35)]
+        # Nearly every visit stops here: the person was there already, or somebody with a higher rank was. Only so
+        # 100,000 visits a second of one page become a few writes.
+        pieces = memory(known, (page, day), lambda: sketch(page, day, day))
+        if pieces[piece][at] < letter:
+            # First into the queue, which loses nothing, then into our memory.
+            Raises.send({"key": f"{page}/{piece % KEYS}", "piece": f"{day}/{piece:02d}", "at": at, "letter": letter})
+            pieces[piece][at] = letter
         return {"saved": True}
 
-    def iso_day(value):
-        return day(value)
+    def visitors(page, first, last):
+        return {"visitors": memory(answers, (page, first, last), lambda: people(sketch(page, first, last)))}
 
     @router.get("/pages/{page}/visitors/{day}")
     def one_day(page, day):
-        if not iso_day(day):
+        if not is_date(day):
             fail(400, "invalid_day")
-        rows = Days.read_many(page, after=f"{day}/", before=f"{day}0", limit=100)
-        return {"visitors": sum([r.people for r in rows])}
+        return visitors(page, day, day)
 
-    @router.get("/pages/{page}/visitors/{from_}/{to}")
-    def several(page, from_, to):
-        if not iso_day(from_) or not iso_day(to) or to < from_ or to > add_days(from_, 30):
+    @router.get("/pages/{page}/visitors/{from}/{to}")
+    def several_days(page, from_, to):
+        if not is_date(from_) or not is_date(to) or to < from_ or to > add_days(from_, 30):
             fail(400, "invalid_range")
-        rows = Days.read_many(page, after=f"{from_}/", before=f"{to}0", limit=1000)
-        return {"visitors": sum([r.people for r in rows if r.sort[11:] < from_])}
+        return visitors(page, from_, to)
   Worker: |
-    class Busy(Exception):
-        pass
-
-
     @on_message
-    def count(person_id, page, day):
-        key = f"{page}/{person_id}"
-        for _ in range(60):
-            person = People.read(key, newest=True)
-            days = get(person, "days", [])
-            if day in days:
+    def raise_place(key, piece, at, letter):
+        for _ in range(40):
+            row = Days.read(key, piece, newest=True)
+            old = row.letters if row else "0" * 512
+            # Also so when a message comes twice, or after a higher one.
+            if old[at] >= letter:
                 return
-            before = [d for d in days if d < day and d >= add_days(day, -31)]
-            later = [d for d in days if d > day and d <= add_days(day, 31)]
-            last = before[-1] if before else "0"
-            next_ = later[0] if later else None
-            moves = [[f"{day}/{last}", 1]] + ([[f"{next_}/{last}", -1], [f"{next_}/{day}", 1]] if next_ else [])
-            if together(
-                People.change(key, {"days": sorted(days + [day]), "version": get(person, "version", 0) + 1}, only_if={"version": get(person, "version")}),
-                [Days.add(page, m[0], "people", by=m[1]) for m in moves],
-            ):
+            new = old[:at] + letter + old[at + 1:]
+            # Only if nobody else raised another place of this piece meanwhile; else look again.
+            if row is None:
+                saved = Days.save(key, piece, {"letters": new}, only_if_new=True)
+            else:
+                saved = Days.change(key, piece, {"letters": new}, only_if={"letters": old})
+            if saved:
                 return
-        raise Busy
+            continue
+        raise TryAgain

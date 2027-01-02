@@ -1,77 +1,83 @@
-# The line of a pool holds only jobs that are not done, in the order they came. A take counts only while its id is on the job.
+# Each pool has two lists: the jobs nobody has taken yet, by age, and the jobs in the hands of runners, by the end of
+# their hold. The oldest free job is the first of one list or among the few whose hold has ended, so a take stays fast
+# however many jobs wait or run. Nothing has to wake up when a runner dies.
 boxes:
-  Pools: {type: dynamodb}
-  Keys: {type: dynamodb}
-  Line: {type: dynamodb, sort: number}
+  Jobs: {type: dynamodb}
+  Waiting: {type: dynamodb, sort: text}
+  Held: {type: dynamodb, sort: text}
   Takes: {type: dynamodb}
   Api: {type: lambda}
 arrows:
-  Api: [Pools, Keys, Line, Takes]
+  Api: [Jobs, Waiting, Held, Takes]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
+    # 15 digits, so that texts stand in the same order as the times they show.
+    def moment(ms):
+        return pad(ms, 15)
 
     @router.post("/pools/{pool_id}/jobs", status_code=201)
     def put_in(pool_id, job_key):
-        key = f"{pool_id}/{job_key}"
-        job_id = make_code(16, key)
-        for _ in range(40):
-            if Keys.read(key, newest=True):
-                return {"job_id": job_id}
-            last = get(Pools.read(pool_id, newest=True), "last")
-            number = (last or 0) + 1
-            if together(
-                Pools.change(pool_id, {"last": number}, only_if={"last": last}),
-                Keys.save(key, {"number": number}, only_if_new=True),
-                Line.save(pool_id, number, {"job_id": job_id, "held_until": 0, "take_id": "none"}),
-            ):
-                return {"job_id": job_id}
-        raise Busy
+        # The same pool and key give the same job_id, so sending again finds the job. The length keeps the pool
+        # "a/b" with the key "c" apart from the pool "a" with the key "b/c".
+        job_id = make_code(20, f"{len(pool_id)}/{pool_id}/{job_key}")
+        # The code at the end keeps two jobs of the same millisecond apart.
+        age = f"{moment(now())}-{make_code(8)}"
+        # Both or neither: a job outside the list would never be handed out. If the job is there, nothing is added.
+        together(
+            Jobs.save(job_id, {"take_id": "none", "done_by": "nobody"}, only_if_new=True),
+            Waiting.save(pool_id, age, {"job_id": job_id}),
+        )
+        return {"job_id": job_id}
+
+    def oldest_free(pool_id, at):
+        """The oldest job nobody holds at this moment, or None."""
+        free = [{"job_id": row.job_id, "age": row.sort, "take_id": "none", "place": row.sort}
+                for row in Waiting.read_many(pool_id, limit=1, newest=True)]
+        # All whose hold has ended: the oldest job may have had the longest hold.
+        last = None
+        while True:
+            rows = Held.read_many(pool_id, after=last, before=moment(at + 1), limit=1000, newest=True)
+            for row in rows:
+                last = row.sort
+                free.append({"job_id": row.job_id, "age": row.age, "take_id": row.take_id, "place": row.sort})
+            if len(rows) < 1000:
+                break
+        return min(free, key=lambda job: job["age"]) if free else None
 
     @router.post("/pools/{pool_id}/take")
     def take(pool_id, runner, hold_seconds):
         if not is_whole(hold_seconds, 5, 600):
             fail(400, "invalid_hold")
         for _ in range(40):
-            # The oldest free job: read on past the held ones, however many stand in front. The line is in the
-            # order the jobs came, so a job whose hold has ended is met in its old place.
-            job, last, size, more = None, None, 200, True
-            for _ in range(100):
-                rows = Line.read_many(pool_id, after=last, limit=size, newest=True)
-                for row in rows:
-                    last = row.sort
-                    if row.held_until <= now():
-                        job = row
-                        break
-                more = job is None and len(rows) == size
-                if not more:
-                    break
-                size = 1000
+            at = now()
+            job = oldest_free(pool_id, at)
             if job is None:
-                if more:
-                    raise Busy
                 fail(404, "nothing_waiting")
             take_id = make_code(20)
+            place = f"{moment(at + hold_seconds * 1000)}-{take_id}"
+            leaves = Waiting if job["take_id"] == "none" else Held
+            # Only the runner that still finds the old take_id gets the job; the other one looks again.
             if together(
-                Line.change(pool_id, job.sort, {"take_id": take_id, "held_until": now() + hold_seconds * 1000}, only_if={"take_id": job.take_id}),
-                Takes.save(take_id, {"pool_id": pool_id, "number": job.sort, "runner": runner, "done": False}),
+                Jobs.change(job["job_id"], {"take_id": take_id}, only_if={"take_id": job["take_id"]}),
+                leaves.delete(pool_id, job["place"]),
+                Held.save(pool_id, place, {"job_id": job["job_id"], "age": job["age"], "take_id": take_id}),
+                Takes.save(take_id, {"job_id": job["job_id"], "pool_id": pool_id, "place": place, "runner": runner}),
             ):
-                return {"job_id": job.job_id, "take_id": take_id}
-        raise Busy
+                return {"job_id": job["job_id"], "take_id": take_id}
+            continue
+        fail(503, "busy")
 
     @router.post("/takes/{take_id}/done")
     def done(take_id):
         take = Takes.read(take_id, newest=True)
         if take is None:
             fail(404, "not_found")
-        if not take.done:
-            if not together(
-                Line.change(take.pool_id, take.number, {"take_id": "done", "held_until": 99999999999999}, only_if={"take_id": take_id}),
-                Takes.change(take_id, {"done": True}),
-            ):
-                if not Takes.read(take_id, newest=True).done:
-                    fail(409, "taken_over")
-        Line.delete(take.pool_id, take.number)
-        return {"done": True}
+        # A late runner counts too, as long as its take is still the job's last one.
+        if together(
+            Jobs.change(take.job_id, {"take_id": "done", "done_by": take_id}, only_if={"take_id": take_id}),
+            Held.delete(take.pool_id, take.place),
+        ):
+            return {"done": True}
+        if Jobs.read(take.job_id, newest=True).done_by == take_id:
+            return {"done": True}
+        fail(409, "taken_over")
