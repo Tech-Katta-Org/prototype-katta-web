@@ -348,3 +348,18 @@ test('every way is named by its parts, each problem\'s ways apart, and a Submit 
   assert.deepEqual(named.get('paste-bin').sort(), ['Functions and one table', 'Functions, one table and a CDN'])
   assert.deepEqual(keptCauses(six).map((one) => [one.why.slice(0, 12), one.tests]), [['Db was away ', 5], ['4 pastes wer', 1]])
 })
+
+const { readMore } = await import('../src/problem/readMore.js')
+
+// Why: the lesson on a lost database stood ready, and no failure led to it. A link must be real: the article and its heading
+test('a cause with an article says "Read:", and each link is to a heading that is there', async () => {
+  const causes = [AWAY, '12 calls were refused: the database takes at most 112 connections.', 'A read was answered by a copy (a replica or reader address) that was still behind the writer.']
+  for (const cause of causes) {
+    const [, track, slug, part] = /^\/learn\/([\w-]+)\/([\w-]+)#([\w-]+)$/.exec(readMore(cause).to)
+    assert.equal(track, 'system-design')
+    const { default: article } = await import(`../src/data/articles/${slug}.js`)
+    assert.ok(article.headings.some((one) => one.id === part), `${slug} ${part}`)
+  }
+  assert.equal(readMore('the status is 500, expected 200'), null)
+  assert.match(verdict(judged([failed('a', `x: 500. ${AWAY}`)])), /Read: <a class="link" href="\/p\/syscode\/learn\/system-design\/postgresql#h-the-machine-dies">The machine dies \(PostgreSQL\)/)
+})

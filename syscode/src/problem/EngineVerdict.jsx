@@ -3,6 +3,8 @@ import { EngineContext } from '../engine/context.js'
 import { LookInside, PartLinks } from '../inside/InsideBar.jsx'
 import { Icon } from '../shell/icons.jsx'
 import { causesOf, figuresOf, headOf, isIdle, pillarsOf, repairOf } from './engineResult.js'
+import { Link } from '../Link.jsx'
+import { readMore } from './readMore.js'
 import { Requests } from './Requests.jsx'
 
 // Why cut and not hidden: a step may hold a whole answer, but an error's last words are often the ones that help
@@ -60,6 +62,7 @@ function Repair({ words }) {
 function Cause({ cause, open, several, stale, inside, recoversIn }) {
   const words = [cause.why, cause.request, cause.detail, cause.seen, ...cause.story.map((step) => step.all ?? step.words)].join('. ')
   const slow = Boolean(cause.asked?.slow) && cause.story.length > 0
+  const read = readMore(words)
   return (
     <li className="fail">
       <details open={open || undefined}>
@@ -81,6 +84,15 @@ function Cause({ cause, open, several, stale, inside, recoversIn }) {
         {/* Why first: it leads to what is to change; looking inside only shows what happened. Not after a change, as the line may have moved */}
         {!stale && <Repair words={words} />}
         <PartLinks inside={inside} tests={cause.tests} words={words} asked={cause.asked && { test: cause.asked.test, number: cause.asked.wrong[0] }} />
+        {/* Why after the ways to the design: what to change comes first, why it works like that second */}
+        {read && (
+          <p className="in-links">
+            Read:{' '}
+            <Link className="link" to={read.to}>
+              {read.words}
+            </Link>
+          </p>
+        )}
         <p className="quiet">
           Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
         </p>

@@ -27,6 +27,12 @@ export function Article({ track, slug, isDone, onDone }) {
     if (fresh) backend.saveLesson(track, slug, { step: 0 }).catch((error) => setUnsaved(error.error))
   }, [fresh, track, slug])
 
+  // Why by hand: the text arrives after the page, so the browser finds no such heading when the address is opened
+  const shown = load.status === 'ready'
+  useEffect(() => {
+    if (shown && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [shown, slug])
+
   if (load.status === 'error') return <LoadError error={load.error} code={load.code} retry={load.retry} />
   if (load.status !== 'ready') return <Skeleton rows={6} />
   const { article, progress } = load.data
