@@ -1,48 +1,63 @@
-# One small record for each person: at most 20 products, saved only if nobody changed it since it was read.
+# Functions and one table. The idea: each person is one small record with the 20 products of the list, in order, and the
+# time up to which everything was cleared. A change is written only if the record is still as it was read; else it
+# starts again. So reports at the same moment take turns, and opening the home page is one quick read.
 boxes:
+  # One record for each person.
   People: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [People]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     MOST = 20
+    # A person we never heard of. cleared is -1, as 0 is a time that counts. version counts the changes of a record.
+    NEW = {"views": [], "cleared": -1, "version": 0}
+
+    def write(person_id, known, views, cleared):
+        # Only over the version that was read; None: only while there is still no record.
+        return People.change(
+            person_id,
+            {"views": views, "cleared": cleared, "version": (known or NEW)["version"] + 1},
+            only_if={"version": known["version"] if known else None},
+        )
 
     @router.post("/people/{person_id}/views", status_code=201)
     def viewed(person_id, product_id, at):
-        if not is_whole(at, 0):
+        if at < 0:
             fail(400, "invalid_time")
+        # Again only when another request changed the record between our read and our write.
         for _ in range(40):
-            person = People.read(person_id, newest=True)
-            views = get(person, "views", [])
-            cleared = get(person, "cleared", -1)
-            known = [v["at"] for v in views if v["product_id"] == product_id]
-            if at <= cleared or (known and known[0] >= at):
+            # newest: a view or a clear of a moment ago must count.
+            known = People.read(person_id, newest=True)
+            person = known or NEW
+            # Cleared already, or we know a view of this product that is as new: nothing to change.
+            if at <= person["cleared"]:
                 return {"product_id": product_id}
-            others = [v for v in views if v["product_id"] != product_id]
-            views = sorted(others + [{"product_id": product_id, "at": at}], key=lambda v: [0 - v["at"], v["product_id"]])[0:MOST]
-            if People.change(person_id, {"views": views, "cleared": cleared, "version": get(person, "version", 0) + 1}, only_if={"version": get(person, "version")}):
+            if any(v["product_id"] == product_id and v["at"] >= at for v in person["views"]):
                 return {"product_id": product_id}
-            continue
-        raise Busy
+            # The product once, with its new time. Then the order of the list: latest first, then by name.
+            views = [v for v in person["views"] if v["product_id"] != product_id]
+            views.append({"product_id": product_id, "at": at})
+            views.sort(key=lambda v: (-v["at"], v["product_id"]))
+            # What falls off the end can't come back: 20 others are newer.
+            if write(person_id, known, views[:MOST], person["cleared"]):
+                return {"product_id": product_id}
+        # 40 others were faster. Say so; the app reports it again.
+        fail(503, "busy")
 
     @router.get("/people/{person_id}/views")
     def show(person_id):
-        person = People.read(person_id, newest=True)
-        return {"product_ids": [v["product_id"] for v in get(person, "views", [])]}
+        person = People.read(person_id, newest=True) or NEW
+        return {"product_ids": [v["product_id"] for v in person["views"]]}
 
     @router.delete("/people/{person_id}/views")
     def clear(person_id):
         for _ in range(40):
-            person = People.read(person_id, newest=True)
-            views = get(person, "views", [])
-            if not views:
+            known = People.read(person_id, newest=True)
+            # An empty list keeps its old mark, or late reports could come back after a second clear.
+            if not known or not known["views"]:
                 return {"cleared": True}
-            if People.change(person_id, {"views": [], "cleared": views[0]["at"], "version": person["version"] + 1}, only_if={"version": person["version"]}):
+            # The first one has the largest time. The list goes and the mark is set in one write.
+            if write(person_id, known, [], known["views"][0]["at"]):
                 return {"cleared": True}
-            continue
-        raise Busy
+        fail(503, "busy")
