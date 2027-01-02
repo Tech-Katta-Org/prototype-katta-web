@@ -318,3 +318,16 @@ test('the parts that are only for the picture stand in one group at the end of t
   const ids = (sections) => sections.flatMap((one) => one.parts.map((part) => part.id)).sort()
   assert.deepEqual(ids(grouped), ids(all))
 })
+
+const { HowToCode, contentsOf } = await import('../src/engine/HowToCode.jsx')
+
+// Why: "How to code" is very long, and the words of a search engine were explained only in the list over the editor
+test('"How to code" has a table of contents, the drawn parts first, and tells where, between and order_by', () => {
+  const [drawn, others] = contentsOf(['sql_database', 'server'])
+  assert.deepEqual(drawn.map(([id]) => id), ['request', 'sql'])
+  assert.equal(drawn.length + others.length, 14)
+  const page = renderToStaticMarkup(createElement(HowToCode, { types: ['sql_database'] }))
+  for (const [id] of [...drawn, ...others]) assert.ok(page.includes(`id="how-${id}"`), id)
+  assert.ok(page.indexOf('For the parts you drew') < page.indexOf('Answer a request'))
+  assert.match(page, /keeps only records with exactly that value.*None leaves an end open.*largest first/s)
+})

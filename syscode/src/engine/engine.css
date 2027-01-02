@@ -21,16 +21,16 @@
 @media (max-width: 900px) { .canuse.over > .canlist { max-height: 60vh } }
 .canfind { position: sticky; top: 0; z-index: 1; width: 100%; height: 32px; margin: 4px 0; padding: 0 8px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r) }
 .canfind::placeholder { color: var(--muted) }
-/* why: where there is room the list stands under the files, beside the code. It once took their place, and who then chose a file typed into another one. The column is as wide open as closed, so no line of code wraps anew
-   and none moves. --beside tells the panel that a press outside must then leave it open. The bar's height is fixed to know where the list starts, and is the same on a file that has no words */
+/* why: where there is room the list is a wide column of its own beside the code. Under the files it had room for about two
+   words, and one that lies over the code hides what is being written. The code only gets narrower, and as its lines do not
+   wrap none of them moves. --beside tells the panel that a press outside must then leave it open */
 .canuse.over, .canuse.over > summary { line-height: 24px }
 @media (min-width: 901px) {
   @container codebench (min-width: 760px) {
-    .below .rail { width: 260px }
-    .below:has(.rail:not([hidden])) .canuse.over[open] ~ .split-code .rail { height: 40%; align-self: flex-start }
-    .below:has(.rail:not([hidden])) .canuse.over > .canlist { --beside: 1; top: calc(33px + (100% - 33px) * 0.4); bottom: 0; left: 0; right: auto; width: 260px; max-height: none; margin: 0; padding: 0 8px 8px; border-width: 1px 1px 0 0; border-radius: 0; box-shadow: none }
-    .below:has(.rail:not([hidden])) .canuse.over .words div { grid-template-columns: minmax(0, 1fr) }
-    .below:has(.rail:not([hidden])) .canuse.over .words div + div { margin-top: 4px }
+    .canuse.over[open] ~ .split-code { margin-right: 340px }
+    .canuse.over > .canlist { --beside: 1; top: 33px; bottom: 0; right: 0; width: 340px; max-height: none; margin: 0; padding: 0 12px 8px; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none }
+    .canuse.over .words div { grid-template-columns: minmax(0, 1fr) }
+    .canuse.over .words div + div { margin-top: 4px }
   }
 }
 /* why: the line under Run and Submit that says nothing was sent */
@@ -41,3 +41,6 @@
 /* why: the settings that few change are folded, so the card leaves the drawing in sight */
 .card.settings .more > summary { cursor: pointer; min-height: 32px; display: list-item; line-height: 32px; font-weight: 600 }
 .card.settings .more[open] { display: flex; flex-direction: column; gap: 8px }
+
+/* why: the page is long, so its contents stand at the top, short lines side by side */
+.howlist { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; padding: 0; list-style: none }

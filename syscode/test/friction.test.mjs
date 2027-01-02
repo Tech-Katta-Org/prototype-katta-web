@@ -98,10 +98,10 @@ test('problems are shown numbered without gaps, in the same order', () => {
 // Why: the open list hid the code, so a word could not be looked up with the code in sight
 test('the list of words stands beside the code where there is room, and can be searched and closed', () => {
   const css = read('engine/engine.css')
-  // beside: it takes the files' column, which is as wide closed as open, so no line of code moves
+  // beside: a column of its own on the right, and the code makes room for just that width, so nothing is covered
   assert.match(css, /@container codebench \(min-width: 760px\)/)
-  const column = /\.below \.rail \{ width: (\d+)px/.exec(css)[1]
-  assert.match(css, new RegExp(`--beside: 1;[^}]*left: 0;[^}]*width: ${column}px`))
+  const column = /--beside: 1;[^}]*right: 0;[^}]*width: (\d+)px/.exec(css)[1]
+  assert.match(css, new RegExp(`\\.canuse\\.over\\[open\\] ~ \\.split-code \\{ margin-right: ${column}px`))
   const panel = read('engine/CodePanel.jsx')
   assert.match(panel, /type="search"[^>]*aria-label="Find a word"/)
   assert.match(panel, /No word has that\./)

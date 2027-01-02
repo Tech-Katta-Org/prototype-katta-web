@@ -378,7 +378,7 @@ function Workspace({ slug }) {
   }
   const panes = (tab) =>
     problem && {
-      help: <HowToCode />,
+      help: <HowToCode types={Object.values(made.drawing.boxes).map((box) => box.type)} />,
       sol: <EngineSolution problem={problem} active={tab === 'sol'} editor={editor} onTake={take} onAsk={askBefore} />,
       subs: <EngineRuns problem={problem} count={submits} active={tab === 'subs'} editor={editor} onTake={take} onAsk={askBefore} />,
     }
