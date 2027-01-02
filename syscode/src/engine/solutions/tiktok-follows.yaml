@@ -1,64 +1,86 @@
-# A follow is one record and one line in the creator's list, written together with the counts.
+# Functions and four tables. The idea: a follow is a record of its own for the button, and a line in the creator's
+# list. Both are written in one step with the two numbers, so button, list and count never tell different things.
 boxes:
+  # One record for each pair: where in the creator's list this follow stands. It answers the button.
   Follows: {type: dynamodb}
+  # One record for each person: how many creators they follow, for the limit of 5,000.
   People: {type: dynamodb}
+  # Under each creator one line for each follower, in the order of time.
   Followers: {type: dynamodb, sort: text}
+  # How many followers a creator has. In 10 parts, as one record takes only about 1,000 writes a second.
   Creators: {type: dynamodb, split: 10}
   Api: {type: lambda}
 arrows:
   Api: [Follows, People, Followers, Creators]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     PAGE = 100
     MOST = 5000
+
+    def place_of(person_id, creator_id):
+        # Where the follow stands in the list, or None. newest: a tap that was answered a moment ago must be seen.
+        # An id never has a slash in it, so no two pairs share a key.
+        follow = Follows.read(f"{person_id}/{creator_id}", newest=True)
+        return follow["place"] if follow else None
 
     @router.put("/people/{person_id}/follows/{creator_id}")
     def follow(person_id, creator_id):
         if person_id == creator_id:
             fail(400, "self_follow")
-        key = f"{person_id}/{creator_id}"
         for _ in range(40):
-            place = get(Follows.read(key, newest=True), "place")
-            if place:
+            # Following already: nothing changes, so the person keeps the place and is counted once.
+            if place_of(person_id, creator_id):
                 return {"following": True}
-            count = get(People.read(person_id, newest=True), "follows")
+            person = People.read(person_id, newest=True)
+            count = person["follows"] if person else None
             if (count or 0) >= MOST:
                 fail(409, "too_many")
-            new = f"{pad(now(), 14)}/{person_id}"
+            # The time comes first, so the list is in the order of time. All times have 13 digits.
+            place = f"{now()}/{person_id}"
+            # All four or nothing. Of two taps at the same moment only one finds no follow yet, and two devices can't
+            # both take the last of the 5,000.
             if together(
-                Follows.change(key, {"place": new}, only_if={"place": place}),
+                # None: never followed, or stopped since.
+                Follows.change(f"{person_id}/{creator_id}", {"place": place}, only_if={"place": None}),
                 People.change(person_id, {"follows": (count or 0) + 1}, only_if={"follows": count}),
-                Followers.save(creator_id, new, {"person_id": person_id}),
+                Followers.save(creator_id, place, {"person_id": person_id}),
                 Creators.add(creator_id, "followers"),
             ):
                 return {"following": True}
-        raise Busy
+            # Another tap was first: the next round sees what it did.
+        fail(500, "try_again")
 
     @router.delete("/people/{person_id}/follows/{creator_id}")
     def stop(person_id, creator_id):
-        key = f"{person_id}/{creator_id}"
         for _ in range(40):
-            place = get(Follows.read(key, newest=True), "place")
-            if not place or together(
-                Follows.change(key, {"place": None}, only_if={"place": place}),
+            place = place_of(person_id, creator_id)
+            # Not following, or stopped by another tap: nothing to take away.
+            if not place:
+                return {"following": False}
+            # The follow is marked as gone only if it is still the one that was read, so the numbers fall once.
+            if together(
+                Follows.change(f"{person_id}/{creator_id}", {"place": None}, only_if={"place": place}),
                 People.add(person_id, "follows", by=-1),
                 Followers.delete(creator_id, place),
                 Creators.add(creator_id, "followers", by=-1),
             ):
                 return {"following": False}
-        raise Busy
+        fail(500, "try_again")
 
     @router.get("/people/{person_id}/follows/{creator_id}")
-    def follows(person_id, creator_id):
-        row = Follows.read(f"{person_id}/{creator_id}", newest=True)
-        return {"following": get(row, "place") is not None}
+    def button(person_id, creator_id):
+        return {"following": place_of(person_id, creator_id) is not None}
 
     @router.get("/creators/{creator_id}/followers")
     def followers(creator_id, after):
-        rows = Followers.read_many(creator_id, before=None if after == "start" else after, limit=PAGE + 1, newest_first=True)
-        count = Creators.read_total(creator_id, "followers")
-        return {"person_ids": [r.person_id for r in rows[0:PAGE]], "count": count, "next": rows[PAGE - 1].sort if len(rows) > PAGE else "end"}
+        # Cheap reads: list and count may be a moment old. One line more than a page tells if there is a next page.
+        rows = Followers.read_many(
+            creator_id, before=None if after == "start" else after, limit=PAGE + 1, newest_first=True
+        )
+        page = rows[:PAGE]
+        return {
+            "person_ids": [row["person_id"] for row in page],
+            "count": Creators.read_total(creator_id, "followers"),
+            # A place, not a number of lines: it stays right when somebody follows or stops in between.
+            "next": page[-1].sort if len(rows) > PAGE else "end",
+        }

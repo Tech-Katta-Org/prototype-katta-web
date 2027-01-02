@@ -56,8 +56,8 @@ export const VERSIONS = Object.fromEntries(`
   strava-run 2
   teams-online-dot 3
   ticket-booking 3
-  tiktok-follows 2
-  tinder-matching 2
+  tiktok-follows 3
+  tinder-matching 3
   uber-driver-earnings 3
   uber-driver-location 1
   uber-for-business 2
