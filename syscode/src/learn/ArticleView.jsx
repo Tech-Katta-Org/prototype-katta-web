@@ -17,8 +17,8 @@ export function ArticleView({ track, article, example, finished, unsaved, isDone
   const { slug } = article
   const { no, group } = articleOf(track, slug)
   const { previous, next } = neighbours(track, slug)
-  // Why not on every track: a box that only says "on its way" must not stand where no video is planned
-  const video = Boolean(trackOf(track).videoPlace || videoUrl(slug))
+  // Why only with a video: an empty box with a play button that did nothing pushed the text far down
+  const video = Boolean(videoUrl(slug))
   // Why kept: the list beside the text listens to scrolling, and a new array each render would restart it
   const parts = useMemo(() => article.headings.map(({ id, x }) => [id, inline(x)]), [article])
   const problems = useMemo(() => article.usedIn.map((used) => PROBLEMS.find((problem) => problem.slug === used)), [article])

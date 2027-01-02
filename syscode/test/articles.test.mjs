@@ -207,17 +207,15 @@ test('"On this page" lists the article\'s own headings, each with one id on the 
   }
 })
 
-test('the video has its place with and without a video', () => {
+// Why: the empty box had a play button that did nothing and pushed the text down
+test('the video box is there with a video only', () => {
   const props = { slug: 'redis', title: 'Redis: a title', no: '01.01' }
   assert.deepEqual(VIDEOS, {})
-  const without = html(ArticleVideo, props)
-  assert.match(without, /The video for this article is on its way\./)
-  assert.doesNotMatch(without, /<iframe/)
+  assert.equal(html(ArticleVideo, props), '')
   const withOne = html(ArticleVideo, { ...props, videos: { redis: true } })
   assert.match(withOne, /<iframe src="https:\/\/video\.katta\.cc\/watch\/redis" title="Video: Redis: a title"/)
-  assert.doesNotMatch(withOne, /on its way/)
   assert.equal(videoUrl('constructor', {}), null)
-  for (const made of PAGES.filter((p) => trackFor(p) === 'system-design')) assert.match(page(made), /id="video"/, made.slug)
+  for (const made of PAGES) assert.doesNotMatch(page(made), /id="video"|lbvideo/, made.slug)
 })
 
 test('"Used in" names only problems that exist, and no card stands empty', () => {
