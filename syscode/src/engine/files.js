@@ -163,3 +163,15 @@ export function wanted(files, drawing, names) {
       })
     })
 }
+
+// Why said and never in the way: the judge sends the customers' requests to the code whatever the arrows show, so a design
+// with none from them passed every test and nobody said so
+export function unreached(files, doc, catalog) {
+  const reached = new Set(doc.nodes.filter((node) => catalog.blockOf(node.component) === 'client').map((node) => node.id))
+  // Why through any part: a gateway, a CDN, a balancer or a queue may all stand on the way
+  for (const id of reached) for (const edge of doc.edges) if (edge.from === id) reached.add(edge.to)
+  // Why only code with an address in it: that is what a customer asks; a worker behind a queue answers nobody
+  return files
+    .filter((file) => file.kind === 'code' && /^\s*@router\./m.test(file.text) && !reached.has(file.id))
+    .map((file) => ({ id: file.id, line: 0, words: `No arrows lead from a customer to ${file.name}.` }))
+}

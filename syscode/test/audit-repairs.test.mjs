@@ -134,3 +134,39 @@ test('another edit and its Undo leave code and settings alone', () => {
   assert.equal(swaps.cross(after, moved, { code: 'typed' }), null)
   assert.equal(swaps.cross(moved, after, { code: 'typed' }), null)
 })
+
+const { parse } = await import('yaml')
+const { readBench, unreached } = await import('../src/engine/files.js')
+const { fromDrawing } = await import('../src/engine/fromDrawing.js')
+const { EngineResults } = await import('../src/engine/EngineResults.jsx')
+const warned = ({ doc, code, settings }) => unreached(readBench({ doc, bench: { code, settings }, catalog, endpoints: [] }).files, doc, catalog)
+
+test('a design with no arrows from the customers is warned about', () => {
+  const api = '@router.get("/x")\ndef x():\n    return {}\n'
+  const drawn = design({}, { n2: api })
+  assert.deepEqual(warned(drawn), [{ id: 'n2', line: 0, words: 'No arrows lead from a customer to App.' }])
+  drawn.doc.edges.push({ from: 'n1', to: 'n2' })
+  assert.deepEqual(warned(drawn), [])
+  // a balancer on the way counts, and one with no arrow on to the server does not
+  drawn.doc.nodes.push({ id: 'n4', component: 'load-balancer', pos: [5, 0, 5], label: 'Balancer' })
+  drawn.doc.edges = [{ from: 'n1', to: 'n4' }, { from: 'n4', to: 'n2' }]
+  assert.deepEqual(warned(drawn), [])
+  drawn.doc.edges.pop()
+  assert.equal(warned(drawn).length, 1)
+})
+
+// Why every shown solution: a warning on a right design would send its reader to repair what is not broken
+test('no shown solution of any problem gets the warning', async () => {
+  const { readdirSync } = await import('node:fs')
+  const dir = new URL('../src/engine/solutions/', import.meta.url)
+  const names = readdirSync(dir).filter((name) => name.endsWith('.yaml'))
+  assert.ok(names.length > 50)
+  for (const name of names) assert.deepEqual(warned(fromDrawing(parse(readFileSync(new URL(name, dir), 'utf8')), [{ id: 'a' }, { id: 'b' }])), [], name)
+})
+
+// Why: it is advice; Run stays as it is and the screen reader is not told that the design can not run
+test('the warning stands under "Before you run" and stops nothing', () => {
+  const page = renderToStaticMarkup(createElement(EngineResults, { problem: null, run: { state: null, last: null, failure: null }, problems: [], warnings: [{ id: 'n2', line: 0, words: 'No arrows lead from a customer to App.' }], names: new Map(), full: null }))
+  assert.match(page, /Before you run.*No arrows lead from a customer to App\./s)
+  assert.doesNotMatch(page, /Not ready to run/)
+})

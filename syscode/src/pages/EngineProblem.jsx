@@ -20,7 +20,7 @@ import { EngineContext } from '../engine/context.js'
 import { isEmptyDesign, placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf, STARTS } from '../engine/parts.js'
 import { createSwaps, replaces, replaceWords } from '../engine/replaced.js'
-import { firstFile, labelled, nameOf, pickedFile, readBench, shownFileOf, wanted, withFound } from '../engine/files.js'
+import { firstFile, labelled, nameOf, pickedFile, readBench, shownFileOf, unreached, wanted, withFound } from '../engine/files.js'
 import { opensFile, stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
 import { allPassed, readBorn, saveBorn } from '../backend/designs.js'
@@ -80,6 +80,8 @@ function Workspace({ slug }) {
   const missing = useMemo(() => wanted(files, made.drawing, made.names), [files, made])
   const found = useCheck({ slug, version: VERSIONS[slug], made, on: files.some((one) => one.kind === 'code') })
   const problems = useMemo(() => withFound(missing, found), [missing, found])
+  // Why a list of their own: what stands in `problems` keeps a Run back, and this must not
+  const warnings = useMemo(() => unreached(files, doc, catalog), [files, doc.nodes, doc.edges])
 
   const sent = useRef(null)
   const [submits, setSubmits] = useState(0)
@@ -364,7 +366,7 @@ function Workspace({ slug }) {
               if (picked.active) setActive(picked.active)
             }} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
-            <EngineResults problem={problem} run={seen} stale={stale} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
+            <EngineResults problem={problem} run={seen} stale={stale} problems={problems} warnings={warnings} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />
           </div>
         </div>
         {drawer && <Drawer slug={slug} onClose={closed} />}

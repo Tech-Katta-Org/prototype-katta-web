@@ -39,7 +39,7 @@ function Next({ problem }) {
 export const spokenState = (problems, verdict, stale) =>
   [problems.length > 0 && 'Not ready to run: see Before you run', verdict && `${stale ? 'Verdict before your change' : 'Verdict'}: ${verdict}`].filter(Boolean).join('. ')
 
-export function EngineResults({ problem, run, stale, problems, names, why, onProblem, onFix, slug, hidden, full, onFull }) {
+export function EngineResults({ problem, run, stale, problems, warnings = [], names, why, onProblem, onFix, slug, hidden, full, onFull }) {
   const { state, last, failure } = run
   const inside = useContext(InsideContext)
   const looking = Boolean(inside?.look)
@@ -82,7 +82,7 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
       {looking && <InsideHost inside={inside} />}
       <div ref={result} className="scroll" tabIndex={0} aria-label="Result" hidden={looking}>
         <div id="engine-problems">
-          {problems.length > 0 && (
+          {problems.length + warnings.length > 0 && (
             <section>
               <h3>Before you run</h3>
               <ul className="checks before">
@@ -98,6 +98,20 @@ export function EngineResults({ problem, run, stale, problems, names, why, onPro
                           {fixWords(one.fix)}
                         </button>
                       )}
+                    </div>
+                  </li>
+                ))}
+                {warnings.map((one) => (
+                  <li key={`warning ${one.id}`} className="advice">
+                    <div className="row">
+                      <span className="st">
+                        <Icon name="warn" />
+                        <span className="sr">Warning</span>
+                      </span>
+                      <button type="button" className="link" onClick={() => onProblem({ id: null, line: 0 })}>
+                        Design
+                      </button>
+                      <span>{one.words}</span>
                     </div>
                   </li>
                 ))}
