@@ -3,7 +3,7 @@
 
 brief: >-
   Design drafts and publishing for Wix pages. A shop owner edits a page as a draft, publishes it, and sometimes
-  wants an old page back. Customers see the published page.
+  wants an old page back. Two people may edit the same page. Customers see the published page.
 
 # Why in this order: save and publish, then the two cases that decide the design: a save on an old draft and a restore
 examples:
@@ -28,10 +28,11 @@ examples:
 rules:
   - Two editors never overwrite each other without knowing it.
   - "Resending the current draft's save, same `based_on` and `blocks`, changes nothing and answers its version."
-  - Draft and page versions count up from 1 for each site.
-  - Every publish and restore makes a new page version and keeps the older ones.
+  - Draft and page versions are numbers of their own, each from 1 for each site.
+  - Every publish and restore makes a new page version, also of a draft published before.
+  - Every page version is kept and can be brought back, however old.
   - Publishing and restoring leave the draft unchanged.
-  - Customers see one whole version, never part of a new one.
+  - Customers see one whole version, never part of a new one and never a draft.
   - A publish or restore shows within 60 seconds.
   - "Over 100 blocks, a block over 500 characters, or `based_on` below 0: `422`."
   - No saved draft or page version is lost, even if a machine or zone is.
