@@ -2,7 +2,9 @@
 boxes:
   People: {type: dynamodb}
   Days: {type: dynamodb, sort: text}
-  Visits: {type: stream, shards: 8}
+  # Each shard hands over its messages one batch after the other, so the work goes on in as many lines as there
+  # are shards: as many as an account gets without asking.
+  Visits: {type: stream, shards: 500}
   Api: {type: lambda}
   Worker: {type: lambda, timeout: 60}
 arrows:

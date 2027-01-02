@@ -18,7 +18,7 @@ import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
 import { isEmptyDesign, placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf, STARTS } from '../engine/parts.js'
-import { firstFile, labelled, nameOf, readBench, wanted, withFound } from '../engine/files.js'
+import { firstFile, labelled, nameOf, pickedFile, readBench, shownFileOf, wanted, withFound } from '../engine/files.js'
 import { opensFile, stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
 import { allPassed, readBorn, saveBorn } from '../backend/designs.js'
@@ -129,7 +129,7 @@ function Workspace({ slug }) {
   }, [coding])
   // Why only for the parts and arrows: which files there are comes from them, and typing must not walk the drawing again
   const first = useMemo(() => firstFile(files, doc, catalog)?.id, [doc.nodes, doc.edges])
-  const shownFile = [peek, active, first].find((id) => files.some((one) => one.id === id))
+  const shownFile = shownFileOf(files, { peek, active, first })
   // Why a ref: `open` is handed to the cards once, and must know what kind the file is now
   const filesNow = useRef(files)
   filesNow.current = files
@@ -194,9 +194,9 @@ function Workspace({ slug }) {
 
   const open = useCallback(
     (id, line) => {
-      const other = filesNow.current.some((one) => one.id === id && one.kind !== 'code')
-      setPeek(other ? id : null)
-      if (!other) setActive(id)
+      const picked = pickedFile(filesNow.current, id)
+      setPeek(picked.peek)
+      if (picked.active) setActive(picked.active)
       setFull(null)
       setMode('lld')
       if (line) setJump((was) => ({ id, line, n: (was?.n ?? 0) + 1 }))
@@ -340,10 +340,9 @@ function Workspace({ slug }) {
           <div className="rightcol">
             <CanvasPanel problem={problem} onEditor={setEditor} hidden={coding} {...frame('canvas')} />
             <CodePanel doc={doc} description={problem?.description} files={files} active={shownFile} made={made} problems={problems} saved={held.saved} jump={jump} hidden={!coding} onOpen={(id) => {
-              // Why a file without code only for this visit: after "Clear drawing" a new store had the id of the old one, and "Code" opened its settings
-              const other = files.some((one) => one.id === id && one.kind !== 'code')
-              setPeek(other ? id : null)
-              if (!other) setActive(id)
+              const picked = pickedFile(files, id)
+              setPeek(picked.peek)
+              if (picked.active) setActive(picked.active)
             }} onWrite={bench.write} onReset={startOver} onDesign={firstFunction} {...frame('code')} />
             <Splitter axis="y" value={layout.y} set={resize} label={coding ? 'Resize code panel' : 'Resize canvas panel'} />
             <EngineResults problem={problem} run={seen} stale={stale} problems={problems} names={made.names} why={why} onProblem={go} onFix={fix} slug={slug} {...frame('results')} />

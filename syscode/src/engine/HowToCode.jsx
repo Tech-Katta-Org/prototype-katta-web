@@ -198,7 +198,7 @@ return 201, {"id": id, "made": iso(made)}
         {/* Why said: the tests ask again at once, and no page said so */}
         <li>What was answered must show in the very next request, unless the problem’s text allows a delay, such as “within 30 seconds”.</li>
         <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
-        <li>Scalability: in the busiest second every address must be fast enough. The result also says whether your copies would hold the full peak.</li>
+        <li>Scalability: in the busiest second every address must be fast enough. The tests send a part of the stated peak, so the judge also works out what each part needs for all of it: less than a fifth of that fails, a little too small is only advice.</li>
         {/* Why said: problems give p99 and the judge asks for 95 of 100, which three readers took for a mistake */}
         <li>Speed: “p99: 200 ms” means that 99 of 100 requests should be answered within 200 ms. That is the real goal. The test asks for 95 of 100 of the busiest second: it plays only a few hundred requests, too few to judge 1 in 100 fairly, so it is a little milder.</li>
         <li>Security: a part may only reach what has an arrow. An arrow your code never uses is a right nobody needs.</li>

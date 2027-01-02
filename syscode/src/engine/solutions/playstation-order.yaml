@@ -1,38 +1,46 @@
-# The request's key is saved in one step with the order, so sending again finds the first order.
+# Functions and two tables. The idea: the key of a press and its order are written in one step, and only if nobody
+# has used that key. So the order is there whenever its key is, and a second send finds the first order.
 boxes:
+  # One record for each order.
   Orders: {type: dynamodb}
+  # One record for each request_key: what was ordered with it, and as which order.
   Keys: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Orders, Keys]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     @router.post("/orders", status_code=201)
     def place(customer_id, store_id, product_ids, request_key):
+        # First of all, so that an empty basket never uses up the key.
         if not product_ids:
             fail(400, "empty_order")
+        # Random, so nobody can work out the id of another fan's order.
         order_id = make_code(16)
-        asked = {"customer_id": customer_id, "store_id": store_id, "product_ids": product_ids}
+        order = {"customer_id": customer_id, "store_id": store_id, "product_ids": product_ids}
         for _ in range(20):
-            known = Keys.read(request_key, newest=True)
-            if known:
-                if known.asked != asked:
+            # newest: a key that was used a moment ago must be seen.
+            used = Keys.read(request_key, newest=True)
+            if used is not None:
+                # Sent again: the same order gets the same answer. Anything else may not use this key.
+                same = (used["customer_id"] == customer_id and used["store_id"] == store_id
+                        and used["product_ids"] == product_ids)
+                if not same:
                     fail(409, "key_reused")
-                return {"order_id": known.order_id, "status": "accepted"}
+                return {"order_id": used["order_id"], "status": "accepted"}
+            # Both or nothing. Of two sends at the same moment only one finds the key unused.
             if together(
-                Keys.save(request_key, {"asked": asked, "order_id": order_id}, only_if_new=True),
-                Orders.save(order_id, asked),
+                Keys.save(request_key, {**order, "order_id": order_id}, only_if_new=True),
+                Orders.save(order_id, order),
             ):
                 return {"order_id": order_id, "status": "accepted"}
-        raise Busy
+            # Another send was first: the next round reads what it made.
+        fail(500, "try_again")
 
     @router.get("/orders/{order_id}")
     def show(order_id):
+        # newest: the app looks right after the order was answered.
         order = Orders.read(order_id, newest=True)
         if order is None:
             fail(404, "not_found")
-        return {"order_id": order_id, "status": "accepted", "product_ids": order.product_ids}
+        return {"order_id": order_id, "status": "accepted", "product_ids": order["product_ids"]}

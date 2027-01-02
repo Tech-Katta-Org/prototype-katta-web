@@ -3,7 +3,9 @@ boxes:
   Restaurants: {type: dynamodb}
   Placed: {type: dynamodb}
   Words: {type: dynamodb, sort: text}
-  Changes: {type: stream, shards: 2}
+  # Each shard hands over its messages one batch after the other. At the full peak about 9 batches must be
+  # worked on at one moment to keep up, so there are a few more shards than that.
+  Changes: {type: stream, shards: 12}
   Api: {type: lambda}
   Worker: {type: lambda, timeout: 120}
 arrows:
