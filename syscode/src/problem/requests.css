@@ -11,6 +11,7 @@
 .requests .reqhead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px }
 .requests time { color: var(--muted); font-variant-numeric: tabular-nums }
 .requests .flag { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--fail) }
+.requests .flag.allowed { color: var(--muted); white-space: normal }
 .requests .flag svg { width: 14px; height: 14px }
 .requests code { font-size: 12px }
 .requests .path { font-weight: 600 }

@@ -24,7 +24,7 @@ function Value({ label, value }) {
 }
 
 // Why words, an icon and a heavier edge: the wrong one must stand out without colour
-function Request({ one, only, slow }) {
+function Request({ one, only, slow, recoversIn }) {
   return (
     <li className={one.wrong ? 'asked wrong' : 'asked'}>
       <p className="reqhead">
@@ -35,6 +35,7 @@ function Request({ one, only, slow }) {
             <Icon name="x" /> {slow ? `This one was too slow${one.took ? `: it took ${one.took}` : ''}` : only ? 'This one is wrong' : 'This one may be wrong'}
           </strong>
         )}
+        {one.allowed && <span className="flag allowed">Allowed here: {recoversIn ? `within the ${recoversIn} seconds to be well again` : 'the design may still recover'}</span>}
       </p>
       <p>
         <code className="path">{one.path}</code>
@@ -77,9 +78,9 @@ function Orders({ orders }) {
 }
 
 // Why one function for both lists: a request reads the same whether it is folded or not
-const block = (one, i, only, slow) =>
+const block = (one, i, only, slow, recoversIn) =>
   one.requests.length === 1 ? (
-    <Request key={i} one={one.requests[0]} only={only} slow={slow} />
+    <Request key={i} one={one.requests[0]} only={only} slow={slow} recoversIn={recoversIn} />
   ) : (
     <li key={i} className="together">
       <p>
@@ -87,7 +88,7 @@ const block = (one, i, only, slow) =>
       </p>
       <ol className="list">
         {one.requests.map((request, j) => (
-          <Request key={j} one={request} only={only} slow={slow} />
+          <Request key={j} one={request} only={only} slow={slow} recoversIn={recoversIn} />
         ))}
       </ol>
       <Orders orders={one.orders} />
@@ -122,7 +123,7 @@ export function Requests({ asked: { blocks, wrong, forgiven, full, hidden, gap, 
       {/* Why a number when there is one: a list that begins at request 42 must not read as broken */}
       {full && <p className="quiet">{gap ? `Earlier requests not shown: ${hidden}.` : hidden > 1 ? `The first ${hidden} requests are not shown.` : hidden === 1 ? 'The first request is not shown.' : 'Only the last requests of a long test are kept.'}</p>}
       <ol className="list">
-        {blocks.slice(0, from).map((one, i) => block(one, i, wrong.length === 1, slow))}
+        {blocks.slice(0, from).map((one, i) => block(one, i, wrong.length === 1, slow, recoversIn))}
       </ol>
       {later > 0 && (
         <details className="later">
@@ -130,7 +131,7 @@ export function Requests({ asked: { blocks, wrong, forgiven, full, hidden, gap, 
             {later} later {later === 1 ? 'request' : 'requests'}
           </summary>
           <ol className="list">
-            {blocks.slice(from).map((one, i) => block(one, i, wrong.length === 1, slow))}
+            {blocks.slice(from).map((one, i) => block(one, i, wrong.length === 1, slow, recoversIn))}
           </ol>
         </details>
       )}

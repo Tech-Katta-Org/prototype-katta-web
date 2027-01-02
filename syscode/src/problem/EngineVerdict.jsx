@@ -31,8 +31,15 @@ const Story = ({ story }) => (
   </ol>
 )
 
+// Why the number of the wrong one: it says what the folded list has to show
+const askedWords = ({ blocks, wrong, slow }) => {
+  const all = blocks.reduce((sum, one) => sum + one.requests.length, 0)
+  return `Show the ${all === 1 ? 'request' : `${all} requests`} of this test${wrong.length === 1 ? ` (number ${wrong[0]} is the ${slow ? 'slowest' : 'wrong one'})` : ''}`
+}
+
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
-function Cause({ cause, open, inside, recoversIn }) {
+// `several`: the first one's long list of requests pushed the other causes out of the panel, so it waits behind one press
+function Cause({ cause, open, several, inside, recoversIn }) {
   const slow = Boolean(cause.asked?.slow) && cause.story.length > 0
   return (
     <li className="fail">
@@ -56,7 +63,13 @@ function Cause({ cause, open, inside, recoversIn }) {
             <Story story={cause.story} />
           </>
         )}
-        {cause.asked && <Requests asked={cause.asked} recoversIn={recoversIn} />}
+        {cause.asked && !several && <Requests asked={cause.asked} recoversIn={recoversIn} />}
+        {cause.asked && several && (
+          <details className="inside">
+            <summary>{askedWords(cause.asked)}</summary>
+            <Requests asked={cause.asked} recoversIn={recoversIn} />
+          </details>
+        )}
         {cause.story.length > 0 && !slow &&
           (cause.asked ? (
             <details className="inside">
@@ -149,7 +162,7 @@ export function EngineVerdict({ judging }) {
           <h3>To fix</h3>
           <ul className="checks">
             {causes.map((cause, i) => (
-              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} inside={inside} recoversIn={recoversIn} />
+              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} several={causes.length > 1} inside={inside} recoversIn={recoversIn} />
             ))}
           </ul>
         </section>

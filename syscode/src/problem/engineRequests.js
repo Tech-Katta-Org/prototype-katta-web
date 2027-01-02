@@ -76,12 +76,15 @@ const TAKEN_AWAY = /\. In this test (the machine |[^.]* was away for |the databa
 const NONE_FORGIVEN = /while its data does not answer|because the cache did not answer/
 const failed = ({ status }) => status === null || status === undefined || status >= 500
 
+// an error where another answer was expected
+const notAsked = (one) => failed(one) && !String(one.expected ?? '').includes(`status ${one.status}`)
+
 // Why said only here: an error early in such a test looks like one the judge missed. Both the trouble and an
 // earlier error that was not the expected answer must be in the result itself
 function forgiven(reason, kept) {
   const first = kept.findIndex((one) => one.wrong === true)
   if (first < 0 || typeof reason !== 'string' || !TAKEN_AWAY.test(reason) || NONE_FORGIVEN.test(reason)) return false
-  return kept.slice(0, first).some((one) => failed(one) && !String(one.expected ?? '').includes(`status ${one.status}`))
+  return kept.slice(0, first).some(notAsked)
 }
 
 // Why a few after: what came just after shows what the mistake led to; dozens more hid the one that mattered
@@ -120,5 +123,8 @@ export function requestsOf({ requests, orders, reason, requests_left_out: left }
   const missing = numberOf(left) ?? before
   // Why told apart: a slow answer is right, and people looked for a mistake in it
   const slow = wrong.length === 1 && /took longer than/.test(reason ?? '')
-  return { blocks, wrong, slow, forgiven: forgiven(reason, kept), full: missing > 0 || (!numberOf(kept[0].number) && list.length === MOST), hidden: missing, gap: missing > before, orders: pair ? [] : right }
+  const allowed = forgiven(reason, kept)
+  // Why on each of them: "500, expected 201" five times above the one marked wrong read as five mistakes the judge had missed
+  if (allowed) for (let i = 0; !list[i].wrong; i++) list[i].allowed = notAsked(kept[i])
+  return { blocks, wrong, slow, forgiven: allowed, full: missing > 0 || (!numberOf(kept[0].number) && list.length === MOST), hidden: missing, gap: missing > before, orders: pair ? [] : right }
 }

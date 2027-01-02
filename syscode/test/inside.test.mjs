@@ -124,14 +124,14 @@ test('a part that had errors is told as that, in the words and the red of the dr
   const [one] = readInside({ inside: [{ test: 'crash', parts: [{ name: 'Rank', state: 'failed', says: 'Rank failed: it gave up' }] }] })
   assert.deepEqual([...loadOf(one, new Map([['n1', 'Rank']])).values()], [{ name: 'Rank', state: 'failed', word: 'Had errors' }])
   const css = readFileSync(new URL('../src/inside/inside.css', import.meta.url), 'utf8')
-  assert.match(css, /\.in-full, \.in-failed \{ --tone: var\(--fail\) \}/)
-  for (const where of ['.node.in-failed:', '.tag3.in-failed span,', '.tag3.in-failed span::before']) assert.ok(css.includes(where), where)
+  assert.match(css, /\.in-full, \.in-failed, \.in-slow \{ --tone: var\(--fail\) \}/)
+  for (const where of ['.node.in-failed:', '.tag3.in-failed span,', '.tag3.in-failed span::before', '.node.in-slow:', '.tag3.in-slow span,']) assert.ok(css.includes(where), where)
 })
 
 // Why: the part opened first is the one to look at
 test('the part opened first is the full one, then the one with errors, then the nearly full one', () => {
   const of = (...states) => worstOf(states.map((state) => ({ name: state, state }))).name
-  assert.deepEqual([of('fine', 'near', 'failed', 'full'), of('fine', 'near', 'failed'), of('fine', 'near'), of('fine')], ['full', 'failed', 'near', 'fine'])
+  assert.deepEqual([of('fine', 'near', 'failed', 'full'), of('fine', 'near', 'failed'), of('fine', 'near', 'slow'), of('fine', 'near'), of('fine')], ['full', 'failed', 'slow', 'near', 'fine'])
 })
 
 // Why: an old result, or an old judge, has no `inside`; none of the panel shows and nothing breaks
