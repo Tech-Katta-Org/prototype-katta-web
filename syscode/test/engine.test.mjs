@@ -180,6 +180,9 @@ test('"Code" opens the function, also after a store was looked at and the drawin
   // leaving the code screen forgets the look; the new drawing uses n2 again, for a store
   const after = [node('n2', 'key-value-store'), node('n3', 'function')]
   assert.equal(shownFileOf(filesOf(after), { peek: null, active: looked.active, first: firstOf(after) }), 'n3')
+  // also when the function was the one picked: its id is now a store's
+  const coded = pickedFile(filesOf([node('n1', 'function'), node('n2', 'function')]), 'n2')
+  assert.equal(shownFileOf(filesOf(after), { peek: null, active: coded.active, first: firstOf(after) }), 'n3')
   // a code file that was picked is the one to come back to
   const two = [node('n1', 'function'), node('n2', 'function')]
   assert.equal(shownFileOf(filesOf(two), { ...pickedFile(filesOf(two), 'n2'), first: 'n1' }), 'n2')
@@ -503,6 +506,7 @@ test('the page says what must show at once and what an integer column is', async
   const page = readFileSync(new URL('../src/engine/HowToCode.jsx', import.meta.url), 'utf8')
   assert.match(page, /must show in the very next request, unless the problem’s text allows a delay/)
   assert.match(page, /integer is a whole number as in PostgreSQL: 7 \/ 2 gives 3/)
+  assert.match(page, /It ends at 2,147,483,647; bigint is the same for larger ones/)
   assert.match(page, /A word is a run of letters, digits and _, so 5_6 is one word and e-mail is two/)
   const { starterOf } = await import('../src/engine/starter.js')
   const { wordsOf } = await import('../src/engine/words.js')
@@ -523,4 +527,18 @@ test('the sizes the advice names can be chosen, each for its own kind of machine
   assert.ok(sizes('sql-database', { engine: 'aurora' }).includes('db.r6g.2xlarge'))
   // a size that no longer fits goes back to the smallest
   assert.deepEqual(followers(PARTS.cache, { keeps_data: true, size: 'cache.r6g.large' }), [['size', '']])
+})
+
+// Why: a solver drew a workflow and found no word on what its step is, and took "brings it back later" for a file's work as for ever
+test('a step of a workflow and the work of a file start with a text of their own', async () => {
+  const { starterOf } = await import('../src/engine/starter.js')
+  const node = (id, component) => ({ id, component, label: id, pos: [0, 0, 0] })
+  const textOf = (...feeds) => {
+    const nodes = [node('n1', 'function'), ...feeds.map((kind, i) => node(`f${i}`, kind))]
+    const doc = { v: 2, nodes, edges: feeds.map((_, i) => ({ from: `f${i}`, to: 'n1' })) }
+    return starterOf({ node: nodes[0], doc, catalog, endpoints: [], written: [] })
+  }
+  assert.match(textOf('workflow'), /@on_message\ndef step\(id\):[^]*"Tries of a step"/)
+  assert.match(textOf('object-storage'), /@on_file\ndef take_it\(key\):[^]*after 1 and 2 minutes/)
+  assert.match(textOf('queue', 'workflow'), /@on_message\ndef work\(id\)/)
 })

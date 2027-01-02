@@ -98,12 +98,14 @@ export const firstFile = (files, doc, catalog) =>
 // Which file the code screen shows, pure so that it is tested. `peek`: a file without code, opened for this visit only. `active`: the code file
 // picked last, which "Code" comes back to. Why apart: after "Clear drawing" a new store had the id of the old one, and "Code" opened its settings
 export const pickedFile = (files, id) => (files.some((one) => one.id === id && one.kind !== 'code') ? { peek: id } : { peek: null, active: id })
-export const shownFileOf = (files, { peek, active, first }) => [peek, active, first].find((id) => files.some((one) => one.id === id))
+// Why `active` only as code: a function picked before "Clear drawing" gave its id to a store, and a reader typed the function's code into its settings
+export const shownFileOf = (files, { peek, active, first }) =>
+  [peek, active, first].find((id) => files.some((one) => one.id === id && (id !== active || id === peek || one.kind === 'code')))
 
 // Why two texts: a reader whose caller already points at the function needs no queue, but to know where its addresses are
-// Why these kinds: each of them starts a function with code. Not a workflow: the drawing sent has no word for that
+// Why these kinds: each of them starts a function with code
 const idleWords = ({ name, label, held }) => {
-  if (!held.length) return `Nothing starts ${name} yet. Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus or a clock, or write one of the problem's addresses in its file.`
+  if (!held.length) return `Nothing starts ${name} yet. Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus, a workflow or a clock, or write one of the problem's addresses in its file.`
   const where = held.map((one) => `${one.label} already has ${one.addresses.join(' and ')}`).join(', and ')
   return `${name} has no address yet: ${where}. To answer here, move that code to ${label}.`
 }

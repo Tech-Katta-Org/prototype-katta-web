@@ -89,7 +89,7 @@ for attempt in range(5):
 fail(503, "busy")
 `}</Code>
       <h3>7. Tables of a SQL database</h3>
-      <p>Open the database's file and write its tables. A table’s key names one or two columns; if you need three, join two values into one column. A column is text, number or integer. integer is a whole number as in PostgreSQL: 7 / 2 gives 3, and it ends at about 2 billion, too little for a time such as now(), which needs number. In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
+      <p>Open the database's file and write its tables. A table’s key names one or two columns; if you need three, join two values into one column. A column is text, number, integer or bigint. integer is a whole number as in PostgreSQL: 7 / 2 gives 3. It ends at 2,147,483,647; bigint is the same for larger ones, such as now(). In code each table is a part of its own, and the usual reads and writes are short words. For all else write your own SQL (PostgreSQL). An index makes a search quick.</p>
       <Code>{`
 # in the database's file
 jobs:
@@ -182,6 +182,9 @@ Sms.sms(to, "Your code is 123456")   # text messages
 Front.forget_copy(f"/items/{id}")    # a CDN drops its copies of one path
 `}</Code>
       <p>A topic, an event bus and a workflow have <code>send</code>, as a queue has.</p>
+      {/* Why said: one reader drew a workflow and could not find out what a step is, another took "comes back later" for ever */}
+      <p>A workflow runs functions one after the other. Draw an arrow from your code to it and from it to each function, in their order, and write each of them with <code>@on_message</code>: all get the fields that were sent. The next one runs when the one before has ended; after an error the workflow ends, unless “Tries of a step” is more than 1, which counts the first try too.</p>
+      <p>An error in <code>@on_file</code>, or in a function that a topic starts, is tried again twice, after 1 and 2 minutes; then the work is given up. For work that must not be lost send a message to a queue: it comes back for 4 days, or as often as “Tries before it goes to the second queue” says.</p>
       <h3>11. Numbers, texts, times and answers</h3>
       <p>now() is the time as a whole number: milliseconds since 1970. str() makes a text of a value and int() a whole number of a text. int() of a text that is no number is an error, so for what a caller sent use whole(), which gives None then. A plain return answers 200; write return 201, {'{...}'} for another status. fail() ends with an error: 503 says that it can't be done now and the caller may try again.</p>
       <Code>{`
