@@ -23,7 +23,7 @@ export const VERSIONS = Object.fromEntries(`
   github-actions-queue 2
   gmail-search 3
   google-analytics-visitors 2
-  google-chubby 3
+  google-chubby 4
   google-flights-alerts 2
   google-maps-api-keys 2
   google-maps-hours 3
@@ -37,7 +37,7 @@ export const VERSIONS = Object.fromEntries(`
   instagram-stories 2
   launchdarkly-switches 2
   leaderboard 4
-  lyft-nearby-drivers 2
+  lyft-nearby-drivers 3
   lyft-upfront-price 3
   microsoft-rewards 2
   microsoft-sign-in-lock 3
@@ -61,7 +61,7 @@ export const VERSIONS = Object.fromEntries(`
   uber-driver-earnings 3
   uber-driver-location 1
   uber-for-business 2
-  uber-share-trip 2
+  uber-share-trip 3
   url-shortener 2
   walmart-cart 1
   whatsapp-sign-in-codes 2
