@@ -85,7 +85,7 @@ export function View3D({ editor, state, words, fit, surface, onKeyboard = () => 
 
   // the Fit button counts presses
   useEffect(() => {
-    if (fit) scene.current?.frame(coveredBy(host.current), bandsOf(host.current.clientHeight))
+    if (fit) scene.current?.frame(() => [coveredBy(host.current), bandsOf(host.current.clientHeight)])
   }, [fit])
 
   // the tip in the line under the drawing goes with the stage
