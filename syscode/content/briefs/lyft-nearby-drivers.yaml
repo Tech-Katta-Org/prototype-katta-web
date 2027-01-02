@@ -24,8 +24,9 @@ examples:
 rules:
   - A square is written `x_y`, two whole numbers from 0 to 9999 without leading zeros.
   - The answer covers the square and the 8 around it, those whose x and y differ by at most 1.
-  - A driver is in one square only, the one of the last report.
+  - A driver is in one square only, the one of the last report, however long ago.
+  - No answered report is lost, even if a machine or zone is.
   - Only drivers whose last report said free are in the answer.
   - A move, or a change of `free`, shows within 5 seconds.
-  - The answer is sorted by `driver_id`.
+  - The answer is sorted by `driver_id` as text, so `d-10` comes before `d-9`.
   - At most 100 drivers are answered; when there are more, any 100 of them.
