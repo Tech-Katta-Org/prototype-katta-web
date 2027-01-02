@@ -61,7 +61,7 @@ export const VERSIONS = Object.fromEntries(`
   uber-driver-earnings 3
   uber-driver-location 1
   uber-for-business 2
-  uber-share-trip 2
+  uber-share-trip 3
   url-shortener 2
   walmart-cart 1
   whatsapp-sign-in-codes 2
