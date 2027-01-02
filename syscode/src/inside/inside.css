@@ -4,7 +4,7 @@
 .in-near { --tone: var(--med) }
 .in-full, .in-failed, .in-slow { --tone: var(--fail) }
 .in-stopped { --tone: var(--fail) }
-.in-idle { --tone: var(--muted) }
+.in-idle, .in-ended { --tone: var(--muted) }
 .in-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 12px }
 /* why laid over the drawing's top: in the flow it came, went and changed height, and moved what was under the mouse. Why presses
    pass through: the parts under it must still be picked and dragged; only the choice of the test takes a press */

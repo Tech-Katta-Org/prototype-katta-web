@@ -12,7 +12,7 @@ const MOST = { tests: 6, parts: 60, machines: 60, measures: 60, facts: 20, rows:
 export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', slow: 'Too slow', failed: 'Had errors', full: 'Full' }
 
 // Why more words: a single machine can be lost while its part goes on, and a backup that had nothing to do is no mistake
-export const MACHINE_WORDS = { ...STATE_WORDS, stopped: 'Stopped', idle: 'Waited' }
+export const MACHINE_WORDS = { ...STATE_WORDS, stopped: 'Stopped', ended: 'Ended', idle: 'Waited' }
 
 // Why told: the judge lists the cloud's front door as a part of its own, and readers looked for a part they never drew
 export const WEB_ADDRESS = 'web address'
