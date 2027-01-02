@@ -75,15 +75,15 @@ def work(id):
 const STEP = `@on_message
 def step(id):
     # One step of the workflow; the parameters are the fields that were sent to it.
-    # When it ends, the next step runs. An error is tried again, as often as the
-    # workflow's "Tries of a step" says; after the last one the workflow ends.
+    # When it ends, the next step runs. After an error the workflow ends, unless its
+    # "Tries of a step" is more than 1: so many tries a step has, the first one too.
     return
 `
 // Why the number: "brings it back later" was read as for ever, and the work of a file was lost
 const FILED = `@on_file
 def take_it(key):
-    # Runs once for each new file; key is its name. An error is tried again twice,
-    # after 1 and 2 minutes. Then this file is never handed over again.
+    # Runs for each file that is saved; key is its name. The same one can come twice.
+    # An error is tried again twice, after 1 and 2 minutes, and then no more.
     return
 `
 const TIMED = `@on_timer

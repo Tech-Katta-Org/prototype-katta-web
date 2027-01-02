@@ -177,7 +177,7 @@ export const processorWords = (part, { tasks, cpu, processes }) => {
 // Why two lists: a cache that keeps its data has machines of the same names with less memory for data
 const namesOf = (part, key) => PARTS[part].settings.find((one) => one.key === key).options.filter(([value]) => value)
 const STORE_SIZES = new Map([...namesOf('cache', 'size'), ...namesOf('search-engine', 'instance'), ...namesOf('sql-database', 'size')])
-const KEPT_SIZES = new Map([...STORE_SIZES, ...namesOf('cache', 'size')])
+const KEPT_SIZES = new Map([['db.t4g.small', 'Smallest'], ...namesOf('cache', 'size')])
 
 // Why: the judge's advice says "set CPU 2048, Memory 4096", while the settings say "Processor" and "2"
 export const settingWords = (text) => {
