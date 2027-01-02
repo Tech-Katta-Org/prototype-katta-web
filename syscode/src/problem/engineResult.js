@@ -39,6 +39,14 @@ const REQUEST_LINE = /^(?:GET|POST|PUT|PATCH|DELETE) \//
 // Why grouped: one cause often fails many tests, and nine red rows read as nine things to fix.
 // Where the judge explains the failure, that explanation is the cause, whatever each test complained of
 export function causesOf(tests) {
+  if (!grouped.has(tests)) grouped.set(tests, groupOf(tests))
+  return grouped.get(tests)
+}
+
+// Why once for each result: the headline, the cards and "How good it is" all ask, at every draw of the panel
+const grouped = new WeakMap()
+
+function groupOf(tests) {
   const causes = new Map()
   for (const test of tests.filter((t) => !t.passed)) {
     const explained = explanationOf(test.reason)
