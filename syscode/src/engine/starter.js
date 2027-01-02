@@ -71,11 +71,26 @@ def work(id):
     # A message can come twice. An error, or raise TryAgain, brings it back later.
     return
 `
+// Why its own: nothing said what a step of a workflow looks like, and a solver gave the part up
+const STEP = `@on_message
+def step(id):
+    # One step of the workflow; the parameters are the fields that were sent to it.
+    # When it ends, the next step runs. An error is tried again, as often as the
+    # workflow's "Tries of a step" says; after the last one the workflow ends.
+    return
+`
+// Why the number: "brings it back later" was read as for ever, and the work of a file was lost
+const FILED = `@on_file
+def take_it(key):
+    # Runs once for each new file; key is its name. An error is tried again twice,
+    # after 1 and 2 minutes. Then this file is never handed over again.
+    return
+`
 const TIMED = `@on_timer
 def every_few_minutes():
     return
 `
-const TABLES = `# Each table has columns (text, number or integer) and a key of one or two columns.
+const TABLES = `# Each table has columns (text, number, integer or bigint) and a key of one or two columns.
 # If you need three, join two values into one column.
 # integer is a whole number: one divided by another drops the rest, as in PostgreSQL.
 # unique: no two rows may have the same; [a, b] is each of the two alone, [[a, b]] is the pair.
@@ -152,6 +167,9 @@ export function starterOf({ node, doc, catalog, endpoints, rules, written, taker
   if (!runsCode(part)) return ''
   const feeds = feedsOf({ node, doc, catalog })
   if (feeds.includes('schedule')) return TIMED
+  // Why only alone: with a queue beside it one handler serves both, and the queue's text says more
+  if (feeds.every((type) => !SENDERS.includes(type) || type === 'workflow') && feeds.includes('workflow')) return STEP
+  if (feeds.every((type) => !SENDERS.includes(type) || type === 's3') && feeds.includes('s3')) return FILED
   if (feeds.some((type) => SENDERS.includes(type))) return QUEUED
   const all = written.join('\n')
   const open = endpoints.filter((e) => !holds(all, e) && (takers.get(e) ?? node.id) === node.id)

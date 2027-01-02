@@ -101,9 +101,9 @@ export const pickedFile = (files, id) => (files.some((one) => one.id === id && o
 export const shownFileOf = (files, { peek, active, first }) => [peek, active, first].find((id) => files.some((one) => one.id === id))
 
 // Why two texts: a reader whose caller already points at the function needs no queue, but to know where its addresses are
-// Why these kinds: each of them starts a function with code. Not a workflow: the drawing sent has no word for that
+// Why these kinds: each of them starts a function with code
 const idleWords = ({ name, label, held }) => {
-  if (!held.length) return `Nothing starts ${name} yet. Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus or a clock, or write one of the problem's addresses in its file.`
+  if (!held.length) return `Nothing starts ${name} yet. Draw an arrow to it from a queue, a topic, a stream, object storage, an event bus, a workflow or a clock, or write one of the problem's addresses in its file.`
   const where = held.map((one) => `${one.label} already has ${one.addresses.join(' and ')}`).join(', and ')
   return `${name} has no address yet: ${where}. To answer here, move that code to ${label}.`
 }
