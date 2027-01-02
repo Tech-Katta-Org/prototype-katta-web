@@ -1,9 +1,14 @@
-# A driver's record says in which square they are listed; a move changes both squares and the record in one step.
+# One list of free drivers for each square, and for each driver the square they are listed in.
+# A move changes both lists and the driver's record in one step, so a driver is never in two squares or none.
 boxes:
+  # Riders in one square get the same answer: a copy of 2 seconds is well within the 5 a move may take, and at rush
+  # hour spares the function thousands of copies. An error is not kept, so the app's next try is answered anew.
+  Front: {type: cdn, keep_errors_for: 0}
   Drivers: {type: dynamodb}
   Squares: {type: dynamodb, sort: text}
   Api: {type: lambda}
 arrows:
+  Front: [{to: web, path: /*}, {to: web, path: /squares/*, keep_for: 2}]
   Api: [Drivers, Squares]
 code:
   Api: |
@@ -18,12 +23,15 @@ code:
     def report(driver_id, square_id, free):
         if not is_square(square_id):
             fail(400, "invalid_square")
+        # A driver with a rider is in no list.
         listed = square_id if free else None
+        # Again when another report of this driver came in between.
         for _ in range(40):
             driver = Drivers.read(driver_id, newest=True)
             old = get(driver, "listed")
             if driver and old == listed:
                 return {"square_id": square_id}
+            # The version refuses the step when the record read above is no longer the newest.
             if together(
                 Drivers.change(driver_id, {"listed": listed, "version": get(driver, "version", 0) + 1}, only_if={"version": get(driver, "version")}),
                 [Squares.delete(s, driver_id) for s in ([old] if old else [])],
@@ -39,6 +47,7 @@ code:
         x = int(square_id.split("_")[0])
         y = int(square_id.split("_")[1])
         found = []
+        # 100 of each square are enough: any 100 drivers will do when there are more.
         for square in [f"{a}_{b}" for a in [x - 1, x, x + 1] for b in [y - 1, y, y + 1] if a >= 0 and b >= 0]:
             found += [r.sort for r in Squares.read_many(square, limit=100)]
         return {"driver_ids": sorted(found)[0:100]}
