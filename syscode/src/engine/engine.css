@@ -37,3 +37,7 @@
 .actions:has(.notsent) { z-index: 25 }
 .notsent { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(440px, 92vw); margin-top: 6px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; background: var(--panel); color: var(--ink); border: 2px solid var(--fail); border-radius: var(--r); font-size: 13px; font-weight: 600; text-align: left }
 @media (max-width: 900px) { .notsent { position: static; transform: none; width: auto; max-width: none; flex-basis: 100% } }
+
+/* why: the settings that few change are folded, so the card leaves the drawing in sight */
+.card.settings .more > summary { cursor: pointer; min-height: 32px; display: list-item; line-height: 32px; font-weight: 600 }
+.card.settings .more[open] { display: flex; flex-direction: column; gap: 8px }

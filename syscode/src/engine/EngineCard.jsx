@@ -1,5 +1,5 @@
 // Why this file: the settings card of a part on the new judge's page: its name in code, what the judge lets a reader set, and the way to its code
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { duplicate, setService, turnInto } from '../canvas/actions.js'
 import { catalog } from '../canvas/catalog.js'
 import { ServiceChoice } from '../canvas/Service.jsx'
@@ -133,7 +133,8 @@ export function BucketPaths({ drawing, name }) {
 
 const FIELDS = { whole: WholeField, choice: ChoiceField, part: PartField }
 
-export function EngineCard({ editor, doc, node, engine }) {
+// `marked`: a link of the result brought the reader here for a setting, so the folded ones are open
+export function EngineCard({ editor, doc, node, engine, marked = false }) {
   const part = catalog.byId.get(node.component)
   const block = catalog.blockOf(node.component)
   const own = partOf(catalog, node.component)
@@ -146,10 +147,33 @@ export function EngineCard({ editor, doc, node, engine }) {
   const others = doc.nodes.filter((other) => other.id !== node.id && engine.names.has(other.id))
   // Why with the part's id: the card stays when another part is picked, and the words are about one part
   const [followed, setFollowed] = useState({})
+  // Why folded: nine settings covered the drawing and the result when all the reader wanted was a box. Kept as state, so
+  // a mark that goes with the next edit does not fold them under the reader's hand
+  const [more, setMore] = useState(marked)
+  useEffect(() => {
+    if (marked) setMore(true)
+  }, [marked])
+  const shown = own?.settings.filter((setting) => counts(setting, given)) ?? []
+  const fieldOf = (setting) => {
+    const Field = FIELDS[setting.kind]
+    const options = setting.kind === 'part' ? others.filter((other) => catalog.blockOf(other.component) === setting.block).map((other) => [other.id, engine.names.get(other.id)]) : null
+    return (
+      <div key={setting.key}>
+        <Field setting={setting} onDraft={(value) => setDraft(value === null ? null : { id: node.id, key: setting.key, value })} value={saved[setting.key]} given={given} options={options} onChange={(value) => {
+          setFollowed({ id: node.id, key: setting.key, words: followedWords(own, saved, setting.key, value) })
+          engine.set(node.id, setting.key, value)
+        }} />
+        {followed.id === node.id && followed.key === setting.key && followed.words && <p className="muted small" role="status">{followed.words}</p>}
+        {setting.key === 'cpu' && <p className="muted small">{processorWords(own, given)}</p>}
+        {setting.hint && <p className="muted small">{setting.hint}</p>}
+      </div>
+    )
+  }
+  // Why these stand unfolded: how many there are is what a reader changes first
+  const first = (setting) => setting.label === 'Copies'
   return (
     <>
       {own && <NameField name={engine.names.get(node.id)} onChange={(name) => engine.rename(node.id, name)} />}
-      <p className="muted small">{part?.provider ? catalog.byId.get(block).summary : part?.summary}</p>
       {isPassed(catalog, node.component) && <p className="muted small">Only for your picture: the judge runs nothing here, and arrows go through it.</p>}
       {problems.slice(0, 2).map((one) => (
         <p key={`${one.line}${one.words}`} className="partwrong small">
@@ -163,60 +187,51 @@ export function EngineCard({ editor, doc, node, engine }) {
           {file === 'code' ? 'Write its code' : file === 'tables' ? 'Write its tables' : 'Write its rules'}
         </button>
       )}
-      {runsCode(own) && (
-        <>
-          <RunsAs
-            part={own}
-            onChange={(component) => {
-              turnInto(editor, node.id, component)
-              // the two offer different sizes; the other settings keep their names
-              engine.set(node.id, 'memory', null)
-            }}
-          />
-          <p className="muted small">Its code stays when you change this. A function gets a copy for each request; a server takes many at once.</p>
-        </>
-      )}
-      {own?.settings.filter((setting) => counts(setting, given)).map((setting) => {
-        const Field = FIELDS[setting.kind]
-        const options = setting.kind === 'part' ? others.filter((other) => catalog.blockOf(other.component) === setting.block).map((other) => [other.id, engine.names.get(other.id)]) : null
-        return (
-          <div key={setting.key}>
-            <Field setting={setting} onDraft={(value) => setDraft(value === null ? null : { id: node.id, key: setting.key, value })} value={saved[setting.key]} given={given} options={options} onChange={(value) => {
-              setFollowed({ id: node.id, key: setting.key, words: followedWords(own, saved, setting.key, value) })
-              engine.set(node.id, setting.key, value)
-            }} />
-            {followed.id === node.id && followed.key === setting.key && followed.words && <p className="muted small" role="status">{followed.words}</p>}
-            {setting.key === 'cpu' && <p className="muted small">{processorWords(own, given)}</p>}
-            {setting.hint && <p className="muted small">{setting.hint}</p>}
-          </div>
-        )
-      })}
-      {own?.type === 'cdn' && <BucketPaths drawing={engine.drawing} name={engine.names.get(node.id)} />}
-      {own?.zone && (
-        <p className="muted small">
-          <b>If a zone fails:</b> {own.zone(given)}
-        </p>
-      )}
-      <ServiceChoice part={part} block={block} onChange={(component) => {
-        // Why the engine with it: Aurora on the card and another database in the judge would be two different designs
-        if (STARTS[component] || STARTS[node.component]) engine.set(node.id, 'engine', STARTS[component]?.engine ?? null)
-        setService(editor, node.id, component)
-      }} />
-      <button
-        type="button"
-        className="btn"
-        onClick={(event) => {
-          event.currentTarget.closest('.draw')?.focus()
-          editor.startConnect(node.id)
-        }}
-      >
-        <Icon name="link" />
-        Connect from here
-      </button>
-      <button type="button" className="btn" onClick={() => duplicate(editor, node.id)}>
-        <Icon name="plus" />
-        Duplicate
-      </button>
+      {shown.filter(first).map(fieldOf)}
+      <details className="more" open={more} onToggle={(event) => setMore(event.currentTarget.open)}>
+        <summary>More settings</summary>
+        <p className="muted small">{part?.provider ? catalog.byId.get(block).summary : part?.summary}</p>
+        {runsCode(own) && (
+          <>
+            <RunsAs
+              part={own}
+              onChange={(component) => {
+                turnInto(editor, node.id, component)
+                // the two offer different sizes; the other settings keep their names
+                engine.set(node.id, 'memory', null)
+              }}
+            />
+            <p className="muted small">Its code stays when you change this. A function gets a copy for each request; a server takes many at once.</p>
+          </>
+        )}
+        {shown.filter((setting) => !first(setting)).map(fieldOf)}
+        {own?.type === 'cdn' && <BucketPaths drawing={engine.drawing} name={engine.names.get(node.id)} />}
+        {own?.zone && (
+          <p className="muted small">
+            <b>If a zone fails:</b> {own.zone(given)}
+          </p>
+        )}
+        <ServiceChoice part={part} block={block} onChange={(component) => {
+          // Why the engine with it: Aurora on the card and another database in the judge would be two different designs
+          if (STARTS[component] || STARTS[node.component]) engine.set(node.id, 'engine', STARTS[component]?.engine ?? null)
+          setService(editor, node.id, component)
+        }} />
+        <button
+          type="button"
+          className="btn"
+          onClick={(event) => {
+            event.currentTarget.closest('.draw')?.focus()
+            editor.startConnect(node.id)
+          }}
+        >
+          <Icon name="link" />
+          Connect from here
+        </button>
+        <button type="button" className="btn" onClick={() => duplicate(editor, node.id)}>
+          <Icon name="plus" />
+          Duplicate
+        </button>
+      </details>
     </>
   )
 }

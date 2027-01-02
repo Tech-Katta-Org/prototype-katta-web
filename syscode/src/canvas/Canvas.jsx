@@ -72,6 +72,13 @@ export function Canvas({ problem, workspace, onEditor, hidden, full, onFull, loc
     saveDim(next)
   }
   const fitAll = () => setFit((n) => n + 1)
+  // Why after a result: its legend takes room above the drawing, which cut off the customers of a view the reader had moved.
+  // Why a frame later: the room is measured once the legend is on screen
+  useEffect(() => {
+    if (!inside?.tests || inside.stale) return
+    const frame = requestAnimationFrame(fitAll)
+    return () => cancelAnimationFrame(frame)
+  }, [inside?.tests])
   const tidy = () => {
     editor.commit(tidied)
     editor.seal()

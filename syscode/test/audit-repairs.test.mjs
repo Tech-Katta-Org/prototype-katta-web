@@ -270,3 +270,20 @@ test('after a pass speed and cost stand beside the last try, then the main butto
   const good = verdict(judged([passing('a')]), { win: createElement(Win, { result }) })
   assert.match(good, /class="verdict ok won"/)
 })
+
+const { EngineCard } = await import('../src/engine/EngineCard.jsx')
+
+// Why: the first part opened a panel with about nine settings over the drawing and the result
+test('a part\'s panel shows name, "Write its code" and Copies, the rest folds under "More settings"', () => {
+  const doc = design().doc
+  const engine = { settings: {}, problems: [], names: new Map([['n2', 'App'], ['n3', 'Db']]), drawing: { boxes: {}, arrows: {} } }
+  const card = (marked) => renderToStaticMarkup(createElement(EngineCard, { editor: {}, doc, node: doc.nodes[1], engine, marked }))
+  const [top, folded] = card(false).split('<details class="more"')
+  assert.match(top, /Name in code.*Write its code.*Copies/s)
+  assert.doesNotMatch(top, /Processor|Duplicate|Runs as/)
+  assert.match(folded, /More settings.*Runs as.*Processor.*Connect from here.*Duplicate/s)
+  assert.doesNotMatch(folded, /^ open/)
+  // a link of the result to a setting opens them
+  assert.match(card(true), /<details class="more" open=""/)
+  assert.match(readFileSync(new URL('../src/canvas/Canvas.jsx', import.meta.url), 'utf8'), /requestAnimationFrame\(fitAll\)/)
+})

@@ -213,7 +213,7 @@ export function Card({ editor, state, words, problem, locks }) {
           </button>
         </>
       )}
-      {node && engine && node.component !== 'client' && <EngineCard key={node.id} editor={editor} doc={doc} node={node} engine={engine} />}
+      {node && engine && node.component !== 'client' && <EngineCard key={node.id} editor={editor} doc={doc} node={node} engine={engine} marked={Boolean(state.marks?.[node.id])} />}
       {node && !(engine && node.component !== 'client') && <PartCard key={node.id} editor={editor} doc={doc} node={node} words={words} problem={problem} />}
       {from && (
         <>
