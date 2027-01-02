@@ -24,7 +24,7 @@ rules:
   - A fan may book several seats, one booking each.
   - Any `seat_id` of any show is free until booked.
   - Bookings never end, and there is no cancel.
-  - A booking id opens its booking.
+  - A booking id opens its booking from the moment it was given.
   - The seat map may be at most 2 seconds old.
   - A confirmed booking survives losing a machine or zone, or emptying a cache.
   - The design keeps working when any one part or a whole zone is lost.
