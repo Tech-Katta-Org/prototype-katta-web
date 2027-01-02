@@ -24,16 +24,20 @@ examples:
   - request: { method: DELETE, path: /people/ana/follows/zoe }
     response: { status: 200, body: { following: false } }
 
-# Why first following and stopping, then the single answer, then the list and how late it may be
+# Why first following and stopping, then the single answer, then the list and how late it may be. Why the letters of an id: they tell the
+# reader which sign can stand between two ids in one key
 rules:
   - A person follows at most 5,000 creators.
-  - "Following twice is the same as once: counted once, same place in the list."
+  - "Following twice is the same as once, however late: counted once, same place in the list."
   - Following again after stopping makes the person the newest follower.
   - Stopping when you do not follow gives the same answer and changes nothing.
+  - A follow stays until the person stops.
   - The answer for one pair is right as soon as a follow or stop was answered.
   - A person or creator that nobody has heard of gives `false`.
   - The list shows the newest follower first, 100 on a page.
   - "`next` is `end` on the last page, also when that page is full."
+  - A page starts right after the page before, also when somebody follows or stops in between.
   - A creator without followers gives an empty list, `count` 0 and `next` `end`.
   - The list and the count show a change, and agree, within 10 seconds.
-  - A saved follow is not lost, even if a machine or zone is.
+  - No answered follow or stop is lost, also when a machine or zone is.
+  - An id has only letters, digits, `-` and `_`.
