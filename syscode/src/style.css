@@ -526,6 +526,16 @@ p.warn {
   letter-spacing: -0.01em;
 }
 
+/* Why the heading's own look: a blue title would outshine the button that says the same */
+.today h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.today h2 a:hover {
+  text-decoration: underline;
+}
+
 .page .eyebrow {
   margin: 0;
   font-size: 12px;

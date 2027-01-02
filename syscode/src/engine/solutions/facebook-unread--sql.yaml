@@ -1,0 +1,67 @@
+# Functions and an SQL database without machines to choose. The idea: one statement writes the message and moves the
+# number only if that message was new, and gives back the number it made. There is no moment between the two.
+boxes:
+  Db:
+    type: sql_database
+    engine: dsql
+    tables:
+      messages:
+        # seen is 0 while the message is unread and 1 when it was read.
+        columns: {person_id: text, message_key: text, seen: integer}
+        # The same key for the same person is the same message, so the database refuses a second one.
+        key: [person_id, message_key]
+      people:
+        columns: {person_id: text, unread: integer}
+        key: person_id
+  Api: {type: lambda, memory: 512}
+arrows:
+  Api: [Db]
+code:
+  Api: |
+    # Writes the message if it is new: then "new" has one row, else none. That many are added to the number.
+    ARRIVES = """
+        WITH new AS (
+            INSERT INTO messages (person_id, message_key, seen) VALUES (:person, :message, 0)
+            ON CONFLICT (person_id, message_key) DO NOTHING
+            RETURNING message_key
+        )
+        INSERT INTO people (person_id, unread) SELECT CAST(:person AS text), count(*) FROM new
+        ON CONFLICT (person_id) DO UPDATE SET unread = people.unread + excluded.unread
+        RETURNING unread
+    """
+    # Marks the message if it is unread: then "marked" has one row, else none. No row comes back for an unknown message.
+    READS = """
+        WITH marked AS (
+            UPDATE messages SET seen = 1 WHERE person_id = :person AND message_key = :message AND seen = 0
+            RETURNING message_key
+        )
+        UPDATE people SET unread = unread - (SELECT count(*) FROM marked)
+        WHERE person_id = :person
+          AND EXISTS (SELECT 1 FROM messages WHERE person_id = :person AND message_key = :message)
+        RETURNING unread
+    """
+
+    def write(statement, person_id, message_key):
+        # This database refuses a write that meets another one on the same row. Nothing was saved then, so try again.
+        for _ in range(40):
+            try:
+                return Db.sql(statement, person=person_id, message=message_key)
+            except Exception:
+                continue
+        fail(503, "busy")
+
+    @router.post("/people/{person_id}/messages", status_code=201)
+    def arrives(person_id, message_key):
+        return {"unread": write(ARRIVES, person_id, message_key)[0]["unread"]}
+
+    @router.post("/people/{person_id}/read")
+    def reads(person_id, message_key):
+        rows = write(READS, person_id, message_key)
+        if not rows:
+            fail(404, "not_found")
+        return {"unread": rows[0]["unread"]}
+
+    @router.get("/people/{person_id}/unread")
+    def bell(person_id):
+        rows = Db.sql("SELECT unread FROM people WHERE person_id = :person", person=person_id)
+        return {"unread": rows[0]["unread"] if rows else 0}

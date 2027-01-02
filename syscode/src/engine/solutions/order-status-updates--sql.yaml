@@ -1,0 +1,107 @@
+# Servers, an SQL database and a queue. The idea: the history is the truth. Its key is the order and the step, so the
+# database itself refuses a step that is there already, and the status of an order is its last line.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 8, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      orders:
+        columns: {order_id: text, idempotency_key: text, customer_id: text, restaurant_id: text}
+        key: order_id
+        # No two orders may have the same key.
+        unique: [idempotency_key]
+      events:
+        columns: {order_id: text, seq: integer, status: text}
+        key: [order_id, seq]
+  # Pushes that are still to be sent. A message that fails comes back.
+  Pushes: {type: sqs}
+  Push: {type: lambda}
+arrows:
+  App: [Db, Pushes]
+  Pushes: [Push]
+code:
+  App: |
+    STEPS = ["placed", "preparing", "picked_up", "on_the_way", "delivered"]
+
+    def events_of(order_id):
+        # newest: ask the main machine, as a change shows at once.
+        events = Db.sql(
+            "SELECT status, seq FROM events WHERE order_id = :id ORDER BY seq", id=order_id, newest=True,
+        )
+        if not events:
+            fail(404, "not_found")
+        return events
+
+    @router.post("/orders")
+    def place(customer_id, restaurant_id, idempotency_key):
+        # First of all, so that a refused order never uses up its key.
+        if not customer_id.strip() or not restaurant_id.strip() or not idempotency_key.strip():
+            fail(400, "invalid_order")
+        order_id = make_code(16)
+        # Both or nothing. must_change: when the key has an order already, nothing is written.
+        if together(
+            Db.sql(
+                "INSERT INTO orders (order_id, idempotency_key, customer_id, restaurant_id) "
+                "VALUES (:id, :key, :customer, :restaurant) ON CONFLICT (idempotency_key) DO NOTHING",
+                id=order_id, key=idempotency_key, customer=customer_id, restaurant=restaurant_id, must_change=True,
+            ),
+            Db.sql("INSERT INTO events (order_id, seq, status) VALUES (:id, 1, 'placed')", id=order_id),
+        ):
+            return {"order_id": order_id, "status": "placed", "seq": 1}
+        order = Db.sql("SELECT * FROM orders WHERE idempotency_key = :key", key=idempotency_key, newest=True)[0]
+        if order["customer_id"] != customer_id or order["restaurant_id"] != restaurant_id:
+            fail(409, "key_reused")
+        # Sent again: the same order, as far as it is now.
+        last = events_of(order["order_id"])[-1]
+        return {"order_id": order["order_id"], "status": last["status"], "seq": last["seq"]}
+
+    @router.put("/orders/{order_id}/status")
+    def move(order_id, status):
+        if status not in STEPS:
+            fail(400, "invalid_status")
+        wanted = STEPS.index(status) + 1
+        last = events_of(order_id)[-1]["seq"]
+        if wanted not in (last, last + 1):
+            fail(409, "bad_transition")
+        if wanted == last + 1:
+            # If the same change came twice at once, the second one finds the line and writes nothing.
+            Db.sql(
+                "INSERT INTO events (order_id, seq, status) VALUES (:id, :seq, :status) "
+                "ON CONFLICT (order_id, seq) DO NOTHING",
+                id=order_id, seq=wanted, status=status,
+            )
+        # Also when the order was there already: the first try may have stopped before this line. The push company drops
+        # what it has shown before. Nobody is told of the first step.
+        if wanted > 1:
+            order = Db.sql("SELECT customer_id FROM orders WHERE order_id = :id", id=order_id, newest=True)[0]
+            Pushes.send({"customer_id": order["customer_id"], "order_id": order_id, "seq": wanted, "status": status})
+        return {"order_id": order_id, "status": status, "seq": wanted}
+
+    @router.get("/orders/{order_id}/status")
+    def show(order_id):
+        last = events_of(order_id)[-1]
+        return {"order_id": order_id, "status": last["status"], "seq": last["seq"]}
+
+    @router.get("/orders/{order_id}/history")
+    def history(order_id):
+        events = events_of(order_id)
+        return {"order_id": order_id, "events": [{"status": one["status"], "seq": one["seq"]} for one in events]}
+  Push: |
+    @on_message
+    def tell(customer_id, order_id, seq, status):
+        # The same key for the same step: the company shows it once, however often this message comes.
+        code, _ = call(
+            "https://push.example.com/send",
+            {"customer_id": customer_id, "order_id": order_id, "status": status},
+            same_key=f"{order_id}/{seq}", wait=3,
+        )
+        if code != 200:
+            # The message goes back to the queue and is tried again.
+            raise TryAgain
