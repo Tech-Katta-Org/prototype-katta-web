@@ -4,12 +4,15 @@
 // Why limits: the judge cuts long texts and lists itself; these keep the page usable even when it does not
 const NAME = 80
 const LINE = 300
-const MOST = { tests: 6, parts: 60, measures: 60, facts: 20, rows: 30, log: 200, points: 5000, requests: 20000, visits: 200000, trouble: 20 }
+const MOST = { tests: 6, parts: 60, machines: 60, measures: 60, facts: 20, rows: 30, log: 200, points: 5000, requests: 20000, visits: 200000, trouble: 20 }
 
 // Why these words: a state is told by a word as well as a colour, and an unknown state claims nothing
 // Why failed beside full: a part with errors and room to spare must not read as too small
 // Why slow: a busiest second that failed for time showed every part as fine, also the one that took the time
 export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', slow: 'Too slow', failed: 'Had errors', full: 'Full' }
+
+// Why more words: a single machine can be lost while its part goes on, and a backup that had nothing to do is no mistake
+export const MACHINE_WORDS = { ...STATE_WORDS, stopped: 'Stopped', idle: 'Waited' }
 
 // Why told: the judge lists the cloud's front door as a part of its own, and readers looked for a part they never drew
 export const WEB_ADDRESS = 'web address'
@@ -51,17 +54,23 @@ const factOf = (one) => ({
     .map(([words, value, tone]) => ({ words: cut(words), value: cut(value), tone: TONES.includes(tone) ? tone : '' })),
 })
 
-const partOf = (one) => ({
+// Why one reader for both: a part and each of its machines come in the same form, and are drawn by the same code
+const shownOf = (one, words) => ({
   name: cut(one.name, NAME),
-  state: Object.hasOwn(STATE_WORDS, one.state) ? one.state : '',
+  state: Object.hasOwn(words, one.state) ? one.state : '',
   says: cut(one.says),
-  first: cut(one.first),
   measures: list(one.measures, MOST.measures).filter(isObject).map(measureOf),
   facts: list(one.facts, MOST.facts).filter(isObject).map(factOf).filter((fact) => fact.rows.length),
   log: list(one.log, MOST.log)
     .filter(Array.isArray)
     .map(([at, text, bad]) => ({ at: number(at), text: cut(text), bad: bad === true })),
   logLeftOut: count(one.log_left_out),
+})
+// Why holes kept as null here too: a visit names a machine by its place
+const partOf = (one) => ({
+  ...shownOf(one, STATE_WORDS),
+  first: cut(one.first),
+  machines: list(one.machines, MOST.machines).map((each) => (isObject(each) && cut(each.name, NAME) ? shownOf(each, MACHINE_WORDS) : null)),
 })
 
 // Why holes kept as null: a visit names a request by its place in this list
@@ -91,12 +100,14 @@ function testOf(one) {
     const request = index(visit[0], requests.length)
     const part = index(visit[1], parts.length)
     if (request === null || part === null || !requests[request] || !parts[part]) continue
-    visits.push({ request, part: parts[part].name, after: count(visit[2]), ms: count(visit[3]), what: whats[index(visit[4], whats.length)] ?? '', trouble: Boolean(visit[5]) })
+    visits.push({ request, part: parts[part].name, machine: parts[part].machines[index(visit[6], parts[part].machines.length)]?.name ?? null, after: count(visit[2]), ms: count(visit[3]), what: whats[index(visit[4], whats.length)] ?? '', trouble: Boolean(visit[5]) })
   }
   const trouble = list(one.trouble, MOST.trouble)
     .filter((t) => isObject(t) && Number.isFinite(t.at))
     .map((t) => ({ at: Math.max(0, t.at), until: Math.max(t.at, number(t.until) ?? t.at), words: cut(t.words) }))
   const named = parts.filter(Boolean)
+  // Why only now: the visits are read, and no view has to step over a hole
+  for (const part of named) part.machines = part.machines.filter(Boolean)
   // Why worked out when missing: every curve needs the same end on its time line
   const last = Math.max(0, ...named.flatMap((p) => p.measures.map((m) => m.points.at(-1)?.[0] ?? 0)), ...trouble.map((t) => t.until))
   return {
