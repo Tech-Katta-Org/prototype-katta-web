@@ -1,0 +1,103 @@
+# Servers and an Aurora database. The idea: a taken place is a row with its times. Taking one is a transaction that first
+# locks the driver's row, so the shifts of one driver are taken one after another, and then fits all rules or is undone.
+boxes:
+  Balancer: {type: load_balancer}
+  App: {type: server}
+  Db:
+    type: sql_database
+    engine: aurora
+    multi_az: true
+    tables:
+      shifts:
+        columns: {shift_id: text, starts_at: number, ends_at: number, places: integer, taken: integer}
+        key: shift_id
+      drivers:
+        # taps only gives the row something to change, which locks it.
+        columns: {driver_id: text, taps: integer}
+        key: driver_id
+      held:
+        columns: {driver_id: text, shift_id: text, starts_at: number, ends_at: number}
+        # No driver can have two places in one shift.
+        key: [driver_id, shift_id]
+arrows:
+  App: [Db]
+code:
+  App: |
+    MOST_PLACES = 500
+
+    @router.post("/shifts", status_code=201)
+    def put_up(starts_at, ends_at, places):
+        if ends_at <= starts_at:
+            fail(400, "invalid_time")
+        if not 1 <= places <= MOST_PLACES:
+            fail(400, "invalid_places")
+        shift_id = make_code(16)
+        Db.shifts.save(shift_id, {"starts_at": starts_at, "ends_at": ends_at, "places": places, "taken": 0})
+        return {"shift_id": shift_id}
+
+    # Everything the answer depends on, in one statement: so all of it is from the same moment.
+    LOOK = """
+        SELECT starts_at, ends_at, places, taken,
+            EXISTS (SELECT 1 FROM held h WHERE h.driver_id = :driver AND h.shift_id = s.shift_id) AS here,
+            EXISTS (
+                SELECT 1 FROM held h
+                WHERE h.driver_id = :driver AND h.starts_at < s.ends_at AND s.starts_at < h.ends_at
+            ) AS overlaps
+        FROM shifts s WHERE shift_id = :shift
+    """
+    LOCK = """
+        INSERT INTO drivers (driver_id, taps) VALUES (:driver, 1)
+        ON CONFLICT (driver_id) DO UPDATE SET taps = drivers.taps + 1
+    """
+    # Nothing is written where the driver has a shift that overlaps, this one included.
+    TAKE = """
+        INSERT INTO held (driver_id, shift_id, starts_at, ends_at)
+        SELECT :driver, s.shift_id, s.starts_at, s.ends_at FROM shifts s
+        WHERE s.shift_id = :shift AND NOT EXISTS (
+            SELECT 1 FROM held h
+            WHERE h.driver_id = :driver AND h.starts_at < s.ends_at AND s.starts_at < h.ends_at
+        )
+    """
+    COUNT = "UPDATE shifts SET taken = taken + 1 WHERE shift_id = :shift AND taken < places"
+
+    @router.post("/shifts/{shift_id}/drivers", status_code=201)
+    def take_place(shift_id, driver_id):
+        for _ in range(10):
+            # newest: a replica may not have the driver's last shift yet.
+            rows = Db.sql(LOOK, driver=driver_id, shift=shift_id, newest=True)
+            if not rows:
+                fail(404, "not_found")
+            if rows[0]["here"]:
+                return {"shift_id": shift_id, "driver_id": driver_id}
+            if rows[0]["overlaps"]:
+                fail(409, "overlaps")
+            if rows[0]["taken"] >= rows[0]["places"]:
+                fail(409, "full")
+            if together(
+                Db.sql(LOCK, driver=driver_id),
+                # must_change: where one of the two writes nothing, all of it is undone, and we look again why.
+                Db.sql(TAKE, driver=driver_id, shift=shift_id, must_change=True),
+                Db.sql(COUNT, shift=shift_id, must_change=True),
+            ):
+                return {"shift_id": shift_id, "driver_id": driver_id}
+        fail(503, "busy")
+
+    # The place goes and the number with it. Of two at once only one finds the row.
+    GIVE_BACK = """
+        WITH gone AS (DELETE FROM held WHERE driver_id = :driver AND shift_id = :shift RETURNING shift_id)
+        UPDATE shifts SET taken = taken - 1 WHERE shift_id IN (SELECT shift_id FROM gone)
+        RETURNING shift_id
+    """
+
+    @router.delete("/shifts/{shift_id}/drivers/{driver_id}")
+    def give_back(shift_id, driver_id):
+        if not Db.sql(GIVE_BACK, driver=driver_id, shift=shift_id):
+            fail(404, "not_found")
+        return {"left": True}
+
+    @router.get("/shifts/{shift_id}")
+    def look(shift_id):
+        shift = Db.shifts.read(shift_id, newest=True)
+        if shift is None:
+            fail(404, "not_found")
+        return {"places": shift["places"], "taken": shift["taken"]}
