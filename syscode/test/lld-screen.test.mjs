@@ -17,13 +17,14 @@ test('LLD is offered to everybody, and the address decides the mode', () => {
   assert.equal(mode.modeOf('?mode=LLD&q=lld'), 'hld')
   assert.equal(mode.modeOf('?mode=x'), 'hld')
   assert.equal(mode.modeOf('?mode=lld'), 'lld')
+  assert.equal(mode.modeOf('?mode=code'), 'lld')
 })
 
 // Why: today's links and other parameters must not change
 test('switching keeps the rest of the address and gives HLD the address of today', () => {
-  assert.equal(mode.modeSearch('', 'lld'), '?mode=lld')
+  assert.equal(mode.modeSearch('', 'lld'), '?mode=code')
   assert.equal(mode.modeSearch('?mode=lld', 'hld'), '')
-  assert.equal(mode.modeSearch('?a=1', 'lld'), '?a=1&mode=lld')
+  assert.equal(mode.modeSearch('?a=1', 'lld'), '?a=1&mode=code')
   assert.equal(mode.modeSearch('?mode=lld&a=1', 'hld'), '?a=1')
 })
 

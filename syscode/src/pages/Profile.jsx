@@ -67,7 +67,7 @@ function Submission({ problem, row }) {
   return (
     <li>
       {/* Why the row's id in the address: the problem page then opens on what was submitted */}
-      <Link className="row" to={`/problems/${problem.slug}?${row.kind === 'lld' ? 'mode=lld&' : ''}sub=${row.kind}:${encodeURIComponent(row.id)}`}>
+      <Link className="row" to={`/problems/${problem.slug}?${row.kind === 'lld' ? 'mode=code&' : ''}sub=${row.kind}:${encodeURIComponent(row.id)}`}>
         <span className={row.passed ? 'st ok' : 'st hard'}>
           <Icon name={row.passed ? 'check' : 'x'} />
         </span>

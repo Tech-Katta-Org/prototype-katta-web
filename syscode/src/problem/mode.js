@@ -1,4 +1,4 @@
-// Why this file: the mode lives in the address (?mode=lld), so reload and Back keep it. Kept free of LLD code: it is part of the first view
+// Why this file: the mode lives in the address (?mode=code), so reload and Back keep it. Kept free of LLD code: it is part of the first view
 import { useSyncExternalStore } from 'react'
 
 // Why one constant: hiding LLD again, should its judge fail, is then this one line
@@ -7,7 +7,8 @@ export const LLD_OPEN = true
 const CHANGED = 'syscode:mode'
 
 // Why anything else is HLD: an address typed by hand must not give an empty screen
-export const modeOf = (search) => (new URLSearchParams(search).get('mode') === 'lld' ? 'lld' : 'hld')
+// Why two words: the address says "code", which a reader knows; links and bookmarks from before say "lld" and must still work
+export const modeOf = (search) => (['code', 'lld'].includes(new URLSearchParams(search).get('mode')) ? 'lld' : 'hld')
 
 // Why false: the new judge takes the drawing and its code as one design, so the lists show one "solved". Contests still judge the halves apart
 export const lldOffered = () => false
@@ -15,7 +16,7 @@ export const lldOffered = () => false
 // Why the parameter is removed for HLD: today's addresses stay as they are, and other parameters are left alone
 export function modeSearch(search, mode) {
   const params = new URLSearchParams(search)
-  if (mode === 'lld') params.set('mode', 'lld')
+  if (mode === 'lld') params.set('mode', 'code')
   else params.delete('mode')
   return params.size ? `?${params}` : ''
 }
