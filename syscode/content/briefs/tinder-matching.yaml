@@ -4,7 +4,6 @@
 # Why these facts: two yeses can come in the same moment, and only one swipe may report the match
 brief: >-
   Design swiping in Tinder. People say yes or no to each other and list their matches.
-  Two yeses make a match, even in the same second.
 
 # Why in this order: one yes, then the match, then the case that decides the design: the first yes sent again
 examples:
@@ -18,15 +17,17 @@ examples:
   - request: { method: GET, path: /people/ana/matches }
     response: { status: 200, body: { person_ids: [ben] } }
 
-# Why first how a match is made, then what a later swipe does, then who sees what
+# Why first how a match is made, then what a later swipe does, then who sees what.
+# Why the letters of an id: they tell the reader which sign can stand between two ids in one key
 rules:
-  - A match needs a yes from both.
-  - "Of the two yeses, only the second answers `match: true`, also when both come at once."
+  - A match needs a yes from both, not two from one.
+  - "Only the second yes answers `match: true`, also when both come at once."
   - Until there is a match, a person's last swipe on the other counts.
-  - A match stays. A later swipe between the two changes nothing.
-  - "Later swipes by the person whose yes made the match answer `match: true`."
-  - "Later swipes by the other person answer `match: false`."
-  - A yes is never shown to the other person before the match.
+  - A match stays, whatever the two swipe later.
+  - "Later swipes answer `match: true` to the person whose yes made the match, `match: false` to the other."
+  - Nobody is shown the other person's yes before the match.
   - A match shows as soon as the swipe that made it was answered.
+  - The list holds every match, however many, sorted by id as text (`p-10` before `p-2`).
   - A person nobody has heard of has an empty list.
-  - A saved swipe is not lost, even if a machine or zone is.
+  - No answered swipe is lost, also when a machine or zone is.
+  - An id has only letters, digits, `-` and `_`.
