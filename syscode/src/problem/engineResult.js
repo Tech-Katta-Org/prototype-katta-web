@@ -26,21 +26,47 @@ const mistakeOf = (reason) => capital(unmarked(settingWords(reason)).split('. In
 // Why only what follows the mistake: the title above it says the rest, and twice reads as two things
 const detailOf = (reason) => capital(unmarked(settingWords(reason)).split(': ').slice(1).join(': '))
 
-// Why grouped: one mistake often fails many tests, and nine red rows read as nine things to fix
+// Why taken out: it says what the test broke, which differs from test to test while the cause is the same
+const BROKEN_BY_US = /(^|\. )In this test .*?\.(?: (?=[A-Z])|$)/
+// The judge's own explanations that name the part they are about. Why only these: a sentence that names no part, such as
+// "a copy was behind", may stand for different things in two tests, and a guess would hide a second mistake
+const EXPLAINED = /(?:^|\. )((?:[^.:]*? was away for [^.:]*:|The (?:server|function) \w+ (?:failed with an error|has no permission|could not start|has no way|is in a private network)|The policy of |A message of ).*)$/s
+const explanationOf = (reason) => EXPLAINED.exec(unmarked(settingWords(reason)).replace(BROKEN_BY_US, '$1').trim())?.[1] ?? ''
+const FIRST_SENTENCE = /\.(?= [A-Z“]|$)/
+// Why: a request line names a place and no mistake, so two tests of one address are one mistake only if they say the same
+const REQUEST_LINE = /^(?:GET|POST|PUT|PATCH|DELETE) \//
+
+// Why grouped: one cause often fails many tests, and nine red rows read as nine things to fix.
+// Where the judge explains the failure, that explanation is the cause, whatever each test complained of
 export function causesOf(tests) {
   const causes = new Map()
   for (const test of tests.filter((t) => !t.passed)) {
-    const why = mistakeOf(test.reason)
-    const cause = causes.get(why) ?? { why, detail: detailOf(test.reason), tests: [], story: [] }
+    const explained = explanationOf(test.reason)
+    const mistake = mistakeOf(test.reason)
+    const key = explained || (REQUEST_LINE.test(mistake) ? `${mistake}: ${detailOf(test.reason)}` : mistake)
+    const why = explained ? explained.split(FIRST_SENTENCE)[0].replace(/\.$/, '') : mistake
+    const detail = explained ? explained.slice(why.length + 1).trim() : detailOf(test.reason)
+    const cause = causes.get(key) ?? { key, why, detail, explained, seen: '', tests: [], story: [] }
     cause.tests.push(capital(test.name))
     // Why the first: the engine runs its plain tests before the ones that break things, and the plain one tells the mistake best
     // Why one test for all three: the requests, the steps inside and the exact case must tell of the same run
     const asked = !cause.asked && requestsOf(test)
-    if (asked) Object.assign(cause, { asked: { ...asked, test: capital(test.name), reason: capital(unmarked(settingWords(test.reason))) }, detail: detailOf(test.reason), story: test.story.map(stepOf) })
+    if (asked) Object.assign(cause, { asked: { ...asked, test: capital(test.name), reason: capital(unmarked(settingWords(test.reason))) }, story: test.story.map(stepOf) })
     else if (!cause.asked && !cause.story.length) cause.story = test.story.map(stepOf)
-    causes.set(why, cause)
+    // Why beside an explanation: it says why, and the reader still needs to know what a customer got
+    if (explained && (asked || !cause.seen)) cause.seen = capital(unmarked(settingWords(test.reason)).split('. In this test')[0].split(explained)[0].trim().replace(/\.$/, ''))
+    if (!explained && asked) cause.detail = detailOf(test.reason)
+    causes.set(key, cause)
   }
   return [...causes.values()]
+}
+
+// Why: advice such as "Db is one machine" beside the card that says Db's one machine was lost told one thing twice
+const ALONE = /^(\w+) (?:is one machine: when that is lost|has a standby, but it does not take over in time)/
+const OF_ONE_MACHINE = /one machine was lost|It has one machine|A standby of PostgreSQL/
+const toldToFix = (finding, causes) => {
+  const part = ALONE.exec(finding)?.[1]
+  return Boolean(part) && causes.some((one) => OF_ONE_MACHINE.test(one.explained) && new RegExp(`(^| )${part} (and \\w+ )?was away for`).test(one.why))
 }
 
 // Why three titles: only `stopped` can be the design's own doing, and a reader must never take our gap for their mistake
@@ -105,14 +131,16 @@ const TESTED = new Set(['reliability', 'scalability'])
 export function pillarsOf({ tests, review = [], address_speeds: measured }, quick = false) {
   const speeds = speedOf(measured)
   if (!review.length && !speeds.length) return []
+  const causes = causesOf(tests)
   return PILLARS.map(([key, title, about]) => {
     const own = tests.filter((test) => test.about === key && !isIdle(test))
     const untested = quick && TESTED.has(key) && !own.length
-    const findings = review.filter((one) => one.about === key && !(untested && one.good)).map((one) => ({ good: one.good, words: capital(settingWords(one.text)) })).sort((a, b) => a.good - b.good)
+    const findings = review.filter((one) => one.about === key && !(untested && one.good)).map((one) => ({ good: one.good, words: capital(settingWords(one.text)) })).filter((one) => one.good || !toldToFix(one.words, causes)).sort((a, b) => a.good - b.good)
     // Why under Scalability: it is about the busiest second, as the speed of all addresses together is
     const rows = key === 'scalability' ? speeds : []
-    // Why here too: "0 of 1 tests passed" stood above lines that were all fine, and the one reason was taken for advice
-    const failed = [...new Set(own.filter((test) => !test.passed).map((test) => mistakeOf(test.reason)))]
+    // Why only that some failed: "0 of 1 tests passed" above lines that were all fine must point somewhere, and the
+    // causes are told once, under "To fix"
+    const failed = own.some((test) => !test.passed)
     return { key, title, about, untested, tests: [own.filter((test) => test.passed).length, own.length], failed, findings, speeds: rows }
   }).filter(({ untested, tests: [, all], findings, speeds: rows }) => untested || all || findings.length || rows.length)
 }

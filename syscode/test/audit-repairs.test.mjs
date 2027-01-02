@@ -25,3 +25,60 @@ test('after a failure "To fix" comes first, and after a pass the parts stay unde
   const good = verdict(judged([passing('normal')]), { inside })
   assert.ok(good.indexOf('Look inside the parts') > 0 && good.indexOf('Look inside the parts') < good.indexOf('Passed</h3>'))
 })
+
+const { causesOf, headOf, pillarsOf } = await import('../src/problem/engineResult.js')
+
+// Why as the audit saw it: one lost machine of the database failed six tests under four different complaints
+const AWAY = 'Db was away for 5 minutes: the database\'s one machine was lost, and without a standby a new one has to come up. It has one machine. A standby of PostgreSQL takes about 90 s, and this problem allows 30 s: choose Aurora with a standby, which is back in about 30 s.'
+const lost = (complaint, ours = 'the database\'s main machine was lost') => `${complaint}. In this test ${ours}. ${AWAY}`
+const six = [
+  failed('the database fails over', lost('GET /pastes/{x1}: the status is 500, expected 200')),
+  failed('an availability zone is lost', lost('GET /pastes/{x1}: the status is 500, expected 200', 'one availability zone was lost')),
+  failed('after the answers', lost('a teammate opens the id of request 1 (1KX9UJ5K…): the status is 500, expected 200')),
+  failed('after the answers, zone', lost('a teammate opens the id of request 1 (vufxO3ob…): the status is 500, expected 200')),
+  failed('an engineer pastes', lost('an engineer pastes \'the log of today\': the status is 500, expected 200')),
+  failed('codes', '4 pastes were made, but only 2 ids were given.'),
+]
+
+test('tests with one cause are one card, and the headline counts causes', () => {
+  const causes = causesOf(six)
+  assert.equal(causes.length, 2)
+  assert.equal(causes[0].why, 'Db was away for 5 minutes: the database\'s one machine was lost, and without a standby a new one has to come up')
+  assert.equal(causes[0].tests.length, 5)
+  assert.equal(headOf(judged(six)).line, '2 problems caused all 6 failed tests.')
+  const page = verdict(judged(six))
+  assert.equal(page.match(/class="fail"/g).length, 2)
+  assert.match(page, /5 tests failed/)
+  assert.match(page, /First seen as: GET \/pastes\/\{x1\}: the status is 500, expected 200\./)
+})
+
+// Why: a solver saw "5 problems" and only 4 cards. Every failed test must be found under exactly one card
+test('the cards cover every failed test, each once', () => {
+  const real = JSON.parse(readFileSync(new URL('./fixtures/engine-results.json', import.meta.url)))
+  const runs = [six, real.oneCause.tests, real.manyTests.tests, [failed('a', 'x: y.'), failed('b', 'x: z.'), failed('c', 'GET /a: 1.'), failed('d', 'GET /a: 2.'), passing('e')]]
+  for (const tests of runs) {
+    const wanted = tests.filter((one) => !one.passed).map((one) => one.name.slice(0, 1).toUpperCase() + one.name.slice(1)).sort()
+    assert.deepEqual(causesOf(tests).flatMap((one) => one.tests).sort(), wanted)
+    assert.equal(new Set(causesOf(tests).map((one) => one.key)).size, causesOf(tests).length)
+  }
+})
+
+// Why never a guess: the same words about another part, or about no named part, are another thing to repair
+test('another part, another explanation or no named part stays a card of its own', () => {
+  const other = [failed('a', 'x: 500. App was away for 5 minutes: its machine was lost.'), failed('b', 'x: 500. Db was away for 5 minutes: its machine was lost.')]
+  assert.equal(causesOf(other).length, 2)
+  const behind = 'A read was answered by a copy (a replica or reader address) that was still behind the writer.'
+  assert.equal(causesOf([failed('a', `first mistake. ${behind}`), failed('b', `second mistake. ${behind}`)]).length, 2)
+  // what the test itself broke is no explanation, also when it reads like one
+  assert.equal(causesOf([failed('a', 'one thing. In this test DynamoDB was away for 3 minutes.'), failed('b', 'another. In this test DynamoDB was away for 3 minutes.')]).length, 2)
+})
+
+test('"How good it is" does not tell again what "To fix" told', () => {
+  const alone = 'Db is one machine: when that is lost, Db is away until a new one is up. A standby of PostgreSQL takes about 90 s, and this problem allows 30 s: choose Aurora with a standby in a second zone'
+  const review = [{ about: 'reliability', good: false, text: alone }, { about: 'reliability', good: false, text: 'App is one machine: when that is lost, App is away until a new one is up. Give it more' }]
+  const tests = [{ ...six[0], about: 'reliability' }]
+  const [reliability] = pillarsOf({ tests, review })
+  assert.deepEqual(reliability.findings.map((one) => one.words.slice(0, 3)), ['App'])
+  const page = verdict(judged(tests, { review }))
+  assert.equal(page.match(/one machine was lost/g).length, 1)
+})

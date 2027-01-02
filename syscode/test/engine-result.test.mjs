@@ -88,13 +88,14 @@ test('reliability, scalability and security stand beside the tests', async () =>
 })
 
 // Why: "0 of 1 tests passed" stood above addresses that were all within their limit, and the reason was read as advice
-test('a failed test says its reason also beside the group it counts in', () => {
+test('a failed test is pointed to from the group it counts in, and told once', () => {
   const reason = 'At the full 4,000 requests a second App needs about 6 processors and has 1, less than a fifth. For the full peak, raise Copies.'
   const tests = [{ name: 'burst', about: 'scalability', passed: false, reason, broke_at: null, story: [] }]
   const page = draw({ ending: 'judged', tests, review: [], address_speeds: [['GET /a', 400, 0.017, 0.1]], speed: null, monthly_cost: null })
   const [fix, good] = [page.indexOf('To fix'), page.indexOf('How good it is')]
   assert.ok(fix >= 0 && good > fix)
-  assert.match(page.slice(good), /0 of 1 tests passed.*needs about 6 processors.*More under/s)
+  assert.match(page.slice(good), /0 of 1 tests passed.*Why they failed is under “To fix”/s)
+  assert.doesNotMatch(page.slice(good), /needs about 6 processors/)
 })
 
 // Why: a quick Run read as "Good" about scale, and only Submit said the design was too small

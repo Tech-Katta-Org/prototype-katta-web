@@ -50,9 +50,12 @@ function Cause({ cause, open, several, inside, recoversIn }) {
             <span className="sr">Failed</span>
           </span>
           <b>{cause.why}</b>
+          {/* Why counted on the closed card too: one cause behind six failed tests is the first thing to repair */}
+          {cause.tests.length > 1 && <span className="quiet">{cause.tests.length} tests failed</span>}
         </summary>
         {cause.detail && <p>{cause.detail}</p>}
-        <PartLinks inside={inside} tests={cause.tests} words={[cause.why, cause.detail, ...cause.story.map((step) => step.all ?? step.words)].join(' ')} />
+        {cause.seen && <p>First seen as: {cause.seen}.</p>}
+        <PartLinks inside={inside} tests={cause.tests} words={[cause.why, cause.detail, cause.seen, ...cause.story.map((step) => step.all ?? step.words)].join(' ')} />
         <p className="quiet">
           Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
         </p>
@@ -88,7 +91,7 @@ function Cause({ cause, open, several, inside, recoversIn }) {
 }
 
 // Why beside the tests and in no score: a design may pass with one machine, and the reader should still know what that means
-function Pillar({ title, about, untested, tests: [passed, all], failed = [], findings, speeds = [], quick, inside }) {
+function Pillar({ title, about, untested, tests: [passed, all], failed, findings, speeds = [], quick, inside }) {
   return (
     <section className="pillar">
       <h4>
@@ -108,18 +111,8 @@ function Pillar({ title, about, untested, tests: [passed, all], failed = [], fin
           ))}
         </ul>
       )}
+      {failed && <p className="quiet">Why they failed is under “To fix”.</p>}
       <ul className="checks">
-        {failed.map((why) => (
-          <li key={why} className="fail">
-            <div className="row">
-              <span className="st">
-                <Icon name="x" />
-                <span className="sr">Failed</span>
-              </span>
-              <span>{why}. More under “To fix”.</span>
-            </div>
-          </li>
-        ))}
         {findings.map((one) => (
           <li key={one.words} className={one.good ? 'pass' : 'advice'}>
             <div className="row">
@@ -163,7 +156,7 @@ export function EngineVerdict({ judging }) {
           <h3>To fix</h3>
           <ul className="checks">
             {causes.map((cause, i) => (
-              <Cause key={`${judging.verdicts}-${cause.why}`} cause={cause} open={i === 0} several={causes.length > 1} inside={inside} recoversIn={recoversIn} />
+              <Cause key={`${judging.verdicts}-${cause.key}`} cause={cause} open={i === 0} several={causes.length > 1} inside={inside} recoversIn={recoversIn} />
             ))}
           </ul>
         </section>
