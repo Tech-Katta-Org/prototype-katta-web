@@ -1,0 +1,69 @@
+# The whole run is one record: its parts by their number, and whether it is finished. Every change writes the record
+# anew, only if nobody else has changed it since it was read. So nothing can fall apart, and no sum has to be kept.
+boxes:
+  # 1,000 parts are about 15 KB, far below the 400 KB a record may have.
+  Runs: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  Api: [Runs]
+code:
+  Api: |
+    class Busy(Exception):
+        """Too many parts of one run at this moment: the watch gets a 500 and sends its part again."""
+
+    @router.post("/runs", status_code=201)
+    def start(runner_id):
+        # Random, so nobody can work out the id of another run.
+        run_id = make_code(16)
+        Runs.save(run_id, {"runner_id": runner_id, "parts": {}, "finished": False, "version": 0}, only_if_new=True)
+        return {"run_id": run_id}
+
+    def find(run_id):
+        # newest: a part that was answered a moment ago must be in it.
+        run = Runs.read(run_id, newest=True)
+        if run is None:
+            fail(404, "not_found")
+        return run
+
+    def metres_of(run):
+        return sum(run.parts.values())
+
+    def changed(run_id, run, **fields):
+        """Writes these fields, and says whether nobody else was faster."""
+        return Runs.change(run_id, {**fields, "version": run.version + 1}, only_if={"version": run.version})
+
+    @router.post("/runs/{run_id}/parts", status_code=201)
+    def save_part(run_id, part_no, metres):
+        if not 0 <= metres <= 2000 or part_no < 1:
+            fail(400, "invalid_part")
+        for _ in range(60):
+            run = find(run_id)
+            if run.finished:
+                fail(409, "finished")
+            # The names in a record are texts. A part that is there was counted before; only the answer got lost.
+            if str(part_no) in run.parts:
+                return {"part_no": part_no}
+            if changed(run_id, run, parts={**run.parts, str(part_no): metres}):
+                return {"part_no": part_no}
+            # Another part was faster: read again and try once more, after a short random wait.
+            continue
+        raise Busy
+
+    @router.post("/runs/{run_id}/finish")
+    def finish(run_id, part_count):
+        for _ in range(60):
+            run = find(run_id)
+            if run.finished:
+                return {"metres": metres_of(run)}
+            if any(str(number) not in run.parts for number in range(1, part_count + 1)):
+                fail(409, "parts_missing")
+            # Only if no part was added since: then these are all, and no part is taken any more.
+            if changed(run_id, run, finished=True):
+                return {"metres": metres_of(run)}
+            continue
+        raise Busy
+
+    @router.get("/runs/{run_id}")
+    def look(run_id):
+        run = find(run_id)
+        return {"metres": metres_of(run), "finished": run.finished}
