@@ -1,4 +1,5 @@
-# A message's id comes from its sender and the app's own id, so a retry finds the first message. Each chat is one sorted list.
+# Functions and DynamoDB. A message's id is made of its chat, sender and the app's own id, so a retry finds the first message.
+# Each chat is one sorted list: opening it reads the last 20 entries, and the message is written to both tables or to neither.
 boxes:
   Messages: {type: dynamodb}
   Chats: {type: dynamodb, sort: text}
@@ -7,9 +8,12 @@ arrows:
   Api: [Messages, Chats]
 code:
   Api: |
+    import json
+
     @router.post("/chats/{chat_id}/messages")
     def send(chat_id, sender_id, body, client_msg_id):
-        message_id = make_code(24, f"{chat_id}/{sender_id}/{client_msg_id}")
+        # As a list, not glued with a mark: sender "ravi/1" with id "x" is not sender "ravi" with id "1/x".
+        message_id = make_code(24, json.dumps([chat_id, sender_id, client_msg_id]))
         message = {"message_id": message_id, "chat_id": chat_id, "sender_id": sender_id, "body": body, "sent_at": now() // 1000}
         place = f"{pad(now(), 14)}/{message_id}"
         if not together(
