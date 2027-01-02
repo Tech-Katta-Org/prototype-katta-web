@@ -1,0 +1,73 @@
+# The queue is the only place a notification waits in: the message carries the user and the text, and the table holds
+# nothing but results. So a send is one write, also when 12,000 arrive in a second. Who gives up is the queue: after 8
+# tries it moves the message to a second queue, where a function tries one last time and records how it ended.
+boxes:
+  Pushes: {type: sqs, hide_seconds: 15, after_tries: 8, then: GaveUp}
+  GaveUp: {type: sqs, hide_seconds: 60}
+  # The result of each notification, once there is one.
+  Results: {type: dynamodb}
+  Api: {type: lambda}
+  Push: {type: lambda, timeout: 10}
+  Close: {type: lambda, timeout: 10}
+arrows:
+  Api: [Pushes, Results]
+  Pushes: [Push]
+  GaveUp: [Close]
+  Push: [Results]
+  Close: [Results]
+code:
+  Api: |
+    @router.post("/notifications", status_code=202)
+    def send(user_id, body, idempotency_key):
+        if user_id == "" or body == "" or idempotency_key == "":
+            fail(400, "invalid_notification")
+        # Always the same id for the same key: a repeated send is one more message about the same notification.
+        note_id = make_code(20, idempotency_key)
+        # Answered only when the queue has it. From then on the queue keeps it until it is done.
+        Pushes.send({"note_id": note_id, "user_id": user_id, "body": body, "sent_at": now()})
+        return {"id": note_id, "status": "queued"}
+
+    @router.get("/notifications/{id}")
+    def show(id):
+        result = Results.read(id, newest=True)
+        # No result: it still waits, or nobody ever sent it. Both read queued.
+        return {"id": id, "status": result.status if result else "queued"}
+  Push: |
+    @on_message
+    def push(note_id, user_id, body):
+        # A repeated send, or a message handed out twice: there is a result, so nothing is pushed again.
+        if Results.read(note_id, newest=True):
+            return
+        # same_key: the company drops a push it has shown already. An answer of 400 or more, or none within 4 seconds,
+        # is an error here: this run fails, and the queue hands the message out again.
+        call(
+            "https://push.example.com/send",
+            {"user_id": user_id, "body": body},
+            same_key=note_id,
+            wait=4,
+        )
+        # only_if_new: the first result stays.
+        Results.save(note_id, {"status": "sent"}, only_if_new=True)
+  Close: |
+    HALF_AN_HOUR = 30 * 60 * 1000
+
+    @on_message
+    def close(note_id, user_id, body, sent_at):
+        if Results.read(note_id, newest=True):
+            return
+        # The queue counts every run that failed, also those in which only the table was away. So 8 tries do not say
+        # that the company refused, and the push may even have been shown: the same key makes one more try safe.
+        try:
+            code, _ = call(
+                "https://push.example.com/send",
+                {"user_id": user_id, "body": body},
+                same_key=note_id,
+                wait=4,
+            )
+        except Exception:
+            # No answer is no refusal: it may have been shown. The queue hands it out again each minute, for a while.
+            if now() - sent_at < HALF_AN_HOUR:
+                raise TryAgain
+            code = 0
+        # If an earlier copy got through meanwhile, its result stays.
+        Results.save(note_id, {"status": "sent" if code == 200 else "failed"}, only_if_new=True)

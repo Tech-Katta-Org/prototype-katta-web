@@ -1,52 +1,66 @@
-# The notification is saved first and pushed from a queue, which tries again until the company says yes.
+# Functions, one table and a queue. The idea: a send is saved first and answered, and the push is work for later. The
+# queue hands that work out again until the push company has said yes or the tries are used up.
 boxes:
+  # One record for each notification: what to push to whom, and the result.
   Notes: {type: dynamodb}
+  # Only the id of a notification. A message whose run failed comes back after 15 seconds.
   Pushes: {type: sqs, hide_seconds: 15}
   Api: {type: lambda}
   Push: {type: lambda, timeout: 10}
 arrows:
   Api: [Notes, Pushes]
-  Push: [Notes]
   Pushes: [Push]
+  Push: [Notes]
 code:
   Api: |
-    def blank(value):
-        return not is_text(value, 1, 4000)
-
     @router.post("/notifications", status_code=202)
     def send(user_id, body, idempotency_key):
-        if blank(user_id) or len(body) == 0 or blank(idempotency_key):
+        if user_id == "" or body == "" or idempotency_key == "":
             fail(400, "invalid_notification")
+        # Always the same id for the same key, so a repeated send needs no lookup to answer with it.
         note_id = make_code(20, idempotency_key)
-        Notes.save(note_id, {"user_id": user_id, "body": body, "status": "queued", "tries": 0}, only_if_new=True)
-        # Sent for a repeat too: the first try may have stopped before this line.
+        # only_if_new: a repeat must not set a result back to queued.
+        Notes.save(
+            note_id,
+            {"user_id": user_id, "body": body, "status": "queued", "tries": 0},
+            only_if_new=True,
+        )
+        # Sent for a repeat too: the first try may have stopped before this line. One message too many does no harm.
         Pushes.send({"note_id": note_id})
         return {"id": note_id, "status": "queued"}
 
     @router.get("/notifications/{id}")
     def show(id):
-        return {"id": id, "status": get(Notes.read(id, newest=True), "status", "queued")}
+        note = Notes.read(id, newest=True)
+        # An id nobody sent reads queued, too.
+        return {"id": id, "status": note.status if note else "queued"}
   Push: |
-    class TryAgain(Exception):
-        pass
-
-
+    # With 15 seconds between them these are about two minutes: in time for the promised three.
     MOST_TRIES = 8
 
     @on_message
     def push(note_id):
         note = Notes.read(note_id, newest=True)
+        # The message of a repeated send, or one handed out twice: the result is there, nothing is left to do.
         if note.status != "queued":
             return
         try:
-            code, answer = call("https://push.example.com/send", {"user_id": note.user_id, "body": note.body}, same_key=note_id, wait=4)
+            # same_key: the company drops a push it has shown already, so trying again never shows it twice.
+            # wait: no answer after 4 seconds counts as a failed try.
+            code, _ = call(
+                "https://push.example.com/send",
+                {"user_id": note.user_id, "body": note.body},
+                same_key=note_id,
+                wait=4,
+            )
         except Exception:
             code = 0
+        # only_if: a result that is recorded stays.
         if code == 200:
-            Notes.change(note_id, {"status": "sent"})
+            Notes.change(note_id, {"status": "sent"}, only_if={"status": "queued"})
             return
-        tries = Notes.add(note_id, "tries")
-        if tries >= MOST_TRIES:
+        if Notes.add(note_id, "tries") >= MOST_TRIES:
             Notes.change(note_id, {"status": "failed"}, only_if={"status": "queued"})
             return
+        # The message goes back to the queue.
         raise TryAgain

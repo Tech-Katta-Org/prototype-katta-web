@@ -42,7 +42,7 @@ export const VERSIONS = Object.fromEntries(`
   microsoft-rewards 2
   microsoft-sign-in-lock 3
   news-feed 4
-  notification-sender 3
+  notification-sender 4
   order-status-updates 3
   paste-bin 4
   playstation-order 3
