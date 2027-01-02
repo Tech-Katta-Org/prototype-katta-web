@@ -69,14 +69,17 @@ code:
         name = small(name)
         if name is None:
             fail(404, "not_found")
+        free_from = now() + CLOSED
+        unsure = False
         for _ in range(40):
-            free_from = now() + CLOSED
             try:
                 changed = Db.sql(
                     "UPDATE names SET person_id = NULL, free_from = :free_from WHERE name = :name AND person_id = :person",
                     free_from=free_from, name=name, person=person_id,
                 )
             except Exception:
+                # Two requests met and nothing was done, or the answer was lost and it was. Try again.
+                unsure = True
                 continue
             if changed:
                 return {"free_from": free_from // 1000}
@@ -84,6 +87,9 @@ code:
             row = find(name)
             if row and row["person_id"]:
                 fail(403, "not_yours")
+            # Closed by our own try, whose answer was lost.
+            if unsure and row and row["free_from"] == free_from:
+                return {"free_from": free_from // 1000}
             fail(404, "not_found")
         fail(503, "busy")
 

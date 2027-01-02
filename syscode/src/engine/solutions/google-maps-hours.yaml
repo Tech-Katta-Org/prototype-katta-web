@@ -54,8 +54,11 @@ code:
         now_at = int(minute)
         hours = Hours.read(place_id)
         week = hours["week"] if hours else []
-        # Last night's times, moved back by a day: what is left of them starts below 0. And those of this date.
-        nights = [[start - MIDNIGHT, end - MIDNIGHT] for start, end in starts_on(place_id, week, add_days(date, -1))]
+        # Last night's times, moved back by a day: what is left of them starts below 0. The calendar begins on
+        # 0001-01-01, so there is no night before that date.
+        last = [] if date == "0001-01-01" else starts_on(place_id, week, add_days(date, -1))
+        nights = [[start - MIDNIGHT, end - MIDNIGHT] for start, end in last]
+        # And those of this date.
         times = sorted(nights + starts_on(place_id, week, date))
 
         closes_at = None
