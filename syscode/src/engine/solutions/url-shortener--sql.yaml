@@ -6,7 +6,7 @@ boxes:
   Balancer: {type: load_balancer}
   # Several tasks in several zones: when one task or zone is lost, the others go on.
   App: {type: server, tasks: 10, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
-  Opened: {type: cache, size: cache.r7g.large, copies: 2}
+  Opened: {type: cache, size: cache.r6g.large, copies: 2}
   Db:
     type: sql_database
     engine: aurora
