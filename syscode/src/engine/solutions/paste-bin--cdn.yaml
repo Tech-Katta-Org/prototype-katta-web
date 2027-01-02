@@ -8,7 +8,7 @@ boxes:
   Api: {type: lambda}
 arrows:
   # An hour; the text allows a day at most. Only opened pastes are kept, never the answer to a create.
-  Front: [{to: web, path: /*, keep_for: 0}, {to: web, path: /pastes/*, keep_for: 3600}]
+  Front: [{to: web, path: /*}, {to: web, path: /pastes/*, keep_for: 3600}]
   Api: [Pastes]
 code:
   Api: |
