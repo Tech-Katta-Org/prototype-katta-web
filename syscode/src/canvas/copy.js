@@ -12,8 +12,8 @@ export const sameDrawing = (a, b) => {
 }
 
 // Why positions of the starting clients do not count: every problem opens with them, so only what the reader added or wired is work
-const starting = ({ nodes, groups, edges }, callers) =>
+export const isStarting = ({ nodes, groups, edges }, callers) =>
   !groups.length && !edges.length && nodes.length <= callers.length && nodes.every((n) => n.component === 'client' && !n.label)
 
 // Why asked only then: a question with nothing behind it would be pressed away without reading, also when it matters
-export const losesWork = (current, solution, callers) => !starting(current, callers) && !sameDrawing(current, solution)
+export const losesWork = (current, solution, callers) => !isStarting(current, callers) && !sameDrawing(current, solution)

@@ -16,11 +16,11 @@ const SolutionCode = lazy(() => import('../problem/SolutionCode.jsx'))
 const TEXTS = import.meta.glob('./solutions/*.yaml', { query: '?raw', import: 'default' })
 const filesOf = ({ doc, code, settings }) => readBench({ doc, bench: { code, settings }, catalog, endpoints: [] }).files.map(({ label, text }) => ({ name: label, label, code: text }))
 
-function Design({ design, callers, active, editor, onTake, text, what, name }) {
+function Design({ design, callers, active, editor, onTake, onAsk, text, what, name }) {
   const files = filesOf(design)
   return (
     <>
-      <CopyButton drawing={design.doc} callers={callers} editor={editor && { getState: editor.getState, copyIn: () => onTake(design, what) }} onCopied={() => {}} text={text} />
+      <CopyButton drawing={design.doc} callers={callers} editor={editor && { getState: editor.getState, copyIn: () => onTake(design, what) }} onCopied={() => {}} text={text} question={() => onAsk(design, what)} />
       <SolutionDrawing doc={design.doc} callers={callers} active={active} name={name} />
       {files.length > 0 && (
         <Suspense fallback={<p className="quiet">Loading the code.</p>}>

@@ -4,6 +4,7 @@ import { connect } from '@renovate/canvas/doc.js'
 import { markEngine } from '../backend/local.js'
 import { addAt, setName } from '../canvas/actions.js'
 import { catalog } from '../canvas/catalog.js'
+import { isStarting } from '../canvas/copy.js'
 import { startingDoc } from '../canvas/start.js'
 import { CodePanel } from '../engine/CodePanel.jsx'
 import { EngineResults } from '../engine/EngineResults.jsx'
@@ -18,6 +19,7 @@ import { useCheck } from '../engine/check.js'
 import { EngineContext } from '../engine/context.js'
 import { isEmptyDesign, placeOf, renamed } from '../engine/drawing.js'
 import { followers, partOf, STARTS } from '../engine/parts.js'
+import { createSwaps, replaces, replaceWords } from '../engine/replaced.js'
 import { firstFile, labelled, nameOf, pickedFile, readBench, shownFileOf, wanted, withFound } from '../engine/files.js'
 import { opensFile, stopped } from '../engine/stopped.js'
 import { VERSIONS } from '../engine/versions.js'
@@ -152,8 +154,22 @@ function Workspace({ slug }) {
     }
   }, [bench])
 
-  // Why by what the drawing says and not at the rename: Undo and Redo change names too, and the code must follow them
+  // Why by the drawing's parts: Undo after a copied or an opened design brings the old drawing back, and its code must come with it
+  const [swaps] = useState(createSwaps)
+  const shown = useRef(null)
   const names = useRef(null)
+  // Why before the renaming below: code that comes back has its own names already, and must not be renamed
+  useEffect(() => {
+    const last = shown.current
+    shown.current = doc.nodes
+    if (!last || last === doc.nodes) return
+    const back = swaps.cross(last, doc.nodes, bench.getState())
+    if (!back) return
+    bench.replace(back)
+    names.current = null
+  }, [doc.nodes])
+
+  // Why by what the drawing says and not at the rename: Undo and Redo change names too, and the code must follow them
   useEffect(() => {
     const before = names.current
     names.current = editor ? made.names : null
@@ -162,26 +178,29 @@ function Workspace({ slug }) {
     if (changed.size) bench.setCode(renamed(bench.getState().code, changed))
   }, [made.names, editor])
 
-  // Why by the drawing's parts: Undo after a copied design brings the old drawing back, and its code must come with it
-  const swaps = useRef(new WeakMap())
-  const shown = useRef(null)
-  useEffect(() => {
-    const last = shown.current
-    shown.current = doc.nodes
-    if (!last || last === doc.nodes || !swaps.current.has(doc.nodes)) return
-    if (swaps.current.has(last)) swaps.current.set(last, bench.getState())
-    bench.replace(swaps.current.get(doc.nodes))
-    names.current = null
-  }, [doc.nodes])
+  const changedBy = (design) => {
+    const held = bench.getState()
+    return replaces({ doc: editor.getState().doc, code: held.code, settings: held.settings }, design, { catalog, endpoints, rules })
+  }
+  // Why no question with nothing of one's own: a question with nothing behind it is pressed away unread
+  const askBefore = (design, what) => {
+    const { code: typed, settings: set } = bench.getState()
+    const work = !isStarting(editor.getState().doc, problem.description.callers) || Object.keys(typed).length > 0 || Object.keys(set).length > 0
+    const changed = work ? changedBy(design) : []
+    return changed.length ? replaceWords(changed, what) : ''
+  }
   const take = (design, what) => {
+    const changed = changedBy(design)
     const before = editor.getState().doc.nodes
-    swaps.current.set(before, bench.getState())
-    editor.copyIn(design.doc, what)
+    const held = bench.getState()
+    editor.copyIn(design.doc, what, changed.length > 0)
     const { nodes } = editor.getState().doc
-    // not when the same drawing was already there, nor for a design of one's own sent before, which has its own parts
-    if (what === 'solution' && nodes !== before) born.renew(nodes)
+    // nothing differs: the line under the drawing says that it is there already
+    if (nodes === before) return
+    // not for a design of one's own sent before, which has its own parts
+    if (what === 'solution' && changed.includes('drawing')) born.renew(nodes)
     const next = { code: design.code ?? {}, settings: design.settings ?? {} }
-    swaps.current.set(nodes, next)
+    swaps.record(before, nodes, held, next)
     // no names to follow: the code that comes in has them already
     names.current = null
     shown.current = nodes
@@ -326,8 +345,8 @@ function Workspace({ slug }) {
   const panes = (tab) =>
     problem && {
       help: <HowToCode />,
-      sol: <EngineSolution problem={problem} active={tab === 'sol'} editor={editor} onTake={take} />,
-      subs: <EngineRuns problem={problem} count={submits} active={tab === 'subs'} editor={editor} onTake={take} />,
+      sol: <EngineSolution problem={problem} active={tab === 'sol'} editor={editor} onTake={take} onAsk={askBefore} />,
+      subs: <EngineRuns problem={problem} count={submits} active={tab === 'subs'} editor={editor} onTake={take} onAsk={askBefore} />,
     }
   return (
     <EngineContext.Provider value={engine}>

@@ -82,3 +82,55 @@ test('"How good it is" does not tell again what "To fix" told', () => {
   const page = verdict(judged(tests, { review }))
   assert.equal(page.match(/one machine was lost/g).length, 1)
 })
+
+const { createEditor } = await import('../src/canvas/editor.js')
+const { catalog } = await import('../src/canvas/catalog.js')
+const { createSwaps, replaces, replaceWords } = await import('../src/engine/replaced.js')
+
+// Why a database beside a server: its engine and standby are settings, which the old check never looked at
+const design = (settings = {}, code = { n2: 'x = 1\n' }) => ({
+  doc: { v: 1, nodes: [{ id: 'n1', component: 'client', pos: [0, 0, 0] }, { id: 'n2', component: 'server', pos: [10, 0, 0], label: 'App' }, { id: 'n3', component: 'sql-database', pos: [20, 0, 0], label: 'Db' }], edges: [{ from: 'n2', to: 'n3' }], groups: [] },
+  code: { n3: 'items: {key: id}\n', ...code },
+  settings,
+})
+
+test('opening a sent design says what of the drawing, the settings and the code it replaces', () => {
+  const sent = design()
+  assert.deepEqual(replaces(design(), sent, { catalog }), [])
+  assert.deepEqual(replaces(design({ n3: { multi_az: true } }), sent, { catalog }), ['settings'])
+  assert.deepEqual(replaces(design({}, { n2: 'x = 2\n' }), sent, { catalog }), ['code'])
+  const moved = design({ n3: { multi_az: true } }, { n2: 'x = 2\n' })
+  moved.doc.nodes[1].pos = [11, 0, 0]
+  assert.deepEqual(replaces(moved, sent, { catalog }), ['drawing', 'settings', 'code'])
+  assert.equal(replaceWords(['drawing', 'settings', 'code'], 'submitted design'), 'Replace your drawing, settings and code with what you submitted? One Undo in Design brings all of it back.')
+  assert.equal(replaceWords(['code'], 'solution'), 'Replace your code with the solution? One Undo in Design brings it back.')
+})
+
+// Why: with the same drawing the newer code was replaced without a step, and Undo stayed grey
+test('one Undo takes back code and settings also when the drawing is the same', () => {
+  const editor = createEditor({ workspace: { doc: design().doc, version: 1 }, catalog, callers: [], save: async () => ({ version: 2 }), timers: { setTimeout: () => 0, clearTimeout: () => {} } })
+  const before = editor.getState().doc.nodes
+  editor.copyIn(design().doc, 'submitted design')
+  assert.equal(editor.getState().canUndo, false)
+  editor.copyIn(design().doc, 'submitted design', true)
+  const after = editor.getState().doc.nodes
+  assert.notEqual(after, before)
+  assert.equal(editor.getState().canUndo, true)
+  const swaps = createSwaps()
+  const [mine, sent, typed] = [{ code: 'mine' }, { code: 'sent' }, { code: 'typed after' }]
+  swaps.record(before, after, mine, sent)
+  editor.undo()
+  assert.equal(swaps.cross(after, editor.getState().doc.nodes, typed), mine)
+  editor.redo()
+  // Redo brings what stood there when Undo was pressed, with the words typed since
+  assert.equal(swaps.cross(before, editor.getState().doc.nodes, mine), typed)
+})
+
+// Why: code typed after opening a design went back to the sent one when a move of a part was undone
+test('another edit and its Undo leave code and settings alone', () => {
+  const swaps = createSwaps()
+  const [before, after, moved] = [[], [], []]
+  swaps.record(before, after, { code: 'mine' }, { code: 'sent' })
+  assert.equal(swaps.cross(after, moved, { code: 'typed' }), null)
+  assert.equal(swaps.cross(moved, after, { code: 'typed' }), null)
+})

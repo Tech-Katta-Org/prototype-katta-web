@@ -55,8 +55,9 @@ const Sizes = ({ rows }) => (
 )
 
 // Why in place and not a dialog: the reader keeps the answer and their drawing in view while deciding
-export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy HLD Solution', what }) {
-  const [asking, setAsking] = useState(false)
+// `question`: what to ask before the press replaces something, or '' to go on. Without it only the drawing is at stake
+export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy HLD Solution', what, question: ask }) {
+  const [asking, setAsking] = useState('')
   const button = useRef(null)
   const question = useRef(null)
   // Why: the keyboard and a screen reader must land on the question, or a press would seem to do nothing
@@ -66,14 +67,19 @@ export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy HL
 
   // Why the focus first and without scrolling: on a narrow screen the page then moves to the canvas and stays there
   const close = () => {
-    setAsking(false)
+    setAsking('')
     button.current.focus({ preventScroll: true })
   }
   const copy = () => {
     editor.copyIn(drawing, what)
     onCopied()
   }
-  const press = () => (losesWork(editor.getState().doc, drawing, callers) ? setAsking(true) : copy())
+  const press = () => {
+    // Why asked at the press: the drawing and the code may have changed since the tab was opened
+    const words = ask ? ask() : losesWork(editor.getState().doc, drawing, callers) ? 'Replace your drawing? Undo brings it back.' : ''
+    if (words) setAsking(words)
+    else copy()
+  }
   // Why stopped here: Escape would otherwise also leave full screen or drop the canvas's pick
   const keys = (event) => {
     if (event.key !== 'Escape') return
@@ -90,7 +96,7 @@ export function CopyButton({ drawing, callers, editor, onCopied, text = 'Copy HL
       </button>
       {asking && (
         <div ref={question} className="ask" role="alertdialog" aria-labelledby="copyask" tabIndex={-1} onKeyDown={keys}>
-          <span id="copyask">Replace your drawing? Undo brings it back.</span>
+          <span id="copyask">{asking}</span>
           <button
             type="button"
             className="tbtn"

@@ -182,15 +182,18 @@ export function createEditor({ workspace, catalog, callers, save, keep, discard,
   }
 
   // Why through commit: a copy is then one undo step and is saved like any other edit
-  function copyIn(drawing, what = 'solution') {
+  // `always`: the code or the settings change with it, so there must be a step to undo also when the drawing is the same
+  function copyIn(drawing, what = 'solution', always = false) {
     const doc = copyOf(drawing)
     // the same drawing again would add an undo step that seems to do nothing
-    const unchanged = sameDrawing(doc, state.doc)
+    const same = sameDrawing(doc, state.doc)
+    const unchanged = same && !always
     merging = null
     // Why dropped: ids are used again, so a pick or half-made arrow would land on an unrelated part
     state = { ...state, selected: null, connecting: null }
     // no limit: the problem's own solution is never refused
-    if (!unchanged) commit(() => ({ doc }), null, 0)
+    // Why a new list of the same parts: history records only a change of a list, and the code's way back hangs on it
+    if (!unchanged) commit(() => ({ doc: same ? { ...state.doc, nodes: [...state.doc.nodes] } : doc }), null, 0)
     emit({ copies: state.copies + 1, copied: !unchanged, what, note: unchanged ? `The ${what} is already on your canvas.` : '' })
   }
 
