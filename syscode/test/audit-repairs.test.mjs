@@ -230,3 +230,13 @@ test('the profile lists the Submits that this browser keeps', () => {
   assert.deepEqual(pastRows(['a', 'b', 'c']).map((row) => [row.slug, row.title, row.passed]), [['b', '27 of 33 tests', false], ['a', '33 of 33 tests', true]])
   delete globalThis.localStorage
 })
+
+const { ViewTabs } = await import('../src/problem/ProblemBar.jsx')
+
+// Why: on a phone "Design" and "Code" seemed to do nothing, as the panel that changed was far below
+test('a phone has four tabs and shows the one panel that is chosen', () => {
+  const page = renderToStaticMarkup(createElement(ViewTabs, { at: 'code', choose() {} }))
+  assert.deepEqual([...page.matchAll(/aria-pressed="(\w+)">(\w+)</g)].map((m) => [m[2], m[1]]), [['Problem', 'false'], ['Design', 'false'], ['Code', 'true'], ['Result', 'false']])
+  const css = readFileSync(new URL('../src/problem/problem.css', import.meta.url), 'utf8')
+  for (const rule of [/\[data-view=problem\] \.rightcol \{ display: none \}/, /\[data-view=result\] \.rightcol > :is\(\.panel\.canvas, \.panel\.code\) \{ display: none \}/, /\.panel\.results \{ display: none \}/]) assert.match(css, rule)
+})

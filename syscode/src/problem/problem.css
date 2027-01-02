@@ -190,6 +190,19 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
   /* why the margin: the grey button and the account circle must not touch */
   .ptop .signin { margin-right: 4px; padding: 0 6px; font-size: 13px }
 }
+/* why: a phone shows one panel at a time, chosen by four tabs across the bar: one under another, a press on Design or Code changed
+   a panel far below and seemed to do nothing. 640 is PHONE in useMedia.js; change both together */
+@media (max-width: 640px) {
+  .views { display: flex; flex-basis: 100%; gap: 2px; padding: 2px; margin-bottom: 4px; border-radius: var(--r); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line) }
+  .views button { flex: 1; min-width: 0; height: 40px; border-radius: 6px; font-weight: 600; color: var(--muted) }
+  .views [aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink) }
+  .work[data-view=problem] .rightcol { display: none }
+  .work[data-view]:not([data-view=problem]) .panel.left { display: none }
+  .work:is([data-view=design], [data-view=code]) .panel.results { display: none }
+  .work[data-view=result] .rightcol > :is(.panel.canvas, .panel.code) { display: none }
+  /* why: the bar is two rows here, and what is scrolled to must not go under it */
+  html:has(.work[data-view]) { scroll-padding-top: 104px }
+}
 /* why: on the narrowest phones the switch, Run and Submit keep one row only with less air in them */
 @media (max-width: 360px) {
   .actions.modes { padding-inline: 4px }

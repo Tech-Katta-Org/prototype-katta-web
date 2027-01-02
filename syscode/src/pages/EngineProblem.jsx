@@ -37,6 +37,7 @@ import { useWork } from '../problem/work.js'
 import { store, useStore } from '../progress.js'
 import { TopBar } from '../shell/TopBar.jsx'
 import { useLoad } from '../useLoad.js'
+import { PHONE, useMedia } from '../useMedia.js'
 import { NotFound } from './NotFound.jsx'
 import '../engine/engine.css'
 import { shownNumber } from '../problems/shown.js'
@@ -61,6 +62,20 @@ function Workspace({ slug }) {
   const [editor, setEditor] = useState(null)
   const { mode, setMode } = useMode()
   const coding = mode === 'lld'
+  // Why beside the mode: a phone shows one panel at a time. Design and Code are the mode; Problem and Result lie over it.
+  // null: the mode's own panel. A first visit starts with the problem, as the top of the page did
+  const phone = useMedia(PHONE)
+  const [over, setOver] = useState(coding ? null : 'problem')
+  const view = phone ? (over ?? (coding ? 'code' : 'design')) : undefined
+  // Why to the top: the panel that was asked for is then in sight at once
+  useEffect(() => {
+    if (view) scrollTo(0, 0)
+  }, [view])
+  const choose = (id) => {
+    if (id === 'problem' || id === 'result') return setOver(id)
+    setOver(null)
+    setMode(id === 'code' ? 'lld' : 'hld')
+  }
   const listButton = useRef(null)
 
   const [bench] = useState(() => createBench(slug))
@@ -118,6 +133,7 @@ function Workspace({ slug }) {
     names: made.names,
     // Why left and scrolled: a full-screen drawing, or a phone's long page, would hide the panel that was just asked for
     onOpen() {
+      setOver('result')
       setFull((now) => (now === 'results' ? now : null))
       requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
     },
@@ -207,6 +223,7 @@ function Workspace({ slug }) {
     names.current = null
     shown.current = nodes
     bench.replace(next)
+    setOver(null)
     // Why forgotten: ids are used again, so the file picked before could now be a balancer's. The first with code shows
     setActive(null)
     setPeek(null)
@@ -219,6 +236,7 @@ function Workspace({ slug }) {
       setPeek(picked.peek)
       if (picked.active) setActive(picked.active)
       setFull(null)
+      setOver(null)
       setMode('lld')
       if (line) setJump((was) => ({ id, line, n: (was?.n ?? 0) + 1 }))
     },
@@ -228,6 +246,7 @@ function Workspace({ slug }) {
   const show = useCallback(
     (id) => {
       setFull(null)
+      setOver(null)
       setMode('hld')
       editor?.show([id])
     },
@@ -290,6 +309,7 @@ function Workspace({ slug }) {
       return
     }
     sent.current = held
+    setOver('result')
     run.submit(text, made.drawing, quick, parts)
     requestAnimationFrame(() => document.querySelector('.panel.results')?.scrollIntoView({ block: 'nearest' }))
   }
@@ -318,6 +338,7 @@ function Workspace({ slug }) {
 
   const go = ({ id, line }) => {
     if (opensFile({ id, line }, files)) return open(id, line)
+    setOver(null)
     setMode('hld')
     if (id) editor?.show([id])
   }
@@ -362,8 +383,8 @@ function Workspace({ slug }) {
   return (
     <EngineContext.Provider value={engine}>
       <InsideContext.Provider value={inside}>
-      <div className="work" style={{ '--x': `${layout.x}%`, '--y': layout.y }}>
-        <ProblemBar slug={slug} problems={list} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={judging} mode={mode} setMode={setMode} names={NAMES} notice={notSent?.text === text && !run.state ? { words: notSent.words, close: () => setNotSent(null) } : null} />
+      <div className="work" data-view={view} style={{ '--x': `${layout.x}%`, '--y': layout.y }}>
+        <ProblemBar slug={slug} problems={list} listButton={listButton} openList={() => setDrawer(true)} reset={reset} judging={judging} mode={mode} setMode={setMode} views={{ at: view, choose }} names={NAMES} notice={notSent?.text === text && !run.state ? { words: notSent.words, close: () => setNotSent(null) } : null} />
         <div className="panes">
           <LeftPanel load={load} mode="engine" engine={panes} editor={editor} {...frame('left')} />
           <Splitter axis="x" value={layout.x} set={resize} label="Resize problem panel" />

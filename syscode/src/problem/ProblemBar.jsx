@@ -10,12 +10,24 @@ import { Timer } from './Timer.jsx'
 // why Run and Submit can be off: a drawing with only its clients has nothing to judge
 const WHY_OFF = 'Add a part to your drawing first'
 
+// Why four: on a phone the panels stood one under another, and a press on "Code" changed a panel two screens further down
+export const VIEWS = [['problem', 'Problem'], ['design', 'Design'], ['code', 'Code'], ['result', 'Result']]
+export const ViewTabs = ({ at, choose }) => (
+  <div className="views" role="group" aria-label="View">
+    {VIEWS.map(([id, words]) => (
+      <button key={id} type="button" aria-pressed={at === id} onClick={() => choose(id)}>
+        {words}
+      </button>
+    ))}
+  </div>
+)
+
 // Why its own bar: the workspace needs the way to other problems, Run and Submit, not the site's two places
 // `mode` is null until the visit has opened LLD: the bar is then as it has always been
 // `names` are the words of the two modes where one Run judges both, as on the new judge's page
 // `gateRef` takes the line under the buttons, where the code screen says why LLD is closed
 // `contest` puts the way back, the problem's name and the time left where the ways to other problems and the stopwatch are
-export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef, contest, names, notice }) {
+export function ProblemBar({ slug, problems, listButton, openList, reset, judging, mode, setMode, gateRef, contest, names, notice, views }) {
   const at = problems.findIndex((p) => p.slug === slug)
   const go = (p) => navigate(href(`/problems/${p.slug}`))
   // Why wrapping: the arrows never lead to a dead end
@@ -32,7 +44,8 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
   const phone = useMedia(PHONE)
   const actions = (
     <div className={mode ? 'actions modes' : 'actions'}>
-      {mode && (
+      {phone && views && <ViewTabs {...views} />}
+      {mode && !(phone && views) && (
         <div className="seg mode" role="group" aria-label={names ? "View" : "Mode"}>
           {['hld', 'lld'].map((value) => (
             <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
