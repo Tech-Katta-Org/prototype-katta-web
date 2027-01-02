@@ -1,42 +1,102 @@
-# Comments of a show are numbered without gaps: the number goes up only together with the comment that takes it.
+# Writers put a comment at the end of one of 12 inboxes; the first reader who finds no next page moves all that waits
+# into it. A page is written once and never changes, so all see one order; a cache answers readers for one second.
 boxes:
-  Shows: {type: dynamodb}
+  # One key takes 1,000 writes a second and one show gets 4,500, so its comments wait in 12 inboxes.
+  Heads: {type: dynamodb}
+  Inbox: {type: dynamodb, sort: number}
+  # The comment_key of every accepted comment, so that one sent again adds nothing.
   Keys: {type: dynamodb}
-  Comments: {type: dynamodb, sort: number}
+  Pages: {type: dynamodb}
   Api: {type: lambda}
+  # Of 145,500 questions a second nearly all are the same few: the cache asks the function once for each.
+  Front: {type: cdn, keep_errors_for: 0}
 arrows:
-  Api: [Shows, Keys, Comments]
+  Front: [{to: web, path: /*, keep_for: 1, key: [query]}]
+  Api: [Heads, Inbox, Keys, Pages]
 code:
   Api: |
     class Busy(Exception):
         pass
 
 
+    INBOXES = 12
+    # The most taken from one inbox into one page: a page stays well below the largest record.
+    TAKE = 25
     PAGE = 20
+
 
     @router.post("/shows/{show_id}/comments", status_code=201)
     def write(show_id, comment_key, person, text):
         if not is_text(text, 1, 200):
             fail(400, "invalid_text")
         comment_id = make_code(16, f"{show_id}/{comment_key}")
-        for _ in range(60):
+        # The same comment goes to the same inbox every time.
+        inbox = f"{show_id}/{int(hash(comment_id)[:6], 16) % INBOXES}"
+        for _ in range(10):
             if Keys.read(comment_id, newest=True):
                 return {"comment_id": comment_id}
-            show = Shows.read(show_id, newest=True)
-            number = get(show, "last", 0) + 1
+            number = Heads.add(inbox, "last")
+            # The place in the inbox and the note about the key, both or neither.
             if together(
-                Shows.change(show_id, {"last": number}, only_if={"last": get(show, "last")}),
+                Inbox.save(inbox, number, {"comment_id": comment_id, "person": person, "text": text, "at": now()}, only_if_new=True),
                 Keys.save(comment_id, {"number": number}, only_if_new=True),
-                Comments.save(show_id, number, {"comment_id": comment_id, "person": person, "text": text}),
             ):
                 return {"comment_id": comment_id}
+            # A repeat of the same moment won: the place we took must not hold up those behind it.
+            Inbox.save(inbox, number, {"gone": True, "at": now()}, only_if_new=True)
         raise Busy
 
     @router.get("/shows/{show_id}/comments")
     def whats_new(show_id, after):
-        if after != "start" and not fits(after, "c[0-9]{1,12}"):
+        if after != "start" and not fits(after, "p[0-9]{1,12}-[0-9]{1,4}"):
             fail(400, "invalid_after")
-        number = 0 if after == "start" else int(after[1:])
-        rows = Comments.read_many(show_id, after=number, limit=PAGE)
-        last = rows[-1].sort if rows else number
-        return {"comments": [{"comment_id": r.comment_id, "text": r.text} for r in rows], "next": f"c{last}"}
+        parts = ["0", "0"] if after == "start" else after[1:].split("-")
+        number, offset = int(parts[0]), int(parts[1])
+        page = Pages.read(f"{show_id}/{number}") or make_page(show_id, number)
+        if not page:
+            return {"comments": [], "next": after}
+        shown = page["comments"][offset:offset + PAGE]
+        end = offset + len(shown)
+        following = f"p{number}-{end}" if end < len(page["comments"]) else f"p{number + 1}-0"
+        return {"comments": shown, "next": following}
+
+    def make_page(show_id, number):
+        """Numbers what waits. Whoever saves page `number` first decides its order; the others read that."""
+        done = [0 for i in range(INBOXES)]
+        if number > 0:
+            before = Pages.read(f"{show_id}/{number - 1}", newest=True)
+            if not before:
+                return None
+            done = before.upto
+        found = []
+        upto = []
+        moved = False
+        for i in range(INBOXES):
+            inbox = f"{show_id}/{i}"
+            rows = Inbox.read_many(inbox, after=done[i], limit=TAKE, newest=True)
+            last = done[i]
+            for row in rows:
+                if row.sort != last + 1:
+                    # A place that was taken and not yet filled. After a second its writer is given up: the place is
+                    # closed, and a writer that comes after all finds it taken and takes a new one.
+                    if now() - row.at < 1000 or not Inbox.save(inbox, last + 1, {"gone": True, "at": now()}, only_if_new=True):
+                        break
+                    last = last + 1
+                    if row.sort != last + 1:
+                        break
+                last = row.sort
+                if not row.get("gone"):
+                    found.append({"comment_id": row.comment_id, "text": row.text, "at": row.at})
+            upto.append(last)
+            # Only closed places, and maybe comments behind them: an empty page brings the next one past these.
+            if last - done[i] >= TAKE:
+                moved = True
+        # No other empty pages: next must ask again from the same point.
+        if not found and not moved:
+            return None
+        # Oldest first, whichever inbox a comment was in.
+        found.sort(key=lambda one: one["at"])
+        page = {"comments": [{"comment_id": one["comment_id"], "text": one["text"]} for one in found], "upto": upto}
+        if Pages.save(f"{show_id}/{number}", page, only_if_new=True):
+            return page
+        return Pages.read(f"{show_id}/{number}", newest=True)

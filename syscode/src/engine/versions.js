@@ -18,10 +18,10 @@ export const VERSIONS = Object.fromEntries(`
   doordash-delivery-area 2
   dropbox-folders 2
   ebay-purchase-history 3
-  facebook-live-comments 2
+  facebook-live-comments 3
   facebook-unread 3
   github-actions-queue 2
-  gmail-search 2
+  gmail-search 3
   google-analytics-visitors 2
   google-chubby 3
   google-flights-alerts 2
