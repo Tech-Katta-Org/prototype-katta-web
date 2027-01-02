@@ -4,11 +4,11 @@ boxes:
   # The one public address; it sends each request to a task that is well.
   Balancer: {type: load_balancer}
   # Several tasks in several zones: when one task or zone is lost, the others go on.
-  App: {type: server, tasks: 8, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  App: {type: server, tasks: 24, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
   Db:
     type: sql_database
     engine: aurora
-    size: db.r6g.large
+    size: db.r6g.2xlarge
     # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
     multi_az: true
     tables:
