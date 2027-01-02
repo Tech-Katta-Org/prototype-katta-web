@@ -1,56 +1,53 @@
-# The change's number comes from its key, and all three copies are written together, once.
+# Each list is a table of its own, sorted by time, so a page is one read however long the list is. The change and its
+# places in both lists are written in one step, and only if its key is new: so it is in both lists once, or in none.
 boxes:
-  Changes: {type: dynamodb}
+  # One record for each change_key: the change_id it got the first time.
+  Keys: {type: dynamodb}
+  # Under each thing its changes, in the order of their time.
   ByItem: {type: dynamodb, sort: text}
+  # Under each person and day the changes of that day, in the order of their time.
   ByDay: {type: dynamodb, sort: text}
   Api: {type: lambda}
 arrows:
-  Api: [Changes, ByItem, ByDay]
+  Api: [Keys, ByItem, ByDay]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     PAGE = 50
 
     @router.post("/changes", status_code=201)
     def write_down(change_key, who, what, item_id, at):
         if not is_whole(at, 0, 9999999999):
             fail(400, "invalid_time")
-        change_id = make_code(20, change_key)
+        change_id = make_code(20)
         row = {"change_id": change_id, "who": who, "what": what}
-        place = f"{pad(at, 10)}/{change_id}"
-        for _ in range(20):
-            if Changes.read(change_key, newest=True):
-                return {"change_id": change_id}
-            try:
-                done = together(
-                    Changes.save(change_key, {"at": at}, only_if_new=True),
-                    ByItem.save(item_id, place, row),
-                    ByDay.save(f"{who}/{at // 86400}", place, row),
-                )
-            except Exception:
-                continue
-            return {"change_id": change_id}
-        raise Busy
+        # With zeros in front, texts sort like the numbers; the id tells changes of one second apart.
+        place = f"{pad(at, 10)}-{change_id}"
+        is_new = together(
+            Keys.save(change_key, {"change_id": change_id}, only_if_new=True),
+            ByItem.save(item_id, place, row),
+            ByDay.save(f"{who}/{at // 86400}", place, row),
+        )
+        if not is_new:
+            change_id = Keys.read(change_key, newest=True).change_id
+        return {"change_id": change_id}
 
     @router.get("/items/{item_id}/changes")
     def of_item(item_id, after):
-        rows = ByItem.read_many(item_id, after=None if after == "start" else after, limit=PAGE + 1)
-        page = rows[0:PAGE]
-        return {
-            "changes": [{"change_id": r.change_id, "who": r.who, "what": r.what} for r in page],
-            "next": page[-1].sort if len(rows) > PAGE else "end",
-        }
+        return page(ByItem, item_id, after)
 
     @router.get("/people/{who}/changes")
-    def of_person(who, day, after):
-        if not is_whole(whole(day), 0, 999999):
+    def of_person(who, day, after="start"):
+        number = whole(day)
+        if not is_whole(number, 0, 999999):
             fail(400, "invalid_day")
-        rows = ByDay.read_many(f"{who}/{whole(day)}", after=None if after == "start" else after, limit=PAGE + 1)
-        page = rows[0:PAGE]
+        return page(ByDay, f"{who}/{number}", after)
+
+    def page(box, key, after):
+        # One more than a page: it tells whether another page follows.
+        rows = box.read_many(key, after=None if after == "start" else after, limit=PAGE + 1)
+        shown = rows[:PAGE]
         return {
-            "changes": [{"change_id": r.change_id, "who": r.who, "what": r.what} for r in page],
-            "next": page[-1].sort if len(rows) > PAGE else "end",
+            "changes": [{"change_id": r.change_id, "who": r.who, "what": r.what} for r in shown],
+            # The place of the last change shown, so a change that arrives meanwhile moves nothing.
+            "next": shown[-1].sort if len(rows) > PAGE else "end",
         }
