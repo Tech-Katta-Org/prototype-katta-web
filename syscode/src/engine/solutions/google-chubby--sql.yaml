@@ -1,0 +1,67 @@
+# Servers with one PostgreSQL database that has a standby in another zone. Each request is one statement, so
+# the database puts writers of a lock in a line, and its one clock decides for all servers whether it ended.
+boxes:
+  Balancer: {type: load_balancer}
+  App: {type: server, tasks: 6, cpu: 1024, memory: 2048, processes: 1, threads: 24, connections: 8}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.xlarge
+    multi_az: true
+    tables:
+      locks:
+        columns: {name: text, owner: text, number: number, ends: number}
+        key: name
+arrows:
+  App: [Db]
+code:
+  App: |
+    @router.post("/locks/{name}", status_code=201)
+    def take(name, owner, seconds):
+        if not is_whole(seconds, 1, 300):
+            fail(400, "invalid_seconds")
+        # a new name is put in; a held lock fails the WHERE, so no row comes back
+        taken = Db.sql(
+            """
+            INSERT INTO locks AS l (name, owner, number, ends)
+            VALUES (:name, :owner, 1, floor(extract(epoch FROM now()) * 1000) + :lasts)
+            ON CONFLICT (name) DO UPDATE SET owner = excluded.owner, number = l.number + 1, ends = excluded.ends
+            WHERE l.ends <= floor(extract(epoch FROM now()) * 1000)
+            RETURNING number, floor(ends / 1000) AS until
+            """,
+            name=name, owner=owner, lasts=seconds * 1000,
+        )
+        if not taken:
+            fail(409, "held")
+        return {"number": int(taken[0].number), "until": int(taken[0].until)}
+
+    @router.put("/locks/{name}")
+    def keep(name, number, seconds):
+        if not is_whole(seconds, 1, 300):
+            fail(400, "invalid_seconds")
+        kept = Db.sql(
+            """
+            UPDATE locks SET ends = floor(extract(epoch FROM now()) * 1000) + :lasts
+            WHERE name = :name AND number = :number AND ends > floor(extract(epoch FROM now()) * 1000)
+            RETURNING floor(ends / 1000) AS until
+            """,
+            name=name, number=number, lasts=seconds * 1000,
+        )
+        if not kept:
+            fail(409, "lost")
+        return {"until": int(kept[0].until)}
+
+    @router.delete("/locks/{name}")
+    def give_back(name, number):
+        # the row stays with ends 0: it holds the number that the next owner counts on from
+        given = Db.sql(
+            """
+            UPDATE locks SET ends = 0
+            WHERE name = :name AND number = :number AND ends > floor(extract(epoch FROM now()) * 1000)
+            RETURNING name
+            """,
+            name=name, number=number,
+        )
+        if not given:
+            fail(409, "lost")
+        return {"released": True}

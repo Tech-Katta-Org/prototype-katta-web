@@ -1,0 +1,55 @@
+# Servers and Aurora DSQL, with one row for each driver: the square they are listed in, or none with a rider.
+# A report changes that one row, so a driver is never in two squares; an index finds the free ones of nine squares.
+boxes:
+  # Riders in one square get the same answer: a copy of 2 seconds is well within the 5 a move may take, and at rush
+  # hour spares the machines work. An error is not kept, so the app's next try is answered anew.
+  Front: {type: cdn, keep_errors_for: 0}
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones, large enough together for rush hour.
+  App: {type: server, tasks: 16, cpu: 4096, memory: 8192, processes: 4, threads: 64}
+  Db:
+    type: sql_database
+    # Paid by use and spread over zones by AWS: it grows with the writes, and there is no main machine to lose.
+    engine: dsql
+    tables:
+      drivers:
+        columns: {driver_id: text, listed: text}
+        key: driver_id
+        # A rider asks by square, never by driver.
+        index: [[listed]]
+arrows:
+  Front: [{to: Balancer, path: /*}, {to: Balancer, path: /squares/*, keep_for: 2}]
+  App: [Db]
+code:
+  App: |
+    def is_square(s):
+        return fits(s, "(0|[1-9][0-9]{0,3})_(0|[1-9][0-9]{0,3})")
+
+    @router.put("/drivers/{driver_id}/square")
+    def report(driver_id, square_id, free):
+        if not is_square(square_id):
+            fail(400, "invalid_square")
+        # One statement: a repeat changes nothing, and of two reports at once one is the last.
+        Db.sql(
+            """
+            INSERT INTO drivers (driver_id, listed) VALUES (:driver_id, :listed)
+            ON CONFLICT (driver_id) DO UPDATE SET listed = excluded.listed
+            """,
+            driver_id=driver_id, listed=square_id if free else None,
+        )
+        return {"square_id": square_id}
+
+    @router.get("/squares/{square_id}/drivers")
+    def near(square_id):
+        if not is_square(square_id):
+            fail(400, "invalid_square")
+        x, y = [int(n) for n in square_id.split("_")]
+        squares = [f"{a}_{b}" for a in [x - 1, x, x + 1] for b in [y - 1, y, y + 1]]
+        # Any 100 will do, so the database stops at the first 100 and sorts nothing.
+        rows = Db.sql(
+            "SELECT driver_id FROM drivers WHERE listed = ANY(string_to_array(:squares, ' ')) LIMIT 100",
+            squares=" ".join(squares), newest=True,
+        )
+        # Sorted here: the database's order of texts follows a language, not the characters.
+        return {"driver_ids": sorted(r["driver_id"] for r in rows)}
