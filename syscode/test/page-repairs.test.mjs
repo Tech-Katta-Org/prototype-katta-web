@@ -121,11 +121,12 @@ test('code opens on the function that answers a caller, and a settings file is n
   assert.equal(firstFile([], doc, catalog), undefined)
   assert.equal(firstFile(files.filter((file) => file.kind !== 'code'), doc, catalog), undefined)
   const page = read('pages/EngineProblem.jsx')
-  assert.match(page, /\[peek, active, first\]\.find/)
+  // what these two do is tested in engine.test.mjs
+  assert.match(page, /shownFileOf\(files, \{ peek, active, first \}\)/)
+  assert.equal(page.match(/pickedFile\(/g).length, 2)
   assert.match(page, /if \(!coding\) setPeek\(null\)/)
   // with no function yet, no store's file stands open by itself: the page offers to add one
   assert.match(read('engine/CodePanel.jsx'), /files\.some\(\(one\) => one\.kind === 'code'\) \? files\[0\] : undefined/)
-  assert.match(page, /one\.id === id && one\.kind !== 'code'/)
 })
 
 // Why: "nodes: 1" stood below a long block of comments
@@ -183,6 +184,8 @@ test('advice is told in the words of the settings', () => {
   assert.equal(settingWords(advice), "more Copies can't do it: set Processor 2, Memory 4096 MB, Processes 2 and Copies 9")
   assert.equal(settingWords('take a bigger CPU with as many Processes, CPU 256, CPU 7'), 'take a bigger Processor with as many Processes, Processor 1/4, CPU 7')
   assert.equal(settingWords('Memory 4096 MB'), 'Memory 4096 MB')
+  // a solver looked for keep_errors_for on the card, where it has another name
+  assert.equal(settingWords('its time for errors (keep_errors_for) is 0'), 'its time for errors (“Keeps an error, seconds”) is 0')
   const [cause] = causesOf([{ name: 'burst', passed: false, reason: `App is too small: ${advice}.`, story: [] }])
   assert.match(cause.detail, /set Processor 2, Memory 4096 MB/i)
 })
