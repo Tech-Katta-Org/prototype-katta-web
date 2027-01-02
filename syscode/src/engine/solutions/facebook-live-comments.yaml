@@ -70,6 +70,7 @@ code:
             done = before.upto
         found = []
         upto = []
+        moved = False
         for i in range(INBOXES):
             inbox = f"{show_id}/{i}"
             rows = Inbox.read_many(inbox, after=done[i], limit=TAKE, newest=True)
@@ -85,12 +86,17 @@ code:
                         break
                 last = row.sort
                 if not row.get("gone"):
-                    found.append({"comment_id": row.comment_id, "text": row.text})
+                    found.append({"comment_id": row.comment_id, "text": row.text, "at": row.at})
             upto.append(last)
-        # No empty pages: next must ask again from the same point.
-        if not found:
+            # Only closed places, and maybe comments behind them: an empty page brings the next one past these.
+            if last - done[i] >= TAKE:
+                moved = True
+        # No other empty pages: next must ask again from the same point.
+        if not found and not moved:
             return None
-        page = {"comments": found, "upto": upto}
+        # Oldest first, whichever inbox a comment was in.
+        found.sort(key=lambda one: one["at"])
+        page = {"comments": [{"comment_id": one["comment_id"], "text": one["text"]} for one in found], "upto": upto}
         if Pages.save(f"{show_id}/{number}", page, only_if_new=True):
             return page
         return Pages.read(f"{show_id}/{number}", newest=True)
