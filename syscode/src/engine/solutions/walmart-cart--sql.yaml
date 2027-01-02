@@ -1,0 +1,67 @@
+# Servers and an SQL database. The idea: each product in a cart is a row, so a change touches only its own row. Before a
+# product is put in, the cart's own row is locked: of two devices one waits, and the second one counts right.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 14, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.2xlarge
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      # Only there to be locked.
+      carts: {columns: {customer_id: text}, key: customer_id}
+      items:
+        columns: {customer_id: text, product_id: text, count: integer}
+        # One row for a product, so none is in the cart twice.
+        key: [customer_id, product_id]
+arrows:
+  App: [Db]
+code:
+  App: |
+    @router.put("/carts/{customer_id}/items/{product_id}")
+    def put_item(customer_id, product_id, count):
+        if not is_whole(count, 1, 20):
+            fail(400, "invalid_count")
+        saved = together(
+            # Makes the cart's row or changes nothing in it; either way it is ours until the next statement is done.
+            Db.sql(
+                "INSERT INTO carts (customer_id) VALUES (:customer) "
+                "ON CONFLICT (customer_id) DO UPDATE SET customer_id = excluded.customer_id",
+                customer=customer_id,
+            ),
+            # Writes if the product is there already or has a place. must_change: tells us if it wrote nothing.
+            Db.sql(
+                "INSERT INTO items (customer_id, product_id, count) "
+                "SELECT CAST(:customer AS text), CAST(:product AS text), CAST(:count AS integer) "
+                "WHERE EXISTS (SELECT 1 FROM items WHERE customer_id = :customer AND product_id = :product) "
+                "OR (SELECT count(*) FROM items WHERE customer_id = :customer) < 30 "
+                "ON CONFLICT (customer_id, product_id) DO UPDATE SET count = excluded.count",
+                customer=customer_id, product=product_id, count=count, must_change=True,
+            ),
+        )
+        if not saved:
+            fail(409, "cart_full")
+        return {"product_id": product_id, "count": count}
+
+    @router.delete("/carts/{customer_id}/items/{product_id}")
+    def take_out(customer_id, product_id):
+        # The row is gone and so is its place. If there is no such row, the answer is the same.
+        Db.sql(
+            "DELETE FROM items WHERE customer_id = :customer AND product_id = :product",
+            customer=customer_id, product=product_id,
+        )
+        return {"removed": True}
+
+    @router.get("/carts/{customer_id}")
+    def show(customer_id):
+        # newest: ask the main machine, as a change that was answered a moment ago must be there.
+        rows = Db.sql(
+            "SELECT product_id, count FROM items WHERE customer_id = :customer", customer=customer_id, newest=True,
+        )
+        # Sorted here, sign by sign; a database may have its own order for texts.
+        rows = sorted(rows, key=lambda row: row["product_id"])
+        return {"items": [{"product_id": row["product_id"], "count": row["count"]} for row in rows]}

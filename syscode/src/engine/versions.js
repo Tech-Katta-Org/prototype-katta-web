@@ -40,7 +40,7 @@ export const VERSIONS = Object.fromEntries(`
   lyft-nearby-drivers 3
   lyft-upfront-price 3
   microsoft-rewards 2
-  microsoft-sign-in-lock 3
+  microsoft-sign-in-lock 4
   news-feed 4
   notification-sender 4
   order-status-updates 3
@@ -63,8 +63,8 @@ export const VERSIONS = Object.fromEntries(`
   uber-for-business 2
   uber-share-trip 3
   url-shortener 2
-  walmart-cart 1
-  whatsapp-sign-in-codes 2
+  walmart-cart 2
+  whatsapp-sign-in-codes 3
   wix-page-versions 2
   x-polls 2
   yelp-waitlist 2

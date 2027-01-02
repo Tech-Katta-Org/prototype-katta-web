@@ -23,7 +23,7 @@ code:
 
     @router.post("/trips/{trip_id}/links", status_code=201)
     def share(trip_id, hours):
-        if hours < 1 or hours > 24:
+        if not is_whole(hours, 1, 24):
             fail(400, "invalid_hours")
         # 32 random letters and digits: nobody finds one by trying, and no token says anything about another.
         token = make_code(32)

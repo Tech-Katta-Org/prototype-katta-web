@@ -1,39 +1,51 @@
-# One small record for each person holds the list, newest first, changed only if nobody changed it since it was read.
+# Functions and one table. The idea: a whole list is one small record, newest first. A change is written only if the list
+# is still as it was read; else it starts again with the new list. So two devices never overwrite each other, and the
+# limit of 50 is checked on the very list that is saved.
 boxes:
+  # One record for each person: the homes, and how often the list was changed.
   People: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [People]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     MOST = 50
+
+    def read(person_id):
+        # newest: a change that was answered a moment ago must be there.
+        person = People.read(person_id, newest=True)
+        return (person["homes"], person["version"]) if person else ([], None)
+
+    def write(person_id, homes, version):
+        # Only over the version that was read; None: only while there is still no list.
+        return People.change(person_id, {"homes": homes, "version": (version or 0) + 1}, only_if={"version": version})
 
     @router.put("/people/{person_id}/saved/{home_id}")
     def save_home(person_id, home_id):
-        for _ in range(60):
-            row = People.read(person_id, newest=True)
-            homes = get(row, "homes", [])
+        # Again only when the other device changed the list between our read and our write.
+        for _ in range(40):
+            homes, version = read(person_id)
+            # First of all: a saved home keeps its place, also in a full list.
             if home_id in homes:
                 return {"saved": True}
             if len(homes) >= MOST:
                 fail(409, "list_full")
-            if People.change(person_id, {"homes": [home_id] + homes, "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}):
+            if write(person_id, [home_id] + homes, version):
                 return {"saved": True}
-        raise Busy
+        # 40 others were faster. Say so; the app tries again.
+        fail(503, "busy")
 
     @router.delete("/people/{person_id}/saved/{home_id}")
     def take_out(person_id, home_id):
-        for _ in range(60):
-            row = People.read(person_id, newest=True)
-            homes = get(row, "homes", [])
-            if home_id not in homes or People.change(person_id, {"homes": [h for h in homes if h != home_id], "version": row.version + 1}, only_if={"version": row.version}):
+        for _ in range(40):
+            homes, version = read(person_id)
+            if home_id not in homes:
                 return {"saved": False}
-        raise Busy
+            if write(person_id, [home for home in homes if home != home_id], version):
+                return {"saved": False}
+        fail(503, "busy")
 
     @router.get("/people/{person_id}/saved")
     def show(person_id):
-        return {"home_ids": get(People.read(person_id, newest=True), "homes", [])}
+        homes, _ = read(person_id)
+        return {"home_ids": homes}
