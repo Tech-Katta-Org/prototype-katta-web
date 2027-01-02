@@ -40,6 +40,9 @@ code:
             message = Messages.read(person_id, message_key, newest=True)
             if message is None:
                 fail(404, "not_found")
+            # No number yet, but a message: the person's first one came between our two reads. Look again.
+            if before is None:
+                continue
             # Read already. Ask for the number again: the first one may be from before that read.
             if message["read"]:
                 return {"unread": unread_of(person_id)}
