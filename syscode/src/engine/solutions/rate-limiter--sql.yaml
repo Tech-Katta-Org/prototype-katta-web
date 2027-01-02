@@ -1,0 +1,53 @@
+# Functions and an SQL database without machines to choose. The idea: one small row for each user, for ever: when the
+# minute began and its calls. One statement counts on, or begins a new minute if the old one is over.
+boxes:
+  Db:
+    type: sql_database
+    engine: dsql
+    tables:
+      users:
+        columns: {user_id: text, began: bigint, calls: integer}
+        key: user_id
+  Api: {type: lambda, memory: 512}
+arrows:
+  Api: [Db]
+code:
+  Api: |
+    LIMIT = 100
+    # now() is in milliseconds.
+    MINUTE = 60000
+
+    @router.post("/users/{user_id}/check")
+    def check(user_id):
+        # This database refuses a write that meets another one on the same row. Nothing was counted then, so try again,
+        # but not for long: when the database is away the caller needs its 503, not a function that is cut off.
+        began = now()
+        for _ in range(40):
+            t = now()
+            if t - began > 2000:
+                break
+            try:
+                rows = Db.sql(
+                    "INSERT INTO users (user_id, began, calls) VALUES (:user, :now, 1) "
+                    "ON CONFLICT (user_id) DO UPDATE SET "
+                    "calls = CASE WHEN users.began > :old THEN users.calls + 1 ELSE 1 END, "
+                    "began = CASE WHEN users.began > :old THEN users.began ELSE :now END "
+                    "RETURNING calls",
+                    user=user_id, now=t, old=t - MINUTE,
+                )
+            except Exception:
+                continue
+            calls = rows[0]["calls"]
+            return {"allowed": calls <= LIMIT, "calls": calls}
+        # No count, no answer: a made-up number could let everybody in.
+        fail(503, "unavailable")
+
+    @router.get("/users/{user_id}/usage")
+    def usage(user_id):
+        try:
+            rows = Db.sql(
+                "SELECT calls FROM users WHERE user_id = :user AND began > :old", user=user_id, old=now() - MINUTE,
+            )
+        except Exception:
+            fail(503, "unavailable")
+        return {"user_id": user_id, "calls": rows[0]["calls"] if rows else 0}
