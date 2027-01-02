@@ -20,8 +20,9 @@ examples:
 
 # Why: one key and one order, what counts as the same, then reading and keeping
 rules:
-  - One `request_key` makes one order, however often it is sent.
+  - One `request_key` makes one order, however often and however late it is sent.
   - The same request again answers 201 with the same `order_id`.
   - Two product lists are the same only with the same ids in the same order.
   - An order can be read as soon as it was answered.
-  - An accepted order is never lost, even if a machine or zone is.
+  - An accepted order is never changed or lost, even if a machine or zone is.
+  - Nobody can guess another fan's `order_id`.

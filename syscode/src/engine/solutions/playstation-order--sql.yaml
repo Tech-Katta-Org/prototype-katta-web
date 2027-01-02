@@ -1,0 +1,53 @@
+# Servers and an SQL database. The idea: the database itself refuses a second order with the same key. Every send
+# tries to insert its order; then the row that has the key tells the answer, whoever wrote it.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 8, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      orders:
+        # products holds the list as one JSON text, so its order and its doubles stay as they were sent.
+        columns: {order_id: text, request_key: text, customer_id: text, store_id: text, products: text}
+        key: order_id
+        # No two orders may have the same key: this is the rule that one press makes one order.
+        unique: [request_key]
+arrows:
+  App: [Db]
+code:
+  App: |
+    import json
+
+    @router.post("/orders", status_code=201)
+    def place(customer_id, store_id, product_ids, request_key):
+        # First of all, so that an empty basket never uses up the key.
+        if not product_ids:
+            fail(400, "empty_order")
+        products = json.dumps(product_ids)
+        # Does nothing if the key has an order. Of two sends at the same moment one waits for the other here.
+        # The id is random, so nobody can work out the id of another fan's order.
+        Db.sql(
+            "INSERT INTO orders (order_id, request_key, customer_id, store_id, products) "
+            "VALUES (:order_id, :request_key, :customer_id, :store_id, :products) "
+            "ON CONFLICT (request_key) DO NOTHING",
+            order_id=make_code(16), request_key=request_key, customer_id=customer_id, store_id=store_id,
+            products=products,
+        )
+        # newest: ask the main machine for the row that has the key, ours or the one of an earlier send.
+        row = Db.sql("SELECT * FROM orders WHERE request_key = :key", key=request_key, newest=True)[0]
+        if (row["customer_id"], row["store_id"], row["products"]) != (customer_id, store_id, products):
+            fail(409, "key_reused")
+        return {"order_id": row["order_id"], "status": "accepted"}
+
+    @router.get("/orders/{order_id}")
+    def show(order_id):
+        rows = Db.sql("SELECT products FROM orders WHERE order_id = :id", id=order_id, newest=True)
+        if not rows:
+            fail(404, "not_found")
+        return {"order_id": order_id, "status": "accepted", "product_ids": json.loads(rows[0]["products"])}
