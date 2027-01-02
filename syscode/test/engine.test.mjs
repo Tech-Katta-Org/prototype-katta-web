@@ -496,3 +496,15 @@ test('the page says what must show at once and what an integer column is', async
   const words = wordsOf('sql_database', { name: 'Db.seats', table: { columns: { id: 'text', free: 'integer' }, key: 'id' } })
   assert.ok(words.some(([word, line]) => word === 'add' && line.includes('"free"')))
 })
+
+// Why: the advice after a run said "choose a size such as db.r6g.4xlarge", and the part had no such setting, or a size of the other kind
+test('the sizes the advice names can be chosen, each for its own kind of machine', async () => {
+  const { PARTS, optionsOf, followers } = await import('../src/engine/parts.js')
+  const sizes = (block, given) => optionsOf(PARTS[block].settings.find((one) => one.key === 'size'), given).map(([value]) => value)
+  assert.ok(sizes('cache', { keeps_data: true }).includes('db.r6g.4xlarge'))
+  assert.ok(sizes('cache', { keeps_data: true }).every((size) => !size.startsWith('cache.')))
+  assert.ok(sizes('cache', {}).every((size) => !size.startsWith('db.')))
+  assert.ok(sizes('sql-database', { engine: 'aurora' }).includes('db.r6g.2xlarge'))
+  // a size that no longer fits goes back to the smallest
+  assert.deepEqual(followers(PARTS.cache, { keeps_data: true, size: 'cache.r6g.large' }), [['size', '']])
+})
