@@ -163,6 +163,22 @@ export function Sheet({ description, mode }) {
           <Details callers={callers} endpoints={endpoints} lld={lld} />
         </div>
       </details>
+      {/* Why only with the new judge: the old pages have a card for it. Why open: no design is accepted without it */}
+      {sheet.company && mode === 'engine' && (
+        <details className="fold" open>
+          <summary>{sheet.company.name}</summary>
+          <div>
+            <ul className="bullets">
+              {sheet.company.says.map((line) => (
+                <li key={line}>
+                  <Rich text={line} />
+                </li>
+              ))}
+            </ul>
+            <pre className="howcode">{sheet.company.call.trim()}</pre>
+          </div>
+        </details>
+      )}
       <h3>Rules</h3>
       <ol className="bullets">
         {sheet.rules.map((rule) => (

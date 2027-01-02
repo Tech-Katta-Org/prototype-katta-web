@@ -1,0 +1,82 @@
+# A search engine finds the words, and a cache answers the popular searches: most customers of an area want the same
+# few dishes. Both are only copies; the table keeps the restaurants.
+boxes:
+  Restaurants: {type: dynamodb}
+  # A search found in the cache is at most 30 seconds old, which leaves 30 of the minute for the worker.
+  Answers: {type: cache, copies: 2}
+  Changes: {type: sqs, hide_seconds: 10}
+  Index: {type: search, nodes: 3}
+  Api: {type: lambda}
+  Indexer: {type: lambda, timeout: 10}
+arrows:
+  Api: [Restaurants, Changes, Answers, Index]
+  Changes: [Indexer]
+  Indexer: [Restaurants, Index]
+code:
+  Api: |
+    import json
+
+    def clean(text):
+        return " ".join(text.lower().split())
+
+    def change(restaurant_id, fields, must_exist):
+        # Every change gets the next version, so the index can tell an older state from a newer one.
+        for _ in range(20):
+            old = Restaurants.read(restaurant_id, newest=True)
+            if old is None:
+                if must_exist:
+                    fail(404, "unknown_restaurant")
+                new = {"is_open": True, "version": 1, **fields}
+                saved = Restaurants.save(restaurant_id, new, only_if_new=True)
+            else:
+                new = {**old, **fields, "version": old.version + 1}
+                saved = Restaurants.change(restaurant_id, {**fields, "version": new["version"]}, only_if={"version": old.version})
+            if saved:
+                Changes.send({"restaurant_id": restaurant_id})
+                return {"restaurant_id": restaurant_id, "dishes": len(new["menu"]), "is_open": new["is_open"]}
+            continue
+        fail(503, "busy")
+
+    @router.put("/restaurants/{restaurant_id}")
+    def list_restaurant(restaurant_id, name, area, eta_minutes, dishes):
+        menu = unique([clean(dish) for dish in dishes if clean(dish)])
+        if not menu:
+            fail(400, "empty_menu")
+        if eta_minutes < 1:
+            fail(400, "invalid_eta")
+        return change(restaurant_id, {"name": name, "area": area, "eta": eta_minutes, "menu": menu}, must_exist=False)
+
+    @router.put("/restaurants/{restaurant_id}/open")
+    def open_or_close(restaurant_id, is_open):
+        return change(restaurant_id, {"is_open": is_open}, must_exist=True)
+
+    @router.get("/restaurants/search")
+    def search(query, area):
+        words = clean(query)
+        if not words:
+            fail(400, "empty_query")
+        key = json.dumps([area, words])
+        try:
+            kept = Answers.read(key)
+        except Exception:
+            kept = None    # without the cache the index answers
+        if kept is not None:
+            results = kept.results
+        else:
+            # The exact values of `words`: whole dishes, and words as they stand between spaces.
+            rows = Index.find(None, where={"area": area, "words": words, "is_open": True}, limit=1000)
+            rows = sorted(rows, key=lambda row: (words not in row.menu, row.eta, row.name, row.id))
+            results = [{"restaurant_id": row.id, "name": row.name, "eta_minutes": row.eta} for row in rows]
+            try:
+                Answers.save(key, {"results": results}, forget_after=30)
+            except Exception:
+                pass
+        return {"query": words, "area": area, "results": results}
+  Indexer: |
+    @on_message
+    def index(restaurant_id):
+        # The message only says who changed; what counts is the restaurant as it is now.
+        r = Restaurants.read(restaurant_id, newest=True)
+        words = unique(r.menu + [word for dish in r.menu for word in dish.split()])
+        fields = {"name": r.name, "area": r.area, "eta": r.eta, "is_open": r.is_open, "menu": r.menu, "words": words}
+        Index.save(restaurant_id, fields, version=r.version)

@@ -195,12 +195,25 @@ if not Seats.take(show, "free", 1):
     fail(503, "busy")
 return 201, {"id": id, "made": iso(made)}
 `}</Code>
+      <h3>12. Ask an outside company</h3>
+      {/* Why said: readers took a refused push for a sent one, as the line raised no error, and tried it out with print */}
+      <p>Some problems name a company that your code calls, with its address. You get two things back: status, the number of its answer, and answer, what it sent, or None. A refusal such as 500 is no error in your code. Only when no answer comes within <code>wait</code> seconds the line fails.</p>
+      <Code>{`
+try:
+    status, answer = call("https://pay.example.com/charge", {"cents": 500}, same_key=id, wait=3)
+except Exception:
+    status = 0          # no answer: it may have been done all the same
+if status != 200:
+    raise TryAgain      # in a message: it comes again; same_key keeps it from being done twice
+Orders.change(id, {"paid": True})
+`}</Code>
       <h3>How your design is judged</h3>
       <p>Any design that works passes; there is no single right drawing. The judge only plays the callers: it asks the addresses of the problem and looks at the answers.</p>
       <ul className="bullets">
         {/* Why said: the tests ask again at once, and no page said so */}
         <li>What was answered must show in the very next request, unless the problem’s text allows a delay, such as “within 30 seconds”.</li>
-        <li>Reliability: a machine stops after each step, services fail for 10 seconds, messages come twice. Nothing that was answered may be lost.</li>
+        {/* Why the minutes: a queue that gives up after some tries uses them up in a long outage, and a page that said only 10 seconds hid that */}
+        <li>Reliability: a machine stops after each step, services fail for 10 seconds, and for some problems for 3 minutes, and messages come twice. Nothing that was answered may be lost.</li>
         <li>Scalability: in the busiest second every address must be fast enough. The tests send a part of the stated peak, so the judge also works out what each part needs for all of it: less than a fifth of that fails, a little too small is only advice.</li>
         {/* Why said: problems give p99 and the judge asks for 95 of 100, which three readers took for a mistake */}
         <li>Speed: “p99: 200 ms” means that 99 of 100 requests should be answered within 200 ms. That is the real goal. The test asks for 95 of 100 of the busiest second: it plays only a few hundred requests, too few to judge 1 in 100 fairly, so it is a little milder.</li>
@@ -214,7 +227,7 @@ return 201, {"id": id, "made": iso(made)}
         <li>It is real Python and runs as you write it: while, classes and the standard library too. There are no threads, no asyncio, no network and no libraries of the cloud: use your parts and call(...).</li>
         <li>A record from a part has its fields both ways, note.text and note["text"]. A field it does not have is an error; note.get("text") gives None. A dictionary you make yourself has only the brackets.</li>
         {/* Why said: log reads like a way to write a line */}
-        <li>print() writes a line that can show in the results. log is the logarithm.</li>
+        <li>print() writes a line into the Log of the part, beside each test. log is the logarithm.</li>
         <li>A record can have a name first: <code>{'row = {"at": now()}'}</code>, then <code>Notes.save(id, row)</code>.</li>
         <li>Keep what matters in your parts. A name outside your functions may still be there at the next request, but only in the same copy of your code.</li>
         <li>Mistakes are underlined while you type. The list "What you can write here" over the code has every word.</li>

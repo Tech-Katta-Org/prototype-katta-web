@@ -1,6 +1,6 @@
 // Made by dev/engine.mjs. The judge refuses another version, so an old page can't be judged by new tests
 export const VERSIONS = Object.fromEntries(`
-  airbnb-host-payouts 2
+  airbnb-host-payouts 3
   airbnb-reviews 2
   amazon-cancel-order 2
   amazon-delivery-code 2
@@ -13,7 +13,7 @@ export const VERSIONS = Object.fromEntries(`
   apple-store-numbers 2
   aws-cloudtrail 2
   cash-app-invites 2
-  chat-message-store 2
+  chat-message-store 3
   datadog-cpu 2
   doordash-delivery-area 2
   dropbox-folders 2
@@ -48,13 +48,13 @@ export const VERSIONS = Object.fromEntries(`
   playstation-order 3
   rate-limiter 3
   reddit-threads 2
-  restaurant-search 3
+  restaurant-search 4
   shopify-import 2
   shopify-invoice-numbers 2
   splitwise-bills 3
   spotify-renewals 2
   strava-run 3
-  teams-online-dot 3
+  teams-online-dot 4
   ticket-booking 3
   tiktok-follows 2
   tinder-matching 2
