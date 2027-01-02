@@ -32,12 +32,12 @@ examples:
 rules:
   - All products come from one warehouse, all of them or none.
   - The free count never goes below zero.
-  - If several warehouses have all, take the first `warehouse_id` in ABC order.
-  - An `order_key` sent again changes nothing and gets the same ids, also after release.
-  - A refused reservation is not remembered; its `order_key` may be reused.
-  - An empty `needs`, over 20 products, a product twice or a `count` below 1 gets `422`.
+  - "If several warehouses have all, take the first `warehouse_id` in ABC order: `w-10` before `w-2`."
+  - An `order_key` sent again takes nothing and gets the same ids, also after a release.
+  - "A refused reservation is not remembered: its `order_key` may come again and succeed."
+  - Empty `needs`, over 20 products, a product twice, or a `count` outside 1 to 1000 gets `422`.
   - An `order_key` that is not 1 to 64 characters gets `422`.
-  - A saved count replaces the old free count.
-  - Releasing again gives the same answer and adds nothing.
+  - A saved count replaces the old free count, whatever was reserved before.
+  - A release adds its pieces to the free count once; releasing again adds nothing.
   - Counts and answers show every change already answered.
   - No answered change is lost, even if a machine or zone is.
