@@ -22,12 +22,12 @@ rules:
   - The people in `shared_by` split a bill equally.
   - Leftover cents go one each to the first people in `shared_by`.
   - A name twice in `shared_by` counts once.
-  - A balance is all a person paid minus all their parts.
-  - A group's balances add up to zero.
-  - A person without bills has 0.
-  - A `bill_key` counts once per group, even sent twice at once.
-  - A repeated `bill_key` gets the same `201` and `bill_id`.
-  - Other groups may use the same `bill_key`.
+  - A payer who is not in `shared_by` has no part.
+  - "A balance: all a person paid minus all their parts."
+  - A `bill_key` counts once per group, however late it comes, even twice at once.
+  - A used `bill_key` gets the same `201` and `bill_id`, even with other content.
   - "`bill_key`, `cents` or `shared_by` out of limits: `422`."
+  - A refused bill leaves its `bill_key` unused.
   - Balances show every answered bill.
-  - Groups survive losing a machine or zone.
+  - Groups and bills survive losing a machine or zone.
+  - Nobody can guess another `group_id`.
