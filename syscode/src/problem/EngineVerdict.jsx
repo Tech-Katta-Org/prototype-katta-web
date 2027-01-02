@@ -156,7 +156,8 @@ export function EngineVerdict({ judging }) {
       </div>
       {head.detail && <p>{head.detail}</p>}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
-      <LookInside inside={inside} />
+      {/* Why only here after a pass: nothing is to repair then, and the parts are the next thing to look at */}
+      {causes.length === 0 && <LookInside inside={inside} />}
       {causes.length > 0 && (
         <section>
           <h3>To fix</h3>
@@ -167,6 +168,8 @@ export function EngineVerdict({ judging }) {
           </ul>
         </section>
       )}
+      {/* Why under the failures: above them the test picker and the parts pushed the first mistake below the edge of the panel */}
+      {causes.length > 0 && <LookInside inside={inside} />}
       {pillars.length > 0 && (
         <section>
           <h3>How good it is</h3>
