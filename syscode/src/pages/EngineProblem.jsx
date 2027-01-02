@@ -224,6 +224,15 @@ function Workspace({ slug }) {
     },
     [setMode],
   )
+  // Why on the canvas: a part's settings are on its card there, which opens for the part that is picked
+  const show = useCallback(
+    (id) => {
+      setFull(null)
+      setMode('hld')
+      editor?.show([id])
+    },
+    [editor, setMode],
+  )
   // Why by kind: tables and CDN rules are typed, so their file stays when a setting of their card changes
   const setOne = useCallback(
     (id, key, value) => {
@@ -237,8 +246,8 @@ function Workspace({ slug }) {
   // back to the starting text, or to the settings a part has when it is new
   const startOver = (id) => (files.find((one) => one.id === id)?.kind === 'settings' ? bench.setSettings(id, {}) : bench.reset(id))
   const engine = useMemo(
-    () => ({ prepare, nameOf: nameOf(catalog), added: (id, from, component) => bench.added(id, from, STARTS[component]), set: setOne, names: made.names, drawing: made.drawing, settings, problems, open, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
-    [bench, editor, made, settings, setOne, problems, open],
+    () => ({ prepare, nameOf: nameOf(catalog), added: (id, from, component) => bench.added(id, from, STARTS[component]), set: setOne, names: made.names, drawing: made.drawing, settings, problems, open, show, rename: (id, name) => (setName(editor, id, name), editor.seal()) }),
+    [bench, editor, made, settings, setOne, problems, open, show],
   )
 
   // Why off only for these: a button that is off can't say why. With an error it stays on, and a press shows the error

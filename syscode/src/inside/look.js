@@ -42,3 +42,16 @@ export function testFor(tests, at, part, wanted = []) {
 // Why only when the focus went with the panel (or with "Back to the result"): typing in the code also closes the panel,
 // and moving the focus then would lose the rest of the words. A removed element leaves the focus on the page itself
 export const focusGoesBack = (wasOpen, open, active, page) => wasOpen && !open && (!active || active === page)
+
+// Why: "Look inside App" opened copy 1, green, while the wrong request had gone to copy 2. `asked`: { test, number } of the
+// request that a failure card speaks of. Answers where it went: { at, part, request }, or null where the run does not say
+export function wrongCopy(tests, name, asked) {
+  const at = tests.findIndex((one) => capital(one.test) === asked?.test)
+  const request = tests[at]?.requests.findIndex((one) => one?.number === asked.number) ?? -1
+  if (request < 0) return null
+  const copies = new Set(tests[at].parts.filter((one) => one.box === name || one.name === name).map((one) => one.name))
+  const visits = tests[at].visits.filter((one) => one.request === request && copies.has(one.part))
+  // Why the troubled visit first: with several, that is the one where it went wrong
+  const visit = visits.find((one) => one.trouble) ?? visits.at(-1)
+  return visit ? { at, part: visit.part, request } : null
+}

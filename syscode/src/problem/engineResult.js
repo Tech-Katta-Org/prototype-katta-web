@@ -69,6 +69,20 @@ const toldToFix = (finding, causes) => {
   return Boolean(part) && causes.some((one) => OF_ONE_MACHINE.test(one.explained) && new RegExp(`(^| )${part} (and \\w+ )?was away for`).test(one.why))
 }
 
+// Where the judge's words name the place to change: { part, kind: 'code' | 'settings', line }, or null. Why only the judge's
+// own sentences: a link to a guessed file would send the reader to change what is right
+const IN_CODE = /\bThe (?:server|function) (\w+) (?:failed with an error|ran longer than its time limit|has no permission)/
+const AT_LINE = /(?:^|\. |: )(\w+),? line (\d+)\b/
+const IN_SETTINGS = [/\b(\w+) was away for [^.:]*:.*(?:It has one machine|standby)/s, /\b(\w+) needs about [^.]* processors?\b.*raise Copies/s]
+export function repairOf(words) {
+  const line = AT_LINE.exec(words)
+  if (line) return { part: line[1], kind: 'code', line: Number(line[2]) }
+  const code = IN_CODE.exec(words)?.[1]
+  if (code) return { part: code, kind: 'code', line: 0 }
+  const set = IN_SETTINGS.map((form) => form.exec(words)?.[1]).find(Boolean)
+  return set ? { part: set, kind: 'settings', line: 0 } : null
+}
+
 // Why three titles: only `stopped` can be the design's own doing, and a reader must never take our gap for their mistake
 const ENDINGS = {
   not_supported: ['Not judged', 'warn', 'The judge does not support this yet, so your design was not judged.'],

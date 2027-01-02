@@ -1,6 +1,6 @@
 // Why this file: which test and which part the reader looks at, for the run that is on the screen
 import { useMemo, useState } from 'react'
-import { chosenTest, heldFor, partFor, startAt, testFor } from './look.js'
+import { chosenTest, heldFor, partFor, startAt, testFor, wrongCopy } from './look.js'
 import { loadOf, readInside, worstOf } from './read.js'
 
 const NONE = new Map()
@@ -33,12 +33,13 @@ export function useInside({ result, stale, names, onOpen }) {
       setLook: (patch) => set({ look: { ...mine.look, ...patch } }),
       close: () => set({ look: null }),
       // `name`: a part of the shown test, or a drawn part, which opens the one of its machines to look at. Why the worst part
-      // when none is named: it is the one to look at. `under` names the tests a link stands under
-      open(name, under) {
+      // when none is named: it is the one to look at. `under` names the tests a link stands under, `asked` the wrong request
+      open(name, under, asked) {
         const here = tests.indexOf(test)
-        const at = parts.includes(name) ? testFor(tests, here, name, under) : here
-        const part = name ? partFor(tests[at], { part: name }) : worstOf(test.parts)
-        set({ at, look: { part: part.name, box: part.box, tab: 'load', request: null } })
+        const wrong = name && wrongCopy(tests, name, asked)
+        const at = wrong ? wrong.at : parts.includes(name) ? testFor(tests, here, name, under) : here
+        const part = name ? partFor(tests[at], { part: wrong ? wrong.part : name }) : worstOf(test.parts)
+        set({ at, look: { part: part.name, box: part.box, tab: 'load', request: wrong ? wrong.request : null } })
         onOpen?.()
       },
     }

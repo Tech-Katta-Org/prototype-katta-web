@@ -170,3 +170,31 @@ test('the warning stands under "Before you run" and stops nothing', () => {
   assert.match(page, /Before you run.*No arrows lead from a customer to App\./s)
   assert.doesNotMatch(page, /Not ready to run/)
 })
+
+const { wrongCopy } = await import('../src/inside/look.js')
+const { repairOf } = await import('../src/problem/engineResult.js')
+const { EngineContext } = await import('../src/engine/context.js')
+
+// Why: "Look inside App" opened copy 1, green, while the wrong request had gone to copy 2
+test('Look inside opens the copy that had the wrong request', () => {
+  const copies = [{ name: 'App 1', box: 'App' }, { name: 'App 2', box: 'App' }]
+  const tests = [{ test: 'normal', parts: copies, requests: [{ number: 1 }, { number: 2 }], visits: [{ request: 0, part: 'App 1' }, { request: 1, part: 'App 2' }] }]
+  assert.deepEqual(wrongCopy(tests, 'App', { test: 'Normal', number: 2 }), { at: 0, part: 'App 2', request: 1 })
+  // a run that does not say leaves the choice as it was
+  for (const asked of [null, { test: 'Other', number: 2 }, { test: 'Normal', number: 9 }]) assert.equal(wrongCopy(tests, 'App', asked), null)
+  assert.equal(wrongCopy(tests, 'Db', { test: 'Normal', number: 2 }), null)
+})
+
+test('a failure card leads to the code file or the setting that the judge names, and guesses none', () => {
+  assert.deepEqual(repairOf('The server App failed with an error: KeyError: \'x\'.'), { part: 'App', kind: 'code', line: 0 })
+  assert.deepEqual(repairOf('App, line 3: Db has no table pastes'), { part: 'App', kind: 'code', line: 3 })
+  assert.deepEqual(repairOf(AWAY), { part: 'Db', kind: 'settings', line: 0 })
+  assert.equal(repairOf('the status is 500, expected 200'), null)
+  const engine = { names: new Map([['n2', 'App'], ['n3', 'Db']]), drawing: { code: { App: 'x' } }, open() {}, show() {} }
+  const card = (reason) => renderToStaticMarkup(createElement(EngineContext.Provider, { value: engine }, createElement(EngineVerdict, { judging: { outcome: { result: judged([failed('a', reason)]) }, verdicts: 'x', inside } })))
+  const code = card('x: 500. The server App failed with an error: boom.')
+  // first the file, then the way inside
+  assert.ok(code.indexOf('Open App.py') > 0 && code.indexOf('Open App.py') < code.indexOf('Look inside App'))
+  assert.match(card(`x: 500. ${AWAY}`), /Open the settings of Db/)
+  assert.doesNotMatch(card('x: 500.'), /Open /)
+})

@@ -50,14 +50,14 @@ export function InsideBar({ inside }) {
 }
 
 // a link to each part that a sentence of the result names
-export function PartLinks({ inside, words, tests }) {
+export function PartLinks({ inside, words, tests, asked }) {
   if (!inside || inside.stale) return null
   const named = namedIn(words, inside.parts)
   if (!named.length) return null
   return (
     <p className="in-links">
       {named.map((name) => (
-        <button key={name} type="button" className="link" onClick={() => inside.open(name, tests)}>
+        <button key={name} type="button" className="link" onClick={() => inside.open(name, tests, asked)}>
           Look inside {name}
         </button>
       ))}

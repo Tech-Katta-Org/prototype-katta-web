@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { EngineContext } from '../engine/context.js'
 import { LookInside, PartLinks } from '../inside/InsideBar.jsx'
 import { Icon } from '../shell/icons.jsx'
-import { causesOf, figuresOf, headOf, isIdle, pillarsOf } from './engineResult.js'
+import { causesOf, figuresOf, headOf, isIdle, pillarsOf, repairOf } from './engineResult.js'
 import { Requests } from './Requests.jsx'
 
 // Why cut and not hidden: a step may hold a whole answer, but an error's last words are often the ones that help
@@ -37,9 +38,27 @@ const askedWords = ({ blocks, wrong, slow }) => {
   return `Show the ${all === 1 ? 'request' : `${all} requests`} of this test${wrong.length === 1 ? ` (number ${wrong[0]} is the ${slow ? 'slowest' : 'wrong one'})` : ''}`
 }
 
+// The way to the file or the setting that the failure names; nothing where the drawing has no such part (or no engine page)
+function Repair({ words }) {
+  const engine = useContext(EngineContext)
+  const repair = repairOf(words)
+  const id = repair && engine && [...engine.names].find(([, name]) => name === repair.part)?.[0]
+  if (!id) return null
+  const code = repair.kind === 'code'
+  if (code && engine.drawing.code?.[repair.part] === undefined) return null
+  return (
+    <p className="in-links">
+      <button type="button" className="link" onClick={() => (code ? engine.open(id, repair.line) : engine.show(id))}>
+        {code ? `Open ${repair.part}.py` : `Open the settings of ${repair.part}`}
+      </button>
+    </p>
+  )
+}
+
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
 // `several`: the first one's long list of requests pushed the other causes out of the panel, so it waits behind one press
-function Cause({ cause, open, several, inside, recoversIn }) {
+function Cause({ cause, open, several, stale, inside, recoversIn }) {
+  const words = [cause.why, cause.detail, cause.seen, ...cause.story.map((step) => step.all ?? step.words)].join('. ')
   const slow = Boolean(cause.asked?.slow) && cause.story.length > 0
   return (
     <li className="fail">
@@ -55,7 +74,9 @@ function Cause({ cause, open, several, inside, recoversIn }) {
         </summary>
         {cause.detail && <p>{cause.detail}</p>}
         {cause.seen && <p>First seen as: {cause.seen}.</p>}
-        <PartLinks inside={inside} tests={cause.tests} words={[cause.why, cause.detail, cause.seen, ...cause.story.map((step) => step.all ?? step.words)].join(' ')} />
+        {/* Why first: it leads to what is to change; looking inside only shows what happened. Not after a change, as the line may have moved */}
+        {!stale && <Repair words={words} />}
+        <PartLinks inside={inside} tests={cause.tests} words={words} asked={cause.asked && { test: cause.asked.test, number: cause.asked.wrong[0] }} />
         <p className="quiet">
           Failed {cause.tests.length === 1 ? 'test' : 'tests'}: {cause.tests.join(', ')}.
         </p>
@@ -156,7 +177,7 @@ export function EngineVerdict({ judging }) {
           <h3>To fix</h3>
           <ul className="checks">
             {causes.map((cause, i) => (
-              <Cause key={`${judging.verdicts}-${cause.key}`} cause={cause} open={i === 0} several={causes.length > 1} inside={inside} recoversIn={recoversIn} />
+              <Cause key={`${judging.verdicts}-${cause.key}`} cause={cause} open={i === 0} several={causes.length > 1} stale={judging.stale} inside={inside} recoversIn={recoversIn} />
             ))}
           </ul>
         </section>
