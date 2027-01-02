@@ -25,7 +25,7 @@ rules:
   - A payer outside `shared_by` has no part.
   - "A balance: all a person paid minus all their parts."
   - A `bill_key` counts once per group, also late or twice at once.
-  - A used `bill_key` always gets the same `201` and `bill_id`.
+  - A used `bill_key` gets its `201` and `bill_id` again.
   - "`bill_key`, `cents` or `shared_by` out of limits: `422`."
   - A refused bill leaves its `bill_key` unused.
   - Balances show all answered bills.
