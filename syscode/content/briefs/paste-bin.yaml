@@ -23,6 +23,7 @@ rules:
   - A text of only spaces is still a paste.
   - Every create makes a new paste, even for the same text.
   - An id always opens the same text.
+  - A new paste may need up to a second before it opens.
   - No id is given to two pastes, even when two servers create at the same moment.
   - A created paste is never lost, even if a machine, a zone or a cache is lost.
   - A paste still opens when a cache cannot answer.

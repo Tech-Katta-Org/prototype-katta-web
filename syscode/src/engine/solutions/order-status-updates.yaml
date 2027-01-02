@@ -1,8 +1,14 @@
-# The order holds its newest status; every accepted step is also kept in the history, and a queue tells the customer.
+# Functions, three tables and a queue. The idea: an order's record holds how far it is. A step is written only if the order
+# is still where it was read, together with its line in the history. Then a queue tells the customer, so nobody waits for
+# the push company, and a push that fails is tried again.
 boxes:
+  # One record for each order: how far it is.
   Orders: {type: dynamodb}
+  # One record for each idempotency_key: the order it made.
   Keys: {type: dynamodb}
+  # The history: one record for each step of an order, in order.
   Events: {type: dynamodb, sort: number}
+  # Pushes that are still to be sent. A message that fails comes back.
   Pushes: {type: sqs}
   Api: {type: lambda}
   Push: {type: lambda}
@@ -11,80 +17,82 @@ arrows:
   Pushes: [Push]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     STEPS = ["placed", "preparing", "picked_up", "on_the_way", "delivered"]
 
-    def blank(value):
-        return value is None or len(value.strip()) == 0
+    def answer(order_id, seq):
+        return {"order_id": order_id, "status": STEPS[seq - 1], "seq": seq}
 
     @router.post("/orders")
     def place(customer_id, restaurant_id, idempotency_key):
-        if blank(customer_id) or blank(restaurant_id) or blank(idempotency_key):
+        # First of all, so that a refused order never uses up its key.
+        if not customer_id.strip() or not restaurant_id.strip() or not idempotency_key.strip():
             fail(400, "invalid_order")
         order_id = make_code(16)
+        owner = {"customer_id": customer_id, "restaurant_id": restaurant_id}
         for _ in range(20):
+            # newest: a key that was used a moment ago must be seen.
             known = Keys.read(idempotency_key, newest=True)
             if known:
-                if known.customer_id != customer_id or known.restaurant_id != restaurant_id:
+                if known["customer_id"] != customer_id or known["restaurant_id"] != restaurant_id:
                     fail(409, "key_reused")
-                seq = Orders.read(known.order_id, newest=True).seq
-                return {"order_id": known.order_id, "status": STEPS[seq - 1], "seq": seq}
+                # Sent again: the same order, as far as it is now.
+                return answer(known["order_id"], Orders.read(known["order_id"], newest=True)["seq"])
+            # All or nothing. Of two sends at the same moment only one finds the key unused.
             if together(
-                Keys.save(idempotency_key, {"customer_id": customer_id, "restaurant_id": restaurant_id, "order_id": order_id}, only_if_new=True),
-                Orders.save(order_id, {"customer_id": customer_id, "seq": 1}),
+                Keys.save(idempotency_key, {**owner, "order_id": order_id}, only_if_new=True),
+                Orders.save(order_id, {**owner, "seq": 1}),
                 Events.save(order_id, 1, {"status": "placed"}),
             ):
-                return {"order_id": order_id, "status": "placed", "seq": 1}
-        raise Busy
+                return answer(order_id, 1)
+        fail(503, "busy")
 
     @router.put("/orders/{order_id}/status")
     def move(order_id, status):
         if status not in STEPS:
             fail(400, "invalid_status")
+        wanted = STEPS.index(status) + 1
         for _ in range(20):
             order = Orders.read(order_id, newest=True)
             if order is None:
                 fail(404, "not_found")
-            seq = order.seq
-            if STEPS[seq - 1] != status:
-                if seq >= len(STEPS) or STEPS[seq] != status:
-                    fail(409, "bad_transition")
-                if not together(
-                    Orders.change(order_id, {"seq": seq + 1}, only_if={"seq": seq}),
-                    Events.save(order_id, seq + 1, {"status": status}),
-                ):
-                    continue
-                seq += 1
-            # Sent for a repeat too: the first try may have stopped before this line.
-            if seq > 1:
-                Pushes.send({"order_id": order_id, "seq": seq, "status": status})
-            return {"order_id": order_id, "status": status, "seq": seq}
-        raise Busy
+            if wanted not in (order["seq"], order["seq"] + 1):
+                fail(409, "bad_transition")
+            # The next step: only if no other change was faster since the read. If one was, look again.
+            if wanted == order["seq"] + 1 and not together(
+                Orders.change(order_id, {"seq": wanted}, only_if={"seq": order["seq"]}),
+                Events.save(order_id, wanted, {"status": status}),
+            ):
+                continue
+            # Also when the order was there already: the first try may have stopped before this line. The push company
+            # drops what it has shown before. Nobody is told of the first step.
+            if wanted > 1:
+                Pushes.send({"customer_id": order["customer_id"], "order_id": order_id, "seq": wanted, "status": status})
+            return answer(order_id, wanted)
+        fail(503, "busy")
 
     @router.get("/orders/{order_id}/status")
     def show(order_id):
+        # newest: a change shows at once.
         order = Orders.read(order_id, newest=True)
         if order is None:
             fail(404, "not_found")
-        return {"order_id": order_id, "status": STEPS[order.seq - 1], "seq": order.seq}
+        return answer(order_id, order["seq"])
 
     @router.get("/orders/{order_id}/history")
     def history(order_id):
-        rows = Events.read_many(order_id, newest=True)
-        if not rows:
+        events = Events.read_many(order_id, newest=True)
+        if not events:
             fail(404, "not_found")
-        return {"order_id": order_id, "events": [{"status": r.status, "seq": r.sort} for r in rows]}
+        return {"order_id": order_id, "events": [{"status": one["status"], "seq": one["sort"]} for one in events]}
   Push: |
-    class TryAgain(Exception):
-        pass
-
-
     @on_message
-    def tell(order_id, seq, status):
-        # The same key for each step, so the company shows it once, however often the message comes.
-        code, answer = call("https://push.example.com/send", {"order_id": order_id, "status": status}, same_key=f"{order_id}/{seq}", wait=3)
+    def tell(customer_id, order_id, seq, status):
+        # The same key for the same step: the company shows it once, however often this message comes.
+        code, _ = call(
+            "https://push.example.com/send",
+            {"customer_id": customer_id, "order_id": order_id, "status": status},
+            same_key=f"{order_id}/{seq}", wait=3,
+        )
         if code != 200:
+            # The message goes back to the queue and is tried again.
             raise TryAgain

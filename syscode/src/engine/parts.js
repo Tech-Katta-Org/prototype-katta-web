@@ -174,10 +174,18 @@ export const processorWords = (part, { tasks, cpu, processes }) => {
   return run > each && run > 1 ? `${words} The ${run} processes of a copy share ${each > 1 ? 'them' : 'it'}.` : words
 }
 
+// Why: advice named "db.r6g.4xlarge", and the Size list of the card shows only "128 GB, 5,000 connections"
+// Why two lists: a cache that keeps its data has machines of the same names with less memory for data
+const namesOf = (part, key) => PARTS[part].settings.find((one) => one.key === key).options.filter(([value]) => value)
+const STORE_SIZES = new Map([...namesOf('cache', 'size'), ...namesOf('search-engine', 'instance'), ...namesOf('sql-database', 'size')])
+const KEPT_SIZES = new Map([['db.t4g.small', 'Smallest'], ...namesOf('cache', 'size')])
+
 // Why: the judge's advice says "set CPU 2048, Memory 4096", while the settings say "Processor" and "2"
 export const settingWords = (text) => {
   const sizes = new Map(PARTS.server.settings.find((one) => one.key === 'cpu').options)
+  const stores = /all of it in memory/.test(text) ? KEPT_SIZES : STORE_SIZES
   return String(text)
+    .replace(/\b[a-z]\w*\.\w+\.[a-z]+\b|\b(?:db|cache)\.\w+\.\w+\b/g, (said) => (stores.has(said) ? `“${stores.get(said)}”` : said))
     .replace(/\bCPU (\d+)\b/g, (said, n) => (sizes.has(Number(n)) ? `Processor ${sizes.get(Number(n))}` : said))
     .replace(/\bbigger CPU\b/g, 'bigger Processor')
     // the name of the setting on the card of a CDN
