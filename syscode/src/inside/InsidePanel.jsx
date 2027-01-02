@@ -53,7 +53,7 @@ export default function InsidePanel({ inside }) {
       {/* keyed by test and part, so pages, filters and "show all" start anew for another one */}
       <div key={`${inside.at} ${part.name}`} id="in-view" role="tabpanel" aria-labelledby={`in-tab-${tab}`}>
         {tab === 'load' && <Load test={test} part={part} />}
-        {tab === 'requests' && <RequestList test={test} part={part} chosen={look.request ?? null} onChoose={(request) => inside.setLook({ request })} onPart={(name) => inside.setLook({ part: name, box: null, tab: 'requests' })} />}
+        {tab === 'requests' && <RequestList test={test} part={part} chosen={look.request ?? null} onChoose={(request) => inside.setLook({ request })} onPart={(one) => inside.setLook({ part: one.name, box: one.box, tab: 'requests' })} />}
         {tab === 'log' && <Log part={part} />}
       </div>
     </div>

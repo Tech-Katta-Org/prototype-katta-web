@@ -21,7 +21,7 @@ const WORDS = [
   [/(?<![\w/.'"=-])copy(?![\w/.'"=-]*[/='"])/g, 'machine'],
 ]
 // Why not behind these: that is what the reader's own code wrote
-const THEIRS = / prints: | fails with an error: | ends: /
+const THEIRS = / prints: | fails with an error: | ends: | is stopped: |stopped at second [\d.,]+: | the records? /
 function plain(value) {
   if (typeof value !== 'string' || !/cop(y|ies)/i.test(value)) return value
   const at = value.search(THEIRS)

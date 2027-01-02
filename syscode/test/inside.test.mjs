@@ -323,6 +323,9 @@ test('a drawn part opens the one of its machines to look at', () => {
   // the busiest second never had a machine 4: then the one to look at of the same drawn part
   assert.equal(partFor(busy, { part: 'Api 4', box: 'Api' }).box, 'Api')
   assert.equal(partFor(busy, { part: 'gone', box: null }), busy.parts[0])
+  // also after the link of a step: it took only the name, and another test then opened an unrelated part
+  assert.match(read('inside/RequestList.jsx'), /onPart\(test\.parts\.find\(\(one\) => one\.name === step\.part\)\)/)
+  assert.match(read('inside/InsidePanel.jsx'), /onPart=\{\(one\) => inside\.setLook\(\{ part: one\.name, box: one\.box/)
   assert.deepEqual([...loadOf(lost, new Map([['n1', 'Api'], ['n2', 'Db']])).values()].map((one) => [one.name, one.word]), [['Api', 'Had errors'], ['Db', 'Fine']])
   assert.match(read('inside/useInside.js'), /one\.boxes\.map\(\(box\) => box\.name\)/)
   assert.equal(worstOf([{ name: 'a', state: 'fine' }, { name: 'b', state: 'stopped' }]).name, 'b')

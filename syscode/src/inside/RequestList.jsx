@@ -37,7 +37,7 @@ function Way({ test, id, onPart }) {
           <li key={i} className={step.trouble ? 'in-bad' : step.longest ? 'in-longest' : step.call ? 'in-call' : undefined}>
             <p>
               <span>
-                <button type="button" className="link" onClick={() => onPart(step.part)}>
+                <button type="button" className="link" onClick={() => onPart(test.parts.find((one) => one.name === step.part))}>
                   {step.part}
                 </button>
                 : {step.what}
