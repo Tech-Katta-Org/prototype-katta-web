@@ -1,32 +1,34 @@
-# One small record for each user holds when the minute began and its calls.
+# Functions and one table. The idea: every user has one counter for each minute of the clock, and the table itself adds
+# 1 and gives back the new number. So calls at the same moment each get their own number, and nobody has to try again.
 boxes:
-  Users: {type: dynamodb}
+  # One record for a user and a minute. A new minute is a new record, so nothing has to be set back to 0.
+  Counts: {type: dynamodb}
   Api: {type: lambda}
 arrows:
-  Api: [Users]
+  Api: [Counts]
 code:
   Api: |
-    MOST = 100
-    MINUTE = 60000
+    LIMIT = 100
+
+    def key_of(user_id):
+        # Minutes since 1970; now() is in milliseconds. The minute first: then no user_id can look like another one's key.
+        return f"{now() // 60000}/{user_id}"
 
     @router.post("/users/{user_id}/check")
     def check(user_id):
         try:
-            for _ in range(60):
-                user = Users.read(user_id, newest=True)
-                running = user and now() - user.began < MINUTE
-                began = user.began if running else now()
-                calls = user.calls + 1 if running else 1
-                if Users.change(user_id, {"began": began, "calls": calls}, only_if={"began": get(user, "began"), "calls": get(user, "calls")}):
-                    return {"allowed": calls <= MOST, "calls": calls}
+            calls = Counts.add(key_of(user_id), "calls", by=1)
         except Exception:
+            # No count, no answer: a made-up number could let everybody in.
             fail(503, "unavailable")
-        fail(503, "unavailable")
+        # Call 101 is counted too, and refused with a normal answer.
+        return {"allowed": calls <= LIMIT, "calls": calls}
 
     @router.get("/users/{user_id}/usage")
     def usage(user_id):
         try:
-            user = Users.read(user_id, newest=True)
+            # Without newest it costs half and is a moment old; the dashboard may be a minute behind.
+            count = Counts.read(key_of(user_id))
         except Exception:
             fail(503, "unavailable")
-        return {"user_id": user_id, "calls": user.calls if user and now() - user.began < MINUTE else 0}
+        return {"user_id": user_id, "calls": count["calls"] if count else 0}

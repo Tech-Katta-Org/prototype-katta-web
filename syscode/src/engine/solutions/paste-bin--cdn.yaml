@@ -1,0 +1,39 @@
+# Functions, one table and a CDN. The idea: a paste never changes, so places near the teammates may keep it. When an
+# incident link goes round, nearly all of them get the text from there, and the functions have little to do.
+boxes:
+  # The one public address. keep_errors_for 0: a link that was opened too early must not stay "not found".
+  Front: {type: cdn, keep_errors_for: 0}
+  # One record for each paste. The table is kept in three zones.
+  Pastes: {type: dynamodb}
+  Api: {type: lambda}
+arrows:
+  # An hour; the text allows a day at most. Only opened pastes are kept, never the answer to a create.
+  Front: [{to: web, path: /*}, {to: web, path: /pastes/*, keep_for: 3600}]
+  Api: [Pastes]
+code:
+  Api: |
+    @router.post("/pastes")
+    def create(body):
+        # Before anything is kept: only the length counts, so a text of spaces is fine.
+        if body == "":
+            fail(400, "empty_body")
+        if len(body) > 10000:
+            fail(413, "too_large")
+        for _ in range(10):
+            # Random and not made from the text, so the same text is a new paste.
+            paste_id = make_code(10)
+            # only_if_new: if another paste has this id by chance, take a new one. So no paste is ever replaced.
+            if Pastes.save(paste_id, {"body": body}, only_if_new=True):
+                return {"id": paste_id}
+        # Ten used ids in a row: that never happens by chance.
+        fail(503, "no_free_id")
+
+    @router.get("/pastes/{id}")
+    def open_paste(id):
+        if len(id) > 32:
+            fail(400, "invalid_id")
+        # newest: a link works as soon as it was answered.
+        paste = Pastes.read(id, newest=True)
+        if paste is None:
+            fail(404, "not_found")
+        return {"id": id, "body": paste["body"]}
