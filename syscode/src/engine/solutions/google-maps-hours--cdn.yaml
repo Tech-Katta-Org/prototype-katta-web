@@ -1,0 +1,84 @@
+# The functions and tables of the first design, with a CDN in front. The idea: a well-known place is asked about far more
+# than others, and a change may take 60 seconds to show. So places near the visitors keep each answer for 20 seconds,
+# and most questions never reach the functions.
+boxes:
+  # The one public address. It keeps answers near the visitors.
+  Front: {type: cdn}
+  # One record for each place: its week.
+  Hours: {type: dynamodb}
+  # One record for each date on which a place is closed.
+  Closed: {type: dynamodb, sort: text}
+  Api: {type: lambda}
+arrows:
+  # key: an answer belongs to one place, date and minute. 20 seconds, as the reads below can be a moment old too.
+  Front: [{to: web, path: /*, keep_for: 20, key: [query]}]
+  Api: [Hours, Closed]
+code:
+  Api: |
+    MIDNIGHT = 1440
+
+    def is_minute(value):
+        return is_whole(value, 0, MIDNIGHT - 1)
+
+    def is_fine(time):
+        return (is_whole(time["day"], 0, 6) and is_minute(time["from"]) and is_minute(time["to"])
+                and time["from"] != time["to"])
+
+    @router.put("/places/{place_id}/hours")
+    def save_hours(place_id, week):
+        if len(week) > 28 or not all(is_fine(time) for time in week):
+            fail(400, "invalid_hours")
+        # One write replaces the whole week, so two weeks are never mixed.
+        Hours.save(place_id, {"week": week})
+        return {"saved": True}
+
+    @router.put("/places/{place_id}/closed-days")
+    def close(place_id, day):
+        if not real(day):
+            fail(400, "invalid_day")
+        Closed.save(place_id, day, {"closed": True})
+        return {"closed": True}
+
+    def real(date):
+        # day(...) gives a real date back and None for anything else. Here, as above a value is called day too.
+        return day(date) is not None
+
+    def starts_on(place_id, week, date):
+        # The times that start on this date, as [from, to]. A night ends after 1440, which is the next date.
+        # No newest: a change may take 60 seconds to show, and these reads cost half.
+        if Closed.read(place_id, date):
+            return []
+        times = [[time["from"], time["to"]] for time in week if time["day"] == weekday(date)]
+        return [[start, end if end > start else end + MIDNIGHT] for start, end in times]
+
+    @router.get("/places/{place_id}/open")
+    def is_open(place_id, date, minute):
+        # minute comes from the address, so it is a text.
+        if not real(date) or not fits(minute, "[0-9]{1,4}") or not is_minute(int(minute)):
+            fail(400, "invalid_time")
+        now_at = int(minute)
+        hours = Hours.read(place_id)
+        week = hours["week"] if hours else []
+        # Last night's times, moved back by a day: what is left of them starts below 0. The calendar begins on
+        # 0001-01-01, so there is no night before that date.
+        last = [] if date == "0001-01-01" else starts_on(place_id, week, add_days(date, -1))
+        nights = [[start - MIDNIGHT, end - MIDNIGHT] for start, end in last]
+        # And those of this date.
+        times = sorted(nights + starts_on(place_id, week, date))
+
+        closes_at = None
+        for start, end in times:
+            if closes_at is None:
+                # The first time that we are in.
+                if start <= now_at < end:
+                    closes_at = end
+            # In order of their start: one that touches or overlaps makes the opening longer.
+            elif start <= closes_at:
+                closes_at = max(closes_at, end)
+        if closes_at is not None:
+            return {"open": True, "changes_at": closes_at % MIDNIGHT}
+
+        later = [start for start, end in times if start > now_at]
+        if later:
+            return {"open": False, "changes_at": min(later)}
+        return {"open": False}

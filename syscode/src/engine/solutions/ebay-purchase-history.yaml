@@ -1,32 +1,45 @@
-# Each customer's orders are one list, sorted by time and id, so a page starts exactly after the last order seen.
+# Functions and two tables. The idea: the orders of a customer lie in the order of the history, by time and then by id.
+# So a page is one short read, and the next page starts right after the place of the last order, whatever came since.
 boxes:
+  # All orders of a customer under one key, sorted by their place.
   Orders: {type: dynamodb, sort: text}
-  Known: {type: dynamodb}
+  # One record for each order_id of a customer: the same order is never kept twice, also with another time.
+  Known: {type: dynamodb, sort: text}
   Api: {type: lambda}
 arrows:
   Api: [Orders, Known]
 code:
   Api: |
     PAGE = 50
+    LATEST = 100000000000
 
     @router.post("/customers/{customer_id}/orders", status_code=201)
     def keep(customer_id, order_id, seller, placed_at):
-        if not is_whole(placed_at, 0, 100000000000):
+        if placed_at < 0 or placed_at > LATEST:
             fail(400, "invalid_time")
+        # 12 digits, so that the order of the texts is the order of the times.
         place = f"{pad(placed_at, 12)}/{order_id}"
-        # False when the order was there already: then nothing changes.
+        # Both or nothing. If the order is known already, nothing is written, and the answer is the same.
         together(
-            Known.save(f"{customer_id}/{order_id}", {"place": place}, only_if_new=True),
-            Orders.save(customer_id, place, {"order_id": order_id, "seller": seller}),
+            Known.save(customer_id, order_id, {"place": place}, only_if_new=True),
+            Orders.save(customer_id, place, {"order_id": order_id, "seller": seller, "placed_at": placed_at}),
         )
         return {"order_id": order_id}
 
     @router.get("/customers/{customer_id}/orders")
     def page(customer_id, after):
-        if after != "start" and not fits(after, "[0-9]{12}/.+"):
+        # after is the place of the last order that was shown. It counts only for this customer's own orders.
+        if after == "start":
+            before = None
+        elif fits(after, "[0-9]{12}/.+"):
+            before = after
+        else:
             fail(400, "invalid_page")
-        rows = Orders.read_many(customer_id, before=None if after == "start" else after, limit=PAGE + 1, newest_first=True, newest=True)
+        # One more than a page: it tells whether there is an older order.
+        # newest: an order that was answered a moment ago must be there.
+        rows = Orders.read_many(customer_id, before=before, limit=PAGE + 1, newest_first=True, newest=True)
+        shown = rows[:PAGE]
         return {
-            "orders": [{"order_id": r.order_id} for r in rows[0:PAGE]],
-            "next": rows[PAGE - 1].sort if len(rows) > PAGE else "end",
+            "orders": [{"order_id": row["order_id"]} for row in shown],
+            "next": shown[-1]["sort"] if len(rows) > PAGE else "end",
         }

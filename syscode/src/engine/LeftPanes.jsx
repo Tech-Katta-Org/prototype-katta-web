@@ -1,5 +1,5 @@
 // Why this file: what the left panel shows on the new judge's page only: how to write the code, our design, and what was submitted
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { parse } from 'yaml'
 import { Tabs } from '../Tabs.jsx'
 import { CopyButton } from '../problem/Solution.jsx'
@@ -81,8 +81,9 @@ export function EngineSolution(props) {
 }
 
 // `count` changes with every Submit, so the list is read again
-export function EngineRuns({ problem, count: _count, ...rest }) {
-  const rows = readPast(problem.slug)
+export function EngineRuns({ problem, count, ...rest }) {
+  // Why kept: read anew at every draw of this tab, an open submission was a new drawing each time, and its 3D view began again
+  const rows = useMemo(() => readPast(problem.slug), [problem.slug, count])
   const [open, setOpen] = useState(null)
   const chosen = rows.find((row) => row.at === open)
   if (chosen)
