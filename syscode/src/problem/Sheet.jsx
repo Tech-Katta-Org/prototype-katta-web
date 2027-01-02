@@ -198,7 +198,7 @@ export function Sheet({ description, mode }) {
             {/* Why the seconds here: the new judge fails a design that is not well again in this time, and only a failed verdict said it */}
             {mode === 'engine' && (
               <li>
-                While requests come, machines stop, services fail and messages arrive twice.{description.targets?.recoverWithinS ? ` After something breaks, the design has ${description.targets.recoverWithinS} seconds to be well again.` : ''} No answered write may be lost.
+                While requests come, machines stop, services fail and messages arrive twice.{description.targets?.recoverWithinS ? ` After something breaks, the design has ${description.targets.recoverWithinS} seconds to be well again.` : ''} No answered write may be lost, unless a rule allows it.
               </li>
             )}
             <li>{INSIDE_LIMITS}</li>
