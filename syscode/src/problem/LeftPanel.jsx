@@ -16,8 +16,11 @@ const TABS = [
   { id: 'desc', text: 'Description', icon: 'text' },
   { id: 'sol', text: 'Solutions', icon: 'flask' },
   { id: 'subs', text: 'Submissions', icon: 'clock' },
-  { id: 'notes', text: 'Notes', icon: 'text' },
 ]
+
+// Why not in the line of tabs: Notes stood there and under the panel too, and in the line it was cut off on a laptop.
+// Under the panel it is always in sight
+const NOTES = 'notes'
 
 // Why the bars of the story: the text arrives where they stand
 const Waiting = () => (
@@ -73,7 +76,7 @@ export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, rest
           {!contest && (
             <>
               {problem && <Later slug={problem.slug} />}
-              <button type="button" className="tbtn" onClick={() => show('notes')}>
+              <button type="button" id="tab-notes" className="tbtn" aria-controls="pane-notes" aria-pressed={tab === NOTES} onClick={() => show(NOTES)}>
                 <Icon name="text" />
                 <span>Notes</span>
               </button>
@@ -84,7 +87,7 @@ export function LeftPanel({ load, mode, submits, editor, onCopied, lldCopy, rest
         </>
       }
     >
-      {tabs.map(({ id }) => (
+      {(contest ? tabs : [...tabs, { id: NOTES }]).map(({ id }) => (
         // kept mounted once opened, so a half-typed note survives a look at the description
         <div key={id} role="tabpanel" id={`pane-${id}`} aria-labelledby={`tab-${id}`} className="scroll" hidden={id !== tab} tabIndex={0}>
           {load.status === 'error' ? <LoadError error={load.error} code={load.code} retry={load.retry} /> : !problem ? <Waiting /> : opened[id] && panes[id]}

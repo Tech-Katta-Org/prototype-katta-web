@@ -57,7 +57,7 @@ export const isEmptyDesign = (doc, catalog) => doc.nodes.every((node) => isPasse
 // Why here: the judge takes one of each and said so only later, after the second was added, named and wired. Per part type:
 // [what the page says, what the judge says of the same drawing, which must not be said twice]
 const ONE_ONLY = {
-  load_balancer: ['load balancer', 'load_balancer part'],
+  load_balancer: ['load balancer', 'Load balancer'],
   cache: ['cache', 'cache part'],
   cdn: ['CDN', 'cache part'],
   sql_database: ['SQL database', 'sql_database part'],
@@ -128,7 +128,8 @@ export function placeOf(text, names) {
   const id = [...names].find(([, name]) => name === first)?.[0] ?? null
   const said = id ? words : place && !/^(drawing|boxes|arrows|steps|code)$/.test(place) ? `${place}: ${words}` : words
   // the canvas calls them parts
-  const plain = said.replace(/\bbox(es)?\b/g, (_, many) => (many ? 'parts' : 'part'))
+  // Why the list's name: "a load_balancer part" named a thing that nobody finds in the list of parts
+  const plain = said.replace(/\bbox(es)?\b/g, (_, many) => (many ? 'parts' : 'part')).replace(/\bload_balancer (?:part|box)\b/g, 'Load balancer')
   return { id, line: Number(line) || 0, words: plain.slice(0, 1).toUpperCase() + plain.slice(1) }
 }
 

@@ -18,6 +18,10 @@ body:has(.work) p.warn { position: fixed; left: 50%; bottom: 8px; transform: tra
 /* why: with the switch the buttons carry words, so Run is as wide as its words; the switch is part of the same control group */
 .actions.modes .run { width: auto; gap: 8px; padding: 0 12px }
 .actions.modes .primary { padding: 0 14px }
+/* why: Run's and Stop's words lie on one another, so the button is as wide as the longer one in both states */
+.actions .word { display: inline-grid }
+.actions .word > * { grid-area: 1 / 1 }
+.actions .word > [aria-hidden] { visibility: hidden }
 .actions .mode { margin-right: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); height: var(--ctl) }
 .actions .mode button { min-width: 44px; padding: 0 8px; font-size: 13px }
 .actions .mode [aria-pressed=true] { background: var(--btn-bg); color: var(--btn-ink) }

@@ -10,6 +10,14 @@ import { Timer } from './Timer.jsx'
 // why Run and Submit can be off: a drawing with only its clients has nothing to judge
 const WHY_OFF = 'Add a part to your drawing first'
 
+// Why the other word unseen beneath: the button then keeps its width between Run and Stop, and the bar does not jump
+const Word = ({ shown, other }) => (
+  <span className="word">
+    <span>{shown}</span>
+    <span aria-hidden="true">{other}</span>
+  </span>
+)
+
 // Why four: on a phone the panels stood one under another, and a press on "Code" changed a panel two screens further down
 export const VIEWS = [['problem', 'Problem'], ['design', 'Design'], ['code', 'Code'], ['result', 'Result']]
 export const ViewTabs = ({ at, choose }) => (
@@ -57,11 +65,12 @@ export function ProblemBar({ slug, problems, listButton, openList, reset, judgin
       {judging.busy ? (
         <button type="button" className="btn run" aria-label="Stop" title="Stop" onClick={judging.stop}>
           <Icon name="stop" />
+          {mode && <Word shown="Stop" other={`Run${of}`} />}
         </button>
       ) : (
         <button type="button" className="btn run" aria-label={`Run${of}`} title={judging.can.run ? 'Run (Ctrl/⌘ Enter)' : why} disabled={!judging.can.run} onClick={judging.run}>
           <Icon name="play" />
-          {mode && <span>Run{of}</span>}
+          {mode && <Word shown={`Run${of}`} other="Stop" />}
         </button>
       )}
       <button type="button" className="btn primary" title={judging.can.submit ? 'Submit (Ctrl/⌘ Shift Enter)' : why} disabled={!judging.can.submit} onClick={judging.submit}>

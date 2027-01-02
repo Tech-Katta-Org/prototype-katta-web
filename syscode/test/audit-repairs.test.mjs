@@ -240,3 +240,20 @@ test('a phone has four tabs and shows the one panel that is chosen', () => {
   const css = readFileSync(new URL('../src/problem/problem.css', import.meta.url), 'utf8')
   for (const rule of [/\[data-view=problem\] \.rightcol \{ display: none \}/, /\[data-view=result\] \.rightcol > :is\(\.panel\.canvas, \.panel\.code\) \{ display: none \}/, /\.panel\.results \{ display: none \}/]) assert.match(css, rule)
 })
+
+const { placeOf } = await import('../src/engine/drawing.js')
+const { LeftPanel } = await import('../src/problem/LeftPanel.jsx')
+
+// Why: the message named a "load_balancer part", which the list of parts calls "Load balancer"
+test('the words: a part by its name in the list, Notes in one place, Run keeps its width', () => {
+  assert.equal(placeOf('customers reach a server through a load_balancer part', new Map()).words, 'Customers reach a server through a Load balancer')
+  const load = { status: 'loading', data: null }
+  // Why set: the panel reads its first tab from the address
+  globalThis.location = { search: '' }
+  const panel = renderToStaticMarkup(createElement(LeftPanel, { load, mode: 'hld' }))
+  delete globalThis.location
+  assert.equal(panel.match(/>Notes</g).length, 1)
+  const css = readFileSync(new URL('../src/problem/problem.css', import.meta.url), 'utf8')
+  assert.match(css, /\.actions \.word > \* \{ grid-area: 1 \/ 1 \}/)
+  assert.match(readFileSync(new URL('../src/problem/ProblemBar.jsx', import.meta.url), 'utf8'), /<Word shown="Stop"/)
+})
