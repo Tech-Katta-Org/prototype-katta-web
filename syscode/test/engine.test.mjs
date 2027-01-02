@@ -235,7 +235,7 @@ test('a server gets only memory that goes with its processor, and it follows a n
 test('a setting that changes another says so', async () => {
   const { followedWords, PARTS } = await import('../src/engine/parts.js')
   assert.equal(followedWords(PARTS.server, { cpu: 512 }, 'cpu', 1024), 'Memory, MB changed from 1024 to 2048, to go with this choice.')
-  assert.equal(followedWords(PARTS['sql-database'], { size: 'db.t4g.small' }, 'engine', 'aurora'), 'Size changed from 2 GB, 225 connections to Smallest, to go with this choice.')
+  assert.equal(followedWords(PARTS['sql-database'], { size: 'db.t4g.small' }, 'engine', 'aurora'), 'Size changed from 2 GB, 2 processors, 225 connections to Smallest, to go with this choice.')
   assert.equal(followedWords(PARTS.server, { cpu: 1024, memory: 4096 }, 'cpu', 2048), '')
 })
 
