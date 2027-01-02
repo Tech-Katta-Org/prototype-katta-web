@@ -1,35 +1,10 @@
 name: Syscode
 
-# Every PR that touches syscode, or a renovate file it imports, runs its tests and build before merge.
+# The tests and the build of syscode, which every change of syscode or of a renovate file it imports needs before its merge.
+# Only by the button: GitHub's minutes are kept for deployments (owner, 2027-01-02). Before a merge the same steps are played on our own
+# machine, for exactly the commit that is merged: solver/tools/full-run.sh site <folder>, in the context repository. It reads them from here.
 on:
-  pull_request:
-    paths:
-      - 'syscode/**'
-      - '.api-ref'
-      - 'frontend/src/canvas/**'
-      - 'frontend/src/judge2/hld/**'
-      - 'frontend/src/problem/caps.js'
-      - 'frontend/src/judge2/sizes.js'
-      - 'frontend/src/scale.js'
-      # what dev/solutions.mjs imports to finish each solution's drawing
-      - 'frontend/dev/judge-bundle.mjs'
-      - 'frontend/src/solution/**'
-      - 'frontend/src/judge2/lld/**'
-      # the LLD worker loads Python with it, and a test holds both sites to one Pyodide version
-      - 'frontend/src/pyodideLoad.js'
-      - 'frontend/package.json'
-      - 'frontend/src/problem/files.js'
-      - 'frontend/src/problem/kit.js'
-      - 'frontend/src/problem/solution.js'
-      # the drawings of the articles, loaded by their pages
-      - 'frontend/src/figs/**'
-      # dev/articles.mjs takes the articles' order, groups, numbers, heading ids and "used in" from these
-      - 'frontend/src/learn/order.js'
-      - 'frontend/src/learn/sections.js'
-      - 'frontend/src/learn/titles.js'
-      - 'frontend/src/learn/usedIn.js'
-      - '.github/workflows/deploy-syscode.yml'
-      - '.github/workflows/syscode.yml'
+  workflow_dispatch:
 
 # tests and a build only need to read
 permissions:
