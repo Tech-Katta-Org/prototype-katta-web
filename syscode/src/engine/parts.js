@@ -22,11 +22,9 @@ const SIZES = [
   ['db.r6g.8xlarge', '256 GB, 5,000 connections'],
   ['db.r6g.16xlarge', '512 GB, 5,000 connections'],
 ]
-// the judge has two lists: a cache's machines, and those of one that keeps its data
-const CACHE_SIZES = [
-  ['', 'Smallest'],
-  ...['cache', 'db'].flatMap((kind) => [['large', 13], ['xlarge', 26], ['2xlarge', 53], ['4xlarge', 106]].map(([size, gb]) => [`${kind}.r6g.${size}`, `${gb} GB`])),
-]
+// the judge has two lists: a cache's machines, and those of one that keeps its data. Every size its advice can name is here
+const CACHE_GB = [['t4g.medium', 3], ['r6g.large', 13], ['r6g.xlarge', 26], ['r6g.2xlarge', 53], ['r6g.4xlarge', 106], ['r6g.8xlarge', 210], ['r6g.12xlarge', 318], ['r6g.16xlarge', 419]]
+const CACHE_SIZES = [['', 'Smallest'], ...['cache', 'db'].flatMap((kind) => CACHE_GB.map(([size, gb]) => [`${kind}.${size}`, `${gb} GB`]))]
 const fitsCache = (size, { keeps_data: keeps }) => !size || size.startsWith(keeps ? 'db.' : 'cache.')
 const hasMachines = ({ engine }) => engine !== 'dsql'
 const fitsKind = (size, { engine }) => !size || (engine === 'aurora' ? !['db.t4g.small', 'db.t4g.medium'].includes(size) : hasMachines({ engine }))
