@@ -1,52 +1,60 @@
-# One record for each code. An alias is taken over only from a link that has ended and that nobody else took first.
+# Functions and one table. The idea: the code is the key of the link's record, so opening a link is one quick read. A link
+# is written only if its code is free, or if the link that had it has ended and nobody else took it first.
 boxes:
+  # One record for each code: the URL and when the link ends.
   Links: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Links]
 code:
   Api: |
-    class Busy(Exception):
-        pass
+    # now() is in milliseconds.
+    DAY = 24 * 60 * 60 * 1000
 
+    def is_code(text):
+        return fits(text, "[A-Za-z0-9]{4,16}")
 
-    DAY = 86400000
-
-    def fine(code):
-        return fits(code, "[A-Za-z0-9]{4,16}")
-
-    def ended(link):
-        return link.ends_at is not None and link.ends_at <= now()
+    def has_ended(link):
+        # No end: it never expires.
+        return link["ends_at"] is not None and link["ends_at"] <= now()
 
     @router.get("/links/{code}")
     def open_link(code):
-        if not fine(code):
+        if not is_code(code):
             fail(400, "invalid_code")
+        # newest: a link works as soon as it was made.
         link = Links.read(code, newest=True)
         if link is None:
             fail(404, "not_found")
-        if ended(link):
+        if has_ended(link):
             fail(410, "gone")
-        return {"code": code, "url": link.url}
+        return {"code": code, "url": link["url"]}
 
     @router.post("/links", status_code=201)
     def create(url, alias, expires_in_days):
-        if not is_text(url, 1, 2048) or not fits(url, "https?://[^/\\s]+.*"):
+        # http or https, and then a host: at least one sign that is no slash and no space. No longer than the text allows.
+        if len(url) > 2048 or not re.match(r"https?://[^/\s]", url):
             fail(400, "invalid_url")
-        if alias is not None and not fine(alias):
+        if alias is not None and not is_code(alias):
             fail(400, "invalid_alias")
         if expires_in_days is not None and not is_whole(expires_in_days, 1, 365):
             fail(400, "invalid_expiry")
+        # Whole seconds, as the answer tells no finer time.
         ends_at = now() // 1000 * 1000 + expires_in_days * DAY if expires_in_days else None
         for _ in range(20):
+            # Random and not made from the URL, so the same URL can have several links.
             code = alias or make_code(8)
             old = Links.read(code, newest=True)
-            if old and (alias is None or not ended(old)):
+            if old and not has_ended(old):
                 if alias:
                     fail(409, "alias_taken")
+                # The code is used by chance: take another one.
                 continue
-            if Links.change(code, {"url": url, "ends_at": ends_at, "version": get(old, "version", 0) + 1}, only_if={"version": get(old, "version")}):
+            # Only if the record is still as it was read. Of two wishes for one name the second finds another version.
+            version = old["version"] if old else None
+            if Links.change(code, {"url": url, "ends_at": ends_at, "version": (version or 0) + 1}, only_if={"version": version}):
+                made = {"code": code, "url": url}
                 if ends_at:
-                    return {"code": code, "url": url, "expires_at": iso(ends_at)}
-                return {"code": code, "url": url}
-        raise Busy
+                    made["expires_at"] = iso(ends_at)
+                return made
+        fail(503, "busy")
