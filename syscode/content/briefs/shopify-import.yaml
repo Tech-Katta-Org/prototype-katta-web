@@ -21,17 +21,16 @@ examples:
 
 # Why first what a bad row is, then the progress, then which product counts, then crashes
 rules:
-  - Rows are numbered from 1.
   - A row with `cents` below 0 is bad, with the reason `invalid_cents`. A price of 0 is good.
   - A bad row is not imported and does not stop the others.
-  - All bad rows are listed, sorted by row; there can be thousands.
+  - All bad rows are listed by row, numbered from 1; there can be thousands.
   - A used `import_key` gives the same `import_id` and imports nothing again, even with other rows.
   - The status is `running` until every row is imported or failed, then `finished`.
   - When an import is finished, `done` + `failed` = `total`.
   - A list of up to 1,000 rows finishes within 60 seconds after it was accepted, even beside other imports.
-  - A product shows as soon as its row is imported, which can be before the import finishes.
+  - A product shows as soon as its row is imported.
   - A later import changes a product that is already there.
   - In one list, the later good row of a product counts.
-  - Of two imports that run at the same time, either may count.
+  - Of two imports running at once, either may count.
   - After a crash an import goes on. No product is there twice, no row counted twice.
   - An accepted list is not lost, even if a machine or zone is.
