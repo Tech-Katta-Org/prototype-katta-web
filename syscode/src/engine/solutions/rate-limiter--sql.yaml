@@ -19,9 +19,13 @@ code:
 
     @router.post("/users/{user_id}/check")
     def check(user_id):
-        # This database refuses a write that meets another one on the same row. Nothing was counted then, so try again.
+        # This database refuses a write that meets another one on the same row. Nothing was counted then, so try again,
+        # but not for long: when the database is away the caller needs its 503, not a function that is cut off.
+        began = now()
         for _ in range(40):
             t = now()
+            if t - began > 2000:
+                break
             try:
                 rows = Db.sql(
                     "INSERT INTO users (user_id, began, calls) VALUES (:user, :now, 1) "
