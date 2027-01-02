@@ -184,6 +184,8 @@ test('advice is told in the words of the settings', () => {
   assert.equal(settingWords(advice), "more Copies can't do it: set Processor 2, Memory 4096 MB, Processes 2 and Copies 9")
   assert.equal(settingWords('take a bigger CPU with as many Processes, CPU 256, CPU 7'), 'take a bigger Processor with as many Processes, Processor 1/4, CPU 7')
   assert.equal(settingWords('Memory 4096 MB'), 'Memory 4096 MB')
+  // a solver looked for keep_errors_for on the card, where it has another name
+  assert.equal(settingWords('its time for errors (keep_errors_for) is 0'), 'its time for errors (“Keeps an error, seconds”) is 0')
   const [cause] = causesOf([{ name: 'burst', passed: false, reason: `App is too small: ${advice}.`, story: [] }])
   assert.match(cause.detail, /set Processor 2, Memory 4096 MB/i)
 })

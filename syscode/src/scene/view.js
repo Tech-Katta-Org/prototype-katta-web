@@ -95,7 +95,10 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     stage.shadows(x, z, span)
     floor.cover(x, z, span)
   }
-  function frameAll(right = 0, bands) {
+  // Why kept: a panel that changes its size frames the drawing as the last time, clear of the card and the lines over it
+  let framing = [0, undefined]
+  function frameAll(right = framing[0], bands = framing[1]) {
+    framing = [right, bands]
     if (width && height) camera.fit(corners(parts.all, zones.all), width, height, { right, ...bands, nearest, air, turns })
     moved = false
     redraw()
@@ -153,6 +156,8 @@ export function createScene(host, { spin = false, labels = true, describer = pla
   relook()
 
   // Why: the drawing buffer follows the panel; an unchanged size must not clear the picture
+  // the size it was last seen with
+  let seen = ''
   const sized = new ResizeObserver(() => {
     const w = host.clientWidth
     const h = host.clientHeight
@@ -160,6 +165,9 @@ export function createScene(host, { spin = false, labels = true, describer = pla
     width = w
     height = h
     if (!w || !h) return
+    // Why: "Code" hides the drawing, and "Design" brought it back framed anew: every part stood elsewhere, and a click hit another one
+    if (seen === `${w} ${h}`) return redraw()
+    seen = `${w} ${h}`
     renderer.setSize(w, h, false)
     camera.camera.aspect = w / h
     if (!moved) frameAll()

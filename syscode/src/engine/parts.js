@@ -166,6 +166,8 @@ export const settingWords = (text) => {
   return String(text)
     .replace(/\bCPU (\d+)\b/g, (said, n) => (sizes.has(Number(n)) ? `Processor ${sizes.get(Number(n))}` : said))
     .replace(/\bbigger CPU\b/g, 'bigger Processor')
+    // the name of the setting on the card of a CDN
+    .replace(/\bkeep_errors_for\b/g, `“${PARTS.cdn.settings.find((one) => one.key === 'keep_errors_for').label}”`)
     .replace(/\bMemory (\d{3,})\b(?! ?MB)/g, 'Memory $1 MB')
 }
 
