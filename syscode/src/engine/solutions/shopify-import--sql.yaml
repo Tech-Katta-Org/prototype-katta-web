@@ -6,7 +6,9 @@ boxes:
   # Several tasks in several zones: when one task or zone is lost, the others go on.
   App: {type: server, tasks: 4, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
   # A message comes back after 60 seconds if its worker stopped. That is longer than a worker may run.
-  Work: {type: sqs, hide_seconds: 60}
+  Work: {type: sqs, hide_seconds: 60, after_tries: 10, then: Stuck}
+  # A list that fails ten times waits here for somebody to look at it, instead of being thrown away.
+  Stuck: {type: sqs}
   Worker: {type: lambda, timeout: 50, memory: 512}
   Db:
     type: sql_database
@@ -22,12 +24,13 @@ boxes:
       products:
         columns: {product_id: text, name: text, cents: number}
         key: product_id
+      # The bad rows of each step in one record, their numbers as a JSON list: thousands are read at once.
       bad_rows:
-        columns: {import_id: text, row: integer}
-        key: [import_id, row]
+        columns: {import_id: text, start: integer, numbers: text}
+        key: [import_id, start]
 arrows:
   App: [Db, Work]
-  Worker: [Db, Work]
+  Worker: [Db]
   Work: [Worker]
 code:
   App: |
@@ -65,8 +68,9 @@ code:
     @router.get("/imports/{import_id}/errors")
     def bad_rows(import_id):
         find(import_id)
-        rows = Db.sql("SELECT row FROM bad_rows WHERE import_id = :id ORDER BY row", id=import_id, newest=True)
-        return {"errors": [{"row": one["row"], "reason": "invalid_cents"} for one in rows]}
+        steps = Db.sql("SELECT numbers FROM bad_rows WHERE import_id = :id ORDER BY start", id=import_id, newest=True)
+        rows = [row for step in steps for row in json.loads(step["numbers"])]
+        return {"errors": [{"row": row, "reason": "invalid_cents"} for row in rows]}
 
     @router.get("/products/{product_id}")
     def product(product_id):
@@ -109,9 +113,8 @@ code:
                     good=json.dumps(list(good.values())),
                 ),
                 Db.sql(
-                    "INSERT INTO bad_rows (import_id, row) "
-                    "SELECT :id, one::integer FROM jsonb_array_elements_text(:bad ::jsonb) AS one",
-                    id=import_id, bad=json.dumps(bad),
+                    "INSERT INTO bad_rows (import_id, start, numbers) VALUES (:id, :start, :numbers)",
+                    id=import_id, start=start, numbers=json.dumps(bad),
                 ),
             )
             if not mine:

@@ -9,12 +9,14 @@ boxes:
   # The bad rows of each step in one record (often none), sorted by the step.
   BadRows: {type: dynamodb, sort: number}
   # A message comes back after 60 seconds if its worker stopped. That is longer than a worker may run.
-  Work: {type: sqs, hide_seconds: 60}
+  Work: {type: sqs, hide_seconds: 60, after_tries: 10, then: Stuck}
+  # A list that fails ten times waits here for somebody to look at it, instead of being thrown away.
+  Stuck: {type: sqs}
   Api: {type: lambda, memory: 512}
   Worker: {type: lambda, timeout: 50, memory: 512}
 arrows:
   Api: [Lists, Imports, Products, BadRows, Work]
-  Worker: [Lists, Imports, Products, BadRows, Work]
+  Worker: [Lists, Imports, Products, BadRows]
   Work: [Worker]
 code:
   Api: |
@@ -75,7 +77,8 @@ code:
         if found.next >= found.total:
             return
         rows = Lists.read(found.file).rows
-        for _ in range(300):
+        # If this worker is stopped or runs out of time, the message comes back and the next one goes on from here.
+        while found.next < found.total:
             start = found.next
             good = {}
             bad = []
@@ -97,8 +100,4 @@ code:
             if not mine:
                 # Another worker has the same import, so this one is not needed.
                 return
-            if end == found.total:
-                return
             found = Imports.read(import_id, newest=True)
-        # A very long list: the next worker goes on, before the time of this one is over.
-        Work.send({"import_id": import_id})
