@@ -4,6 +4,7 @@
 brief: >-
   Design where an Uber car is. Each driver's phone sends its place every 4 seconds.
   The passenger asks where that driver is, to watch the car come closer.
+  After a tunnel messages arrive late, twice or in another order.
 
 # Why in this order: send, then the case that decides the design: an older place that arrives later; then reads
 examples:
@@ -21,8 +22,9 @@ examples:
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
   - The newest `sent_at` wins, whatever order the messages arrive in.
-  - A `sent_at` not higher than the saved one leaves the saved place unchanged.
+  - A `sent_at` not higher than the saved one changes nothing.
   - A saved place shows in the very next answer.
   - A place counts for 2 minutes from when it came in, then the driver is not found.
   - An expired place is replaced by the next message, whatever its `sent_at`.
-  - A lost place is fine, because the next one comes soon.
+  - "A phone's clock may be wrong: the 2 minutes run on your clock, not on `sent_at`."
+  - When a part fails, a saved place may be lost, because the next one comes soon.
