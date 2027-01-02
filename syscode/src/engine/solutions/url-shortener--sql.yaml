@@ -74,12 +74,14 @@ code:
         for _ in range(10):
             # Random and not made from the URL, so the same URL can have several links.
             code = alias or make_code(8)
-            # A new row, or the row of a link that has ended. Else nothing is written.
+            # A new row, or the row of a link that has ended. Else nothing is written. Only a name may be taken again: a
+            # picked code is never given to two links, so for that one no end counts.
+            ended_by = now() if alias else 0
             written = Db.sql(
                 "INSERT INTO links (code, url, ends_at) VALUES (:code, :url, :ends_at) "
                 "ON CONFLICT (code) DO UPDATE SET url = excluded.url, ends_at = excluded.ends_at "
-                "WHERE links.ends_at <= :now",
-                code=code, url=url, ends_at=ends_at, now=now(),
+                "WHERE links.ends_at <= :ended_by",
+                code=code, url=url, ends_at=ends_at, ended_by=ended_by,
             )
             if written:
                 made = {"code": code, "url": url}

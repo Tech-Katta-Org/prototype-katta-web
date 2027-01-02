@@ -20,7 +20,7 @@ examples:
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
   - Every share makes a new link and token, even for a shared trip.
-  - A new link may need up to a second before it opens.
+  - A new link may need up to a second before it opens, but it can be revoked at once.
   - Tokens cannot be worked out from other tokens.
   - A link ends `hours` after it was made, or when revoked, if earlier.
   - A revoked link answers `410` at most 5 seconds after the revoke's answer.

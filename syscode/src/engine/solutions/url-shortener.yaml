@@ -45,10 +45,10 @@ code:
             # Random and not made from the URL, so the same URL can have several links.
             code = alias or make_code(8)
             old = Links.read(code, newest=True)
-            if old and not has_ended(old):
+            if old and (alias is None or not has_ended(old)):
                 if alias:
                     fail(409, "alias_taken")
-                # The code is used by chance: take another one.
+                # The code is used by chance: take another one, also if that link has ended. Only a name may be taken again.
                 continue
             # Only if the record is still as it was read. Of two wishes for one name the second finds another version.
             version = old["version"] if old else None
