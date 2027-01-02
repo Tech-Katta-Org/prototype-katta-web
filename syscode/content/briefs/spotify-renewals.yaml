@@ -28,8 +28,8 @@ rules:
   - One month later is the same day as in `starts_on`, or the month's last day if shorter.
   - A run is answered at once, and its work is done within 60 seconds.
   - A cancelled member keeps the paid days and is not renewed.
-  - Cancelling again gives the same answer.
+  - Cancelling again gives the same answer, and `paid_until` stays that `ends_on`.
   - "`active` is `true` for every member who has not cancelled."
   - For a cancelled member, `active` stays `true` until a run whose `day` is `paid_until` or later.
   - Then `active` is `false`, at the latest 60 seconds after that run.
-  - A saved membership or run day is not lost, even if a machine or zone is.
+  - No membership, cancelling or run is lost, even if a machine or zone is.
