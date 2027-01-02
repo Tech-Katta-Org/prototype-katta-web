@@ -217,3 +217,16 @@ test('search finds topics and companies as well as titles', () => {
   assert.deepEqual(found('ching'), [])
   assert.deepEqual(found('ca'), [])
 })
+
+const { addPast, pastRows } = await import('../src/backend/benches.js')
+
+// Why: the year said "2 submissions" while the tab under it said "No submissions yet"
+test('the profile lists the Submits that this browser keeps', () => {
+  const kept = new Map()
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) }
+  const one = (at, passed) => ({ at, passed, total: 33, doc: {}, bench: { code: {}, settings: {} } })
+  addPast('a', one('2027-01-01T10:00:00.000Z', 33))
+  addPast('b', one('2027-01-02T10:00:00.000Z', 27))
+  assert.deepEqual(pastRows(['a', 'b', 'c']).map((row) => [row.slug, row.title, row.passed]), [['b', '27 of 33 tests', false], ['a', '33 of 33 tests', true]])
+  delete globalThis.localStorage
+})

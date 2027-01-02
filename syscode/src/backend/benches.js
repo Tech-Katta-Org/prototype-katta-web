@@ -67,3 +67,10 @@ const isPassed = (v) => isObject(v) && Object.values(v).every((at) => typeof at 
 // slug -> when every test first passed
 export const readEnginePassed = () => read('engine.passed', isPassed, {})
 export const addEnginePassed = (slug, at) => slug in readEnginePassed() || write('engine.passed', { ...readEnginePassed(), [slug]: at })
+
+// Every kept Submit of the problems `slugs`, newest first, as the rows of a list. Why from here: the profile's own list read
+// only the old judge's, and said "No submissions yet" under "2 submissions in the past year"
+export const pastRows = (slugs) =>
+  slugs
+    .flatMap((slug) => readPast(slug).map((one) => ({ slug, kind: 'design', id: one.at, createdAt: one.at, passed: one.passed === one.total && one.total > 0, title: `${one.passed} of ${one.total} tests` })))
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))

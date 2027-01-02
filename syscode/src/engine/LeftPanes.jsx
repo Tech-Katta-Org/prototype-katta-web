@@ -9,6 +9,7 @@ import { catalog } from '../canvas/catalog.js'
 import { useLoad } from '../useLoad.js'
 import { LoadError } from '../Waiting.jsx'
 import { readPast } from '../backend/benches.js'
+import { replaceSearch } from '../router.js'
 import { readBench } from './files.js'
 import { fromDrawing } from './fromDrawing.js'
 
@@ -84,12 +85,20 @@ export function EngineSolution(props) {
 export function EngineRuns({ problem, count, ...rest }) {
   // Why kept: read anew at every draw of this tab, an open submission was a new drawing each time, and its 3D view began again
   const rows = useMemo(() => readPast(problem.slug), [problem.slug, count])
-  const [open, setOpen] = useState(null)
+  // Why from the address: the profile's row of a submission leads straight to it (?sub=design:<when>)
+  const [open, setOpen] = useState(() => /^design:(.*)$/.exec(new URLSearchParams(location.search).get('sub') ?? '')?.[1] ?? null)
+  const back = () => {
+    setOpen(null)
+    // Why taken out of the address: a reload would open the row again
+    const params = new URLSearchParams(location.search)
+    params.delete('sub')
+    replaceSearch(location.pathname + (params.size ? `?${params}` : ''))
+  }
   const chosen = rows.find((row) => row.at === open)
   if (chosen)
     return (
       <article className="submitted">
-        <button type="button" className="link" onClick={() => setOpen(null)}>
+        <button type="button" className="link" onClick={back}>
           Back to submissions
         </button>
         <h3>

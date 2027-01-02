@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { account } from '../account.js'
+import { pastRows } from '../backend/benches.js'
 import * as backend from '../backend/index.js'
 import { localDate } from '../dates.js'
 import { Link } from '../Link.jsx'
@@ -73,7 +74,8 @@ function Submission({ problem, row }) {
         <span className="title">
           {shownNumber(problem)}. {problem.title}
         </span>
-        <span className="subkind">{row.kind.toUpperCase()}</span>
+        {/* Why none for a design with its code: it is both halves at once */}
+        <span className="subkind">{row.kind !== 'design' && row.kind.toUpperCase()}</span>
         <span className={row.passed ? 'verdict easy' : 'verdict hard'}>{row.title}</span>
         <time dateTime={row.createdAt}>{when(row.createdAt)}</time>
       </Link>
@@ -119,6 +121,9 @@ export function Profile() {
   // looked up once, so no row searches the whole list
   const bySlug = useMemo(() => new Map(problems.map((p) => [p.slug, p])), [problems])
 
+  // Why read again with the records: a Submit in another tab changes both
+  const past = useMemo(() => pastRows(problems.map((p) => p.slug)), [problems, records.data])
+
   const ready = last.current !== null
   const lld = lldOffered(location.search)
   // Why the list's own count: this page, the list and the plan must say the same numbers
@@ -161,7 +166,8 @@ export function Profile() {
   if (records.status === 'error' && !last.current) return <LoadError {...records} />
   if (status === 'loading') return <Skeleton rows={8} />
 
-  const { notes = {}, submissions = [] } = last.current ?? {}
+  const { notes = {}, submissions: older = [] } = last.current ?? {}
+  const submissions = [...past, ...older].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   const noted = problems.filter((p) => notes[p.slug]?.trim())
   const later = problems.filter((p) => marks.has(p.slug))
   // Why notes and bookmarks count too: someone who has them is not a newcomer, and must be able to find them
