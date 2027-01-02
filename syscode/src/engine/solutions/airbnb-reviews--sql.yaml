@@ -1,0 +1,110 @@
+# Servers, an Aurora database and a cache. The idea: a review is one transaction that first locks the home's row, so
+# reviews of one home take turns. Most requests only look, and the cache answers them for 4 seconds from memory.
+boxes:
+  Balancer: {type: load_balancer}
+  # Enough processors for 25,000 requests a second.
+  App: {type: server, tasks: 16, cpu: 2048, memory: 4096, processes: 2}
+  # Two copies: one that is lost takes no answer with it, only time.
+  Cache: {type: cache, copies: 2}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    multi_az: true
+    replicas: 1
+    tables:
+      homes:
+        # writes: how often anybody wrote about this home.
+        columns: {home_id: text, reviews: integer, total: integer, writes: integer}
+        key: home_id
+      reviews:
+        # place: the number of the writing, so the highest is the newest.
+        columns: {home_id: text, guest_id: text, stars: integer, words: text, place: integer}
+        # One review for each guest and home: the database itself refuses a second one.
+        key: [home_id, guest_id]
+        index: [[home_id, place]]
+arrows:
+  App: [Cache, Db]
+code:
+  App: |
+    PAGE = 20
+    # Shorter than the 10 seconds allowed, with time left for a slow look that puts an old answer in.
+    KEEP_SECONDS = 4
+
+    # Locks the home's row until the transaction ends: the next two statements see every review written before.
+    LOCK = """
+        INSERT INTO homes (home_id, reviews, total, writes) VALUES (:home, 0, 0, 1)
+        ON CONFLICT (home_id) DO UPDATE SET writes = homes.writes + 1
+    """
+    # Takes the guest's old stars out and puts the new ones in.
+    COUNT = """
+        UPDATE homes SET
+            reviews = reviews + 1 - (SELECT count(*) FROM reviews WHERE home_id = :home AND guest_id = :guest),
+            total = total + :stars
+                - COALESCE((SELECT stars FROM reviews WHERE home_id = :home AND guest_id = :guest), 0)
+        WHERE home_id = :home
+    """
+    WRITE = """
+        INSERT INTO reviews (home_id, guest_id, stars, words, place)
+        SELECT home_id, :guest, :stars, :words, writes FROM homes WHERE home_id = :home
+        ON CONFLICT (home_id, guest_id)
+        DO UPDATE SET stars = excluded.stars, words = excluded.words, place = excluded.place
+    """
+
+    @router.put("/homes/{home_id}/reviews/{guest_id}")
+    def write_review(home_id, guest_id, stars, text):
+        if not 1 <= stars <= 5:
+            fail(400, "invalid_stars")
+        together(
+            Db.sql(LOCK, home=home_id),
+            Db.sql(COUNT, home=home_id, guest=guest_id, stars=stars),
+            Db.sql(WRITE, home=home_id, guest=guest_id, stars=stars, words=text),
+        )
+        return {"stars": stars}
+
+    def kept(key, make):
+        # The cache only saves work: without it the database answers.
+        try:
+            found = Cache.read(key)
+            if found:
+                return found["answer"]
+        except Exception:
+            pass
+        answer = make()
+        try:
+            Cache.save(key, {"answer": answer}, forget_after=KEEP_SECONDS)
+        except Exception:
+            pass
+        return answer
+
+    @router.get("/homes/{home_id}/rating")
+    def rating(home_id):
+        def make():
+            home = Db.homes.read(home_id)
+            if home is None:
+                return {"average_tenths": 0, "count": 0}
+            return {"average_tenths": home["total"] * 10 // home["reviews"], "count": home["reviews"]}
+
+        return kept(f"rating/{home_id}", make)
+
+    # Above every place, so the first page needs no statement of its own.
+    HIGHEST = 2_147_483_647
+    # One more than a page shows whether there is a next one.
+    OLDER = """
+        SELECT guest_id, stars, words, place FROM reviews
+        WHERE home_id = :home AND place < :before ORDER BY place DESC LIMIT :most
+    """
+
+    @router.get("/homes/{home_id}/reviews")
+    def reviews(home_id, after):
+        def make():
+            rows = Db.sql(OLDER, home=home_id, before=HIGHEST if after == "start" else int(after), most=PAGE + 1)
+            page = rows[:PAGE]
+            return {
+                "reviews": [{"guest_id": r["guest_id"], "stars": r["stars"], "text": r["words"]} for r in page],
+                # The place of the last one: what is written meanwhile comes above it and moves nothing.
+                "next": str(page[-1]["place"]) if len(rows) > PAGE else "end",
+            }
+
+        # after is a number or start, so no name can run into it.
+        return kept(f"list/{after}/{home_id}", make)

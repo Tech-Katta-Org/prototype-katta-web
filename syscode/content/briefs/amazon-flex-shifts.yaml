@@ -34,5 +34,7 @@ rules:
   - A shift that starts when another ends does not overlap it.
   - A driver who already has a place here gets `201` again, not a second place.
   - "Checks in order: `not_found`, place already held here, `overlaps`, `full`."
+  - A take that is refused changes nothing.
+  - "`taken` counts every place taken or given back before the look."
   - A place given back is free at once, and its driver may take an overlapping shift.
   - No answered shift or place is lost, even if a machine or zone is.

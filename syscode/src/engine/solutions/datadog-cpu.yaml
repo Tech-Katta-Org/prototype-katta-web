@@ -1,10 +1,11 @@
-# One record for each machine and hour holds its readings by second, and a small one next to it what the graph needs.
+# One record for each machine and hour holds the readings of that hour and, beside them, what the graph shows of it.
+# So a week is 168 small steps in one read, a day is 24, and a reading sent twice finds its second taken.
 boxes:
-  Readings: {type: dynamodb, sort: number}
+  # Under each machine its hours, in order: the load of every second, and the lowest, the highest and the count.
   Hours: {type: dynamodb, sort: number}
   Api: {type: lambda}
 arrows:
-  Api: [Readings, Hours]
+  Api: [Hours]
 code:
   Api: |
     class Busy(Exception):
@@ -12,26 +13,36 @@ code:
 
 
     @router.post("/machines/{machine_id}/readings", status_code=201)
-    def reading(machine_id, at, percent):
+    def take(machine_id, at, percent):
         if not is_whole(at, 0) or not is_whole(percent, 0, 100):
             fail(400, "invalid_reading")
         hour = at // 3600
         for _ in range(40):
-            row = Readings.read(machine_id, hour, newest=True)
-            readings = put(get(row, "readings", {}), text(at), percent)
-            numbers = [readings[k] for k in keys(readings)]
-            if together(
-                Readings.change(machine_id, hour, {"readings": readings, "version": get(row, "version", 0) + 1}, only_if={"version": get(row, "version")}),
-                Hours.save(machine_id, hour, {"min": min(numbers), "max": max(numbers), "count": len(numbers)}),
-            ):
+            old = Hours.read(machine_id, hour, newest=True)
+            loads = old.loads if old else {}
+            loads[str(at)] = percent
+            new = {
+                "loads": loads,
+                "min": min(loads.values()),
+                "max": max(loads.values()),
+                "count": len(loads),
+                "version": old.version + 1 if old else 1,
+            }
+            # Saved only if nobody else changed this hour since it was read; else the newer one is read again.
+            if old:
+                done = Hours.change(machine_id, hour, new, only_if={"version": old.version})
+            else:
+                done = Hours.save(machine_id, hour, new, only_if_new=True)
+            if done:
                 return {"at": at}
         raise Busy
 
     @router.get("/machines/{machine_id}/hours")
     def graph(machine_id, first, last):
-        if int(first) < 0 or int(last) < int(first) or int(last) - int(first) >= 168:
+        first, last = int(first), int(last)
+        if first < 0 or last < first or last - first >= 168:
             fail(400, "invalid_range")
-        rows = Hours.read_many(machine_id, after=int(first) - 1, before=int(last) + 1, limit=168)
+        rows = Hours.read_many(machine_id, after=first - 1, before=last + 1, limit=168, newest=True)
         return {"hours": [{"hour": r.sort, "min": r.min, "max": r.max, "count": r.count} for r in rows]}
 
     @router.get("/machines/{machine_id}/busy")
@@ -39,9 +50,17 @@ code:
         day = int(day)
         if day < 0:
             fail(400, "invalid_day")
-        rows = Readings.read_many(machine_id, after=day * 24 - 1, before=day * 24 + 24, limit=24)
-        readings = sorted([[int(k), r.readings[k]] for r in rows for k in keys(r.readings)])
-        # A new period starts wherever a busy reading follows one that is not.
-        quiet = [-1] + [i for i in range(len(readings)) if readings[i][1] <= 90] + [len(readings)]
-        gaps = [[quiet[i] + 1, quiet[i + 1] - 1] for i in range(len(quiet) - 1)]
-        return {"periods": [{"from": readings[a][0], "to": readings[b][0]} for a, b in gaps if b - a >= 2]}
+        rows = Hours.read_many(machine_id, after=day * 24 - 1, before=day * 24 + 24, limit=24, newest=True)
+        loads = {int(at): percent for row in rows for at, percent in row.loads.items()}
+        periods, run = [], []
+        for at in sorted(loads):
+            if loads[at] > 90:
+                run.append(at)
+                continue
+            # A quiet reading ends the run.
+            if len(run) >= 3:
+                periods.append({"from": run[0], "to": run[-1]})
+            run = []
+        if len(run) >= 3:
+            periods.append({"from": run[0], "to": run[-1]})
+        return {"periods": periods}

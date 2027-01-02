@@ -1,0 +1,56 @@
+# One row for each reading, and the database works out the rest when somebody looks. Only one of 20 requests is a look,
+# so a write stays as cheap as it can be: one row, never read before, and two readings at once don't meet.
+boxes:
+  Db:
+    type: sql_database
+    engine: dsql
+    tables:
+      readings:
+        columns: {machine_id: text, at: number, percent: number}
+        # A second of a machine has one row, so a reading sent twice replaces itself.
+        key: [machine_id, at]
+  Api: {type: lambda}
+arrows:
+  Api: [Db]
+code:
+  Api: |
+    @router.post("/machines/{machine_id}/readings", status_code=201)
+    def take(machine_id, at, percent):
+        if not is_whole(at, 0) or not is_whole(percent, 0, 100):
+            fail(400, "invalid_reading")
+        Db.readings.save(machine_id, at, {"percent": percent})
+        return {"at": at}
+
+    @router.get("/machines/{machine_id}/hours")
+    def graph(machine_id, first, last):
+        first, last = int(first), int(last)
+        if first < 0 or last < first or last - first >= 168:
+            fail(400, "invalid_range")
+        rows = Db.sql("""
+            SELECT floor(at / 3600) AS hour, min(percent) AS low, max(percent) AS high, count(*) AS readings
+            FROM readings
+            WHERE machine_id = :machine_id AND at >= :start AND at < :stop
+            GROUP BY 1 ORDER BY 1
+        """, machine_id=machine_id, start=first * 3600, stop=(last + 1) * 3600)
+        return {"hours": [
+            {"hour": int(r.hour), "min": int(r.low), "max": int(r.high), "count": int(r.readings)} for r in rows
+        ]}
+
+    @router.get("/machines/{machine_id}/busy")
+    def busy(machine_id, day):
+        day = int(day)
+        if day < 0:
+            fail(400, "invalid_day")
+        # Busy readings with the same number of quiet ones before them stand in a row.
+        rows = Db.sql("""
+            SELECT min(at) AS first, max(at) AS last
+            FROM (
+                SELECT at, percent, count(*) FILTER (WHERE percent <= 90) OVER (ORDER BY at) AS quiet_before
+                FROM readings
+                WHERE machine_id = :machine_id AND at >= :start AND at < :stop
+            ) AS marked
+            WHERE percent > 90
+            GROUP BY quiet_before HAVING count(*) >= 3
+            ORDER BY 1
+        """, machine_id=machine_id, start=day * 86400, stop=(day + 1) * 86400)
+        return {"periods": [{"from": int(r.first), "to": int(r.last)} for r in rows]}
