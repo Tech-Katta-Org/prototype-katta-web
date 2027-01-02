@@ -1,8 +1,7 @@
 // Why this file: the Log tab: what the part said, in order
 import { useState } from 'react'
 
-// `part`: a part, or one machine of it
-export function Log({ part, what = 'This part' }) {
+export function Log({ part }) {
   const [errors, setErrors] = useState(false)
   const lines = errors ? part.log.filter((line) => line.bad) : part.log
   return (
@@ -16,7 +15,7 @@ export function Log({ part, what = 'This part' }) {
           {lines.length} of {part.log.length} lines
         </span>
       </div>
-      {!lines.length && <p className="quiet">{errors ? 'No errors in this log.' : `${what} wrote nothing.`}</p>}
+      {!lines.length && <p className="quiet">{errors ? 'No errors in this log.' : `${part.name} wrote nothing.`}</p>}
       <ol className="in-log">
         {lines.map((line, i) => (
           <li key={i} className={line.bad ? 'in-bad' : undefined}>

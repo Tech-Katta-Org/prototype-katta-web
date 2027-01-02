@@ -12,7 +12,7 @@ const { readInside, loadOf, namedIn, testTitle, cut, worstOf } = await import('.
 const { rowsOf, shownRows, wayOf, PAGE } = await import('../src/inside/requests.js')
 const { byFullness, lineOf, pathOf, spoken, stateOf, valueAt } = await import('../src/inside/curve.js')
 const { default: InsidePanel } = await import('../src/inside/InsidePanel.jsx')
-const { chosenTest, focusGoesBack, heldFor, testFor } = await import('../src/inside/look.js')
+const { chosenTest, focusGoesBack, heldFor, partFor, testFor } = await import('../src/inside/look.js')
 const { writeText, readText, CACHE } = await import('../src/backend/store.js')
 const { readLast, saveLast } = await import('../src/backend/designs.js')
 const { InsideBar, LookInside } = await import('../src/inside/InsideBar.jsx')
@@ -51,7 +51,9 @@ test('every part of both examples draws in every tab', () => {
 
 test('the panel says what happened, what to try first, the curves, the facts and the log', () => {
   const load = panel(failed, 'App', 'load')
-  for (const words of ['App was full', 'Try first: ', 'busy threads', '32 of 32 · full', 'Where the time went', 'waiting in line', 'role="slider"', 'Db was away', 'Nearly full']) assert.ok(load.includes(words), words)
+  for (const words of ['App was full', 'Try first: ', 'busy threads', '32 of 32 · full', 'Where the time went', 'waiting in line', 'role="slider"', 'Nearly full']) assert.ok(load.includes(words), words)
+  // what was wrong with another part stands on that one's page
+  assert.ok(!load.includes('Db was away') && panel(failed, 'Db', 'load').includes('s: Db was away'))
   assert.match(panel(failed, 'App', 'log'), /Error: .*gave up[\s\S]*3 more lines were left out/)
   const requests = panel(failed, 'App', 'requests', 0)
   for (const words of ['<table>', 'In this part', '3 of 4', 'Judged second only', 'class="in-when">judged<', 'POST /people/{person_id}/code', 'The way of request 1321:', 'waits in line', '>Db</button>']) assert.ok(requests.includes(words), words)
@@ -267,52 +269,110 @@ test('an empty list says when requests were left out', () => {
   assert.ok(panel(cut, 'App', 'requests').includes('None of the kept requests visited this part. 12 requests of this test were left out'))
 })
 
-// a judge's result whose App has three machines: one lost, one at work, one that only waited
-const withMachines = () => {
+// a result saved before every machine was a part: App has three of them, one lost, one at work, one that only waited
+const older = () => {
   const result = structuredClone(failed)
   const [look] = result.inside
   const at = look.parts.findIndex((part) => part.name === 'App')
   const like = { measures: [], facts: [], log: [], log_left_out: 0 }
   look.parts[at].machines = [
-    { ...like, name: 'Copy 1, zone a', state: 'stopped', says: 'lost at second 8', log: [[8, 'App is stopped', true]] },
+    { ...like, name: 'Copy 1, zone a', state: 'stopped', says: 'lost at second 8 with its zone; worked on 1 request. Copy 2 went on with the work', log: [[8, 'App is stopped', true]] },
     { ...like, name: 'Copy 2, zone b', state: 'fine', says: 'worked on 2 requests', measures: [{ name: 'busy threads', one: '', peak: 3, at: 2, limit: 32, guess: false, refused: 0, points: [[2, 3]], holds: true }] },
     { ...like, name: 'Standby, zone b', state: 'idle', says: 'waited, kept every write' },
   ]
-  // the first request was taken by copy 1, every other by copy 2
+  // the first request was taken by the first machine, every other by the second
   look.visits = look.visits.map((visit) => (visit[1] === at ? [...visit.slice(0, 6), visit[0] === 0 ? 0 : 1] : visit))
   return result
 }
-const machineOf = (result, machine, tab, look) => bare(renderToStaticMarkup(createElement(InsidePanel, { inside: insideOf(readInside(result), { part: 'App', tab, machine, ...look }) })))
+const machines = fixture('machines')
+const names = (test) => test.parts.map((part) => part.name)
+const pressed = (html) => [...html.matchAll(/aria-pressed="true"[^>]*><b>([^<]*)</g)].map((found) => found[1])
+const shown = (result, at, look) => {
+  const tests = readInside(result)
+  return bare(renderToStaticMarkup(createElement(InsidePanel, { inside: insideOf(tests, { tab: 'load', ...look }, { test: tests[at], at }) })))
+}
 
-// Why: every copy and standby costs money, and its reader must see what each did (owner, 2027-01-02)
-test('each machine of a part has the panel to itself', () => {
-  const result = withMachines()
-  const all = machineOf(result, null, 'load')
-  for (const words of ['role="radiogroup"', '>All</b>', '>Copy 1, zone a</b><span>Stopped</span>', '>Standby, zone b</b><span>Waited</span>', 'App was full', 'Try first: ']) assert.ok(all.includes(words), words)
-  assert.match(all, /role="radio" aria-checked="true" tabindex="0"[^>]*><b>All</)
-  const standby = machineOf(result, 'Standby, zone b', 'load')
-  assert.ok(standby.includes('Standby, zone b: waited, kept every write') && !standby.includes('Try first: ') && !standby.includes('32 of 32'))
-  assert.ok(machineOf(result, 'Copy 2, zone b', 'load').includes('3 of 32'))
-  assert.ok(machineOf(result, 'Copy 1, zone a', 'log').includes('App is stopped'))
-  assert.ok(machineOf(result, 'Standby, zone b', 'log').includes('Standby, zone b wrote nothing.'))
-  assert.ok(machineOf(result, 'Standby, zone b', 'requests').includes('No request visited this one in this test.'))
-  // a machine that the shown test does not have is the whole part
-  assert.equal(machineOf(result, 'Copy 9', 'load'), all)
+// Why: "every component and service should act individual" (owner, 2027-01-02): one row, and a page tells of its own part only
+test('every machine is a part like any other, in one row', () => {
+  const [, lost] = readInside(machines)
+  assert.deepEqual(names(lost), ['Api 1', 'Api 2', 'Api 3', 'Api 4', 'Api 5', 'Balancer', 'Db 1', 'Db 2'])
+  const html = shown(machines, 1, { part: 'Api 1' })
+  assert.ok(html.includes('Inside Api 1</h3>') && html.includes('Api 1 worked on 1 request until it was lost at second 2 with its zone'))
+  assert.deepEqual(pressed(html), ['Api 1'])
+  assert.equal(html.match(/class="in-parts"/g).length, 1)
+  assert.ok(html.includes('<b>Api 4</b><span>Starting</span>') && html.includes('At 2 s: Api 1 was lost with its zone'))
+  assert.ok(!html.includes('Db was away') && !html.includes('went on with the work'))
+  assert.ok(shown(machines, 1, { part: 'Db 2' }).includes('2 s to 32 s: Db 2 was taking over and not ready yet'))
+})
+
+// Why: the owner asked for it more than once. An older result is told in today's words too
+test('no page of the panel says copy', () => {
+  for (const result of [machines, older(), failed, passed, ...real]) {
+    for (const [at, one] of readInside(result).entries()) {
+      for (const part of one.parts) for (const tab of ['load', 'requests', 'log']) assert.doesNotMatch(shown(result, at, { part: part.name, tab, request: tab === 'requests' ? 0 : null }), /\bcop(y|ies)\b/i)
+    }
+  }
+  assert.equal(testTitle({ test: 'every copy is asked after a change: a', second: null, passed: true }), 'Every machine is asked after a change: a (passed)')
+})
+
+// Why: the drawing has one box for three machines, and a sentence says "App was full"; both open the machine to look at
+test('a drawn part opens the one of its machines to look at', () => {
+  const [busy, lost] = readInside(machines)
+  assert.equal(partFor(lost, { part: 'Db' }).name, 'Db 1')
+  assert.equal(partFor(lost, { part: 'Api' }).name, 'Api 2')
+  // the busiest second never had a machine 4: then the one to look at of the same drawn part
+  assert.equal(partFor(busy, { part: 'Api 4', box: 'Api' }).box, 'Api')
+  assert.equal(partFor(busy, { part: 'gone', box: null }), busy.parts[0])
+  // also after the link of a step: it took only the name, and another test then opened an unrelated part
+  assert.match(read('inside/RequestList.jsx'), /onPart\(test\.parts\.find\(\(one\) => one\.name === step\.part\)\)/)
+  assert.match(read('inside/InsidePanel.jsx'), /onPart=\{\(one\) => inside\.setLook\(\{ part: one\.name, box: one\.box/)
+  assert.deepEqual([...loadOf(lost, new Map([['n1', 'Api'], ['n2', 'Db']])).values()].map((one) => [one.name, one.word]), [['Api', 'Had errors'], ['Db', 'Fine']])
+  assert.match(read('inside/useInside.js'), /one\.boxes\.map\(\(box\) => box\.name\)/)
+  assert.equal(worstOf([{ name: 'a', state: 'fine' }, { name: 'b', state: 'stopped' }]).name, 'b')
+})
+
+// Why: forty machines are forty presses of Tab to the curves, and forty chips would fill the screen
+test('a row of forty machines has one stop for Tab and a height of its own', () => {
+  const many = structuredClone(machines)
+  const [look] = many.inside
+  for (let i = 4; i <= 40; i++) look.parts.push({ ...look.parts[0], name: `Api ${i}` })
+  const html = shown(many, 0, { part: 'Api 40' })
+  const row = html.slice(html.indexOf('class="in-parts"'), html.indexOf('</div>', html.indexOf('class="in-parts"')))
+  assert.equal(row.match(/tabindex="0"/g).length, 1)
+  assert.deepEqual(pressed(html), ['Api 40'])
+  const css = read('inside/inside.css')
+  assert.match(css, /\.in-parts \{[^}]*max-height: \d+px; overflow: auto/)
+  assert.match(css, /max-width: 640px\) \{[^@]*\.in-parts \{ flex-wrap: nowrap \}/)
 })
 
 test('the requests of a machine are its own, and the way of one names the machine', () => {
-  const [one] = readInside(withMachines())
-  assert.deepEqual(rowsOf(one, 'App', 'Copy 1, zone a').map((r) => r.number), [1321])
-  assert.deepEqual(rowsOf(one, 'App', 'Copy 2, zone b').map((r) => r.number), [1322, 1323, 1324])
-  assert.equal(rowsOf(one, 'App').length, 4)
-  assert.ok(machineOf(withMachines(), 'Copy 1, zone a', 'requests', { request: 0 }).includes('(Copy 1, zone a)'))
+  const [busy] = readInside(machines)
+  const of = (name) => rowsOf(busy, name).map((row) => row.id)
+  const all = ['Api 1', 'Api 2', 'Api 3'].flatMap(of)
+  assert.equal(all.length, 12)
+  assert.equal(new Set(all).size, 12)
+  const way = wayOf(busy, 0)
+  assert.ok(way.steps.some((step) => /^Api \d$/.test(step.part)) && way.steps.some((step) => step.part === 'Db 1'))
+  // "Api 1 calls Db" at Api 1 is a call to another part; "waits for a processor" is none
+  assert.ok(way.steps.some((step) => step.part.startsWith('Api') && step.call && step.what.includes(' Db')))
+  assert.ok(!way.steps.some((step) => step.what === 'waits for a processor' && step.call))
 })
 
-// Why: results in the browsers and on the server were made before, and a part with one machine has no list either
-test('without machines the panel is the one of before', () => {
-  for (const result of [failed, passed, ...real]) for (const part of readInside(result)[0].parts) assert.ok(!panel(result, part.name, 'load').includes('radiogroup'))
-  const odd = withMachines()
-  odd.inside[0].parts.find((part) => part.name === 'App').machines = [null, 7, { name: '' }, { name: '<img src=x>', state: 'toString', log: 'x' }]
-  const html = machineOf(odd, '<img src=x>', 'load')
+// Why: results in the browsers and on the server were made before, and must open in today's form
+test('a result with the older list of machines opens as single parts', () => {
+  const [one] = readInside(older())
+  assert.deepEqual(one.parts.filter((part) => part.box === 'App').map((part) => [part.name, part.state, part.says]), [
+    ['App 1', 'stopped', 'App 1: lost at second 8 with its zone; worked on 1 request'], ['App 2', 'fine', 'App 2: worked on 2 requests'], ['App 3', 'idle', 'App 3: waited, kept every write'],
+  ])
+  assert.deepEqual(rowsOf(one, 'App 1').map((r) => r.number), [1321])
+  assert.deepEqual(rowsOf(one, 'App 2').map((r) => r.number), [1322, 1323, 1324])
+  assert.deepEqual(one.boxes.find((box) => box.name === 'App'), { name: 'App', state: 'full', open: 'App 1' })
+  // a function's own workers were listed too: it is one part
+  const inner = older()
+  inner.inside[0].parts.find((part) => part.name === 'App').machines[1].measures[0].name = 'seconds at work'
+  assert.ok(names(readInside(inner)[0]).includes('App'))
+  const odd = older()
+  odd.inside[0].parts.find((part) => part.name === 'App').machines = [{ name: 5, measures: 'x' }, { name: '<img src=x>', state: 'toString', log: 'x', says: 7 }]
+  const html = shown(odd, 0, { part: 'App 2' })
   assert.ok(!html.includes('<img') && !/NaN|undefined|\[object/.test(html), html)
 })
