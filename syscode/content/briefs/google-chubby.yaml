@@ -24,8 +24,8 @@ examples:
 rules:
   - One owner at a time. A name never used is free.
   - A lock taken or kept for N seconds is held until they have passed, then free.
-  - Keeping a lock replaces its end.
+  - Keeping a lock replaces its end, also with a sooner one.
   - A lock given back is free at once.
-  - A new holding's `number` is higher than every earlier one of that name.
+  - A new holding's `number` is higher than every earlier one of that name, however long ago.
   - An old owner cannot keep or give back the lock of a new one.
-  - No taken lock is lost, even if a machine or zone is.
+  - No lock and no number is lost, even if a machine or a zone is.
