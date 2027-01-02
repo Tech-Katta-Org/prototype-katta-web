@@ -75,7 +75,7 @@ if seat.until > now():
 if not Seats.change(id, {"by": person, "until": now() + 60_000}, only_if={"until": seat.until}):
     fail(409, "taken")   # somebody else was quicker
 
-Reminders.later({"id": id}, seconds=60)   # a queue; the message comes in a minute
+Reminders.later({"id": id}, seconds=60)   # a queue; the message comes after a minute, or up to a minute later
 `}</Code>
       <h3>6. Change it only if nobody else did</h3>
       <p>only_if compares and writes in one step. When it says False, read again and try again, a few times.</p>

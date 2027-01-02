@@ -15,7 +15,7 @@ export const BOX_WORDS = {
   ],
   sqs: [
     ['send', 'send({"id": id})', 'puts a message in the queue; its function gets the fields as parameters'],
-    ['later', 'later({"id": id}, seconds=60)', 'the message arrives after some seconds. name=id: only once'],
+    ['later', 'later({"id": id}, seconds=60)', 'the message arrives after so many seconds, up to a minute late. name=id: only once'],
   ],
   s3: [
     ['save', 'save(key, {"name": value})', 'writes a file. only_if_new=True: only when there is none, and it says whether it did'],
