@@ -120,16 +120,17 @@ code:
 
     def mark(folder_id, rows):
         # 100 in one step. A row that was just moved elsewhere refuses the step: then one by one without it.
-        # dying_at too: a child without it would look long stopped to a delete of the child alone.
+        # dying_at too: a child without it would look long stopped to a delete of the child alone. And what it was: if
+        # this delete stops halfway, a later one of the child alone must know that there may be more below it.
         mine = []
         for start in range(0, len(rows), 100):
             some = rows[start:start + 100]
             if together(
-                [Entries.change(r["entry_id"], {"kind": "dying", "dying_at": now()}, only_if={"parent": folder_id}) for r in some]
+                [Entries.change(r["entry_id"], {"kind": "dying", "was": r["kind"], "dying_at": now()}, only_if={"parent": folder_id}) for r in some]
             ):
                 mine += some
             else:
-                mine += [r for r in some if Entries.change(r["entry_id"], {"kind": "dying", "dying_at": now()}, only_if={"parent": folder_id})]
+                mine += [r for r in some if Entries.change(r["entry_id"], {"kind": "dying", "was": r["kind"], "dying_at": now()}, only_if={"parent": folder_id})]
         return [{"id": r["entry_id"], "folder": folder_id, "name": r["sort"], "kind": r["kind"]} for r in mine]
 
     def remove(rows):
