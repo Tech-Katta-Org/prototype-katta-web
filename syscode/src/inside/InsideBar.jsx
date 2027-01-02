@@ -8,12 +8,12 @@ export function TestChoice({ inside }) {
   if (inside.tests.length < 2)
     return (
       <span className="in-test">
-        <span>Parts show this test:</span> <b>{testTitle(inside.test)}</b>
+        <span>Test shown:</span> <b>{testTitle(inside.test)}</b>
       </span>
     )
   return (
     <label className="in-test">
-      <span>Parts show this test (change it here):</span>
+      <span>Test shown:</span>
       <select value={inside.at} onChange={(e) => inside.choose(Number(e.target.value))}>
         {inside.tests.map((test, i) => (
           <option key={i} value={i}>

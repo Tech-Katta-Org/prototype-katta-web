@@ -48,7 +48,7 @@ const inside = { tests: [{ ...busiest, parts: shown.parts }, shown], test: shown
 test('the shown test is named, with its choice, under the drawing and in the result', () => {
   for (const component of [InsideBar, LookInside]) {
     const page = html(component, { inside })
-    assert.match(page, /Parts show this test \(change it here\):/)
+    assert.match(page, /Test shown:/)
     assert.match(page, /<option value="1" selected="">The database fails over \(failed\)<\/option>/)
   }
 })

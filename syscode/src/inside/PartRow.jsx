@@ -1,6 +1,6 @@
 // Why this file: the one row of all parts, in the panel and under the verdict. Every machine and every service is one of them, and none is special
 import { useEffect, useRef } from 'react'
-import { PART_WORDS } from './read.js'
+import { stateWords } from './read.js'
 
 // `chosen`: the part that is shown, or null where none is open yet
 export function PartRow({ parts, chosen = null, onChoose }) {
@@ -33,7 +33,7 @@ export function PartRow({ parts, chosen = null, onChoose }) {
       {parts.map((one, i) => (
         <button key={one.name} type="button" className={`in-chip in-${one.state}`} aria-pressed={chosen === null ? undefined : one === chosen} tabIndex={one === chosen || (chosen === null && i === 0) ? 0 : -1} onClick={() => onChoose(one)}>
           <b>{one.name}</b>
-          {one.state && <span>{PART_WORDS[one.state]}</span>}
+          {one.state && <span>{stateWords(one)}</span>}
         </button>
       ))}
     </div>

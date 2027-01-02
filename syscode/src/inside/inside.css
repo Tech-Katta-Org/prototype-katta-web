@@ -44,3 +44,9 @@
 .tag3.in-near span, .tag3.in-full span, .tag3.in-failed span, .tag3.in-slow span, .tag3.in-fine span { color: var(--tone); border-color: var(--tone); font-weight: 700 }
 .tag3.in-near span::before, .tag3.in-full span::before, .tag3.in-failed span::before, .tag3.in-slow span::before, .tag3.in-fine span::before { content: '● ' }
 .card.settings .in-state { color: var(--tone); font-weight: 600 }
+
+/* why: the choice of the test stood twice on one screen, and over the drawing it cut off the customers. It stays beside the
+   result, and here only where the result is not in sight: the drawing alone, on the whole screen or on a phone */
+.in-bar .in-test { display: none }
+.panel.max .in-bar .in-test { display: flex }
+@media (max-width: 640px) { .in-bar .in-test { display: flex } }

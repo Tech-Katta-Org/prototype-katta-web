@@ -58,7 +58,7 @@ function Repair({ words }) {
 // Why its own block: a mistake, the tests it failed and what happened belong together, and the first is open so nobody has to press to learn it
 // `several`: the first one's long list of requests pushed the other causes out of the panel, so it waits behind one press
 function Cause({ cause, open, several, stale, inside, recoversIn }) {
-  const words = [cause.why, cause.detail, cause.seen, ...cause.story.map((step) => step.all ?? step.words)].join('. ')
+  const words = [cause.why, cause.request, cause.detail, cause.seen, ...cause.story.map((step) => step.all ?? step.words)].join('. ')
   const slow = Boolean(cause.asked?.slow) && cause.story.length > 0
   return (
     <li className="fail">
@@ -75,6 +75,7 @@ function Cause({ cause, open, several, stale, inside, recoversIn }) {
             {cause.tests.length > 1 && <span className="quiet"> ({cause.tests.length} tests failed)</span>}
           </b>
         </summary>
+        {cause.request && <p>{cause.request}</p>}
         {cause.detail && <p>{cause.detail}</p>}
         {cause.seen && <p>First seen as: {cause.seen}.</p>}
         {/* Why first: it leads to what is to change; looking inside only shows what happened. Not after a change, as the line may have moved */}

@@ -20,8 +20,8 @@ inside.test = inside.tests[0]
 // Why: at 1366 by 768 the test picker and four "Fine" parts stood above the mistake, which was below the edge
 test('after a failure "To fix" comes first, and after a pass the parts stay under the headline', () => {
   const bad = verdict(judged([failed('normal', 'the status is 500, expected 200.')]), { inside })
-  assert.ok(bad.indexOf('To fix') > 0 && bad.indexOf('To fix') < bad.indexOf('Parts show this test'))
-  assert.ok(bad.indexOf('Parts show this test') < bad.indexOf('Look inside the parts'))
+  assert.ok(bad.indexOf('To fix') > 0 && bad.indexOf('To fix') < bad.indexOf('Test shown:'))
+  assert.ok(bad.indexOf('Test shown:') < bad.indexOf('Look inside the parts'))
   const good = verdict(judged([passing('normal')]), { inside })
   assert.ok(good.indexOf('Look inside the parts') > 0 && good.indexOf('Look inside the parts') < good.indexOf('Passed</h3>'))
 })
@@ -286,4 +286,20 @@ test('a part\'s panel shows name, "Write its code" and Copies, the rest folds un
   // a link of the result to a setting opens them
   assert.match(card(true), /<details class="more" open=""/)
   assert.match(readFileSync(new URL('../src/canvas/Canvas.jsx', import.meta.url), 'utf8'), /requestAnimationFrame\(fitAll\)/)
+})
+
+const { stateWords } = await import('../src/inside/read.js')
+
+// Why: "GET /pastes/{x1}" names no problem, "Waited" did not say for what, and the choice of the test stood twice
+test('a failure is named by its cause with the request under it, and a waiting part says for what', () => {
+  const [cause] = causesOf([failed('a', 'GET /pastes/{x1}: the status is 500, expected 200.')])
+  assert.deepEqual([cause.why, cause.request, cause.detail], ['The status is 500, expected 200', 'GET /pastes/{x1}', ''])
+  assert.equal(causesOf([failed('a', 'a teammate opens the id: the status is 500, expected 200.'), failed('b', 'a teammate opens the id: the status is 404, expected 200.')]).length, 2)
+  const page = verdict(judged([failed('a', 'GET /a: the status is 500, expected 200.')]))
+  assert.ok(page.indexOf('<b>The status is 500, expected 200') > 0 && page.indexOf('<b>The status is 500') < page.indexOf('<p>GET /a</p>'))
+  assert.equal(stateWords({ state: 'idle', says: 'Db waited: no request came to it' }), 'Not used in this test')
+  assert.equal(stateWords({ state: 'idle' }), 'Not used in this test')
+  assert.equal(stateWords({ state: 'idle', says: 'Db, the standby, waited and kept every write' }), 'Waited and kept every write')
+  assert.equal(stateWords({ state: 'fine' }), 'Fine')
+  assert.match(readFileSync(new URL('../src/inside/inside.css', import.meta.url), 'utf8'), /\.in-bar \.in-test \{ display: none \}/)
 })

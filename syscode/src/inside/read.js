@@ -14,7 +14,14 @@ const MOST = { tests: 6, parts: 300, measures: 60, facts: 20, rows: 30, log: 200
 export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', slow: 'Too slow', failed: 'Had errors', full: 'Full' }
 
 // Why more words: a machine can be lost while the others go on, and a backup that had nothing to do is no mistake
-export const PART_WORDS = { ...STATE_WORDS, stopped: 'Stopped', starting: 'Starting', ended: 'Ended', idle: 'Waited' }
+export const PART_WORDS = { ...STATE_WORDS, stopped: 'Stopped', starting: 'Starting', ended: 'Ended', idle: 'Not used in this test' }
+
+// Why: "Waited" did not say for what, or whether that was bad. A part that no request came to was not used; one that waited
+// for something says it in the judge's sentence, as a read copy that only kept the writes
+export function stateWords({ state, says = '' }) {
+  const waited = state === 'idle' && !/no request came/.test(says) && /\bwaited\b.*$/s.exec(says)?.[0]
+  return waited ? capital(waited.replace(/\.$/, '')) : PART_WORDS[state]
+}
 
 // Why told: the judge lists the cloud's front door as a part of its own, and readers looked for a part they never drew
 export const WEB_ADDRESS = 'web address'

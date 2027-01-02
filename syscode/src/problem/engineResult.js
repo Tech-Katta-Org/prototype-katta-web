@@ -36,6 +36,9 @@ const FIRST_SENTENCE = /\.(?= [A-Z“]|$)/
 // Why: a request line names a place and no mistake, so two tests of one address are one mistake only if they say the same
 const REQUEST_LINE = /^(?:GET|POST|PUT|PATCH|DELETE) \//
 
+// How the judge begins what was wrong with an answer. Before the colon then stands only the request, which names no problem
+const OF_AN_ANSWER = /^(?:The status is|The answer|No answer|The text is not)/
+
 // Why grouped: one cause often fails many tests, and nine red rows read as nine things to fix.
 // Where the judge explains the failure, that explanation is the cause, whatever each test complained of
 export function causesOf(tests) {
@@ -51,10 +54,14 @@ function groupOf(tests) {
   for (const test of tests.filter((t) => !t.passed)) {
     const explained = explanationOf(test.reason)
     const mistake = mistakeOf(test.reason)
-    const key = explained || (REQUEST_LINE.test(mistake) ? `${mistake}: ${detailOf(test.reason)}` : mistake)
-    const why = explained ? explained.split(FIRST_SENTENCE)[0].replace(/\.$/, '') : mistake
-    const detail = explained ? explained.slice(why.length + 1).trim() : detailOf(test.reason)
-    const cause = causes.get(key) ?? { key, why, detail, explained, seen: '', tests: [], story: [] }
+    const wrong = detailOf(test.reason).split('. In this test')[0]
+    const asksFor = !explained && OF_AN_ANSWER.test(wrong)
+    const key = explained || (asksFor || REQUEST_LINE.test(mistake) ? `${mistake}: ${detailOf(test.reason)}` : mistake)
+    // Why the title is the cause: "GET /pastes/{x1}" or "A teammate opens the id of request 1" named no problem
+    const named = explained || (asksFor ? wrong : '')
+    const why = named ? named.split(FIRST_SENTENCE)[0].replace(/\.$/, '') : mistake
+    const detail = explained ? explained.slice(why.length + 1).trim() : detailOf(test.reason).slice(asksFor ? why.length + 1 : 0).trim()
+    const cause = causes.get(key) ?? { key, why, detail, explained, request: asksFor ? mistake : '', seen: '', tests: [], story: [] }
     cause.tests.push(capital(test.name))
     // Why the first: the engine runs its plain tests before the ones that break things, and the plain one tells the mistake best
     // Why one test for all three: the requests, the steps inside and the exact case must tell of the same run
@@ -63,7 +70,7 @@ function groupOf(tests) {
     else if (!cause.asked && !cause.story.length) cause.story = test.story.map(stepOf)
     // Why beside an explanation: it says why, and the reader still needs to know what a customer got
     if (explained && (asked || !cause.seen)) cause.seen = capital(unmarked(settingWords(test.reason)).split('. In this test')[0].split(explained)[0].trim().replace(/\.$/, ''))
-    if (!explained && asked) cause.detail = detailOf(test.reason)
+    if (!explained && !asksFor && asked) cause.detail = detailOf(test.reason)
     causes.set(key, cause)
   }
   return [...causes.values()]
