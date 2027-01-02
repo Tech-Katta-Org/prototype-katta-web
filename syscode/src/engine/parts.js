@@ -16,7 +16,16 @@ const SIZES = [
   ['db.t4g.large', '8 GB, 901 connections'],
   ['db.r6g.large', '16 GB, 1,802 connections'],
   ['db.r6g.xlarge', '32 GB, 3,604 connections'],
+  // the advice after a run names these when the full peak needs more processors, so they can be chosen
+  ['db.r6g.2xlarge', '64 GB, 5,000 connections'],
+  ['db.r6g.4xlarge', '128 GB, 5,000 connections'],
+  ['db.r6g.8xlarge', '256 GB, 5,000 connections'],
+  ['db.r6g.16xlarge', '512 GB, 5,000 connections'],
 ]
+// the judge has two lists: a cache's machines, and those of one that keeps its data. Every size its advice can name is here
+const CACHE_GB = [['t4g.medium', 3], ['r6g.large', 13], ['r6g.xlarge', 26], ['r6g.2xlarge', 53], ['r6g.4xlarge', 106], ['r6g.8xlarge', 210], ['r6g.12xlarge', 318], ['r6g.16xlarge', 419]]
+const CACHE_SIZES = [['', 'Smallest'], ...['cache', 'db'].flatMap((kind) => CACHE_GB.map(([size, gb]) => [`${kind}.${size}`, `${gb} GB`]))]
+const fitsCache = (size, { keeps_data: keeps }) => !size || size.startsWith(keeps ? 'db.' : 'cache.')
 const hasMachines = ({ engine }) => engine !== 'dsql'
 const fitsKind = (size, { engine }) => !size || (engine === 'aurora' ? !['db.t4g.small', 'db.t4g.medium'].includes(size) : hasMachines({ engine }))
 
@@ -74,7 +83,7 @@ export const PARTS = {
     type: 'sql_database', name: 'Db', file: 'tables', zone: sqlZone,
     settings: [
       choice('engine', 'Kind', [['postgres', 'PostgreSQL'], ['aurora', 'Aurora'], ['dsql', 'Aurora DSQL']], 'postgres', 'PostgreSQL: one machine, the cheapest. Aurora: its copies share the data, so with a standby one takes over in about 30 seconds. DSQL: no machines, paid by use; nobody waits for a lock: of two writes of one row at once, one fails and is tried again'),
-      { ...choice('size', 'Size', SIZES, '', 'Smallest: 112 connections, with Aurora 450. Each copy of a function keeps one; a server shares a few. Processors set how much work it does at once: 2 up to 16 GB, 4 with 32 GB'), fits: fitsKind, only: hasMachines },
+      { ...choice('size', 'Size', SIZES, '', 'Smallest: 112 connections, with Aurora 450. Each copy of a function keeps one; a server shares a few. Processors set how much work it does at once: 2 up to 16 GB, 4 with 32 GB, then twice as many with twice the memory'), fits: fitsKind, only: hasMachines },
       { ...choice('multi_az', 'Standby in a second zone', YES, '', 'Takes over when the first is lost: after about 90 seconds, with Aurora 30. Twice the price'), only: hasMachines },
       { ...whole('replicas', 'Read copies', 0, 5, 0, 'Only reads without newest=True go there'), only: hasMachines },
     ],
@@ -85,7 +94,11 @@ export const PARTS = {
   ] },
   cache: {
     type: 'cache', name: 'Cache', zone: cacheZone,
-    settings: [whole('copies', 'Copies', 1, 6, null, 'Empty: 1, or 2 when it keeps its data'), choice('keeps_data', 'Keeps data when a machine is lost', YES, '')],
+    settings: [
+      whole('copies', 'Copies', 1, 6, null, 'Empty: 1, or 2 when it keeps its data'),
+      choice('keeps_data', 'Keeps data when a machine is lost', YES, ''),
+      { ...choice('size', 'Memory of a machine', CACHE_SIZES, '', 'Smallest: 0.5 GB, or 1.4 GB when it keeps its data. Everything in a cache must fit in its memory'), fits: fitsCache },
+    ],
   },
   'object-storage': { type: 's3', name: 'Files', settings: [] },
   queue: {
