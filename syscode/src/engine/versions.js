@@ -49,7 +49,7 @@ export const VERSIONS = Object.fromEntries(`
   rate-limiter 3
   reddit-threads 2
   restaurant-search 3
-  shopify-import 1
+  shopify-import 2
   shopify-invoice-numbers 2
   splitwise-bills 2
   spotify-renewals 2
