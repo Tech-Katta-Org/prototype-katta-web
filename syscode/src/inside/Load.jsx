@@ -6,11 +6,11 @@ import { capital, STATE_WORDS } from './read.js'
 // the drawing's own size; the card stretches it
 const W = 300
 const H = 100
-// Why 8: a part with many copies would bury the facts under curves
+// Why 8: a part with many handlers would bury the facts under curves
 const FIRST = 8
 
-function Curve({ measure, test }) {
-  const { until, trouble, judged } = test
+function Curve({ measure, test, trouble }) {
+  const { until, judged } = test
   // Why the judged time where the judge names one: the fullest is often one of the warm-up, and readers took its requests for the judged ones
   const strip = judged ?? (measure.at === null ? null : [Math.floor(measure.at), Math.floor(measure.at) + 1])
   // the second being read, or null
@@ -84,7 +84,7 @@ export function Load({ test, part }) {
         <>
           <ul className="in-cards">
             {shown.map((measure, i) => (
-              <Curve key={i} measure={measure} test={test} />
+              <Curve key={i} measure={measure} test={test} trouble={part.trouble} />
             ))}
           </ul>
           {measures.length > FIRST && (
@@ -92,14 +92,16 @@ export function Load({ test, part }) {
               {all ? `Show the first ${FIRST}` : `Show all ${measures.length}`}
             </button>
           )}
-          <p className="quiet small">Each card has its own seconds, so its numbers don’t add up with another’s. The dashed line is the limit. The light strip is {test.judged === null ? 'the fullest second' : 'when the judged requests were sent'}.{test.trouble.length ? ' The striped time is when something was wrong.' : ''}</p>
+          <p className="quiet small">Each card has its own seconds, so its numbers don’t add up with another’s. The dashed line is the limit. The light strip is {test.judged === null ? 'the fullest second' : 'when the judged requests were sent'}.{part.trouble.length ? ' The striped time is when something was wrong here.' : ''}</p>
         </>
       )}
-      {test.trouble.length > 0 && (
+      {/* Why only its own: the trouble of another part stands on that one's page */}
+      {part.trouble.length > 0 && (
         <ul className="in-troubles">
-          {test.trouble.map((t, i) => (
+          {part.trouble.map((t, i) => (
             <li key={i}>
-              {amount(t.at)} s to {amount(t.until)} s: {t.words}
+              {/* Why two forms: "2 s to 2 s" read as a mistake of the page */}
+              {t.until > t.at ? `${amount(t.at)} s to ${amount(t.until)} s` : `At ${amount(t.at)} s`}: {t.words}
             </li>
           ))}
         </ul>

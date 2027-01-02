@@ -1,18 +1,20 @@
 // Why this file: `inside` of a result (how each part did), made safe once so no view has to doubt it. Kept pure so it is tested in Node.
 // The judge fills it from the reader's own design, so nothing in it is trusted to have the agreed shape
 
+import { asNow } from './older.js'
+
 // Why limits: the judge cuts long texts and lists itself; these keep the page usable even when it does not
 const NAME = 80
 const LINE = 300
-const MOST = { tests: 6, parts: 60, machines: 60, measures: 60, facts: 20, rows: 30, log: 200, points: 5000, requests: 20000, visits: 200000, trouble: 20 }
+const MOST = { tests: 6, parts: 300, measures: 60, facts: 20, rows: 30, log: 200, points: 5000, requests: 20000, visits: 200000, trouble: 20 }
 
 // Why these words: a state is told by a word as well as a colour, and an unknown state claims nothing
 // Why failed beside full: a part with errors and room to spare must not read as too small
 // Why slow: a busiest second that failed for time showed every part as fine, also the one that took the time
 export const STATE_WORDS = { fine: 'Fine', near: 'Nearly full', slow: 'Too slow', failed: 'Had errors', full: 'Full' }
 
-// Why more words: a single machine can be lost while its part goes on, and a backup that had nothing to do is no mistake
-export const MACHINE_WORDS = { ...STATE_WORDS, stopped: 'Stopped', ended: 'Ended', idle: 'Waited' }
+// Why more words: a machine can be lost while the others go on, and a backup that had nothing to do is no mistake
+export const PART_WORDS = { ...STATE_WORDS, stopped: 'Stopped', starting: 'Starting', ended: 'Ended', idle: 'Waited' }
 
 // Why told: the judge lists the cloud's front door as a part of its own, and readers looked for a part they never drew
 export const WEB_ADDRESS = 'web address'
@@ -54,24 +56,35 @@ const factOf = (one) => ({
     .map(([words, value, tone]) => ({ words: cut(words), value: cut(value), tone: TONES.includes(tone) ? tone : '' })),
 })
 
-// Why one reader for both: a part and each of its machines come in the same form, and are drawn by the same code
-const shownOf = (one, words) => ({
+// Why at: a moment's trouble ends where it begins
+const troubleOf = (value) =>
+  list(value, MOST.trouble)
+    .filter((t) => isObject(t) && Number.isFinite(t.at))
+    .map((t) => ({ at: Math.max(0, t.at), until: Math.max(t.at, number(t.until) ?? t.at), words: cut(t.words) }))
+
+// `box`: the part of the drawing it is a machine of; its own name where it is that part itself
+const partOf = (one) => ({
   name: cut(one.name, NAME),
-  state: Object.hasOwn(words, one.state) ? one.state : '',
+  box: cut(one.box, NAME) || cut(one.name, NAME),
+  state: Object.hasOwn(PART_WORDS, one.state) ? one.state : '',
   says: cut(one.says),
+  first: cut(one.first),
   measures: list(one.measures, MOST.measures).filter(isObject).map(measureOf),
   facts: list(one.facts, MOST.facts).filter(isObject).map(factOf).filter((fact) => fact.rows.length),
   log: list(one.log, MOST.log)
     .filter(Array.isArray)
     .map(([at, text, bad]) => ({ at: number(at), text: cut(text), bad: bad === true })),
   logLeftOut: count(one.log_left_out),
+  trouble: troubleOf(one.trouble),
 })
-// Why holes kept as null here too: a visit names a machine by its place
-const partOf = (one) => ({
-  ...shownOf(one, STATE_WORDS),
-  first: cut(one.first),
-  machines: list(one.machines, MOST.machines).map((each) => (isObject(each) && cut(each.name, NAME) ? shownOf(each, MACHINE_WORDS) : null)),
-})
+
+// What the drawing and the sentences of the result know: each drawn part with its state and the one to open for it
+function boxesOf(value, parts) {
+  const open = (place) => parts[index(place, parts.length)]?.name
+  return list(value, MOST.parts)
+    .filter((one) => Array.isArray(one) && cut(one[0], NAME) && open(one[2]))
+    .map(([name, state, place]) => ({ name: cut(name, NAME), state: Object.hasOwn(STATE_WORDS, state) ? state : '', open: open(place) }))
+}
 
 // Why holes kept as null: a visit names a request by its place in this list
 const requestOf = (one, addresses) =>
@@ -87,7 +100,8 @@ function judgedOf(value) {
   return from !== null && to !== null && from >= 0 && to >= from ? [from, to] : null
 }
 
-function testOf(one) {
+function testOf(given) {
+  const one = Array.isArray(given.boxes) ? given : asNow(given)
   // Why not filtered before the visits are read: they name a part by its place
   const raw = list(one.parts, MOST.parts)
   const parts = raw.map((part) => (isObject(part) && cut(part.name, NAME) ? partOf(part) : null))
@@ -100,16 +114,11 @@ function testOf(one) {
     const request = index(visit[0], requests.length)
     const part = index(visit[1], parts.length)
     if (request === null || part === null || !requests[request] || !parts[part]) continue
-    visits.push({ request, part: parts[part].name, machine: parts[part].machines[index(visit[6], parts[part].machines.length)]?.name ?? null, after: count(visit[2]), ms: count(visit[3]), what: whats[index(visit[4], whats.length)] ?? '', trouble: Boolean(visit[5]) })
+    visits.push({ request, part: parts[part].name, after: count(visit[2]), ms: count(visit[3]), what: whats[index(visit[4], whats.length)] ?? '', trouble: Boolean(visit[5]) })
   }
-  const trouble = list(one.trouble, MOST.trouble)
-    .filter((t) => isObject(t) && Number.isFinite(t.at))
-    .map((t) => ({ at: Math.max(0, t.at), until: Math.max(t.at, number(t.until) ?? t.at), words: cut(t.words) }))
   const named = parts.filter(Boolean)
-  // Why only now: the visits are read, and no view has to step over a hole
-  for (const part of named) part.machines = part.machines.filter(Boolean)
   // Why worked out when missing: every curve needs the same end on its time line
-  const last = Math.max(0, ...named.flatMap((p) => p.measures.map((m) => m.points.at(-1)?.[0] ?? 0)), ...trouble.map((t) => t.until))
+  const last = Math.max(0, ...named.flatMap((p) => p.measures.map((m) => m.points.at(-1)?.[0] ?? 0)), ...named.flatMap((p) => p.trouble.map((t) => t.until)))
   return {
     test: cut(one.test, NAME),
     passed: one.passed === true,
@@ -117,8 +126,8 @@ function testOf(one) {
     // [from, to]: when the requests that count in the busiest second were sent; null where the judge names none
     judged: judgedOf(one.judged),
     until: one.until > 0 && Number.isFinite(one.until) ? one.until : Math.max(1, Math.ceil(last)),
-    trouble,
     parts: named,
+    boxes: boxesOf(one.boxes, parts),
     requests,
     visits,
     leftOut: count(one.left_out),
@@ -144,12 +153,12 @@ export function judgedWords({ judged }) {
   return `Only requests sent from ${Math.floor(from * 10) / 10} s to ${Math.ceil(to * 10) / 10} s are judged; the ones before only warm the design up.`
 }
 
-// how a test reads in the choice above the drawing
-export const testTitle = (test) => `${test.second !== null ? 'Busiest second' : capital(test.test) || 'A test'} (${test.passed ? 'passed' : 'failed'})`
+// how a test reads in the choice above the drawing. Why one word changed: the panel speaks of machines, and the test's own name must stay
+export const testTitle = (test) => `${test.second !== null ? 'Busiest second' : capital(test.test).replace(/^Every copy is /, 'Every machine is ') || 'A test'} (${test.passed ? 'passed' : 'failed'})`
 
 // Why by the name in code: it is what the judge and the drawing both call a part. Map of node id to what the drawing shows for it
 export function loadOf(test, names) {
-  const byName = new Map(test.parts.map((part) => [part.name, part]))
+  const byName = new Map(test.boxes.map((box) => [box.name, box]))
   const load = new Map()
   for (const [id, name] of names) {
     const part = byName.get(name)
@@ -158,8 +167,8 @@ export function loadOf(test, names) {
   return load
 }
 
-// Why this order: what ran out first, then what broke, then what is close to running out
-export const worstOf = (parts) => ['full', 'failed', 'slow', 'near'].map((state) => parts.find((part) => part.state === state)).find(Boolean) ?? parts[0]
+// Why this order: what ran out first, then what broke or was lost, then what is close to running out
+export const worstOf = (parts) => ['full', 'failed', 'slow', 'stopped', 'near'].map((state) => parts.find((part) => part.state === state)).find(Boolean) ?? parts[0]
 
 // Why whole words only: "Db" must not be found inside "Dbs". The parts a sentence names, in the order of the list
 export function namedIn(words, names) {

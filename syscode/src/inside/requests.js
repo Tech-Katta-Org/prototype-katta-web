@@ -47,45 +47,39 @@ export const whenOf = (test, sent) => (test.judged === null || sent === null ? '
 // Why on at first: the judged requests are the ones that decide. Off when it would hide the request the reader came with, or leave nothing
 export const onlyJudged = (rows, chosen) => rows.some((row) => row.judged) && (chosen === null || !rows.some((row) => row.id === chosen && !row.judged))
 
-// Why a line break: no name has one, so no part can be taken for a machine of another
-const keyOf = (part, machine) => (machine ? `${part}\n${machine}` : part)
-
 // Why one pass per test, kept: every part's table and every way is read from it
 const made = new WeakMap()
 function lookups(test) {
   let found = made.get(test)
   if (found) return found
   const steps = new Map()
-  // part -> and part with machine -> request -> its times there
+  // part -> request -> its times there
   const parts = new Map()
   const troubled = new Set()
   for (const visit of test.visits) {
     if (!steps.has(visit.request)) steps.set(visit.request, [])
     steps.get(visit.request).push(visit)
     if (visit.trouble) troubled.add(visit.request)
-    for (const place of visit.machine ? [visit.part, keyOf(visit.part, visit.machine)] : [visit.part]) {
-      if (!parts.has(place)) parts.set(place, new Map())
-      const spans = parts.get(place)
-      if (!spans.has(visit.request)) spans.set(visit.request, [])
-      spans.get(visit.request).push([visit.after, visit.after + visit.ms])
-    }
+    if (!parts.has(visit.part)) parts.set(visit.part, new Map())
+    const spans = parts.get(visit.part)
+    if (!spans.has(visit.request)) spans.set(visit.request, [])
+    spans.get(visit.request).push([visit.after, visit.after + visit.ms])
   }
   found = { steps, parts, troubled, rows: new Map() }
   made.set(test, found)
   return found
 }
 
-// every request that visited the part, or the one machine of it: [{ id, number, address, sent, status, here, took, failed, trouble, judged, when }]
-export function rowsOf(test, part, machine = null) {
+// every request that visited the part: [{ id, number, address, sent, status, here, took, failed, trouble, judged, when }]
+export function rowsOf(test, part) {
   const found = lookups(test)
-  const place = keyOf(part, machine)
-  let rows = found.rows.get(place)
+  let rows = found.rows.get(part)
   if (!rows) {
-    rows = [...(found.parts.get(place) ?? [])].map(([id, spans]) => {
+    rows = [...(found.parts.get(part) ?? [])].map(([id, spans]) => {
       const { number, address, sent, status, took } = test.requests[id]
       return { id, number, address, sent, status, took, here: covered(spans), failed: failedStatus(status), trouble: found.troubled.has(id), judged: isJudged(test, sent), when: whenOf(test, sent) }
     })
-    found.rows.set(place, rows)
+    found.rows.set(part, rows)
   }
   return rows
 }
@@ -110,9 +104,11 @@ export function wayOf(test, id) {
   const all = [...(lookups(test).steps.get(id) ?? [])].sort((a, b) => a.after - b.after)
   const total = Math.max(1, request.took ?? 0, ...all.slice(0, STEPS).map((step) => step.after + step.ms))
   const shown = all.slice(0, STEPS)
-  const names = test.parts.map((part) => part.name)
+  // Why by the drawn parts: the words of a step name those, and a machine's own one is no other part
+  const names = test.boxes.map((box) => box.name)
+  const boxOf = new Map(test.parts.map((part) => [part.name, part.box]))
   const leaves = shown.filter((step) => !isWhole(step, shown))
   const longest = leaves.reduce((best, step) => (step.ms > (best?.ms ?? 0) ? step : best), null)
-  const steps = shown.map((step) => ({ ...step, longest: step === longest, call: namedIn(step.what, names).some((name) => name !== step.part) }))
+  const steps = shown.map((step) => ({ ...step, longest: step === longest, call: namedIn(step.what, names).some((name) => name !== boxOf.get(step.part)) }))
   return { request, total, steps, more: Math.max(0, all.length - STEPS) }
 }
