@@ -57,6 +57,8 @@ function Stage({ doc, callers, name }) {
   useEffect(() => {
     let gone = false
     let detach = null
+    // so that the new view, once it is there, is drawn and framed like the first
+    setState('loading')
     const fail = () => {
       detach?.()
       scene.current?.dispose()
@@ -91,7 +93,8 @@ function Stage({ doc, callers, name }) {
   }, [])
   // drawn and framed when the view is ready, and again only when it turns
   useEffect(() => {
-    if (state !== 'live') return
+    // Why the scene too: with a new drawing the old one is gone before the next is there, and the whole page went down with it
+    if (state !== 'live' || !scene.current) return
     scene.current.setDoc(forView(doc, LAYOUT[shape]))
     fitHome(scene.current)
   }, [state, shape, doc])
