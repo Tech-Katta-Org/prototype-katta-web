@@ -1,6 +1,6 @@
 // Why this file: which test and which part the reader looks at, for the run that is on the screen
 import { useMemo, useState } from 'react'
-import { chosenTest, heldFor, startAt, testFor } from './look.js'
+import { chosenTest, heldFor, partFor, startAt, testFor } from './look.js'
 import { loadOf, readInside, worstOf } from './read.js'
 
 const NONE = new Map()
@@ -19,8 +19,8 @@ export function useInside({ result, stale, names, onOpen }) {
   return useMemo(() => {
     if (!test) return null
     const set = (patch) => setHeld({ ...mine, ...patch })
-    // Why the parts of all tests: a sentence of the result may name a part that this one test does not list
-    const parts = [...new Set(tests.flatMap((one) => one.parts.map((part) => part.name)))]
+    // Why the drawn parts, and of all tests: a sentence of the result names those, also one that this test does not list
+    const parts = [...new Set(tests.flatMap((one) => one.boxes.map((box) => box.name)))]
     return {
       tests,
       test,
@@ -32,11 +32,13 @@ export function useInside({ result, stale, names, onOpen }) {
       choose: (at) => setHeld(chosenTest(mine, at)),
       setLook: (patch) => set({ look: { ...mine.look, ...patch } }),
       close: () => set({ look: null }),
-      // Why the worst part when none is named: it is the one to look at. `under` names the tests a link stands under
+      // `name`: a part of the shown test, or a drawn part, which opens the one of its machines to look at. Why the worst part
+      // when none is named: it is the one to look at. `under` names the tests a link stands under
       open(name, under) {
-        const here = parts.includes(name) ? name : worstOf(test.parts).name
-        const at = testFor(tests, tests.indexOf(test), here, under)
-        set({ at, look: { part: here, tab: 'load', request: null } })
+        const here = tests.indexOf(test)
+        const at = parts.includes(name) ? testFor(tests, here, name, under) : here
+        const part = name ? partFor(tests[at], { part: name }) : worstOf(test.parts)
+        set({ at, look: { part: part.name, box: part.box, tab: 'load', request: null } })
         onOpen?.()
       },
     }
