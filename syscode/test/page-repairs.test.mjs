@@ -189,6 +189,12 @@ test('advice is told in the words of the settings', () => {
   assert.equal(settingWords('Memory 4096 MB'), 'Memory 4096 MB')
   // a solver looked for keep_errors_for on the card, where it has another name
   assert.equal(settingWords('its time for errors (keep_errors_for) is 0'), 'its time for errors (“Keeps an error, seconds”) is 0')
+  // a solver looked for db.r6g.4xlarge in the Size list, which shows gigabytes
+  assert.equal(settingWords('choose a bigger Size in its settings, such as db.r6g.4xlarge, or ask it less'), 'choose a bigger Size in its settings, such as “128 GB, 5,000 connections”, or ask it less')
+  assert.equal(settingWords('all of it in memory: its size db.r6g.large holds 13 GiB. Choose a size such as db.r6g.4xlarge'), 'all of it in memory: its size “13 GB” holds 13 GiB. Choose a size such as “106 GB”')
+  // without a choice it has the smallest, whose name is also one of a SQL database
+  assert.equal(settingWords('all of it in memory, and its size db.t4g.small holds 1.37 GiB'), 'all of it in memory, and its size “Smallest” holds 1.37 GiB')
+  assert.equal(settingWords('r7g.large.search and cache.r6g.large, not x.y.z'), '“2 processors, 16 GB” and “13 GB”, not x.y.z')
   const [cause] = causesOf([{ name: 'burst', passed: false, reason: `App is too small: ${advice}.`, story: [] }])
   assert.match(cause.detail, /set Processor 2, Memory 4096 MB/i)
 })
