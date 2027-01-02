@@ -96,7 +96,7 @@ export const PARTS = {
       { key: 'then', label: 'Second queue', kind: 'part', block: 'queue', value: '', hint: 'Keeps the messages that always fail, so that you can look at them. Draw one more queue first, then choose it here' },
     ],
   },
-  'event-stream': { type: 'stream', name: 'Stream', settings: [whole('shards', 'Shards', 1, 10, 1, 'Each takes 1,000 messages a second. At most 10 here; a queue has no such limit'), whole('batch', 'Most messages in one run', 1, 100, 10)] },
+  'event-stream': { type: 'stream', name: 'Stream', settings: [whole('shards', 'Shards', 1, 500, 1, 'Each takes 1,000 messages a second and hands over one batch after the other: as many runs go on at once as there are shards'), whole('batch', 'Most messages in one run', 1, 100, 10)] },
   pubsub: { type: 'sns', name: 'Topic', settings: [] },
   notification: { type: 'mail', name: 'Mail', settings: [] },
   scheduler: { type: 'schedule', name: 'Clock', settings: [whole('every_minutes', 'Every, minutes', 1, 1440, 5)] },
