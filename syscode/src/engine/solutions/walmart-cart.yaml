@@ -23,7 +23,7 @@ code:
 
     @router.put("/carts/{customer_id}/items/{product_id}")
     def put_item(customer_id, product_id, count):
-        if count < 1 or count > MOST_OF_ONE:
+        if not is_whole(count, 1, MOST_OF_ONE):
             fail(400, "invalid_count")
         # Again only when the other device changed the cart between our read and our write.
         for _ in range(40):

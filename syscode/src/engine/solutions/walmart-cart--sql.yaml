@@ -24,7 +24,7 @@ code:
   App: |
     @router.put("/carts/{customer_id}/items/{product_id}")
     def put_item(customer_id, product_id, count):
-        if count < 1 or count > 20:
+        if not is_whole(count, 1, 20):
             fail(400, "invalid_count")
         saved = together(
             # Makes the cart's row or changes nothing in it; either way it is ours until the next statement is done.
