@@ -128,6 +128,15 @@ export function figuresOf({ speed, monthly_cost: cost, cost_parts: parts = {} })
   return rows
 }
 
+// Speed and cost of one try in a line, '' where it has neither (a try kept before they were). Why from figuresOf: the
+// same numbers as the table under the result, said the same way
+export function tryWords(tried) {
+  const rows = figuresOf({ speed: tried?.speed, monthly_cost: tried?.monthly_cost })
+  const speed = tried?.speed && rows[0]?.[1]
+  const cost = typeof tried?.monthly_cost === 'number' && rows[tried.speed ? 1 : 0]?.[1]
+  return [speed && `${tried.speed.p99_seconds ? 99 : 95} of 100 answers within ${speed}`, cost].filter(Boolean).join(', ')
+}
+
 // Why checked one by one: a row with a part missing would claim a speed that was never measured
 const speedOf = (list) =>
   (Array.isArray(list) ? list : []).flatMap((one) => {

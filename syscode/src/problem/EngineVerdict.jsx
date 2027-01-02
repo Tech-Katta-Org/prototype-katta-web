@@ -167,12 +167,14 @@ export function EngineVerdict({ judging }) {
   return (
     <div className="result">
       {judging.stale && <p className="stale">Your design changed after this result.</p>}
-      <div className={`verdict ${judging.stale ? 'old' : head.tone}`}>
+      {/* Why larger after a pass: it read as one line of a log */}
+      <div className={`verdict ${judging.stale ? 'old' : head.tone}${judging.win ? ' won' : ''}`}>
         <h2>{judging.stale ? `Before your change: ${head.title}` : head.title}</h2>
         <span className="quiet">{head.line}</span>
       </div>
       {head.detail && <p>{head.detail}</p>}
       {saved === false && <p className="stale">Your browser did not save this submission.</p>}
+      {judging.win}
       {/* Why only here after a pass: nothing is to repair then, and the parts are the next thing to look at */}
       {causes.length === 0 && <LookInside inside={inside} />}
       {causes.length > 0 && (

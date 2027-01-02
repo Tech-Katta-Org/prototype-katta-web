@@ -108,7 +108,8 @@ function Workspace({ slug }) {
       if (quick || result.ending !== 'judged') return
       const passed = allPassed(result)
       markEngine(slug, passed)
-      if (sent.current) addPast(slug, { at: new Date().toISOString(), passed: result.tests.filter((t) => t.passed).length, total: result.tests.length, ...sent.current })
+      // Why speed and cost too: after a pass they are set beside those of the try before
+      if (sent.current) addPast(slug, { at: new Date().toISOString(), passed: result.tests.filter((t) => t.passed).length, total: result.tests.length, speed: result.speed, monthly_cost: result.monthly_cost, ...sent.current })
       setSubmits((n) => n + 1)
       store.load()
     },

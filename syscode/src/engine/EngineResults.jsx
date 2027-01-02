@@ -6,7 +6,8 @@ import { focusGoesBack } from '../inside/look.js'
 import { progress } from '../build/useRun.js'
 import { FullButton, Panel } from '../problem/Panel.jsx'
 import { EngineVerdict } from '../problem/EngineVerdict.jsx'
-import { headOf } from '../problem/engineResult.js'
+import { readPast } from '../backend/benches.js'
+import { headOf, tryWords } from '../problem/engineResult.js'
 import { nextProblem } from '../problem/results.js'
 import { allPassed } from '../backend/designs.js'
 import { Link } from '../Link.jsx'
@@ -24,15 +25,42 @@ const KIND = {
 }
 export const fixWords = (fix) => (fix.part ? `Add the ${KIND[fix.kind] ?? 'part'}` : 'Draw the arrow')
 
-// Why only after a full pass: until then the next thing to do stands in the result itself
-function Next({ problem }) {
-  const { problems, progress } = useStore()
-  const next = nextProblem(problem, problems, progress.hldPassed)
-  return next && (
-    <p className="nextstep">
-      Next: <Link className="link" to={`/problems/${next.problem.slug}`}>{next.problem.title}</Link>
-    </p>
+// Why only after a full pass: until then the next thing to do stands in the result itself.
+// What a pass is worth and where to go: this try beside the one before, then the next problem as the main button.
+// `before` is the last try's row, or undefined
+export function Win({ result, before, next }) {
+  const [now, then] = [tryWords(result), tryWords(before)]
+  return (
+    <div className="win">
+      {now && (
+        <dl>
+          <div>
+            <dt>This try</dt>
+            <dd>{now}</dd>
+          </div>
+          {then && (
+            <div>
+              <dt>Your last try</dt>
+              <dd>{then}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {next && (
+        <p className="nextstep">
+          <Link className="btn primary" to={`/problems/${next.slug}`}>
+            Next problem
+          </Link>
+          <span className="quiet">{next.title}</span>
+        </p>
+      )}
+    </div>
   )
+}
+function Passed({ problem, result }) {
+  const { problems, progress } = useStore()
+  // Why the second row: the first is this Submit, which was kept as the result came
+  return <Win result={result} before={readPast(problem.slug)[1]} next={nextProblem(problem, problems, progress.hldPassed)?.problem} />
 }
 
 // Read aloud: what has to be repaired comes before a verdict, and one of an older drawing says so
@@ -123,8 +151,7 @@ export function EngineResults({ problem, run, stale, problems, warnings = [], na
             {failure}
           </p>
         )}
-        {!state && last && !last.quick && !stale && problem && allPassed(last.result) && <Next problem={problem} />}
-        {!state && last && <EngineVerdict judging={{ outcome: { result: last.result, saved: run.saved, quick: last.quick }, stale, verdicts: slug, inside, recoversIn: problem?.description.targets?.recoverWithinS }} />}
+        {!state && last && <EngineVerdict judging={{ outcome: { result: last.result, saved: run.saved, quick: last.quick }, stale, verdicts: slug, inside, recoversIn: problem?.description.targets?.recoverWithinS, win: !last.quick && !stale && problem && allPassed(last.result) && <Passed problem={problem} result={last.result} /> }} />}
         {!state && !last && !failure && problems.length === 0 && (
           <div className="quiet firststeps">
             {why && <p><b>{why}.</b></p>}

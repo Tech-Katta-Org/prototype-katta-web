@@ -257,3 +257,16 @@ test('the words: a part by its name in the list, Notes in one place, Run keeps i
   assert.match(css, /\.actions \.word > \* \{ grid-area: 1 \/ 1 \}/)
   assert.match(readFileSync(new URL('../src/problem/ProblemBar.jsx', import.meta.url), 'utf8'), /<Word shown="Stop"/)
 })
+
+const { Win } = await import('../src/engine/EngineResults.jsx')
+
+// Why: passing read like a line of a log, and "Next" was a small link above the win
+test('after a pass speed and cost stand beside the last try, then the main button "Next problem"', () => {
+  const result = { speed: { p99_seconds: 0.012, p95_seconds: 0.01, median_seconds: 0.005 }, monthly_cost: 801 }
+  const page = renderToStaticMarkup(createElement(Win, { result, before: { speed: { p99_seconds: 0.02 }, monthly_cost: 900 }, next: { slug: 'news-feed', title: 'Design a news feed' } }))
+  assert.match(page, /This try<\/dt><dd>99 of 100 answers within 12 ms, \$801 a month.*Your last try<\/dt><dd>99 of 100 answers within 20 ms, \$900 a month.*class="btn primary"[^>]*>Next problem<\/a><span class="quiet">Design a news feed/s)
+  // a try kept before speed and cost were, or none, is not compared
+  assert.doesNotMatch(renderToStaticMarkup(createElement(Win, { result, before: { passed: 3 } })), /Your last try|Next problem/)
+  const good = verdict(judged([passing('a')]), { win: createElement(Win, { result }) })
+  assert.match(good, /class="verdict ok won"/)
+})
