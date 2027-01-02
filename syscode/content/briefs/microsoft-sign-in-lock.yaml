@@ -39,3 +39,4 @@ rules:
   - Opening ends any lock and forgets wrong tries.
   - Opening ends no address block.
   - Saved state survives losing any machine or zone.
+  - The design also carries an attack of 50,000 requests a second.
