@@ -12,10 +12,10 @@ export const VERSIONS = Object.fromEntries(`
   app-store-refunds 2
   apple-store-numbers 2
   aws-cloudtrail 2
-  cash-app-invites 2
+  cash-app-invites 3
   chat-message-store 3
   datadog-cpu 2
-  doordash-delivery-area 2
+  doordash-delivery-area 3
   dropbox-folders 2
   ebay-purchase-history 3
   facebook-live-comments 3

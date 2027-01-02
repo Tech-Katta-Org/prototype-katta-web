@@ -1,4 +1,5 @@
-# The restaurant's record holds its whole area. A stream, in order for each restaurant, brings the squares up to date.
+# The restaurant's record holds its whole area. A stream, in order for each restaurant, brings the squares up to date:
+# a worker writes only the squares that came or went.
 boxes:
   Areas: {type: dynamodb}
   Placed: {type: dynamodb}
@@ -34,21 +35,27 @@ code:
             fail(400, "invalid_square")
         return {"restaurant_ids": [r.sort for r in Squares.read_many(square_id, limit=1000)]}
   Worker: |
-    def parts(items):
-        return [items[i * 50:i * 50 + 50] for i in range((len(items) + 49) // 50)]
+    def parts(items, size):
+        return [items[start : start + size] for start in range(0, len(items), size)]
 
     @on_message
     def apply(restaurant_id):
-        area = Areas.read(restaurant_id, newest=True)
+        area = set(Areas.read(restaurant_id, newest=True).squares)
         placed = Placed.read(restaurant_id, newest=True)
-        old = get(placed, "squares", [])
-        # Written first, so a worker that stops halfway leaves a list of all it may have touched.
-        Placed.save(restaurant_id, {"squares": unique(old + area.squares)})
-        for part in parts(without_all(old, area.squares)):
-            together([Squares.delete(s, restaurant_id) for s in part])
-        for part in parts(area.squares):
-            together([Squares.save(s, restaurant_id, {"on": True}) for s in part])
-        Placed.save(restaurant_id, {"squares": area.squares})
-
-    def without_all(items, others):
-        return [x for x in items if x not in others]
+        # "sure": its squares for certain. "unsure": a worker stopped while it changed these, so they are written again.
+        sure = set(placed.sure) if placed else set()
+        unsure = set(placed.unsure) if placed else set()
+        changes = sorted((sure | unsure) - area) + sorted(area - sure)
+        # Step by step: if the table is too busy for a large area, the next try goes on from the last step.
+        for step in parts(changes, 400):
+            sure -= set(step)
+            Placed.save(restaurant_id, {"sure": sorted(sure), "unsure": sorted(unsure | set(step))})
+            for part in parts(step, 50):
+                together([
+                    Squares.save(one, restaurant_id, {"on": True}) if one in area else Squares.delete(one, restaurant_id)
+                    for one in part
+                ])
+            sure |= set(step) & area
+            unsure -= set(step)
+        if changes:
+            Placed.save(restaurant_id, {"sure": sorted(sure), "unsure": []})

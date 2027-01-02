@@ -1,0 +1,95 @@
+# Servers and an SQL database. The idea: a payment and both rewards are one transaction, and the database itself checks
+# "fewer than 20 friends" while it adds one. So nobody reads a number to write it back, and no reward is lost.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 4, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      codes:
+        # No two people have one code, and no person has two: one key for each of the two rules.
+        columns: {person_id: text, code: text}
+        key: person_id
+        unique: [code]
+      joins:
+        # The key says it: a friend joins once.
+        columns: {friend_id: text, inviter_id: text}
+        key: friend_id
+      payments:
+        # The first payment of each person, and whether it gave the reward.
+        columns: {person_id: text, payment_id: text, rewarded: integer}
+        key: person_id
+      rewards:
+        columns: {person_id: text, cents: integer, friends: integer}
+        key: person_id
+arrows:
+  App: [Db]
+code:
+  App: |
+    REWARD = 500
+    MOST_FRIENDS = 20
+
+    @router.post("/people/{person_id}/code", status_code=201)
+    def my_code(person_id):
+        for _ in range(20):
+            mine = Db.codes.read(person_id, newest=True)
+            if mine:
+                return {"code": mine.code}
+            # Nothing happens if the person got a code meanwhile or the code is taken: then look again.
+            Db.sql("INSERT INTO codes (person_id, code) VALUES (:person, :code) ON CONFLICT DO NOTHING", person=person_id, code=make_code(8))
+        fail(503, "busy")
+
+    @router.post("/codes/{code}/joins", status_code=201)
+    def join(code, friend_id):
+        owners = Db.sql("SELECT person_id FROM codes WHERE code = :code", code=code)
+        if not owners:
+            fail(404, "not_found")
+        inviter_id = owners[0].person_id
+        if inviter_id == friend_id:
+            fail(400, "own_code")
+        if not Db.joins.save(friend_id, {"inviter_id": inviter_id}, only_if_new=True):
+            fail(409, "already_joined")
+        return {"joined": True}
+
+    @router.post("/people/{person_id}/first-payment")
+    def first_payment(person_id, payment_id):
+        paid = Db.payments.read(person_id, newest=True)
+        if not paid:
+            joined = Db.joins.read(person_id, newest=True)
+            # All three or nothing. The payment is the first step, so a second one of the same person stops there.
+            rewarded = joined and together(
+                Db.sql(
+                    "INSERT INTO payments (person_id, payment_id, rewarded) VALUES (:person, :payment, 1) ON CONFLICT DO NOTHING",
+                    person=person_id, payment=payment_id, must_change=True,
+                ),
+                Db.sql(
+                    """INSERT INTO rewards (person_id, cents, friends) VALUES (:inviter, :cents, 1)
+                    ON CONFLICT (person_id) DO UPDATE SET cents = rewards.cents + :cents, friends = rewards.friends + 1
+                    WHERE rewards.friends < :most""",
+                    inviter=joined.inviter_id, cents=REWARD, most=MOST_FRIENDS, must_change=True,
+                ),
+                Db.sql(
+                    """INSERT INTO rewards (person_id, cents, friends) VALUES (:person, :cents, 0)
+                    ON CONFLICT (person_id) DO UPDATE SET cents = rewards.cents + :cents""",
+                    person=person_id, cents=REWARD,
+                ),
+            )
+            if not rewarded:
+                # No invite, or the inviter has 20 friends: it is still the first payment.
+                Db.sql(
+                    "INSERT INTO payments (person_id, payment_id, rewarded) VALUES (:person, :payment, 0) ON CONFLICT DO NOTHING",
+                    person=person_id, payment=payment_id,
+                )
+            paid = Db.payments.read(person_id, newest=True)
+        return {"rewarded": paid.payment_id == payment_id and paid.rewarded == 1}
+
+    @router.get("/people/{person_id}/rewards")
+    def rewards(person_id):
+        mine = Db.rewards.read(person_id, newest=True)
+        return {"cents": mine.cents if mine else 0, "friends": mine.friends if mine else 0}

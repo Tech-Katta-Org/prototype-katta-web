@@ -1,0 +1,78 @@
+# Servers, an SQL database and a cache. The idea: one transaction takes out the squares that left the area and adds the
+# new ones, so there is no work in the background. The cache answers most looks, and forgets each list after 30 seconds.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  App: {type: server, tasks: 16, cpu: 1024, memory: 4096, processes: 4}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.xlarge
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      areas:
+        # One row for each restaurant: who changes it first lets the other one wait.
+        columns: {restaurant_id: text, changes: integer}
+        key: restaurant_id
+      squares:
+        # In this order the restaurants of one square stand side by side, sorted.
+        columns: {square_id: text, restaurant_id: text}
+        key: [square_id, restaurant_id]
+        index: [[restaurant_id]]
+  Cache: {type: cache, copies: 2}
+arrows:
+  App: [Db, Cache]
+code:
+  App: |
+    def is_square(text):
+        return fits(text, "(0|[1-9][0-9]{0,3})_(0|[1-9][0-9]{0,3})")
+
+    @router.put("/restaurants/{restaurant_id}/area")
+    def save_area(restaurant_id, square_ids):
+        if len(square_ids) > 2000:
+            fail(400, "too_large")
+        if not all(is_square(one) for one in square_ids):
+            fail(400, "invalid_square")
+        area = sorted(set(square_ids))
+        squares = ",".join(area)
+        together(
+            # First the row of the restaurant: of two changes at the same moment the second waits here.
+            Db.sql(
+                """INSERT INTO areas (restaurant_id, changes) VALUES (:restaurant, 1)
+                ON CONFLICT (restaurant_id) DO UPDATE SET changes = areas.changes + 1""",
+                restaurant=restaurant_id,
+            ),
+            Db.sql(
+                "DELETE FROM squares WHERE restaurant_id = :restaurant AND square_id <> ALL(string_to_array(:squares, ','))",
+                restaurant=restaurant_id, squares=squares,
+            ),
+            Db.sql(
+                """INSERT INTO squares (square_id, restaurant_id)
+                SELECT one, :restaurant FROM unnest(string_to_array(:squares, ',')) AS one ON CONFLICT DO NOTHING""",
+                restaurant=restaurant_id, squares=squares,
+            ),
+        )
+        return {"square_count": len(area)}
+
+    def kept_list(square_id):
+        # The cache only makes it faster: without it the database answers.
+        try:
+            return Cache.read(square_id)
+        except Exception:
+            return None
+
+    @router.get("/squares/{square_id}/restaurants")
+    def who_delivers(square_id):
+        if not is_square(square_id):
+            fail(400, "invalid_square")
+        kept = kept_list(square_id)
+        if kept:
+            return {"restaurant_ids": kept.ids}
+        rows = Db.sql("SELECT restaurant_id FROM squares WHERE square_id = :square ORDER BY restaurant_id", square=square_id)
+        ids = [row.restaurant_id for row in rows]
+        try:
+            Cache.save(square_id, {"ids": ids}, forget_after=30)
+        except Exception:
+            pass
+        return {"restaurant_ids": ids}
