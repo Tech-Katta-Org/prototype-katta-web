@@ -511,3 +511,16 @@ test('the page says what must show at once and what an integer column is', async
   const words = wordsOf('sql_database', { name: 'Db.seats', table: { columns: { id: 'text', free: 'integer' }, key: 'id' } })
   assert.ok(words.some(([word, line]) => word === 'add' && line.includes('"free"')))
 })
+
+// Why: the advice after a run said "choose a size such as db.r6g.4xlarge", and the part had no such setting, or a size of the other kind
+test('the sizes the advice names can be chosen, each for its own kind of machine', async () => {
+  const { PARTS, optionsOf, followers } = await import('../src/engine/parts.js')
+  const sizes = (block, given) => optionsOf(PARTS[block].settings.find((one) => one.key === 'size'), given).map(([value]) => value)
+  // the judge names the first of its sizes that holds the data
+  for (const size of ['db.t4g.medium', 'db.r6g.large', 'db.r6g.xlarge', 'db.r6g.2xlarge', 'db.r6g.4xlarge', 'db.r6g.8xlarge', 'db.r6g.12xlarge', 'db.r6g.16xlarge']) assert.ok(sizes('cache', { keeps_data: true }).includes(size), size)
+  assert.ok(sizes('cache', { keeps_data: true }).every((size) => !size.startsWith('cache.')))
+  assert.ok(sizes('cache', {}).every((size) => !size.startsWith('db.')))
+  assert.ok(sizes('sql-database', { engine: 'aurora' }).includes('db.r6g.2xlarge'))
+  // a size that no longer fits goes back to the smallest
+  assert.deepEqual(followers(PARTS.cache, { keeps_data: true, size: 'cache.r6g.large' }), [['size', '']])
+})
