@@ -1,50 +1,55 @@
-# One record for each cart, saved only if nobody changed it since it was read.
+# Functions and one table. The idea: a whole cart is one small record. A change is written only if the cart is still as it
+# was read; else it starts again with the new cart. So phone and laptop never overwrite each other, and the limit of 30
+# products is checked on the very cart that is saved.
 boxes:
+  # One record for each customer: {product: count}, and how often the cart was changed.
   Carts: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Carts]
 code:
   Api: |
-    class Busy(Exception):
-        pass
+    MOST_PRODUCTS = 30
+    MOST_OF_ONE = 20
 
+    def read(customer_id):
+        # newest: a change that was answered a moment ago must be there.
+        cart = Carts.read(customer_id, newest=True)
+        return (dict(cart["items"]), cart["version"]) if cart else ({}, None)
 
-    MAX_PRODUCTS = 30
-    MAX_COUNT = 20
+    def write(customer_id, items, version):
+        # Only over the version that was read; None: only while there is still no cart.
+        return Carts.change(customer_id, {"items": items, "version": (version or 0) + 1}, only_if={"version": version})
 
     @router.put("/carts/{customer_id}/items/{product_id}")
     def put_item(customer_id, product_id, count):
-        if not is_whole(count, 1, MAX_COUNT):
+        if count < 1 or count > MOST_OF_ONE:
             fail(400, "invalid_count")
-        for _ in range(20):
-            cart = Carts.read(customer_id, newest=True)
-            items = put(get(cart, "items", {}), product_id, count)
-            if len(items) > MAX_PRODUCTS:
+        # Again only when the other device changed the cart between our read and our write.
+        for _ in range(40):
+            items, version = read(customer_id)
+            # A product that is in the cart needs no new place.
+            if product_id not in items and len(items) >= MOST_PRODUCTS:
                 fail(409, "cart_full")
-            if cart is None:
-                saved = Carts.save(customer_id, {"items": items, "version": 1}, only_if_new=True)
-            else:
-                saved = Carts.change(customer_id, {"items": items, "version": cart.version + 1}, only_if={"version": cart.version})
-            if saved:
+            # Set, not added: the same request twice leaves the same count.
+            items[product_id] = count
+            if write(customer_id, items, version):
                 return {"product_id": product_id, "count": count}
-            continue
-        raise Busy
+        # 40 others were faster. Say so; the app tries again.
+        fail(503, "busy")
 
     @router.delete("/carts/{customer_id}/items/{product_id}")
-    def remove_item(customer_id, product_id):
-        for _ in range(20):
-            cart = Carts.read(customer_id, newest=True)
-            if cart is None or product_id not in cart["items"]:
+    def take_out(customer_id, product_id):
+        for _ in range(40):
+            items, version = read(customer_id)
+            if product_id not in items:
                 return {"removed": True}
-            items = without(cart["items"], product_id)
-            if Carts.change(customer_id, {"items": items, "version": cart.version + 1}, only_if={"version": cart.version}):
+            del items[product_id]
+            if write(customer_id, items, version):
                 return {"removed": True}
-            continue
-        raise Busy
+        fail(503, "busy")
 
     @router.get("/carts/{customer_id}")
-    def show_cart(customer_id):
-        cart = Carts.read(customer_id, newest=True)
-        items = get(cart, "items", {})
-        return {"items": [{"product_id": p, "count": items[p]} for p in sorted(keys(items))]}
+    def show(customer_id):
+        items, _ = read(customer_id)
+        return {"items": [{"product_id": product, "count": items[product]} for product in sorted(items)]}
