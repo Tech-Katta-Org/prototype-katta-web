@@ -68,9 +68,12 @@ function Cause({ cause, open, several, stale, inside, recoversIn }) {
             <Icon name="x" />
             <span className="sr">Failed</span>
           </span>
-          <b>{cause.why}</b>
-          {/* Why counted on the closed card too: one cause behind six failed tests is the first thing to repair */}
-          {cause.tests.length > 1 && <span className="quiet">{cause.tests.length} tests failed</span>}
+          {/* Why counted on the closed card too: one cause behind six failed tests is the first thing to repair.
+              Why inside the title: as a column of its own it was squeezed to three letters a line on a phone */}
+          <b>
+            {cause.why}
+            {cause.tests.length > 1 && <span className="quiet"> ({cause.tests.length} tests failed)</span>}
+          </b>
         </summary>
         {cause.detail && <p>{cause.detail}</p>}
         {cause.seen && <p>First seen as: {cause.seen}.</p>}
