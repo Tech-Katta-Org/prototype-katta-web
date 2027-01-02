@@ -1,0 +1,118 @@
+# Servers and an SQL database. The idea: a follow is one row whose key is the pair, so the database itself refuses a
+# second one. The two numbers stand in rows of their own and change in the same transaction, so nobody ever has to
+# count the 30 million followers of one creator.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 24, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.2xlarge
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    # The lists are 4 of 10 requests. These copies answer them, a moment behind the main machine.
+    replicas: 2
+    tables:
+      follows:
+        columns: {person_id: text, creator_id: text, since: bigint}
+        key: [person_id, creator_id]
+        # A page of followers: the rows of one creator in the order of time.
+        index: [[creator_id, since, person_id]]
+      people:
+        columns: {person_id: text, follows: bigint}
+        key: person_id
+      creators:
+        columns: {creator_id: text, followers: bigint}
+        key: creator_id
+arrows:
+  App: [Db]
+code:
+  App: |
+    PAGE = 100
+    MOST = 5000
+    FOLLOW = "SELECT since FROM follows WHERE person_id = :person_id AND creator_id = :creator_id"
+
+    @router.put("/people/{person_id}/follows/{creator_id}")
+    def follow(person_id, creator_id):
+        if person_id == creator_id:
+            fail(400, "self_follow")
+        for _ in range(20):
+            # One transaction. must_change: if a statement changes no row, all of them are undone. That happens when the
+            # person follows already, or is at the limit. The busiest row comes last, so its lock is short.
+            if together(
+                Db.sql(
+                    """
+                    INSERT INTO follows (person_id, creator_id, since) VALUES (:person_id, :creator_id, :since)
+                    ON CONFLICT DO NOTHING
+                    """,
+                    person_id=person_id, creator_id=creator_id, since=now(), must_change=True,
+                ),
+                Db.sql(
+                    """
+                    INSERT INTO people (person_id, follows) VALUES (:person_id, 1)
+                    ON CONFLICT (person_id) DO UPDATE SET follows = people.follows + 1 WHERE people.follows < :most
+                    """,
+                    person_id=person_id, most=MOST, must_change=True,
+                ),
+                Db.sql(
+                    """
+                    INSERT INTO creators (creator_id, followers) VALUES (:creator_id, 1)
+                    ON CONFLICT (creator_id) DO UPDATE SET followers = creators.followers + 1
+                    """,
+                    creator_id=creator_id,
+                ),
+            ):
+                return {"following": True}
+            # newest: the main machine is asked, as a copy may not know of the follow yet.
+            if Db.sql(FOLLOW, person_id=person_id, creator_id=creator_id, newest=True):
+                return {"following": True}
+            person = Db.sql("SELECT follows FROM people WHERE person_id = :person_id", person_id=person_id, newest=True)
+            if person and person[0]["follows"] >= MOST:
+                fail(409, "too_many")
+            # Neither: a stop came in between. The next round follows.
+        fail(500, "try_again")
+
+    @router.delete("/people/{person_id}/follows/{creator_id}")
+    def stop(person_id, creator_id):
+        # If there is no such follow, nothing is deleted, and the numbers stay as they are.
+        together(
+            Db.sql(
+                "DELETE FROM follows WHERE person_id = :person_id AND creator_id = :creator_id",
+                person_id=person_id, creator_id=creator_id, must_change=True,
+            ),
+            Db.sql("UPDATE people SET follows = follows - 1 WHERE person_id = :person_id", person_id=person_id),
+            Db.sql("UPDATE creators SET followers = followers - 1 WHERE creator_id = :creator_id", creator_id=creator_id),
+        )
+        return {"following": False}
+
+    @router.get("/people/{person_id}/follows/{creator_id}")
+    def button(person_id, creator_id):
+        # newest: the button is right as soon as a tap was answered.
+        rows = Db.sql(FOLLOW, person_id=person_id, creator_id=creator_id, newest=True)
+        return {"following": len(rows) > 0}
+
+    @router.get("/creators/{creator_id}/followers")
+    def followers(creator_id, after):
+        # Where the page before ended: the time and the person of its last line, such as 1800000000000:ana.
+        since, person_id = (None, None) if after == "start" else after.split(":")
+        # Both from a copy: it is less than a second behind, and the list has 10 seconds to show a change.
+        rows = Db.sql(
+            """
+            SELECT person_id, since FROM follows
+            WHERE creator_id = :creator_id
+              AND (CAST(:since AS bigint) IS NULL OR (since, person_id) < (CAST(:since AS bigint), :person_id))
+            ORDER BY since DESC, person_id DESC LIMIT :most
+            """,
+            creator_id=creator_id, since=int(since) if since else None, person_id=person_id, most=PAGE + 1,
+        )
+        count = Db.sql("SELECT followers FROM creators WHERE creator_id = :creator_id", creator_id=creator_id)
+        page = rows[:PAGE]
+        last = page[-1] if page else None
+        return {
+            "person_ids": [row["person_id"] for row in page],
+            "count": count[0]["followers"] if count else 0,
+            # One line more than a page was read: only then is there a next page.
+            "next": f"{last['since']}:{last['person_id']}" if len(rows) > PAGE else "end",
+        }

@@ -1,35 +1,51 @@
-# One record for each pair holds both answers, so of two yeses in the same moment one is always the second.
+# Functions and two tables. The idea: all that two people said about each other is one record. Whoever swipes reads it
+# and writes it back only if nobody changed it meanwhile. So of two yeses in the same second one is always the second,
+# and it finds the first.
 boxes:
+  # One record for each two people: who said what last, and whose yes made the match.
   Pairs: {type: dynamodb}
+  # Under each person one line for each match, so a list is read without looking at any pair.
   Matches: {type: dynamodb, sort: text}
   Api: {type: lambda}
 arrows:
   Api: [Pairs, Matches]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
-
     @router.post("/swipes")
     def swipe(from_, to, yes):
         if from_ == to:
             fail(400, "same_person")
+        # The same key whoever swipes. An id never has a slash in it, so no two pairs share a key.
         key = "/".join(sorted([from_, to]))
         for _ in range(40):
-            pair = Pairs.read(key, newest=True)
-            if get(pair, "made_by"):
-                return {"match": pair.made_by == from_}
-            swipes = put(get(pair, "swipes", {}), from_, yes)
-            match = yes and get(swipes, to, False)
+            # newest: a yes of a moment ago must be seen.
+            pair = Pairs.read(key, newest=True) or {"said": {}, "made_by": None, "version": None}
+            # There is a match already: it stays, and only the person who made it hears of it.
+            if pair["made_by"]:
+                return {"match": pair["made_by"] == from_}
+            other_said_yes = to in pair["said"] and pair["said"][to]
+            match = yes and other_said_yes
+            said = {**pair["said"], from_: yes}
+            news = {"said": said, "made_by": from_ if match else None, "version": (pair["version"] or 0) + 1}
+            # The match and both lines in the lists are written in one step, so no list can miss an answered match.
+            lines = [(from_, to), (to, from_)] if match else []
             if together(
-                Pairs.change(key, {"swipes": swipes, "made_by": from_ if match else None, "version": get(pair, "version", 0) + 1}, only_if={"version": get(pair, "version")}),
-                [Matches.save(p[0], p[1], {"on": True}) for p in ([[from_, to], [to, from_]] if match else [])],
+                Pairs.change(key, news, only_if={"version": pair["version"]}),
+                [Matches.save(person, friend, {}) for person, friend in lines],
             ):
                 return {"match": match}
-        raise Busy
+            # The other person, or a second try of the app, was faster: the next round sees what they said.
+        fail(500, "try_again")
 
     @router.get("/people/{person_id}/matches")
     def matches(person_id):
-        rows = Matches.read_many(person_id, limit=1000, newest=True)
-        return {"person_ids": [r.sort for r in rows]}
+        friends = []
+        last = None
+        while True:
+            # newest: a match shows at once. One read gives at most 1,000 lines, so a longer list takes several.
+            lines = Matches.read_many(person_id, after=last, limit=1000, newest=True)
+            # The lines are kept in the order of the ids.
+            friends += [line.sort for line in lines]
+            if len(lines) < 1000:
+                return {"person_ids": friends}
+            last = lines[-1].sort
