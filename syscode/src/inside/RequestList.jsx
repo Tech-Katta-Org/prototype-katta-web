@@ -40,7 +40,8 @@ function Way({ test, id, onPart }) {
                 <button type="button" className="link" onClick={() => onPart(step.part)}>
                   {step.part}
                 </button>
-                : {step.what}
+                {/* Why told: with several copies, "App" does not say which one had the request */}
+                {step.machine && <span className="quiet"> ({step.machine})</span>}: {step.what}
                 {step.longest && <b> (longest step)</b>}
                 {step.trouble && <b> (trouble)</b>}
               </span>
@@ -59,8 +60,10 @@ function Way({ test, id, onPart }) {
   )
 }
 
-export function RequestList({ test, part, chosen, onChoose, onPart }) {
-  const rows = rowsOf(test, part.name)
+// `machine`: the name of the one machine that is looked at, or null for the whole part
+export function RequestList({ test, part, machine = null, chosen, onChoose, onPart }) {
+  const rows = rowsOf(test, part.name, machine)
+  const here = machine ? 'this one' : 'this part'
   const [filter, setFilter] = useState(() => ({ sort: 'here', address: '', failed: false, trouble: false, judged: onlyJudged(rows, chosen) }))
   const shown = shownRows(rows, filter)
   // Why opened on the chosen one's page: the reader came from its way in another part
@@ -75,7 +78,7 @@ export function RequestList({ test, part, chosen, onChoose, onPart }) {
     // Why two texts: with requests left out, "no request" would be a false claim
     return (
       <p className="quiet">
-        {test.leftOut > 0 ? `None of the kept requests visited this part. ${count(test.leftOut)} requests of this test were left out to keep the result small.` : 'No request visited this part in this test.'}
+        {test.leftOut > 0 ? `None of the kept requests visited ${here}. ${count(test.leftOut)} requests of this test were left out to keep the result small.` : `No request visited ${here} in this test.`}
       </p>
     )
   }
@@ -127,14 +130,14 @@ export function RequestList({ test, part, chosen, onChoose, onPart }) {
       <div className={chosen === null ? 'in-split' : 'in-split two'}>
         <div className="in-tablebox">
           <table>
-            <caption className="sr">Requests that visited {part.name}. Press a number to see its way.</caption>
+            <caption className="sr">Requests that visited {machine ? `${part.name}, ${machine}` : part.name}. Press a number to see its way.</caption>
             <thead>
               <tr>
                 <th scope="col">No.</th>
                 <th scope="col">Address</th>
                 <th scope="col">Sent at</th>
                 <th scope="col">Status</th>
-                <th scope="col">In this part</th>
+                <th scope="col">In {here}</th>
                 <th scope="col">Total</th>
               </tr>
             </thead>
