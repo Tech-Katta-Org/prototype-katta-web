@@ -1,32 +1,35 @@
-# A paste never changes, so each copy of the function may keep it. The table is in three zones.
+# Functions and one table. The idea: a paste never changes, so nobody has to ask for it twice. Each copy of the function
+# keeps the pastes it has opened in its memory, and only a paste it doesn't know is read from the table.
 boxes:
+  # One record for each paste. The table is kept in three zones.
   Pastes: {type: dynamodb}
   Api: {type: lambda}
 arrows:
   Api: [Pastes]
 code:
   Api: |
-    class Busy(Exception):
-        pass
-
+    @router.post("/pastes")
+    def create(body):
+        # Before anything is kept: only the length counts, so a text of spaces is fine.
+        if body == "":
+            fail(400, "empty_body")
+        if len(body) > 10000:
+            fail(413, "too_large")
+        for _ in range(10):
+            # Random and not made from the text, so the same text is a new paste.
+            paste_id = make_code(10)
+            # only_if_new: if another paste has this id by chance, take a new one. So no paste is ever replaced.
+            if Pastes.save(paste_id, {"body": body}, only_if_new=True):
+                return {"id": paste_id}
+        # Ten used ids in a row: that never happens by chance.
+        fail(503, "no_free_id")
 
     @router.get("/pastes/{id}")
     def open_paste(id):
         if len(id) > 32:
             fail(400, "invalid_id")
+        # newest: a link works as soon as it was answered. remember: this copy of the function keeps it for an hour.
         paste = Pastes.read(id, newest=True, remember=3600)
         if paste is None:
             fail(404, "not_found")
-        return {"id": id, "body": paste.body}
-
-    @router.post("/pastes")
-    def create(body):
-        if len(body) == 0:
-            fail(400, "empty_body")
-        if len(body) > 10000:
-            fail(413, "too_large")
-        for _ in range(10):
-            paste_id = make_code(10)
-            if Pastes.save(paste_id, {"body": body}, only_if_new=True):
-                return {"id": paste_id}
-        raise Busy
+        return {"id": id, "body": paste["body"]}
