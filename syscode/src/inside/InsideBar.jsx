@@ -1,4 +1,5 @@
 // Why this file: what stands with the drawing and the result: the choice of the test, what the colours mean, and the ways into a part
+import { PartRow } from './PartRow.jsx'
 import { ABOUT_WEB_ADDRESS, namedIn, STATE_WORDS, testTitle, WEB_ADDRESS } from './read.js'
 import './inside.css'
 
@@ -74,12 +75,7 @@ export function LookInside({ inside }) {
       <button type="button" className="btn" onClick={() => inside.open()}>
         Look inside the parts
       </button>
-      {inside.test.parts.map((part) => (
-        <button key={part.name} type="button" className={`in-chip in-${part.state}`} onClick={() => inside.open(part.name)}>
-          <b>{part.name}</b>
-          {part.state && <span>{STATE_WORDS[part.state]}</span>}
-        </button>
-      ))}
+      <PartRow parts={inside.test.parts} onChoose={(part) => inside.open(part.name)} />
       {inside.test.parts.some((part) => part.name === WEB_ADDRESS) && <p className="quiet in-about">{ABOUT_WEB_ADDRESS}</p>}
     </div>
   )

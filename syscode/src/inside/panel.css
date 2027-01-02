@@ -5,8 +5,6 @@
 .in-panel .small { font-size: 12px }
 .in-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px }
 .in-top h3, .results .in-top h3 { font-size: 18px; color: var(--ink); margin: 0 }
-/* why a height of its own: forty copies must not push the curves out of sight. The padding keeps the chosen one's ring whole */
-.in-machines { display: flex; flex-wrap: wrap; gap: 6px; max-height: 124px; overflow: auto; margin: 0 -3px; padding: 3px }
 .in-says { color: var(--tone, var(--ink)); font-weight: 600; font-size: 15px }
 .in-tabs { align-self: flex-start; display: flex; padding: 2px; border-radius: var(--r); background: var(--chip) }
 .in-tabs button { display: inline-flex; align-items: center; justify-content: center; min-width: 88px; min-height: var(--ctl); padding: 0 12px; border-radius: 6px; font-weight: 600; color: var(--muted) }
@@ -87,9 +85,6 @@
 .in-log .in-bad { background: var(--fail-soft) }
 .in-log .in-bad b { color: var(--fail) }
 @media (max-width: 640px) {
-  /* why one line to swipe: two chips fit a phone's width, and eleven of them took half the screen */
-  .in-machines { flex-wrap: nowrap }
-  .in-machines .in-chip { flex: none }
   .in-tabs { align-self: stretch }
   .in-tabs button { flex: 1; min-width: 0 }
   .in-panel table { font-size: 11px }

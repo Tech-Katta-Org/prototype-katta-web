@@ -21,9 +21,17 @@ export function heldFor(held, result, stale) {
 // Why without the chosen request: its place in another test's list is another request
 export const chosenTest = (held, at) => ({ ...held, at, look: held.look && { ...held.look, request: null } })
 
-// the test to show a part in: one of `wanted` (the names of the tests a link stands under) if it lists the part, else the shown one, else any that does
+// The part to show. Why by name: in another test the same machine stands at another place, or is not there at all; then the one
+// to look at of the same drawn part shows. A name may be a drawn part's too: a sentence and the drawing know only those
+export function partFor(test, { part, box }) {
+  const named = (name) => test.parts.find((one) => one.name === name)
+  const drawn = (name) => named(test.boxes.find((one) => one.name === name)?.open)
+  return named(part) ?? drawn(part) ?? drawn(box) ?? test.parts[0]
+}
+
+// the test to show a drawn part in: one of `wanted` (the names of the tests a link stands under) if it lists the part, else the shown one, else any that does
 export function testFor(tests, at, part, wanted = []) {
-  const has = (test) => test.parts.some((one) => one.name === part)
+  const has = (test) => test.boxes.some((one) => one.name === part)
   const named = (test) => wanted.includes(capital(test.test))
   if (has(tests[at]) && (!wanted.length || named(tests[at]))) return at
   const match = tests.findIndex((test) => named(test) && has(test))
