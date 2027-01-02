@@ -224,11 +224,12 @@ function Workspace({ slug }) {
     names.current = null
     shown.current = nodes
     bench.replace(next)
-    setOver(null)
     // Why forgotten: ids are used again, so the file picked before could now be a balancer's. The first with code shows
     setActive(null)
     setPeek(null)
     setFull(null)
+    // on a phone: to the drawing or the code that came in
+    setOver(null)
   }
 
   const open = useCallback(
