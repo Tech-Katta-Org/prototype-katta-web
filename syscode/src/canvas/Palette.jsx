@@ -14,6 +14,17 @@ import { kindOf } from '../scene/kinds.js'
 // how a result says whose part it is
 const MAKERS = { aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud' }
 
+export const PICTURE_ONLY = 'Only for your picture'
+// Why not the clients: the customers are drawn by the page and send the requests
+const forPicture = (id) => isPassed(catalog, id) && catalog.blockOf(id) !== 'client'
+
+// Why one group at the end: parts that the judge runs nothing for stood between parts that work, each with the same small words
+export function pictureLast(sections) {
+  const kept = sections.map((one) => ({ ...one, parts: one.parts.filter((part) => !forPicture(part.id)) })).filter((one) => one.parts.length)
+  const drawn = sections.flatMap((one) => one.parts.filter((part) => forPicture(part.id)))
+  return drawn.length ? [...kept, { title: PICTURE_ONLY, parts: drawn }] : kept
+}
+
 // Why the block's picture: a service is drawn as its plain part, so there are 35 pictures at most and never 188
 const blocksOf = (parts) => [...new Set(parts.map((p) => catalog.blockOf(p.id)))].map((id) => catalog.byId.get(id))
 
@@ -79,7 +90,9 @@ export function Palette({ editor, callers, surface, onAdded }) {
   const sections = useMemo(() => {
     const all = found ? [{ parts: found }] : sectionsOf(choice)
     if (!judged) return all
-    return all.map((one) => ({ ...one, parts: one.parts.filter(({ id }) => isPassed(catalog, id) || partOf(catalog, id)) })).filter((one) => one.parts.length)
+    const usable = all.map((one) => ({ ...one, parts: one.parts.filter(({ id }) => isPassed(catalog, id) || partOf(catalog, id)) })).filter((one) => one.parts.length)
+    // a search keeps its order of best match, and each of these says there what it is
+    return found ? usable : pictureLast(usable)
   }, [found, choice, judged])
   const { pictures, failed } = usePictures(useMemo(() => blocksOf(sections.flatMap((s) => s.parts)), [sections]))
   const list = useRef(null)
@@ -94,7 +107,7 @@ export function Palette({ editor, callers, surface, onAdded }) {
   // Why on the list and not on each row: rows then take no handlers, so one that did not change is not drawn again
   const rowOf = (e) => catalog.byId.get(e.target.closest('[data-add]')?.dataset.add)
 
-  const row = (part) => <Row key={part.id} part={part} picture={pictures[catalog.blockOf(part.id)]} failed={failed} summary={part.provider ? details?.[part.id]?.summary : part.summary} maker={judged && isPassed(catalog, part.id) && catalog.blockOf(part.id) !== 'client' ? 'only for your picture' : found ? MAKERS[part.provider] : undefined} />
+  const row = (part) => <Row key={part.id} part={part} picture={pictures[catalog.blockOf(part.id)]} failed={failed} summary={part.provider ? details?.[part.id]?.summary : part.summary} maker={found ? (judged && forPicture(part.id) ? PICTURE_ONLY.toLowerCase() : MAKERS[part.provider]) : undefined} />
 
   // Why pointer events and not HTML drag and drop: that one does not work with a finger
   const press = (e) => {

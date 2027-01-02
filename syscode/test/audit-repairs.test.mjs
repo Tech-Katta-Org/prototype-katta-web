@@ -303,3 +303,18 @@ test('a failure is named by its cause with the request under it, and a waiting p
   assert.equal(stateWords({ state: 'fine' }), 'Fine')
   assert.match(readFileSync(new URL('../src/inside/inside.css', import.meta.url), 'utf8'), /\.in-bar \.in-test \{ display: none \}/)
 })
+
+const { pictureLast, PICTURE_ONLY } = await import('../src/canvas/Palette.jsx')
+const { sectionsOf } = await import('../src/canvas/groups.js')
+const { isPassed } = await import('../src/engine/parts.js')
+
+// Why: parts the judge runs nothing for stood between parts that work
+test('the parts that are only for the picture stand in one group at the end of the list', () => {
+  const all = sectionsOf('plain')
+  const grouped = pictureLast(all)
+  assert.equal(grouped.at(-1).title, PICTURE_ONLY)
+  for (const section of grouped.slice(0, -1)) assert.ok(section.parts.every(({ id }) => !isPassed(catalog, id) || catalog.blockOf(id) === 'client'), section.title)
+  assert.ok(grouped.at(-1).parts.every(({ id }) => isPassed(catalog, id)))
+  const ids = (sections) => sections.flatMap((one) => one.parts.map((part) => part.id)).sort()
+  assert.deepEqual(ids(grouped), ids(all))
+})
