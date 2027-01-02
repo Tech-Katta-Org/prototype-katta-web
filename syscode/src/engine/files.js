@@ -95,6 +95,11 @@ export const firstFile = (files, doc, catalog) =>
   files.find((file) => file.kind === 'code' && callersOf({ node: doc.nodes.find((node) => node.id === file.id), doc, catalog }).size) ??
   files.find((file) => file.kind === 'code')
 
+// Which file the code screen shows, pure so that it is tested. `peek`: a file without code, opened for this visit only. `active`: the code file
+// picked last, which "Code" comes back to. Why apart: after "Clear drawing" a new store had the id of the old one, and "Code" opened its settings
+export const pickedFile = (files, id) => (files.some((one) => one.id === id && one.kind !== 'code') ? { peek: id } : { peek: null, active: id })
+export const shownFileOf = (files, { peek, active, first }) => [peek, active, first].find((id) => files.some((one) => one.id === id))
+
 // Why two texts: a reader whose caller already points at the function needs no queue, but to know where its addresses are
 // Why these kinds: each of them starts a function with code. Not a workflow: the drawing sent has no word for that
 const idleWords = ({ name, label, held }) => {

@@ -45,7 +45,7 @@ export const VERSIONS = Object.fromEntries(`
   notification-sender 4
   order-status-updates 3
   paste-bin 4
-  playstation-order 2
+  playstation-order 3
   rate-limiter 3
   reddit-threads 2
   restaurant-search 3
