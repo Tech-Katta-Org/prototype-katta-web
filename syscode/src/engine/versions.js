@@ -3,10 +3,10 @@ export const VERSIONS = Object.fromEntries(`
   airbnb-host-payouts 3
   airbnb-reviews 2
   amazon-cancel-order 2
-  amazon-delivery-code 2
+  amazon-delivery-code 3
   amazon-flex-shifts 2
   amazon-gift-cards 2
-  amazon-recently-viewed 2
+  amazon-recently-viewed 3
   amazon-stock 2
   amazon-warehouses 2
   app-store-refunds 2
@@ -26,7 +26,7 @@ export const VERSIONS = Object.fromEntries(`
   google-chubby 3
   google-flights-alerts 2
   google-maps-api-keys 2
-  google-maps-hours 2
+  google-maps-hours 3
   google-news 2
   google-sessions 2
   image-serving 3

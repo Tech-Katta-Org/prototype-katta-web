@@ -1,0 +1,59 @@
+# Servers and an SQL database. The idea: one statement checks the code and writes the result, and only while the
+# delivery is open. The database lets the tries of one delivery through one after the other, so each of them counts.
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 8, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      deliveries:
+        # done is 0 while the delivery is open and 1 when it is closed.
+        columns: {delivery_id: text, order_id: text, code: text, tries: integer, done: integer}
+        key: delivery_id
+arrows:
+  App: [Db]
+code:
+  App: |
+    @router.post("/deliveries", status_code=201)
+    def make(order_id):
+        # A new random id for every call, so an order can have several deliveries.
+        delivery_id = make_code(16)
+        # Drawn on its own, so the id says nothing about the code. A text, as 0042 must keep its zeros.
+        code = digits(4)
+        Db.sql(
+            "INSERT INTO deliveries (delivery_id, order_id, code, tries, done) VALUES (:id, :order_id, :code, 0, 0)",
+            id=delivery_id, order_id=order_id, code=code,
+        )
+        return {"delivery_id": delivery_id, "code": code}
+
+    @router.post("/deliveries/{delivery_id}/confirm")
+    def confirm(delivery_id, code):
+        # The right code closes the delivery, a wrong one is counted. Nothing happens if it is closed, blocked or unknown.
+        rows = Db.sql(
+            "UPDATE deliveries SET "
+            "done = CASE WHEN code = :code THEN 1 ELSE 0 END, "
+            "tries = CASE WHEN code = :code THEN tries ELSE tries + 1 END "
+            "WHERE delivery_id = :id AND done = 0 AND tries < 5 "
+            "RETURNING done",
+            id=delivery_id, code=code,
+        )
+        if rows:
+            if rows[0]["done"] == 1:
+                return {"delivered": True}
+            fail(403, "wrong_code")
+        # Nothing was written: the row tells why. Closed and blocked never end, so it can't change any more.
+        # newest: ask the main machine, a copy may be a moment behind.
+        found = Db.sql("SELECT code, done FROM deliveries WHERE delivery_id = :id", id=delivery_id, newest=True)
+        if not found:
+            fail(404, "not_found")
+        if found[0]["done"] == 0:
+            fail(423, "blocked")
+        if found[0]["code"] != code:
+            fail(403, "wrong_code")
+        return {"delivered": True}
