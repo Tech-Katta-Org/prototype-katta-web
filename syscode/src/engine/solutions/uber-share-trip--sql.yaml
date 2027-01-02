@@ -1,0 +1,55 @@
+# Servers and an SQL database. The idea: taking a link back means that it ends now. So a link has one time at which it
+# ends, and every look asks only one question: is that time over?
+boxes:
+  # The one public address; it sends each request to a task that is well.
+  Balancer: {type: load_balancer}
+  # Several tasks in several zones: when one task or zone is lost, the others go on.
+  App: {type: server, tasks: 12, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 16}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.xlarge
+    # A standby takes over by itself, fast enough for the 30 seconds the design has to recover.
+    multi_az: true
+    tables:
+      links:
+        columns: {token: text, trip_id: text, ends_at: bigint}
+        key: token
+arrows:
+  App: [Db]
+code:
+  App: |
+    HOUR = 60 * 60 * 1000
+
+    @router.post("/trips/{trip_id}/links", status_code=201)
+    def share(trip_id, hours):
+        if hours < 1 or hours > 24:
+            fail(400, "invalid_hours")
+        # 32 random letters and digits: nobody finds one by trying, and no token says anything about another.
+        token = make_code(32)
+        Db.sql(
+            "INSERT INTO links (token, trip_id, ends_at) VALUES (:token, :trip, :ends_at)",
+            token=token, trip=trip_id, ends_at=now() + hours * HOUR,
+        )
+        return {"token": token}
+
+    @router.delete("/links/{token}")
+    def take_back(token):
+        # LEAST: a link that has ended already keeps its time.
+        changed = Db.sql(
+            "UPDATE links SET ends_at = LEAST(ends_at, :now) WHERE token = :token", now=now(), token=token,
+        )
+        if changed == 0:
+            fail(404, "not_found")
+        return {"revoked": True}
+
+    @router.get("/links/{token}")
+    def open_link(token):
+        # newest: ask the main machine; a copy may not know yet that the link was made or taken back.
+        rows = Db.sql("SELECT trip_id, ends_at FROM links WHERE token = :token", token=token, newest=True)
+        if not rows:
+            fail(404, "not_found")
+        # The row stays, so the answer is "ended" and not "not found".
+        if now() >= rows[0]["ends_at"]:
+            fail(410, "ended")
+        return {"trip_id": rows[0]["trip_id"]}
