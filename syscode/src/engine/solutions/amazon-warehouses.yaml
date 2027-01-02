@@ -20,38 +20,62 @@ code:
         Stock.save(product, warehouse_id, {"free": count})
         return {"count": count}
 
-    def bad(n):
-        return not is_text(n.product, 1, 64) or not is_whole(n.count, 1, 1000)
+    def bad(need):
+        return not is_text(need.product, 1, 64) or not is_whole(need.count, 1, 1000)
+
+    def warehouses_with(need):
+        """Every warehouse that has enough free pieces of this one product."""
+        found = {}
+        last = None
+        while True:
+            # One read gives at most 1,000 warehouses, and 3,000 may have the product: read on from the last.
+            rows = Stock.read_many(need.product, after=last, limit=1000, newest=True)
+            for row in rows:
+                if row.free >= need.count:
+                    found[row.sort] = True
+            if len(rows) < 1000:
+                return found
+            last = rows[-1].sort
+
+    def first_with_all(needs):
+        """The first warehouse in ABC order that has every product, or None."""
+        able = list(warehouses_with(needs[0]))
+        for need in needs[1:]:
+            has = warehouses_with(need)
+            able = [w for w in able if w in has]
+        return min(able) if able else None
 
     @router.post("/reservations", status_code=201)
     def reserve(order_key, needs):
         if not is_text(order_key, 1, 64) or not is_list(needs, 1, 20) or any([bad(n) for n in needs]):
             fail(422, "invalid_request")
-        if len(set([n.product for n in needs])) != len(needs):
+        if len(unique([n.product for n in needs])) != len(needs):
             fail(422, "invalid_request")
         for _ in range(40):
             known = Orders.read(order_key, newest=True)
             if known:
                 return {"reservation_id": known.reservation_id, "warehouse_id": known.warehouse_id}
-            able = None
-            for need in needs:
-                rows = Stock.read_many(need.product, limit=1000, newest=True)
-                has = [r.sort for r in rows if r.free >= need.count]
-                able = has if able is None else [w for w in able if w in has]
-            if not able:
-                fail(409, "no_warehouse_has_all")
-            warehouse_id = sorted(able)[0]
+            warehouse_id = first_with_all(needs)
+            if warehouse_id is None:
+                # The same order, sent twice at once, may just have taken the pieces: look again before refusing.
+                if Orders.read(order_key, newest=True) is None:
+                    fail(409, "no_warehouse_has_all")
+                continue
             reservation_id = make_code(16)
+            reservation = {"warehouse_id": warehouse_id, "needs": needs, "released": False}
             try:
+                # The stock, the order and the reservation change together or not at all. It does not happen if
+                # a piece was taken meanwhile, the order_key has reserved, or the random id is somebody's.
                 done = together(
                     [Stock.take(n.product, warehouse_id, "free", n.count) for n in needs],
                     Orders.save(order_key, {"reservation_id": reservation_id, "warehouse_id": warehouse_id}, only_if_new=True),
-                    Reservations.save(reservation_id, {"warehouse_id": warehouse_id, "needs": needs, "released": False}),
+                    Reservations.save(reservation_id, reservation, only_if_new=True),
                 )
             except Exception:
                 done = False
             if done:
                 return {"reservation_id": reservation_id, "warehouse_id": warehouse_id}
+            # `continue` waits a short random moment, so that those in each other's way don't stay in step.
             continue
         raise Busy
 
@@ -64,6 +88,7 @@ code:
             if found.released:
                 return {"released": True}
             try:
+                # Marked as released and the pieces given back in one step, so that they come back once.
                 done = together(
                     Reservations.change(reservation_id, {"released": True}, only_if={"released": False}),
                     [Stock.add(n.product, found.warehouse_id, "free", by=n.count) for n in found.needs],

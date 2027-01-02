@@ -1,0 +1,174 @@
+# The same on servers with one SQL database. One transaction takes all products of a warehouse and writes the
+# reservation, or does nothing. Every decision reads the main database, so that no answer is old.
+boxes:
+  Balancer: {type: load_balancer}
+  App: {type: server, tasks: 4, cpu: 1024, memory: 2048, processes: 1, threads: 32, connections: 8}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.large
+    multi_az: true
+    tables:
+      stock:
+        columns: {warehouse_id: text, product: text, free: integer}
+        key: [warehouse_id, product]
+        # "Which warehouses have enough of this product?"
+        index: [[product, warehouse_id]]
+      reservations:
+        columns: {order_key: text, reservation_id: text, warehouse_id: text, released: integer}
+        key: order_key
+        unique: [reservation_id]
+      lines:
+        columns: {reservation_id: text, product: text, count: integer}
+        key: [reservation_id, product]
+arrows:
+  App: [Db]
+code:
+  App: |
+    class Busy(Exception):
+        pass
+
+
+    @router.put("/warehouses/{warehouse_id}/stock/{product}")
+    def save_count(warehouse_id, product, count):
+        if not is_whole(count, 0, 1000000):
+            fail(400, "invalid_count")
+        Db.sql(
+            """
+            INSERT INTO stock (warehouse_id, product, free) VALUES (:warehouse_id, :product, :count)
+            ON CONFLICT (warehouse_id, product) DO UPDATE SET free = excluded.free
+            """,
+            warehouse_id=warehouse_id, product=product, count=count,
+        )
+        return {"count": count}
+
+    def bad(need):
+        return not is_text(need.product, 1, 64) or not is_whole(need.count, 1, 1000)
+
+    def known_order(order_key):
+        """What this order_key has reserved, or None."""
+        rows = Db.sql(
+            "SELECT reservation_id, warehouse_id FROM reservations WHERE order_key = :order_key",
+            order_key=order_key, newest=True,
+        )
+        if not rows:
+            return None
+        return {"reservation_id": rows[0].reservation_id, "warehouse_id": rows[0].warehouse_id}
+
+    def first_with_all(needs):
+        """The first warehouse in ABC order that has every product, or None."""
+        found = Db.sql(
+            """
+            SELECT s.warehouse_id FROM stock s
+            JOIN unnest(CAST(:products AS text[]), CAST(:counts AS integer[])) AS n(product, wanted)
+              ON s.product = n.product AND s.free >= n.wanted
+            GROUP BY s.warehouse_id HAVING count(*) = :many
+            ORDER BY s.warehouse_id COLLATE "C" LIMIT 1
+            """,
+            products=[n.product for n in needs], counts=[n.count for n in needs], many=len(needs), newest=True,
+        )
+        return found[0].warehouse_id if found else None
+
+    @router.post("/reservations", status_code=201)
+    def reserve(order_key, needs):
+        if not is_text(order_key, 1, 64) or not is_list(needs, 1, 20) or any([bad(n) for n in needs]):
+            fail(422, "invalid_request")
+        if len(unique([n.product for n in needs])) != len(needs):
+            fail(422, "invalid_request")
+        # Rows are always taken in the order of the product, so that two orders can't wait for each other.
+        ordered = sorted(needs, key=lambda n: n.product)
+        for _ in range(40):
+            known = known_order(order_key)
+            if known:
+                return known
+            warehouse_id = first_with_all(needs)
+            if warehouse_id is None:
+                # The same order, sent twice at once, may just have taken the pieces: look again before refusing.
+                if known_order(order_key) is None:
+                    fail(409, "no_warehouse_has_all")
+                continue
+            reservation_id = make_code(16)
+            try:
+                # must_change: all of it is undone if a piece is gone or the order_key or the id is taken.
+                done = together(
+                    Db.sql(
+                        """
+                        INSERT INTO reservations (order_key, reservation_id, warehouse_id, released)
+                        VALUES (:order_key, :reservation_id, :warehouse_id, 0) ON CONFLICT DO NOTHING
+                        """,
+                        order_key=order_key, reservation_id=reservation_id, warehouse_id=warehouse_id,
+                        must_change=True,
+                    ),
+                    [Db.sql(
+                        """
+                        UPDATE stock SET free = free - :count
+                        WHERE warehouse_id = :warehouse_id AND product = :product AND free >= :count
+                        """,
+                        warehouse_id=warehouse_id, product=n.product, count=n.count, must_change=True,
+                    ) for n in ordered],
+                    Db.sql(
+                        """
+                        INSERT INTO lines (reservation_id, product, count)
+                        SELECT :reservation_id, n.product, n.wanted
+                        FROM unnest(CAST(:products AS text[]), CAST(:counts AS integer[])) AS n(product, wanted)
+                        """,
+                        reservation_id=reservation_id,
+                        products=[n.product for n in needs], counts=[n.count for n in needs],
+                    ),
+                )
+            except Exception:
+                done = False
+            if done:
+                return {"reservation_id": reservation_id, "warehouse_id": warehouse_id}
+            continue
+        raise Busy
+
+    @router.delete("/reservations/{reservation_id}")
+    def release(reservation_id):
+        found = Db.sql(
+            "SELECT warehouse_id, released FROM reservations WHERE reservation_id = :reservation_id",
+            reservation_id=reservation_id, newest=True,
+        )
+        if not found:
+            fail(404, "not_found")
+        if found[0].released == 1:
+            return {"released": True}
+        for _ in range(40):
+            try:
+                # Only the one who marks it as released gives the pieces back, all lines in one statement.
+                done = together(
+                    Db.sql(
+                        "UPDATE reservations SET released = 1 WHERE reservation_id = :reservation_id AND released = 0",
+                        reservation_id=reservation_id, must_change=True,
+                    ),
+                    Db.sql(
+                        """
+                        UPDATE stock s SET free = s.free + l.count FROM lines l
+                        WHERE l.reservation_id = :reservation_id
+                          AND s.warehouse_id = :warehouse_id AND s.product = l.product
+                        """,
+                        reservation_id=reservation_id, warehouse_id=found[0].warehouse_id,
+                    ),
+                )
+            except Exception:
+                done = False
+            if done:
+                return {"released": True}
+            now = Db.sql(
+                "SELECT released FROM reservations WHERE reservation_id = :reservation_id",
+                reservation_id=reservation_id, newest=True,
+            )
+            if now[0].released == 1:
+                return {"released": True}
+            continue
+        raise Busy
+
+    @router.get("/warehouses/{warehouse_id}/stock/{product}")
+    def show_count(warehouse_id, product):
+        rows = Db.sql(
+            "SELECT free FROM stock WHERE warehouse_id = :warehouse_id AND product = :product",
+            warehouse_id=warehouse_id, product=product, newest=True,
+        )
+        if not rows:
+            fail(404, "not_found")
+        return {"count": rows[0].free}

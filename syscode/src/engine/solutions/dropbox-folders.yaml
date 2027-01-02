@@ -1,11 +1,14 @@
-# An entry knows its parent, and a folder's list is sorted by name. A move asks that no folder above its new place moved
-# meanwhile, so two moves at once can't make a ring.
+# Two tables behind one function. Entries knows each file and folder by its id; Lists holds the same entries per
+# folder, sorted by name, so a page is one query and a name can be there only once. A move changes a few records,
+# however much is below, as nothing stores a path.
 boxes:
   Entries: {type: dynamodb}
   Lists: {type: dynamodb, sort: text}
+  # One number that counts the folders that changed their place, so that no two such moves pass each other unseen.
+  Moves: {type: dynamodb}
   Api: {type: lambda}
 arrows:
-  Api: [Entries, Lists]
+  Api: [Entries, Lists, Moves]
 code:
   Api: |
     class Busy(Exception):
@@ -13,8 +16,12 @@ code:
 
 
     PAGE = 100
-    # A delete marked this long ago has stopped: its function could not still run.
+    # A delete marked this long ago has stopped: its function (10 s at most) can't still run.
     GIVEN_UP = 15000
+
+    def known(entry_id):
+        # "root" is a folder but not an entry.
+        return Entries.read(entry_id, newest=True) if entry_id != "root" else None
 
     @router.post("/folders/{folder_id}/entries", status_code=201)
     def make(folder_id, name, kind):
@@ -22,108 +29,145 @@ code:
             fail(400, "invalid_kind")
         entry_id = make_code(16)
         for _ in range(20):
-            folder = Entries.read(folder_id, newest=True) if folder_id != "root" else {"kind": "folder", "parent": ""}
-            if folder is None or folder["kind"] != "folder":
+            if folder_id != "root" and get(known(folder_id), "kind") != "folder":
                 fail(404, "not_found")
             if Lists.read(folder_id, name, newest=True):
                 fail(409, "name_taken")
+            # Only while the folder is still one: a delete marks it first and reads its list afterwards.
             if together(
-                [Entries.change(f, {"kind": "folder"}, only_if={"kind": "folder"}) for f in above([folder_id])],
+                [Entries.change(f, {"kind": "folder"}, only_if={"kind": "folder"}) for f in [folder_id] if f != "root"],
                 Entries.save(entry_id, {"name": name, "kind": kind, "parent": folder_id}),
-                Lists.save(folder_id, name, {"entry_id": entry_id}, only_if_new=True),
+                Lists.save(folder_id, name, {"entry_id": entry_id, "kind": kind}, only_if_new=True),
             ):
                 return {"entry_id": entry_id}
         raise Busy
 
-    def above(ids):
-        return [f for f in ids if f != "root"]
-
     @router.patch("/entries/{entry_id}")
     def move(entry_id, name, folder_id):
         for _ in range(40):
-            entry = Entries.read(entry_id, newest=True) if entry_id != "root" else None
+            entry = known(entry_id)
             if entry is None or entry["kind"] == "dying":
                 fail(404, "not_found")
-            # From the new folder up to the root.
+            # Read before the walk, so that this move sees if another folder moved since.
+            moves = Moves.read("folders", newest=True)
+            # The folders from the new one up to the root.
             chain = []
             at = folder_id
             path = f"/{name}"
-            for _ in range(100):
-                if at == "root":
-                    break
-                folder = Entries.read(at, newest=True)
+            while at != "root":
+                folder = known(at)
                 if folder is not None and folder["kind"] == "dying":
                     fail(404, "not_found")
                 if folder is None or folder["kind"] != "folder":
                     break
-                chain.append({"id": at, "parent": folder["parent"]})
+                chain.append(at)
                 path = f"/{folder["name"]}{path}"
                 at = folder["parent"]
             if at != "root":
+                # A folder above vanished while we walked: look again.
                 if chain:
                     continue
                 fail(404, "not_found")
-            if entry_id in [f["id"] for f in chain]:
+            if entry_id in chain:
                 fail(409, "into_itself")
             if entry["parent"] == folder_id and entry["name"] == name:
                 return {"path": path}
             if Lists.read(folder_id, name, newest=True):
                 fail(409, "name_taken")
+            # Only a folder that changes its place can close a ring, so only it asks that no other one moved meanwhile.
+            # Files and new names, most of all moves, don't wait for each other.
+            ring_possible = entry["kind"] == "folder" and entry["parent"] != folder_id
             if together(
                 Entries.change(entry_id, {"name": name, "parent": folder_id}, only_if={"name": entry["name"], "parent": entry["parent"], "kind": entry["kind"]}),
                 Lists.delete(entry["parent"], entry["name"]),
-                Lists.save(folder_id, name, {"entry_id": entry_id}, only_if_new=True),
-                [Entries.change(f["id"], {"parent": f["parent"]}, only_if={"parent": f["parent"], "kind": "folder"}) for f in chain],
+                Lists.save(folder_id, name, {"entry_id": entry_id, "kind": entry["kind"]}, only_if_new=True),
+                # The new folder is still there, and is not being deleted.
+                [Entries.change(f, {"kind": "folder"}, only_if={"kind": "folder"}) for f in [folder_id] if f != "root"],
+                [Moves.save("folders", {"n": 1}, only_if_new=True) for _ in range(1 if ring_possible and moves is None else 0)],
+                [Moves.change("folders", {"n": moves["n"] + 1}, only_if={"n": moves["n"]}) for _ in range(1 if ring_possible and moves else 0)],
             ):
                 return {"path": path}
         raise Busy
 
-    @router.delete("/entries/{entry_id}")
-    def delete(entry_id):
-        claimed = False
+    def claim(entry_id):
+        # Marked first, so nothing more is made in it or moved into it, and its name is free at once.
         for _ in range(20):
-            entry = Entries.read(entry_id, newest=True) if entry_id != "root" else None
+            entry = known(entry_id)
             if entry is None:
                 fail(404, "not_found")
             if entry["kind"] == "dying":
-                # Another delete is at it. Only one that stopped long ago (a function has 10 s) is taken over.
+                # Another delete is at it. Only one that stopped long ago is taken over.
                 if now() - get(entry, "dying_at", 0) < GIVEN_UP or not Entries.change(entry_id, {"dying_at": now()}, only_if={"dying_at": entry["dying_at"]}):
                     fail(404, "not_found")
-                claimed = True
-                break
-            # Marked first, so nothing more is made in it or moved: its name is free at once.
+                return entry
             if together(
-                Entries.change(entry_id, {"kind": "dying", "dying_at": now()}, only_if={"kind": entry["kind"], "parent": entry["parent"], "name": entry["name"]}),
+                Entries.change(entry_id, {"kind": "dying", "was": entry["kind"], "dying_at": now()}, only_if={"kind": entry["kind"], "parent": entry["parent"], "name": entry["name"]}),
                 Lists.delete(entry["parent"], entry["name"]),
             ):
-                claimed = True
-                break
-        if not claimed:
-            raise Busy
-        below = []
-        level = [entry_id]
+                return entry
+        raise Busy
+
+    def everything_in(folder_id):
+        # One query gives 1,000 at most, so ask on until a page is not full.
+        found = []
+        last = None
+        while True:
+            rows = Lists.read_many(folder_id, after=last, limit=1000, newest=True)
+            found += rows
+            if len(rows) < 1000:
+                return found
+            last = rows[-1]["sort"]
+
+    def mark(folder_id, rows):
+        # 100 in one step. A row that was just moved elsewhere refuses the step: then one by one without it.
+        # dying_at too: a child without it would look long stopped to a delete of the child alone.
+        mine = []
+        for start in range(0, len(rows), 100):
+            some = rows[start:start + 100]
+            if together(
+                [Entries.change(r["entry_id"], {"kind": "dying", "dying_at": now()}, only_if={"parent": folder_id}) for r in some]
+            ):
+                mine += some
+            else:
+                mine += [r for r in some if Entries.change(r["entry_id"], {"kind": "dying", "dying_at": now()}, only_if={"parent": folder_id})]
+        return [{"id": r["entry_id"], "folder": folder_id, "name": r["sort"], "kind": r["kind"]} for r in mine]
+
+    def remove(rows):
+        # One folder's list takes about 1,000 writes a second: where a large folder meets that, wait and go on.
         for _ in range(100):
-            if not level:
-                break
+            try:
+                together([Entries.delete(one["id"]) for one in rows], [Lists.delete(one["folder"], one["name"]) for one in rows])
+                return
+            except Exception:
+                continue
+        raise Busy
+
+    @router.delete("/entries/{entry_id}")
+    def delete(entry_id):
+        entry = claim(entry_id)
+        # Level by level. All is done in this one request: fine for tens of thousands of entries; far larger
+        # folders would need their counts kept ahead and the records removed in the background.
+        below = []
+        folders = [entry_id] if get(entry, "was", entry["kind"]) == "folder" else []
+        while folders:
             following = []
-            for folder_id in level:
-                for row in Lists.read_many(folder_id, limit=1000, newest=True):
-                    # With its time: without one it looks long stopped, and a delete of it alone would count it too.
-                    # Refused: it was just moved to another folder, and is no longer ours to delete.
-                    if Entries.change(row["entry_id"], {"kind": "dying", "dying_at": now()}, only_if={"parent": folder_id}):
-                        below.append({"id": row["entry_id"], "folder": folder_id, "name": row["sort"]})
-                        following.append(row["entry_id"])
-            level = following
-        # From the bottom up: what is left can always be found again from the entry that is deleted.
-        for one in reversed(below):
-            together(Entries.delete(one["id"]), Lists.delete(one["folder"], one["name"]))
+            for folder_id in folders:
+                found = mark(folder_id, everything_in(folder_id))
+                below += found
+                following += [one["id"] for one in found if one["kind"] == "folder"]
+            folders = following
+        # The deepest first: what is left after a crash can still be found from the entry that is deleted.
+        below.reverse()
+        for start in range(0, len(below), 50):
+            remove(below[start:start + 50])
         Entries.delete(entry_id)
         return {"deleted_count": len(below) + 1}
 
     @router.get("/folders/{folder_id}/entries")
     def show(folder_id, after):
-        if folder_id != "root" and get(Entries.read(folder_id, newest=True), "kind") != "folder":
+        if folder_id != "root" and get(known(folder_id), "kind") != "folder":
             fail(404, "not_found")
+        # after is "start" or "~" and the last name of the page before, so no name can be mistaken for a word.
         rows = Lists.read_many(folder_id, after=None if after == "start" else after[1:], limit=PAGE + 1, newest=True)
         page = rows[0:PAGE]
         return {

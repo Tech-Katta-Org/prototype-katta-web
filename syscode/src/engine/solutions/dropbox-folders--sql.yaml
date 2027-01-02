@@ -1,0 +1,172 @@
+# Servers and one SQL database. Every file and folder is one row that knows its folder, so a move changes one row
+# and recursive queries find all that is above or below, however deep. Each change holds the one row of `tree`:
+# shared, so most changes run side by side; alone for a delete and for a folder that changes its place, so that
+# nothing slips into what is being deleted and no two moves close a ring.
+boxes:
+  Balancer: {type: load_balancer}
+  App: {type: server, tasks: 8, cpu: 1024, memory: 2048, processes: 1, threads: 24, connections: 8}
+  Db:
+    type: sql_database
+    engine: aurora
+    size: db.r6g.2xlarge
+    multi_az: true
+    tables:
+      entries:
+        columns: {id: text, parent: text, name: text, kind: text}
+        key: id
+        unique: [[parent, name]]
+      tree:
+        columns: {name: text, used: number}
+        key: name
+      deletions:
+        columns: {ticket: text, n: number}
+        key: ticket
+arrows:
+  App: [Db]
+code:
+  App: |
+    class Busy(Exception):
+        pass
+
+
+    PAGE = 100
+
+    def lock_row():
+        # A row that is not there can't be held.
+        Db.sql("INSERT INTO tree (name, used) VALUES ('tree', 0) ON CONFLICT DO NOTHING")
+
+    def known(entry_id):
+        rows = Db.sql("SELECT parent, name, kind FROM entries WHERE id = :id", id=entry_id, newest=True)
+        return rows[0] if rows else None
+
+    def named(folder_id, name):
+        return Db.sql("SELECT id FROM entries WHERE parent = :parent AND name = :name", parent=folder_id, name=name, newest=True)
+
+    def from_the_top(folder_id):
+        # The folder and all folders above it, the highest first. "root" has no row.
+        return Db.sql(
+            """
+            WITH RECURSIVE up (id, parent, name, kind, steps) AS (
+                SELECT id, parent, name, kind, 0 FROM entries WHERE id = :id
+                UNION ALL
+                SELECT e.id, e.parent, e.name, e.kind, up.steps + 1 FROM entries e JOIN up ON e.id = up.parent
+            )
+            SELECT id, name, kind FROM up ORDER BY steps DESC
+            """,
+            id=folder_id, newest=True,
+        )
+
+    @router.post("/folders/{folder_id}/entries", status_code=201)
+    def make(folder_id, name, kind):
+        if kind not in ["file", "folder"]:
+            fail(400, "invalid_kind")
+        lock_row()
+        entry_id = make_code(16)
+        for _ in range(10):
+            # The lock first: the statement after it sees all that a delete before it has done.
+            if together(
+                Db.sql("SELECT used FROM tree WHERE name = 'tree' FOR SHARE"),
+                Db.sql(
+                    """
+                    INSERT INTO entries (id, parent, name, kind)
+                    SELECT :id, :parent, :name, :kind
+                    WHERE :parent = 'root' OR EXISTS (SELECT 1 FROM entries WHERE id = :parent AND kind = 'folder')
+                    ON CONFLICT (parent, name) DO NOTHING
+                    """,
+                    id=entry_id, parent=folder_id, name=name, kind=kind, must_change=True,
+                ),
+            ):
+                return {"entry_id": entry_id}
+            if folder_id != "root" and get(known(folder_id), "kind") != "folder":
+                fail(404, "not_found")
+            if named(folder_id, name):
+                fail(409, "name_taken")
+        raise Busy
+
+    @router.patch("/entries/{entry_id}")
+    def move(entry_id, name, folder_id):
+        lock_row()
+        for _ in range(10):
+            entry = known(entry_id)
+            if entry is None:
+                fail(404, "not_found")
+            above = from_the_top(folder_id) if folder_id != "root" else []
+            if folder_id != "root" and (not above or above[-1].kind != "folder"):
+                fail(404, "not_found")
+            if entry_id in [f.id for f in above]:
+                fail(409, "into_itself")
+            path = "".join(["/" + f.name for f in above]) + "/" + name
+            if entry.parent == folder_id and entry.name == name:
+                return {"path": path}
+            if named(folder_id, name):
+                fail(409, "name_taken")
+            alone = 1 if entry.kind == "folder" and entry.parent != folder_id else 0
+            try:
+                # The statement checks again what was read above, now that nothing in its way can change.
+                if together(
+                    [Db.sql("SELECT used FROM tree WHERE name = 'tree' FOR UPDATE") for _ in range(alone)],
+                    [Db.sql("SELECT used FROM tree WHERE name = 'tree' FOR SHARE") for _ in range(1 - alone)],
+                    Db.sql(
+                        """
+                        UPDATE entries SET parent = :parent, name = :name
+                        WHERE id = :id AND parent = :was
+                          AND (:parent = 'root' OR EXISTS (SELECT 1 FROM entries f WHERE f.id = :parent AND f.kind = 'folder'))
+                          AND :id NOT IN (
+                            WITH RECURSIVE up (id) AS (
+                                SELECT CAST(:parent AS text)
+                                UNION ALL
+                                SELECT e.parent FROM entries e JOIN up ON e.id = up.id
+                            )
+                            SELECT id FROM up)
+                        """,
+                        id=entry_id, parent=folder_id, name=name, was=entry.parent, must_change=True,
+                    ),
+                ):
+                    return {"path": path}
+            except Exception:
+                # Somebody took the name at this very moment: look again.
+                continue
+        raise Busy
+
+    @router.delete("/entries/{entry_id}")
+    def delete(entry_id):
+        lock_row()
+        ticket = make_code(16)
+        # One all-or-nothing step: either everything below is gone and counted, or nothing is.
+        if not together(
+            Db.sql("SELECT used FROM tree WHERE name = 'tree' FOR UPDATE"),
+            Db.sql(
+                """
+                WITH RECURSIVE below (id) AS (
+                    SELECT id FROM entries WHERE id = :id
+                    UNION ALL
+                    SELECT e.id FROM entries e JOIN below ON e.parent = below.id
+                ),
+                gone AS (DELETE FROM entries WHERE id IN (SELECT id FROM below) RETURNING id)
+                INSERT INTO deletions (ticket, n) SELECT :ticket, count(*) FROM gone HAVING count(*) > 0
+                """,
+                id=entry_id, ticket=ticket, must_change=True,
+            ),
+        ):
+            fail(404, "not_found")
+        return {"deleted_count": Db.sql("SELECT n FROM deletions WHERE ticket = :ticket", ticket=ticket, newest=True)[0].n}
+
+    @router.get("/folders/{folder_id}/entries")
+    def show(folder_id, after):
+        if folder_id != "root" and get(known(folder_id), "kind") != "folder":
+            fail(404, "not_found")
+        # after is "start" or "~" and the last name of the page before, so no name can be mistaken for a word.
+        # COLLATE "C": the order of the characters' Unicode numbers, not that of a language.
+        rows = Db.sql(
+            """
+            SELECT id, name FROM entries
+            WHERE parent = :parent AND (:first = 1 OR name COLLATE "C" > :after)
+            ORDER BY name COLLATE "C" LIMIT 101
+            """,
+            parent=folder_id, first=1 if after == "start" else 0, after=after[1:], newest=True,
+        )
+        page = rows[0:PAGE]
+        return {
+            "entries": [{"entry_id": r.id, "name": r.name} for r in page],
+            "next": f"~{page[-1].name}" if len(rows) > PAGE else "end",
+        }

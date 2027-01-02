@@ -8,7 +8,7 @@ export const VERSIONS = Object.fromEntries(`
   amazon-gift-cards 2
   amazon-recently-viewed 2
   amazon-stock 2
-  amazon-warehouses 2
+  amazon-warehouses 3
   app-store-refunds 2
   apple-store-numbers 2
   aws-cloudtrail 2
@@ -16,7 +16,7 @@ export const VERSIONS = Object.fromEntries(`
   chat-message-store 2
   datadog-cpu 2
   doordash-delivery-area 2
-  dropbox-folders 2
+  dropbox-folders 3
   ebay-purchase-history 2
   facebook-live-comments 2
   facebook-unread 2
