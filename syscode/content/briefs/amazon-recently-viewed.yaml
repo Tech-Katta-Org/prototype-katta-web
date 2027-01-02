@@ -30,11 +30,11 @@ examples:
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
   - The largest `at` comes first.
-  - With equal `at`, the smaller `product_id` comes first, compared as text.
+  - With equal `at`, the smaller `product_id` comes first.
   - At most 20 products, none twice.
   - A product counts with the largest `at` reported for it.
   - A clear empties the list.
-  - From then on, a view counts only if its `at` is above the largest `at` ever cleared.
+  - After a clear, a view with `at` not above the largest cleared `at` is ignored.
   - An ignored view still answers `201`.
   - Clearing an empty list changes nothing, with the same answer.
   - No views means an empty list.
