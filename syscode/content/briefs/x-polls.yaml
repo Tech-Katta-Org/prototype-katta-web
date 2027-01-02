@@ -22,7 +22,8 @@ rules:
   - A person has one vote per poll; the first one stays.
   - A person may vote in any number of polls.
   - "Vote checks, in order: `not_found`, `invalid_option`, `closed`, `already_voted`."
-  - The result lists every option in the poll's order.
+  - After an `invalid_option` the person can still vote.
+  - The result lists every option in the poll's order, also one nobody chose.
   - While the poll is open, the result may be 5 seconds old.
-  - From 30 seconds after the close, the result is exact.
+  - From 30 seconds after the close, the result is exact and stays so.
   - No answered poll or vote is lost, even if a machine or zone is.
