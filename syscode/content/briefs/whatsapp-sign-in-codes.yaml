@@ -17,14 +17,14 @@ examples:
 
 # Why: every rule of problem.yaml, of the endpoints and of the whole problem, once
 rules:
-  - A code has 6 digits and fits only its own `request_id`.
-  - A phone's older codes keep working.
+  - A code is 6 random digits and fits only its own `request_id`.
+  - Older codes keep working.
   - A code lives 5 minutes and works once.
-  - A phone gets at most 3 codes in 10 minutes.
+  - A phone gets at most 3 codes in 10 minutes; refused requests don't count.
+  - Only the text tells the code.
   - 'The 5th wrong try answers `wrong_code`; every later check answers `ended`.'
   - Of two right checks at once, exactly one signs in.
   - '`wait_seconds` is always 30; nothing enforces it.'
-  - '`/sms/{phone}` is for tests: 10 minutes of texts, oldest first.'
-  - 'No SMS provider is needed: `/sms/{phone}` shows the saved code.'
+  - 'No SMS provider is needed: `/sms/{phone}` shows the texts of 10 minutes, oldest first.'
   - A phone without texts has an empty list and `code`.
-  - No saved code is lost, even if a machine or zone is.
+  - No saved code is lost, even if a zone is.
