@@ -40,7 +40,7 @@ company:
   says:
     - It shows a push on the phone. Send it a JSON object that says whom and what; its fields get the names you like.
     - It answers 200 when the push is shown, and 500 when it was not. Neither is an error in your code, so look at `status`.
-    - Sometimes no answer comes, although the push was shown. Then `call` is an error.
+    - Sometimes no answer comes. Then `call` is an error, and nobody knows whether the push was shown. Send it again.
     - It drops a push whose `same_key` it has shown already.
   call: |
     status, answer = call(
