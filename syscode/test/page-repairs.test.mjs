@@ -121,11 +121,12 @@ test('code opens on the function that answers a caller, and a settings file is n
   assert.equal(firstFile([], doc, catalog), undefined)
   assert.equal(firstFile(files.filter((file) => file.kind !== 'code'), doc, catalog), undefined)
   const page = read('pages/EngineProblem.jsx')
-  assert.match(page, /\[peek, active, first\]\.find/)
+  // what these two do is tested in engine.test.mjs
+  assert.match(page, /shownFileOf\(files, \{ peek, active, first \}\)/)
+  assert.equal(page.match(/pickedFile\(/g).length, 2)
   assert.match(page, /if \(!coding\) setPeek\(null\)/)
   // with no function yet, no store's file stands open by itself: the page offers to add one
   assert.match(read('engine/CodePanel.jsx'), /files\.some\(\(one\) => one\.kind === 'code'\) \? files\[0\] : undefined/)
-  assert.match(page, /one\.id === id && one\.kind !== 'code'/)
 })
 
 // Why: "nodes: 1" stood below a long block of comments
