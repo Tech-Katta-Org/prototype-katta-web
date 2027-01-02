@@ -266,3 +266,53 @@ test('an empty list says when requests were left out', () => {
   cut.inside[0].left_out = 12
   assert.ok(panel(cut, 'App', 'requests').includes('None of the kept requests visited this part. 12 requests of this test were left out'))
 })
+
+// a judge's result whose App has three machines: one lost, one at work, one that only waited
+const withMachines = () => {
+  const result = structuredClone(failed)
+  const [look] = result.inside
+  const at = look.parts.findIndex((part) => part.name === 'App')
+  const like = { measures: [], facts: [], log: [], log_left_out: 0 }
+  look.parts[at].machines = [
+    { ...like, name: 'Copy 1, zone a', state: 'stopped', says: 'lost at second 8', log: [[8, 'App is stopped', true]] },
+    { ...like, name: 'Copy 2, zone b', state: 'fine', says: 'worked on 2 requests', measures: [{ name: 'busy threads', one: '', peak: 3, at: 2, limit: 32, guess: false, refused: 0, points: [[2, 3]], holds: true }] },
+    { ...like, name: 'Standby, zone b', state: 'idle', says: 'waited, kept every write' },
+  ]
+  // the first request was taken by copy 1, every other by copy 2
+  look.visits = look.visits.map((visit) => (visit[1] === at ? [...visit.slice(0, 6), visit[0] === 0 ? 0 : 1] : visit))
+  return result
+}
+const machineOf = (result, machine, tab, look) => bare(renderToStaticMarkup(createElement(InsidePanel, { inside: insideOf(readInside(result), { part: 'App', tab, machine, ...look }) })))
+
+// Why: every copy and standby costs money, and its reader must see what each did (owner, 2027-01-02)
+test('each machine of a part has the panel to itself', () => {
+  const result = withMachines()
+  const all = machineOf(result, null, 'load')
+  for (const words of ['role="radiogroup"', '>All</b>', '>Copy 1, zone a</b><span>Stopped</span>', '>Standby, zone b</b><span>Waited</span>', 'App was full', 'Try first: ']) assert.ok(all.includes(words), words)
+  assert.match(all, /role="radio" aria-checked="true" tabindex="0"[^>]*><b>All</)
+  const standby = machineOf(result, 'Standby, zone b', 'load')
+  assert.ok(standby.includes('Standby, zone b: waited, kept every write') && !standby.includes('Try first: ') && !standby.includes('32 of 32'))
+  assert.ok(machineOf(result, 'Copy 2, zone b', 'load').includes('3 of 32'))
+  assert.ok(machineOf(result, 'Copy 1, zone a', 'log').includes('App is stopped'))
+  assert.ok(machineOf(result, 'Standby, zone b', 'log').includes('Standby, zone b wrote nothing.'))
+  assert.ok(machineOf(result, 'Standby, zone b', 'requests').includes('No request visited this one in this test.'))
+  // a machine that the shown test does not have is the whole part
+  assert.equal(machineOf(result, 'Copy 9', 'load'), all)
+})
+
+test('the requests of a machine are its own, and the way of one names the machine', () => {
+  const [one] = readInside(withMachines())
+  assert.deepEqual(rowsOf(one, 'App', 'Copy 1, zone a').map((r) => r.number), [1321])
+  assert.deepEqual(rowsOf(one, 'App', 'Copy 2, zone b').map((r) => r.number), [1322, 1323, 1324])
+  assert.equal(rowsOf(one, 'App').length, 4)
+  assert.ok(machineOf(withMachines(), 'Copy 1, zone a', 'requests', { request: 0 }).includes('(Copy 1, zone a)'))
+})
+
+// Why: results in the browsers and on the server were made before, and a part with one machine has no list either
+test('without machines the panel is the one of before', () => {
+  for (const result of [failed, passed, ...real]) for (const part of readInside(result)[0].parts) assert.ok(!panel(result, part.name, 'load').includes('radiogroup'))
+  const odd = withMachines()
+  odd.inside[0].parts.find((part) => part.name === 'App').machines = [null, 7, { name: '' }, { name: '<img src=x>', state: 'toString', log: 'x' }]
+  const html = machineOf(odd, '<img src=x>', 'load')
+  assert.ok(!html.includes('<img') && !/NaN|undefined|\[object/.test(html), html)
+})
