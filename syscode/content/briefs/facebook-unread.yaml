@@ -20,7 +20,7 @@ examples:
 
 # Why: repeats, the exactness of the number and requests at once; the unknown key is in the fold of errors
 rules:
-  - The same `message_key` for the same person is the same message and counts once.
+  - The same `message_key` for the same person is the same message and counts once, however late it is sent again.
   - Two people may get messages with the same key.
   - Reading a read message again answers `200` and leaves the number unchanged.
   - An answer's `unread` is the number right after this request's own change.

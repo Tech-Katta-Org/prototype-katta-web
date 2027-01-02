@@ -27,6 +27,7 @@ rules:
   - Each part counts once, in any order.
   - A part sent again has the same `part_no` and `metres` and gets the same answer.
   - The distance is the sum of all parts received, even parts numbered above `part_count`.
+  - A part that was only ever answered with `finished` does not count.
   - A look counts every part that was already answered.
   - A run may finish as soon as parts 1 to `part_count` are there.
   - With `part_count` 0, no part is needed.

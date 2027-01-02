@@ -8,19 +8,20 @@ const YES = [['', 'No'], [true, 'Yes']]
 // the least and most memory AWS gives a server with so much processor
 const MEMORY = { 256: [512, 2048], 512: [1024, 4096], 1024: [2048, 8192], 2048: [4096, 16384], 4096: [8192, 30720] }
 
-// a database takes a fixed number of connections, by its memory; Aurora starts at 4 GB, and DSQL has no machines
+// a database takes a fixed number of connections, by its memory, and the advice after a run asks for processors; Aurora starts at 4 GB, and DSQL has no machines
 const SIZES = [
   ['', 'Smallest'],
-  ['db.t4g.small', '2 GB, 225 connections'],
-  ['db.t4g.medium', '4 GB, 450 connections'],
-  ['db.t4g.large', '8 GB, 901 connections'],
-  ['db.r6g.large', '16 GB, 1,802 connections'],
-  ['db.r6g.xlarge', '32 GB, 3,604 connections'],
+  ['db.t4g.small', '2 GB, 2 processors, 225 connections'],
+  ['db.t4g.medium', '4 GB, 2 processors, 450 connections'],
+  ['db.t4g.large', '8 GB, 2 processors, 901 connections'],
+  ['db.r6g.large', '16 GB, 2 processors, 1,802 connections'],
+  ['db.r6g.xlarge', '32 GB, 4 processors, 3,604 connections'],
   // the advice after a run names these when the full peak needs more processors, so they can be chosen
-  ['db.r6g.2xlarge', '64 GB, 5,000 connections'],
-  ['db.r6g.4xlarge', '128 GB, 5,000 connections'],
-  ['db.r6g.8xlarge', '256 GB, 5,000 connections'],
-  ['db.r6g.16xlarge', '512 GB, 5,000 connections'],
+  ['db.r6g.2xlarge', '64 GB, 8 processors, 5,000 connections'],
+  ['db.r6g.4xlarge', '128 GB, 16 processors, 5,000 connections'],
+  ['db.r6g.8xlarge', '256 GB, 32 processors, 5,000 connections'],
+  ['db.r6g.12xlarge', '384 GB, 48 processors, 5,000 connections'],
+  ['db.r6g.16xlarge', '512 GB, 64 processors, 5,000 connections'],
 ]
 // the judge has two lists: a cache's machines, and those of one that keeps its data. Every size its advice can name is here
 const CACHE_GB = [['t4g.medium', 3], ['r6g.large', 13], ['r6g.xlarge', 26], ['r6g.2xlarge', 53], ['r6g.4xlarge', 106], ['r6g.8xlarge', 210], ['r6g.12xlarge', 318], ['r6g.16xlarge', 419]]
@@ -173,10 +174,18 @@ export const processorWords = (part, { tasks, cpu, processes }) => {
   return run > each && run > 1 ? `${words} The ${run} processes of a copy share ${each > 1 ? 'them' : 'it'}.` : words
 }
 
+// Why: advice named "db.r6g.4xlarge", and the Size list of the card shows only "128 GB, 16 processors, 5,000 connections"
+// Why two lists: a cache that keeps its data has machines of the same names with less memory for data
+const namesOf = (part, key) => PARTS[part].settings.find((one) => one.key === key).options.filter(([value]) => value)
+const STORE_SIZES = new Map([...namesOf('cache', 'size'), ...namesOf('search-engine', 'instance'), ...namesOf('sql-database', 'size')])
+const KEPT_SIZES = new Map([['db.t4g.small', 'Smallest'], ...namesOf('cache', 'size')])
+
 // Why: the judge's advice says "set CPU 2048, Memory 4096", while the settings say "Processor" and "2"
 export const settingWords = (text) => {
   const sizes = new Map(PARTS.server.settings.find((one) => one.key === 'cpu').options)
+  const stores = /all of it in memory/.test(text) ? KEPT_SIZES : STORE_SIZES
   return String(text)
+    .replace(/\b[a-z]\w*\.\w+\.[a-z]+\b|\b(?:db|cache)\.\w+\.\w+\b/g, (said) => (stores.has(said) ? `“${stores.get(said)}”` : said))
     .replace(/\bCPU (\d+)\b/g, (said, n) => (sizes.has(Number(n)) ? `Processor ${sizes.get(Number(n))}` : said))
     .replace(/\bbigger CPU\b/g, 'bigger Processor')
     // the name of the setting on the card of a CDN
